@@ -21,8 +21,8 @@
     "star": 5768
   },
   "fly": {
-    "kind": "place",
-    "id": "51 Peg"
+    "kind": "view",
+    "id": "peg51"
   },
   "learn": [
     "exoWhat"
@@ -114,8 +114,8 @@
   "stages": [
     {
       "view": {
-        "kind": "place",
-        "id": "51 Peg"
+        "kind": "view",
+        "id": "peg51"
       },
       "sources": [
         "nasa-51peg",
@@ -132,8 +132,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "51 Peg b"
+        "kind": "view",
+        "id": "peg51"
       },
       "sources": [
         "nasa-51peg"
@@ -149,8 +149,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "51 Peg b"
+        "kind": "view",
+        "id": "peg51"
       },
       "sources": [
         "nasa-51peg"

@@ -24,8 +24,8 @@
     "star": 3600
   },
   "fly": {
-    "kind": "sky",
-    "id": "Ori"
+    "kind": "view",
+    "id": "betelgeuse"
   },
   "learn": [
     "lifeGiant"
@@ -121,8 +121,8 @@
   "stages": [
     {
       "view": {
-        "kind": "sky",
-        "id": "Ori"
+        "kind": "view",
+        "id": "betelgeuse"
       },
       "sources": [
         "eso2109",
@@ -139,8 +139,8 @@
     },
     {
       "view": {
-        "kind": "sky",
-        "id": "Ori"
+        "kind": "view",
+        "id": "betelgeuse"
       },
       "sources": [
         "nasa-betelgeuse",
@@ -157,8 +157,8 @@
     },
     {
       "view": {
-        "kind": "sky",
-        "id": "Ori"
+        "kind": "view",
+        "id": "betelgeuse"
       },
       "sources": [
         "eso2109",

@@ -22,8 +22,8 @@
     "star": 9000
   },
   "fly": {
-    "kind": "moon",
-    "id": "Europa"
+    "kind": "view",
+    "id": "europa"
   },
   "learn": [
     "habExtreme"
@@ -102,8 +102,8 @@
   "stages": [
     {
       "view": {
-        "kind": "moon",
-        "id": "Europa"
+        "kind": "view",
+        "id": "europa"
       },
       "sources": [
         "nasa-europa"
@@ -119,8 +119,8 @@
     },
     {
       "view": {
-        "kind": "moon",
-        "id": "Europa"
+        "kind": "view",
+        "id": "europa"
       },
       "sources": [
         "nasa-clipper",
@@ -137,8 +137,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "Jupiter"
+        "kind": "view",
+        "id": "europa"
       },
       "sources": [
         "nasa-clipper"

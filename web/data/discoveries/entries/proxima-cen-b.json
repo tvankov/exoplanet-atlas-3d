@@ -22,8 +22,8 @@
     "star": 3050
   },
   "fly": {
-    "kind": "place",
-    "id": "Proxima Cen b"
+    "kind": "view",
+    "id": "proxima"
   },
   "learn": [
     "proximaB"
@@ -138,8 +138,8 @@
   "stages": [
     {
       "view": {
-        "kind": "place",
-        "id": "Proxima Cen"
+        "kind": "view",
+        "id": "proxima"
       },
       "sources": [
         "eso1629",
@@ -156,8 +156,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "Proxima Cen b"
+        "kind": "view",
+        "id": "proxima"
       },
       "sources": [
         "eso1629",
@@ -174,8 +174,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "Proxima Cen b"
+        "kind": "view",
+        "id": "proxima"
       },
       "sources": [
         "eso1629",

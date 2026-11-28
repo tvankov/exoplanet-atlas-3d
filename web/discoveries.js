@@ -47,7 +47,7 @@ export const EVIDENCE = [
 // the kinds of link into the 3D explorer: a place resolvePlace knows (a planet, a star, an exoplanet), a moon of moons.js, a constellation
 // (the view from the Earth into it), or one of the views of the map that main.js draws itself (MAP_VIEWS)
 export const EXPLORER_KINDS = ["place", "moon", "sky", "view"];
-export const MAP_VIEWS = ["sgrA"]; // Sagittarius A* at its place in the sky (showSgrA in main.js)
+export const MAP_VIEWS = ["sgrA", "crab", "trappist", "peg51", "proxima", "europa", "betelgeuse", "andromeda", "paleblue", "pds70"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
 // the languages a text of a discovery must have; the others show English
 export const ENTRY_LANGS = ["en", "de"];
 

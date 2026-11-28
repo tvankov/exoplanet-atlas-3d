@@ -2408,6 +2408,8 @@ function stepSystem(system, dt) {
       ? !realHome
       : system === activeExo
     : system === tripTarget || camera.position.distanceTo(system.group.position) < (system === solar ? 9 : EXO_SHOW);
+  // the 3D picture of a discovery stands there in its place; far out with Voyager the planets and orbits of the map would only clutter
+  if (exhibit && (system !== solar || exhibit.name === "paleblue")) system.group.visible = false;
 }
 
 function planetOrbitPoints(name) {
@@ -2969,6 +2971,8 @@ function panToPoint(point) {
 // The target is a function because a planet keeps moving while the camera flies to it.
 function startFlight(getTarget, distance, direction = VIEW_DIRECTION, spherical = false) {
   hideSgrA(); // any other flight ends the look at Sagittarius A*
+  hideCrab(); // and at the Crab Nebula
+  hideExhibit(); // and at the 3D picture of a discovery
   flight = {
     start: performance.now(),
     fromPos: camera.position.clone(),
@@ -4402,6 +4406,8 @@ function animate() {
   stepJumpRoll(now, dt);
   stepNebula(now, dt);
   stepSgrA(now, dt);
+  stepCrab(now);
+  stepExhibit(now);
   declutterLabels();
   adaptDeepQuality(dt);
   composer.render();
@@ -5548,6 +5554,1418 @@ function stepJumpRoll(now, dt) {
   if (Math.abs(jumpRoll) > 1e-4) camera.rotateZ(jumpRoll);
 }
 
+// ---------------------------------------------------------------- the Crab Nebula (the discovery "crab-nebula", "view:crab")
+// Its place in the sky from SIMBAD (ICRS, J2000: RA 05h 34m 31.8s, Dec +22 deg 01 min 03 s), its distance 6,500 light years and its size six
+// light years (NASA, Messier 1). The camera on the Earth turns towards it, and a film plays at its place: the guest star of 1054 flares up and
+// fades, its blast wave grows into the nebula, red and orange threads round a blue glow, and at its centre the pulsar sweeps two beams of
+// light. An artist's picture, much enlarged and slowed down (the real pulsar turns 30 times a second); the caption says so.
+const CRAB = { ra: (5 + 34 / 60 + 31.8 / 3600) * 15, dec: 22 + 1 / 60 + 3 / 3600, ly: 6500 };
+const CRAB_FRAGMENT = `
+  uniform float uTime;
+  uniform float uGrow;   // 0 to 1: the blast wave grows into the nebula
+  uniform vec3 uEye;     // the camera, in the space of the nebula
+  varying vec3 vLocal;
+  ${NOISE_GLSL}
+  float fbm3(vec3 p) {
+    return 0.5 * noise(p) + 0.25 * noise(p * 2.07) + 0.125 * noise(p * 4.13) + 0.0625 * noise(p * 8.3);
+  }
+  void main() {
+    vec3 ro = uEye;
+    vec3 rd = normalize(vLocal - uEye);
+    // the ray through a sphere of radius 1
+    float b = dot(ro, rd);
+    float c = dot(ro, ro) - 1.0;
+    float h = b * b - c;
+    if (h < 0.0) discard;
+    h = sqrt(h);
+    float t0 = max(-b - h, 0.0);
+    float t1 = -b + h;
+    const int STEPS = ${IS_MOBILE ? 20 : 40};
+    float dt = (t1 - t0) / float(STEPS);
+    float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float R = 0.08 + 0.87 * uGrow;               // the edge of the blast wave
+    vec3 col = vec3(0.0);
+    float alpha = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+      vec3 p = ro + rd * t;
+      // a little egg shaped, as the real one, with a ragged outline
+      float r = length(p * vec3(1.0, 0.82, 0.9)) / (0.82 + 0.36 * noise(normalize(p + 1e-4) * 2.5 + 4.0));
+      if (r < R + 0.06) {
+        vec3 q = p / max(R, 0.2) * 2.4 + vec3(0.0, 0.0, uTime * 0.02);
+        // thin glowing threads: ridges of noise (where the noise crosses its middle), at two scales
+        float r1 = pow(1.0 - abs(2.0 * noise(q * 2.2 + 9.0) - 1.0), 10.0);
+        float r2 = pow(1.0 - abs(2.0 * noise(q * 5.0 + 3.0) - 1.0), 14.0);
+        float n = fbm3(q);
+        float inside = 1.0 - smoothstep(R * 0.9, R + 0.02, r);
+        float outer = smoothstep(R * 0.3, R * 0.9, r);           // the threads lie mostly in the outer part
+        float fil = (r1 + 0.6 * r2) * inside * (0.15 + outer) * smoothstep(0.38, 0.68, n);
+        float core = exp(-pow(r / (R * 0.45), 2.0)) * inside;   // the blue glow of the electrons round the pulsar
+        vec3 c1 = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.62, 0.25), smoothstep(0.35, 0.75, n)); // the threads: red and orange
+        vec3 c2 = vec3(0.3, 0.5, 1.0);
+        col += (c1 * fil * 3.2 + c2 * core * 0.55) * dt;
+        alpha += fil * dt * 0.35; // only the threads dim the stars behind a little
+        // the shock front of the blast wave: a bright thin shell while it grows
+        col += vec3(1.0, 0.85, 0.7) * exp(-pow((r - R) / 0.025, 2.0)) * (1.0 - uGrow) * dt * 10.0;
+      }
+      t += dt;
+    }
+    alpha = min(alpha, 0.5);
+    gl_FragColor = vec4(1.0 - exp(-col * 1.6), alpha); // a soft limit: bright parts stay coloured; the light is added to the sky behind
+  }`;
+function crabModel(point, eye) {
+  const group = new THREE.Group();
+  const nebula = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uGrow: { value: 0 }, uEye: { value: new THREE.Vector3() } },
+      vertexShader: `varying vec3 vLocal; void main() { vLocal = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: CRAB_FRAGMENT,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    })
+  );
+  // the guest star: a bright point with a large glow that flares up and fades
+  const flash = starGlow(0xf4f6ff, 1);
+  // the pulsar and its two beams of light (cones, from the centre outwards)
+  const pulsar = starGlow(0xcfe0ff, 0.06);
+  const beamGeometry = new THREE.ConeGeometry(0.035, 1.1, 24, 1, true);
+  beamGeometry.translate(0, -0.55, 0);
+  const beamMaterial = new THREE.ShaderMaterial({
+    uniforms: { uOn: { value: 0 } },
+    vertexShader: `varying float vY; void main() { vY = -position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uOn; varying float vY; void main() { gl_FragColor = vec4(vec3(0.6, 0.75, 1.0) * uOn * pow(1.0 - vY / 1.1, 2.0) * 0.45, 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  const beams = new THREE.Group();
+  const up = new THREE.Mesh(beamGeometry, beamMaterial);
+  up.rotation.x = Math.PI; // the tip at the centre
+  const down = new THREE.Mesh(beamGeometry, beamMaterial);
+  beams.add(up, down);
+  beams.rotation.z = 0.5; // the axis of the beams is tilted against the axis of the spin
+  const spin = new THREE.Group();
+  spin.add(beams);
+  group.add(nebula, flash, pulsar, spin);
+  group.position.copy(point);
+  const size = point.distanceTo(eye) * Math.tan(13 * DEG); // about a quarter of the view wide
+  group.scale.setScalar(size);
+  group.lookAt(eye);
+  // the glows are sized in world units (GLOW_VERTEX ignores the scale of the group): the flare reaches beyond the nebula, the pulsar is a spark
+  for (const [glow, k] of [[flash, 2.6], [pulsar, 0.18]]) for (const layer of glow.children) layer.material.uniforms.uSize.value *= size * k;
+  group.userData = { nebula, flash, pulsar, spin, beamMaterial };
+  return group;
+}
+let crab = null; // { start, marks, point, model } while it is shown
+function showCrab() {
+  if (crab) return; // already shown (the next stage of the same story): the film goes on
+  hideCrab(true);
+  const dir = skyDirection(CRAB);
+  const ra = CRAB.ra * DEG;
+  const dec = CRAB.dec * DEG;
+  const point = toMapPosition({ x: CRAB.ly * Math.cos(dec) * Math.cos(ra), y: CRAB.ly * Math.cos(dec) * Math.sin(ra), z: CRAB.ly * Math.sin(dec) }, new THREE.Vector3());
+  const eye = dir.clone().multiplyScalar(0.35);
+  const model = crabModel(point, eye);
+  const label = labelSprite(`${TRAVEL_UI[lang].crabName} · ${fmt(CRAB.ly, 0)} ${UI[lang].lightYears}`);
+  label.position.copy(point);
+  label.center.set(0.5, -6);
+  scene.add(model, label);
+  crab = { start: performance.now() / 1000 + 2.6, marks: [model, label], point, model };
+  flyToView({ position: eye, target: point });
+  showCaption(TRAVEL_UI[lang].crabNote, 18);
+  track("crab-view");
+}
+function hideCrab(quiet = false) {
+  if (!crab) return;
+  for (const o of crab.marks) o.removeFromParent();
+  crab = null;
+  if (!quiet) hideCaption();
+}
+// the film: 0 to 2 s the guest star flares up, 2 to 12 s the blast wave grows into the nebula while the star fades, then the pulsar sweeps
+function stepCrab(now) {
+  if (!crab) return;
+  const { nebula, flash, pulsar, spin, beamMaterial } = crab.model.userData;
+  const t = REDUCED_MOTION ? 30 : Math.max(0, now - crab.start);
+  const flare = Math.min(1, t / 1.2) * (1 - THREE.MathUtils.smoothstep(t, 2.5, 9));
+  for (const [i, layer] of flash.children.entries()) layer.material.uniforms.uOpacity.value = flare * (i === 0 ? 1 : 0.5);
+  flash.visible = flare > 0.01;
+  const grow = THREE.MathUtils.smoothstep(t, 1.6, 12);
+  nebula.material.uniforms.uGrow.value = grow;
+  nebula.material.uniforms.uTime.value = now % 1000;
+  crab.model.updateMatrixWorld();
+  crab.model.worldToLocal(nebula.material.uniforms.uEye.value.copy(camera.position));
+  const on = THREE.MathUtils.smoothstep(t, 10, 13);
+  pulsar.visible = on > 0.01;
+  beamMaterial.uniforms.uOn.value = on;
+  spin.rotation.y = now * 1.6; // slowed down: the real one turns 30 times a second
+}
+
+// ---------------------------------------------------------------- the 3D pictures of the discoveries ("view:<name>", EXHIBITS)
+// One frame for the artist's pictures of the discoveries (besides Sagittarius A* and the Crab Nebula, which have their own): each stands at its
+// real place on the map, the camera flies there, a caption says what is an artist's picture and gives the real numbers with their sources.
+// An exhibit: place() gives { point, eye } (where it stands, where the camera goes), build(point, eye) the model, step(model, t, now) moves it
+// (t: seconds since the arrival; with REDUCED_MOTION a fixed moment), label() the name mark, note the key of its caption in TRAVEL_UI.
+const EXHIBITS = {};
+let exhibit = null; // { name, start, marks, model } while one is shown
+const skyPoint = ({ ra, dec, ly }) =>
+  toMapPosition({ x: ly * Math.cos(dec * DEG) * Math.cos(ra * DEG), y: ly * Math.cos(dec * DEG) * Math.sin(ra * DEG), z: ly * Math.sin(dec * DEG) }, new THREE.Vector3());
+// near a star of the map: the camera stands a little on the side of the Sun (we come from there), looking at it
+const nearStar = (place, away = 0.6) => {
+  const point = skyPoint(place);
+  return { point, eye: point.clone().addScaledVector(point.clone().normalize(), -away) };
+};
+function showExhibit(name) {
+  if (exhibit?.name === name) return; // the next stage of the same story: the picture goes on
+  hideExhibit(true);
+  const ex = EXHIBITS[name];
+  const { point, eye } = ex.place();
+  const model = ex.build(point, eye);
+  const label = labelSprite(ex.label());
+  label.position.copy(point);
+  label.center.set(0.5, -7);
+  const extra = model.userData.extraMarks ?? []; // marks of its own beside the model (labels that keep their size on the screen)
+  scene.add(model, label, ...extra);
+  exhibit = { name, start: performance.now() / 1000 + 2.6, marks: [model, label, ...extra], model };
+  flyToView({ position: eye, target: point });
+  showCaption(TRAVEL_UI[lang][ex.note], 20);
+  track(`${name}-view`);
+}
+function hideExhibit(quiet = false) {
+  if (!exhibit) return;
+  for (const o of exhibit.marks) o.removeFromParent();
+  exhibit = null;
+  if (!quiet) hideCaption();
+}
+function stepExhibit(now) {
+  if (!exhibit) return;
+  const t = REDUCED_MOTION ? 40 : Math.max(0, now - exhibit.start);
+  EXHIBITS[exhibit.name].step(exhibit.model, t, REDUCED_MOTION ? 40 : now % 10000);
+}
+// a sphere of volume fog seen from inside or outside: the ray through it from the camera (uEye, in the space of the mesh), cut at a hard
+// core of radius uCore (a star), with the steps for phones halved
+const VOLUME_RAY_GLSL = `
+  uniform vec3 uEye;
+  uniform float uCore;
+  varying vec3 vLocal;
+  const float R = 1.0;
+  bool volumeRay(out vec3 ro, out vec3 rd, out float t0, out float t1) {
+    ro = uEye;
+    rd = normalize(vLocal - uEye);
+    float b = dot(ro, rd);
+    float h = b * b - (dot(ro, ro) - R * R);
+    if (h < 0.0) return false;
+    h = sqrt(h);
+    t0 = max(-b - h, 0.0);
+    t1 = -b + h;
+    float hc = b * b - (dot(ro, ro) - uCore * uCore);
+    if (hc > 0.0) {
+      float ts = -b - sqrt(hc);
+      if (ts > t0) t1 = min(t1, ts);
+    }
+    return t1 > t0;
+  }`;
+const VOLUME_STEPS = IS_MOBILE ? 12 : 24;
+const LOCAL_VERTEX = `varying vec3 vLocal; void main() { vLocal = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+// a volume of fog on a sphere of radius 1 (BackSide, so it is drawn from inside too); its light is added to what is behind
+function volumeMesh(fragment, uniforms = {}) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uCore: { value: 0 }, ...uniforms },
+      vertexShader: LOCAL_VERTEX,
+      fragmentShader: fragment,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+}
+const setEye = (mesh) => {
+  mesh.updateWorldMatrix(true, false);
+  mesh.worldToLocal(mesh.material.uniforms.uEye.value.copy(camera.position));
+};
+// A boiling star: cells of hot gas that rise and sink, darker at the edge of the disc (limb darkening), with dark spots. uHot, uMid, uCool:
+// its colours from the brightest cells to the dark lanes.
+const STAR_SURFACE_VERTEX = `
+  varying vec3 vLocal;
+  varying vec3 vNormalV;
+  varying vec3 vViewV;
+  void main() {
+    vLocal = position;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormalV = normalize(normalMatrix * normal);
+    vViewV = -mv.xyz;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const STAR_SURFACE_FRAGMENT = `
+  uniform float uTime;
+  uniform float uCells;  // the size of the cells: more is smaller
+  uniform float uSpots;  // 0 to 1: how much of the surface is dark spot
+  uniform vec3 uHot;
+  uniform vec3 uMid;
+  uniform vec3 uCool;
+  uniform vec3 uTint;    // a tint over all (white: none), e.g. the shift of its light
+  uniform float uFlare;  // 0 to 1: a flare breaks out round the direction uFlareDir
+  uniform vec3 uFlareDir;
+  varying vec3 vLocal;
+  varying vec3 vNormalV;
+  varying vec3 vViewV;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 n = normalize(vLocal);
+    float mu = clamp(dot(normalize(vNormalV), normalize(vViewV)), 0.0, 1.0);
+    vec3 p = n * uCells;
+    // the cells: the noise is moved by another noise, so the pattern boils instead of sliding
+    vec3 warp = vec3(noise(p + uTime * 0.04), noise(p + 7.3 - uTime * 0.03), noise(p + 3.1 + uTime * 0.035));
+    float cells = fbm(p + warp * 1.6);
+    float fine = noise(p * 4.0 + warp * 3.0 - uTime * 0.08);
+    float spot = smoothstep(0.84 - 0.3 * uSpots, 0.88 - 0.3 * uSpots, noise(n * 3.1 + 11.0)) * step(0.01, uSpots); // a few small dark spots
+    float heat = clamp(cells * 1.1 + fine * 0.25 - spot * 0.55, 0.0, 1.0);
+    vec3 col = mix(uCool, uMid, smoothstep(0.2, 0.55, heat));
+    col = mix(col, uHot, smoothstep(0.55, 0.85, heat));
+    col *= 0.28 + 0.72 * pow(mu, 0.5);
+    col += uMid * pow(1.0 - mu, 4.0) * 0.5;
+    col += vec3(1.0, 0.92, 0.95) * uFlare * smoothstep(0.7, 0.97, dot(n, uFlareDir)) * (0.8 + 1.2 * fine) * 4.0;
+    gl_FragColor = vec4(col * uTint, 1.0);
+  }`;
+function starSurface({ hot, mid, cool, cells = 3.0, spots = 0.3 }) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 64),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uCells: { value: cells },
+        uSpots: { value: spots },
+        uHot: { value: new THREE.Color(hot) },
+        uMid: { value: new THREE.Color(mid) },
+        uCool: { value: new THREE.Color(cool) },
+        uTint: { value: new THREE.Color(1, 1, 1) },
+        uFlare: { value: 0 },
+        uFlareDir: { value: new THREE.Vector3(0, 0, 1) },
+      },
+      vertexShader: STAR_SURFACE_VERTEX,
+      fragmentShader: STAR_SURFACE_FRAGMENT,
+    })
+  );
+}
+// The glowing gas round a star (a corona), as a volume: soft streamers that thin out with the distance; uColor near the star, uEdge further out.
+// uCore is the radius of the star inside the sphere of the fog (in its units).
+const STAR_GAS_FRAGMENT = `
+  uniform float uTime;
+  uniform vec3 uColor;
+  uniform vec3 uEdge;
+  ${VOLUME_RAY_GLSL}
+  ${NOISE_GLSL}
+  void main() {
+    vec3 ro, rd;
+    float t0, t1;
+    if (!volumeRay(ro, rd, t0, t1)) discard;
+    const int STEPS = ${VOLUME_STEPS};
+    float dt = (t1 - t0) / float(STEPS);
+    float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < STEPS; i++) {
+      vec3 p = ro + rd * t;
+      float r = length(p);
+      float x = (r - uCore) / (1.0 - uCore);        // 0 at the star, 1 at the edge of the fog
+      vec3 dir = p / max(r, 1e-4);
+      float streak = noise(dir * 6.0 + vec3(0.0, 0.0, uTime * 0.015));  // along the rays: the noise depends on the direction only
+      float puff = noise(p * 4.0 / uCore * 0.25 - uTime * 0.03);
+      float d = exp(-x * 5.0) * (0.3 + 1.4 * smoothstep(0.45, 0.8, streak) * (0.4 + puff)) * (1.0 - smoothstep(0.85, 1.0, x));
+      col += mix(uColor, uEdge, clamp(x * 1.5, 0.0, 1.0)) * d * dt / (1.0 - uCore);
+      t += dt;
+    }
+    gl_FragColor = vec4(1.0 - exp(-col * 2.2), 1.0);
+  }`;
+function corona(radius, core, color, edge) {
+  const mesh = volumeMesh(STAR_GAS_FRAGMENT, { uColor: { value: new THREE.Color(color) }, uEdge: { value: new THREE.Color(edge) } });
+  mesh.material.uniforms.uCore.value = core / radius;
+  mesh.scale.setScalar(radius);
+  return mesh;
+}
+// A rocky or icy planet lit by its star (uStar, the star in world space; uLight its colour): two colours mixed by noise, ice towards the
+// poles, a thin glowing edge of air where uAir > 0. What the surfaces of exoplanets look like nobody knows: an artist's picture.
+const ROCKY_VERTEX = `
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  void main() {
+    vLocal = position;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const ROCKY_FRAGMENT = `
+  uniform vec3 uStar;
+  uniform vec3 uLight;
+  uniform vec3 uLow;
+  uniform vec3 uHigh;
+  uniform float uIce;
+  uniform float uAir;
+  uniform float uSeed;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 n = normalize(vNormalW);
+    vec3 L = normalize(uStar - vWorld);
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 s = normalize(vLocal);
+    float h = fbm(s * 2.6 + seedOffset(uSeed));
+    float fine = noise(s * 11.0 + seedOffset(uSeed));
+    vec3 col = mix(uLow, uHigh, smoothstep(0.38, 0.62, h + 0.15 * fine));
+    float lat = abs(s.y) + 0.18 * (h - 0.5);
+    col = mix(col, vec3(0.92, 0.94, 1.0), uIce * smoothstep(0.9 - 0.55 * uIce, 1.0 - 0.5 * uIce, lat));
+    float diff = max(dot(n, L), 0.0);
+    vec3 lit = col * uLight * diff * 1.5 + col * 0.06; // the night side a little lit, as by the glow round the star
+    float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * smoothstep(-0.25, 0.35, dot(n, L));
+    lit += uAir * rim * mix(uLight, vec3(0.55, 0.75, 1.0), 0.5);
+    gl_FragColor = vec4(lit, 1.0);
+  }`;
+function rockyPlanet({ low, high, ice = 0, air = 0, seed = 1, light = 0xffffff }) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uStar: { value: new THREE.Vector3() },
+        uLight: { value: new THREE.Color(light) },
+        uLow: { value: new THREE.Color(low) },
+        uHigh: { value: new THREE.Color(high) },
+        uIce: { value: ice },
+        uAir: { value: air },
+        uSeed: { value: seed },
+      },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: ROCKY_FRAGMENT,
+    })
+  );
+}
+// a soft ring in the plane x/z (a zone, a path): uColor, strongest in the middle between inner and outer, with a slow shimmer
+function softRing(inner, outer, color, strength = 0.25) {
+  const geometry = new THREE.RingGeometry(inner, outer, 160, 4);
+  geometry.rotateX(-Math.PI / 2);
+  return new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uOn: { value: 0 }, uIn: { value: inner }, uOut: { value: outer }, uStrength: { value: strength } },
+      vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime, uOn, uIn, uOut, uStrength;
+        uniform vec3 uColor;
+        varying vec3 vPos;
+        ${NOISE_GLSL}
+        void main() {
+          float r = length(vPos.xz);
+          float x = (r - uIn) / (uOut - uIn);
+          float band = smoothstep(0.0, 0.35, x) * (1.0 - smoothstep(0.65, 1.0, x));
+          float shimmer = 0.7 + 0.6 * noise(vec3(vPos.xz * 1.5, uTime * 0.05));
+          gl_FragColor = vec4(uColor * band * shimmer * uStrength * uOn, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+}
+function orbitLine(radius, color, opacity = 0.22) {
+  const points = [];
+  for (let i = 0; i <= 256; i++) points.push(new THREE.Vector3(Math.cos((i / 256) * 2 * Math.PI) * radius, 0, Math.sin((i / 256) * 2 * Math.PI) * radius));
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+}
+// the size of one unit of a model so that a radius of `extent` units fills `deg` degrees of the view from the eye (less on a narrow phone)
+const modelUnit = (point, eye, extent, deg) => (point.distanceTo(eye) * Math.tan((IS_MOBILE ? deg * 0.6 : deg) * DEG)) / extent;
+
+// ---- TRAPPIST-1 (the discovery "trappist-1", "view:trappist")
+// Its place from SIMBAD (ICRS, J2000: RA 23h 06m 29.37s, Dec -05 deg 02 min 29.0 s; parallax 80.21 mas, so 40.7 light years; NASA says about
+// 40). An ultracool red dwarf, 8 % of the mass of the Sun, barely bigger than Jupiter (ESO, eso1706), 2566 K by the NASA table: a boiling
+// dark red star in its glowing gas, and the seven planets b to h on their orbits, e, f and g in the habitable zone (ESO), a soft green ring.
+// The periods are the real ones from the NASA table (stars.json), sped up: b goes round in 12 seconds. Not to scale: the planets are drawn
+// 5 times too big next to their star (their real sizes against it from the table) and the orbits pushed apart (all would fit inside the
+// orbit of Mercury, NASA). The colours of the planets are made up: nobody knows their surfaces. The caption says all that.
+const TRAPPIST = { ra: (23 + 6 / 60 + 29.368 / 3600) * 15, dec: -(5 + 2 / 60 + 29.04 / 3600), ly: 40.66 };
+const TRAPPIST_LOOKS = {
+  b: { low: 0x2a1a14, high: 0x6b3a26, seed: 3 },
+  c: { low: 0x3d3029, high: 0x7a6656, seed: 5 },
+  d: { low: 0x5a4430, high: 0x9c8462, seed: 8, ice: 0.1, air: 0.2 },
+  e: { low: 0x183150, high: 0x6d6254, seed: 13, ice: 0.35, air: 0.6 },
+  f: { low: 0x6f8296, high: 0xd9dde4, seed: 21, ice: 0.6, air: 0.45 },
+  g: { low: 0x7f8ea2, high: 0xe6e9ee, seed: 34, ice: 0.8, air: 0.45 },
+  h: { low: 0x8d9198, high: 0xeceef1, seed: 55, ice: 1, air: 0.1 },
+};
+EXHIBITS.trappist = {
+  note: "trappistNote",
+  label: () => `TRAPPIST-1 · ${fmt(TRAPPIST.ly, 1)} ${UI[lang].lightYears}`,
+  place: () => nearStar(TRAPPIST),
+  build(point, eye) {
+    const host = stars.find((s) => s.hostname === "TRAPPIST-1");
+    const planets = host.planets.filter((p) => p.pl_orbper && p.pl_orbsmax).sort((a, b) => a.pl_orbper - b.pl_orbper);
+    const earthInStar = 1 / (host.st_rad * 109.1); // the radius of the Earth in radii of the star (about 1/13)
+    const firstA = planets[0].pl_orbsmax;
+    const orbitOf = (p) => 2.3 * (p.pl_orbsmax / firstA) ** 0.6; // pushed apart: the real ratio is 1 to 5.4, here 1 to 2.7
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xffc27a, mid: 0xf0521f, cool: 0x8a1a08, cells: 4.2, spots: 0.08 });
+    const glow = corona(2.8, 1, 0xff5a24, 0x6a0c06);
+    const halo = starGlow(0xff6a3a, 1);
+    const plane = new THREE.Group(); // the orbits, a little tilted towards the camera
+    const zone = softRing(0, 1, 0x4dff8a, 0.09); // set below from e and g
+    const bodies = planets.map((p) => {
+      const letter = p.pl_name.slice(-1);
+      const body = rockyPlanet({ ...TRAPPIST_LOOKS[letter], light: 0xff8a5c });
+      body.scale.setScalar(p.pl_rade * earthInStar * 5);
+      const orbit = orbitLine(orbitOf(p), 0xffa27a);
+      plane.add(body, orbit);
+      return { body, orbit, r: orbitOf(p), period: p.pl_orbper, phase: letter.charCodeAt(0) * 2.39 };
+    });
+    const inZone = planets.filter((p) => "efg".includes(p.pl_name.slice(-1)));
+    if (inZone.length === 3) {
+      const [e, , g] = inZone.map(orbitOf);
+      zone.geometry.dispose();
+      zone.geometry = new THREE.RingGeometry(e - 0.45, g + 0.45, 160, 4).rotateX(-Math.PI / 2);
+      zone.material.uniforms.uIn.value = e - 0.45;
+      zone.material.uniforms.uOut.value = g + 0.45;
+      plane.add(zone);
+    }
+    plane.rotation.set(0.36, 0, 0.12);
+    group.add(star, glow, halo, plane);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, orbitOf(planets.at(-1)) + 0.4, 26);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 7;
+    group.userData = { star, glow, halo, zone, bodies, firstPeriod: planets[0].pl_orbper };
+    return group;
+  },
+  // the star boils, the planets go round with their real rhythm (b in 12 s), the orbits and then the green zone fade in
+  step(model, t, now) {
+    const { star, glow, halo, zone, bodies, firstPeriod } = model.userData;
+    star.material.uniforms.uTime.value = now;
+    glow.material.uniforms.uTime.value = now;
+    zone.material.uniforms.uTime.value = now;
+    zone.material.uniforms.uOn.value = THREE.MathUtils.smoothstep(t, 4, 8);
+    for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.55 : 0.2;
+    setEye(glow);
+    const starWorld = star.getWorldPosition(trappistTmp);
+    const orbitsOn = THREE.MathUtils.smoothstep(t, 0.5, 4);
+    for (const b of bodies) {
+      const a = b.phase + (now / (12 * (b.period / firstPeriod))) * 2 * Math.PI;
+      b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
+      b.body.material.uniforms.uStar.value.copy(starWorld);
+      b.orbit.material.opacity = 0.2 * orbitsOn;
+    }
+  },
+};
+const trappistTmp = new THREE.Vector3();
+
+// A gas giant lit by its star (uStar in world space, uLight its colour): bands along the latitudes, stirred by noise, and on the night side a
+// faint glow of its own heat (uHeat, black for a cold one). An artist's picture: nobody has seen the clouds of an exoplanet.
+const GIANT_FRAGMENT = `
+  uniform vec3 uStar;
+  uniform vec3 uLight;
+  uniform vec3 uDark;
+  uniform vec3 uBright;
+  uniform vec3 uHeat;
+  uniform float uTime;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 n = normalize(vNormalW);
+    vec3 L = normalize(uStar - vWorld);
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 s = normalize(vLocal);
+    float stir = fbm(vec3(s.x * 2.0 + uTime * 0.01, s.y * 9.0, s.z * 2.0));
+    float bands = 0.5 + 0.5 * sin(s.y * 15.0 + stir * 3.0);
+    vec3 col = mix(uDark, uBright, bands);
+    float diff = max(dot(n, L), 0.0);
+    vec3 lit = col * uLight * diff * 1.4;
+    lit += uHeat * (1.0 - smoothstep(0.0, 0.3, dot(n, L))) * (0.6 + 0.4 * stir);
+    float rim = pow(1.0 - max(dot(n, V), 0.0), 2.5) * smoothstep(-0.2, 0.3, dot(n, L));
+    lit += rim * uLight * 0.35;
+    gl_FragColor = vec4(lit, 1.0);
+  }`;
+function gasGiant({ dark, bright, heat = 0x000000, light = 0xffffff }) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 48),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uStar: { value: new THREE.Vector3() },
+        uLight: { value: new THREE.Color(light) },
+        uDark: { value: new THREE.Color(dark) },
+        uBright: { value: new THREE.Color(bright) },
+        uHeat: { value: new THREE.Color(heat) },
+        uTime: { value: 0 },
+      },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: GIANT_FRAGMENT,
+    })
+  );
+}
+// A strip of the spectrum of a star, red at the left, violet at the right, with dark lines; uShift moves the lines (positive: towards blue).
+function spectrumStrip(width, height) {
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.ShaderMaterial({
+      uniforms: { uShift: { value: 0 }, uOn: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uShift, uOn;
+        varying vec2 vUv;
+        vec3 hue(float x) { return clamp(abs(mod(x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+        float line(float u, float at, float w, float k) { return 1.0 - k * exp(-pow((u - at) / w, 2.0)); }
+        void main() {
+          float x = vUv.x;
+          vec3 col = hue(x * 0.78) * 0.95;
+          float u = x + uShift;
+          float lines = line(u, 0.18, 0.004, 0.9) * line(u, 0.31, 0.003, 0.7) * line(u, 0.47, 0.005, 0.95)
+                      * line(u, 0.58, 0.003, 0.6) * line(u, 0.72, 0.004, 0.85) * line(u, 0.86, 0.003, 0.7);
+          float edge = smoothstep(0.0, 0.04, x) * smoothstep(1.0, 0.96, x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+          gl_FragColor = vec4(col * lines * edge * uOn, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+}
+
+// ---- 51 Pegasi b (the discovery "51-peg-b", "view:peg51")
+// Its place from SIMBAD (ICRS, J2000: RA 22h 57m 27.98s, Dec +20 deg 46 min 07.8 s; parallax 64.40 mas, so 50.6 light years; NASA says about
+// 50). A star of class G (NASA), 1.19 radii of the Sun by the NASA table, boiling yellow; a hot gas giant goes round it in 4.2 days at
+// 0.052 AU (NASA). The star and the distance are drawn to scale with each other, the planet four times too big (its radius, 1.26 Jupiters, is an
+// estimate, NASA). Its year takes 16 seconds. The star swings round the common centre against the planet (much exaggerated), its light turns
+// a little bluer when it comes towards us and redder when it goes away, and a strip of its spectrum below shows the dark lines going to and
+// fro: that is how the planet was found (radial velocity, NASA). The colours of the planet are made up; the caption says all that.
+const PEG51 = { ra: (22 + 57 / 60 + 27.98 / 3600) * 15, dec: 20 + 46 / 60 + 7.8 / 3600, ly: 50.64 };
+const PEG51_YEAR = 16; // seconds for one orbit of 4.2 days
+EXHIBITS.peg51 = {
+  note: "peg51Note",
+  label: () => `51 Pegasi · ${fmt(PEG51.ly, 1)} ${UI[lang].lightYears}`,
+  place: () => nearStar(PEG51),
+  build(point, eye) {
+    const host = stars.find((s) => s.hostname === "51 Peg");
+    const p = host.planets[0];
+    const r = (p.pl_orbsmax / (host.st_rad * 0.00465047)); // the orbit in radii of the star (about 9.4)
+    const group = new THREE.Group();
+    const wobble = new THREE.Group(); // the star and its gas swing round the common centre
+    const star = starSurface({ hot: 0xfff6dc, mid: 0xffc65a, cool: 0xa8551a, cells: 7, spots: 0.05 });
+    const glow = corona(2.6, 1, 0xffcf70, 0x7a3a10);
+    const halo = starGlow(0xffe2a0, 1);
+    wobble.add(star, glow, halo);
+    const plane = new THREE.Group();
+    const planet = gasGiant({ dark: 0x2a1610, bright: 0x8a5a3a, heat: 0x5a1004, light: 0xfff0d0 });
+    planet.scale.setScalar((p.pl_rade / 109.1 / host.st_rad) * 4);
+    const orbit = orbitLine(r, 0xffd9a0);
+    plane.add(planet, orbit);
+    plane.rotation.set(0.22, 0, 0.08);
+    const spectrum = spectrumStrip(7, 0.45);
+    spectrum.position.set(0, -3.1, 0);
+    group.add(wobble, plane, spectrum);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, r + 0.8, 24);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 6;
+    group.userData = { star, glow, halo, wobble, plane, planet, orbit, spectrum, r };
+    return group;
+  },
+  step(model, t, now) {
+    const { star, glow, halo, wobble, plane, planet, orbit, spectrum, r } = model.userData;
+    star.material.uniforms.uTime.value = now;
+    glow.material.uniforms.uTime.value = now;
+    planet.material.uniforms.uTime.value = now;
+    for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.6 : 0.22;
+    const a = 0.6 + (now / PEG51_YEAR) * 2 * Math.PI;
+    planet.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
+    // the star on the other side of the common centre, much exaggerated (in the plane of the orbit, tilted with it)
+    const on = THREE.MathUtils.smoothstep(t, 2, 6);
+    wobble.position.set(-Math.cos(a) * 0.35 * on, 0, Math.sin(a) * 0.35 * on).applyEuler(plane.rotation);
+    // its speed towards the camera (+z of the model): positive, it comes nearer and its light is bluer
+    const towards = Math.cos(a) * Math.cos(plane.rotation.x) * on;
+    star.material.uniforms.uTint.value.setRGB(1 - 0.12 * towards, 1, 1 + 0.18 * towards);
+    spectrum.material.uniforms.uShift.value = 0.025 * towards;
+    spectrum.material.uniforms.uOn.value = THREE.MathUtils.smoothstep(t, 3, 6);
+    orbit.material.opacity = 0.25 * THREE.MathUtils.smoothstep(t, 0.5, 3);
+    setEye(glow);
+    planet.material.uniforms.uStar.value.copy(star.getWorldPosition(trappistTmp));
+  },
+};
+
+// The wave of a flare: a thin shell that grows from the star outwards and fades; it glows at its edge (seen at a slant) and is ragged.
+function flareShell(color) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 48),
+    new THREE.ShaderMaterial({
+      uniforms: { uOn: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(color) } },
+      vertexShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewV;
+        varying vec3 vLocal;
+        void main() {
+          vLocal = position;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormalV = normalize(normalMatrix * normal);
+          vViewV = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uOn, uTime;
+        uniform vec3 uColor;
+        varying vec3 vNormalV;
+        varying vec3 vViewV;
+        varying vec3 vLocal;
+        ${NOISE_GLSL}
+        void main() {
+          float edge = pow(1.0 - abs(dot(normalize(vNormalV), normalize(vViewV))), 3.0);
+          float rag = 0.4 + 0.9 * noise(normalize(vLocal) * 5.0 + uTime * 0.2);
+          gl_FragColor = vec4(uColor * edge * rag * uOn, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+}
+
+// ---- Proxima Centauri b (the discovery "proxima-cen-b", "view:proxima")
+// Its place from SIMBAD (ICRS, J2000: RA 14h 29m 42.95s, Dec -62 deg 40 min 46.2 s; parallax 768.07 mas, so 4.25 light years; the NASA table
+// says 4.24). A small red dwarf (ESO, eso1629), 2900 K by the NASA table, boiling dark orange in its glowing gas. Proxima b goes round it in
+// 11.2 days in a pale red light (ESO), here in 60 seconds; inside it the smaller Proxima d (NASA table), in the same rhythm. Every 16 seconds
+// the star flares: a bright patch on its surface and a wave that runs outwards and lights the planets for a moment (the star sends out strong
+// ultraviolet and X-ray flares, ESO; look and timing are made up). Not to scale: the orbits are far too close (Proxima b is about 7 million km
+// from its star, ESO) and the planets about 8 times too big. The surfaces are made up; the caption says all that.
+const PROXIMA = { ra: (14 + 29 / 60 + 42.946 / 3600) * 15, dec: -(62 + 40 / 60 + 46.16 / 3600), ly: 4.25 };
+const PROXIMA_YEAR = 60; // seconds for the 11.2 days of Proxima b
+const PROXIMA_FLARE = 16; // seconds from one flare to the next
+const PROXIMA_LOOKS = {
+  b: { low: 0x4a3a32, high: 0x8f7d6c, seed: 7, ice: 0.3, air: 0.35 },
+  d: { low: 0x3a2c26, high: 0x6e5646, seed: 19 },
+};
+EXHIBITS.proxima = {
+  note: "proximaNote",
+  label: () => `Proxima Centauri · ${fmt(PROXIMA.ly, 2)} ${UI[lang].lightYears}`,
+  place: () => nearStar(PROXIMA, 0.5),
+  build(point, eye) {
+    const host = stars.find((s) => s.hostname === "Proxima Cen");
+    const planets = host.planets.filter((p) => p.pl_orbper && p.pl_orbsmax).sort((a, b) => b.pl_orbper - a.pl_orbper); // b first
+    const outerA = planets[0].pl_orbsmax;
+    const orbitOf = (p) => 6 * (p.pl_orbsmax / outerA) ** 0.6;
+    const earthInStar = 1 / (host.st_rad * 109.1);
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xffb070, mid: 0xf2601e, cool: 0x7a1c08, cells: 4.5, spots: 0.1 });
+    const glow = corona(2.7, 1, 0xff6a2a, 0x701008);
+    const halo = starGlow(0xff7a40, 1);
+    const shell = flareShell(0xffe2c8);
+    const plane = new THREE.Group();
+    const bodies = planets.map((p) => {
+      const letter = p.pl_name.slice(-1);
+      const body = rockyPlanet({ ...PROXIMA_LOOKS[letter], light: 0xff8a5a });
+      body.scale.setScalar(p.pl_rade * earthInStar * 8);
+      const orbit = orbitLine(orbitOf(p), 0xff9a70);
+      plane.add(body, orbit);
+      return { body, orbit, r: orbitOf(p), period: p.pl_orbper, phase: letter === "b" ? -1.3 : 1.2 };
+    });
+    plane.rotation.set(0.3, 0, -0.1);
+    group.add(star, glow, halo, shell, plane);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 6.6, 24);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 7;
+    // the flare breaks out on the side towards the camera, a little up and to the left
+    star.material.uniforms.uFlareDir.value.set(-0.45, 0.4, 0.8).normalize();
+    group.userData = { star, glow, halo, shell, bodies, bPeriod: planets[0].pl_orbper };
+    return group;
+  },
+  step(model, t, now) {
+    const { star, glow, halo, shell, bodies, bPeriod } = model.userData;
+    star.material.uniforms.uTime.value = now;
+    glow.material.uniforms.uTime.value = now;
+    shell.material.uniforms.uTime.value = now;
+    // the flare: 0 to 0.6 s the patch flares up, then it fades over 3 s; the wave runs out to past the outer orbit in 5 s
+    const f = REDUCED_MOTION ? 99 : (t + PROXIMA_FLARE - 3) % PROXIMA_FLARE;
+    const flare = Math.min(1, f / 0.6) * (1 - THREE.MathUtils.smoothstep(f, 0.6, 3.6));
+    star.material.uniforms.uFlare.value = flare;
+    const wave = THREE.MathUtils.smoothstep(f, 0.3, 5.3);
+    shell.scale.setScalar(1 + wave * 7);
+    shell.material.uniforms.uOn.value = f < 5.3 ? Math.sin(Math.PI * Math.min(1, wave * 1.15)) * 1.6 : 0;
+    shell.visible = shell.material.uniforms.uOn.value > 0.01;
+    for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.55 : 0.2) * (1 + flare * 0.8);
+    setEye(glow);
+    const starWorld = star.getWorldPosition(trappistTmp);
+    const orbitsOn = THREE.MathUtils.smoothstep(t, 0.5, 3);
+    for (const b of bodies) {
+      const a = b.phase + (now / (PROXIMA_YEAR * (b.period / bPeriod))) * 2 * Math.PI;
+      b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
+      b.body.material.uniforms.uStar.value.copy(starWorld);
+      // when the wave passes the planet, it is lit brighter and whiter for a moment
+      const hit = f < 6 ? Math.exp(-(((1 + wave * 7 - b.r) / 0.8) ** 2)) : 0;
+      b.body.material.uniforms.uLight.value.setRGB(1, 0.54 + 0.4 * hit, 0.35 + 0.55 * hit).multiplyScalar(1 + 1.5 * hit);
+      b.orbit.material.opacity = 0.22 * orbitsOn;
+    }
+  },
+};
+
+// ---- Europa (the discovery "europa-ocean", "view:europa")
+// Beside Jupiter on the map, away from the Sun, so that Jupiter (the real one of the map) hangs behind it. Europa, much enlarged, lit by the
+// Sun, with its real map (textures/europa.jpg, grey) coloured after the NASA pictures: light blue and brown, with reddish brown lines (NASA).
+// An eighth of it is cut away and shows the inside: the shell of ice, the ocean of salt water under it (strong evidence, NASA), slowly moving,
+// and the rock inside. The layers are a picture, not measurements; the size beside Jupiter is far too big (Europa is the fourth largest moon of
+// Jupiter, NASA). The caption says all that.
+const EUROPA_SURFACE_FRAGMENT = `
+  uniform sampler2D uMap;
+  uniform vec3 uSun;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  void main() {
+    vec3 s = normalize(vLocal);
+    if (s.x > 0.0 && s.y > 0.0 && s.z > 0.0) discard; // the eighth that is cut away
+    vec2 uv = vec2(atan(s.z, -s.x) / 6.2831853 + 0.5, asin(clamp(s.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+    float g = texture2D(uMap, uv).r;
+    vec3 col = mix(vec3(0.42, 0.24, 0.14), vec3(0.86, 0.9, 0.95), smoothstep(0.3, 0.72, g)); // the lines reddish brown, the ice light
+    col = mix(col, vec3(0.72, 0.8, 0.9), 0.25 * smoothstep(0.55, 0.9, g));                // a touch of blue on the brightest ice
+    vec3 n = normalize(vNormalW);
+    float diff = max(dot(n, normalize(uSun - vWorld)), 0.0);
+    gl_FragColor = vec4(col * (diff * 1.25 + 0.04), 1.0);
+  }`;
+// the faces of the cut: rock inside, then the ocean, then the shell of ice; uTime moves the water
+const EUROPA_CUT_FRAGMENT = `
+  uniform float uTime;
+  varying vec3 vLocal;
+  ${NOISE_GLSL}
+  void main() {
+    float r = length(vLocal);
+    if (r > 1.0) discard;
+    float n = noise(vLocal * 9.0 + vec3(0.0, uTime * 0.05, uTime * 0.03));
+    vec3 core = mix(vec3(0.24, 0.17, 0.13), vec3(0.42, 0.3, 0.22), n);
+    vec3 metal = mix(vec3(0.75, 0.42, 0.2), vec3(0.95, 0.62, 0.3), n);
+    float flow = noise(vec3(vLocal.xy * 6.0, uTime * 0.08) + vLocal.z * 6.0);
+    vec3 ocean = mix(vec3(0.02, 0.12, 0.32), vec3(0.08, 0.38, 0.62), flow) + vec3(0.1, 0.35, 0.5) * pow(flow, 6.0);
+    vec3 ice = mix(vec3(0.72, 0.84, 0.95), vec3(0.92, 0.96, 1.0), n);
+    vec3 col = r < 0.32 ? metal : r < 0.74 ? core : r < 0.9 ? ocean : ice;
+    col *= 0.85 + 0.15 * smoothstep(0.0, 0.02, abs(r - 0.74)) * smoothstep(0.0, 0.02, abs(r - 0.9));
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+function europaModel(sunWorld) {
+  const moon = new THREE.Group();
+  const surface = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 64),
+    new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: textureLoader.load("textures/europa.jpg") }, uSun: { value: sunWorld.clone() } },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: EUROPA_SURFACE_FRAGMENT,
+      side: THREE.DoubleSide,
+    })
+  );
+  const cutMaterial = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: LOCAL_VERTEX,
+    fragmentShader: EUROPA_CUT_FRAGMENT,
+    side: THREE.DoubleSide,
+  });
+  // three quarter discs close the cut: in the planes z = 0, x = 0 and y = 0 (the geometry is in the moon's own space, so vLocal is right)
+  const quarter = () => new THREE.CircleGeometry(1, 64, 0, Math.PI / 2);
+  const faceZ = quarter(); // x > 0, y > 0
+  const faceX = quarter().rotateY(-Math.PI / 2); // z > 0, y > 0
+  const faceY = quarter().rotateX(Math.PI / 2); // x > 0, z > 0
+  for (const g of [faceZ, faceX, faceY]) moon.add(new THREE.Mesh(g, cutMaterial));
+  moon.add(surface);
+  moon.userData = { surface, cutMaterial };
+  return moon;
+}
+EXHIBITS.europa = {
+  note: "europaNote",
+  label: () => "Europa",
+  place() {
+    const body = solar.bodies.find((b) => b.name === "Jupiter");
+    const jupiter = body.mesh.getWorldPosition(new THREE.Vector3());
+    const sun = solar.group.getWorldPosition(new THREE.Vector3());
+    const r = body.mesh.geometry.parameters.radius * body.mesh.scale.x;
+    const out = jupiter.clone().sub(sun).normalize(); // away from the Sun
+    const side = out.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    // Europa on the sunny side of Jupiter, the camera between it and the Sun, a little from above: Jupiter stands beside it in the picture
+    const point = jupiter.clone().addScaledVector(side, r * 2.2).addScaledVector(out, -r * 1.5);
+    const eye = point.clone().addScaledVector(out, -r * 3.5).addScaledVector(side, r * 0.6).add(new THREE.Vector3(0, r * 0.7, 0));
+    return { point, eye };
+  },
+  build(point, eye) {
+    const sun = solar.group.getWorldPosition(new THREE.Vector3());
+    const group = new THREE.Group();
+    const moon = europaModel(sun);
+    group.add(moon);
+    group.position.copy(point);
+    group.scale.setScalar(point.distanceTo(eye) * 0.15);
+    group.lookAt(eye);
+    // the cut eighth turned towards the camera, a little from above and from the side
+    group.updateMatrixWorld();
+    const towardsEye = group.worldToLocal(eye.clone()).normalize();
+    const wanted = towardsEye.clone().add(new THREE.Vector3(0.35, 0.25, 0)).normalize();
+    moon.quaternion.setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), wanted);
+    group.userData = { moon };
+    return group;
+  },
+  step(model, t, now) {
+    model.userData.moon.userData.cutMaterial.uniforms.uTime.value = now;
+  },
+};
+
+// A cloud of dust as a volume that hides what is behind it (normal blending, not added light): dark red brown, ragged, uOn 0 to 1 lets it
+// condense and thin out again. On a sphere of radius 1; drawn over the star (depthTest off), it lies in front of it.
+const DUST_CLOUD_FRAGMENT = `
+  uniform float uTime;
+  uniform float uOn;
+  ${VOLUME_RAY_GLSL}
+  ${NOISE_GLSL}
+  void main() {
+    vec3 ro, rd;
+    float t0, t1;
+    if (!volumeRay(ro, rd, t0, t1)) discard;
+    const int STEPS = ${VOLUME_STEPS};
+    float dt = (t1 - t0) / float(STEPS);
+    float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float dens = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+      vec3 p = ro + rd * t;
+      float r = length(p);
+      float n = 0.55 * noise(p * 2.5 + vec3(uTime * 0.01)) + 0.3 * noise(p * 5.5 - uTime * 0.02) + 0.15 * noise(p * 11.0);
+      // the cloud grows from its middle: uOn moves the edge outwards; the noise frays it
+      float d = (1.0 - smoothstep(uOn * 1.05 - 0.45, uOn * 1.05, r + 0.35 * (n - 0.5))) * smoothstep(0.35, 0.6, n + 0.25 * uOn);
+      dens += d * dt * 2.6;
+      t += dt;
+    }
+    float a = (1.0 - exp(-dens)) * 0.9 * min(1.0, uOn * 2.0);
+    gl_FragColor = vec4(vec3(0.16, 0.06, 0.03), a);
+  }`;
+
+// ---- Betelgeuse and the Great Dimming (the discovery "betelgeuse-dimming", "view:betelgeuse")
+// Its place from SIMBAD (ICRS, J2000: RA 05h 55m 10.31s, Dec +07 deg 24 min 25.4 s). Its distance: NASA about 725 light years; the parallax
+// at SIMBAD (Hipparcos, 6.55 +- 0.83 mas) gives about 500, with a large error: the picture stands at 725, the caption gives both. A red
+// supergiant, in place of the Sun past the orbit of Jupiter (NASA): a few huge boiling cells, an orange red glow round it. A film of 40
+// seconds, over and over: a bubble of hot gas swells on the southern side, then a dark cloud of dust condenses from it in front of the
+// south and hides part of the light, then it thins out again (ESO, eso2109: the darkening was especially in the south; the star had thrown
+// out a bubble of gas, part of the surface cooled, the gas condensed to dust). Slowed down from months to seconds, much enlarged.
+const BETELGEUSE = { ra: (5 + 55 / 60 + 10.305 / 3600) * 15, dec: 7 + 24 / 60 + 25.43 / 3600, ly: 725 };
+const BETELGEUSE_FILM = 40; // seconds for one round of the film
+EXHIBITS.betelgeuse = {
+  note: "betelgeuseNote",
+  label: () => ({ de: "Beteigeuze", ja: "ベテルギウス", bg: "Бетелгейзе" })[lang] ?? "Betelgeuse",
+  place: () => nearStar(BETELGEUSE, 0.6),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xffc070, mid: 0xe8501c, cool: 0x5a1206, cells: 1.7, spots: 0 });
+    const glow = corona(1.9, 1, 0xff6a28, 0x5a1006);
+    const halo = starGlow(0xff7a3a, 1);
+    const dust = volumeMesh(DUST_CLOUD_FRAGMENT, { uOn: { value: 0 } });
+    dust.material.blending = THREE.NormalBlending;
+    dust.material.side = THREE.FrontSide;
+    dust.material.depthTest = false;
+    dust.renderOrder = 2;
+    // in front of the southern half, towards the camera (+z of the model, -y is south in the picture)
+    dust.position.set(0.05, -0.5, 0.95);
+    dust.scale.setScalar(0.75);
+    group.add(star, glow, halo, dust);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 1.6, 26);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3.5;
+    // the bubble swells on the southern side, where the dust then forms
+    star.material.uniforms.uFlareDir.value.set(0.05, -0.55, 0.83).normalize();
+    group.userData = { star, glow, halo, dust };
+    return group;
+  },
+  // 2 to 8 s the bubble swells, 7 to 16 s the dust condenses and the star dims, until 26 s it stays, then it thins out by 34 s
+  step(model, t, now) {
+    const { star, glow, halo, dust } = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    star.material.uniforms.uTime.value = now * 0.5; // a giant boils slowly
+    glow.material.uniforms.uTime.value = now;
+    dust.material.uniforms.uTime.value = now;
+    const f = REDUCED_MOTION ? 20 : t % BETELGEUSE_FILM;
+    const bubble = S(f, 2, 6) * (1 - S(f, 8, 13));
+    star.material.uniforms.uFlare.value = bubble * 0.35;
+    const veil = S(f, 7, 16) * (1 - S(f, 26, 34));
+    dust.material.uniforms.uOn.value = veil;
+    const dim = 1 - 0.25 * veil; // the whole star a little dimmer too; the dust takes most of the south
+    star.material.uniforms.uTint.value.setRGB(dim, dim, dim);
+    for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * dim;
+    setEye(glow);
+    setEye(dust);
+  },
+};
+
+// ---- The Andromeda Galaxy and the Milky Way (the discovery "andromeda-collision", "view:andromeda")
+// Andromeda's place from SIMBAD (M 31, ICRS, J2000: RA 00h 42m 44.3s, Dec +41 deg 16 min 07.5 s), 2.5 million light years away (NASA). The
+// camera stays near the Earth and looks there, as at the Crab Nebula. A film of two acts, over and over, with the two galaxies of stars:
+// first as NASA predicted in 2012 (they meet, swing apart, fall together again and merge into one big elliptical galaxy, after the NASA
+// illustration series), then as the study with Hubble and Gaia found in 2025 (only a 50-50 chance of a collision within ten billion years;
+// in the picture they pass each other and go on, how it ends is open; ESA/Hubble, heic2508). The cores follow drawn paths; the stars are
+// moved by the pull of the two cores (test particles, a simple model, not a simulation of the real galaxies). Much enlarged and sped up.
+const ANDROMEDA = { ra: (0 + 42 / 60 + 44.33 / 3600) * 15, dec: 41 + 16 / 60 + 7.5 / 3600, ly: 2.5e6 };
+const GALAXY_STARS = IS_MOBILE ? 3500 : 7000;
+const GALAXY_ACT = 24; // seconds per act
+// the path of Andromeda as seen from the Milky Way (in the plane of the picture): [second, x, y]
+const GALAXY_PATHS = [
+  [[0, 6, 1.2], [4, 3.3, 0.9], [7, 0.4, 0.5], [9, -1.4, -0.7], [11, -2.1, -1.6], [13, -1.1, -1.7], [15, 0.3, -0.6], [17, 0.15, 0.05], [24, 0, 0]],
+  [[0, 6, 1.2], [5, 3.2, 2.2], [8, 0.6, 3.0], [11, -2.2, 3.1], [16, -5.6, 2.6], [24, -9.5, 2.0]],
+];
+const GALAXY_MASS = [1, 1.3]; // the Milky Way, Andromeda (in the picture's units)
+const GALAXY_SOFT = 0.3 * 0.3;
+function galaxyPath(act, s) {
+  const keys = GALAXY_PATHS[act];
+  let i = 0;
+  while (i < keys.length - 2 && s > keys[i + 1][0]) i++;
+  const [a, b] = [keys[i], keys[i + 1]];
+  const p0 = keys[Math.max(0, i - 1)];
+  const p3 = keys[Math.min(keys.length - 1, i + 2)];
+  const u = Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0])));
+  // Catmull-Rom through the keys: a smooth path
+  const cr = (k) => 0.5 * (2 * a[k] + (-p0[k] + b[k]) * u + (2 * p0[k] - 5 * a[k] + 4 * b[k] - p3[k]) * u * u + (-p0[k] + 3 * a[k] - 3 * b[k] + p3[k]) * u * u * u);
+  return [cr(1), cr(2)];
+}
+// the two cores at a moment: the Milky Way and Andromeda round their common centre
+function galaxyCores(act, s, out) {
+  const [x, y] = galaxyPath(act, s);
+  const k = GALAXY_MASS[1] / (GALAXY_MASS[0] + GALAXY_MASS[1]);
+  out[0].set(-x * k, -y * k, 0);
+  out[1].set(x * (1 - k), y * (1 - k), 0);
+  return out;
+}
+function galaxyModel() {
+  const n = GALAXY_STARS;
+  const geometry = new THREE.BufferGeometry();
+  const position = new Float32Array(n * 3);
+  const color = new Float32Array(n * 3);
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uSize: { value: 1 } },
+    vertexShader: `
+      attribute vec3 color;
+      uniform float uSize;
+      varying vec3 vColor;
+      void main() {
+        vColor = color;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(uSize / -mv.z, 1.5, 6.0);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        gl_FragColor = vec4(vColor * smoothstep(0.5, 0.0, d), 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return { points, position, color, velocity: new Float32Array(n * 3), owner: new Uint8Array(n) };
+}
+// put the stars back on their two discs, each turning round its core with the speed of a circle (softened pull)
+function galaxyReset(g, act) {
+  const cores = galaxyCores(act, 0, [new THREE.Vector3(), new THREE.Vector3()]);
+  const ahead = galaxyCores(act, 0.05, [new THREE.Vector3(), new THREE.Vector3()]);
+  const tilt = [new THREE.Euler(1.1, 0.3, 0), new THREE.Euler(-0.5, 0.9, 0.4)]; // the discs tilted against each other
+  const v = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  const random = mulberry(act + 7);
+  for (let i = 0; i < GALAXY_STARS; i++) {
+    const own = i % 7 < 3 ? 0 : 1; // a few more stars for the bigger Andromeda
+    g.owner[i] = own;
+    const size = own ? 1.5 : 1.2;
+    // more stars inside: a bulge and a disc with two arms
+    const r = random() < 0.18 ? random() * 0.25 * size : (0.15 + random() ** 0.8 * 0.85) * size;
+    const arm = Math.floor(random() * 2) * Math.PI + r * 3.2 + (random() - 0.5) * 0.7;
+    const a = random() < 0.7 ? arm : random() * 2 * Math.PI;
+    p.set(Math.cos(a) * r, (random() - 0.5) * 0.04 * size, Math.sin(a) * r).applyEuler(tilt[own]);
+    const speed = Math.sqrt((GALAXY_MASS[own] * r * r) / (r * r + GALAXY_SOFT) ** 1.5);
+    v.set(-Math.sin(a) * speed, 0, Math.cos(a) * speed).applyEuler(tilt[own]);
+    v.add(ahead[own].clone().sub(cores[own]).multiplyScalar(1 / 0.05)); // and the motion of its galaxy
+    p.add(cores[own]);
+    g.position.set([p.x, p.y, p.z], i * 3);
+    g.velocity.set([v.x, v.y, v.z], i * 3);
+    const inner = Math.exp(-r / (0.3 * size));
+    const base = own ? [0.62, 0.74, 1] : [1, 0.86, 0.66];
+    for (let k = 0; k < 3; k++) g.color[i * 3 + k] = (0.25 + 0.6 * inner) * (base[k] * (1 - inner) + 1 * inner) * (0.6 + 0.4 * random());
+  }
+  g.points.geometry.attributes.color.needsUpdate = true;
+  g.points.geometry.attributes.position.needsUpdate = true;
+}
+// a small seeded random generator, so every round of the film starts the same
+function mulberry(seed) {
+  let a = seed * 2654435761;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const GALAXY_DT = 1 / 60;
+function galaxyAdvance(g, act, from, to) {
+  const cores = [new THREE.Vector3(), new THREE.Vector3()];
+  const pos = g.position;
+  const vel = g.velocity;
+  let s = from;
+  for (; s + GALAXY_DT <= to; s += GALAXY_DT) {
+    galaxyCores(act, s + GALAXY_DT / 2, cores);
+    for (let i = 0; i < GALAXY_STARS * 3; i += 3) {
+      let ax = 0, ay = 0, az = 0;
+      for (let c = 0; c < 2; c++) {
+        const dx = cores[c].x - pos[i], dy = cores[c].y - pos[i + 1], dz = cores[c].z - pos[i + 2];
+        const d2 = dx * dx + dy * dy + dz * dz + GALAXY_SOFT;
+        const f = GALAXY_MASS[c] / (d2 * Math.sqrt(d2));
+        ax += dx * f; ay += dy * f; az += dz * f;
+      }
+      vel[i] += ax * GALAXY_DT; vel[i + 1] += ay * GALAXY_DT; vel[i + 2] += az * GALAXY_DT;
+      pos[i] += vel[i] * GALAXY_DT; pos[i + 1] += vel[i + 1] * GALAXY_DT; pos[i + 2] += vel[i + 2] * GALAXY_DT;
+    }
+  }
+  g.points.geometry.attributes.position.needsUpdate = true;
+  return s;
+}
+const ANDROMEDA_ACTS = {
+  en: ["NASA 2012: a collision", "ESA/Hubble 2025: or they pass by"],
+  de: ["NASA 2012: ein Zusammenstoß", "ESA/Hubble 2025: oder ein Vorbeiflug"],
+  ja: ["NASA 2012年：衝突", "ESA/ハッブル 2025年：すれ違うかも"],
+  bg: ["NASA 2012: сблъсък", "ESA/Хъбъл 2025: или се разминават"],
+};
+EXHIBITS.andromeda = {
+  note: "andromedaNote",
+  label: () => `Andromeda · ${fmt(2.5, 1)} ${({ de: "Mio. Lichtjahre", ja: "百万光年", bg: "млн. светлинни години" })[lang] ?? "million light years"}`,
+  place() {
+    const point = skyPoint(ANDROMEDA);
+    return { point, eye: point.clone().normalize().multiplyScalar(0.35) };
+  },
+  build(point, eye) {
+    const group = new THREE.Group();
+    const stars = galaxyModel();
+    const glows = [starGlow(0xffe6b0, 1), starGlow(0xd6e4ff, 1)];
+    group.add(stars.points, ...glows);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 4, 34);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    group.rotateX(-0.45); // the plane of the paths a little tilted
+    for (const glow of glows) for (const layer of glow.children) layer.material.uniforms.uSize.value *= unit * 1.4;
+    stars.points.material.uniforms.uSize.value = point.distanceTo(eye) * (IS_MOBILE ? 2 : 2.5); // a point of a few pixels
+    const acts = (ANDROMEDA_ACTS[lang] ?? ANDROMEDA_ACTS.en).map((text) => {
+      const label = labelSprite(text);
+      label.position.copy(point);
+      label.center.set(0.5, 7.5);
+      label.visible = false;
+      return label;
+    });
+    group.userData = { stars, glows, acts, extraMarks: acts, act: -1, sim: 0 };
+    return group;
+  },
+  step(model, t) {
+    const u = model.userData;
+    const f = REDUCED_MOTION ? 12 : t % (2 * GALAXY_ACT);
+    const act = REDUCED_MOTION ? 0 : Math.floor(f / GALAXY_ACT);
+    const s = f - act * GALAXY_ACT;
+    if (act !== u.act || s < u.sim) {
+      u.act = act;
+      u.sim = 0;
+      galaxyReset(u.stars, act);
+    }
+    // catch up with the film, at most two seconds of it per frame (after a reset, with REDUCED_MOTION all at once)
+    u.sim = galaxyAdvance(u.stars, act, u.sim, Math.min(s, u.sim + (REDUCED_MOTION ? 99 : 2)));
+    const cores = galaxyCores(act, u.sim, [new THREE.Vector3(), new THREE.Vector3()]);
+    u.glows[0].position.copy(cores[0]);
+    u.glows[1].position.copy(cores[1]);
+    for (const glow of u.glows) for (const [i, layer] of glow.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.5 : 0.15;
+    // the acts fade in and out at their start and end
+    for (const [i, label] of u.acts.entries()) label.visible = i === act && s > 0.5 && s < GALAXY_ACT - 0.5;
+  },
+};
+
+// ---- The Pale Blue Dot (the discovery "pale-blue-dot", "view:paleblue")
+// Voyager 1 on 14 February 1990, where the JPL data of the map (orbits.json) put it that day: about 40.6 AU, 6.1 billion km from the Sun
+// (NASA: about 6 billion km). The camera looks over its shoulder back to the Sun, as its camera did for the family portrait. Grainy beams of
+// sunlight fan out from the Sun, and in one of them the Earth is a tiny, softly blue speck (NASA: "a bright speck within the sunbeam"), at
+// its place of that day in the map. Voyager 1 is a simple model, far too big; the distances are those of the squeezed map, not to scale.
+const PALE_BLUE_JD = 2447936.5; // 14 February 1990
+const PALE_BLUE_BEAM_FRAGMENT = `
+  uniform vec2 uEarth;
+  uniform float uOn;
+  uniform float uTime;
+  varying vec2 vXY;
+  float band(float a, float c, float w) {
+    float d = abs(mod(a - c + 3.14159265, 6.2831853) - 3.14159265);
+    return exp(-(d * d) / (w * w));
+  }
+  void main() {
+    float r = length(vXY);
+    float a = atan(vXY.y, vXY.x);
+    float e = atan(uEarth.y, uEarth.x);
+    // a few beams, one of them through the Earth
+    float beams = 1.0 * band(a, e, 0.035) + 0.7 * band(a, e + 0.55, 0.05) + 0.55 * band(a, e - 0.95, 0.03)
+                + 0.45 * band(a, e + 1.7, 0.06) + 0.35 * band(a, e - 2.4, 0.045) + 0.3 * band(a, e + 2.7, 0.03);
+    float reach = smoothstep(0.0, 0.08, r) * exp(-r * 0.75);
+    float grain = 0.55 + 0.45 * fract(sin(dot(floor(gl_FragCoord.xy * 0.5) + floor(uTime * 8.0), vec2(12.9898, 78.233))) * 43758.5453);
+    float glare = exp(-r * 12.0) * 0.8 + exp(-r * 3.0) * 0.12;
+    vec3 col = vec3(1.0, 0.9, 0.78) * (beams * reach * 0.55 * grain + glare);
+    gl_FragColor = vec4(col * uOn, 1.0);
+  }`;
+function voyagerModel() {
+  const craft = new THREE.Group();
+  const foil = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.7, roughness: 0.35 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
+  const grey = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, metalness: 0.6, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.4, roughness: 0.6 });
+  // the dish (3.7 m wide), its hollow facing +y, towards the Earth
+  const profile = [];
+  for (let i = 0; i <= 12; i++) {
+    const x = (i / 12) * 1.85;
+    profile.push(new THREE.Vector2(x, 0.12 * x * x));
+  }
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(profile, 48), white);
+  dish.position.y = 0.45;
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8), grey);
+  feed.position.y = 0.9;
+  // the ten sided body under the dish
+  const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.45, 10), foil);
+  bus.position.y = 0.15;
+  // the boom with the three power sources, the long thin boom of the magnetometer, the boom with the cameras
+  const rtgBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), grey);
+  rtgBoom.rotation.z = Math.PI / 2;
+  rtgBoom.position.set(-1.9, 0, 0);
+  const rtgs = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), dark);
+    rtg.rotation.z = Math.PI / 2;
+    rtg.position.set(-1.6 - i * 0.55, 0, 0);
+    rtgs.add(rtg);
+  }
+  const magBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 13, 4), grey);
+  magBoom.rotation.x = Math.PI / 2;
+  magBoom.position.set(0.2, -0.1, -6.5);
+  const sciBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), grey);
+  sciBoom.rotation.z = Math.PI / 2;
+  sciBoom.position.set(1.9, 0, 0);
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), foil);
+  platform.position.set(3.1, 0.1, 0);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 10), dark);
+  lens.position.set(3.1, 0.35, 0.1);
+  craft.add(dish, feed, bus, rtgBoom, rtgs, magBoom, sciBoom, platform, lens);
+  return { craft, lens };
+}
+EXHIBITS.paleblue = {
+  note: "paleblueNote",
+  label: () => `Voyager 1 · ${new Date(Date.UTC(1990, 1, 14)).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`,
+  place() {
+    const row = ORBITS.spacecraft.find((s) => s.name === "Voyager 1").path;
+    const at = row.reduce((a, b) => (Math.abs(b[0] - PALE_BLUE_JD) < Math.abs(a[0] - PALE_BLUE_JD) ? b : a));
+    solar.group.updateMatrixWorld();
+    const craft = solar.group.localToWorld(mapEcliptic({ x: at[1], y: at[2], z: at[3] }, new THREE.Vector3()));
+    const sun = solar.group.getWorldPosition(new THREE.Vector3());
+    const away = craft.clone().sub(sun).normalize();
+    const side = away.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const up = side.clone().cross(away).normalize();
+    const eye = craft.clone().addScaledVector(away, 0.075).addScaledVector(side, -0.018).addScaledVector(up, 0.012);
+    this.craftAt = craft;
+    return { point: craft.clone().lerp(sun, 0.35), eye };
+  },
+  build(point, eye) {
+    const group = new THREE.Group(); // at the origin of the map: its parts are placed in map coordinates
+    const sun = solar.group.getWorldPosition(new THREE.Vector3());
+    const { craft } = voyagerModel();
+    craft.position.copy(this.craftAt);
+    craft.scale.setScalar(0.0035);
+    craft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sun.clone().sub(this.craftAt).normalize()); // the dish towards home
+    craft.rotateY(0.9);
+    // the Earth on that day, where the map puts it
+    const earth = solar.group.localToWorld(mapEcliptic(planetPosition(ORBITS.planets["EM Bary"], PALE_BLUE_JD), new THREE.Vector3()));
+    const dot = starGlow(0x8fbcff, 0.032);
+    dot.position.copy(earth);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.028, 0.031, 48),
+      new THREE.MeshBasicMaterial({ color: 0x9cc4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    ring.position.copy(earth);
+    ring.lookAt(eye);
+    ring.scale.setScalar(earth.distanceTo(eye) / 2);
+    // the sheet with the beams: at the Sun, facing the camera, wide enough to fill the view
+    const sheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.ShaderMaterial({
+        uniforms: { uEarth: { value: new THREE.Vector2(1, 0) }, uOn: { value: 0 }, uTime: { value: 0 } },
+        vertexShader: `varying vec2 vXY; void main() { vXY = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: PALE_BLUE_BEAM_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    const reach = sun.distanceTo(eye) * 1.6;
+    sheet.position.copy(sun);
+    sheet.lookAt(eye);
+    sheet.scale.setScalar(reach);
+    sheet.updateMatrixWorld();
+    const e = sheet.worldToLocal(earth.clone());
+    sheet.material.uniforms.uEarth.value.set(e.x, e.y);
+    // the light of the Sun on Voyager (the light of the map belongs to its Solar System, which is hidden here)
+    const light = new THREE.DirectionalLight(0xfff4e0, 2.2);
+    light.position.copy(sun);
+    light.target = craft;
+    group.add(sheet, dot, ring, craft, light);
+    const label = labelSprite(({ de: "Erde", ja: "地球", bg: "Земята" })[lang] ?? "Earth");
+    label.position.copy(earth);
+    label.center.set(0.5, -1.6);
+    label.visible = false;
+    group.userData = { sheet, dot, ring, label, extraMarks: [label] };
+    return group;
+  },
+  // the beams come up first, then the Earth: the speck brightens a little, a ring round it and its name show where it is
+  step(model, t, now) {
+    const { sheet, dot, ring, label } = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    sheet.material.uniforms.uOn.value = S(t, 0.5, 4);
+    sheet.material.uniforms.uTime.value = REDUCED_MOTION ? 0 : now;
+    const show = S(t, 5, 8);
+    for (const [i, layer] of dot.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 1 : 0.45) * (0.5 + 0.5 * show);
+    ring.material.opacity = show * (0.55 + 0.3 * Math.sin(now * 1.5));
+    label.visible = show > 0.5;
+  },
+};
+
+// A disc of gas and dust round a young star, as a volume: a flat ellipsoid (the mesh scaled by uSize: radius, half thickness), dense in a ring
+// from uIn to uOut (in the units of the model), thin in the gap inside, ragged with noise, turning faster inside (uTime), lit by its star
+// (brighter near it). Its light is added to the sky.
+const BIRTH_DISC_FRAGMENT = `
+  uniform float uTime;
+  uniform vec2 uSize;
+  uniform float uIn;
+  uniform float uOut;
+  uniform float uGap;   // how much faint gas is left in the gap (0 to 1)
+  ${VOLUME_RAY_GLSL}
+  ${NOISE_GLSL}
+  void main() {
+    vec3 ro, rd;
+    float t0, t1;
+    if (!volumeRay(ro, rd, t0, t1)) discard;
+    const int STEPS = ${VOLUME_STEPS};
+    float dt = (t1 - t0) / float(STEPS);
+    float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < STEPS; i++) {
+      vec3 q = ro + rd * t;
+      float R = length(q.xz) * uSize.x;
+      float h = q.y * uSize.y;
+      // inner parts go round faster; so that the pattern does not wind up for ever, two copies that are each turned for at most 40 s
+      // are blended (each fades out before it gets too wound and starts again)
+      float spin = 0.6 / pow(max(R, 1.0), 1.5);
+      float a0 = atan(q.z, q.x);
+      float p1 = mod(uTime, 40.0);
+      float p2 = mod(uTime + 20.0, 40.0);
+      float w1 = 1.0 - abs(p1 / 20.0 - 1.0);
+      vec3 w = vec3(cos(a0 + spin * p1) * R, h * 3.0, sin(a0 + spin * p1) * R);
+      vec3 v = vec3(cos(a0 + spin * p2) * R, h * 3.0, sin(a0 + spin * p2) * R) + 17.0;
+      float n1 = 0.55 * noise(w * 0.45) + 0.3 * noise(w * 1.1 + 5.0) + 0.15 * noise(w * 2.6 + 9.0);
+      float n2 = 0.55 * noise(v * 0.45) + 0.3 * noise(v * 1.1 + 5.0) + 0.15 * noise(v * 2.6 + 9.0);
+      float n = mix(n2, n1, w1);
+      float ring = smoothstep(uIn - 1.0, uIn + 0.8, R) * (1.0 - smoothstep(uOut - 3.0, uOut, R));
+      float gap = uGap * smoothstep(1.2, 2.5, R) * (1.0 - smoothstep(uIn - 1.0, uIn, R));
+      float thick = 0.12 + 0.05 * R;             // the disc flares outwards
+      float d = (ring + gap) * exp(-(h * h) / (thick * thick)) * smoothstep(0.25, 0.75, n);
+      float light = 3.2 / (0.6 + R * 0.35);      // the star lights the dust, less further out
+      vec3 c = mix(vec3(1.0, 0.55, 0.24), vec3(0.7, 0.24, 0.1), smoothstep(uIn, uOut, R));
+      col += c * d * light * dt * uSize.x * 0.075;
+      t += dt;
+    }
+    gl_FragColor = vec4(1.0 - exp(-col * 1.4), 1.0);
+  }`;
+
+// ---- PDS 70 and its planets being born (the discovery "pds-70-b", "view:pds70")
+// Its place from SIMBAD (ICRS, J2000: RA 14h 08m 10.15s, Dec -41 deg 23 min 52.6 s; parallax 8.90 mas, so 367 light years; the NASA table
+// says 369, ESO nearly 400). A young orange dwarf (ESO, eso1821; K7 by the NASA table) in its disc of gas and dust, with a wide gap that
+// PDS 70 b has cleared (ESO). PDS 70 b, a gas giant of a few Jupiter masses, about 1000 degrees hot (ESO): a dark world glowing red. Further
+// out PDS 70 c with its own disc, in which moons may form (ESO, eso2111). Orbits from the NASA table (20.8 and 34.3 AU), the disc and the
+// planets much enlarged; the turning sped up. The caption says so.
+const PDS70 = { ra: (14 + 8 / 60 + 10.155 / 3600) * 15, dec: -(41 + 23 / 60 + 52.57 / 3600), ly: 366.6 };
+const PDS70_AU = 0.18; // units of the model per AU
+EXHIBITS.pds70 = {
+  note: "pds70Note",
+  label: () => `PDS 70 · ${fmt(PDS70.ly, 0)} ${UI[lang].lightYears}`,
+  place: () => nearStar(PDS70, 0.6),
+  build(point, eye) {
+    const host = stars.find((s) => s.hostname === "PDS 70");
+    const planets = host.planets.filter((p) => p.pl_orbsmax).sort((a, b) => a.pl_orbsmax - b.pl_orbsmax);
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xffe2aa, mid: 0xffa040, cool: 0x8a3a10, cells: 6, spots: 0.1 });
+    star.scale.setScalar(0.45);
+    const glow = corona(1.2, 0.45, 0xffb060, 0x803010);
+    const halo = starGlow(0xffc080, 1);
+    const plane = new THREE.Group();
+    const discR = 15;
+    const disc = volumeMesh(BIRTH_DISC_FRAGMENT, {
+      uSize: { value: new THREE.Vector2(discR, 1.4) },
+      uIn: { value: planets.at(-1).pl_orbsmax * PDS70_AU + 2.2 }, // the dense ring begins outside the outer planet
+      uOut: { value: discR },
+      uGap: { value: 0.04 },
+    });
+    disc.scale.set(discR, 1.4, discR);
+    const bodies = planets.map((p, i) => {
+      const r = p.pl_orbsmax * PDS70_AU;
+      const body = gasGiant({ dark: 0x1a0c08, bright: 0x4a2414, heat: i === 0 ? 0xff4a14 : 0xd8380e, light: 0xffc890 });
+      body.scale.setScalar(0.28);
+      const holder = new THREE.Group();
+      holder.add(body);
+      if (p.pl_name.endsWith("c")) {
+        // the disc round PDS 70 c, where moons may form (ESO)
+        const moonDisc = softRing(0.34, 0.75, 0xffa060, 0.5);
+        moonDisc.material.uniforms.uOn.value = 1;
+        holder.add(moonDisc);
+      }
+      const orbit = orbitLine(r, 0xffc090, 0.12);
+      plane.add(holder, orbit);
+      return { holder, body, r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
+    });
+    plane.add(disc);
+    plane.rotation.set(0.95, 0, 0.18);
+    group.add(star, glow, halo, plane);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, discR, 30);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3;
+    group.userData = { star, glow, halo, disc, bodies };
+    return group;
+  },
+  step(model, t, now) {
+    const { star, glow, halo, disc, bodies } = model.userData;
+    star.material.uniforms.uTime.value = now;
+    glow.material.uniforms.uTime.value = now;
+    disc.material.uniforms.uTime.value = now;
+    for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.6 : 0.2;
+    setEye(glow);
+    setEye(disc);
+    const starWorld = star.getWorldPosition(trappistTmp);
+    for (const b of bodies) {
+      const a = b.phase + (now / b.period) * 2 * Math.PI;
+      b.holder.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
+      b.body.material.uniforms.uStar.value.copy(starWorld);
+      b.body.material.uniforms.uTime.value = now;
+      for (const child of b.holder.children) if (child !== b.body) child.material.uniforms.uTime.value = now;
+    }
+  },
+};
+// (end of the exhibits)
+
 // Sagittarius A*, the black hole at the centre of the Milky Way. Its place in the sky from SIMBAD (ICRS, J2000: RA 17h 45m 40.036s, Dec
 // -29 deg 00 min 28.17 s; galactic l = 359.944, b = -0.046 deg, 0.07 deg from the origin of the galactic coordinates, so it lies in the middle
 // of the bright centre of the Milky Way photo, among the dark clouds of dust), its distance about 27,000 light years (ESO, eso2208). The view
@@ -6590,8 +8008,13 @@ function learnShow(where) {
     panelFlew = true;
     layoutView();
   }
+  const exhibitName = where.startsWith("view:") && EXHIBITS[where.slice(5)] ? where.slice(5) : null;
+  if (!exhibitName) hideExhibit();
+  else { hideSgrA(); hideCrab(); return showExhibit(exhibitName); }
   if (where !== "view:sgrA") hideSgrA();
   if (where === "view:sgrA") return showSgrA();
+  if (where !== "view:crab") hideCrab();
+  if (where === "view:crab") return showCrab();
   const view = showNeighborhood(where === "view:neighborhood");
   if (view) return flyToView(view);
   if (where.startsWith("sky:")) {

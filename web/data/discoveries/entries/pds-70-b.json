@@ -6,7 +6,7 @@
   "dates": { "discovered": "2018", "published": "2026-11-18", "updated": "2026-11-18" },
   "aliases": ["PDS 70 b", "PDS 70", "planet birth", "Planetengeburt"],
   "picture": { "star": 4109 },
-  "fly": { "kind": "place", "id": "PDS 70 b" },
+  "fly": { "kind": "view", "id": "pds70" },
   "learn": ["birthDisk"],
   "related": [],
   "sources": [
@@ -24,19 +24,19 @@
   ],
   "stages": [
     {
-      "view": { "kind": "place", "id": "PDS 70" },
+      "view": { "kind": "view", "id": "pds70" },
       "sources": ["nasa-exoplanet-archive", "eso2111"],
       "en": { "title": "A young star far away", "text": "You are at PDS 70, 369 light years from the Earth by the NASA table (ESO says nearly 400). The light of this star that reaches the Earth today set off around the year {since:369}." },
       "de": { "title": "Ein junger Stern, weit weg", "text": "Du bist bei PDS 70, nach der NASA-Tabelle 369 Lichtjahre von der Erde entfernt (die ESO sagt fast 400). Das Licht dieses Sterns, das heute auf der Erde ankommt, flog um das Jahr {since:369} los." }
     },
     {
-      "view": { "kind": "place", "id": "PDS 70 b" },
+      "view": { "kind": "view", "id": "pds70" },
       "sources": ["nasa-planetary-systems", "eso1821"],
       "en": { "title": "A planet being born", "text": "PDS 70 b is still growing. Young stars are surrounded by a disc of gas and dust, where particles of rock and ice collide and merge into planets. In 2018 ESO showed the first confirmed image of such a planet: this one." },
       "de": { "title": "Ein Planet wird geboren", "text": "PDS 70 b wächst noch. Junge Sterne sind von einer Scheibe aus Gas und Staub umgeben, in der Teilchen aus Gestein und Eis zusammenstoßen und zu Planeten verschmelzen. 2018 zeigte die ESO das erste bestätigte Bild eines solchen Planeten: dieses hier." }
     },
     {
-      "view": { "kind": "place", "id": "PDS 70 c" },
+      "view": { "kind": "view", "id": "pds70" },
       "sources": ["eso2111"],
       "en": { "title": "A sibling with moons?", "text": "Further out goes its sibling PDS 70 c. In 2021 ALMA found a disc round it in which moons may form: a planet that may be getting moons of its own." },
       "de": { "title": "Ein Geschwister mit Monden?", "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt." }

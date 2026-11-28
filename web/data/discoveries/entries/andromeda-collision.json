@@ -24,8 +24,8 @@
     "star": 6500
   },
   "fly": {
-    "kind": "sky",
-    "id": "And"
+    "kind": "view",
+    "id": "andromeda"
   },
   "learn": [
     "locApproach"
@@ -128,8 +128,8 @@
   "stages": [
     {
       "view": {
-        "kind": "sky",
-        "id": "And"
+        "kind": "view",
+        "id": "andromeda"
       },
       "sources": [
         "nasa-m31"
@@ -145,8 +145,8 @@
     },
     {
       "view": {
-        "kind": "sky",
-        "id": "And"
+        "kind": "view",
+        "id": "andromeda"
       },
       "sources": [
         "nasa-2012"
@@ -162,8 +162,8 @@
     },
     {
       "view": {
-        "kind": "sky",
-        "id": "And"
+        "kind": "view",
+        "id": "andromeda"
       },
       "sources": [
         "esa-heic2508"

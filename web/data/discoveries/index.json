@@ -25,8 +25,8 @@
     "star": 9500
    },
    "fly": {
-    "kind": "place",
-    "id": "Earth"
+    "kind": "view",
+    "id": "paleblue"
    },
    "title": {
     "en": "The Pale Blue Dot, the Earth seen by Voyager 1",
@@ -68,8 +68,8 @@
     "star": 12000
    },
    "fly": {
-    "kind": "sky",
-    "id": "Tau"
+    "kind": "view",
+    "id": "crab"
    },
    "title": {
     "en": "The Crab Nebula, a supernova seen in 1054",
@@ -107,8 +107,8 @@
     "star": 2566
    },
    "fly": {
-    "kind": "place",
-    "id": "TRAPPIST-1"
+    "kind": "view",
+    "id": "trappist"
    },
    "title": {
     "en": "TRAPPIST-1, seven Earth-sized planets",
@@ -147,8 +147,8 @@
     "star": 3050
    },
    "fly": {
-    "kind": "place",
-    "id": "Proxima Cen b"
+    "kind": "view",
+    "id": "proxima"
    },
    "title": {
     "en": "Proxima Centauri b, the closest exoplanet",
@@ -187,8 +187,8 @@
     "star": 9000
    },
    "fly": {
-    "kind": "moon",
-    "id": "Europa"
+    "kind": "view",
+    "id": "europa"
    },
    "title": {
     "en": "Europa, a hidden ocean at Jupiter",
@@ -229,8 +229,8 @@
     "star": 3600
    },
    "fly": {
-    "kind": "sky",
-    "id": "Ori"
+    "kind": "view",
+    "id": "betelgeuse"
    },
    "title": {
     "en": "Betelgeuse and its Great Dimming",
@@ -271,8 +271,8 @@
     "star": 6500
    },
    "fly": {
-    "kind": "sky",
-    "id": "And"
+    "kind": "view",
+    "id": "andromeda"
    },
    "title": {
     "en": "Andromeda and the Milky Way: a collision?",
@@ -310,8 +310,8 @@
     "star": 5768
    },
    "fly": {
-    "kind": "place",
-    "id": "51 Peg"
+    "kind": "view",
+    "id": "peg51"
    },
    "title": {
     "en": "51 Pegasi b, a giant close to its star",
@@ -388,8 +388,8 @@
     "star": 4109
    },
    "fly": {
-    "kind": "place",
-    "id": "PDS 70 b"
+    "kind": "view",
+    "id": "pds70"
    },
    "title": {
     "en": "PDS 70 b, the first planet caught while forming",

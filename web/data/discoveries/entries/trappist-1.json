@@ -21,8 +21,8 @@
     "star": 2566
   },
   "fly": {
-    "kind": "place",
-    "id": "TRAPPIST-1"
+    "kind": "view",
+    "id": "trappist"
   },
   "learn": [
     "exoRocky"
@@ -125,8 +125,8 @@
   "stages": [
     {
       "view": {
-        "kind": "place",
-        "id": "TRAPPIST-1"
+        "kind": "view",
+        "id": "trappist"
       },
       "sources": [
         "eso1706",
@@ -143,8 +143,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "TRAPPIST-1 e"
+        "kind": "view",
+        "id": "trappist"
       },
       "sources": [
         "eso1706"
@@ -160,8 +160,8 @@
     },
     {
       "view": {
-        "kind": "place",
-        "id": "TRAPPIST-1 h"
+        "kind": "view",
+        "id": "trappist"
       },
       "sources": [
         "nasa-trappist",
