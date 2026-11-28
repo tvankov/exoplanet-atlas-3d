@@ -4024,7 +4024,8 @@ body:has(#day-flight:not([hidden])) #tour {
   margin-bottom: 4px;
   font-size: 15px;
 }
-#profile-panel:not([data-area="collection"]) #account-box:not(.account-flow) {
+#profile-panel:not([data-area="home"]) #account-box:not(.account-flow),
+#profile-panel:not([data-area="home"]) #profile-settings {
   display: none;
 }
 @media (max-width: 360px) {
@@ -4513,7 +4514,7 @@ button.speak-button[hidden] {
 }
 .uni-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   margin: -4px -18px 18px;
   padding: 8px 10px;
@@ -5376,4 +5377,113 @@ button.speak-button[hidden] {
 /* Info is the round "i" (beside the chosen object, or at the bottom right on a phone), not an entry of the menu any more */
 #info #info-story {
   display: none !important;
+}
+
+/* The settings of the person in the overview of My Universe (language, sound, captions), above the account */
+#profile-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+}
+#profile-settings h3 {
+  flex-basis: 100%;
+  margin: 0 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7cffb2;
+}
+#profile-settings button,
+#profile-settings select {
+  padding: 8px 12px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+}
+#profile-settings select option {
+  color: #05060a;
+}
+#profile-settings button[aria-pressed="true"] {
+  border-color: rgba(124, 255, 178, 0.5);
+}
+/* a jump to the certificates in the collection stops below the row of tabs, which stays on top */
+#uni-certs-section {
+  scroll-margin-top: 80px;
+}
+
+/* The bar of how far the visitor is, at the top of Explore and Learn in My Universe */
+.uni-progress {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+#universe-body .uni-progress small {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.8;
+}
+.uni-progress .mission-bar {
+  grid-column: auto; /* the bar of a mission spans two columns of its row, here there is one */
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* The missions in the collection of My Universe */
+.uni-missions {
+  margin: 12px 0;
+}
+.uni-missions h4 {
+  margin: 10px 0 8px;
+}
+#uni-missions {
+  scroll-margin-top: 80px;
+}
+#universe-body button.mission-go {
+  padding: 0;
+  color: #7cffb2;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+/* the cards of the dock that are hidden (index.html): their pictures are still drawn, for My Universe */
+.dock-card[hidden] {
+  display: none !important;
+}
+
+/* the progress of Explore and Learn on their tiles in the overview */
+.uni-tile-bar {
+  display: block;
+  grid-column: auto;
+  height: 4px;
+  margin-top: 8px;
+}
+.uni-tile-bar .mission-fill {
+  display: block;
+}
+#universe-body .uni-tile-count {
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+/* the hook and the title of a discovery card: one line each, cut with "..." (the whole text is on the page of the entry) */
+#universe-body .disc-card-text {
+  min-width: 0;
+}
+#universe-body .disc-card-text strong,
+#universe-body .disc-card-text span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

@@ -477,9 +477,9 @@ export function initBirthSky({ getLang, nameOf, figure, showFigure, onChange, on
   };
 
   // the hour and the place of birth: asked only after "Add hour and place" or a change
-  function ascendantForm(a) {
+  // the two fields of the hour and the place of birth, with the search of the place; used here and in the profile of My Universe
+  function timePlaceInputs() {
     const tx = t();
-    a.append(el("p", "hint", tx.ascIntro));
     const timeInput = el("input");
     timeInput.type = "time";
     timeInput.className = "star-year";
@@ -518,14 +518,20 @@ export function initBirthSky({ getLang, nameOf, figure, showFigure, onChange, on
     timeLabel.append(el("span", "", tx.time), timeInput);
     const placeLabel = el("label", "account-field");
     placeLabel.append(el("span", "", tx.place), search);
-    a.append(timeLabel, placeLabel, results, disclosure("place-help", tx.placeHelp, [el("p", "", tx.smallPlace)]));
+    return { nodes: [timeLabel, placeLabel, results, disclosure("place-help", tx.placeHelp, [el("p", "", tx.smallPlace)])], timeInput, search, chosen: () => chosen };
+  }
+  function ascendantForm(a) {
+    const tx = t();
+    a.append(el("p", "hint", tx.ascIntro));
+    const { nodes, timeInput, search, chosen } = timePlaceInputs();
+    a.append(...nodes);
     const row = el("div", "uni-actions");
     row.append(
       button(tx.calc, "uni-primary", () => {
         if (!/^\d{2}:\d{2}$/.test(timeInput.value)) return timeInput.focus();
-        if (!chosen) return search.focus();
+        if (!chosen()) return search.focus();
         time = timeInput.value;
-        place = chosen;
+        place = chosen();
         ascEditing = false;
         store(TIME_KEY, time);
         store(PLACE_KEY, place);
@@ -663,6 +669,31 @@ export function initBirthSky({ getLang, nameOf, figure, showFigure, onChange, on
   }
   return {
     sections,
+    // the hour and the place of birth in the profile of My Universe: the fields, and save() (false when one of the two is missing; both empty
+    // forget them)
+    profileFields() {
+      const f = timePlaceInputs();
+      loadPlaces();
+      return {
+        nodes: [...f.nodes, el("p", "hint", t().ascPrivacy)],
+        save() {
+          if (!f.timeInput.value && !f.search.value.trim()) {
+            time = place = null;
+            store(TIME_KEY, null);
+            store(PLACE_KEY, null);
+            return true;
+          }
+          if (!/^\d{2}:\d{2}$/.test(f.timeInput.value)) return f.timeInput.focus(), false;
+          if (!f.chosen()) return f.search.focus(), false;
+          time = f.timeInput.value;
+          place = f.chosen();
+          store(TIME_KEY, time);
+          store(PLACE_KEY, place);
+          track("birthsky-ascendant");
+          return true;
+        },
+      };
+    },
     reload: () => (birth = read()), // after the date was given somewhere else (the welcome card, the overview)
     forget: () => {
       birth = place = time = null;

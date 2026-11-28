@@ -5,7 +5,6 @@
 
 import { track } from "./stats.js";
 import { speakButton, stopReading } from "./speak.js";
-import { entryForInterest, readStoredProfile } from "./profile.js";
 
 const FALLBACK = {
   id: "mars-fallback",
@@ -51,8 +50,8 @@ export async function initDaily({ getLang, text, explore, onAnswer, flightLabel,
     // the built-in entry stays
   }
   const day = dayNumber();
-  // the interest of the profile chooses among the entries of the kind (the planets of the Solar System, or the exoplanets), see profile.js
-  const entry = entryForInterest(entries, day, readStoredProfile()?.interest);
+  // the same entry for everybody on a day (the interest of the profile chose among them until November 2026)
+  const entry = entryOfDay(entries, day);
   const button = document.getElementById("dock-daily"); // the card of the dock
   const panel = document.getElementById("daily-panel");
   const body = document.getElementById("daily-body");

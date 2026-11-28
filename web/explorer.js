@@ -296,7 +296,9 @@ function load() {
 
 // getLang() is the language of the page, text(key) the interface text, explore(name) flies to the planet on the map.
 // actions: what a mission starts when it is clicked ({ "d-flight": () => ..., ... }), for the ones that are a thing of the page of their own.
-export function initExplorer({ getLang, text, explore, actions = {} }) {
+// openInUniverse(): the missions and the badges are shown in My Universe (the collection), not in a window of their own in the middle of the
+// screen (November 2026); the card of the dock and open() go there.
+export function initExplorer({ getLang, text, explore, actions = {}, openInUniverse = null }) {
   let state = load();
   let current = null; // the planet whose story is shown
   let changeListener = null; // the account (auth.js) saves the log when it changes
@@ -606,6 +608,11 @@ export function initExplorer({ getLang, text, explore, actions = {} }) {
   }
 
   function toggle(open = panel.hidden) {
+    if (openInUniverse) {
+      panel.hidden = true;
+      if (open) openInUniverse();
+      return;
+    }
     panel.hidden = !open;
     card.setAttribute("aria-expanded", String(open));
     if (open) render();
@@ -615,7 +622,14 @@ export function initExplorer({ getLang, text, explore, actions = {} }) {
   window.addEventListener("keydown", (e) => e.key === "Escape" && !panel.hidden && toggle(false));
   favButton.addEventListener("click", () => toggleFavourite());
   render();
-  return { emit, viewed, render, open: () => toggle(true), counts, badges, medalStrip, getState: () => state, merge, onChange: (fn) => (changeListener = fn), getProfile, setProfile, resetProfile, getLast, nextMission, levelOf,
+  // the missions of today and of this week, for My Universe
+  const missionsEl = () => {
+    const box = el("div", "uni-missions");
+    box.append(el("h4", "learn-part", text("missionsDaily")), ...MISSIONS.filter((m) => m.period === "day").map(missionRow));
+    box.append(el("h4", "learn-part", text("missionsWeekly")), ...MISSIONS.filter((m) => m.period === "week").map(missionRow));
+    return box;
+  };
+  return { emit, viewed, render, open: () => toggle(true), counts, missionsEl, badges, medalStrip, getState: () => state, merge, onChange: (fn) => (changeListener = fn), getProfile, setProfile, resetProfile, getLast, nextMission, levelOf,
     // the level and the way to the next one, for My Universe: { level, xp, share (0 to 1), toNext (the text) }
     progress: () => {
       const { level, high, share } = levelProgress(state.xp);

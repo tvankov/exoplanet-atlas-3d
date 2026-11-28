@@ -176,6 +176,23 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   const flown = new Set(); // the entries flown to: their big button then says "Fly there again"
   const filter = { query: "", category: null };
   let redraw = null;
+  // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe; kept in this browser only.
+  const DONE_KEY = "discoveries-done";
+  const done = new Set();
+  try {
+    for (const id of JSON.parse(localStorage.getItem(DONE_KEY)) ?? []) done.add(id);
+  } catch {
+    // nothing remembered
+  }
+  function markDone(id) {
+    if (done.has(id)) return;
+    done.add(id);
+    try {
+      localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
+    } catch {
+      // not remembered
+    }
+  }
 
   async function loadIndex() {
     if (index) return;
@@ -217,6 +234,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   function goStage(e, i) {
     stopReading();
     stageOf[e.id] = i;
+    if (i === e.stages.length - 1) markDone(e.id);
     show?.(e.stages[i].view);
     redraw?.();
   }
@@ -363,5 +381,14 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     // the entry on (after a flight it is already chosen and keeps its stage; from the address it is opened)
     open: (id) => (view === id ? (redraw?.(), true) : open(id)),
     title: () => t().title,
+    // back to the list (the tab Explore of My Universe: an entry left open made it look as if the tab did nothing)
+    toList: () => (view = "list"),
+    // how many entries of the list were explored to the end: { done, all }; all is 0 while the list is not loaded, and onChange() is called
+    // once it is there
+    progress(onChange) {
+      if (index === "failed") return { done: 0, all: 0 };
+      if (!index) return (loadIndex().then(() => onChange?.()), { done: 0, all: 0 });
+      return { done: index.entries.filter((e) => done.has(e.id)).length, all: index.entries.length };
+    },
   };
 }

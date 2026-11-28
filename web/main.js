@@ -3077,6 +3077,7 @@ function placeInfoButton() {
   if (!show && storyOpen) infoButton.style.transform = "";
 }
 infoButton.addEventListener("click", () => {
+  if (!storyOpen) closeOthers("info");
   storyOpen = !storyOpen;
   if (storyOpen) trackOnce("info-open");
   applyStoryVisibility();
@@ -3105,6 +3106,7 @@ function updateInfoTexts() {
 // them, so the planet is not hidden behind the text. When that space is too narrow (small
 // window), the story shrinks to title and buttons while we are in a close-up.
 const MIN_FREE_PX = 240;
+let panelFlew = false; // My Universe has flown the camera somewhere (a step, a discovery): the picture then sits beside the panel
 function layoutView() {
   storyPanel.classList.remove("compact");
   const w = window.innerWidth;
@@ -3129,8 +3131,10 @@ function layoutView() {
   const roomy = right - hudRight >= MIN_FREE_PX;
   const middleFree = right >= w / 2 + 150;
   storyPanel.classList.toggle("compact", closeup && !roomy);
-  // My Universe is different: its learning steps fly to what they show, and that should sit beside the panel, not under it
-  const learning = side === profilePanel;
+  // My Universe is different: its learning steps fly to what they show, and that should sit beside the panel, not under it. Only once a step
+  // or a discovery has flown somewhere: opening the panel alone does not move the picture (it jumped to the side at every click).
+  if (profilePanel.hidden) panelFlew = false;
+  const learning = side === profilePanel && panelFlew;
   if ((learning || !middleFree) && roomy) camera.setViewOffset(w, window.innerHeight, w / 2 - (hudRight + right) / 2, 0, w, window.innerHeight);
   else camera.clearViewOffset();
   camera.updateProjectionMatrix();
@@ -3402,7 +3406,32 @@ function toggleInfo(open = infoPanel.hidden) {
   burger.setAttribute("aria-expanded", String(open));
 }
 // On a phone the burger button is the only menu: it opens the panel with everything in it (see movedMenus). Elsewhere it opens the info window.
-burger.addEventListener("click", () => toggleInfo());
+// One window at a time: the menu, My Universe, the Info of a planet and the windows of the cards of the dock (the discovery of the day, the
+// travel planner) close each other. keep: the one that is opening.
+function closeOthers(keep) {
+  if (keep !== "menu") toggleInfo(false);
+  if (keep !== "universe") auth?.close();
+  if (keep !== "info" && storyOpen) {
+    storyOpen = false;
+    applyStoryVisibility();
+  }
+  if (keep !== "daily-panel" && !document.getElementById("daily-panel").hidden) document.getElementById("daily-close").click();
+  if (keep !== "planner-panel" && !plannerPanel.hidden) togglePlanner(false);
+}
+burger.addEventListener("click", () => {
+  if (infoPanel.hidden) closeOthers("menu");
+  toggleInfo();
+});
+document.getElementById("account-button").addEventListener("click", () => closeOthers("universe"));
+// a card of the dock: before its own handler opens its window (capture), the others close
+document.getElementById("dock").addEventListener(
+  "click",
+  (e) => {
+    const card = e.target.closest(".dock-card");
+    if (card) closeOthers(card.getAttribute("aria-controls") ?? "dock");
+  },
+  true
+);
 
 // On a phone the panel on the left starts folded (the picture is free), the button in its bar opens it. Choosing something from it
 // folds it again, so the chosen planet is in view.
@@ -4590,6 +4619,7 @@ function buildPlanner() {
   document.getElementById("pick-hint-text").textContent = t.pickHint;
   document.getElementById("pick-cancel").textContent = t.cancel;
   document.getElementById("settings-title").textContent = t.settings;
+  document.getElementById("profile-settings-title").textContent = t.settings;
   showZoneState();
   showCaptionState();
   applyStoryVisibility();
@@ -6335,6 +6365,7 @@ explorer = initExplorer({
   getLang: () => lang,
   text: (key) => UI[lang][key],
   actions: { "d-answer": () => daily?.open(), "d-flight": () => dayFlight?.start() },
+  openInUniverse: () => universe?.openCollection(),
   explore: (name) => {
     const place = resolvePlace(name);
     if (place) showPlace(place);
@@ -6445,12 +6476,8 @@ dayFlight = initDailyFlight({
     }
     const day = daily?.day ?? 0;
     const mine = myStar?.current();
-    const interest = explorer?.getProfile().interest;
     if (mine) out.push({ place: mine.name, heading: tx.stopYours, label: mine.name, text: tx.star(mine.name, mine.year) });
-    else if (interest === "planets") {
-      const p = PLANETS.filter((x) => x.name !== "Earth")[day % 7];
-      out.push({ place: p.name, heading: tx.stopYours, label: solarName(p.name, lang), text: tx.solar(solarName(p.name, lang), fmt(p.au, p.au < 10 ? 2 : 1)) });
-    } else {
+    else {
       const candidates = [];
       for (const s of stars) for (const p of s.planets) if (p.habitable) candidates.push({ s, p });
       candidates.sort((a, b) => a.s.dist_ly - b.s.dist_ly);
@@ -6559,6 +6586,10 @@ function clearLearnFigure() {
   if (document.getElementById("atlas-panel").hidden) sky?.clearFocus();
 }
 function learnShow(where) {
+  if (!document.getElementById("profile-panel").hidden && !panelFlew) {
+    panelFlew = true;
+    layoutView();
+  }
   if (where !== "view:sgrA") hideSgrA();
   if (where === "view:sgrA") return showSgrA();
   const view = showNeighborhood(where === "view:neighborhood");

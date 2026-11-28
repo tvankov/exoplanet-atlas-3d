@@ -1,22 +1,21 @@
-// "My Universe": the personal layer over the map. A short, skippable welcome on the first visit (a name, an interest, how much the visitor knows,
-// all optional), a greeting at the next visits, and a dashboard in the profile panel: where to continue, the discovery of the day, the missions, the
+// "My Universe": the personal layer over the map. A short, skippable welcome on the first visit (a name and a date of birth,
+// both optional; the questions on the interest and on how much the visitor knows were taken out in November 2026: they did little), a greeting at the next visits, and a dashboard in the profile panel: where to continue, the discovery of the day, the missions, the
 // favourites and the places seen lately, a few numbers, quick actions, and the profile itself. Everything is built from what the log already knows
 // (explorer.js) and stays in this browser, and in the account if there is one. Nothing is asked that the page does not use; the map stays free.
 // The text of the profile fields: profile.js.
 
 import { track } from "./stats.js";
-import { INTERESTS, LEVELS } from "./profile.js";
 import { disclosure } from "./disclosure.js";
 import { planetCanvas, starCanvas, medalCanvas, roundRect, drawCertificate, sharePicture, SITE } from "./sharecard.js";
 import { dockPicture } from "./dockart.js";
-import { storeBirthDate, storedBirthDate } from "./birthsky.js";
+import { storeBirthDate, storedBirthDate, KEY as BIRTH_KEY } from "./birthsky.js";
 import { dayNumber } from "./daily.js";
 
 export const UNIVERSE_TEXT = {
   en: {
     title: "My Universe",
     areas: { home: "Overview", explore: "Explore", learn: "Learn", self: "You in the cosmos", collection: "Collection", certs: "Certificates" },
-    tileSub: { explore: "Discoveries to fly to, and the sky events", learn: "Learning paths and quizzes", self: "Your star, your age on the planets, the sky at your birth", collection: "Progress, badges, favourites, journal and account", certs: "Your learning certificates" },
+    tileSub: { explore: "Discoveries to fly to, and the sky events", learn: "Learning paths and quizzes", self: "Your star, your age on the planets, the sky at your birth", collection: "Progress, badges, certificates, favourites and journal", certs: "Your learning certificates" },
     yourStar: (name) => `Your star: ${name}`,
     paths: "Learning paths", learnSoon: "The first learning path, Our Solar System, is being built: short steps with a goal, a task in the 3D view and a test.",
     practice: "Quizzes and practice", qZone: "Habitable zone quiz", qZoneSub: "Which planet lies in the green zone of its star?", qDaily: "Question of the day", qDailySub: "One question every day, with the answer explained",
@@ -43,6 +42,7 @@ export const UNIVERSE_TEXT = {
     certLinkHint: "The link leads straight to this learning path, so that others can try it.",
     heroBack: (name) => (name ? `Welcome back, ${name}` : "Welcome back"),
     progress: "Your progress",
+    barExplore: (d, a) => `${d} of ${a} discoveries explored`, barLearn: (d, a) => `${d} of ${a} learning steps done`,
     hello: (name) => (name ? `Welcome, ${name}` : "Welcome, Explorer"),
     back: (name) => (name ? `Welcome back, ${name}.` : "Welcome back."),
     levelLine: (level, xp) => `Level ${level} · ${xp} XP`,
@@ -53,7 +53,7 @@ export const UNIVERSE_TEXT = {
     quick: "Quick actions", qMissions: "Missions and badges", qSky: "Sky events", qZodiac: "Zodiac signs",
     qSkySub: "Eclipses, meteor showers and more, with a countdown", quickNew: "New today", qFlight: "Flight of the day", qDaily: "Discovery of the day", qZodiacSub: "The twelve constellations in 3D, with a quiz",
     journalSub: (n, c) => `${n} ${n === 1 ? "note" : "notes"} · ${c} ${c === 1 ? "collection" : "collections"}`,
-    profileSub: "Name, interest and how much you know",
+    profileSub: "Name and date of birth",
     profile: "Your profile", name: "Explorer name", nameHint: "Optional. Any name, no real name needed.",
     interest: "What would you like to discover?", level: "How much do you know?",
     interests: { planets: "Planets of the Solar System", exoplanets: "Exoplanets", stars: "Stars and constellations", events: "Events in the sky" },
@@ -73,7 +73,7 @@ export const UNIVERSE_TEXT = {
   de: {
     title: "Mein Universum",
     areas: { home: "Übersicht", explore: "Entdecken", learn: "Lernen", self: "Du im Kosmos", collection: "Sammlung", certs: "Zertifikate" },
-    tileSub: { explore: "Entdeckungen zum Hinfliegen und Himmelsereignisse", learn: "Lernpfade und Quiz", self: "Dein Stern, dein Alter auf den Planeten, dein Himmel bei der Geburt", collection: "Fortschritt, Abzeichen, Favoriten, Journal und Konto", certs: "Deine Lernzertifikate" },
+    tileSub: { explore: "Entdeckungen zum Hinfliegen und Himmelsereignisse", learn: "Lernpfade und Quiz", self: "Dein Stern, dein Alter auf den Planeten, dein Himmel bei der Geburt", collection: "Fortschritt, Abzeichen, Zertifikate, Favoriten und Journal", certs: "Deine Lernzertifikate" },
     yourStar: (name) => `Dein Stern: ${name}`,
     paths: "Lernpfade", learnSoon: "Der erste Lernpfad, „Unser Sonnensystem“, ist in Arbeit: kurze Schritte mit einem Ziel, einer Aufgabe in der 3D-Ansicht und einem Test.",
     practice: "Quiz und Übungen", qZone: "Quiz zur bewohnbaren Zone", qZoneSub: "Welcher Planet liegt in der grünen Zone seines Sterns?", qDaily: "Frage des Tages", qDailySub: "Jeden Tag eine Frage, mit erklärter Antwort",
@@ -100,6 +100,7 @@ export const UNIVERSE_TEXT = {
     certLinkHint: "Der Link führt direkt zu diesem Lernpfad, damit andere ihn selbst ausprobieren können.",
     heroBack: (name) => (name ? `Willkommen zurück, ${name}` : "Willkommen zurück"),
     progress: "Dein Fortschritt",
+    barExplore: (d, a) => `${d} von ${a} Entdeckungen erkundet`, barLearn: (d, a) => `${d} von ${a} Lernschritten erledigt`,
     hello: (name) => (name ? `Willkommen, ${name}` : "Willkommen, Explorer"),
     back: (name) => (name ? `Willkommen zurück, ${name}.` : "Willkommen zurück."),
     levelLine: (level, xp) => `Stufe ${level} · ${xp} XP`,
@@ -110,7 +111,7 @@ export const UNIVERSE_TEXT = {
     quick: "Schnellzugriff", qMissions: "Missionen und Abzeichen", qSky: "Himmelsereignisse", qZodiac: "Sternzeichen",
     qSkySub: "Finsternisse, Sternschnuppen und mehr, mit Countdown", quickNew: "Neu heute", qFlight: "Flug des Tages", qDaily: "Entdeckung des Tages", qZodiacSub: "Die zwölf Sternbilder in 3D, mit Quiz",
     journalSub: (n, c) => `${n} ${n === 1 ? "Notiz" : "Notizen"} · ${c} ${c === 1 ? "Sammlung" : "Sammlungen"}`,
-    profileSub: "Name, Interesse und Wissensstand",
+    profileSub: "Name und Geburtsdatum",
     profile: "Dein Profil", name: "Explorer-Name", nameHint: "Freiwillig. Irgendein Name, ein echter Name ist nicht nötig.",
     interest: "Was möchtest du entdecken?", level: "Wie viel weißt du schon?",
     interests: { planets: "Planeten des Sonnensystems", exoplanets: "Exoplaneten", stars: "Sterne und Sternbilder", events: "Ereignisse am Himmel" },
@@ -130,7 +131,7 @@ export const UNIVERSE_TEXT = {
   ja: {
     title: "マイ・ユニバース",
     areas: { home: "概要", explore: "探検", learn: "学ぶ", self: "宇宙の中のあなた", collection: "コレクション", certs: "修了証" },
-    tileSub: { explore: "飛んで行ける発見と天文現象", learn: "学習コースとクイズ", self: "あなたの星、惑星での年齢、生まれた日の空", collection: "進み具合、バッジ、お気に入り、ジャーナル、アカウント", certs: "あなたの修了証" },
+    tileSub: { explore: "飛んで行ける発見と天文現象", learn: "学習コースとクイズ", self: "あなたの星、惑星での年齢、生まれた日の空", collection: "進み具合、バッジ、修了証、お気に入り、ジャーナル", certs: "あなたの修了証" },
     yourStar: (name) => `あなたの星：${name}`,
     paths: "学習コース", learnSoon: "最初の学習コース「私たちの太陽系」を準備中です。目標のある短いステップ、3D表示での課題、テストで構成されます。",
     practice: "クイズと練習", qZone: "ハビタブルゾーン・クイズ", qZoneSub: "恒星のグリーンゾーンにある惑星はどれ？", qDaily: "今日の質問", qDailySub: "毎日ひとつの質問と、答えの解説",
@@ -157,6 +158,7 @@ export const UNIVERSE_TEXT = {
     certLinkHint: "リンクはこの学習コースに直接つながるので、ほかの人もためせます。",
     heroBack: (name) => (name ? `おかえりなさい、${name}さん` : "おかえりなさい"),
     progress: "あなたの進み具合",
+    barExplore: (d, a) => `${a}件中${d}件の発見を探検済み`, barLearn: (d, a) => `${a}ステップ中${d}ステップ完了`,
     hello: (name) => (name ? `ようこそ、${name}さん` : "ようこそ、エクスプローラー"),
     back: (name) => (name ? `おかえりなさい、${name}さん。` : "おかえりなさい。"),
     levelLine: (level, xp) => `レベル${level} · ${xp} XP`,
@@ -167,7 +169,7 @@ export const UNIVERSE_TEXT = {
     quick: "ショートカット", qMissions: "ミッションとバッジ", qSky: "天文イベント", qZodiac: "黄道十二星座",
     qSkySub: "日食・月食や流星群など、カウントダウン付き", quickNew: "今日の新着", qFlight: "今日のフライト", qDaily: "今日の発見", qZodiacSub: "12星座を3Dで、クイズ付き",
     journalSub: (n, c) => `メモ${n}件 · コレクション${c}件`,
-    profileSub: "名前、興味、知識レベル",
+    profileSub: "名前と生年月日",
     profile: "プロフィール", name: "エクスプローラー名", nameHint: "任意です。好きな名前で、本名は不要です。",
     interest: "何を発見したいですか？", level: "どのくらい知っていますか？",
     interests: { planets: "太陽系の惑星", exoplanets: "系外惑星", stars: "恒星と星座", events: "空のできごと" },
@@ -187,7 +189,7 @@ export const UNIVERSE_TEXT = {
   bg: {
     title: "Моята вселена",
     areas: { home: "Преглед", explore: "Откривай", learn: "Учи", self: "Ти в космоса", collection: "Колекция", certs: "Сертификати" },
-    tileSub: { explore: "Открития, до които да полетиш, и небесни събития", learn: "Учебни пътеки и викторини", self: "Твоята звезда, възрастта ти на планетите, небето при раждането ти", collection: "Напредък, значки, любими, дневник и акаунт", certs: "Твоите учебни сертификати" },
+    tileSub: { explore: "Открития, до които да полетиш, и небесни събития", learn: "Учебни пътеки и викторини", self: "Твоята звезда, възрастта ти на планетите, небето при раждането ти", collection: "Напредък, значки, сертификати, любими и дневник", certs: "Твоите учебни сертификати" },
     yourStar: (name) => `Твоята звезда: ${name}`,
     paths: "Учебни пътеки", learnSoon: "Първата учебна пътека, „Нашата Слънчева система“, се подготвя: кратки стъпки с цел, задача в 3D изгледа и тест.",
     practice: "Викторини и упражнения", qZone: "Викторина за обитаемата зона", qZoneSub: "Коя планета е в зелената зона на звездата си?", qDaily: "Въпрос на деня", qDailySub: "Всеки ден по един въпрос, с обяснен отговор",
@@ -214,6 +216,7 @@ export const UNIVERSE_TEXT = {
     certLinkHint: "Връзката води направо към тази учебна пътека, за да могат и други да я опитат.",
     heroBack: (name) => (name ? `Добре дошъл отново, ${name}` : "Добре дошъл отново"),
     progress: "Твоят напредък",
+    barExplore: (d, a) => `${d} от ${a} открития разгледани`, barLearn: (d, a) => `${d} от ${a} учебни стъпки завършени`,
     hello: (name) => (name ? `Добре дошъл, ${name}` : "Добре дошъл, изследователю"),
     back: (name) => (name ? `Добре дошъл отново, ${name}.` : "Добре дошъл отново."),
     levelLine: (level, xp) => `Ниво ${level} · ${xp} XP`,
@@ -224,7 +227,7 @@ export const UNIVERSE_TEXT = {
     quick: "Бързи връзки", qMissions: "Мисии и значки", qSky: "Събития в небето", qZodiac: "Зодиакални знаци",
     qSkySub: "Затъмнения, метеорни потоци и още, с обратно броене", quickNew: "Ново днес", qFlight: "Полет на деня", qDaily: "Откритие на деня", qZodiacSub: "Дванадесетте съзвездия в 3D, с викторина",
     journalSub: (n, c) => `${n} ${n === 1 ? "бележка" : "бележки"} · ${c} ${c === 1 ? "колекция" : "колекции"}`,
-    profileSub: "Име, интерес и ниво на знания",
+    profileSub: "Име и дата на раждане",
     profile: "Твоят профил", name: "Име на изследовател", nameHint: "По желание. Което и да е име, истинско не е нужно.",
     interest: "Какво искаш да откриеш?", level: "Колко знаеш?",
     interests: { planets: "Планетите на Слънчевата система", exoplanets: "Екзопланети", stars: "Звезди и съзвездия", events: "Събития в небето" },
@@ -291,18 +294,6 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     name.setAttribute("aria-label", tx.name);
     name.autocomplete = "off";
     name.addEventListener("input", () => (draft.name = name.value));
-    const chips = (items, labels, key) => {
-      const row = el("div", "onboard-chips");
-      for (const value of items) {
-        const b = button(labels[value], "", () => {
-          draft[key] = draft[key] === value ? undefined : value;
-          for (const c of row.children) c.classList.toggle("on", c.dataset.value === draft[key]);
-        });
-        b.dataset.value = value;
-        row.append(b);
-      }
-      return row;
-    };
     // the date of birth: optional, it makes every number of the page the visitor's own
     const birth = dateInput(tx.birthLabel);
     const finish = (skipped) => {
@@ -320,10 +311,6 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       el("small", "", tx.birthLabel),
       birth,
       el("p", "onboard-why", `${tx.birthWhy} ${tx.birthPrivacy}`),
-      el("small", "", tx.interest),
-      chips(INTERESTS, tx.interests, "interest"),
-      el("small", "", tx.level),
-      chips(LEVELS, tx.levels, "level"),
       (() => {
         const row = el("div", "onboard-actions");
         row.append(button(tx.start, "account-main", () => finish(false)), button(tx.skip, "account-link", () => finish(true)));
@@ -358,6 +345,13 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     track(`arrival-learn-${path}`);
   }
   // the link of a discovery (?d=<id>): My Universe opens in Explore, on that entry
+  // the card of the missions in the dock: My Universe opens in the collection, at the missions
+  function openCollection() {
+    area = "collection";
+    openPanel?.();
+    renderAll();
+    document.getElementById("uni-missions")?.scrollIntoView({ block: "start" });
+  }
   function openDiscovery(id) {
     if (!discoveries?.open(id)) return;
     area = "explore";
@@ -442,18 +436,24 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     return b;
   }
 
-  // ---------------------------------------------------------------- the six areas
-  // My Universe has six areas: an overview (the greeting, the next step and a tile for each of the others), Explore (what to look at next),
-  // Learn (the learning paths and the quizzes), You in the cosmos (your star, your age on the planets, the sky at your birth; later the
-  // topics about identity, perception and meaning), the Collection (progress, badges, favourites, journal, profile and account) and the
-  // Certificates. A row of tabs on top switches between them; the chosen area stays for the rest of the visit.
-  const AREAS = ["home", "explore", "learn", "self", "collection", "certs"];
+  // ---------------------------------------------------------------- the five areas
+  // My Universe has five areas: an overview (the greeting, a tile for each of the others, the profile, the settings and the account), Explore
+  // (what to look at next), Learn (the learning paths and the quizzes), You in the cosmos (your star, your age on the planets, the sky at your
+  // birth; later the topics about identity, perception and meaning) and the Collection (progress, badges and certificates, favourites,
+  // journal; the certificates had an area of their own until November 2026). A row of tabs on top switches between them; the chosen area
+  // stays for the rest of the visit.
+  const AREAS = ["home", "explore", "learn", "self", "collection"];
   let area = "home";
   function show(next) {
-    area = next;
+    // "certs": the certificates, in the collection
+    const certs = next === "certs";
+    if (next === "explore") discoveries?.toList(); // the tab shows the list of the discoveries, not one left open
+    area = certs ? "collection" : next;
     track(`area-${next}`);
     renderAll();
-    document.getElementById("profile-panel")?.scrollTo?.({ top: 0 });
+    const panel = document.getElementById("profile-panel");
+    if (certs) document.getElementById("uni-certs-section")?.scrollIntoView({ block: "start" });
+    else panel?.scrollTo?.({ top: 0 });
   }
   // a line icon for each area (24 x 24, drawn in the colour of the text)
   const AREA_ICONS = {
@@ -574,24 +574,86 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     return privacy;
   }
 
+  // the profile (name, interest, level), folded; in the overview, next to the settings and the account
+  function profilePart(tx, p) {
+    const name = el("input");
+    name.type = "text";
+    name.maxLength = 24;
+    name.value = p.name ?? "";
+    name.autocomplete = "off";
+    const nameField = el("label", "account-field");
+    nameField.append(el("span", "", tx.name), name, el("small", "", tx.nameHint));
+    // the date of birth, also here (it was only in the overview and in You in the cosmos): it stays in this browser, see birthsky.js
+    let storedBirth = "";
+    try {
+      storedBirth = localStorage.getItem(BIRTH_KEY) ?? "";
+    } catch {
+      // not readable
+    }
+    const birth = dateInput(tx.birthLabel);
+    birth.value = storedBirth;
+    const birthField = el("label", "account-field");
+    birthField.append(el("span", "", tx.birthLabel), birth, el("small", "", tx.birthPrivacy));
+    // the hour and the place of birth, for the ascendant (birthsky.js)
+    const timePlace = birthSky?.profileFields?.() ?? null;
+    const message = el("p", "account-ok", savedMessage);
+    savedMessage = "";
+    const actions = el("div", "uni-actions");
+    actions.append(
+      button(tx.save, "uni-primary", () => {
+        if (timePlace && !timePlace.save()) return; // an hour without a place, or the other way round: that field is in focus
+        explorer.setProfile({ name: name.value, interest: undefined, level: undefined, onboarded: true }); // the two questions are gone
+        if (birth.value !== storedBirth) {
+          if (birth.value && storeBirthDate(birth.value)) birthChanged();
+          else if (!birth.value) (myStar?.forget(), birthSky?.forget(), birthChanged()); // emptied: the date is forgotten
+        }
+        savedMessage = tx.saved;
+        renderAll();
+      }),
+      button(tx.reset, "uni-link", () => {
+        explorer.resetProfile();
+        renderAll();
+      })
+    );
+    const avatar = el("span", "uni-orb small icon uni-avatar", (p.name ?? "").slice(0, 1).toUpperCase() || "✦");
+    avatar.setAttribute("aria-hidden", "true");
+    const profileSub = p.name ?? tx.profileSub;
+    return disclosure(
+      "profile",
+      foldHead(avatar, tx.profile, profileSub),
+      [nameField, birthField, ...(timePlace?.nodes ?? []), actions, message],
+      "uni-fold rich uni-profile"
+    );
+  }
   function homeArea(tx, p, last) {
     const tiles = el("div", "uni-tiles");
-    const tile = (key, picture, sub) => {
+    // progress: { text, done, all } for a bar under the text (Explore and Learn)
+    const tile = (key, picture, sub, progress = null) => {
       const b = el("button", `uni-tile tile-${key}`);
       b.type = "button";
       const text = el("span", "uni-tile-text");
       text.append(el("strong", "", tx.areas[key]), el("small", "", sub));
+      if (progress?.all) {
+        const bar = el("span", "mission-bar uni-tile-bar");
+        const fill = el("span", "mission-fill");
+        fill.style.width = `${(progress.done / progress.all) * 100}%`;
+        bar.append(fill);
+        text.append(bar, el("small", "uni-tile-count", progress.text));
+      }
       b.append(picture, text);
       b.addEventListener("click", () => show(key));
       return b;
     };
     const mine = myStar?.current();
+    const found = discoveries?.progress(() => renderAll()) ?? { done: 0, all: 0 };
+    const learned = (learn?.paths() ?? []).reduce((sum, x) => ({ done: sum.done + x.done, all: sum.all + x.all }), { done: 0, all: 0 });
+    const explorePr = { ...found, text: tx.barExplore(found.done, found.all) };
+    const learnPr = { ...learned, text: tx.barLearn(learned.done, learned.all) };
     tiles.append(
-      tile("explore", dockPicture("dock-daily") ?? icon("✦"), tx.tileSub.explore),
-      tile("learn", dockPicture("dock-games") ?? icon("✦"), tx.tileSub.learn),
+      tile("explore", dockPicture("dock-daily") ?? icon("✦"), tx.tileSub.explore, explorePr),
+      tile("learn", dockPicture("dock-games") ?? icon("✦"), tx.tileSub.learn, learnPr),
       tile("self", starCanvas(null, "uni-tile-star", 56), mine ? tx.yourStar(mine.name) : tx.tileSub.self),
-      tile("collection", medalCanvas("collector", "uni-tile-medal", 48), tx.tileSub.collection),
-      tile("certs", certificatePicture(), tx.tileSub.certs)
+      tile("collection", medalCanvas("collector", "uni-tile-medal", 48), tx.tileSub.collection)
     );
     const parts = [heroPart(tx, p, last)];
     // no date of birth yet: a small card to give it, so that the numbers of the page become the visitor's own
@@ -610,7 +672,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       ask.append(el("strong", "", tx.birthAskTitle), el("p", "", tx.birthWhy), row, el("p", "hint", tx.birthPrivacy));
       parts.push(ask);
     }
-    parts.push(tiles, privacyPart(tx));
+    parts.push(tiles, profilePart(tx, p), privacyPart(tx)); // the settings and the account (index.html, auth.js) follow below
     return parts;
   }
 
@@ -625,7 +687,9 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     // the sky events at the very bottom, under the discoveries
     const events = el("div", "uni-quick-grid");
     events.append(quickCard(tx, "sky", dockPicture("dock-sky") ?? icon("☄︎"), tx.qSky, tx.qSkySub, !seenToday("sky"), () => openSky?.()));
-    return [section(tx.quick, quick), ...(own ? [section(discoveries.title(), ...own.nodes)] : []), section(tx.qSky, events)];
+    const pr = discoveries?.progress(() => renderAll());
+    const bar = pr?.all ? [progressBar(tx.barExplore(pr.done, pr.all), pr.done, pr.all)] : [];
+    return [...bar, section(tx.quick, quick), ...(own ? [section(discoveries.title(), ...own.nodes)] : []), section(tx.qSky, events)];
   }
   // The quick actions as cards with the picture of their dock card. A card not opened today is lit up with "New today" (the discovery of the
   // day counts as opened when its panel was opened from anywhere, see daily.js). What was opened is kept in this browser only ("quick-seen").
@@ -657,12 +721,24 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     return b;
   }
 
+  // a bar of how far the visitor is, at the top of Explore and of Learn
+  function progressBar(text, done, all) {
+    const box = el("div", "uni-progress");
+    const bar = el("div", "mission-bar");
+    const fill = el("div", "mission-fill");
+    fill.style.width = `${all ? (done / all) * 100 : 0}%`;
+    bar.append(fill);
+    box.append(el("small", "", text), bar);
+    return box;
+  }
   function learnArea(tx) {
     // the learning paths (learn.js): the path with its steps, or one step, or the final test
     const own = learn?.area(() => renderAll());
     if (own && !own.overview) return own.nodes;
     const paths = own ? section(tx.paths, ...own.nodes) : section(tx.paths, el("p", "hint", tx.learnSoon));
-    if (own) return [foundationsCard(tx), paths, practiceSection(tx)];
+    // all the steps of all the paths (learn.progress() counts only the path that is open)
+    const all = (learn?.paths() ?? []).reduce((sum, p) => ({ done: sum.done + p.done, all: sum.all + p.all }), { done: 0, all: 0 });
+    if (own) return [progressBar(tx.barLearn(all.done, all.all), all.done, all.all), foundationsCard(tx), paths, practiceSection(tx)];
     return [paths, practiceSection(tx)];
   }
   // the four foundation paths as one ring: a part per path, filled by its steps and its final test
@@ -718,16 +794,17 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       cell.append(el("b", "", String(value)), el("span", "", label));
       grid.append(cell);
     }
-    const { done, total } = explorer.counts();
-    const nextMission = explorer.nextMission();
-    const missions = el("div", "uni-list");
-    missions.append(
-      item(icon("◎"), tx.qMissions, `${tx.missionsLine(done, total)} · ${nextMission ? tx.nextMission(nextMission) : tx.allDone}`, () => (closePanel?.(), explorer.open()))
-    );
+    // the missions of today and of this week, right here (explorer.js; they had a window of their own until November 2026)
+    const missions = explorer.missionsEl();
+    missions.id = "uni-missions";
     // the badges as medals (explorer.js draws them), folded under a row of small medals
     const badges = explorer.badges();
     const badgeFold = disclosure("badges", foldHead(icon("★"), badges.title, badges.line, explorer.medalStrip()), [badges.el], "uni-fold rich");
     parts.push(section(tx.progress, grid, missions, badgeFold));
+    // the certificates, beside the badges (learn.js)
+    const certs = certsArea(tx)[0];
+    certs.id = "uni-certs-section";
+    parts.push(certs);
 
     // favourites and places seen lately
     const seen = state.history.slice(0, 4);
@@ -744,54 +821,6 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       parts.push(disclosure("journal", foldHead(icon("✎"), journal.title(), tx.journalSub(notes, collections)), [journal.section(closePanel, { heading: false })], "uni-fold rich"));
     }
 
-    // the profile
-    const name = el("input");
-    name.type = "text";
-    name.maxLength = 24;
-    name.value = p.name ?? "";
-    name.autocomplete = "off";
-    const nameField = el("label", "account-field");
-    nameField.append(el("span", "", tx.name), name, el("small", "", tx.nameHint));
-    let interest = p.interest;
-    let knows = p.level;
-    const chip = (items, labels, current, set) => {
-      const row = el("div", "onboard-chips");
-      for (const value of items) {
-        const b = button(labels[value], current() === value ? "on" : "", () => {
-          set(current() === value ? undefined : value);
-          for (const c of row.children) c.classList.toggle("on", c.dataset.value === current());
-        });
-        b.dataset.value = value;
-        row.append(b);
-      }
-      return row;
-    };
-    const message = el("p", "account-ok", savedMessage);
-    savedMessage = "";
-    const actions = el("div", "uni-actions");
-    actions.append(
-      button(tx.save, "uni-primary", () => {
-        explorer.setProfile({ name: name.value, interest, level: knows, onboarded: true });
-        savedMessage = tx.saved;
-        renderAll();
-      }),
-      button(tx.reset, "uni-link", () => {
-        explorer.resetProfile();
-        renderAll();
-      })
-    );
-    const avatar = el("span", "uni-orb small icon uni-avatar", (p.name ?? "").slice(0, 1).toUpperCase() || "✦");
-    avatar.setAttribute("aria-hidden", "true");
-    const profileSub = p.name ? [p.name, tx.interests[p.interest]].filter(Boolean).join(" · ") : tx.profileSub;
-    parts.push(
-      disclosure(
-        "profile",
-        foldHead(avatar, tx.profile, profileSub),
-        [nameField, el("small", "", tx.interest), chip(INTERESTS, tx.interests, () => interest, (v) => (interest = v)), el("p", "hint", tx.interestNote), el("small", "", tx.level), chip(LEVELS, tx.levels, () => knows, (v) => (knows = v)), actions, message],
-        "uni-fold rich uni-profile"
-      )
-    );
-    parts.push(privacyPart(tx)); // the account (auth.js) follows below
     return parts;
   }
 
@@ -935,7 +964,6 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       : area === "learn" ? learnArea(tx)
       : area === "self" ? selfArea(tx)
       : area === "collection" ? collectionArea(tx, p, state)
-      : area === "certs" ? certsArea(tx)
       : homeArea(tx, p, last);
     const panel = el("div", "uni-area");
     panel.setAttribute("role", "tabpanel");
@@ -962,5 +990,5 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     else render();
   }
   let onChange = null;
-  return { render, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
+  return { render, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, openCollection, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
 }
