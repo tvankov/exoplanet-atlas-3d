@@ -1,0 +1,194 @@
+{
+  "id": "51-peg-b",
+  "categories": [
+    "exoplanets"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1995",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "51 Peg b",
+    "51 Pegasi b",
+    "51 Peg",
+    "hot Jupiter",
+    "heißer Jupiter"
+  ],
+  "picture": {
+    "star": 5768
+  },
+  "fly": {
+    "kind": "place",
+    "id": "51 Peg"
+  },
+  "learn": [
+    "exoWhat"
+  ],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-51peg",
+      "publisher": "NASA",
+      "title": "51 Pegasi b",
+      "url": "https://science.nasa.gov/exoplanet-catalog/51-pegasi-b/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-exoplanet-archive",
+      "publisher": "NASA Exoplanet Archive",
+      "title": "Planetary Systems Composite Parameters (the table of this map)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa-51peg",
+      "label": {
+        "en": "Its year",
+        "de": "Sein Jahr"
+      },
+      "value": {
+        "en": "4.2 days",
+        "de": "4,2 Tage"
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "measured",
+      "source": "nasa-51peg",
+      "label": {
+        "en": "Distance from its star",
+        "de": "Abstand zu seinem Stern"
+      },
+      "value": {
+        "en": "about 0.05 AU",
+        "de": "etwa 0,05 AE"
+      }
+    },
+    {
+      "key": "type",
+      "evidence": "interpreted",
+      "source": "nasa-51peg",
+      "label": {
+        "en": "Kind",
+        "de": "Art"
+      },
+      "value": {
+        "en": "a gas giant",
+        "de": "ein Gasriese"
+      }
+    },
+    {
+      "key": "found",
+      "evidence": "observed",
+      "source": "nasa-51peg",
+      "label": {
+        "en": "Found",
+        "de": "Gefunden"
+      },
+      "value": {
+        "en": "announced in 1995, by radial velocity",
+        "de": "1995 bekanntgegeben, durch Radialgeschwindigkeit"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 50 light years",
+        "de": "etwa 50 Lichtjahre"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "place",
+        "id": "51 Peg"
+      },
+      "sources": [
+        "nasa-51peg",
+        "nasa-exoplanet-archive"
+      ],
+      "en": {
+        "title": "A star in Pegasus",
+        "text": "You are at 51 Pegasi, a star of class G about {years:50} light years away. Its light that reaches the Earth today set off around the year {since:50}."
+      },
+      "de": {
+        "title": "Ein Stern im Pegasus",
+        "text": "Du bist bei 51 Pegasi, einem Stern der Klasse G, etwa {years:50} Lichtjahre entfernt. Sein Licht, das heute auf der Erde ankommt, flog um das Jahr {since:50} los."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "51 Peg b"
+      },
+      "sources": [
+        "nasa-51peg"
+      ],
+      "en": {
+        "title": "A year of 4.2 days",
+        "text": "Here goes 51 Pegasi b, a gas giant. It circles its star in only 4.2 days, about 0.05 AU from it. The Earth is 1 AU from the Sun: this giant is twenty times closer to its star."
+      },
+      "de": {
+        "title": "Ein Jahr von 4,2 Tagen",
+        "text": "Hier kreist 51 Pegasi b, ein Gasriese. Er umrundet seinen Stern in nur 4,2 Tagen, etwa 0,05 AE von ihm entfernt. Die Erde ist 1 AE von der Sonne entfernt: Dieser Riese ist seinem Stern zwanzigmal näher."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "51 Peg b"
+      },
+      "sources": [
+        "nasa-51peg"
+      ],
+      "en": {
+        "title": "Found by a wobble",
+        "text": "Nobody has seen it. It was found by radial velocity: as the planet goes round, it pulls its star a little to and fro, and that shows in the light of the star. Its discovery was announced in 1995."
+      },
+      "de": {
+        "title": "Gefunden durch ein Wackeln",
+        "text": "Gesehen hat ihn niemand. Er wurde durch Radialgeschwindigkeit gefunden: Der Planet zieht seinen Stern beim Umlauf ein wenig hin und her, und das zeigt sich im Licht des Sterns. Seine Entdeckung wurde 1995 bekanntgegeben."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A year that lasts four days",
+      "title": "51 Pegasi b, a giant close to its star",
+      "summary": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
+      "openQuestions": [],
+      "takeaways": [
+        "51 Pegasi b is a gas giant.",
+        "It goes round its star in 4.2 days.",
+        "It is twenty times closer to its star than the Earth is to the Sun.",
+        "It was found by the wobble of its star, announced in 1995."
+      ]
+    },
+    "de": {
+      "hook": "Ein Jahr, das vier Tage dauert",
+      "title": "51 Pegasi b, ein Riese ganz nah am Stern",
+      "summary": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns.",
+      "openQuestions": [],
+      "takeaways": [
+        "51 Pegasi b ist ein Gasriese.",
+        "Er umrundet seinen Stern in 4,2 Tagen.",
+        "Er ist seinem Stern zwanzigmal näher als die Erde der Sonne.",
+        "Er wurde durch das Wackeln seines Sterns gefunden, bekanntgegeben 1995."
+      ]
+    }
+  }
+}

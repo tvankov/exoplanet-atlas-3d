@@ -1,0 +1,203 @@
+{
+  "id": "betelgeuse-dimming",
+  "categories": [
+    "stellar",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2019",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Betelgeuse",
+    "Beteigeuze",
+    "Great Dimming",
+    "Großes Verdunkeln",
+    "Orion",
+    "red supergiant",
+    "roter Überriese"
+  ],
+  "picture": {
+    "star": 3600
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Ori"
+  },
+  "learn": [
+    "lifeGiant"
+  ],
+  "related": [
+    "crab-nebula"
+  ],
+  "sources": [
+    {
+      "id": "eso2109",
+      "publisher": "ESO",
+      "title": "Mystery of Betelgeuse's dip in brightness solved",
+      "url": "https://www.eso.org/public/news/eso2109/",
+      "published": "2021-06-16",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-betelgeuse",
+      "publisher": "NASA",
+      "title": "Hubble Finds that Betelgeuse's Mysterious Dimming Is Due to a Traumatic Outburst",
+      "url": "https://science.nasa.gov/missions/hubble/hubble-finds-that-betelgeuses-mysterious-dimming-is-due-to-a-traumatic-outburst/",
+      "published": "2020-08-13",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "star",
+      "evidence": "observed",
+      "source": "nasa-betelgeuse",
+      "label": {
+        "en": "Kind",
+        "de": "Art"
+      },
+      "value": {
+        "en": "a red supergiant",
+        "de": "ein roter Überriese"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-betelgeuse",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "in place of the Sun it would reach past the orbit of Jupiter",
+        "de": "an Stelle der Sonne reichte er über die Bahn des Jupiter hinaus"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-betelgeuse",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 725 light years",
+        "de": "etwa 725 Lichtjahre"
+      }
+    },
+    {
+      "key": "dimming",
+      "evidence": "observed",
+      "source": "nasa-betelgeuse",
+      "label": {
+        "en": "Dimming",
+        "de": "Verdunkeln"
+      },
+      "value": {
+        "en": "more than two thirds of its brightness by mid February 2020",
+        "de": "mehr als zwei Drittel seiner Helligkeit bis Mitte Februar 2020"
+      }
+    },
+    {
+      "key": "cause",
+      "evidence": "interpreted",
+      "source": "eso2109",
+      "label": {
+        "en": "Cause",
+        "de": "Ursache"
+      },
+      "value": {
+        "en": "a cloud of dust",
+        "de": "eine Staubwolke"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Ori"
+      },
+      "sources": [
+        "eso2109",
+        "nasa-betelgeuse"
+      ],
+      "en": {
+        "title": "The shoulder of Orion",
+        "text": "Betelgeuse is the bright orange star in Orion, a red supergiant about {years:725} light years away. Put in place of the Sun, its surface would reach past the orbit of Jupiter."
+      },
+      "de": {
+        "title": "Die Schulter des Orion",
+        "text": "Beteigeuze ist der helle orange Stern im Orion, ein roter Überriese etwa {years:725} Lichtjahre entfernt. An Stelle der Sonne reichte seine Oberfläche über die Bahn des Jupiter hinaus."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Ori"
+      },
+      "sources": [
+        "nasa-betelgeuse",
+        "eso2109"
+      ],
+      "en": {
+        "title": "The Great Dimming",
+        "text": "From October 2019 it grew visibly darker; by mid February 2020 it had lost more than two thirds of its brightness, even to the naked eye. By April 2020 it shone as before."
+      },
+      "de": {
+        "title": "Das große Verdunkeln",
+        "text": "Ab Oktober 2019 wurde er sichtbar dunkler, bis Mitte Februar 2020 verlor er mehr als zwei Drittel seiner Helligkeit, sogar mit bloßem Auge zu sehen. Im April 2020 leuchtete er wieder wie zuvor."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Ori"
+      },
+      "sources": [
+        "eso2109",
+        "nasa-betelgeuse"
+      ],
+      "en": {
+        "title": "A veil of dust",
+        "text": "The star had thrown out hot material, and a cloud of dust formed from it that hid part of its light. One day Betelgeuse will explode as a supernova, but the dimming was not a sign that this is near."
+      },
+      "de": {
+        "title": "Ein Schleier aus Staub",
+        "text": "Der Stern hatte heißes Material ausgestoßen, daraus bildete sich eine Staubwolke, die einen Teil seines Lichts verdeckte. Eines Tages wird Beteigeuze als Supernova explodieren, doch das Verdunkeln war kein Zeichen, dass es bald so weit ist."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The giant star that went dark",
+      "title": "Betelgeuse and its Great Dimming",
+      "summary": "In 2019 and 2020 the red supergiant Betelgeuse lost more than two thirds of its brightness: a cloud of dust hid it.",
+      "openQuestions": [],
+      "takeaways": [
+        "Betelgeuse is a red supergiant in Orion.",
+        "It lost more than two thirds of its brightness in 2019 and 2020.",
+        "A cloud of dust hid part of its light.",
+        "The dimming was not a sign of an early supernova."
+      ]
+    },
+    "de": {
+      "hook": "Der Riesenstern, der dunkel wurde",
+      "title": "Beteigeuze und sein großes Verdunkeln",
+      "summary": "2019 und 2020 verlor der rote Überriese Beteigeuze mehr als zwei Drittel seiner Helligkeit: Eine Staubwolke verdeckte ihn.",
+      "openQuestions": [],
+      "takeaways": [
+        "Beteigeuze ist ein roter Überriese im Orion.",
+        "2019 und 2020 verlor er mehr als zwei Drittel seiner Helligkeit.",
+        "Eine Staubwolke verdeckte einen Teil seines Lichts.",
+        "Das Verdunkeln war kein Zeichen einer baldigen Supernova."
+      ]
+    }
+  }
+}

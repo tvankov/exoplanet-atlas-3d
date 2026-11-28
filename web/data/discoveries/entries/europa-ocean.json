@@ -1,0 +1,186 @@
+{
+  "id": "europa-ocean",
+  "categories": [
+    "hidden-worlds"
+  ],
+  "type": "phenomenon",
+  "status": "candidate",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Europa",
+    "ocean",
+    "Ozean",
+    "Europa Clipper",
+    "Jupiter moon",
+    "Jupitermond"
+  ],
+  "picture": {
+    "star": 9000
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Europa"
+  },
+  "learn": [
+    "habExtreme"
+  ],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-europa",
+      "publisher": "NASA",
+      "title": "Europa",
+      "url": "https://science.nasa.gov/jupiter/jupiter-moons/europa/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-clipper",
+      "publisher": "NASA",
+      "title": "Europa Clipper",
+      "url": "https://science.nasa.gov/mission/europa-clipper/",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "ocean",
+      "evidence": "interpreted",
+      "source": "nasa-europa",
+      "label": {
+        "en": "Under the ice",
+        "de": "Unter dem Eis"
+      },
+      "value": {
+        "en": "strong evidence for a saltwater ocean",
+        "de": "starke Hinweise auf einen Ozean aus Salzwasser"
+      }
+    },
+    {
+      "key": "water",
+      "evidence": "interpreted",
+      "source": "nasa-clipper",
+      "label": {
+        "en": "Water",
+        "de": "Wasser"
+      },
+      "value": {
+        "en": "maybe more than twice all the Earth's oceans",
+        "de": "vielleicht mehr als doppelt so viel wie alle Ozeane der Erde"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "observed",
+      "source": "nasa-europa",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "the fourth largest moon of Jupiter",
+        "de": "der viertgrößte Mond des Jupiter"
+      }
+    },
+    {
+      "key": "clipper",
+      "evidence": "observed",
+      "source": "nasa-clipper",
+      "label": {
+        "en": "Europa Clipper",
+        "de": "Europa Clipper"
+      },
+      "value": {
+        "en": "launched 14 October 2024",
+        "de": "gestartet am 14. Oktober 2024"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "moon",
+        "id": "Europa"
+      },
+      "sources": [
+        "nasa-europa"
+      ],
+      "en": {
+        "title": "A moon of ice",
+        "text": "Europa is the fourth largest moon of Jupiter. Under its shell of ice there is strong evidence for an ocean of salt water."
+      },
+      "de": {
+        "title": "Ein Mond aus Eis",
+        "text": "Europa ist der viertgrößte Mond des Jupiter. Unter seiner Eisdecke gibt es starke Hinweise auf einen Ozean aus Salzwasser."
+      }
+    },
+    {
+      "view": {
+        "kind": "moon",
+        "id": "Europa"
+      },
+      "sources": [
+        "nasa-clipper",
+        "nasa-europa"
+      ],
+      "en": {
+        "title": "More water than the Earth",
+        "text": "Scientists think this ocean may hold more than twice as much liquid water as all the Earth's oceans together. That makes Europa one of the best places to look for environments where life could exist."
+      },
+      "de": {
+        "title": "Mehr Wasser als die Erde",
+        "text": "Forschende vermuten, dass dieser Ozean mehr als doppelt so viel flüssiges Wasser enthält wie alle Ozeane der Erde zusammen. Damit ist Europa einer der besten Orte, um nach Umgebungen zu suchen, in denen Leben möglich wäre."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Jupiter"
+      },
+      "sources": [
+        "nasa-clipper"
+      ],
+      "en": {
+        "title": "On the way: Europa Clipper",
+        "text": "On 14 October 2024 NASA launched Europa Clipper. It is to reach Jupiter in April 2030 and find out whether there are places under the ice that could support life."
+      },
+      "de": {
+        "title": "Unterwegs: Europa Clipper",
+        "text": "Am 14. Oktober 2024 startete die NASA die Sonde Europa Clipper. Im April 2030 soll sie Jupiter erreichen und herausfinden, ob es unter dem Eis Orte gibt, an denen Leben möglich wäre."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "An ocean under the ice",
+      "title": "Europa, a hidden ocean at Jupiter",
+      "summary": "Jupiter's moon Europa probably hides a saltwater ocean under its ice, maybe with more water than all the Earth's oceans.",
+      "openQuestions": [
+        "Is there anything living in Europa's ocean?"
+      ],
+      "takeaways": [
+        "Europa is the fourth largest moon of Jupiter.",
+        "There is strong evidence for a saltwater ocean under its ice.",
+        "It may hold more than twice as much water as all the Earth's oceans.",
+        "Europa Clipper launched in 2024 and is to arrive in 2030."
+      ]
+    },
+    "de": {
+      "hook": "Ein Ozean unter dem Eis",
+      "title": "Europa, ein verborgener Ozean beim Jupiter",
+      "summary": "Der Jupitermond Europa verbirgt wahrscheinlich einen Ozean aus Salzwasser unter seinem Eis, vielleicht mit mehr Wasser als alle Ozeane der Erde.",
+      "openQuestions": [
+        "Lebt etwas im Ozean von Europa?"
+      ],
+      "takeaways": [
+        "Europa ist der viertgrößte Mond des Jupiter.",
+        "Es gibt starke Hinweise auf einen Ozean aus Salzwasser unter seinem Eis.",
+        "Er könnte mehr als doppelt so viel Wasser enthalten wie alle Ozeane der Erde.",
+        "Europa Clipper startete 2024 und soll 2030 ankommen."
+      ]
+    }
+  }
+}

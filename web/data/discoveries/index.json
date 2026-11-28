@@ -2,6 +2,331 @@
  "note": "Made by src/build_discoveries.py from the files in entries/. Do not change by hand.",
  "entries": [
   {
+   "id": "pale-blue-dot",
+   "categories": [
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1990",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Pale Blue Dot",
+    "Voyager 1",
+    "Carl Sagan",
+    "Earth",
+    "Erde",
+    "blasser blauer Punkt"
+   ],
+   "picture": {
+    "star": 9500
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "title": {
+    "en": "The Pale Blue Dot, the Earth seen by Voyager 1",
+    "de": "Der blasse blaue Punkt, die Erde von Voyager 1 aus"
+   },
+   "hook": {
+    "en": "The Earth as a tiny dot",
+    "de": "Die Erde als winziger Punkt"
+   },
+   "summary": {
+    "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
+    "de": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl."
+   }
+  },
+  {
+   "id": "crab-nebula",
+   "categories": [
+    "stellar",
+    "deep-time"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1054",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Crab Nebula",
+    "Krebsnebel",
+    "M1",
+    "Messier 1",
+    "supernova 1054",
+    "Supernova",
+    "pulsar",
+    "Pulsar"
+   ],
+   "picture": {
+    "star": 12000
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Tau"
+   },
+   "title": {
+    "en": "The Crab Nebula, a supernova seen in 1054",
+    "de": "Der Krebsnebel, eine Supernova aus dem Jahr 1054"
+   },
+   "hook": {
+    "en": "A star exploded in 1054",
+    "de": "Ein Stern explodierte 1054"
+   },
+   "summary": {
+    "en": "Chinese astronomers saw a new star in 1054, visible even by day: a supernova, whose remains are the Crab Nebula.",
+    "de": "Chinesische Astronomen sahen 1054 einen neuen Stern, sogar am Tag: eine Supernova, deren Überrest der Krebsnebel ist."
+   }
+  },
+  {
+   "id": "trappist-1",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2017",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "TRAPPIST-1",
+    "seven planets",
+    "sieben Planeten",
+    "Earth-sized",
+    "erdgroß"
+   ],
+   "picture": {
+    "star": 2566
+   },
+   "fly": {
+    "kind": "place",
+    "id": "TRAPPIST-1"
+   },
+   "title": {
+    "en": "TRAPPIST-1, seven Earth-sized planets",
+    "de": "TRAPPIST-1, sieben erdgroße Planeten"
+   },
+   "hook": {
+    "en": "Seven Earths round one star",
+    "de": "Sieben Erden um einen Stern"
+   },
+   "summary": {
+    "en": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
+    "de": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone."
+   }
+  },
+  {
+   "id": "proxima-cen-b",
+   "categories": [
+    "exoplanets",
+    "interstellar"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2016",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Proxima Centauri b",
+    "Proxima b",
+    "Proxima Cen b",
+    "nearest exoplanet",
+    "nächster Exoplanet"
+   ],
+   "picture": {
+    "star": 3050
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Proxima Cen b"
+   },
+   "title": {
+    "en": "Proxima Centauri b, the closest exoplanet",
+    "de": "Proxima Centauri b, der nächste Exoplanet"
+   },
+   "hook": {
+    "en": "The nearest other world",
+    "de": "Die nächste fremde Welt"
+   },
+   "summary": {
+    "en": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
+    "de": "Ein Planet mit etwa der Masse der Erde in der bewohnbaren Zone des nächsten Sterns, 4,24 Lichtjahre entfernt."
+   }
+  },
+  {
+   "id": "europa-ocean",
+   "categories": [
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "candidate",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Europa",
+    "ocean",
+    "Ozean",
+    "Europa Clipper",
+    "Jupiter moon",
+    "Jupitermond"
+   ],
+   "picture": {
+    "star": 9000
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Europa"
+   },
+   "title": {
+    "en": "Europa, a hidden ocean at Jupiter",
+    "de": "Europa, ein verborgener Ozean beim Jupiter"
+   },
+   "hook": {
+    "en": "An ocean under the ice",
+    "de": "Ein Ozean unter dem Eis"
+   },
+   "summary": {
+    "en": "Jupiter's moon Europa probably hides a saltwater ocean under its ice, maybe with more water than all the Earth's oceans.",
+    "de": "Der Jupitermond Europa verbirgt wahrscheinlich einen Ozean aus Salzwasser unter seinem Eis, vielleicht mit mehr Wasser als alle Ozeane der Erde."
+   }
+  },
+  {
+   "id": "betelgeuse-dimming",
+   "categories": [
+    "stellar",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2019",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Betelgeuse",
+    "Beteigeuze",
+    "Great Dimming",
+    "Großes Verdunkeln",
+    "Orion",
+    "red supergiant",
+    "roter Überriese"
+   ],
+   "picture": {
+    "star": 3600
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Ori"
+   },
+   "title": {
+    "en": "Betelgeuse and its Great Dimming",
+    "de": "Beteigeuze und sein großes Verdunkeln"
+   },
+   "hook": {
+    "en": "The giant star that went dark",
+    "de": "Der Riesenstern, der dunkel wurde"
+   },
+   "summary": {
+    "en": "In 2019 and 2020 the red supergiant Betelgeuse lost more than two thirds of its brightness: a cloud of dust hid it.",
+    "de": "2019 und 2020 verlor der rote Überriese Beteigeuze mehr als zwei Drittel seiner Helligkeit: Eine Staubwolke verdeckte ihn."
+   }
+  },
+  {
+   "id": "andromeda-collision",
+   "categories": [
+    "deep-time",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Andromeda",
+    "M31",
+    "Messier 31",
+    "collision",
+    "Zusammenstoß",
+    "galaxy collision",
+    "Galaxienkollision"
+   ],
+   "picture": {
+    "star": 6500
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "And"
+   },
+   "title": {
+    "en": "Andromeda and the Milky Way: a collision?",
+    "de": "Andromeda und die Milchstraße: ein Zusammenstoß?"
+   },
+   "hook": {
+    "en": "The galaxy coming for us",
+    "de": "Die Galaxie, die auf uns zukommt"
+   },
+   "summary": {
+    "en": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
+    "de": "Die Andromeda-Galaxie bewegt sich auf die Milchstraße zu. 2012 schien ein Zusammenstoß sicher, eine Studie von 2025 sieht nur 50 zu 50."
+   }
+  },
+  {
+   "id": "51-peg-b",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1995",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "51 Peg b",
+    "51 Pegasi b",
+    "51 Peg",
+    "hot Jupiter",
+    "heißer Jupiter"
+   ],
+   "picture": {
+    "star": 5768
+   },
+   "fly": {
+    "kind": "place",
+    "id": "51 Peg"
+   },
+   "title": {
+    "en": "51 Pegasi b, a giant close to its star",
+    "de": "51 Pegasi b, ein Riese ganz nah am Stern"
+   },
+   "hook": {
+    "en": "A year that lasts four days",
+    "de": "Ein Jahr, das vier Tage dauert"
+   },
+   "summary": {
+    "en": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
+    "de": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns."
+   }
+  },
+  {
    "id": "sagittarius-a-star",
    "categories": [
     "mysteries"

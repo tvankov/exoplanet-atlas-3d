@@ -1,0 +1,224 @@
+{
+  "id": "proxima-cen-b",
+  "categories": [
+    "exoplanets",
+    "interstellar"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2016",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Proxima Centauri b",
+    "Proxima b",
+    "Proxima Cen b",
+    "nearest exoplanet",
+    "nächster Exoplanet"
+  ],
+  "picture": {
+    "star": 3050
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Proxima Cen b"
+  },
+  "learn": [
+    "proximaB"
+  ],
+  "related": [
+    "trappist-1"
+  ],
+  "sources": [
+    {
+      "id": "eso1629",
+      "publisher": "ESO",
+      "title": "Planet Found in Habitable Zone Around Nearest Star",
+      "url": "https://www.eso.org/public/news/eso1629/",
+      "published": "2016-08-24",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-proxima",
+      "publisher": "NASA",
+      "title": "Proxima Centauri b",
+      "url": "https://science.nasa.gov/exoplanet-catalog/proxima-centauri-b/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-exoplanet-archive",
+      "publisher": "NASA Exoplanet Archive",
+      "title": "Planetary Systems Composite Parameters (the table of this map)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "nearest",
+      "evidence": "observed",
+      "source": "eso1629",
+      "label": {
+        "en": "Special",
+        "de": "Besonders"
+      },
+      "value": {
+        "en": "the closest exoplanet to us",
+        "de": "der uns nächste Exoplanet"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "4.24 light years",
+        "de": "4,24 Lichtjahre"
+      }
+    },
+    {
+      "key": "zone",
+      "evidence": "interpreted",
+      "source": "eso1629",
+      "label": {
+        "en": "Habitable zone",
+        "de": "Bewohnbare Zone"
+      },
+      "value": {
+        "en": "well within it",
+        "de": "deutlich darin"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa-proxima",
+      "label": {
+        "en": "Its year",
+        "de": "Sein Jahr"
+      },
+      "value": {
+        "en": "11.2 days",
+        "de": "11,2 Tage"
+      }
+    },
+    {
+      "key": "mass-eso",
+      "evidence": "measured",
+      "source": "eso1629",
+      "label": {
+        "en": "Mass (ESO, 2016)",
+        "de": "Masse (ESO, 2016)"
+      },
+      "value": {
+        "en": "at least 1.3 Earths",
+        "de": "mindestens 1,3 Erden"
+      }
+    },
+    {
+      "key": "mass-nasa",
+      "evidence": "measured",
+      "source": "nasa-proxima",
+      "label": {
+        "en": "Mass (NASA)",
+        "de": "Masse (NASA)"
+      },
+      "value": {
+        "en": "about 1.07 Earths",
+        "de": "etwa 1,07 Erden"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "place",
+        "id": "Proxima Cen"
+      },
+      "sources": [
+        "eso1629",
+        "nasa-exoplanet-archive"
+      ],
+      "en": {
+        "title": "Our nearest neighbour",
+        "text": "You are at Proxima Centauri, a small red dwarf, 4.24 light years from the Earth by the NASA table. Its light takes a little over four years to reach us."
+      },
+      "de": {
+        "title": "Unser nächster Nachbar",
+        "text": "Du bist bei Proxima Centauri, einem kleinen roten Zwerg, nach der NASA-Tabelle 4,24 Lichtjahre von der Erde entfernt. Sein Licht braucht etwas mehr als vier Jahre bis zu uns."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Proxima Cen b"
+      },
+      "sources": [
+        "eso1629",
+        "nasa-proxima"
+      ],
+      "en": {
+        "title": "A world in the habitable zone",
+        "text": "Proxima b goes round its star in 11.2 days and lies well within its habitable zone. Liquid water on its surface cannot be ruled out. But the star sends out strong ultraviolet and X-ray flares that may shape the surface."
+      },
+      "de": {
+        "title": "Eine Welt in der bewohnbaren Zone",
+        "text": "Proxima b umrundet seinen Stern in 11,2 Tagen und liegt deutlich in seiner bewohnbaren Zone. Flüssiges Wasser auf der Oberfläche lässt sich nicht ausschließen. Doch der Stern schleudert starke Ultraviolett- und Röntgenausbrüche, die die Oberfläche prägen können."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Proxima Cen b"
+      },
+      "sources": [
+        "eso1629",
+        "nasa-proxima"
+      ],
+      "en": {
+        "title": "How heavy is it?",
+        "text": "In 2016 ESO gave at least 1.3 times the mass of the Earth; the NASA catalogue now gives about 1.07. Whether there is life there is a question nobody can answer yet."
+      },
+      "de": {
+        "title": "Wie schwer ist sie?",
+        "text": "Die ESO gab 2016 mindestens 1,3 Erdmassen an, der Katalog der NASA nennt heute etwa 1,07. Ob es dort Leben gibt, kann noch niemand beantworten."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The nearest other world",
+      "title": "Proxima Centauri b, the closest exoplanet",
+      "summary": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
+      "openQuestions": [
+        "Does Proxima b have an atmosphere and water?"
+      ],
+      "takeaways": [
+        "Proxima b is the closest exoplanet to us.",
+        "It lies in the habitable zone of its red dwarf.",
+        "Its year lasts 11.2 days.",
+        "Strong flares of its star may shape its surface."
+      ]
+    },
+    "de": {
+      "hook": "Die nächste fremde Welt",
+      "title": "Proxima Centauri b, der nächste Exoplanet",
+      "summary": "Ein Planet mit etwa der Masse der Erde in der bewohnbaren Zone des nächsten Sterns, 4,24 Lichtjahre entfernt.",
+      "openQuestions": [
+        "Hat Proxima b eine Atmosphäre und Wasser?"
+      ],
+      "takeaways": [
+        "Proxima b ist der uns nächste Exoplanet.",
+        "Er liegt in der bewohnbaren Zone seines roten Zwergs.",
+        "Sein Jahr dauert 11,2 Tage.",
+        "Starke Ausbrüche seines Sterns können seine Oberfläche prägen."
+      ]
+    }
+  }
+}

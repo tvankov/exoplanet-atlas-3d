@@ -1,0 +1,201 @@
+{
+  "id": "crab-nebula",
+  "categories": [
+    "stellar",
+    "deep-time"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1054",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Crab Nebula",
+    "Krebsnebel",
+    "M1",
+    "Messier 1",
+    "supernova 1054",
+    "Supernova",
+    "pulsar",
+    "Pulsar"
+  ],
+  "picture": {
+    "star": 12000
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Tau"
+  },
+  "learn": [
+    "nebCrab"
+  ],
+  "related": [
+    "betelgeuse-dimming"
+  ],
+  "sources": [
+    {
+      "id": "nasa-m1",
+      "publisher": "NASA",
+      "title": "Messier 1 (The Crab Nebula)",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-1/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "esa-heic0515a",
+      "publisher": "ESA/Hubble",
+      "title": "Most detailed image of the Crab Nebula",
+      "url": "https://esahubble.org/images/heic0515a/",
+      "published": "2005-12-01",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "seen",
+      "evidence": "observed",
+      "source": "nasa-m1",
+      "label": {
+        "en": "Seen",
+        "de": "Gesehen"
+      },
+      "value": {
+        "en": "in 1054, by Chinese astronomers",
+        "de": "1054, von chinesischen Astronomen"
+      }
+    },
+    {
+      "key": "daylight",
+      "evidence": "observed",
+      "source": "nasa-m1",
+      "label": {
+        "en": "By day",
+        "de": "Am Tag"
+      },
+      "value": {
+        "en": "visible for nearly a month",
+        "de": "fast einen Monat lang sichtbar"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-m1",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "6,500 light years",
+        "de": "6.500 Lichtjahre"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-m1",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "six light years wide",
+        "de": "sechs Lichtjahre breit"
+      }
+    },
+    {
+      "key": "pulsar",
+      "evidence": "measured",
+      "source": "nasa-m1",
+      "label": {
+        "en": "At its centre",
+        "de": "Im Zentrum"
+      },
+      "value": {
+        "en": "a neutron star pulsing 30 times a second",
+        "de": "ein Neutronenstern, der 30-mal pro Sekunde pulsiert"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Tau"
+      },
+      "sources": [
+        "nasa-m1"
+      ],
+      "en": {
+        "title": "A guest star in 1054",
+        "text": "In the year 1054 Chinese astronomers saw a new star in Taurus. For nearly a month it could even be seen in daylight."
+      },
+      "de": {
+        "title": "Ein Gaststern im Jahr 1054",
+        "text": "Im Jahr 1054 sahen chinesische Astronomen einen neuen Stern im Stier. Fast einen Monat lang war er sogar am Tag zu sehen."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Tau"
+      },
+      "sources": [
+        "nasa-m1",
+        "esa-heic0515a"
+      ],
+      "en": {
+        "title": "A star that exploded",
+        "text": "The guest star was a supernova, the explosion of a star. What is left of it is the Crab Nebula, about {years:6500} light years away and six light years wide."
+      },
+      "de": {
+        "title": "Ein Stern, der explodierte",
+        "text": "Der Gaststern war eine Supernova, die Explosion eines Sterns. Was davon übrig ist, ist der Krebsnebel, etwa {years:6500} Lichtjahre entfernt und sechs Lichtjahre breit."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "Tau"
+      },
+      "sources": [
+        "nasa-m1"
+      ],
+      "en": {
+        "title": "A heart beating 30 times a second",
+        "text": "At its centre spins a neutron star, the ultra dense core of the star that exploded. As it turns, it seems to pulse 30 times a second."
+      },
+      "de": {
+        "title": "Ein Herz, das 30-mal pro Sekunde schlägt",
+        "text": "In seinem Zentrum dreht sich ein Neutronenstern, der extrem dichte Kern des explodierten Sterns. Beim Drehen scheint er 30-mal pro Sekunde zu pulsieren."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A star exploded in 1054",
+      "title": "The Crab Nebula, a supernova seen in 1054",
+      "summary": "Chinese astronomers saw a new star in 1054, visible even by day: a supernova, whose remains are the Crab Nebula.",
+      "openQuestions": [],
+      "takeaways": [
+        "In 1054 a supernova was seen in Taurus, nearly a month even by day.",
+        "Its remains are the Crab Nebula, about 6,500 light years away.",
+        "The nebula is six light years wide.",
+        "A neutron star at its centre pulses 30 times a second."
+      ]
+    },
+    "de": {
+      "hook": "Ein Stern explodierte 1054",
+      "title": "Der Krebsnebel, eine Supernova aus dem Jahr 1054",
+      "summary": "Chinesische Astronomen sahen 1054 einen neuen Stern, sogar am Tag: eine Supernova, deren Überrest der Krebsnebel ist.",
+      "openQuestions": [],
+      "takeaways": [
+        "1054 wurde im Stier eine Supernova gesehen, fast einen Monat lang sogar am Tag.",
+        "Ihr Überrest ist der Krebsnebel, etwa 6.500 Lichtjahre entfernt.",
+        "Der Nebel ist sechs Lichtjahre breit.",
+        "Ein Neutronenstern in seinem Zentrum pulsiert 30-mal pro Sekunde."
+      ]
+    }
+  }
+}

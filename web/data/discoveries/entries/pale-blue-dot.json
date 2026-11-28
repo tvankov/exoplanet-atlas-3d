@@ -1,0 +1,197 @@
+{
+  "id": "pale-blue-dot",
+  "categories": [
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1990",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Pale Blue Dot",
+    "Voyager 1",
+    "Carl Sagan",
+    "Earth",
+    "Erde",
+    "blasser blauer Punkt"
+  ],
+  "picture": {
+    "star": 9500
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [
+    "habWhat"
+  ],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-pbd",
+      "publisher": "NASA",
+      "title": "The Pale Blue Dot",
+      "url": "https://science.nasa.gov/resource/voyager-1s-pale-blue-dot/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-voyager1",
+      "publisher": "NASA",
+      "title": "Voyager 1: The Farthest Spacecraft",
+      "url": "https://science.nasa.gov/mission/voyager/voyager-1/",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "observed",
+      "source": "nasa-pbd",
+      "label": {
+        "en": "Taken",
+        "de": "Aufgenommen"
+      },
+      "value": {
+        "en": "14 February 1990",
+        "de": "14. Februar 1990"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-pbd",
+      "label": {
+        "en": "From the Sun",
+        "de": "Von der Sonne"
+      },
+      "value": {
+        "en": "6 billion km",
+        "de": "6 Milliarden km"
+      }
+    },
+    {
+      "key": "portrait",
+      "evidence": "observed",
+      "source": "nasa-voyager1",
+      "label": {
+        "en": "Family portrait",
+        "de": "Familienporträt"
+      },
+      "value": {
+        "en": "six planets",
+        "de": "sechs Planeten"
+      }
+    },
+    {
+      "key": "launch",
+      "evidence": "observed",
+      "source": "nasa-voyager1",
+      "label": {
+        "en": "Voyager 1 launched",
+        "de": "Voyager 1 gestartet"
+      },
+      "value": {
+        "en": "5 September 1977",
+        "de": "5. September 1977"
+      }
+    },
+    {
+      "key": "now",
+      "evidence": "observed",
+      "source": "nasa-voyager1",
+      "label": {
+        "en": "Interstellar space",
+        "de": "Interstellarer Raum"
+      },
+      "value": {
+        "en": "since August 2012",
+        "de": "seit August 2012"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "place",
+        "id": "Neptune"
+      },
+      "sources": [
+        "nasa-pbd",
+        "nasa-voyager1"
+      ],
+      "en": {
+        "title": "Far out",
+        "text": "On 14 February 1990 Voyager 1 was about 6 billion kilometres from the Sun. There it turned its camera back and took a family portrait of the Solar System, with six planets in it."
+      },
+      "de": {
+        "title": "Ganz weit draußen",
+        "text": "Am 14. Februar 1990 war Voyager 1 etwa 6 Milliarden Kilometer von der Sonne entfernt. Dort drehte sie ihre Kamera zurück und machte ein Familienporträt des Sonnensystems, mit sechs Planeten darauf."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Earth"
+      },
+      "sources": [
+        "nasa-pbd",
+        "nasa-voyager1"
+      ],
+      "en": {
+        "title": "A bright speck in a sunbeam",
+        "text": "On one of the pictures the Earth is only a bright speck in a beam of sunlight. Carl Sagan, a member of the Voyager team, made it famous."
+      },
+      "de": {
+        "title": "Ein heller Punkt im Sonnenstrahl",
+        "text": "Auf einem der Bilder ist die Erde nur ein heller Punkt in einem Strahl aus Sonnenlicht. Carl Sagan, Mitglied des Voyager-Teams, machte es berühmt."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Earth"
+      },
+      "sources": [
+        "nasa-pbd",
+        "nasa-voyager1"
+      ],
+      "en": {
+        "title": "Our home",
+        "text": "The picture gave Carl Sagan's book its title. Voyager 1 was launched in 1977 and crossed into interstellar space in August 2012. It still sends data."
+      },
+      "de": {
+        "title": "Unser Zuhause",
+        "text": "Das Bild gab Carl Sagans Buch seinen Titel. Voyager 1 startete 1977 und erreichte im August 2012 den interstellaren Raum. Sie sendet bis heute Daten."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The Earth as a tiny dot",
+      "title": "The Pale Blue Dot, the Earth seen by Voyager 1",
+      "summary": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
+      "openQuestions": [],
+      "takeaways": [
+        "Voyager 1 took the picture on 14 February 1990.",
+        "It was 6 billion kilometres from the Sun.",
+        "The Earth is only a bright speck in a sunbeam.",
+        "Voyager 1 has been in interstellar space since 2012."
+      ]
+    },
+    "de": {
+      "hook": "Die Erde als winziger Punkt",
+      "title": "Der blasse blaue Punkt, die Erde von Voyager 1 aus",
+      "summary": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl.",
+      "openQuestions": [],
+      "takeaways": [
+        "Voyager 1 machte das Bild am 14. Februar 1990.",
+        "Sie war 6 Milliarden Kilometer von der Sonne entfernt.",
+        "Die Erde ist nur ein heller Punkt im Sonnenstrahl.",
+        "Voyager 1 ist seit 2012 im interstellaren Raum."
+      ]
+    }
+  }
+}

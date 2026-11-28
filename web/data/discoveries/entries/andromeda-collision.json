@@ -1,0 +1,211 @@
+{
+  "id": "andromeda-collision",
+  "categories": [
+    "deep-time",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "Andromeda",
+    "M31",
+    "Messier 31",
+    "collision",
+    "Zusammenstoß",
+    "galaxy collision",
+    "Galaxienkollision"
+  ],
+  "picture": {
+    "star": 6500
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "And"
+  },
+  "learn": [
+    "locApproach"
+  ],
+  "related": [
+    "sagittarius-a-star"
+  ],
+  "sources": [
+    {
+      "id": "nasa-m31",
+      "publisher": "NASA",
+      "title": "Messier 31 (The Andromeda Galaxy)",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-2012",
+      "publisher": "NASA",
+      "title": "NASA's Hubble Shows Milky Way is Destined for Head-On Collision",
+      "url": "https://science.nasa.gov/missions/hubble/nasas-hubble-shows-milky-way-is-destined-for-head-on-collision/",
+      "published": "2012-05-31",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "esa-heic2508",
+      "publisher": "ESA/Hubble",
+      "title": "Hubble casts doubt on certainty of galactic collision",
+      "url": "https://esahubble.org/news/heic2508/",
+      "published": "2025-06-02",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-m31",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "2.5 million light years",
+        "de": "2,5 Millionen Lichtjahre"
+      }
+    },
+    {
+      "key": "eye",
+      "evidence": "observed",
+      "source": "nasa-m31",
+      "label": {
+        "en": "With the eye",
+        "de": "Mit bloßem Auge"
+      },
+      "value": {
+        "en": "visible from a dark place",
+        "de": "an einem dunklen Ort sichtbar"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "nasa-2012",
+      "label": {
+        "en": "Coming closer at",
+        "de": "Kommt näher mit"
+      },
+      "value": {
+        "en": "about 250,000 miles per hour",
+        "de": "etwa 250.000 Meilen pro Stunde"
+      }
+    },
+    {
+      "key": "forecast-2012",
+      "evidence": "interpreted",
+      "source": "nasa-2012",
+      "label": {
+        "en": "Forecast 2012",
+        "de": "Vorhersage 2012"
+      },
+      "value": {
+        "en": "a collision in about 4 billion years",
+        "de": "ein Zusammenstoß in etwa 4 Milliarden Jahren"
+      }
+    },
+    {
+      "key": "forecast-2025",
+      "evidence": "interpreted",
+      "source": "esa-heic2508",
+      "label": {
+        "en": "Forecast 2025",
+        "de": "Vorhersage 2025"
+      },
+      "value": {
+        "en": "only a 50-50 chance within 10 billion years",
+        "de": "nur eine Chance von 50 zu 50 in 10 Milliarden Jahren"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "sky",
+        "id": "And"
+      },
+      "sources": [
+        "nasa-m31"
+      ],
+      "en": {
+        "title": "A faint patch for the naked eye",
+        "text": "In the constellation Andromeda you can see a faint patch from a dark place: the Andromeda Galaxy, 2.5 million light years away. The light that reaches you today set off about {years:2500000} years ago."
+      },
+      "de": {
+        "title": "Ein schwacher Fleck für das bloße Auge",
+        "text": "Im Sternbild Andromeda siehst du an einem dunklen Ort einen schwachen Fleck: die Andromeda-Galaxie, 2,5 Millionen Lichtjahre entfernt. Das Licht, das heute bei dir ankommt, flog vor etwa {years:2500000} Jahren los."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "And"
+      },
+      "sources": [
+        "nasa-2012"
+      ],
+      "en": {
+        "title": "It is coming towards us",
+        "text": "Andromeda is moving towards the Milky Way at about 250,000 miles (about 400,000 km) per hour. In 2012 NASA predicted a head-on collision in about four billion years, with no danger for the Earth."
+      },
+      "de": {
+        "title": "Sie kommt auf uns zu",
+        "text": "Andromeda bewegt sich mit etwa 250.000 Meilen (rund 400.000 km) pro Stunde auf die Milchstraße zu. 2012 sagte die NASA einen Zusammenstoß in etwa vier Milliarden Jahren voraus, ohne Gefahr für die Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "sky",
+        "id": "And"
+      },
+      "sources": [
+        "esa-heic2508"
+      ],
+      "en": {
+        "title": "Or perhaps not?",
+        "text": "In 2025 a new study with Hubble and Gaia found only a 50-50 chance of a collision within the next ten billion years. The Large Magellanic Cloud can pull the Milky Way off course. How it ends is open again."
+      },
+      "de": {
+        "title": "Oder vielleicht doch nicht?",
+        "text": "2025 fand eine neue Studie mit Hubble und Gaia nur eine Chance von 50 zu 50 auf einen Zusammenstoß in den nächsten zehn Milliarden Jahren. Die Große Magellansche Wolke kann die Milchstraße aus der Bahn ziehen. Wie es ausgeht, ist wieder offen."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The galaxy coming for us",
+      "title": "Andromeda and the Milky Way: a collision?",
+      "summary": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
+      "openQuestions": [
+        "Will the Milky Way and Andromeda collide at all?"
+      ],
+      "takeaways": [
+        "The Andromeda Galaxy is 2.5 million light years away and can be seen by eye.",
+        "It is coming towards the Milky Way.",
+        "NASA predicted a collision in 2012.",
+        "A study of 2025 found only a 50-50 chance within ten billion years."
+      ]
+    },
+    "de": {
+      "hook": "Die Galaxie, die auf uns zukommt",
+      "title": "Andromeda und die Milchstraße: ein Zusammenstoß?",
+      "summary": "Die Andromeda-Galaxie bewegt sich auf die Milchstraße zu. 2012 schien ein Zusammenstoß sicher, eine Studie von 2025 sieht nur 50 zu 50.",
+      "openQuestions": [
+        "Stoßen Milchstraße und Andromeda überhaupt zusammen?"
+      ],
+      "takeaways": [
+        "Die Andromeda-Galaxie ist 2,5 Millionen Lichtjahre entfernt und mit bloßem Auge zu sehen.",
+        "Sie bewegt sich auf die Milchstraße zu.",
+        "Die NASA sagte 2012 einen Zusammenstoß voraus.",
+        "Eine Studie von 2025 fand nur eine Chance von 50 zu 50 in zehn Milliarden Jahren."
+      ]
+    }
+  }
+}

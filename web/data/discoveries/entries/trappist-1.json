@@ -1,0 +1,210 @@
+{
+  "id": "trappist-1",
+  "categories": [
+    "exoplanets"
+  ],
+  "type": "discovery",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2017",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+  },
+  "aliases": [
+    "TRAPPIST-1",
+    "seven planets",
+    "sieben Planeten",
+    "Earth-sized",
+    "erdgroß"
+  ],
+  "picture": {
+    "star": 2566
+  },
+  "fly": {
+    "kind": "place",
+    "id": "TRAPPIST-1"
+  },
+  "learn": [
+    "exoRocky"
+  ],
+  "related": [
+    "proxima-cen-b"
+  ],
+  "sources": [
+    {
+      "id": "eso1706",
+      "publisher": "ESO",
+      "title": "Ultracool Dwarf and the Seven Planets",
+      "url": "https://www.eso.org/public/news/eso1706/",
+      "published": "2017-02-22",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-trappist",
+      "publisher": "NASA",
+      "title": "NASA Telescope Reveals Largest Batch of Earth-Size, Habitable-Zone Planets Around Single Star",
+      "url": "https://www.nasa.gov/news-release/nasa-telescope-reveals-largest-batch-of-earth-size-habitable-zone-planets-around-single-star/",
+      "published": "2017-02-22",
+      "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-exoplanet-archive",
+      "publisher": "NASA Exoplanet Archive",
+      "title": "Planetary Systems Composite Parameters (the table of this map)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/",
+      "accessed": "2026-11-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "planets",
+      "evidence": "observed",
+      "source": "eso1706",
+      "label": {
+        "en": "Planets",
+        "de": "Planeten"
+      },
+      "value": {
+        "en": "seven, all about the size of the Earth",
+        "de": "sieben, alle etwa so groß wie die Erde"
+      }
+    },
+    {
+      "key": "zone",
+      "evidence": "interpreted",
+      "source": "eso1706",
+      "label": {
+        "en": "In the habitable zone",
+        "de": "In der bewohnbaren Zone"
+      },
+      "value": {
+        "en": "three",
+        "de": "drei"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-trappist",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 40 light years",
+        "de": "etwa 40 Lichtjahre"
+      }
+    },
+    {
+      "key": "star",
+      "evidence": "measured",
+      "source": "eso1706",
+      "label": {
+        "en": "The star",
+        "de": "Der Stern"
+      },
+      "value": {
+        "en": "an ultracool dwarf with 8 % of the mass of the Sun",
+        "de": "ein ultrakühler Zwerg mit 8 % der Masse der Sonne"
+      }
+    },
+    {
+      "key": "announced",
+      "evidence": "observed",
+      "source": "nasa-trappist",
+      "label": {
+        "en": "Announced",
+        "de": "Bekanntgegeben"
+      },
+      "value": {
+        "en": "22 February 2017",
+        "de": "22. Februar 2017"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "place",
+        "id": "TRAPPIST-1"
+      },
+      "sources": [
+        "eso1706",
+        "nasa-trappist"
+      ],
+      "en": {
+        "title": "Seven worlds round a tiny star",
+        "text": "You are at TRAPPIST-1, about {years:40} light years from the Earth. Its star is an ultracool dwarf with only 8 % of the mass of the Sun, barely bigger than Jupiter."
+      },
+      "de": {
+        "title": "Sieben Welten um einen winzigen Stern",
+        "text": "Du bist bei TRAPPIST-1, etwa {years:40} Lichtjahre von der Erde entfernt. Sein Stern ist ein ultrakühler Zwerg mit nur 8 % der Masse der Sonne, kaum größer als Jupiter."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "TRAPPIST-1 e"
+      },
+      "sources": [
+        "eso1706"
+      ],
+      "en": {
+        "title": "Three in the habitable zone",
+        "text": "All seven planets are about the size of the Earth. Three of them lie in the habitable zone, where liquid water would be possible. Whether there is any, nobody knows yet."
+      },
+      "de": {
+        "title": "Drei in der bewohnbaren Zone",
+        "text": "Alle sieben Planeten sind etwa so groß wie die Erde. Drei von ihnen liegen in der bewohnbaren Zone, wo flüssiges Wasser möglich wäre. Ob es dort welches gibt, weiß noch niemand."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "TRAPPIST-1 h"
+      },
+      "sources": [
+        "nasa-trappist",
+        "eso1706"
+      ],
+      "en": {
+        "title": "A record in 2017",
+        "text": "On 22 February 2017 ESO and NASA announced the first known system of seven Earth-size planets round a single star, found with the Spitzer space telescope and telescopes on the ground."
+      },
+      "de": {
+        "title": "Ein Rekord im Jahr 2017",
+        "text": "Am 22. Februar 2017 meldeten ESO und NASA das erste bekannte System mit sieben erdgroßen Planeten um einen einzigen Stern, gefunden mit dem Weltraumteleskop Spitzer und Teleskopen am Boden."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Seven Earths round one star",
+      "title": "TRAPPIST-1, seven Earth-sized planets",
+      "summary": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
+      "openQuestions": [
+        "Do the planets in the habitable zone have water or an atmosphere?"
+      ],
+      "takeaways": [
+        "TRAPPIST-1 has seven planets about the size of the Earth.",
+        "Three of them lie in the habitable zone.",
+        "The star is an ultracool dwarf, barely bigger than Jupiter.",
+        "The system was announced on 22 February 2017."
+      ]
+    },
+    "de": {
+      "hook": "Sieben Erden um einen Stern",
+      "title": "TRAPPIST-1, sieben erdgroße Planeten",
+      "summary": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone.",
+      "openQuestions": [
+        "Haben die Planeten in der bewohnbaren Zone Wasser oder eine Atmosphäre?"
+      ],
+      "takeaways": [
+        "TRAPPIST-1 hat sieben Planeten etwa so groß wie die Erde.",
+        "Drei von ihnen liegen in der bewohnbaren Zone.",
+        "Der Stern ist ein ultrakühler Zwerg, kaum größer als Jupiter.",
+        "Das System wurde am 22. Februar 2017 bekanntgegeben."
+      ]
+    }
+  }
+}
