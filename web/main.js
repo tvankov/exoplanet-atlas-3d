@@ -1275,7 +1275,8 @@ function declutterLabels() {
     if (labelPoint.z > 1 || Math.abs(labelPoint.x) > 1.2 || Math.abs(labelPoint.y) > 1.2) continue;
     entries.push({ s, x: (labelPoint.x * 0.5 + 0.5) * W, y: (0.5 - labelPoint.y * 0.5) * H, distance });
   }
-  entries.sort((a, b) => a.distance - b.distance); // the nearer name wins
+  // the nearer name wins, but the name of a moon always gives way to the others (Kallisto hid Jupiter)
+  entries.sort((a, b) => (a.s.userData.minor ? 1 : 0) - (b.s.userData.minor ? 1 : 0) || a.distance - b.distance);
   const taken = [];
   for (const { s, x, y } of entries) {
     const w = s.scale.x * H;
@@ -1723,6 +1724,7 @@ function addMoon(planetMesh, planetRadius, moon, planetSize) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(planetRadius * scale.size, 32, 24), material);
   mesh.userData.moon = moon.id;
   const moonLabel = labelSprite(moonName(moon.id, "en")); // the language of the page is set later, with the names of the planets
+  moonLabel.userData.minor = true; // gives way to the name of a planet (declutterLabels)
   mesh.userData.label = moonLabel; // kept for the language switch, see updateSolarLabels
   mesh.add(moonLabel);
   const hit = new THREE.Mesh(new THREE.SphereGeometry(planetRadius * scale.size, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
@@ -2272,7 +2274,8 @@ const orbitLineMaterial = new THREE.ShaderMaterial({
 function makeSystem({ starName, starColor, starRadius, planets, viewDistance }) {
   const group = new THREE.Group();
   scene.add(group);
-  group.add(labelSprite(starName));
+  const starLabel = labelSprite(starName);
+  group.add(starLabel);
   let starMesh = null;
   let rays = null;
   if (starRadius) {
@@ -2324,7 +2327,7 @@ function makeSystem({ starName, starColor, starRadius, planets, viewDistance }) 
     group.add(mesh);
     return { ...p, mesh, hit, moons, clouds, orbitLine, start: i * 1.7 };
   });
-  return { group, bodies, viewDistance, time: 0, starMesh, rays };
+  return { group, bodies, viewDistance, time: 0, starMesh, rays, starLabel };
 }
 
 // Time. The clock of every system counts real years of simulated time, and all periods are the
@@ -3639,6 +3642,7 @@ function updateSolarLabels() {
     for (const moon of b.moons ?? []) moon.mesh.userData.label.userData.setText(moonName(moon.id, lang));
   }
   beltLabel.userData.setText(UI[lang].beltName);
+  solar.starLabel.userData.setText(TRAVEL_UI[lang].sun); // "Sonne", not "Sun"
 }
 
 // The eight planets of the Solar System, in order from the Sun. Every click shows the Solar System
@@ -4649,7 +4653,9 @@ function showTripResult() {
     sub = t.lightTravel(duration(trip.distanceAu * LIGHT_SECONDS_PER_AU, lang));
   }
   const fiction = trip.kind === "fiction" || trip.kind === "limit";
-  const speedName = t.speedLabel[trip.speedId].replace(t.fictionTag, "").trim();
+  // in the box a multiple of c stays short ("1 c", not "1 c (speed of light)"): the long name is in the menu of the planner
+  let speedName = t.speedLabel[trip.speedId].replace(t.fictionTag, "").trim();
+  if (trip.speedId.startsWith("c")) speedName = speedName.replace(/\s*[(（][^)）]*[)）]/, "").trim();
   const cells = [
     kpiCell(t.distance, value, sub),
     kpiCell(t.speed, speedName, fiction ? t.fictionTag : "", fiction),
@@ -6780,11 +6786,23 @@ function applyWelcomeTexts() {
   document.getElementById("dock-toggle").setAttribute("aria-label", t.dockToggle);
   hintLine.textContent = TOUCH ? t.hintLineTouch : t.hintLine;
 }
+// The line on how to move shows on the first visits only: once it was used (a drag, a scroll, a key), it does not come again.
 function showHintLine() {
+  try {
+    if (localStorage.getItem("hint-done")) return;
+  } catch {
+    // storage blocked: shown, as on a first visit
+  }
   hintLine.hidden = false;
-  const hide = () => {
+  const hide = (e) => {
     hintLine.hidden = true;
-    for (const e of ["pointerdown", "wheel", "keydown"]) window.removeEventListener(e, hide);
+    for (const name of ["pointerdown", "wheel", "keydown"]) window.removeEventListener(name, hide);
+    if (!e) return; // only shown long enough: it may come again
+    try {
+      localStorage.setItem("hint-done", "1");
+    } catch {
+      // not remembered
+    }
   };
   for (const e of ["pointerdown", "wheel", "keydown"]) window.addEventListener(e, hide, { once: true });
   setTimeout(hide, 20000);

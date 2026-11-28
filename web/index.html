@@ -43,7 +43,6 @@
       <!-- Only shown on a phone, where the panel starts folded so that it does not cover the picture. -->
       <button id="hud-toggle" type="button" aria-expanded="true" aria-label="Menu">&#9776;</button>
     </div>
-    <p id="count">Loading stars...</p>
     <!-- The real scale is parked while the explanation mode is being finished: the button is hidden,
          the mode itself still works (setRealScale in main.js) and comes back when it is ready. -->
     <button id="scale" type="button" aria-pressed="false" hidden>Real scale: off</button>
@@ -105,6 +104,8 @@
     <button id="info-story" type="button" aria-expanded="false" aria-controls="story">Info</button>
     <details class="menu" open>
       <summary id="hints-title">Hints</summary>
+    <!-- How many stars and planets the map has: here in the hints, not in the box at the top left, which keeps only the time. -->
+    <p class="hint" id="count">Loading stars...</p>
     <p class="hint" id="hint">Drag to rotate, scroll to zoom, right drag to pan</p>
     <p id="zone-legend"><span class="swatch"></span><span id="zone-text"></span></p>
     <p id="belt-note" class="hint"></p>

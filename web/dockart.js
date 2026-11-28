@@ -25,8 +25,7 @@ function canvasFor(id) {
 }
 // Each picture is drawn on a canvas of its own and only then put in place, so that a picture never shows half drawn.
 async function paint(id, draw) {
-  const target = canvasFor(id);
-  if (!target) return;
+  if (!document.getElementById(id)) return;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -48,6 +47,8 @@ async function paint(id, draw) {
     art.fillStyle = fade;
     art.fillRect(0, 0, W, H);
   }
+  // the stand-in drawing goes only now: a picture that failed (a map that did not load) leaves it, not an empty card
+  const target = canvasFor(id);
   const g = target.getContext("2d");
   g.clearRect(0, 0, W, H);
   g.drawImage(c, 0, 0);
