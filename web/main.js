@@ -3060,6 +3060,22 @@ function applyStoryVisibility() {
   document.getElementById("info-story").setAttribute("aria-expanded", String(storyOpen));
   layoutView();
 }
+// On a wide screen the Info button is a small round "i" beside the ring of the chosen object, and only there while something is chosen; on a
+// phone it stays the round button at the bottom right, in reach of the thumb (style.css).
+const infoTmp = new THREE.Vector3();
+function placeInfoButton() {
+  if (phone.matches) return infoButton.classList.remove("away");
+  const show = hasStory && ring.visible && !quiet;
+  if (show) {
+    infoTmp.copy(ring.position).project(camera);
+    const x = (infoTmp.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (0.5 - infoTmp.y * 0.5) * window.innerHeight;
+    const inView = infoTmp.z < 1 && x > 20 && x < window.innerWidth - 40 && y > 70 && y < window.innerHeight - 40;
+    infoButton.classList.toggle("away", !inView && !storyOpen);
+    if (inView) infoButton.style.transform = `translate(${Math.round(x + 22)}px, ${Math.round(y - 34)}px)`;
+  } else infoButton.classList.toggle("away", !storyOpen);
+  if (!show && storyOpen) infoButton.style.transform = "";
+}
 infoButton.addEventListener("click", () => {
   storyOpen = !storyOpen;
   if (storyOpen) trackOnce("info-open");
@@ -3386,12 +3402,7 @@ function toggleInfo(open = infoPanel.hidden) {
   burger.setAttribute("aria-expanded", String(open));
 }
 // On a phone the burger button is the only menu: it opens the panel with everything in it (see movedMenus). Elsewhere it opens the info window.
-burger.addEventListener("click", () => {
-  if (!phone.matches) return toggleInfo();
-  const opening = hudPanel.classList.contains("collapsed");
-  if (opening) foldMenus(hudPanel);
-  setHudFolded(!opening);
-});
+burger.addEventListener("click", () => toggleInfo());
 
 // On a phone the panel on the left starts folded (the picture is free), the button in its bar opens it. Choosing something from it
 // folds it again, so the chosen planet is in view.
@@ -3404,8 +3415,7 @@ function setHudFolded(folded) {
   if (phone.matches) burger.setAttribute("aria-expanded", String(!folded));
   layoutView();
 }
-setHudFolded(phone.matches);
-phone.addEventListener("change", () => setHudFolded(phone.matches));
+setHudFolded(false); // the panel on the left is only the logo now
 hudToggle.addEventListener("click", () => setHudFolded(!hudPanel.classList.contains("collapsed")));
 // One burger menu, in the same order everywhere: the lists and the tools of the panel on the left (Solar System, habitable candidates, named
 // stars, tools), then Info, Hints, Credits, Settings. On a phone everything is in the panel on the left, which the burger button opens; on a
@@ -3413,11 +3423,11 @@ hudToggle.addEventListener("click", () => setHudFolded(!hudPanel.classList.conta
 const movedMenus = [...infoPanel.children];
 const hudMenus = [...hudPanel.querySelectorAll(":scope > details.menu")];
 function placeMenus() {
-  const target = phone.matches ? hudPanel : infoPanel;
+  const target = infoPanel; // one window at the top right for every screen (the top bar, November 2026)
   if (movedMenus[0].parentElement === target && hudMenus[0].parentElement === target) return;
   for (const node of hudMenus) target.append(node);
   for (const node of movedMenus) {
-    node.classList.toggle("from-info", phone.matches);
+    node.classList.toggle("from-info", false);
     target.append(node);
   }
   if (phone.matches) toggleInfo(false);
@@ -4115,7 +4125,20 @@ const speedElapsed = document.getElementById("speed-elapsed");
 function updateSpeedText() {
   const t = UI[lang];
   speedText.textContent = timeScale < 1.5 ? t.realTime : t.rate(duration(timeScale, lang));
+  document.getElementById("clock-text").textContent = speedText.textContent;
 }
+// The chip of the time under the logo opens and closes the slider.
+const clockToggle = document.getElementById("clock-toggle");
+clockToggle.addEventListener("click", () => {
+  const box = document.getElementById("speed-box");
+  box.hidden = !box.hidden;
+  clockToggle.setAttribute("aria-expanded", String(!box.hidden));
+});
+// The logo flies back to the view of the start, the Solar System.
+const logo = document.getElementById("logo");
+const goHome = () => learnShow("view:solar");
+logo.addEventListener("click", goHome);
+logo.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), goHome()));
 speedSlider.addEventListener("input", () => {
   timeScale = 10 ** ((speedSlider.value / 100) * 8);
   updateSpeedText();
@@ -4334,6 +4357,7 @@ function animate() {
   // Planets live inside a group that sits at the star, so the world position is needed.
   // A system without any usable planet falls back to the star itself.
   if (current) (current.follow ?? current.system.group).getWorldPosition(ring.position);
+  placeInfoButton();
   stepFlight();
   if (closeup && !flight) {
     // After the flight the camera and its target move with the planet, so the view stays on it

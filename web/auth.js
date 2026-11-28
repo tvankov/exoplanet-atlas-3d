@@ -352,8 +352,12 @@ export function initAuth({ getLang, explorer, universe }) {
     document.getElementById("profile-close").setAttribute("aria-label", tx.back);
     // the button at the top: "Sign in", or the name of the person
     const who = username ?? user?.email?.split("@")[0] ?? "";
-    button.textContent = user ? who : universe.buttonLabel();
-    button.title = user ? tx.signedAs(username, user.email) : tx.open;
+    // a round avatar: the first letter of the name, or a star while there is none; the whole name is its label
+    const name = user ? who : universe.buttonLabel();
+    const named = user || name !== universe.title();
+    button.textContent = named ? name.slice(0, 1).toUpperCase() : "\u2726";
+    button.title = user ? tx.signedAs(username, user.email) : name;
+    button.setAttribute("aria-label", button.title);
     parts.push(el("h3", "", tx.title));
     if (notice) parts.push(el("p", notice.error ? "account-error" : "account-ok", notice.text));
     if (user && view !== "newpassword") {

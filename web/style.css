@@ -5239,3 +5239,141 @@ button.speak-button[hidden] {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* ---------------------------------------------------------------- the top bar (November 2026): the logo at the left, the round avatar of
+   My Universe and the menu at the right; the time a chip under the logo; Info a small round "i" beside the chosen object. One layout for
+   every screen. */
+#hud {
+  top: 14px;
+  left: 16px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+#hud.collapsed {
+  padding: 0;
+}
+#hud h1,
+.hud-head h1 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+}
+#hud #hud-toggle {
+  display: none !important;
+}
+#clock {
+  position: fixed;
+  top: 48px;
+  left: 16px;
+  z-index: 6;
+  max-width: 240px;
+}
+#clock-toggle {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: rgba(10, 14, 24, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  cursor: pointer;
+}
+#clock-toggle:hover,
+#clock-toggle[aria-expanded="true"] {
+  background: rgba(40, 52, 80, 0.85);
+}
+#clock #speed-box {
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: rgba(10, 14, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+#clock #speed-box[hidden] {
+  display: none;
+}
+#account-button {
+  right: 60px;
+  width: 36px;
+  height: 36px;
+  max-width: none;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #04140b;
+  text-overflow: clip;
+  background: linear-gradient(135deg, #a6ffcb, #4fd18b);
+  border: 0;
+  border-radius: 50%;
+}
+#account-button:hover,
+#account-button[aria-expanded="true"] {
+  background: linear-gradient(135deg, #c8ffe0, #6fe0a2);
+  box-shadow: 0 0 0 3px rgba(124, 255, 178, 0.3);
+}
+@media (min-width: 641px) {
+  #info-button {
+    top: 0;
+    left: 0;
+    right: auto;
+    z-index: 7;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    border-radius: 50%;
+    background: rgba(10, 14, 24, 0.85);
+    border: 1px solid rgba(124, 255, 178, 0.6);
+    transition: opacity 0.2s ease;
+  }
+  #info-button::before {
+    content: "i";
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 26px;
+  }
+  #info-button[aria-expanded="true"]::before {
+    content: "\00d7";
+    font-family: inherit;
+    font-style: normal;
+    font-size: 18px;
+  }
+  #info-button.away {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 640px) {
+  #hud {
+    top: 14px;
+    left: 12px;
+    right: auto;
+  }
+  #hud:not(.collapsed) {
+    top: 14px;
+    right: auto;
+  }
+  #clock {
+    top: 44px;
+    left: 12px;
+  }
+  #account-button {
+    top: 8px;
+    right: 60px;
+    width: 44px;
+    height: 44px;
+    max-width: none;
+  }
+}
+/* Info is the round "i" (beside the chosen object, or at the bottom right on a phone), not an entry of the menu any more */
+#info #info-story {
+  display: none !important;
+}
