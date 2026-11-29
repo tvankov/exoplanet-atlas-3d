@@ -21,7 +21,7 @@
     "galaxy collision",
     "Galaxienkollision"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/andromeda-collision.jpg",
     "star": 6500
   },
   "fly": {

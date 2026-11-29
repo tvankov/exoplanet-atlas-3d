@@ -22,7 +22,7 @@
     "pulsar",
     "Pulsar"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/crab-nebula.jpg",
     "star": 12000
   },
   "fly": {

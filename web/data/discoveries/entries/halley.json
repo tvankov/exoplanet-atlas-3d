@@ -20,7 +20,7 @@
     "comet",
     "Komet"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/halley.jpg",
     "star": 9500
   },
   "fly": {

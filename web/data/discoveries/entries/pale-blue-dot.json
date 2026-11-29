@@ -19,7 +19,7 @@
     "Erde",
     "blasser blauer Punkt"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/pale-blue-dot.jpg",
     "star": 9500
   },
   "fly": {

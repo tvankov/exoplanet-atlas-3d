@@ -21,7 +21,7 @@
     "red supergiant",
     "roter Überriese"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/betelgeuse-dimming.jpg",
     "star": 3600
   },
   "fly": {

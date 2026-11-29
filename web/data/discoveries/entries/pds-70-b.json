@@ -6,7 +6,7 @@
   "status": "confirmed",
   "dates": { "discovered": "2018", "published": "2026-11-18", "updated": "2026-11-18" },
   "aliases": ["PDS 70 b", "PDS 70", "planet birth", "Planetengeburt"],
-  "picture": { "star": 4109 },
+  "picture": { "image": "images/discoveries/pds-70-b.jpg", "star": 4109 },
   "fly": { "kind": "view", "id": "pds70" },
   "learn": ["birthDisk"],
   "related": [],

@@ -18,7 +18,7 @@
     "largest volcano",
     "größter Vulkan"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/olympus-mons.jpg",
     "star": 3800
   },
   "fly": {

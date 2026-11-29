@@ -112,7 +112,7 @@ export function validEntry(e, { knownSteps = null, knownPlace = null, ids = null
   if (!STATUS.some((x) => x.id === e.status)) errors.push("status");
   for (const k of ["discovered", "published", "updated"]) if (!isDate(e.dates?.[k])) errors.push(`dates.${k}`); // the discovery date may be null (not known)
   if (!e.dates?.published || !e.dates?.updated) errors.push("dates");
-  if (!(e.picture?.medal || Number.isFinite(e.picture?.star))) errors.push("picture");
+  if (!(e.picture?.medal || Number.isFinite(e.picture?.star) || /^images\/discoveries\/[a-z0-9-]+\.jpg$/.test(e.picture?.image ?? ""))) errors.push("picture");
   link("fly", e.fly);
   const sources = e.sources ?? [];
   if (!sources.length) errors.push("sources");
@@ -215,7 +215,18 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     return entries[id];
   }
   const local = (obj) => obj?.[getLang()] ?? obj?.en;
-  const picture = (p, cls, size) => (p?.medal ? medalCanvas(p.medal, cls, size) : starCanvas(p?.star ?? 5772, cls, size));
+  // the picture of an entry: a still of its own 3D scene (picture.image), else a medal or a star of its colour
+  const picture = (p, cls, size) => {
+    if (p?.image) {
+      const img = el("img", `${cls} disc-img`);
+      img.src = p.image;
+      img.alt = "";
+      img.width = img.height = size;
+      img.loading = "lazy";
+      return img;
+    }
+    return p?.medal ? medalCanvas(p.medal, cls, size) : starCanvas(p?.star ?? 5772, cls, size);
+  };
 
   // "Fly there": My Universe goes out of the way, the flight runs, and after the arrival the story starts at its first stage
   async function flyTo(id) {

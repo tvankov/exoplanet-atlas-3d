@@ -18,7 +18,7 @@
     "Cassini Division",
     "Cassini-Teilung"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/saturn-rings.jpg",
     "star": 5200
   },
   "fly": {

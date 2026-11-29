@@ -41,6 +41,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
+// for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -7927,7 +7929,8 @@ EXHIBITS.halley = {
     const side = anti.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
     const S = 0.006; // map units per unit of the model (half the length of the nucleus)
     const eye = comet.clone().addScaledVector(side, 26 * S).addScaledVector(anti, -8 * S).add(new THREE.Vector3(0, 7 * S, 0));
-    const point = comet.clone().addScaledVector(anti, 12 * S);
+    // the camera looks a little past the nucleus along the tails; on an upright (narrow) screen less, or the nucleus falls out of the picture
+    const point = comet.clone().addScaledVector(anti, (window.innerWidth < window.innerHeight ? 3 : 12) * S);
     this.at = { comet, back, sun, anti, side, S };
     return { point, eye };
   },

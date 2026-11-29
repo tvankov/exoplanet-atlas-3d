@@ -19,7 +19,7 @@
     "nearest exoplanet",
     "nächster Exoplanet"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/proxima-cen-b.jpg",
     "star": 3050
   },
   "fly": {

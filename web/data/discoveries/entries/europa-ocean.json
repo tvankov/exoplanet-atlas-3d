@@ -19,7 +19,7 @@
     "Jupiter moon",
     "Jupitermond"
   ],
-  "picture": {
+  "picture": { "image": "images/discoveries/europa-ocean.jpg",
     "star": 9000
   },
   "fly": {

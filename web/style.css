@@ -5153,6 +5153,13 @@ button.speak-button[hidden] {
 #universe-body .disc-card .disc-pic {
   grid-row: span 2;
 }
+/* a still of the discovery's own 3D scene */
+.disc-img {
+  border-radius: 12px;
+  object-fit: cover;
+  background: #05070d;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
 #universe-body .disc-card-text {
   display: grid;
   gap: 3px;

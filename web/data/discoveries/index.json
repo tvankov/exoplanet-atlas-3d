@@ -24,6 +24,7 @@
     "Galaxienkollision"
    ],
    "picture": {
+    "image": "images/discoveries/andromeda-collision.jpg",
     "star": 6500
    },
    "fly": {
@@ -63,6 +64,7 @@
     "Planetengeburt"
    ],
    "picture": {
+    "image": "images/discoveries/pds-70-b.jpg",
     "star": 4109
    },
    "fly": {
@@ -104,6 +106,7 @@
     "nächster Exoplanet"
    ],
    "picture": {
+    "image": "images/discoveries/proxima-cen-b.jpg",
     "star": 3050
    },
    "fly": {
@@ -185,6 +188,7 @@
     "erdgroß"
    ],
    "picture": {
+    "image": "images/discoveries/trappist-1.jpg",
     "star": 2566
    },
    "fly": {
@@ -226,6 +230,7 @@
     "Jupitermond"
    ],
    "picture": {
+    "image": "images/discoveries/europa-ocean.jpg",
     "star": 9000
    },
    "fly": {
@@ -266,6 +271,7 @@
     "Sturm auf Jupiter"
    ],
    "picture": {
+    "image": "images/discoveries/great-red-spot.jpg",
     "star": 4200
    },
    "fly": {
@@ -306,6 +312,7 @@
     "Cassini-Teilung"
    ],
    "picture": {
+    "image": "images/discoveries/saturn-rings.jpg",
     "star": 5200
    },
    "fly": {
@@ -347,6 +354,7 @@
     "Messier 16"
    ],
    "picture": {
+    "image": "images/discoveries/pillars-of-creation.jpg",
     "star": 15000
    },
    "fly": {
@@ -387,6 +395,7 @@
     "größter Vulkan"
    ],
    "picture": {
+    "image": "images/discoveries/olympus-mons.jpg",
     "star": 3800
    },
    "fly": {
@@ -429,6 +438,7 @@
     "Komet"
    ],
    "picture": {
+    "image": "images/discoveries/halley.jpg",
     "star": 9500
    },
    "fly": {
@@ -473,6 +483,7 @@
     "Pulsar"
    ],
    "picture": {
+    "image": "images/discoveries/crab-nebula.jpg",
     "star": 12000
    },
    "fly": {
@@ -514,6 +525,7 @@
     "blasser blauer Punkt"
    ],
    "picture": {
+    "image": "images/discoveries/pale-blue-dot.jpg",
     "star": 9500
    },
    "fly": {
@@ -557,6 +569,7 @@
     "roter Überriese"
    ],
    "picture": {
+    "image": "images/discoveries/betelgeuse-dimming.jpg",
     "star": 3600
    },
    "fly": {
@@ -597,6 +610,7 @@
     "heißer Jupiter"
    ],
    "picture": {
+    "image": "images/discoveries/51-peg-b.jpg",
     "star": 5768
    },
    "fly": {
