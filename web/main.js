@@ -7718,29 +7718,74 @@ EXHIBITS.pillars = {
 // Mount Everest (8,848 m, NASA) at the same scale, for the size. The heights are drawn 4 times too high, or the volcano would look flat; the
 // place on Mars and the shape of the pits are drawn freely. NASA's facts page gives more than 40 km from base to summit: the caption names
 // both heights.
-const OLYMPUS_STRETCH = 4; // how much higher than real the heights are drawn
+const OLYMPUS_STRETCH = 3; // how much higher than real the heights are drawn
 const MARS_KM = 3390; // the radius of Mars in km, only to turn the heights above into parts of the radius (the picture is not to scale)
 const MARS_SURFACE_FRAGMENT = `
   uniform sampler2D uMap;
   uniform vec3 uSun;
   uniform float uHazeReach; // how far the air lets one see clearly
+  uniform vec3 uCentre;     // the middle of Mars in the world (to tell flat ground from steep)
   varying vec3 vLocal;
   varying vec3 vNormalW;
   varying vec3 vWorld;
   ${NOISE_GLSL}
+  vec3 hash3(vec3 p) { return vec3(hash(p), hash(p + 17.13), hash(p + 31.71)); }
+  // small impact craters: a bowl with a raised rim, in cells of random places and sizes (many small, few big). Returns their height.
+  float craters(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    float h = 0.0;
+    for (int x = -1; x <= 1; x++)
+    for (int y = -1; y <= 1; y++)
+    for (int z = -1; z <= 1; z++) {
+      vec3 g = vec3(float(x), float(y), float(z));
+      vec3 o = hash3(i + g);
+      float r = 0.12 + 0.3 * pow(hash(i + g + 7.7), 3.0);
+      if (hash(i + g + 3.3) > 0.55) continue;       // not every cell has a crater
+      float d = length(g + o - f) / r;
+      h += (d < 1.0 ? (d * d - 1.0) * 0.5 : 0.0) + 0.22 * exp(-pow((d - 1.0) / 0.18, 2.0));
+    }
+    return h;
+  }
+  // the height of the fine relief: gentle rolling ground and craters at two sizes; it only tilts the light (no geometry)
+  float relief(vec3 p, float cratered) {
+    float h = fbm(p * 0.6) * 0.8 + fbm(p * 0.12 + 4.0) * 1.6; // rolling ground at two sizes
+    ${IS_MOBILE ? "" : "if (cratered > 0.01) h += cratered * (0.5 * craters(p * 0.35) + 0.25 * craters(p * 1.3 + 9.0)); // not on phones: too heavy"}
+    return h;
+  }
   void main() {
     vec3 s = normalize(vLocal);
     vec2 uv = vec2(atan(s.z, -s.x) / 6.2831853 + 0.5, asin(clamp(s.y, -1.0, 1.0)) / 3.14159265 + 0.5);
     vec3 col = texture2D(uMap, uv).rgb;
     col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 1.3) * vec3(1.05, 0.92, 0.85); // the butterscotch of Mars, a little warmer
-    // fine streaks of old lava flows, running down from the top
-    float flow = noise(s * 900.0) * 0.5 + noise(s * 2400.0) * 0.3;
-    col *= 0.85 + 0.3 * flow;
+    vec3 up = normalize(vWorld - uCentre);
     vec3 n = normalize(vNormalW);
+    // steep ground: the cliff and the walls of the caldera
+    float steep = 1.0 - smoothstep(0.93, 0.985, dot(n, up));
+    // the fine relief, worked out on a grid of about 1 km (the map has 3,390 km to its radius): its slope tilts the normal. Details
+    // smaller than a pixel fade out (fwidth), so nothing flickers in stripes
+    vec3 p = s * 3400.0;
+    float px = length(fwidth(p));
+    float keep = 1.0 - smoothstep(0.5, 2.0, px);
+    float cratered = 1.0 - steep;
+    float e = 0.15;
+    float h0 = relief(p, cratered);
+    vec3 grad = vec3(relief(p + vec3(e, 0.0, 0.0), cratered) - h0, relief(p + vec3(0.0, e, 0.0), cratered) - h0, relief(p + vec3(0.0, 0.0, e), cratered) - h0) / e;
+    grad -= up * dot(grad, up);                       // only the slope along the ground
+    n = normalize(n - grad * 0.6 * keep);
+    // the colour: the dust darker in the hollows of the craters, lighter on their rims; fine grain
+    col *= 1.0 + 0.28 * clamp(h0 - 0.6, -1.0, 1.0) * keep;
+    col *= 0.9 + 0.12 * noise(s * 9000.0) * keep + 0.06 * noise(s * 2500.0);
+    // on the cliff: bands of old lava a little darker and redder than the dust, and rubble; soft, wide bands (no fine stripes)
+    float band = 0.5 + 0.5 * sin(length(vLocal) * 2600.0 + fbm(s * 300.0) * 5.0);
+    vec3 rock = col * vec3(0.88, 0.78, 0.72) * (0.88 + 0.18 * band) * (0.9 + 0.2 * noise(s * 4000.0));
+    col = mix(col, rock, steep * 0.8);
     vec3 L = normalize(uSun - vWorld);
     vec3 V = normalize(cameraPosition - vWorld);
     float diff = max(dot(n, L), 0.0);
-    vec3 lit = col * (diff * 1.05 + 0.04);
+    // the shadows are not black: the dusty sky of Mars lights them a little, warm (a soft fill from above)
+    float sky = 0.5 + 0.5 * dot(n, up);
+    vec3 lit = col * (diff * 1.05 + 0.04) + col * vec3(0.16, 0.12, 0.1) * sky;
     // dust in the thin air: the further away, the more the ground fades into a butterscotch haze (only where the Sun shines)
     float far = 1.0 - exp(-distance(cameraPosition, vWorld) / uHazeReach);
     lit = mix(lit, vec3(0.78, 0.55, 0.38) * (diff * 0.9 + 0.05), far * 0.55);
@@ -7761,21 +7806,56 @@ function groundNoise(x, y, seed) {
 }
 // the height of the ground in radii of Mars at a point (u, v) of the patch, in the units of the half width of the volcano
 function olympusHeight(u, v) {
+  // An uneven shield (after the shaded relief of the NASA laser altimeter maps and the Viking pictures): its summit with the caldera lies
+  // off the middle, so one side climbs long and gently and the other shorter and steeper; the outline of the base is lobed and ragged;
+  // the cliff round the base is high on some sides, low on others, and on one side lava has spilled over it onto the plains in a broad
+  // apron; broad swells on the flanks, lava flows running down them, and beyond the cliff on one side ridged ground. Heights drawn
+  // OLYMPUS_STRETCH times too high.
   const H = (27 / MARS_KM) * OLYMPUS_STRETCH;
-  const rho = Math.hypot(u, v * 1.12); // a little longer than wide
-  let h;
-  if (rho < 1) h = H * (0.22 + 0.78 * (1 - rho ** 2.2));
-  else h = H * 0.22 * Math.max(0, 1 - (rho - 1) / 0.03); // the cliff round the base, up to 6 km of the 27
-  // the caldera: several overlapping pits on the top, about an eighth of the width
-  const pits = [[0, 0, 0.07, 0.1], [0.06, 0.03, 0.05, 0.08], [-0.05, 0.04, 0.045, 0.06], [0.02, -0.06, 0.05, 0.09], [-0.04, -0.04, 0.04, 0.07], [0.07, -0.04, 0.035, 0.05]];
-  for (const [x, y, r, depth] of pits) {
-    const d = Math.hypot(u - x, v - y);
-    h -= H * depth * (1 - smoothCpu(r * 0.75, r, d));
-  }
-  // ridges of lava running down the flanks, and rough plains round it
+  // the outline of the base: lobed, longer one way, ragged
+  const edgeAt = (ang) => {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return 1 + 0.08 * Math.sin(2 * ang + 0.6) + 0.03 * Math.sin(3 * ang + 2.1) + 0.24 * (shapeNoise(c * 1.2 + 5, s * 1.2, 0.5, 7) - 0.5) + 0.1 * (shapeNoise(c * 3, s * 3, 1.5, 19) - 0.5) + 0.06 * (shapeNoise(c * 7, s * 7, 2, 8) - 0.5);
+  };
   const a = Math.atan2(v, u);
-  h += H * 0.012 * (groundNoise(a * 18, rho * 6, 1) - 0.5) * (rho < 1 ? 1 : 0.4);
-  h += H * 0.008 * (groundNoise(u * 40, v * 40, 2) - 0.5);
+  const rho = Math.hypot(u, v) / edgeAt(a);
+  // the summit (the caldera) lies off the middle
+  const sx = -0.2, sy = 0.14;
+  const as = Math.atan2(v - sy, u - sx);
+  const toEdge = edgeAt(as) - (sx * Math.cos(as) + sy * Math.sin(as)); // from the summit to the edge, roughly, in that direction
+  const rs = Math.min(1, Math.hypot(u - sx, v - sy) / toEdge);
+  // the cliff: high on some sides, low on others; where lava spilled over (round the direction 0.6 rad) almost none
+  const spill = smoothCpu(0.75, 0.97, Math.cos(a - 0.6));
+  const cliff = (0.08 + 0.22 * shapeNoise(Math.cos(a) * 1.2 + 2, Math.sin(a) * 1.2, 4, 9)) * (1 - 0.85 * spill);
+  let h;
+  if (rho < 1) {
+    h = H * (cliff + (1 - cliff) * (1 - rs ** 1.25));
+    // broad swells and hollows on the flanks
+    h += H * 0.1 * (shapeNoise(u * 1.6 + 7, v * 1.6, 1, 18) - 0.5) * (1 - rs * 0.6);
+    // lava flows: long tongues running down from the summit, uneven, broken up (not a regular fan)
+    const wander = 14 * shapeNoise(u * 2.2, v * 2.2, 1, 10) + 5 * shapeNoise(u * 7, v * 7, 2, 14);
+    const tongue = Math.abs(Math.sin(as * 38 + wander + rs * 6)) - 0.5;
+    const where = shapeNoise(u * 5 + 3, v * 5, 4, 15);
+    h += H * 0.007 * tongue * smoothCpu(0.35, 0.75, where) * smoothCpu(0.2, 0.6, rs);
+  } else {
+    // the cliff falls steeply, with a short slope of rubble; where lava spilled over, a broad apron runs out onto the plains instead
+    // a steep but smooth fall (no kink at its top or foot), then a short concave slope of rubble
+    const fall = (rho - 1) / 0.03;
+    h = fall < 1 ? H * cliff * (1 - smoothCpu(0, 1, fall)) * (1 - 0.06 * fall) + H * cliff * 0.06 * fall : H * cliff * 0.06 * Math.max(0, 1 - (fall - 1) / 3) ** 2;
+    h += H * 0.05 * spill * Math.max(0, 1 - (rho - 1) / 0.35) ** 2;
+    // the ridged ground on the far side, in lobes that fade outwards
+    const side = smoothCpu(0.3, 0.9, Math.cos(a - 2.4));
+    const ridges = Math.abs(Math.sin(rho * 90 + 6 * shapeNoise(u * 4, v * 4, 3, 11))) - 0.5;
+    h += H * 0.02 * side * ridges * Math.max(0, 1 - (rho - 1) / 0.7) * smoothCpu(1.0, 1.06, rho);
+  }
+  // the caldera at the summit: overlapping pits with flat floors and steep walls, about 65 x 80 km together (USGS)
+  const pits = [[0.0, 0.0, 0.075, 0.07], [0.065, 0.025, 0.05, 0.1], [-0.055, 0.035, 0.05, 0.05], [0.015, -0.06, 0.055, 0.085], [-0.045, -0.045, 0.04, 0.06], [0.08, -0.04, 0.035, 0.04]];
+  for (const [x, y, r, depth] of pits) {
+    const d = Math.hypot(u - sx - x, v - sy - y);
+    h -= H * depth * (1 - smoothCpu(r * 0.88, r, d));
+  }
+  // rough ground everywhere
+  h += H * 0.006 * (shapeNoise(u * 40, v * 40, 1, 12) - 0.5) + H * 0.003 * (shapeNoise(u * 120, v * 120, 3, 13) - 0.5);
   return h;
 }
 const smoothCpu = (a, b, x) => {
@@ -7798,7 +7878,8 @@ EXHIBITS.olympus = {
     const top = mars.clone().addScaledVector(centre, R);
     const east = new THREE.Vector3(0, 1, 0).cross(centre).normalize();
     const north = centre.clone().cross(east);
-    const eye = top.clone().addScaledVector(centre, R * 0.16).addScaledVector(north, -R * 0.33).addScaledVector(east, R * 0.12);
+    // from above at a slant, as in the pictures of the probes: the whole shield, its cliff and its caldera in view
+    const eye = top.clone().addScaledVector(centre, R * 0.15).addScaledVector(north, -R * 0.29).addScaledVector(east, R * 0.08);
     this.at = { mars, R, centre, east, north, sun };
     return { point: top.clone().addScaledVector(north, -R * 0.03), eye };
   },
@@ -7807,7 +7888,7 @@ EXHIBITS.olympus = {
     const group = new THREE.Group();
     const map = textureLoader.load("textures/mars.jpg");
     const material = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: map }, uSun: { value: sun }, uHazeReach: { value: R * 0.5 } },
+      uniforms: { uMap: { value: map }, uSun: { value: sun }, uHazeReach: { value: R * 0.5 }, uCentre: { value: mars.clone() } },
       vertexShader: ROCKY_VERTEX,
       fragmentShader: MARS_SURFACE_FRAGMENT,
     });
@@ -7817,7 +7898,7 @@ EXHIBITS.olympus = {
     // the volcano: a patch of ground on the sphere round its centre, raised by olympusHeight (in the sphere's own units, so the map fits)
     const half = 300 / MARS_KM; // the half width of the volcano in radians (over 600 km at the base)
     const reach = 1.7; // the patch reaches 1.7 times the half width, the plains round it included
-    const n = IS_MOBILE ? 140 : 220;
+    const n = IS_MOBILE ? 220 : 520; // fine enough for a clean cliff
     const positions = new Float32Array((n + 1) * (n + 1) * 3);
     const index = [];
     const dir = new THREE.Vector3();
@@ -7846,13 +7927,24 @@ EXHIBITS.olympus = {
     volcano.scale.setScalar(R);
     // Mount Everest at the same scale, on the plain beside it: 8,848 m (NASA), drawn just as much too high
     const everestH = (8.848 / MARS_KM) * OLYMPUS_STRETCH * R;
-    const everest = new THREE.Mesh(new THREE.ConeGeometry(everestH * 1.6, everestH, 24), new THREE.MeshStandardMaterial({ color: 0x9a8f86, roughness: 0.9, flatShading: true }));
+    // a rough mountain of rock with a little snow on top, not a smooth cone
+    const peak = new THREE.ConeGeometry(everestH * 1.7, everestH, 7, 8);
+    const pp = peak.attributes.position;
+    const colours = new Float32Array(pp.count * 3);
+    for (let i = 0; i < pp.count; i++) {
+      const y = pp.getY(i) / everestH + 0.5; // 0 at the foot, 1 at the top
+      const k = 1 + 0.35 * (shapeNoise(pp.getX(i) * 9 / everestH, pp.getY(i) * 9 / everestH, pp.getZ(i) * 9 / everestH, 21) - 0.5);
+      pp.setXYZ(i, pp.getX(i) * k, pp.getY(i) * (0.92 + 0.12 * k), pp.getZ(i) * k);
+      const snowy = y > 0.78 ? 1 : 0;
+      const c = snowy ? [0.92, 0.93, 0.95] : [0.42 + 0.08 * k, 0.38 + 0.06 * k, 0.35 + 0.05 * k];
+      colours.set(c, i * 3);
+    }
+    peak.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    peak.computeVertexNormals();
+    const everest = new THREE.Mesh(peak, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
     const foot = centre.clone().addScaledVector(east, half * 1.3).addScaledVector(north, -half * 0.55).normalize();
     everest.position.copy(mars).addScaledVector(foot, R + everestH / 2);
     everest.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), foot);
-    const snow = new THREE.Mesh(new THREE.ConeGeometry(everestH * 0.55, everestH * 0.34, 24), new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.7, flatShading: true }));
-    snow.position.y = everestH * 0.33;
-    everest.add(snow);
     const light = new THREE.DirectionalLight(0xfff0dc, 2.4);
     light.position.copy(sun);
     light.target = everest;
