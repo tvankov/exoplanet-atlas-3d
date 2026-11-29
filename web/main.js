@@ -5748,17 +5748,21 @@ function showExhibit(name) {
   const extra = model.userData.extraMarks ?? []; // marks of its own beside the model (labels that keep their size on the screen)
   scene.add(model, label, ...extra);
   exhibit = { name, start: performance.now() / 1000 + 2.6, marks: [model, label, ...extra], model };
-  // the controls keep the camera at least controls.minDistance from the point it looks at: a closer point is moved further along the
-  // same line of sight, so the view stays the same
-  const look = point.clone().sub(eye);
-  const target = look.length() < controls.minDistance * 1.5 ? eye.clone().addScaledVector(look.normalize(), controls.minDistance * 1.5) : point;
-  flyToView({ position: eye, target });
+  // the controls keep the camera at least controls.minDistance from the point it looks at. A picture seen from closer (Europa, Olympus
+  // Mons) lowers that minimum while it is shown, so the point stays the object itself and dragging turns the view round it
+  const close = point.distanceTo(eye);
+  if (close < controls.minDistance * 1.5) {
+    exhibit.minDistance = controls.minDistance;
+    controls.minDistance = close * 0.3;
+  }
+  flyToView({ position: eye, target: point });
   showCaption(TRAVEL_UI[lang][ex.note], 20);
   track(`${name}-view`);
 }
 function hideExhibit(quiet = false) {
   if (!exhibit) return;
   if (exhibit.model.userData.near) setNear(0.01); // back to the usual near plane
+  if (exhibit.minDistance) controls.minDistance = exhibit.minDistance; // and the usual nearest distance of the controls
   for (const o of exhibit.marks) o.removeFromParent();
   exhibit = null;
   if (!quiet) hideCaption();
@@ -6014,7 +6018,7 @@ const modelUnit = (point, eye, extent, deg) => (point.distanceTo(eye) * Math.tan
 // 40). An ultracool red dwarf, 8 % of the mass of the Sun, barely bigger than Jupiter (ESO, eso1706), 2566 K by the NASA table: a boiling
 // dark red star in its glowing gas, and the seven planets b to h on their orbits, e, f and g in the habitable zone (ESO), a soft green ring.
 // The periods are the real ones from the NASA table (stars.json), sped up: b goes round in 12 seconds. Not to scale: the planets are drawn
-// 5 times too big next to their star (their real sizes against it from the table) and the orbits pushed apart (all would fit inside the
+// 3 times too big next to their star (their real sizes against it from the table) and the orbits pushed apart (all would fit inside the
 // orbit of Mercury, NASA). The colours of the planets are made up: nobody knows their surfaces. The caption says all that.
 const TRAPPIST = { ra: (23 + 6 / 60 + 29.368 / 3600) * 15, dec: -(5 + 2 / 60 + 29.04 / 3600), ly: 40.66 };
 const TRAPPIST_LOOKS = {
@@ -6045,7 +6049,7 @@ EXHIBITS.trappist = {
     const bodies = planets.map((p) => {
       const letter = p.pl_name.slice(-1);
       const body = rockyPlanet({ ...TRAPPIST_LOOKS[letter], light: 0xff8a5c });
-      body.scale.setScalar(p.pl_rade * earthInStar * 5);
+      body.scale.setScalar(p.pl_rade * earthInStar * 3);
       const orbit = orbitLine(orbitOf(p), 0xffa27a);
       plane.add(body, orbit);
       return { body, orbit, r: orbitOf(p), period: p.pl_orbper, phase: letter.charCodeAt(0) * 2.39 };
@@ -6321,7 +6325,7 @@ EXHIBITS.proxima = {
     const flare = Math.min(1, f / 0.6) * (1 - THREE.MathUtils.smoothstep(f, 0.6, 3.6));
     star.material.uniforms.uFlare.value = flare;
     const wave = THREE.MathUtils.smoothstep(f, 0.3, 5.3);
-    shell.scale.setScalar(1 + wave * 7);
+    shell.scale.setScalar(1 + wave * 14); // the wave runs out to twice the outer orbit
     shell.material.uniforms.uOn.value = f < 5.3 ? Math.sin(Math.PI * Math.min(1, wave * 1.15)) * 1.6 : 0;
     shell.visible = shell.material.uniforms.uOn.value > 0.01;
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.55 : 0.2) * (1 + flare * 0.8);
@@ -6333,7 +6337,7 @@ EXHIBITS.proxima = {
       b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
       b.body.material.uniforms.uStar.value.copy(starWorld);
       // when the wave passes the planet, it is lit brighter and whiter for a moment
-      const hit = f < 6 ? Math.exp(-(((1 + wave * 7 - b.r) / 0.8) ** 2)) : 0;
+      const hit = f < 6 ? Math.exp(-(((1 + wave * 14 - b.r) / 1.2) ** 2)) : 0;
       b.body.material.uniforms.uLight.value.setRGB(1, 0.54 + 0.4 * hit, 0.35 + 0.55 * hit).multiplyScalar(1 + 1.5 * hit);
       b.orbit.material.opacity = 0.22 * orbitsOn;
     }
@@ -6783,47 +6787,148 @@ const PALE_BLUE_BEAM_FRAGMENT = `
     vec3 col = vec3(1.0, 0.9, 0.78) * (beams * reach * 0.55 * grain + glare);
     gl_FragColor = vec4(col * uOn, 1.0);
   }`;
+// Materials for the spacecraft, made in the browser: crinkled gold foil (the insulating blankets), solar cells, and a small picture of
+// space with a bright Sun for the metal to reflect (without it, metal looks dull grey in the dark). Made once, shared.
+let probeLook = null;
+function probeMaterials() {
+  if (probeLook) return probeLook;
+  const canvasTexture = (w, h, draw) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  };
+  const random = mulberry(1977);
+  // crinkled foil: many small facets of slightly different brightness
+  const foilMap = canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = "#b8862e";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `hsl(${38 + random() * 8}, ${60 + random() * 25}%, ${40 + random() * 45}%)`;
+      g.beginPath();
+      const x = random() * w;
+      const y = random() * h;
+      const r = 4 + random() * 14;
+      g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) g.lineTo(x + (random() - 0.5) * r * 2, y + (random() - 0.5) * r * 2);
+      g.fill();
+    }
+  });
+  // solar cells: dark blue squares with silver lines between them
+  const cellMap = canvasTexture(256, 128, (g, w, h) => {
+    g.fillStyle = "#c9ccd2";
+    g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) {
+      for (let y = 0; y < h; y += 16) {
+        g.fillStyle = `hsl(${222 + random() * 8}, 55%, ${14 + random() * 8}%)`;
+        g.fillRect(x + 1, y + 1, 14, 14);
+      }
+    }
+  });
+  // what the metal reflects: black space, a few stars, the bright Sun
+  const sky = canvasTexture(512, 256, (g, w, h) => {
+    g.fillStyle = "#020306";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) {
+      g.fillStyle = `rgba(255, 255, 255, ${0.3 + random() * 0.7})`;
+      g.fillRect(random() * w, random() * h, 1, 1);
+    }
+    const sun = g.createRadialGradient(w * 0.25, h * 0.45, 0, w * 0.25, h * 0.45, 60);
+    sun.addColorStop(0, "rgba(255, 250, 235, 1)");
+    sun.addColorStop(0.15, "rgba(255, 235, 200, 0.8)");
+    sun.addColorStop(1, "rgba(255, 220, 170, 0)");
+    g.fillStyle = sun;
+    g.fillRect(0, 0, w, h);
+  });
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(sky).texture;
+  pmrem.dispose();
+  const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.2, ...o });
+  probeLook = {
+    foil: std({ map: foilMap, color: 0xffffff, metalness: 0.6, roughness: 0.38, envMapIntensity: 2.2, emissive: 0x2a1c06 }), // a faint glow of its own: seen against the Sun it would be black
+    white: std({ color: 0xf2f1ec, metalness: 0.05, roughness: 0.45, side: THREE.DoubleSide }),
+    alu: std({ color: 0xc4c8ce, metalness: 0.9, roughness: 0.3 }),
+    dark: std({ color: 0x2c2d30, metalness: 0.5, roughness: 0.55 }),
+    cells: std({ map: cellMap, color: 0xffffff, metalness: 0.3, roughness: 0.35 }),
+    gold: std({ color: 0xffd27a, metalness: 1, roughness: 0.18 }),
+  };
+  return probeLook;
+}
 function voyagerModel() {
   const craft = new THREE.Group();
-  const foil = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.7, roughness: 0.35 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide });
-  const grey = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, metalness: 0.6, roughness: 0.5 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.4, roughness: 0.6 });
-  // the dish (3.7 m wide), its hollow facing +y, towards the Earth
+  const { foil, white, alu, dark, gold } = probeMaterials();
+  // the dish (3.7 m wide), its hollow facing +y, towards the Earth, with ribs behind it
   const profile = [];
-  for (let i = 0; i <= 12; i++) {
-    const x = (i / 12) * 1.85;
+  for (let i = 0; i <= 16; i++) {
+    const x = (i / 16) * 1.85;
     profile.push(new THREE.Vector2(x, 0.12 * x * x));
   }
-  const dish = new THREE.Mesh(new THREE.LatheGeometry(profile, 48), white);
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(profile, 64), white);
   dish.position.y = 0.45;
-  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8), grey);
-  feed.position.y = 0.9;
-  // the ten sided body under the dish
+  const ribs = new THREE.Group();
+  for (let k = 0; k < 12; k++) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.03, 0.03), alu);
+    const a = (k / 12) * Math.PI * 2;
+    rib.position.set(Math.cos(a) * 0.9, 0.5, Math.sin(a) * 0.9);
+    rib.rotation.y = -a;
+    rib.rotation.z = 0.1;
+    ribs.add(rib);
+  }
+  // the feed on its three legs
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.25, 12), alu);
+  feed.position.y = 1.35;
+  const legs = new THREE.Group();
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const from = new THREE.Vector3(Math.cos(a) * 0.7, 0.55, Math.sin(a) * 0.7);
+    const to = new THREE.Vector3(0, 1.3, 0);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, from.distanceTo(to), 4), alu);
+    leg.position.copy(from).add(to).multiplyScalar(0.5);
+    leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    legs.add(leg);
+  }
+  // the ten sided body under the dish in its gold blankets, the golden record on its side
   const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.45, 10), foil);
   bus.position.y = 0.15;
-  // the boom with the three power sources, the long thin boom of the magnetometer, the boom with the cameras
-  const rtgBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), grey);
+  const record = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 32), gold);
+  record.rotation.z = Math.PI / 2;
+  record.position.set(0.88, 0.15, 0.1);
+  // the boom with the three power sources (with their fins), the long thin boom of the magnetometer, the boom with the cameras
+  const rtgBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), alu);
   rtgBoom.rotation.z = Math.PI / 2;
   rtgBoom.position.set(-1.9, 0, 0);
   const rtgs = new THREE.Group();
   for (let i = 0; i < 3; i++) {
-    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), dark);
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 12), dark);
     rtg.rotation.z = Math.PI / 2;
     rtg.position.set(-1.6 - i * 0.55, 0, 0);
+    for (let k = 0; k < 6; k++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.48, 0.16), dark);
+      const a = (k / 6) * Math.PI * 2;
+      fin.position.set(Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2);
+      fin.rotation.y = -a;
+      rtg.add(fin);
+    }
     rtgs.add(rtg);
   }
-  const magBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 13, 4), grey);
+  const magBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 13, 4), alu);
   magBoom.rotation.x = Math.PI / 2;
   magBoom.position.set(0.2, -0.1, -6.5);
-  const sciBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), grey);
+  const sciBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6), alu);
   sciBoom.rotation.z = Math.PI / 2;
   sciBoom.position.set(1.9, 0, 0);
   const platform = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), foil);
   platform.position.set(3.1, 0.1, 0);
-  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 10), dark);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 16), dark);
   lens.position.set(3.1, 0.35, 0.1);
-  craft.add(dish, feed, bus, rtgBoom, rtgs, magBoom, sciBoom, platform, lens);
+  const lens2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 16), alu);
+  lens2.position.set(3.25, 0.32, -0.1);
+  craft.add(dish, ribs, feed, legs, bus, record, rtgBoom, rtgs, magBoom, sciBoom, platform, lens, lens2);
   return { craft, lens };
 }
 EXHIBITS.paleblue = {
@@ -7276,8 +7381,8 @@ const RING_ZONES = [
   [1.527, 1.95, 1], // the B ring: dense
   [2.025, 2.269, 0.55], // the A ring (the Cassini Division between them is left empty)
 ];
-const RING_CHUNKS = IS_MOBILE ? 900 : 2200;
-const RING_GRAINS = IS_MOBILE ? 4000 : 9000;
+const RING_CHUNKS = IS_MOBILE ? 1600 : 4200;
+const RING_GRAINS = IS_MOBILE ? 7000 : 18000;
 function ringRadius(random) {
   const total = RING_ZONES.reduce((s, [a, b, d]) => s + (b - a) * d, 0);
   let x = random() * total;
@@ -7329,17 +7434,17 @@ EXHIBITS.saturnrings = {
     const chunks = new THREE.InstancedMesh(chunk, new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: 0.85, metalness: 0, flatShading: true }), RING_CHUNKS);
     const data = [];
     for (let i = 0; i < RING_CHUNKS; i++) {
-      // two of five round the camera in the A ring (a field to fly through), the others over all the rings ahead
-      const near = i % 5 < 2;
+      // one of three round the camera in the A ring (a field to fly through), the others all round the rings
+      const near = i % 3 === 0;
       const rr = near ? 2.03 + random() * 0.235 : ringRadius(random);
-      const a = camAngle + (random() - 0.5) * (near ? 0.45 : 0.9);
+      const a = near ? camAngle + (random() - 0.5) * 0.45 : random() * Math.PI * 2;
       const size = (near ? 0.0022 : 0.0012) * Math.exp(random() * 2.3); // from small to big, most of them small
       data.push({ rr, a, y: (random() - 0.5) * (near ? 0.03 : 0.012), size, spin: new THREE.Vector3(random(), random(), random()).normalize(), turn: random() * 6 });
     }
     // the dust of tiny grains: points that glitter
     const grains = new Float32Array(RING_GRAINS * 3);
     const grainData = [];
-    for (let i = 0; i < RING_GRAINS; i++) grainData.push([ringRadius(random), camAngle + (random() - 0.5) * 0.7, (random() - 0.5) * 0.02]);
+    for (let i = 0; i < RING_GRAINS; i++) grainData.push([ringRadius(random), random() * Math.PI * 2, (random() - 0.5) * 0.02]);
     const grainGeometry = new THREE.BufferGeometry();
     grainGeometry.setAttribute("position", new THREE.BufferAttribute(grains, 3));
     const dust = new THREE.Points(grainGeometry, new THREE.PointsMaterial({ color: 0xfff6e6, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -7904,14 +8009,23 @@ function cometNucleus() {
   return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1, metalness: 0, flatShading: true }));
 }
 function giottoModel() {
+  // Giotto: a drum covered with solar cells, the dish on top (tilted, it looked back to the Earth), the dust shield at the front
   const probe = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 16), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.6, roughness: 0.4 }));
-  const dish = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.25, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, side: THREE.DoubleSide }));
-  dish.position.y = 0.45;
-  dish.rotation.x = Math.PI;
-  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x5a5048 }));
+  const { cells, white, alu, dark, foil } = probeMaterials();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 32, 1, true), cells);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), foil);
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.3;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 12), alu);
+  mast.position.y = 0.42;
+  const dish = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.18, 32, 1, true), white);
+  dish.position.y = 0.62;
+  dish.rotation.x = Math.PI + 0.75;
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 32), dark);
   shield.position.y = -0.33; // the dust shield at the front
-  probe.add(body, dish, shield);
+  const shield2 = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.02, 32), alu);
+  shield2.position.y = -0.42; // its thin outer sheet a little in front
+  probe.add(body, top, mast, dish, shield, shield2);
   return probe;
 }
 EXHIBITS.halley = {
