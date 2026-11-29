@@ -4540,9 +4540,9 @@ let captionTimer = 0;
 function showCaption(text, fadeAfter = 0) {
   clearTimeout(captionTimer);
   if (!captionsOn || !text) return hideCaption();
-  // On a narrow screen a long caption would cover the picture: it shows only its first sentence, small, at the top, with an ⓘ; a tap
-  // opens the whole text, another tap closes it (toggleCaption).
-  const compact = window.innerWidth < 700 && text.length > 120;
+  // A long caption would cover the picture: it shows only its first sentence, small, at the top, with an ⓘ; a click or tap opens the
+  // whole text, another closes it (toggleCaption). On every screen (on a phone first, since November 2026 everywhere).
+  const compact = text.length > 120;
   caption.classList.toggle("compact", compact);
   caption.classList.remove("open");
   caption.dataset.full = compact ? text : "";
@@ -5747,6 +5747,19 @@ function showExhibit(name) {
   label.center.set(0.5, -7);
   const extra = model.userData.extraMarks ?? []; // marks of its own beside the model (labels that keep their size on the screen)
   scene.add(model, label, ...extra);
+  // a small legend in a corner (colour and name), if the picture has one: it explains without covering the picture
+  if (model.userData.legend) {
+    const legend = document.createElement("div");
+    legend.id = "exhibit-legend";
+    for (const [color, text] of model.userData.legend) {
+      const row = document.createElement("span");
+      const dot = document.createElement("i");
+      dot.style.background = color;
+      row.append(dot, text);
+      legend.append(row);
+    }
+    document.body.append(legend);
+  }
   exhibit = { name, start: performance.now() / 1000 + 2.6, marks: [model, label, ...extra], model };
   // the controls keep the camera at least controls.minDistance from the point it looks at. A picture seen from closer (Europa, Olympus
   // Mons) lowers that minimum while it is shown, so the point stays the object itself and dragging turns the view round it
@@ -5764,6 +5777,7 @@ function hideExhibit(quiet = false) {
   if (exhibit.model.userData.near) setNear(0.01); // back to the usual near plane
   if (exhibit.minDistance) controls.minDistance = exhibit.minDistance; // and the usual nearest distance of the controls
   for (const o of exhibit.marks) o.removeFromParent();
+  document.getElementById("exhibit-legend")?.remove();
   exhibit = null;
   if (!quiet) hideCaption();
 }
@@ -6818,14 +6832,21 @@ function probeMaterials() {
       g.fill();
     }
   });
-  // solar cells: dark blue squares with silver lines between them
-  const cellMap = canvasTexture(256, 128, (g, w, h) => {
-    g.fillStyle = "#c9ccd2";
+  // solar cells: many small, nearly black blue cells with a faint sheen, thin silver lines between them, every few rows a wider bar
+  const cellMap = canvasTexture(1024, 256, (g, w, h) => {
+    g.fillStyle = "#8a8f98";
     g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 16) {
-      for (let y = 0; y < h; y += 16) {
-        g.fillStyle = `hsl(${222 + random() * 8}, 55%, ${14 + random() * 8}%)`;
-        g.fillRect(x + 1, y + 1, 14, 14);
+    for (let y = 0; y < h; y += 8) {
+      for (let x = 0; x < w; x += 6) {
+        const l = 9 + random() * 7;
+        g.fillStyle = `hsl(${224 + random() * 10}, 60%, ${l}%)`;
+        g.fillRect(x + 0.6, y + 0.6, 4.8, 6.8);
+        g.fillStyle = "rgba(160, 180, 220, 0.25)";
+        g.fillRect(x + 0.6, y + 3.6, 4.8, 0.5); // the fine contact line across each cell
+      }
+      if (y % 32 === 24) {
+        g.fillStyle = "#b9bdc4";
+        g.fillRect(0, y + 7, w, 1); // a bar between groups of rows
       }
     }
   });
@@ -6854,7 +6875,7 @@ function probeMaterials() {
     white: std({ color: 0xf2f1ec, metalness: 0.05, roughness: 0.45, side: THREE.DoubleSide }),
     alu: std({ color: 0xc4c8ce, metalness: 0.9, roughness: 0.3 }),
     dark: std({ color: 0x2c2d30, metalness: 0.5, roughness: 0.55 }),
-    cells: std({ map: cellMap, color: 0xffffff, metalness: 0.3, roughness: 0.35 }),
+    cells: std({ map: cellMap, color: 0xffffff, metalness: 0.4, roughness: 0.22, envMapIntensity: 1.8 }), // glass over the cells: a sheen
     gold: std({ color: 0xffd27a, metalness: 1, roughness: 0.18 }),
   };
   return probeLook;
@@ -7856,7 +7877,7 @@ EXHIBITS.olympus = {
 // and a straight thin blue one of gas. The tails and the coma are not described on the sources: an artist's picture after the usual look
 // of comets. Every 30 seconds Giotto flies past (596 km from the nucleus, ESA; here much closer, not to scale). The caption says so.
 const HALLEY_JD = 2446503.5; // 14 March 1986
-const HALLEY_PARTICLES = IS_MOBILE ? { dust: 3500, ion: 2000, jet: 1400 } : { dust: 8000, ion: 4000, jet: 3000 };
+const HALLEY_PARTICLES = IS_MOBILE ? { dust: 4500, ion: 2800, jet: 600 } : { dust: 10000, ion: 6000, jet: 1350 }; // the jets a third of what they were: they sprayed too strongly
 const COMA_FRAGMENT = `
   uniform float uTime;
   uniform vec3 uAnti;    // away from the Sun, in the space of the coma
@@ -7876,7 +7897,7 @@ const COMA_FRAGMENT = `
       float r = length(q);
       float d = 0.012 / (r * r + 0.004) * (1.0 - smoothstep(0.6, 1.0, length(p)));
       d *= 0.75 + 0.5 * noise(p * 6.0 + uTime * 0.03);
-      col += mix(vec3(0.75, 0.95, 1.0), vec3(0.55, 0.8, 1.0), smoothstep(0.0, 0.6, r)) * d * dt;
+      col += mix(vec3(0.75, 0.95, 1.0), vec3(0.55, 0.8, 1.0), smoothstep(0.0, 0.6, r)) * d * dt * 0.32;
       t += dt;
     }
     gl_FragColor = vec4(1.0 - exp(-col * 1.2), 1.0);
@@ -7898,31 +7919,44 @@ const COMET_PARTICLE_VERTEX = `
     float ang = s.x * 6.2831853;
     return (x * cos(ang) + y * sin(ang)) * sqrt(s.y);
   }
+  float rnd(float s) { return fract(sin(s * 91.345 + 3.7) * 43758.5453); }
   void main() {
-    float life = aKind < 0.5 ? 14.0 : aKind < 1.5 ? 6.0 : 3.0;
+    // every particle has its own speed and its own life, so they do not move in step
+    float own = rnd(aSeed.x * 17.0 + aSeed.y * 3.0);
+    float speed = 0.55 + 0.9 * rnd(aSeed.z * 13.0 + aSeed.w);
+    float life = (aKind < 0.5 ? 14.0 : aKind < 1.5 ? 6.0 : 3.2) * (0.6 + 0.8 * own);
     float age = fract(uTime / life + aSeed.w);
     vec3 p;
     float size;
+    float burst = 1.0;
     if (aKind < 0.5) {
-      p = uAnti * age * age * 170.0 + uBack * age * age * 60.0 + across(uAnti, aSeed) * (1.5 + age * 26.0);
-      vColor = vec3(1.0, 0.9, 0.7);
-      size = 2.2;
+      p = (uAnti * 170.0 + uBack * 60.0) * age * age * speed + across(uAnti, aSeed) * (0.8 + age * 12.0);
+      vColor = vec3(1.0, 0.8, 0.48) * 1.15; // the dust: golden
+      size = 1.9;
     } else if (aKind < 1.5) {
-      p = uAnti * age * 220.0 + across(uAnti, aSeed) * (0.8 + age * 4.0) + across(uAnti, aSeed.yzxw) * sin(age * 18.0 + uTime) * age * 3.0;
-      vColor = vec3(0.4, 0.65, 1.0);
-      size = 1.8;
+      p = normalize(uAnti - uBack * 0.12) * age * 220.0 * speed + across(uAnti, aSeed) * (0.4 + age * 2.0) + across(uAnti, aSeed.yzxw) * sin(age * 18.0 + uTime * (0.5 + own)) * age * 3.0;
+      vColor = vec3(0.32, 0.62, 1.0) * 1.9; // the gas: blue
+      size = 1.9;
     } else {
-      // three jets from the lit side, each a narrow cone
-      float k = floor(aSeed.z * 3.0);
-      vec3 axis = normalize(uSunward + vec3(cos(k * 2.1) * 0.6, sin(k * 2.1) * 0.6, 0.3 * (k - 1.0)));
-      vec3 dir = normalize(axis + across(axis, aSeed) * 0.18);
-      p = dir * (1.0 + age * 9.0) + uAnti * age * age * 6.0;
-      vColor = vec3(1.0, 0.97, 0.9);
-      size = 2.6;
+      // jets only from the lit side: a few sources near the point under the Sun, each a narrow, flickering fan; the light of the Sun
+      // soon pushes the dust back, so every jet bends round into the tail
+      float k = floor(aSeed.z * 4.0);
+      vec4 src = vec4(rnd(k + 1.0), 0.25 + 0.5 * rnd(k + 7.0), 0.0, 0.0);
+      vec3 axis = normalize(uSunward + across(uSunward, src) * 0.75);
+      vec3 dir = normalize(axis + across(axis, aSeed) * (0.12 + 0.12 * own));
+      float travel = age * 7.0 * speed;
+      p = dir * (1.0 + travel) + uAnti * age * age * 14.0 + across(axis, aSeed.wzyx) * sin(uTime * 0.7 + own * 6.0) * age * 0.8;
+      vColor = vec3(1.0, 0.98, 0.94) * 1.6; // the jets: bright white
+      size = 2.1;
+      // a jet does not blow evenly: each source wakes and sleeps in its own rhythm, so the dust leaves in bursts. A particle shows only
+      // if its source was awake when it left (its birth: now minus its age)
+      float birth = uTime - age * life;
+      float wake = (0.5 + 0.5 * sin(birth * 0.9 + k * 2.3)) * (0.5 + 0.5 * sin(birth * 0.37 + k * 5.1 + own * 0.6));
+      burst = smoothstep(0.18, 0.45, wake);
     }
-    vFade = (1.0 - age) * smoothstep(0.0, 0.05, age);
+    vFade = (1.0 - age) * smoothstep(0.0, 0.08, age) * (0.6 + 0.4 * own) * burst;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = clamp(size * uScale / -mv.z, 1.0, 5.0);
+    gl_PointSize = clamp(size * uScale / -mv.z, 1.0, 4.0);
     gl_Position = projectionMatrix * mv;
   }`;
 function cometParticles() {
@@ -7977,10 +8011,10 @@ const TAIL_FRAGMENT = `
     for (int i = 0; i < STEPS; i++) {
       vec3 p = ro + rd * t;
       float along = p.x * 0.5 + 0.5;                       // 0 at the head, 1 at the far end
-      float w = mix(0.04, uWidth, along);
-      float d = exp(-(p.y * p.y + p.z * p.z) / (w * w)) * smoothstep(0.0, 0.06, along) * (1.0 - along) * (1.0 - along);
+      float w = mix(0.012, uWidth, sqrt(along)); // narrow at the head, wider further out
+      float d = exp(-(p.y * p.y + p.z * p.z) / (w * w)) * smoothstep(0.0, 0.012, along) * (1.0 - along) * (1.0 - along);
       d *= 0.7 + 0.6 * noise(vec3(p.x * 6.0 - uTime * 0.25, p.y * 14.0, p.z * 14.0));
-      col += uColor * d * dt;
+      col += uColor * d * dt * 4.0;
       t += dt;
     }
     gl_FragColor = vec4(1.0 - exp(-col * 1.5), 1.0);
@@ -7994,38 +8028,227 @@ function tailGlow(anti, back, length, width, color, bend) {
   holder.add(mesh);
   return { holder, mesh };
 }
-// a dark lumpy potato, 15 by 8 km (NASA): here 2 by 1.07 units
+// a value noise in 3D for shapes made once in JavaScript (the nucleus of a comet)
+function shapeNoise(x, y, z, seed) {
+  const h = (i, j, k) => {
+    const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + seed * 19.3) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+  const f = (t) => t * t * (3 - 2 * t);
+  const u = f(x - i), v = f(y - j), w = f(z - k);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  return lerp(
+    lerp(lerp(h(i, j, k), h(i + 1, j, k), u), lerp(h(i, j + 1, k), h(i + 1, j + 1, k), u), v),
+    lerp(lerp(h(i, j, k + 1), h(i + 1, j, k + 1), u), lerp(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v),
+    w
+  );
+}
+// The surface of the nucleus, all in the shader (the mesh itself is smooth): a rubble of rounded boulders at three sizes, their cracks
+// dark, each boulder a little brighter or darker; between them smooth fields of fine dust where few boulders lie. The small bumps tilt the
+// normal, so the low Sun throws them into relief. Hard light: almost nothing on the night side, a faint glow from the coma.
+const NUCLEUS_VERTEX = `
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  void main() {
+    vLocal = position;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const NUCLEUS_FRAGMENT = `
+  uniform vec3 uSunDir;   // towards the Sun, in the world
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  vec3 hash3(vec3 p) { return vec3(hash(p), hash(p + 17.13), hash(p + 31.71)); }
+  // distance to the nearest of randomly placed points (cells), and a random number of that cell
+  float cells(vec3 p, out float id) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    float best = 9.0;
+    id = 0.0;
+    for (int x = -1; x <= 1; x++)
+    for (int y = -1; y <= 1; y++)
+    for (int z = -1; z <= 1; z++) {
+      vec3 g = vec3(float(x), float(y), float(z));
+      vec3 r = g + hash3(i + g) * 0.8 + 0.1 - f;
+      float d = dot(r, r);
+      if (d < best) { best = d; id = hash(i + g + 5.3); }
+    }
+    return sqrt(best);
+  }
+  float smoothField(vec3 p) { return smoothstep(0.6, 0.72, noise(p * 3.4 + 2.0) * 0.7 + noise(p * 7.5) * 0.3); }
+  // the height of the rubble at a point: rounded boulders at three sizes, fewer in the smooth fields
+  float rubble(vec3 p, out float rockId) {
+    float id1, id2, id3;
+    float b1 = 1.0 - smoothstep(0.0, 0.5, cells(p * 11.0, id1));
+    float b2 = 1.0 - smoothstep(0.0, 0.48, cells(p * 26.0 + 7.0, id2));
+    float b3 = 1.0 - smoothstep(0.0, 0.45, cells(p * 60.0 + 3.0, id3));
+    float m = smoothField(p);
+    // a boulder is a rounded bump; most of the surface is small ones, a few big ones lie scattered
+    float big = step(0.72, id1);
+    rockId = id2;
+    return (1.0 - 0.6 * m) * (0.7 * big * b1 * b1 + 0.35 * b2 * b2) + 0.14 * b3 + 0.025 * noise(p * 140.0);
+  }
+  void main() {
+    vec3 p = vLocal;
+    float id;
+    float h0 = rubble(p, id);
+    float e = 0.0035;
+    float dummy;
+    vec3 grad = vec3(rubble(p + vec3(e, 0.0, 0.0), dummy) - h0, rubble(p + vec3(0.0, e, 0.0), dummy) - h0, rubble(p + vec3(0.0, 0.0, e), dummy) - h0) / e;
+    vec3 n = normalize(vNormalW - grad * 0.02);
+    float diff = max(dot(n, normalize(uSunDir)), 0.0);
+    float m = smoothField(p);
+    // the colour: grey rock, each boulder a little different, the cracks between them dark; the dust of the smooth fields a little lighter
+    float shade = 0.9 + 0.16 * noise(p * 18.0) + 0.12 * (id - 0.5);         // small soft changes of brightness, a touch per boulder
+    vec3 rock = vec3(0.42, 0.41, 0.4) * shade * (0.6 + 0.4 * smoothstep(0.0, 0.2, h0)); // the cracks between the boulders darker
+    vec3 dust = vec3(0.52, 0.51, 0.49) * (0.94 + 0.12 * noise(p * 40.0));
+    vec3 col = mix(rock, dust, m * 0.6);
+    vec3 lit = col * diff * 1.45 + col * 0.015 + vec3(0.55, 0.7, 0.85) * 0.008;
+    gl_FragColor = vec4(lit, 1.0);
+  }`;
+// A sphere of many triangles whose corners are shared (an icosphere from three.js has its own corners for every triangle, so its
+// normals come out flat and every triangle shows as a grey facet)
+function smoothSphere(detail) {
+  const flat = new THREE.IcosahedronGeometry(1, detail).attributes.position;
+  const index = [];
+  const points = [];
+  const seen = new Map();
+  for (let i = 0; i < flat.count; i++) {
+    const key = `${flat.getX(i).toFixed(5)},${flat.getY(i).toFixed(5)},${flat.getZ(i).toFixed(5)}`;
+    let k = seen.get(key);
+    if (k === undefined) {
+      k = points.length / 3;
+      seen.set(key, k);
+      points.push(flat.getX(i), flat.getY(i), flat.getZ(i));
+    }
+    index.push(k);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(points), 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+// The shape of the nucleus: a long body and a rounder head at one end, joined by a neck that dips in from above, the underside fairly
+// straight (after pictures of small bodies up close, like the asteroid Itokawa; an artist's picture, not the measured shape of Halley).
+// Two ellipsoids melted together; each corner of the sphere is pushed out along its direction until it meets that surface.
+function nucleusShape(p) {
+  const ellipsoid = (x, y, z, r) => (Math.sqrt((x / r[0]) ** 2 + (y / r[1]) ** 2 + (z / r[2]) ** 2) - 1) * Math.min(r[0], r[1], r[2]);
+  const smin = (a, b, k) => {
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    return Math.min(a, b) - h * h * k * 0.25;
+  };
+  // the body: bent like a bean (its middle sags, its far end turns up and to one side), its top rounder than its flat underside
+  const bx = p.x - 0.22;
+  const by = p.y + 0.02 + 0.16 * bx * bx - 0.1 * Math.max(bx - 0.3, 0);
+  const bz = p.z - 0.1 * bx;
+  const body = ellipsoid(bx, by, bz, [0.8, by > 0 ? 0.4 : 0.3, bz > 0 ? 0.44 : 0.36]);
+  // the head: smaller, set off to one side and up, and tilted against the body
+  const ca = Math.cos(0.45), sa = Math.sin(0.45);
+  const hx0 = p.x + 0.7, hy0 = p.y - 0.12, hz0 = p.z - 0.1;
+  const hx = ca * hx0 + sa * hy0, hy = -sa * hx0 + ca * hy0;
+  const head = ellipsoid(hx, hy, hz0, [0.4, 0.33, hy0 > 0 ? 0.36 : 0.31]);
+  // a hump on the back near the far end
+  const hump = ellipsoid(p.x - 0.62, p.y - 0.12, p.z + 0.08, [0.3, 0.24, 0.28]);
+  let d = smin(smin(body, head, 0.14), hump, 0.2);
+  // the neck cuts in deep from one side only (above and in front), hardly from below
+  d += 0.32 * Math.exp(-(((p.x + 0.28) / 0.17) ** 2)) * Math.max(p.y + 0.6 * p.z, 0);
+  // two almost flat faces, as if broken off
+  const smax = (a, b, k) => -smin(-a, -b, k); // a soft edge where a face is cut off
+  d = smax(d, 0.6 * (p.x * 0.35 + p.z * 0.94 - 0.36), 0.08);
+  d = smax(d, 0.6 * (-p.x * 0.5 - p.y * 0.2 - p.z * 0.84 - 0.33), 0.08);
+  return d;
+}
 function cometNucleus() {
-  const geometry = new THREE.IcosahedronGeometry(1, 5);
+  const geometry = smoothSphere(IS_MOBILE ? 5 : 6);
   const pos = geometry.attributes.position;
   const v = new THREE.Vector3();
+  const q = new THREE.Vector3();
+  const random = mulberry(1910);
+  const dents = Array.from({ length: 7 }, () => [new THREE.Vector3((random() - 0.5) * 2.2, (random() - 0.5) * 0.7, (random() - 0.5) * 0.8), 0.12 + random() * 0.14, 0.02 + random() * 0.03]);
   for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const bump = 1 + 0.18 * (groundNoise(v.x * 2 + 5, v.y * 2 + v.z, 3) - 0.5) + 0.08 * (groundNoise(v.x * 6, v.z * 6 + v.y, 4) - 0.5);
-    v.multiplyScalar(bump);
-    pos.setXYZ(i, v.x, v.y * 0.53, v.z * 0.6);
+    v.fromBufferAttribute(pos, i).normalize();
+    // from the middle outwards along v, find where the surface is (halving the step)
+    let lo = 0.02, hi = 1.4;
+    for (let k = 0; k < 24; k++) {
+      const mid = (lo + hi) / 2;
+      if (nucleusShape(q.copy(v).multiplyScalar(mid)) < 0) lo = mid;
+      else hi = mid;
+    }
+    q.copy(v).multiplyScalar(lo);
+    // gentle lumps and a few shallow dents, so it is not a smooth egg
+    let r = 1 + 0.09 * (shapeNoise(q.x * 1.7 + 3, q.y * 1.7, q.z * 1.7, 1) - 0.5) + 0.025 * (shapeNoise(q.x * 5, q.y * 5, q.z * 5, 2) - 0.5);
+    for (const [c, size, depth] of dents) r -= (depth / lo) * (1 - smoothCpu(size * 0.4, size, q.distanceTo(c)));
+    q.multiplyScalar(r);
+    pos.setXYZ(i, q.x, q.y, q.z);
   }
   geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1, metalness: 0, flatShading: true }));
+  return new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({ uniforms: { uSunDir: { value: new THREE.Vector3(1, 0, 0) } }, vertexShader: NUCLEUS_VERTEX, fragmentShader: NUCLEUS_FRAGMENT })
+  );
 }
 function giottoModel() {
-  // Giotto: a drum covered with solar cells, the dish on top (tilted, it looked back to the Earth), the dust shield at the front
+  // Giotto: a drum covered with solar cells, gold blankets on its ends, a silver band at the rims, the dish on its mast
+  // on top (tilted, it looked back to the Earth) with its feed, and at the front the double dust shield: a thin aluminium sheet before a
+  // thicker one, to stop the dust of the comet (drawn after the usual look of such shields)
   const probe = new THREE.Group();
   const { cells, white, alu, dark, foil } = probeMaterials();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 32, 1, true), cells);
-  const top = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), foil);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.6, 48, 1, true), cells);
+  const rim = (y) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.012, 8, 48), alu);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    return ring;
+  };
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), foil);
   top.rotation.x = -Math.PI / 2;
   top.position.y = 0.3;
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 12), alu);
-  mast.position.y = 0.42;
-  const dish = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.18, 32, 1, true), white);
-  dish.position.y = 0.62;
-  dish.rotation.x = Math.PI + 0.75;
-  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 32), dark);
-  shield.position.y = -0.33; // the dust shield at the front
-  const shield2 = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.02, 32), alu);
-  shield2.position.y = -0.42; // its thin outer sheet a little in front
-  probe.add(body, top, mast, dish, shield, shield2);
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.12, 24), alu); // the turning platform under the dish
+  platform.position.y = 0.36;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 12), alu);
+  mast.position.y = 0.55;
+  const dishProfile = [];
+  for (let i = 0; i <= 12; i++) {
+    const x = (i / 12) * 0.46;
+    dishProfile.push(new THREE.Vector2(x, 0.35 * x * x));
+  }
+  const dish = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(dishProfile, 48), white);
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.08, 12), alu);
+  feed.position.y = 0.2;
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    const from = new THREE.Vector3(Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4);
+    const to = new THREE.Vector3(0, 0.18, 0);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, from.distanceTo(to), 4), alu);
+    strut.position.copy(from).add(to).multiplyScalar(0.5);
+    strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    dish.add(strut);
+  }
+  dish.add(bowl, feed);
+  dish.position.y = 0.7;
+  dish.rotation.x = 0.75; // tilted back towards the Earth
+  const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), foil);
+  bottom.rotation.x = Math.PI / 2;
+  bottom.position.y = -0.3;
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 48), dark);
+  shield.position.y = -0.36; // the thicker rear sheet of the dust shield
+  const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.012, 48), alu);
+  bumper.position.y = -0.5; // the thin aluminium sheet in front of it
+  const posts = new THREE.Group();
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 4), alu);
+    post.position.set(Math.cos(a) * 0.5, -0.43, Math.sin(a) * 0.5);
+    posts.add(post);
+  }
+  probe.add(body, rim(0.3), rim(-0.3), top, platform, mast, dish, bottom, shield, bumper, posts);
   return probe;
 }
 EXHIBITS.halley = {
@@ -8042,9 +8265,10 @@ EXHIBITS.halley = {
     const anti = comet.clone().sub(sun).normalize();
     const side = anti.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
     const S = 0.006; // map units per unit of the model (half the length of the nucleus)
-    const eye = comet.clone().addScaledVector(side, 26 * S).addScaledVector(anti, -8 * S).add(new THREE.Vector3(0, 7 * S, 0));
+    // from the side: the jets towards the Sun and both tails away from it run across the picture, the nucleus half lit
+    const eye = comet.clone().addScaledVector(side, 12 * S).addScaledVector(anti, -2 * S).add(new THREE.Vector3(0, 2.5 * S, 0));
     // the camera looks a little past the nucleus along the tails; on an upright (narrow) screen less, or the nucleus falls out of the picture
-    const point = comet.clone().addScaledVector(anti, (window.innerWidth < window.innerHeight ? 3 : 12) * S);
+    const point = comet.clone().addScaledVector(anti, (window.innerWidth < window.innerHeight ? 2 : 6) * S);
     this.at = { comet, back, sun, anti, side, S };
     return { point, eye };
   },
@@ -8054,7 +8278,12 @@ EXHIBITS.halley = {
     group.position.copy(comet);
     group.scale.setScalar(S);
     const nucleus = cometNucleus();
-    nucleus.rotation.set(0.4, 0.8, 0.2);
+    nucleus.rotation.set(0.4, 0, 0);
+    // its long axis across the view (along the tails), so both lumps show; it turns round that axis
+    const nucleusHolder = new THREE.Group();
+    nucleusHolder.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), anti.clone().addScaledVector(side, -anti.dot(side)).normalize());
+    nucleusHolder.add(nucleus);
+    nucleus.material.uniforms.uSunDir.value.copy(anti).negate(); // its own light: towards the Sun
     const coma = volumeMesh(COMA_FRAGMENT, { uAnti: { value: anti.clone() } });
     coma.scale.setScalar(18);
     const particles = cometParticles();
@@ -8064,18 +8293,25 @@ EXHIBITS.halley = {
     u.uSunward.value.copy(anti).negate();
     u.uScale.value = eye.distanceTo(comet); // a point of about two pixels near the nucleus
     const giotto = giottoModel();
-    const light = new THREE.DirectionalLight(0xfff6e8, 3);
-    light.position.copy(sun);
+    const light = new THREE.DirectionalLight(0xfff6e8, 4.5);
+    // the light hangs in the group, which is scaled: its place is given in the group's own units, in the direction of the Sun
+    light.position.copy(sun).sub(comet).divideScalar(S);
     light.target = nucleus;
-    const dustTail = tailGlow(anti, u.uBack.value, 170, 0.22, 0xffe2b0, 0.25);
-    const gasTail = tailGlow(anti, u.uBack.value, 220, 0.05, 0x6aa8ff, 0);
-    group.add(nucleus, coma, dustTail.holder, gasTail.holder, particles, giotto, light);
+    const dustTail = tailGlow(anti, u.uBack.value, 170, 0.075, 0xffc060, 0.3);
+    const gasTail = tailGlow(anti, u.uBack.value, 220, 0.03, 0x5a9cff, -0.12); // a little to the other side of the dust tail
+    group.add(nucleusHolder, coma, dustTail.holder, gasTail.holder, particles, giotto, light);
     const giottoLabel = labelSprite("Giotto");
     giottoLabel.center.set(0.5, -1.4);
     giottoLabel.visible = false;
+    // the names of the three kinds of particles, shown as a small legend in a corner (floating names covered the picture)
+    const kinds = ({
+      de: ["Jets aus Gas und Staub", "Staubschweif", "Gasschweif"],
+      ja: ["ガスとちりのジェット", "ちりの尾", "ガスの尾"],
+      bg: ["Струи от газ и прах", "Прашна опашка", "Газова опашка"],
+    })[lang] ?? ["Jets of gas and dust", "Dust tail", "Gas tail"];
     // the group is not turned, so directions of the map are directions of the model too
     const up = side.clone().cross(anti).normalize();
-    group.userData = { nucleus, coma, tails: [dustTail.mesh, gasTail.mesh], particles, giotto, giottoLabel, anti, side, up, extraMarks: [giottoLabel] };
+    group.userData = { nucleus, coma, tails: [dustTail.mesh, gasTail.mesh], particles, giotto, giottoLabel, anti, side, up, extraMarks: [giottoLabel], legend: [["#ffffff", kinds[0]], ["#ffc060", kinds[1]], ["#5a9cff", kinds[2]]] };
     return group;
   },
   // the jets and tails stream, the nucleus turns slowly; every 30 s Giotto crosses, from the Sun's side past the nucleus
@@ -8088,15 +8324,15 @@ EXHIBITS.halley = {
       tail.material.uniforms.uTime.value = now;
       setEye(tail);
     }
-    nucleus.rotation.y = 0.8 + (REDUCED_MOTION ? 0 : now * 0.03);
+    nucleus.rotation.x = 0.4 + (REDUCED_MOTION ? 0 : now * 0.05); // round its long axis: both lumps stay in view
     const f = REDUCED_MOTION ? 99 : (t + 22) % 30;
     const pass = f < 8 ? f / 8 : -1;
     giotto.visible = pass >= 0;
     giottoLabel.visible = pass >= 0;
     if (pass >= 0) {
-      // from the Sun's side, a little below, across in front of the nucleus, 6 units from it (really 596 km)
+      // from the Sun's side, a little below, across in front of the nucleus, 3 units from it (really 596 km)
       const { anti, side, up } = model.userData;
-      giotto.position.set(0, 0, 0).addScaledVector(side, 6).addScaledVector(anti, -14 + 28 * pass).addScaledVector(up, -3 + 6 * pass);
+      giotto.position.set(0, 0, 0).addScaledVector(side, 3).addScaledVector(anti, -9 + 18 * pass).addScaledVector(up, -2 + 4 * pass);
       giotto.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), anti); // the dust shield to the front, the way it flies
       giottoLabel.position.copy(model.localToWorld(giotto.position.clone()));
     }

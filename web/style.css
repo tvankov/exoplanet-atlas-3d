@@ -5508,3 +5508,41 @@ button.speak-button[hidden] {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* The legend of a 3D picture of a discovery (colour and name of what is seen): small, in the corner below the time chip */
+#exhibit-legend {
+  position: fixed;
+  top: 92px;
+  left: 12px;
+  z-index: 8;
+  display: grid;
+  gap: 4px;
+  padding: 7px 10px;
+  font-size: 12px;
+  background: rgba(10, 14, 24, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  pointer-events: none;
+}
+#exhibit-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#exhibit-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 6px currentColor;
+}
+@media (max-width: 699px) {
+  #exhibit-legend {
+    top: 150px; /* below the short caption at the top */
+  }
+}
+@media (min-width: 700px) {
+  #flight-caption.compact {
+    font-size: 15px;
+    top: 64px; /* below the title and the time chip */
+  }
+}
