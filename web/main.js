@@ -4538,11 +4538,18 @@ let captionTimer = 0;
 function showCaption(text, fadeAfter = 0) {
   clearTimeout(captionTimer);
   if (!captionsOn || !text) return hideCaption();
-  caption.textContent = text;
+  // On a narrow screen a long caption would cover the picture: it shows only its first sentence, small, at the top, with an ⓘ; a tap
+  // opens the whole text, another tap closes it (toggleCaption).
+  const compact = window.innerWidth < 700 && text.length > 120;
+  caption.classList.toggle("compact", compact);
+  caption.classList.remove("open");
+  caption.dataset.full = compact ? text : "";
+  caption.dataset.short = compact ? `${(text.match(/^.*?(?:[.;:](?=\s|$)|。)/)?.[0] ?? text.slice(0, 100)).trim()} ⓘ` : "";
+  caption.textContent = compact ? caption.dataset.short : text;
   caption.hidden = false;
   caption.classList.remove("away");
   // Sits on the box with the figures and is exactly as wide as it, so the two read as one thing.
-  caption.style.bottom = `${tripHud.hidden ? 20 : tripHud.offsetHeight + 12}px`;
+  caption.style.bottom = compact ? "auto" : `${tripHud.hidden ? 20 : tripHud.offsetHeight + 12}px`;
   caption.style.width = tripHud.hidden ? "" : `${tripHud.offsetWidth}px`;
   // My Universe open at the right (a wide screen): the line sits in the middle of the free part, not half under the panel
   const panel = document.getElementById("profile-panel");
@@ -4551,6 +4558,14 @@ function showCaption(text, fadeAfter = 0) {
   caption.style.maxWidth = panelLeft ? `${Math.min(520, panelLeft - 32)}px` : "";
   if (fadeAfter) captionTimer = setTimeout(() => caption.classList.add("away"), fadeAfter * 1000);
 }
+function toggleCaption() {
+  if (!caption.classList.contains("compact")) return;
+  const open = caption.classList.toggle("open");
+  caption.textContent = open ? caption.dataset.full : caption.dataset.short;
+  clearTimeout(captionTimer); // an opened caption stays until it is closed or the next one comes
+  caption.classList.remove("away");
+}
+caption.addEventListener("click", toggleCaption);
 function hideCaption() {
   clearTimeout(captionTimer);
   caption.hidden = true;
@@ -6340,9 +6355,15 @@ const EUROPA_SURFACE_FRAGMENT = `
     if (s.x > 0.0 && s.y > 0.0 && s.z > 0.0) discard; // the eighth that is cut away
     vec2 uv = vec2(atan(s.z, -s.x) / 6.2831853 + 0.5, asin(clamp(s.y, -1.0, 1.0)) / 3.1415927 + 0.5);
     float g = texture2D(uMap, uv).r;
+    // a light relief from the map: the dark lines read as grooves, lit from the Sun's side (a picture effect, not measured heights)
+    float gx = texture2D(uMap, uv + vec2(0.0004, 0.0)).r - g;
+    float gy = texture2D(uMap, uv + vec2(0.0, 0.0008)).r - g;
     vec3 col = mix(vec3(0.42, 0.24, 0.14), vec3(0.86, 0.9, 0.95), smoothstep(0.3, 0.72, g)); // the lines reddish brown, the ice light
     col = mix(col, vec3(0.72, 0.8, 0.9), 0.25 * smoothstep(0.55, 0.9, g));                // a touch of blue on the brightest ice
     vec3 n = normalize(vNormalW);
+    vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), n) + 1e-5);
+    vec3 north = cross(n, east);
+    n = normalize(n - (east * gx + north * gy) * 6.0);
     float diff = max(dot(n, normalize(uSun - vWorld)), 0.0);
     gl_FragColor = vec4(col * (diff * 1.25 + 0.04), 1.0);
   }`;
@@ -6393,37 +6414,68 @@ function europaModel(sunWorld) {
 }
 EXHIBITS.europa = {
   note: "europaNote",
+  hideSolar: true, // our own Jupiter stands behind it; the moons and orbits of the map would get in the way
   label: () => "Europa",
+  // Europa and Jupiter in their real proportion of size: Europa's radius (1,560.8 km, JPL, moons.js) against Jupiter's (10.97 radii of the
+  // Earth in the map, the Earth 6,371 km). The distance between them is shortened (really about 9.6 radii of Jupiter): about 3.9 here.
   place() {
     const body = solar.bodies.find((b) => b.name === "Jupiter");
     const jupiter = body.mesh.getWorldPosition(new THREE.Vector3());
     const sun = solar.group.getWorldPosition(new THREE.Vector3());
     const r = body.mesh.geometry.parameters.radius * body.mesh.scale.x;
+    const europaKm = MOONS.Jupiter.find((m) => m.id === "Europa").radiusKm;
+    const rE = (r * (europaKm / 6371)) / body.radiusEarths;
     const out = jupiter.clone().sub(sun).normalize(); // away from the Sun
     const side = out.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
-    // Europa on the sunny side of Jupiter, the camera between it and the Sun, a little from above: Jupiter stands beside it in the picture
-    const point = jupiter.clone().addScaledVector(side, r * 2.2).addScaledVector(out, -r * 1.5);
-    const eye = point.clone().addScaledVector(out, -r * 3.5).addScaledVector(side, r * 0.6).add(new THREE.Vector3(0, r * 0.7, 0));
+    const up = side.clone().cross(out).normalize();
+    // Europa between Jupiter and the Sun, a little to the side; the camera close to it, on the Sun's side: Jupiter fills the background
+    const point = jupiter.clone().addScaledVector(side, r * 1.6).addScaledVector(out, -r * 3.5);
+    const eye = point.clone().addScaledVector(out, -rE * 5.6).addScaledVector(side, rE * 1.4).addScaledVector(up, rE * 1.3);
+    this.at = { jupiter, r, rE, sun };
     return { point, eye };
   },
   build(point, eye) {
-    const sun = solar.group.getWorldPosition(new THREE.Vector3());
+    const { jupiter, r, rE, sun } = this.at;
     const group = new THREE.Group();
+    const holder = new THREE.Group();
     const moon = europaModel(sun);
-    group.add(moon);
-    group.position.copy(point);
-    group.scale.setScalar(point.distanceTo(eye) * 0.15);
-    group.lookAt(eye);
+    holder.add(moon);
+    holder.position.copy(point);
+    holder.scale.setScalar(rE);
+    holder.lookAt(eye);
     // the cut eighth turned towards the camera, a little from above and from the side
-    group.updateMatrixWorld();
-    const towardsEye = group.worldToLocal(eye.clone()).normalize();
+    holder.updateMatrixWorld();
+    const towardsEye = holder.worldToLocal(eye.clone()).normalize();
     const wanted = towardsEye.clone().add(new THREE.Vector3(0.35, 0.25, 0)).normalize();
     moon.quaternion.setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), wanted);
-    group.userData = { moon };
+    // Jupiter behind it, with its real map, its stirring clouds and the Great Red Spot turning (as in "view:redspot")
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 128, 96),
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: textureLoader.load("textures/jupiter.jpg") },
+          uSun: { value: sun },
+          uTime: { value: 0 },
+          uSpot: { value: new THREE.Vector4(RED_SPOT.u, RED_SPOT.v, RED_SPOT.a, RED_SPOT.b) },
+        },
+        vertexShader: ROCKY_VERTEX,
+        fragmentShader: JUPITER_FRAGMENT,
+      })
+    );
+    planet.position.copy(jupiter);
+    planet.scale.setScalar(r);
+    planet.rotation.y = 2.2;
+    const halo = atmosphereHalo(0xcfe0ff, 0.45);
+    halo.position.copy(jupiter);
+    halo.scale.setScalar(r * 1.035);
+    halo.material.uniforms.uSun.value.copy(sun);
+    group.add(holder, planet, halo);
+    group.userData = { moon, planet, near: rE * 0.1 };
     return group;
   },
   step(model, t, now) {
     model.userData.moon.userData.cutMaterial.uniforms.uTime.value = now;
+    model.userData.planet.material.uniforms.uTime.value = now;
   },
 };
 
@@ -7026,6 +7078,78 @@ const JUPITER_FRAGMENT = `
     lit += vec3(0.75, 0.82, 0.95) * pow(1.0 - mu, 4.0) * smoothstep(-0.1, 0.4, dot(n, L)) * 0.45; // the haze at the edge
     gl_FragColor = vec4(lit, 1.0);
   }`;
+// High clouds over a gas giant: white wisps that drift with the bands (east and west by turns), lit by the Sun; a thin shell just above
+// the planet, so they move over the clouds below. uSpot keeps the middle of a storm clear.
+const HIGH_CLOUD_FRAGMENT = `
+  uniform vec3 uSun;
+  uniform float uTime;
+  uniform vec3 uClear;    // a direction (in the space of the shell) kept free of high clouds, 0 for none
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 s = normalize(vLocal);
+    float lat = asin(clamp(s.y, -1.0, 1.0));
+    float lon = atan(s.z, -s.x);
+    float drift = sin(lat * 14.0) * 0.012 * uTime;            // the bands go east and west by turns
+    vec3 q = vec3(cos(lon + drift) * 6.0, lat * 28.0, sin(lon + drift) * 6.0);
+    float n = 0.5 * noise(q) + 0.3 * noise(q * vec3(2.1, 1.0, 2.1) + 7.0) + 0.2 * noise(q * vec3(5.0, 2.0, 5.0) + 3.0);
+    float a = smoothstep(0.62, 0.86, n) * 0.32;
+    a *= 1.0 - (1.0 - smoothstep(0.15, 0.3, distance(s, uClear))) * step(0.5, length(uClear));
+    vec3 n3 = normalize(vNormalW);
+    float diff = max(dot(n3, normalize(uSun - vWorld)), 0.0);
+    gl_FragColor = vec4(vec3(0.98, 0.96, 0.92) * (diff * 1.1 + 0.02), a * smoothstep(-0.05, 0.15, diff + 0.1));
+  }`;
+// the thin bright haze at the edge of a planet, seen against space: a shell a little bigger than the planet, its light added
+function atmosphereHalo(color, strength = 1) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 48),
+    new THREE.ShaderMaterial({
+      uniforms: { uSun: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color(color) }, uStrength: { value: strength } },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: `
+        uniform vec3 uSun;
+        uniform vec3 uColor;
+        uniform float uStrength;
+        varying vec3 vLocal;
+        varying vec3 vNormalW;
+        varying vec3 vWorld;
+        void main() {
+          vec3 n = normalize(vNormalW);
+          vec3 V = normalize(cameraPosition - vWorld);
+          float edge = 1.0 - abs(dot(n, V));
+          float lit = smoothstep(-0.25, 0.35, dot(n, normalize(uSun - vWorld)));
+          gl_FragColor = vec4(uColor * pow(edge, 5.0) * lit * uStrength, 1.0);
+        }`,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+}
+// Small specks of cloud that ride the storm: they go round the middle of the oval against the clock, fastest in its outer ring (its
+// collar) and slow in the middle, so the eye can follow the turning. Placed each frame on the sphere (CPU, a few thousand).
+const STORM_SPECKS = IS_MOBILE ? 1500 : 3500;
+function stormSpecks() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(STORM_SPECKS * 3), 3));
+  const color = new Float32Array(STORM_SPECKS * 3);
+  const random = mulberry(1665);
+  const specks = [];
+  for (let i = 0; i < STORM_SPECKS; i++) {
+    const e = random() < 0.7 ? 0.55 + random() * 0.6 : Math.sqrt(random()) * 1.25; // the place in the oval (1 is its edge), most in its collar
+    specks.push({ e, a: random() * Math.PI * 2, h: 0.002 + random() * 0.004 });
+    const warm = e < 1 ? 0.6 + 0.4 * random() : 0.2 * random();
+    color.set([0.95, 0.8 - 0.2 * warm, 0.66 - 0.3 * warm], i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+  points.frustumCulled = false;
+  points.userData.specks = specks;
+  return points;
+}
 EXHIBITS.redspot = {
   note: "redspotNote",
   hideSolar: true, // our own Jupiter stands there; seen from the plane of the orbits, the map would lay a band across it
@@ -7085,14 +7209,57 @@ EXHIBITS.redspot = {
     const light = new THREE.DirectionalLight(0xfff4e0, 2.2);
     light.position.copy(sun);
     light.target = earth;
-    group.add(planet, earth, light);
-    group.userData = { planet, earth, extraMarks: [earthLabel] };
+    // the middle of the spot on the turned planet, and the directions east and north there (for the specks)
+    planet.updateMatrixWorld();
+    const centre = planet.localToWorld(spotLocal.clone()).sub(jupiter).normalize();
+    const east = new THREE.Vector3(0, 1, 0).cross(centre).normalize();
+    const north = centre.clone().cross(east);
+    const clouds = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 128, 96),
+      new THREE.ShaderMaterial({
+        uniforms: { uSun: { value: sun }, uTime: { value: 0 }, uClear: { value: spotLocal.clone() } },
+        vertexShader: ROCKY_VERTEX,
+        fragmentShader: HIGH_CLOUD_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    clouds.position.copy(jupiter);
+    clouds.scale.setScalar(R * 1.004);
+    clouds.rotation.y = a;
+    const halo = atmosphereHalo(0xcfe0ff, 0.45);
+    halo.position.copy(jupiter);
+    halo.scale.setScalar(R * 1.035);
+    halo.material.uniforms.uSun.value.copy(sun);
+    const specks = stormSpecks();
+    group.add(planet, clouds, halo, specks, earth, light);
+    group.userData = { planet, clouds, specks, earth, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
     return group;
   },
   step(model, t, now) {
-    const { planet, earth } = model.userData;
+    const { planet, clouds, specks, earth, frame } = model.userData;
     planet.material.uniforms.uTime.value = now;
+    clouds.material.uniforms.uTime.value = now;
     earth.rotation.y = REDUCED_MOTION ? 0 : now * 0.1;
+    // the specks: round the middle of the oval against the clock (in the southern half, as the storm turns), slow inside, fast in the
+    // collar, a little slower again outside it, where they join the bands
+    const { jupiter, R, centre, east, north } = frame;
+    const p = specks.geometry.attributes.position.array;
+    const v = new THREE.Vector3();
+    for (const [i, sp] of specks.userData.specks.entries()) {
+      const w = 0.14 * THREE.MathUtils.smoothstep(sp.e, 0.1, 0.85) * (1 - 0.6 * THREE.MathUtils.smoothstep(sp.e, 1.0, 1.25));
+      const ang = sp.a + now * w;
+      v.copy(centre)
+        .addScaledVector(east, Math.cos(ang) * sp.e * RED_SPOT.a)
+        .addScaledVector(north, Math.sin(ang) * sp.e * RED_SPOT.b)
+        .normalize()
+        .multiplyScalar(R * (1 + sp.h))
+        .add(jupiter);
+      p[i * 3] = v.x;
+      p[i * 3 + 1] = v.y;
+      p[i * 3 + 2] = v.z;
+    }
+    specks.geometry.attributes.position.needsUpdate = true;
   },
 };
 
@@ -7177,7 +7344,14 @@ EXHIBITS.saturnrings = {
     dust.frustumCulled = false;
     chunks.frustumCulled = false;
     group.add(chunks, dust);
-    group.userData = { chunks, data, dust, grainData };
+    // the haze at the edge of Saturn (in the space of the map, not of the turned group)
+    const halo = atmosphereHalo(0xf2dcae, 0.35);
+    halo.position.copy(saturn);
+    const mesh = solar.bodies.find((b) => b.name === "Saturn").mesh; // as flattened and turned as the planet
+    halo.scale.copy(mesh.getWorldScale(new THREE.Vector3())).multiplyScalar(mesh.geometry.parameters.radius * 1.012);
+    halo.quaternion.copy(mesh.getWorldQuaternion(new THREE.Quaternion()));
+    halo.material.uniforms.uSun.value.copy(solar.group.getWorldPosition(new THREE.Vector3()));
+    group.userData = { chunks, data, dust, grainData, extraMarks: [halo] };
     return group;
   },
   // everything goes round Saturn, the inner parts faster (as the planets round the Sun); each chunk tumbles. The rate is sped up.
@@ -7238,7 +7412,7 @@ const PILLARS_FRAGMENT = `
     d = min(d, trunk(p, vec3(0.48, -1.1, 0.1), vec3(0.42, -0.3, 0.12), 0.13, 0.08));  // the small one on the right
     // ragged surface, tendrils, slowly boiling away
     vec3 q = p * 6.0 + vec3(0.0, uTime * 0.01, 0.0);
-    d += 0.07 * (noise(q) - 0.5) + 0.035 * (noise(q * 2.3 + 4.0) - 0.5) + 0.015 * (noise(q * 5.1 + 9.0) - 0.5);
+    d += 0.07 * (noise(q) - 0.5) + 0.035 * (noise(q * 2.3 + 4.0) - 0.5) + 0.015 * (noise(q * 5.1 + 9.0) - 0.5) + 0.007 * (noise(q * 11.0 + 2.0) - 0.5);
     return d;
   }
   void main() {
@@ -7306,6 +7480,45 @@ function pillarStars() {
   points.frustumCulled = false;
   return points;
 }
+// a few bright stars with the six spikes that Webb's mirror gives every bright star in its pictures (ESA/Webb: the red young stars
+// "often have diffraction spikes"); they show in the look of Webb
+function spikeTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const glow = g.createRadialGradient(64, 64, 0, 64, 64, 20);
+  glow.addColorStop(0, "rgba(255,255,255,1)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = "rgba(255,255,255,0.8)";
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3 + Math.PI / 2;
+    const grad = g.createLinearGradient(64, 64, 64 + Math.cos(a) * 64, 64 + Math.sin(a) * 64);
+    grad.addColorStop(0, "rgba(255,255,255,0.9)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.strokeStyle = grad;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(64, 64);
+    g.lineTo(64 + Math.cos(a) * 64, 64 + Math.sin(a) * 64);
+    g.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+function spikeStars() {
+  const map = spikeTexture();
+  const random = mulberry(2022);
+  const group = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const red = i < 5;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: red ? 0xff5a3c : 0xdfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sprite.position.set(red ? (random() - 0.5) * 1.1 : (random() - 0.5) * 1.6, red ? -0.4 + random() * 0.9 : (random() - 0.5) * 1.5, 0.3 + random() * 0.3);
+    sprite.scale.setScalar(red ? 0.07 + random() * 0.05 : 0.12 + random() * 0.08);
+    group.add(sprite);
+  }
+  return group;
+}
 const PILLARS_LOOKS = {
   en: ["The look of Hubble: visible light", "The look of Webb: near infrared"],
   de: ["So sieht Hubble sie: sichtbares Licht", "So sieht Webb sie: nahes Infrarot"],
@@ -7314,6 +7527,7 @@ const PILLARS_LOOKS = {
 };
 EXHIBITS.pillars = {
   note: "pillarsNote",
+  hideSolar: true, // the camera is near the Earth: the orbits of the map would cross the picture
   label: () => `${({ de: "Säulen der Schöpfung", ja: "創造の柱", bg: "Стълбовете на сътворението" })[lang] ?? "Pillars of Creation"} · ${fmt(PILLARS.ly, 0)} ${UI[lang].lightYears}`,
   place() {
     const point = skyPoint(PILLARS);
@@ -7336,8 +7550,9 @@ EXHIBITS.pillars = {
       })
     );
     const starsInside = pillarStars();
+    const spikes = spikeStars();
     const turn = new THREE.Group(); // the slow turn round the upright axis
-    turn.add(cloud, starsInside);
+    turn.add(cloud, starsInside, spikes);
     group.add(turn);
     group.position.copy(point);
     group.scale.setScalar(point.distanceTo(eye) * Math.tan((IS_MOBILE ? 15 : 24) * DEG));
@@ -7349,17 +7564,18 @@ EXHIBITS.pillars = {
       label.visible = false;
       return label;
     });
-    group.userData = { cloud, turn, starsInside, looks, extraMarks: looks };
+    group.userData = { cloud, turn, starsInside, spikes, looks, extraMarks: looks };
     return group;
   },
   // 30 s round: Hubble, a soft change to Webb, Webb, a soft change back; the pillars turn slowly to and fro
   step(model, t, now) {
-    const { cloud, turn, starsInside, looks } = model.userData;
+    const { cloud, turn, starsInside, spikes, looks } = model.userData;
     const f = REDUCED_MOTION ? 0 : t % 30;
     const webb = THREE.MathUtils.smoothstep(f, 11, 15) * (1 - THREE.MathUtils.smoothstep(f, 26, 30));
     cloud.material.uniforms.uWebb.value = webb;
     cloud.material.uniforms.uTime.value = now;
     starsInside.material.opacity = 0.25 + 0.75 * webb;
+    for (const s of spikes.children) s.material.opacity = 0.15 + 0.85 * webb;
     turn.rotation.y = REDUCED_MOTION ? 0 : 0.35 * Math.sin(now * 0.05);
     setEye(cloud);
     looks[0].visible = webb < 0.3 && t > 1;
@@ -7379,6 +7595,7 @@ const MARS_KM = 3390; // the radius of Mars in km, only to turn the heights abov
 const MARS_SURFACE_FRAGMENT = `
   uniform sampler2D uMap;
   uniform vec3 uSun;
+  uniform float uHazeReach; // how far the air lets one see clearly
   varying vec3 vLocal;
   varying vec3 vNormalW;
   varying vec3 vWorld;
@@ -7396,6 +7613,9 @@ const MARS_SURFACE_FRAGMENT = `
     vec3 V = normalize(cameraPosition - vWorld);
     float diff = max(dot(n, L), 0.0);
     vec3 lit = col * (diff * 1.05 + 0.04);
+    // dust in the thin air: the further away, the more the ground fades into a butterscotch haze (only where the Sun shines)
+    float far = 1.0 - exp(-distance(cameraPosition, vWorld) / uHazeReach);
+    lit = mix(lit, vec3(0.78, 0.55, 0.38) * (diff * 0.9 + 0.05), far * 0.55);
     // the thin dusty air: a pale butterscotch haze at the edge of the planet
     lit += vec3(0.85, 0.6, 0.42) * pow(1.0 - max(dot(n, V), 0.0), 5.0) * smoothstep(-0.2, 0.4, dot(n, L)) * 0.35;
     gl_FragColor = vec4(lit, 1.0);
@@ -7459,7 +7679,7 @@ EXHIBITS.olympus = {
     const group = new THREE.Group();
     const map = textureLoader.load("textures/mars.jpg");
     const material = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: map }, uSun: { value: sun } },
+      uniforms: { uMap: { value: map }, uSun: { value: sun }, uHazeReach: { value: R * 0.5 } },
       vertexShader: ROCKY_VERTEX,
       fragmentShader: MARS_SURFACE_FRAGMENT,
     });
@@ -7511,7 +7731,11 @@ EXHIBITS.olympus = {
     const everestLabel = labelSprite("Mount Everest");
     everestLabel.position.copy(everest.position);
     everestLabel.center.set(0.5, -1.4);
-    group.add(planet, volcano, everest, light);
+    const halo = atmosphereHalo(0xf6d2a8, 0.45); // the thin dusty air of Mars against space
+    halo.position.copy(mars);
+    halo.scale.setScalar(R * 1.007);
+    halo.material.uniforms.uSun.value.copy(sun);
+    group.add(planet, volcano, everest, halo, light);
     group.userData = { extraMarks: [everestLabel], near: R * 0.004 }; // the ground is close below the camera
     return group;
   },

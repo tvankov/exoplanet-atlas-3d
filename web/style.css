@@ -557,6 +557,20 @@ html, body {
 #flight-caption.away {
   opacity: 0;
 }
+/* On a narrow screen a long caption is a small line at the top (its first sentence and an ⓘ); a tap opens the whole text. */
+#flight-caption.compact {
+  top: 92px; /* under the title and the time chip */
+  bottom: auto;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#flight-caption.compact.open {
+  max-height: 45vh;
+  overflow-y: auto;
+}
 
 /* While the ship flies the planner is closed, a small box at the bottom shows the trip. */
 #trip-hud {
