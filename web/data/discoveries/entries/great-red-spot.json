@@ -1,0 +1,165 @@
+{
+  "id": "great-red-spot",
+  "rank": 7,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+  },
+  "aliases": [
+    "Great Red Spot",
+    "Großer Roter Fleck",
+    "Roter Fleck",
+    "Jupiter storm",
+    "Sturm auf Jupiter"
+  ],
+  "picture": {
+    "star": 4200
+  },
+  "fly": {
+    "kind": "view",
+    "id": "redspot"
+  },
+  "learn": [],
+  "related": [
+    "europa-ocean"
+  ],
+  "sources": [
+    {
+      "id": "nasa-jupiter-facts",
+      "publisher": "NASA",
+      "title": "Jupiter: Facts",
+      "url": "https://science.nasa.gov/jupiter/jupiter-facts/",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "observed",
+      "source": "nasa-jupiter-facts",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "twice as wide as the Earth",
+        "de": "doppelt so breit wie die Erde"
+      }
+    },
+    {
+      "key": "age",
+      "evidence": "observed",
+      "source": "nasa-jupiter-facts",
+      "label": {
+        "en": "Observed for",
+        "de": "Beobachtet seit"
+      },
+      "value": {
+        "en": "more than 300 years",
+        "de": "mehr als 300 Jahren"
+      }
+    },
+    {
+      "key": "depth",
+      "evidence": "measured",
+      "source": "nasa-jupiter-facts",
+      "label": {
+        "en": "Depth",
+        "de": "Tiefe"
+      },
+      "value": {
+        "en": "over 350 km, or about 500 km by Juno (NASA gives both)",
+        "de": "über 350 km, oder etwa 500 km nach Juno (die NASA nennt beides)"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "redspot"
+      },
+      "sources": [
+        "nasa-jupiter-facts"
+      ],
+      "en": {
+        "title": "A storm bigger than the Earth",
+        "text": "The Great Red Spot is a giant storm on Jupiter, a swirling oval of clouds twice as wide as the Earth."
+      },
+      "de": {
+        "title": "Ein Sturm größer als die Erde",
+        "text": "Der Große Rote Fleck ist ein riesiger Sturm auf dem Jupiter, ein wirbelndes Oval aus Wolken, doppelt so breit wie die Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "redspot"
+      },
+      "sources": [
+        "nasa-jupiter-facts"
+      ],
+      "en": {
+        "title": "More than 300 years",
+        "text": "People have watched this storm for more than 300 years. Around it the clouds of Jupiter lie in bands of tan, brown, white and orange."
+      },
+      "de": {
+        "title": "Mehr als 300 Jahre",
+        "text": "Seit mehr als 300 Jahren beobachten Menschen diesen Sturm. Um ihn herum liegen die Wolken des Jupiter in Bändern aus Hellbraun, Braun, Weiß und Orange."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "redspot"
+      },
+      "sources": [
+        "nasa-jupiter-facts"
+      ],
+      "en": {
+        "title": "How deep does it go?",
+        "text": "The NASA page gives two answers: over 350 km in one place, and about 500 km from the measurements of the Juno spacecraft in another. Either way it is shallow next to its width."
+      },
+      "de": {
+        "title": "Wie tief reicht er?",
+        "text": "Die NASA-Seite gibt zwei Antworten: an einer Stelle über 350 km, an einer anderen etwa 500 km nach den Messungen der Sonde Juno. So oder so ist er flach im Vergleich zu seiner Breite."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The storm that never ends",
+      "title": "Jupiter's Great Red Spot, a storm twice as wide as the Earth",
+      "summary": "A giant storm on Jupiter, twice as wide as the Earth, watched for more than 300 years.",
+      "openQuestions": [
+        "How deep does the storm really reach?"
+      ],
+      "takeaways": [
+        "The Great Red Spot is a storm on Jupiter.",
+        "It is twice as wide as the Earth.",
+        "It has been observed for more than 300 years.",
+        "NASA gives its depth as over 350 km, or about 500 km by Juno."
+      ]
+    },
+    "de": {
+      "hook": "Der Sturm, der nie endet",
+      "title": "Der Große Rote Fleck, ein Sturm doppelt so breit wie die Erde",
+      "summary": "Ein riesiger Sturm auf dem Jupiter, doppelt so breit wie die Erde, seit mehr als 300 Jahren beobachtet.",
+      "openQuestions": [
+        "Wie tief reicht der Sturm wirklich?"
+      ],
+      "takeaways": [
+        "Der Große Rote Fleck ist ein Sturm auf dem Jupiter.",
+        "Er ist doppelt so breit wie die Erde.",
+        "Er wird seit mehr als 300 Jahren beobachtet.",
+        "Die NASA gibt seine Tiefe mit über 350 km an, oder etwa 500 km nach Juno."
+      ]
+    }
+  }
+}

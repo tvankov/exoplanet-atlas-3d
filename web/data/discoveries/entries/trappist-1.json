@@ -1,5 +1,6 @@
 {
   "id": "trappist-1",
+  "rank": 5,
   "categories": [
     "exoplanets"
   ],
@@ -179,7 +180,7 @@
   ],
   "text": {
     "en": {
-      "hook": "Seven Earths round one star",
+      "hook": "Seven Earths",
       "title": "TRAPPIST-1, seven Earth-sized planets",
       "summary": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
       "openQuestions": [
@@ -193,7 +194,7 @@
       ]
     },
     "de": {
-      "hook": "Sieben Erden um einen Stern",
+      "hook": "Sieben Erden",
       "title": "TRAPPIST-1, sieben erdgroße Planeten",
       "summary": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone.",
       "openQuestions": [

@@ -35,6 +35,7 @@ def main():
                 problems.append(f"{path.name}: '{name}' is also used by {seen[key]}")
             seen[key] = entry.get("id")
         item = {field: entry.get(field) for field in LIST_FIELDS}
+        item["rank"] = entry.get("rank", 999)  # the place in the list: the most striking first (a new entry without one goes last)
         item["title"] = {lang: t["title"] for lang, t in entry.get("text", {}).items()}
         item["hook"] = {lang: t["hook"] for lang, t in entry.get("text", {}).items()}
         item["summary"] = {lang: t["summary"] for lang, t in entry.get("text", {}).items()}
@@ -42,8 +43,9 @@ def main():
     if problems:
         print("\n".join(problems))
         sys.exit(1)
-    # the newest in the library first, then by title
+    # by rank; with the same rank the newest in the library first, then by title
     items.sort(key=lambda i: (i["dates"]["published"], i["title"].get("en", "")), reverse=True)
+    items.sort(key=lambda i: i["rank"])
     data = {
         "note": "Made by src/build_discoveries.py from the files in entries/. Do not change by hand.",
         "entries": items,

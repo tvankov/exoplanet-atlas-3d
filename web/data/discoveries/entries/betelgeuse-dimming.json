@@ -1,5 +1,6 @@
 {
   "id": "betelgeuse-dimming",
+  "rank": 14,
   "categories": [
     "stellar",
     "mysteries"
@@ -176,7 +177,7 @@
   ],
   "text": {
     "en": {
-      "hook": "The giant star that went dark",
+      "hook": "The fading giant",
       "title": "Betelgeuse and its Great Dimming",
       "summary": "In 2019 and 2020 the red supergiant Betelgeuse lost more than two thirds of its brightness: a cloud of dust hid it.",
       "openQuestions": [],
@@ -188,7 +189,7 @@
       ]
     },
     "de": {
-      "hook": "Der Riesenstern, der dunkel wurde",
+      "hook": "Der Riese, der verblasste",
       "title": "Beteigeuze und sein großes Verdunkeln",
       "summary": "2019 und 2020 verlor der rote Überriese Beteigeuze mehr als zwei Drittel seiner Helligkeit: Eine Staubwolke verdeckte ihn.",
       "openQuestions": [],

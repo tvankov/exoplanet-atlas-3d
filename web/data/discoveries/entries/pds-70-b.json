@@ -1,5 +1,6 @@
 {
   "id": "pds-70-b",
+  "rank": 2,
   "categories": ["exoplanets"],
   "type": "object",
   "status": "confirmed",
@@ -44,7 +45,7 @@
   ],
   "text": {
     "en": {
-      "hook": "Watch a planet being born",
+      "hook": "A planet is born",
       "title": "PDS 70 b, the first planet caught while forming",
       "summary": "The first confirmed image of a planet that is still forming in the disc round its young star.",
       "openQuestions": [],
@@ -56,7 +57,7 @@
       ]
     },
     "de": {
-      "hook": "Hier wird gerade ein Planet geboren",
+      "hook": "Ein Planet wird geboren",
       "title": "PDS 70 b, der erste Planet, ertappt beim Entstehen",
       "summary": "Das erste bestätigte Bild eines Planeten, der noch in der Scheibe um seinen jungen Stern entsteht.",
       "openQuestions": [],

@@ -1,5 +1,6 @@
 {
   "id": "51-peg-b",
+  "rank": 15,
   "categories": [
     "exoplanets"
   ],
@@ -167,7 +168,7 @@
   ],
   "text": {
     "en": {
-      "hook": "A year that lasts four days",
+      "hook": "The four-day year",
       "title": "51 Pegasi b, a giant close to its star",
       "summary": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
       "openQuestions": [],
@@ -179,7 +180,7 @@
       ]
     },
     "de": {
-      "hook": "Ein Jahr, das vier Tage dauert",
+      "hook": "Das Jahr von vier Tagen",
       "title": "51 Pegasi b, ein Riese ganz nah am Stern",
       "summary": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns.",
       "openQuestions": [],

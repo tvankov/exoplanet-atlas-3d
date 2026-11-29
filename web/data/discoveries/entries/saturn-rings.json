@@ -1,0 +1,178 @@
+{
+  "id": "saturn-rings",
+  "rank": 8,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+  },
+  "aliases": [
+    "Saturn rings",
+    "Saturnringe",
+    "Ringe des Saturn",
+    "Cassini Division",
+    "Cassini-Teilung"
+  ],
+  "picture": {
+    "star": 5200
+  },
+  "fly": {
+    "kind": "view",
+    "id": "saturnrings"
+  },
+  "learn": [],
+  "related": [
+    "great-red-spot"
+  ],
+  "sources": [
+    {
+      "id": "nasa-saturn-facts",
+      "publisher": "NASA",
+      "title": "Saturn: Facts",
+      "url": "https://science.nasa.gov/saturn/facts/",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "facts": [
+    {
+      "key": "made",
+      "evidence": "observed",
+      "source": "nasa-saturn-facts",
+      "label": {
+        "en": "Made of",
+        "de": "Bestehen aus"
+      },
+      "value": {
+        "en": "billions of chunks of ice and rock",
+        "de": "Milliarden Brocken aus Eis und Gestein"
+      }
+    },
+    {
+      "key": "reach",
+      "evidence": "measured",
+      "source": "nasa-saturn-facts",
+      "label": {
+        "en": "Reach",
+        "de": "Reichweite"
+      },
+      "value": {
+        "en": "up to 282,000 km from the planet",
+        "de": "bis 282.000 km vom Planeten"
+      }
+    },
+    {
+      "key": "thickness",
+      "evidence": "measured",
+      "source": "nasa-saturn-facts",
+      "label": {
+        "en": "Thickness",
+        "de": "Dicke"
+      },
+      "value": {
+        "en": "mostly about 10 m in the main rings",
+        "de": "meist etwa 10 m in den Hauptringen"
+      }
+    },
+    {
+      "key": "cassini",
+      "evidence": "measured",
+      "source": "nasa-saturn-facts",
+      "label": {
+        "en": "Cassini Division",
+        "de": "Cassini-Teilung"
+      },
+      "value": {
+        "en": "a gap 4,700 km wide between the A and B rings",
+        "de": "eine Lücke von 4.700 km zwischen den Ringen A und B"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "saturnrings"
+      },
+      "sources": [
+        "nasa-saturn-facts"
+      ],
+      "en": {
+        "title": "Billions of chunks",
+        "text": "The rings of Saturn are billions of small chunks of ice and rock, from tiny grains of dust to chunks as big as a house."
+      },
+      "de": {
+        "title": "Milliarden Brocken",
+        "text": "Die Ringe des Saturn sind Milliarden kleiner Brocken aus Eis und Gestein, von winzigen Staubkörnern bis zu Brocken so groß wie ein Haus."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "saturnrings"
+      },
+      "sources": [
+        "nasa-saturn-facts"
+      ],
+      "en": {
+        "title": "Wide but thin",
+        "text": "The rings reach up to 282,000 km from the planet, yet the main rings are mostly only about 10 m thick."
+      },
+      "de": {
+        "title": "Breit, aber dünn",
+        "text": "Die Ringe reichen bis 282.000 km vom Planeten, doch die Hauptringe sind meist nur etwa 10 m dick."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "saturnrings"
+      },
+      "sources": [
+        "nasa-saturn-facts"
+      ],
+      "en": {
+        "title": "A gap in the rings",
+        "text": "The main rings are called A, B and C. Between A and B lies the Cassini Division, a gap 4,700 km wide. The rings D, E, F and G are fainter."
+      },
+      "de": {
+        "title": "Eine Lücke in den Ringen",
+        "text": "Die Hauptringe heißen A, B und C. Zwischen A und B liegt die Cassini-Teilung, eine Lücke von 4.700 km. Die Ringe D, E, F und G sind schwächer."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Rings of ice",
+      "title": "The rings of Saturn, billions of chunks of ice",
+      "summary": "Saturn's rings are billions of chunks of ice and rock, up to 282,000 km wide but mostly only about 10 m thick.",
+      "openQuestions": [
+        "Where do the rings come from? Perhaps from comets, asteroids or moons that broke apart."
+      ],
+      "takeaways": [
+        "The rings are billions of chunks of ice and rock.",
+        "The chunks range from grains of dust to the size of a house.",
+        "The main rings are mostly only about 10 m thick.",
+        "The Cassini Division, 4,700 km wide, lies between the A and B rings."
+      ]
+    },
+    "de": {
+      "hook": "Ringe aus Eis",
+      "title": "Die Ringe des Saturn, Milliarden Brocken aus Eis",
+      "summary": "Die Ringe des Saturn sind Milliarden Brocken aus Eis und Gestein, bis 282.000 km weit, aber meist nur etwa 10 m dick.",
+      "openQuestions": [
+        "Woher kommen die Ringe? Vielleicht von Kometen, Asteroiden oder Monden, die zerbrochen sind."
+      ],
+      "takeaways": [
+        "Die Ringe sind Milliarden Brocken aus Eis und Gestein.",
+        "Die Brocken reichen vom Staubkorn bis zur Größe eines Hauses.",
+        "Die Hauptringe sind meist nur etwa 10 m dick.",
+        "Die 4.700 km breite Cassini-Teilung liegt zwischen den Ringen A und B."
+      ]
+    }
+  }
+}

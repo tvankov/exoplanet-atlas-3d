@@ -1,0 +1,195 @@
+{
+  "id": "olympus-mons",
+  "rank": 10,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+  },
+  "aliases": [
+    "Olympus Mons",
+    "Mars volcano",
+    "Marsvulkan",
+    "largest volcano",
+    "größter Vulkan"
+  ],
+  "picture": {
+    "star": 3800
+  },
+  "fly": {
+    "kind": "view",
+    "id": "olympus"
+  },
+  "learn": [],
+  "related": [
+    "great-red-spot"
+  ],
+  "sources": [
+    {
+      "id": "nasa-mars-facts",
+      "publisher": "NASA",
+      "title": "Mars: Facts",
+      "url": "https://science.nasa.gov/mars/facts/",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nasa-viking-olympus",
+      "publisher": "NASA",
+      "title": "Viking 1 Orbiter Image Olympus Mons",
+      "url": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/",
+      "published": "2016-02-01",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "usgs-olympus-caldera",
+      "publisher": "USGS",
+      "title": "Geologic map of Olympus Mons caldera, Mars",
+      "url": "https://www.usgs.gov/maps/geologic-map-olympus-mons-caldera-mars",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "facts": [
+    {
+      "key": "rank",
+      "evidence": "measured",
+      "source": "nasa-mars-facts",
+      "label": {
+        "en": "Record",
+        "de": "Rekord"
+      },
+      "value": {
+        "en": "the largest volcano in the Solar System",
+        "de": "der größte Vulkan im Sonnensystem"
+      }
+    },
+    {
+      "key": "height",
+      "evidence": "measured",
+      "source": "nasa-viking-olympus",
+      "label": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "value": {
+        "en": "27 km (Viking caption); more than 40 km from base to summit (NASA Mars facts)",
+        "de": "27 km (Viking-Bildtext); mehr als 40 km vom Fuß bis zum Gipfel (NASA Mars-Fakten)"
+      }
+    },
+    {
+      "key": "base",
+      "evidence": "measured",
+      "source": "nasa-viking-olympus",
+      "label": {
+        "en": "Base",
+        "de": "Fuß"
+      },
+      "value": {
+        "en": "over 600 km across, ringed by a cliff up to 6 km high",
+        "de": "über 600 km breit, ringsum eine Steilwand bis 6 km hoch"
+      }
+    },
+    {
+      "key": "caldera",
+      "evidence": "measured",
+      "source": "usgs-olympus-caldera",
+      "label": {
+        "en": "Caldera",
+        "de": "Caldera"
+      },
+      "value": {
+        "en": "six overlapping pits, about 65 x 80 km together",
+        "de": "sechs ineinander liegende Krater, zusammen etwa 65 x 80 km"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "olympus"
+      },
+      "sources": [
+        "nasa-mars-facts"
+      ],
+      "en": {
+        "title": "The biggest volcano",
+        "text": "Olympus Mons on Mars is the largest volcano in the Solar System. Its base covers an area as large as the state of Arizona."
+      },
+      "de": {
+        "title": "Der größte Vulkan",
+        "text": "Olympus Mons auf dem Mars ist der größte Vulkan im Sonnensystem. Sein Fuß bedeckt eine Fläche so groß wie der US-Bundesstaat Arizona."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "olympus"
+      },
+      "sources": [
+        "nasa-viking-olympus",
+        "nasa-mars-facts"
+      ],
+      "en": {
+        "title": "Two heights",
+        "text": "A NASA caption gives 27 km; NASA's Mars facts give more than 40 km from base to summit. Either way it dwarfs Mount Everest, 8,848 m."
+      },
+      "de": {
+        "title": "Zwei Höhen",
+        "text": "Ein Bildtext der NASA nennt 27 km, die Mars-Fakten der NASA mehr als 40 km vom Fuß bis zum Gipfel. So oder so ist der Mount Everest mit 8.848 m dagegen klein."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "olympus"
+      },
+      "sources": [
+        "nasa-viking-olympus",
+        "usgs-olympus-caldera"
+      ],
+      "en": {
+        "title": "Cliffs and a caldera",
+        "text": "A cliff up to 6 km high rings its base. On top lies a caldera of six overlapping pits, about 65 x 80 km together by the USGS."
+      },
+      "de": {
+        "title": "Steilwand und Caldera",
+        "text": "Eine Steilwand bis 6 km hoch umgibt seinen Fuß. Oben liegt eine Caldera aus sechs ineinander liegenden Kratern, nach dem USGS zusammen etwa 65 x 80 km."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The giant volcano",
+      "title": "Olympus Mons, the largest volcano in the Solar System",
+      "summary": "A shield volcano on Mars over 600 km wide, many times higher than Mount Everest.",
+      "openQuestions": [
+        "When did Olympus Mons last erupt?"
+      ],
+      "takeaways": [
+        "Olympus Mons on Mars is the largest volcano in the Solar System.",
+        "NASA gives 27 km, or more than 40 km from base to summit.",
+        "Its base is over 600 km across, ringed by a cliff up to 6 km high.",
+        "Mount Everest, 8,848 m, is small beside it."
+      ]
+    },
+    "de": {
+      "hook": "Der Riesenvulkan",
+      "title": "Olympus Mons, der größte Vulkan im Sonnensystem",
+      "summary": "Ein Schildvulkan auf dem Mars, über 600 km breit und um ein Vielfaches höher als der Mount Everest.",
+      "openQuestions": [
+        "Wann ist Olympus Mons zuletzt ausgebrochen?"
+      ],
+      "takeaways": [
+        "Olympus Mons auf dem Mars ist der größte Vulkan im Sonnensystem.",
+        "Die NASA nennt 27 km, oder mehr als 40 km vom Fuß bis zum Gipfel.",
+        "Sein Fuß ist über 600 km breit, ringsum eine Steilwand bis 6 km hoch.",
+        "Der Mount Everest mit 8.848 m ist dagegen klein."
+      ]
+    }
+  }
+}

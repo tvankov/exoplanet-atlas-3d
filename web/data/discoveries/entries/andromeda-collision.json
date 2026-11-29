@@ -1,5 +1,6 @@
 {
   "id": "andromeda-collision",
+  "rank": 1,
   "categories": [
     "deep-time",
     "mysteries"
@@ -180,7 +181,7 @@
   ],
   "text": {
     "en": {
-      "hook": "The galaxy coming for us",
+      "hook": "Galaxies on a collision course",
       "title": "Andromeda and the Milky Way: a collision?",
       "summary": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
       "openQuestions": [
@@ -194,7 +195,7 @@
       ]
     },
     "de": {
-      "hook": "Die Galaxie, die auf uns zukommt",
+      "hook": "Galaxien auf Kollisionskurs",
       "title": "Andromeda und die Milchstraße: ein Zusammenstoß?",
       "summary": "Die Andromeda-Galaxie bewegt sich auf die Milchstraße zu. 2012 schien ein Zusammenstoß sicher, eine Studie von 2025 sieht nur 50 zu 50.",
       "openQuestions": [

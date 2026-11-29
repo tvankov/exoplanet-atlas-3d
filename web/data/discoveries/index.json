@@ -2,43 +2,451 @@
  "note": "Made by src/build_discoveries.py from the files in entries/. Do not change by hand.",
  "entries": [
   {
-   "id": "pale-blue-dot",
+   "id": "andromeda-collision",
    "categories": [
-    "humanity"
+    "deep-time",
+    "mysteries"
    ],
-   "type": "mission",
-   "status": "confirmed",
+   "type": "phenomenon",
+   "status": "open",
    "dates": {
-    "discovered": "1990",
+    "discovered": null,
     "published": "2026-11-28",
     "updated": "2026-11-28"
    },
    "aliases": [
-    "Pale Blue Dot",
-    "Voyager 1",
-    "Carl Sagan",
-    "Earth",
-    "Erde",
-    "blasser blauer Punkt"
+    "Andromeda",
+    "M31",
+    "Messier 31",
+    "collision",
+    "Zusammenstoß",
+    "galaxy collision",
+    "Galaxienkollision"
+   ],
+   "picture": {
+    "star": 6500
+   },
+   "fly": {
+    "kind": "view",
+    "id": "andromeda"
+   },
+   "rank": 1,
+   "title": {
+    "en": "Andromeda and the Milky Way: a collision?",
+    "de": "Andromeda und die Milchstraße: ein Zusammenstoß?"
+   },
+   "hook": {
+    "en": "Galaxies on a collision course",
+    "de": "Galaxien auf Kollisionskurs"
+   },
+   "summary": {
+    "en": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
+    "de": "Die Andromeda-Galaxie bewegt sich auf die Milchstraße zu. 2012 schien ein Zusammenstoß sicher, eine Studie von 2025 sieht nur 50 zu 50."
+   }
+  },
+  {
+   "id": "pds-70-b",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2018",
+    "published": "2026-11-18",
+    "updated": "2026-11-18"
+   },
+   "aliases": [
+    "PDS 70 b",
+    "PDS 70",
+    "planet birth",
+    "Planetengeburt"
+   ],
+   "picture": {
+    "star": 4109
+   },
+   "fly": {
+    "kind": "view",
+    "id": "pds70"
+   },
+   "rank": 2,
+   "title": {
+    "en": "PDS 70 b, the first planet caught while forming",
+    "de": "PDS 70 b, der erste Planet, ertappt beim Entstehen"
+   },
+   "hook": {
+    "en": "A planet is born",
+    "de": "Ein Planet wird geboren"
+   },
+   "summary": {
+    "en": "The first confirmed image of a planet that is still forming in the disc round its young star.",
+    "de": "Das erste bestätigte Bild eines Planeten, der noch in der Scheibe um seinen jungen Stern entsteht."
+   }
+  },
+  {
+   "id": "proxima-cen-b",
+   "categories": [
+    "exoplanets",
+    "interstellar"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2016",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Proxima Centauri b",
+    "Proxima b",
+    "Proxima Cen b",
+    "nearest exoplanet",
+    "nächster Exoplanet"
+   ],
+   "picture": {
+    "star": 3050
+   },
+   "fly": {
+    "kind": "view",
+    "id": "proxima"
+   },
+   "rank": 3,
+   "title": {
+    "en": "Proxima Centauri b, the closest exoplanet",
+    "de": "Proxima Centauri b, der nächste Exoplanet"
+   },
+   "hook": {
+    "en": "Our nearest neighbour",
+    "de": "Unser nächster Nachbar"
+   },
+   "summary": {
+    "en": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
+    "de": "Ein Planet mit etwa der Masse der Erde in der bewohnbaren Zone des nächsten Sterns, 4,24 Lichtjahre entfernt."
+   }
+  },
+  {
+   "id": "sagittarius-a-star",
+   "categories": [
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-18",
+    "updated": "2026-11-18"
+   },
+   "aliases": [
+    "Sagittarius A*",
+    "Sgr A*",
+    "black hole",
+    "Schwarzes Loch",
+    "Milky Way",
+    "Milchstraße"
+   ],
+   "picture": {
+    "medal": "compact-scholar"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sagittarius A*"
+   },
+   "rank": 4,
+   "title": {
+    "en": "Sagittarius A*, the black hole at the heart of the Milky Way",
+    "de": "Sagittarius A*, das Schwarze Loch im Herzen der Milchstraße"
+   },
+   "hook": {
+    "en": "Our black hole",
+    "de": "Das Schwarze Loch"
+   },
+   "summary": {
+    "en": "A supermassive black hole four million times more massive than the Sun, first photographed in 2022.",
+    "de": "Ein supermassereiches Schwarzes Loch, viermillionenmal massereicher als die Sonne, 2022 zum ersten Mal fotografiert."
+   }
+  },
+  {
+   "id": "trappist-1",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2017",
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "TRAPPIST-1",
+    "seven planets",
+    "sieben Planeten",
+    "Earth-sized",
+    "erdgroß"
+   ],
+   "picture": {
+    "star": 2566
+   },
+   "fly": {
+    "kind": "view",
+    "id": "trappist"
+   },
+   "rank": 5,
+   "title": {
+    "en": "TRAPPIST-1, seven Earth-sized planets",
+    "de": "TRAPPIST-1, sieben erdgroße Planeten"
+   },
+   "hook": {
+    "en": "Seven Earths",
+    "de": "Sieben Erden"
+   },
+   "summary": {
+    "en": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
+    "de": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone."
+   }
+  },
+  {
+   "id": "europa-ocean",
+   "categories": [
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "candidate",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-28",
+    "updated": "2026-11-28"
+   },
+   "aliases": [
+    "Europa",
+    "ocean",
+    "Ozean",
+    "Europa Clipper",
+    "Jupiter moon",
+    "Jupitermond"
+   ],
+   "picture": {
+    "star": 9000
+   },
+   "fly": {
+    "kind": "view",
+    "id": "europa"
+   },
+   "rank": 6,
+   "title": {
+    "en": "Europa, a hidden ocean at Jupiter",
+    "de": "Europa, ein verborgener Ozean beim Jupiter"
+   },
+   "hook": {
+    "en": "Ocean under the ice",
+    "de": "Ozean unter dem Eis"
+   },
+   "summary": {
+    "en": "Jupiter's moon Europa probably hides a saltwater ocean under its ice, maybe with more water than all the Earth's oceans.",
+    "de": "Der Jupitermond Europa verbirgt wahrscheinlich einen Ozean aus Salzwasser unter seinem Eis, vielleicht mit mehr Wasser als alle Ozeane der Erde."
+   }
+  },
+  {
+   "id": "great-red-spot",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+   },
+   "aliases": [
+    "Great Red Spot",
+    "Großer Roter Fleck",
+    "Roter Fleck",
+    "Jupiter storm",
+    "Sturm auf Jupiter"
+   ],
+   "picture": {
+    "star": 4200
+   },
+   "fly": {
+    "kind": "view",
+    "id": "redspot"
+   },
+   "rank": 7,
+   "title": {
+    "en": "Jupiter's Great Red Spot, a storm twice as wide as the Earth",
+    "de": "Der Große Rote Fleck, ein Sturm doppelt so breit wie die Erde"
+   },
+   "hook": {
+    "en": "The storm that never ends",
+    "de": "Der Sturm, der nie endet"
+   },
+   "summary": {
+    "en": "A giant storm on Jupiter, twice as wide as the Earth, watched for more than 300 years.",
+    "de": "Ein riesiger Sturm auf dem Jupiter, doppelt so breit wie die Erde, seit mehr als 300 Jahren beobachtet."
+   }
+  },
+  {
+   "id": "saturn-rings",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+   },
+   "aliases": [
+    "Saturn rings",
+    "Saturnringe",
+    "Ringe des Saturn",
+    "Cassini Division",
+    "Cassini-Teilung"
+   ],
+   "picture": {
+    "star": 5200
+   },
+   "fly": {
+    "kind": "view",
+    "id": "saturnrings"
+   },
+   "rank": 8,
+   "title": {
+    "en": "The rings of Saturn, billions of chunks of ice",
+    "de": "Die Ringe des Saturn, Milliarden Brocken aus Eis"
+   },
+   "hook": {
+    "en": "Rings of ice",
+    "de": "Ringe aus Eis"
+   },
+   "summary": {
+    "en": "Saturn's rings are billions of chunks of ice and rock, up to 282,000 km wide but mostly only about 10 m thick.",
+    "de": "Die Ringe des Saturn sind Milliarden Brocken aus Eis und Gestein, bis 282.000 km weit, aber meist nur etwa 10 m dick."
+   }
+  },
+  {
+   "id": "pillars-of-creation",
+   "categories": [
+    "stellar"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1995",
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+   },
+   "aliases": [
+    "Pillars of Creation",
+    "Säulen der Schöpfung",
+    "Eagle Nebula",
+    "Adlernebel",
+    "M16",
+    "Messier 16"
+   ],
+   "picture": {
+    "star": 15000
+   },
+   "fly": {
+    "kind": "view",
+    "id": "pillars"
+   },
+   "rank": 9,
+   "title": {
+    "en": "The Pillars of Creation in the Eagle Nebula",
+    "de": "Die Säulen der Schöpfung im Adlernebel"
+   },
+   "hook": {
+    "en": "Where stars are born",
+    "de": "Wo Sterne geboren werden"
+   },
+   "summary": {
+    "en": "Three columns of cool gas and dust 6,500 light years away, where new stars are forming, photographed by Hubble and Webb.",
+    "de": "Drei Säulen aus kühlem Gas und Staub, 6.500 Lichtjahre entfernt, in denen neue Sterne entstehen, fotografiert von Hubble und Webb."
+   }
+  },
+  {
+   "id": "olympus-mons",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+   },
+   "aliases": [
+    "Olympus Mons",
+    "Mars volcano",
+    "Marsvulkan",
+    "largest volcano",
+    "größter Vulkan"
+   ],
+   "picture": {
+    "star": 3800
+   },
+   "fly": {
+    "kind": "view",
+    "id": "olympus"
+   },
+   "rank": 10,
+   "title": {
+    "en": "Olympus Mons, the largest volcano in the Solar System",
+    "de": "Olympus Mons, der größte Vulkan im Sonnensystem"
+   },
+   "hook": {
+    "en": "The giant volcano",
+    "de": "Der Riesenvulkan"
+   },
+   "summary": {
+    "en": "A shield volcano on Mars over 600 km wide, many times higher than Mount Everest.",
+    "de": "Ein Schildvulkan auf dem Mars, über 600 km breit und um ein Vielfaches höher als der Mount Everest."
+   }
+  },
+  {
+   "id": "halley",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+   },
+   "aliases": [
+    "Halley",
+    "Halley's Comet",
+    "Halleyscher Komet",
+    "1P/Halley",
+    "Giotto",
+    "comet",
+    "Komet"
    ],
    "picture": {
     "star": 9500
    },
    "fly": {
     "kind": "view",
-    "id": "paleblue"
+    "id": "halley"
    },
+   "rank": 11,
    "title": {
-    "en": "The Pale Blue Dot, the Earth seen by Voyager 1",
-    "de": "Der blasse blaue Punkt, die Erde von Voyager 1 aus"
+    "en": "Halley's Comet and the Giotto flyby",
+    "de": "Der Halleysche Komet und der Vorbeiflug von Giotto"
    },
    "hook": {
-    "en": "The Earth as a tiny dot",
-    "de": "Die Erde als winziger Punkt"
+    "en": "The comet of a lifetime",
+    "de": "Der Komet eines Lebens"
    },
    "summary": {
-    "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
-    "de": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl."
+    "en": "The famous comet returns about every 76 years; in 1986 the ESA probe Giotto flew 596 km past its dark nucleus.",
+    "de": "Der berühmte Komet kommt etwa alle 76 Jahre wieder; 1986 flog die ESA-Sonde Giotto in 596 km Abstand an seinem dunklen Kern vorbei."
    }
   },
   {
@@ -71,13 +479,14 @@
     "kind": "view",
     "id": "crab"
    },
+   "rank": 12,
    "title": {
     "en": "The Crab Nebula, a supernova seen in 1054",
     "de": "Der Krebsnebel, eine Supernova aus dem Jahr 1054"
    },
    "hook": {
-    "en": "A star exploded in 1054",
-    "de": "Ein Stern explodierte 1054"
+    "en": "The star blast of 1054",
+    "de": "Die Sternexplosion von 1054"
    },
    "summary": {
     "en": "Chinese astronomers saw a new star in 1054, visible even by day: a supernova, whose remains are the Crab Nebula.",
@@ -85,122 +494,44 @@
    }
   },
   {
-   "id": "trappist-1",
+   "id": "pale-blue-dot",
    "categories": [
-    "exoplanets"
+    "humanity"
    ],
-   "type": "discovery",
+   "type": "mission",
    "status": "confirmed",
    "dates": {
-    "discovered": "2017",
+    "discovered": "1990",
     "published": "2026-11-28",
     "updated": "2026-11-28"
    },
    "aliases": [
-    "TRAPPIST-1",
-    "seven planets",
-    "sieben Planeten",
-    "Earth-sized",
-    "erdgroß"
+    "Pale Blue Dot",
+    "Voyager 1",
+    "Carl Sagan",
+    "Earth",
+    "Erde",
+    "blasser blauer Punkt"
    ],
    "picture": {
-    "star": 2566
+    "star": 9500
    },
    "fly": {
     "kind": "view",
-    "id": "trappist"
+    "id": "paleblue"
    },
+   "rank": 13,
    "title": {
-    "en": "TRAPPIST-1, seven Earth-sized planets",
-    "de": "TRAPPIST-1, sieben erdgroße Planeten"
+    "en": "The Pale Blue Dot, the Earth seen by Voyager 1",
+    "de": "Der blasse blaue Punkt, die Erde von Voyager 1 aus"
    },
    "hook": {
-    "en": "Seven Earths round one star",
-    "de": "Sieben Erden um einen Stern"
+    "en": "The pale blue dot",
+    "de": "Der blasse blaue Punkt"
    },
    "summary": {
-    "en": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
-    "de": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone."
-   }
-  },
-  {
-   "id": "proxima-cen-b",
-   "categories": [
-    "exoplanets",
-    "interstellar"
-   ],
-   "type": "object",
-   "status": "confirmed",
-   "dates": {
-    "discovered": "2016",
-    "published": "2026-11-28",
-    "updated": "2026-11-28"
-   },
-   "aliases": [
-    "Proxima Centauri b",
-    "Proxima b",
-    "Proxima Cen b",
-    "nearest exoplanet",
-    "nächster Exoplanet"
-   ],
-   "picture": {
-    "star": 3050
-   },
-   "fly": {
-    "kind": "view",
-    "id": "proxima"
-   },
-   "title": {
-    "en": "Proxima Centauri b, the closest exoplanet",
-    "de": "Proxima Centauri b, der nächste Exoplanet"
-   },
-   "hook": {
-    "en": "The nearest other world",
-    "de": "Die nächste fremde Welt"
-   },
-   "summary": {
-    "en": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
-    "de": "Ein Planet mit etwa der Masse der Erde in der bewohnbaren Zone des nächsten Sterns, 4,24 Lichtjahre entfernt."
-   }
-  },
-  {
-   "id": "europa-ocean",
-   "categories": [
-    "hidden-worlds"
-   ],
-   "type": "phenomenon",
-   "status": "candidate",
-   "dates": {
-    "discovered": null,
-    "published": "2026-11-28",
-    "updated": "2026-11-28"
-   },
-   "aliases": [
-    "Europa",
-    "ocean",
-    "Ozean",
-    "Europa Clipper",
-    "Jupiter moon",
-    "Jupitermond"
-   ],
-   "picture": {
-    "star": 9000
-   },
-   "fly": {
-    "kind": "view",
-    "id": "europa"
-   },
-   "title": {
-    "en": "Europa, a hidden ocean at Jupiter",
-    "de": "Europa, ein verborgener Ozean beim Jupiter"
-   },
-   "hook": {
-    "en": "An ocean under the ice",
-    "de": "Ein Ozean unter dem Eis"
-   },
-   "summary": {
-    "en": "Jupiter's moon Europa probably hides a saltwater ocean under its ice, maybe with more water than all the Earth's oceans.",
-    "de": "Der Jupitermond Europa verbirgt wahrscheinlich einen Ozean aus Salzwasser unter seinem Eis, vielleicht mit mehr Wasser als alle Ozeane der Erde."
+    "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
+    "de": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl."
    }
   },
   {
@@ -232,59 +563,18 @@
     "kind": "view",
     "id": "betelgeuse"
    },
+   "rank": 14,
    "title": {
     "en": "Betelgeuse and its Great Dimming",
     "de": "Beteigeuze und sein großes Verdunkeln"
    },
    "hook": {
-    "en": "The giant star that went dark",
-    "de": "Der Riesenstern, der dunkel wurde"
+    "en": "The fading giant",
+    "de": "Der Riese, der verblasste"
    },
    "summary": {
     "en": "In 2019 and 2020 the red supergiant Betelgeuse lost more than two thirds of its brightness: a cloud of dust hid it.",
     "de": "2019 und 2020 verlor der rote Überriese Beteigeuze mehr als zwei Drittel seiner Helligkeit: Eine Staubwolke verdeckte ihn."
-   }
-  },
-  {
-   "id": "andromeda-collision",
-   "categories": [
-    "deep-time",
-    "mysteries"
-   ],
-   "type": "phenomenon",
-   "status": "open",
-   "dates": {
-    "discovered": null,
-    "published": "2026-11-28",
-    "updated": "2026-11-28"
-   },
-   "aliases": [
-    "Andromeda",
-    "M31",
-    "Messier 31",
-    "collision",
-    "Zusammenstoß",
-    "galaxy collision",
-    "Galaxienkollision"
-   ],
-   "picture": {
-    "star": 6500
-   },
-   "fly": {
-    "kind": "view",
-    "id": "andromeda"
-   },
-   "title": {
-    "en": "Andromeda and the Milky Way: a collision?",
-    "de": "Andromeda und die Milchstraße: ein Zusammenstoß?"
-   },
-   "hook": {
-    "en": "The galaxy coming for us",
-    "de": "Die Galaxie, die auf uns zukommt"
-   },
-   "summary": {
-    "en": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
-    "de": "Die Andromeda-Galaxie bewegt sich auf die Milchstraße zu. 2012 schien ein Zusammenstoß sicher, eine Studie von 2025 sieht nur 50 zu 50."
    }
   },
   {
@@ -313,95 +603,18 @@
     "kind": "view",
     "id": "peg51"
    },
+   "rank": 15,
    "title": {
     "en": "51 Pegasi b, a giant close to its star",
     "de": "51 Pegasi b, ein Riese ganz nah am Stern"
    },
    "hook": {
-    "en": "A year that lasts four days",
-    "de": "Ein Jahr, das vier Tage dauert"
+    "en": "The four-day year",
+    "de": "Das Jahr von vier Tagen"
    },
    "summary": {
     "en": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
     "de": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns."
-   }
-  },
-  {
-   "id": "sagittarius-a-star",
-   "categories": [
-    "mysteries"
-   ],
-   "type": "object",
-   "status": "confirmed",
-   "dates": {
-    "discovered": null,
-    "published": "2026-11-18",
-    "updated": "2026-11-18"
-   },
-   "aliases": [
-    "Sagittarius A*",
-    "Sgr A*",
-    "black hole",
-    "Schwarzes Loch",
-    "Milky Way",
-    "Milchstraße"
-   ],
-   "picture": {
-    "medal": "compact-scholar"
-   },
-   "fly": {
-    "kind": "place",
-    "id": "Sagittarius A*"
-   },
-   "title": {
-    "en": "Sagittarius A*, the black hole at the heart of the Milky Way",
-    "de": "Sagittarius A*, das Schwarze Loch im Herzen der Milchstraße"
-   },
-   "hook": {
-    "en": "A giant you cannot see",
-    "de": "Ein Riese, den man nicht sieht"
-   },
-   "summary": {
-    "en": "A supermassive black hole four million times more massive than the Sun, first photographed in 2022.",
-    "de": "Ein supermassereiches Schwarzes Loch, viermillionenmal massereicher als die Sonne, 2022 zum ersten Mal fotografiert."
-   }
-  },
-  {
-   "id": "pds-70-b",
-   "categories": [
-    "exoplanets"
-   ],
-   "type": "object",
-   "status": "confirmed",
-   "dates": {
-    "discovered": "2018",
-    "published": "2026-11-18",
-    "updated": "2026-11-18"
-   },
-   "aliases": [
-    "PDS 70 b",
-    "PDS 70",
-    "planet birth",
-    "Planetengeburt"
-   ],
-   "picture": {
-    "star": 4109
-   },
-   "fly": {
-    "kind": "view",
-    "id": "pds70"
-   },
-   "title": {
-    "en": "PDS 70 b, the first planet caught while forming",
-    "de": "PDS 70 b, der erste Planet, ertappt beim Entstehen"
-   },
-   "hook": {
-    "en": "Watch a planet being born",
-    "de": "Hier wird gerade ein Planet geboren"
-   },
-   "summary": {
-    "en": "The first confirmed image of a planet that is still forming in the disc round its young star.",
-    "de": "Das erste bestätigte Bild eines Planeten, der noch in der Scheibe um seinen jungen Stern entsteht."
    }
   }
  ]

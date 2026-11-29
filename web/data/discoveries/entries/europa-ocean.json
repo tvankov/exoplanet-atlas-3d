@@ -1,5 +1,6 @@
 {
   "id": "europa-ocean",
+  "rank": 6,
   "categories": [
     "hidden-worlds"
   ],
@@ -155,7 +156,7 @@
   ],
   "text": {
     "en": {
-      "hook": "An ocean under the ice",
+      "hook": "Ocean under the ice",
       "title": "Europa, a hidden ocean at Jupiter",
       "summary": "Jupiter's moon Europa probably hides a saltwater ocean under its ice, maybe with more water than all the Earth's oceans.",
       "openQuestions": [
@@ -169,7 +170,7 @@
       ]
     },
     "de": {
-      "hook": "Ein Ozean unter dem Eis",
+      "hook": "Ozean unter dem Eis",
       "title": "Europa, ein verborgener Ozean beim Jupiter",
       "summary": "Der Jupitermond Europa verbirgt wahrscheinlich einen Ozean aus Salzwasser unter seinem Eis, vielleicht mit mehr Wasser als alle Ozeane der Erde.",
       "openQuestions": [

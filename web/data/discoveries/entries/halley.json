@@ -1,0 +1,188 @@
+{
+  "id": "halley",
+  "rank": 11,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+  },
+  "aliases": [
+    "Halley",
+    "Halley's Comet",
+    "Halleyscher Komet",
+    "1P/Halley",
+    "Giotto",
+    "comet",
+    "Komet"
+  ],
+  "picture": {
+    "star": 9500
+  },
+  "fly": {
+    "kind": "view",
+    "id": "halley"
+  },
+  "learn": [],
+  "related": [
+    "pale-blue-dot"
+  ],
+  "sources": [
+    {
+      "id": "nasa-halley",
+      "publisher": "NASA",
+      "title": "1P/Halley",
+      "url": "https://science.nasa.gov/solar-system/comets/1p-halley/",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "esa-giotto",
+      "publisher": "ESA",
+      "title": "Giotto overview",
+      "url": "https://www.esa.int/Science_Exploration/Space_Science/Giotto_overview",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "facts": [
+    {
+      "key": "period",
+      "evidence": "measured",
+      "source": "nasa-halley",
+      "label": {
+        "en": "Returns",
+        "de": "Kehrt wieder"
+      },
+      "value": {
+        "en": "on average every 76 years, next in 2061",
+        "de": "im Mittel alle 76 Jahre, das nächste Mal 2061"
+      }
+    },
+    {
+      "key": "nucleus",
+      "evidence": "measured",
+      "source": "nasa-halley",
+      "label": {
+        "en": "Nucleus",
+        "de": "Kern"
+      },
+      "value": {
+        "en": "about 15 by 8 km, albedo 0.03",
+        "de": "etwa 15 mal 8 km, Albedo 0,03"
+      }
+    },
+    {
+      "key": "giotto",
+      "evidence": "observed",
+      "source": "esa-giotto",
+      "label": {
+        "en": "Giotto",
+        "de": "Giotto"
+      },
+      "value": {
+        "en": "flew past on 14 March 1986 at 596 km",
+        "de": "flog am 14. März 1986 in 596 km Abstand vorbei"
+      }
+    },
+    {
+      "key": "meteors",
+      "evidence": "observed",
+      "source": "nasa-halley",
+      "label": {
+        "en": "Meteor showers",
+        "de": "Sternschnuppen"
+      },
+      "value": {
+        "en": "the Eta Aquariids in May and the Orionids in October",
+        "de": "die Eta-Aquariiden im Mai und die Orioniden im Oktober"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "halley"
+      },
+      "sources": [
+        "nasa-halley"
+      ],
+      "en": {
+        "title": "A visitor every 76 years",
+        "text": "Halley's Comet comes back on average every 76 years. It was closest to the Sun on 9 February 1986 and will return in 2061."
+      },
+      "de": {
+        "title": "Ein Besucher alle 76 Jahre",
+        "text": "Der Halleysche Komet kommt im Mittel alle 76 Jahre wieder. Am 9. Februar 1986 war er der Sonne am nächsten, 2061 kehrt er zurück."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "halley"
+      },
+      "sources": [
+        "esa-giotto",
+        "nasa-halley"
+      ],
+      "en": {
+        "title": "Giotto flies past",
+        "text": "On 14 March 1986 the ESA probe Giotto passed within 596 km of the nucleus. It saw a very dark surface with bright jets of gas and dust springing out of it."
+      },
+      "de": {
+        "title": "Giotto fliegt vorbei",
+        "text": "Am 14. März 1986 flog die ESA-Sonde Giotto in 596 km Abstand am Kern vorbei. Sie sah eine sehr dunkle Oberfläche, aus der helle Jets aus Gas und Staub schossen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "halley"
+      },
+      "sources": [
+        "nasa-halley"
+      ],
+      "en": {
+        "title": "Halley in our sky",
+        "text": "Halley gives us two weak meteor showers every year: the Eta Aquariids in May and the Orionids in October."
+      },
+      "de": {
+        "title": "Halley an unserem Himmel",
+        "text": "Halley schenkt uns jedes Jahr zwei schwache Sternschnuppenströme: die Eta-Aquariiden im Mai und die Orioniden im Oktober."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The comet of a lifetime",
+      "title": "Halley's Comet and the Giotto flyby",
+      "summary": "The famous comet returns about every 76 years; in 1986 the ESA probe Giotto flew 596 km past its dark nucleus.",
+      "openQuestions": [
+        "What will Halley look like when it returns in 2061?"
+      ],
+      "takeaways": [
+        "Halley returns on average every 76 years, next in 2061.",
+        "Its nucleus is about 15 by 8 km and very dark.",
+        "Giotto flew 596 km past it on 14 March 1986.",
+        "It gives us the Eta Aquariids and the Orionids each year."
+      ]
+    },
+    "de": {
+      "hook": "Der Komet eines Lebens",
+      "title": "Der Halleysche Komet und der Vorbeiflug von Giotto",
+      "summary": "Der berühmte Komet kommt etwa alle 76 Jahre wieder; 1986 flog die ESA-Sonde Giotto in 596 km Abstand an seinem dunklen Kern vorbei.",
+      "openQuestions": [
+        "Wie wird Halley aussehen, wenn er 2061 wiederkommt?"
+      ],
+      "takeaways": [
+        "Halley kommt im Mittel alle 76 Jahre wieder, das nächste Mal 2061.",
+        "Sein Kern ist etwa 15 mal 8 km groß und sehr dunkel.",
+        "Giotto flog am 14. März 1986 in 596 km Abstand vorbei.",
+        "Er schenkt uns jedes Jahr die Eta-Aquariiden und die Orioniden."
+      ]
+    }
+  }
+}

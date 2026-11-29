@@ -1,5 +1,6 @@
 {
   "id": "crab-nebula",
+  "rank": 12,
   "categories": [
     "stellar",
     "deep-time"
@@ -174,7 +175,7 @@
   ],
   "text": {
     "en": {
-      "hook": "A star exploded in 1054",
+      "hook": "The star blast of 1054",
       "title": "The Crab Nebula, a supernova seen in 1054",
       "summary": "Chinese astronomers saw a new star in 1054, visible even by day: a supernova, whose remains are the Crab Nebula.",
       "openQuestions": [],
@@ -186,7 +187,7 @@
       ]
     },
     "de": {
-      "hook": "Ein Stern explodierte 1054",
+      "hook": "Die Sternexplosion von 1054",
       "title": "Der Krebsnebel, eine Supernova aus dem Jahr 1054",
       "summary": "Chinesische Astronomen sahen 1054 einen neuen Stern, sogar am Tag: eine Supernova, deren Überrest der Krebsnebel ist.",
       "openQuestions": [],

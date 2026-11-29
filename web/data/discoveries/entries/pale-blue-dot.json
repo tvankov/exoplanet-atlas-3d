@@ -1,5 +1,6 @@
 {
   "id": "pale-blue-dot",
+  "rank": 13,
   "categories": [
     "humanity"
   ],
@@ -170,7 +171,7 @@
   ],
   "text": {
     "en": {
-      "hook": "The Earth as a tiny dot",
+      "hook": "The pale blue dot",
       "title": "The Pale Blue Dot, the Earth seen by Voyager 1",
       "summary": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
       "openQuestions": [],
@@ -182,7 +183,7 @@
       ]
     },
     "de": {
-      "hook": "Die Erde als winziger Punkt",
+      "hook": "Der blasse blaue Punkt",
       "title": "Der blasse blaue Punkt, die Erde von Voyager 1 aus",
       "summary": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl.",
       "openQuestions": [],

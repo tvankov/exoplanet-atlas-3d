@@ -1,5 +1,6 @@
 {
   "id": "proxima-cen-b",
+  "rank": 3,
   "categories": [
     "exoplanets",
     "interstellar"
@@ -193,7 +194,7 @@
   ],
   "text": {
     "en": {
-      "hook": "The nearest other world",
+      "hook": "Our nearest neighbour",
       "title": "Proxima Centauri b, the closest exoplanet",
       "summary": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
       "openQuestions": [
@@ -207,7 +208,7 @@
       ]
     },
     "de": {
-      "hook": "Die nächste fremde Welt",
+      "hook": "Unser nächster Nachbar",
       "title": "Proxima Centauri b, der nächste Exoplanet",
       "summary": "Ein Planet mit etwa der Masse der Erde in der bewohnbaren Zone des nächsten Sterns, 4,24 Lichtjahre entfernt.",
       "openQuestions": [

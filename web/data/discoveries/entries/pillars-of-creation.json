@@ -1,0 +1,188 @@
+{
+  "id": "pillars-of-creation",
+  "rank": 9,
+  "categories": [
+    "stellar"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1995",
+    "published": "2026-11-29",
+    "updated": "2026-11-29"
+  },
+  "aliases": [
+    "Pillars of Creation",
+    "Säulen der Schöpfung",
+    "Eagle Nebula",
+    "Adlernebel",
+    "M16",
+    "Messier 16"
+  ],
+  "picture": {
+    "star": 15000
+  },
+  "fly": {
+    "kind": "view",
+    "id": "pillars"
+  },
+  "learn": [],
+  "related": [
+    "crab-nebula"
+  ],
+  "sources": [
+    {
+      "id": "esa-weic2216",
+      "publisher": "ESA/Webb",
+      "title": "Release weic2216: the Pillars of Creation seen by Webb",
+      "url": "https://esawebb.org/news/weic2216/",
+      "published": "2022-10-19",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "esa-heic1501",
+      "publisher": "ESA/Hubble",
+      "title": "Release heic1501: the Pillars of Creation seen by Hubble again",
+      "url": "https://esahubble.org/news/heic1501/",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "esa-weic2216",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "6,500 light years",
+        "de": "6.500 Lichtjahre"
+      }
+    },
+    {
+      "key": "made",
+      "evidence": "observed",
+      "source": "esa-weic2216",
+      "label": {
+        "en": "Made of",
+        "de": "Bestehen aus"
+      },
+      "value": {
+        "en": "cool interstellar gas and dust",
+        "de": "kühlem interstellarem Gas und Staub"
+      }
+    },
+    {
+      "key": "stars",
+      "evidence": "interpreted",
+      "source": "esa-weic2216",
+      "label": {
+        "en": "Young stars",
+        "de": "Junge Sterne"
+      },
+      "value": {
+        "en": "only a few hundred thousand years old",
+        "de": "nur einige hunderttausend Jahre alt"
+      }
+    },
+    {
+      "key": "photo",
+      "evidence": "observed",
+      "source": "esa-heic1501",
+      "label": {
+        "en": "Famous photo",
+        "de": "Berühmtes Foto"
+      },
+      "value": {
+        "en": "Hubble 1995, again 2014; Webb 2022",
+        "de": "Hubble 1995, erneut 2014; Webb 2022"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "pillars"
+      },
+      "sources": [
+        "esa-heic1501",
+        "esa-weic2216"
+      ],
+      "en": {
+        "title": "An iconic picture",
+        "text": "In 1995 Hubble photographed three dark columns in the Eagle Nebula, 6,500 light years away. The picture became one of the most famous in astronomy."
+      },
+      "de": {
+        "title": "Ein berühmtes Bild",
+        "text": "1995 fotografierte Hubble drei dunkle Säulen im Adlernebel, 6.500 Lichtjahre entfernt. Das Bild wurde eines der berühmtesten der Astronomie."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "pillars"
+      },
+      "sources": [
+        "esa-heic1501"
+      ],
+      "en": {
+        "title": "Seared by starlight",
+        "text": "The dust and gas in the pillars is seared by the strong light of massive young stars. Where their surface is heated, it evaporates into a bluish haze."
+      },
+      "de": {
+        "title": "Vom Sternenlicht versengt",
+        "text": "Staub und Gas der Säulen werden vom starken Licht massereicher junger Sterne versengt. Wo ihre Oberfläche erhitzt wird, verdampft sie zu einem bläulichen Dunst."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "pillars"
+      },
+      "sources": [
+        "esa-weic2216"
+      ],
+      "en": {
+        "title": "Webb looks inside",
+        "text": "In 2022 Webb saw the pillars in near infrared. They look semi-transparent, and red young stars, only a few hundred thousand years old, are forming in and near them."
+      },
+      "de": {
+        "title": "Webb schaut hinein",
+        "text": "2022 sah Webb die Säulen im nahen Infrarot. Sie wirken halb durchsichtig, und rote junge Sterne, nur einige hunderttausend Jahre alt, entstehen in ihnen und um sie herum."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Where stars are born",
+      "title": "The Pillars of Creation in the Eagle Nebula",
+      "summary": "Three columns of cool gas and dust 6,500 light years away, where new stars are forming, photographed by Hubble and Webb.",
+      "openQuestions": [
+        "How long will the pillars last before the starlight wears them away?"
+      ],
+      "takeaways": [
+        "The pillars lie in the Eagle Nebula, 6,500 light years away.",
+        "They are made of cool gas and dust.",
+        "Hubble's picture of 1995 made them famous.",
+        "Webb found young stars only a few hundred thousand years old."
+      ]
+    },
+    "de": {
+      "hook": "Wo Sterne geboren werden",
+      "title": "Die Säulen der Schöpfung im Adlernebel",
+      "summary": "Drei Säulen aus kühlem Gas und Staub, 6.500 Lichtjahre entfernt, in denen neue Sterne entstehen, fotografiert von Hubble und Webb.",
+      "openQuestions": [
+        "Wie lange halten die Säulen, bevor das Sternenlicht sie abträgt?"
+      ],
+      "takeaways": [
+        "Die Säulen liegen im Adlernebel, 6.500 Lichtjahre entfernt.",
+        "Sie bestehen aus kühlem Gas und Staub.",
+        "Das Bild von Hubble aus dem Jahr 1995 machte sie berühmt.",
+        "Webb fand junge Sterne, nur einige hunderttausend Jahre alt."
+      ]
+    }
+  }
+}

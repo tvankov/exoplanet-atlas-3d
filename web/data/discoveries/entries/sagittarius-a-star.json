@@ -1,5 +1,6 @@
 {
   "id": "sagittarius-a-star",
+  "rank": 4,
   "categories": [
     "mysteries"
   ],
@@ -190,7 +191,7 @@
   ],
   "text": {
     "en": {
-      "hook": "A giant you cannot see",
+      "hook": "Our black hole",
       "title": "Sagittarius A*, the black hole at the heart of the Milky Way",
       "summary": "A supermassive black hole four million times more massive than the Sun, first photographed in 2022.",
       "openQuestions": [],
@@ -202,7 +203,7 @@
       ]
     },
     "de": {
-      "hook": "Ein Riese, den man nicht sieht",
+      "hook": "Das Schwarze Loch",
       "title": "Sagittarius A*, das Schwarze Loch im Herzen der Milchstraße",
       "summary": "Ein supermassereiches Schwarzes Loch, viermillionenmal massereicher als die Sonne, 2022 zum ersten Mal fotografiert.",
       "openQuestions": [],

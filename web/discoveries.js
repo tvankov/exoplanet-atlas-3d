@@ -22,6 +22,7 @@ export const CATEGORIES = [
   { id: "deep-time", en: "Deep time and distant galaxies", de: "Tiefe Zeit und ferne Galaxien", ja: "遠い過去と遠い銀河", bg: "Дълбоко време и далечни галактики" },
   { id: "humanity", en: "Humanity in space", de: "Menschheit im All", ja: "宇宙の人類", bg: "Човечеството в космоса" },
   { id: "mapping", en: "Cosmic mapping", de: "Kartierung des Kosmos", ja: "宇宙の地図", bg: "Картографиране на космоса" },
+  { id: "solar-system", en: "Solar System", de: "Sonnensystem", ja: "太陽系", bg: "Слънчевата система" },
 ];
 export const TYPES = [
   { id: "object", en: "Celestial object", de: "Himmelskörper", ja: "天体", bg: "Небесно тяло" },
@@ -47,7 +48,7 @@ export const EVIDENCE = [
 // the kinds of link into the 3D explorer: a place resolvePlace knows (a planet, a star, an exoplanet), a moon of moons.js, a constellation
 // (the view from the Earth into it), or one of the views of the map that main.js draws itself (MAP_VIEWS)
 export const EXPLORER_KINDS = ["place", "moon", "sky", "view"];
-export const MAP_VIEWS = ["sgrA", "crab", "trappist", "peg51", "proxima", "europa", "betelgeuse", "andromeda", "paleblue", "pds70"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
+export const MAP_VIEWS = ["sgrA", "crab", "trappist", "peg51", "proxima", "europa", "betelgeuse", "andromeda", "paleblue", "pds70", "redspot", "saturnrings", "pillars", "olympus", "halley"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
 // the languages a text of a discovery must have; the others show English
 export const ENTRY_LANGS = ["en", "de"];
 

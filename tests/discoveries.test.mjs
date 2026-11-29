@@ -27,8 +27,8 @@ const figures = new Set((constellations.constellations ?? constellations).map((c
 const knownPlace = (kind, id) => (kind === "place" ? places.has(id) : kind === "moon" ? moons.has(id) : figures.has(id));
 const knownSteps = new Set(Object.values(PATHS).flatMap((p) => p.steps));
 
-test("the eight categories, seven kinds, three states and four kinds of evidence, each in the four languages", () => {
-  assert.equal(CATEGORIES.length, 8);
+test("the nine categories, seven kinds, three states and four kinds of evidence, each in the four languages", () => {
+  assert.equal(CATEGORIES.length, 9);
   assert.equal(TYPES.length, 7);
   assert.deepEqual(STATUS.map((s) => s.id), ["confirmed", "candidate", "open"]);
   assert.deepEqual(EVIDENCE.map((s) => s.id), ["observed", "measured", "interpreted", "unknown"]);
