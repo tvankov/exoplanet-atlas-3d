@@ -3582,14 +3582,24 @@ function stepFlight() {
   const u = Math.min(1, (performance.now() - flight.start) / (flight.ms ?? FLIGHT_MS));
   const e = u * u * (3 - 2 * u); // smoothstep, soft start and stop
   if (flight.path) {
-    // the flight of the discovery trail: first the turn towards the target (the first quarter), the move a little later, slow at the start
-    // and the end and fast in the middle (an easing of the fifth power), along the bent curve; at full speed faint streaks
-    const turn = Math.min(1, u / 0.28);
+    // the flight of the discovery trail: first a slow turn towards the target (PATH_TURN ms), the move starting towards its end, slow at
+    // the start and the end and fast in the middle (an easing of the fifth power), along the bent curve; at full speed faint streaks
+    const ms = performance.now() - flight.start;
+    const turn = Math.min(1, ms / PATH_TURN);
     const look = turn * turn * (3 - 2 * turn);
-    const m = Math.min(1, Math.max(0, (u - 0.08) / 0.92));
+    const m = Math.min(1, Math.max(0, (ms - PATH_MOVE) / (flight.ms - PATH_MOVE)));
     const move = m < 0.5 ? 16 * m ** 5 : 1 - (-2 * m + 2) ** 5 / 2;
     camera.position.lerpVectors(flight.fromPos, flight.view.position, move).addScaledVector(flight.bend, Math.sin(Math.PI * move));
-    controls.target.lerpVectors(flight.fromTarget, flight.view.target, look);
+    // the view turns: its direction is turned step by step from where it looked to where the target is now (not the point moved in a
+    // straight line, which can pass right by the camera and flip the view at once); its length follows
+    const want = pathTmpB.copy(flight.view.target).sub(camera.position);
+    const len = want.length();
+    if (!flight.look0) flight.look0 = flight.fromTarget.clone().sub(flight.fromPos);
+    const len0 = flight.look0.length();
+    pathTmpA.copy(flight.look0).normalize();
+    pathQ.setFromUnitVectors(pathTmpA, want.normalize());
+    pathTmpA.applyQuaternion(pathQ0.identity().slerp(pathQ, look));
+    controls.target.copy(camera.position).addScaledVector(pathTmpA, len0 + (len - len0) * look);
     pathWarp = 0.22 * Math.sin(Math.PI * move) ** 4;
     if (u === 1) {
       flight = null;
@@ -10214,7 +10224,7 @@ function pathGo(i) {
     showPathStop(false, seconds < 1 ? -1 : seconds);
     return;
   }
-  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000;
+  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000 + PATH_MOVE; // the turn first
   showPathStop(true, seconds);
   const ex = e.fly.kind === "view" ? EXHIBITS[e.fly.id] : null;
   let path;
@@ -10239,6 +10249,12 @@ function pathGo(i) {
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
 // through what lies between (stepFlight moves along it)
+const pathTmpA = new THREE.Vector3();
+const pathTmpB = new THREE.Vector3();
+const pathQ = new THREE.Quaternion();
+const pathQ0 = new THREE.Quaternion();
+const PATH_TURN = 2000; // the turn towards the next discovery, in ms
+const PATH_MOVE = 1500; // the move starts this late, when the turn is nearly done
 function pathFlight(view, ms) {
   const fromPos = camera.position.clone();
   const way = view.position.clone().sub(fromPos);
