@@ -261,6 +261,14 @@
   <!-- The dock at the bottom of the map: the three cards of the start screen stay here (see applyWelcomeTexts in main.js). -->
   <!-- In the real scale: the Sun and the planets as buttons, a click flies there and looks in towards the Sun (main.js, buildBodyBar) -->
   <nav id="body-bar" aria-label="Solar System" hidden></nav>
+  <!-- The bar of the discovery trail (pathStart in main.js): back, where we are, on (a jump at the speed of light), read the entry, end. -->
+  <div id="dpath" hidden role="group" aria-label="Discovery trail">
+    <button id="dpath-prev" type="button" aria-label="Previous">&#8249;</button>
+    <div id="dpath-text"><small id="dpath-k"></small><strong id="dpath-name"></strong><span id="dpath-info"></span></div>
+    <button id="dpath-next" type="button" aria-label="Next">&#8250;</button>
+    <button id="dpath-read" type="button" class="dpath-read"></button>
+    <button id="dpath-close" type="button" aria-label="End">&times;</button>
+  </div>
   <nav id="dock" aria-label="Shortcuts">
     <button id="dock-toggle" type="button" aria-expanded="true" aria-label="Shortcuts">&#8964;</button>
     <div class="dock-cards">
@@ -271,6 +279,12 @@
         <circle cx="90" cy="22" r="3" fill="#fff" fill-opacity=".8"/>
         <circle cx="10" cy="14" r="1.2" fill="#fff" fill-opacity=".6"/><circle cx="22" cy="68" r="1" fill="#fff" fill-opacity=".5"/><circle cx="94" cy="64" r="1.2" fill="#fff" fill-opacity=".6"/>
       </svg><small id="dock-daily-k"></small><strong id="dock-daily-t"></strong><span class="wl-arrow">&#8599;</span></button>
+    <!-- The discovery trail: all discoveries one after the other, at the speed of light between them (see pathStart in main.js). -->
+    <button id="dock-path" type="button" class="dock-card"><svg class="dock-art path-art" viewBox="0 0 100 80" aria-hidden="true">
+        <path d="M12 62 C 30 20, 48 70, 62 36 S 84 18, 90 16" fill="none" stroke="#7cffb2" stroke-opacity=".45" stroke-width="2" stroke-dasharray="3 5"/>
+        <circle cx="12" cy="62" r="4.5" fill="#ffc98a"/><circle cx="40" cy="44" r="3.4" fill="#b8e6c1"/><circle cx="62" cy="36" r="3.8" fill="#9cc4ff"/>
+        <circle cx="90" cy="16" r="5" fill="#fff" fill-opacity=".85"/><circle cx="90" cy="16" r="10" fill="#fff" fill-opacity=".12"/>
+      </svg><small id="dock-path-k"></small><strong id="dock-path-t"></strong><span class="wl-arrow">&#8599;</span></button>
     <button id="dock-near" type="button" class="dock-card"><svg class="dock-art near-art" viewBox="0 0 100 80" aria-hidden="true">
         <circle cx="50" cy="40" r="26" fill="none" stroke="#7cffb2" stroke-opacity=".22" stroke-width="9"/>
         <circle cx="50" cy="40" r="14" fill="none" stroke="#fff" stroke-opacity=".2"/><circle cx="50" cy="40" r="26" fill="none" stroke="#fff" stroke-opacity=".2"/><circle cx="50" cy="40" r="38" fill="none" stroke="#fff" stroke-opacity=".14"/>

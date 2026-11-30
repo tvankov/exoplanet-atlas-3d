@@ -28,15 +28,21 @@ OUT = ROOT / "web" / "textures"
 WIDTH, HEIGHT = 1024, 512
 NO_DATA = 8  # a pixel this dark, connected to the top or bottom edge of its column, is no data
 
-# raw file, output file, where longitude 0 lies in the raw map (0.5 the middle, 0.0 the left edge)
+# raw file, output file, where longitude 0 lies in the raw map (0.5 the middle, 0.0 the left edge), width of the output
+# Pluto since 2026-11-30 from the full 300 m GeoTIFF (planetarymaps.usgs.gov, downloaded with the permission of the owner of the project into
+# data/raw/usgs_dwarfs/full/), made 4096 x 2048: the heart and its edges sharp up close
 MAPS = [
-    ("pluto_newhorizons_global_mosaic_300m_jul2017_1024.jpg", "pluto.jpg", 0.0),
-    ("ceres_dawn_fc_dlr_global_feb2016_1024.jpg", "ceres.jpg", 0.5),
+    ("full/Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif", "pluto.jpg", 0.0, 4096),
+    # and 8192 wide for the close view of Pluto on big screens ("view:pluto" on a computer; phones keep the 4096 map)
+    ("full/Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif", "pluto_8k.jpg", 0.0, 8192),
+    ("ceres_dawn_fc_dlr_global_feb2016_1024.jpg", "ceres.jpg", 0.5, 1024),
 ]
+Image.MAX_IMAGE_PIXELS = None  # the full Pluto mosaic is about 25,000 x 12,500 pixels
 
 
 def turn(image: Image.Image, zero: float) -> Image.Image:
     """The map turned round its axis so that longitude 0 is in the middle."""
+    WIDTH, HEIGHT = image.size
     shift = round((0.5 - zero) * WIDTH) % WIDTH
     if shift == 0:
         return image
@@ -48,6 +54,7 @@ def turn(image: Image.Image, zero: float) -> Image.Image:
 
 def no_data_mask(image: Image.Image) -> Image.Image:
     """White where the map has no pictures: the dark run of each column that starts at its top or its bottom edge."""
+    WIDTH, HEIGHT = image.size
     grey = image.convert("L").load()
     mask = Image.new("L", (WIDTH, HEIGHT), 0)
     m = mask.load()
@@ -60,17 +67,22 @@ def no_data_mask(image: Image.Image) -> Image.Image:
         while y >= 0 and grey[x, y] <= NO_DATA:
             m[x, y] = 255
             y -= 1
-    return mask.filter(ImageFilter.MaxFilter(5))  # a little wider, so that the soft edge of the black goes too
+    # a little wider, so that the soft dark edge of the pictures goes too (at 4096 pixels that edge is many pixels wide)
+    return mask.filter(ImageFilter.MaxFilter(5 if WIDTH <= 1024 else 31 if WIDTH <= 4096 else 61))
 
 
 def main() -> None:
-    for raw, out, zero in MAPS:
-        image = turn(Image.open(RAW / raw).convert("RGB").resize((WIDTH, HEIGHT), Image.LANCZOS), zero)
+    for raw, out, zero, width in MAPS:
+        image = turn(Image.open(RAW / raw).convert("RGB").resize((width, width // 2), Image.LANCZOS), zero)
         mask = no_data_mask(image)
         measured = mask.point(lambda v: 0 if v else 255)
         colour = tuple(round(c) for c in ImageStat.Stat(image, mask=measured).mean)
-        image.paste(Image.new("RGB", image.size, colour), mask=mask)
-        share = sum(1 for v in mask.getdata() if v) / (WIDTH * HEIGHT)
+        # the fill blends in over a soft edge (on the big map), so no hard line runs round the part without pictures
+        fill = Image.new("RGB", image.size, colour)
+        image.paste(fill, mask=mask)
+        if image.width > 1024:
+            image.paste(fill, mask=mask.filter(ImageFilter.GaussianBlur(90 * image.width // 4096)))
+        share = sum(1 for v in mask.getdata() if v) / (image.width * image.height)
         image.save(OUT / out, quality=88, optimize=True, progressive=True)
         print(f"{out}: {share:.1%} of the map filled with {colour}, {(OUT / out).stat().st_size // 1024} KB")
 

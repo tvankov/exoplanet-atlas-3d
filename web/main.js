@@ -5545,8 +5545,9 @@ function stepWarp(dt) {
   let target = 0;
   // The hyperspace streaks are only seen from inside the ship (first person); from outside there is no motion blur.
   if (trip && planView.value === "ego") target = Math.max(target, trip.warpTarget ?? 0);
+  target = Math.max(target, pathWarp); // the jump of the discovery trail
   warp += (target - warp) * Math.min(1, dt * 3);
-  ambient.hyperspace(trip?.warpTarget ?? 0); // the sound of hyperspace, in both views (atmosphere.js)
+  ambient.hyperspace(Math.max(trip?.warpTarget ?? 0, pathWarp)); // the sound of hyperspace, in both views (atmosphere.js)
   warpPass.enabled = warp > 0.01;
   warpPass.uniforms.uStrength.value = warp;
   stepWarpField(dt);
@@ -6871,6 +6872,7 @@ function probeMaterials() {
   pmrem.dispose();
   const std = (o) => new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.2, ...o });
   probeLook = {
+    env, // what the metal reflects, for models with materials of their own
     foil: std({ map: foilMap, color: 0xffffff, metalness: 0.6, roughness: 0.38, envMapIntensity: 2.2, emissive: 0x2a1c06 }), // a faint glow of its own: seen against the Sun it would be black
     white: std({ color: 0xf2f1ec, metalness: 0.05, roughness: 0.45, side: THREE.DoubleSide }),
     alu: std({ color: 0xc4c8ce, metalness: 0.9, roughness: 0.3 }),
@@ -8538,6 +8540,7 @@ const MOON_SURFACE_FRAGMENT = `
   uniform vec3 uFill;
   uniform float uSat;      // more (above 1) or less colour than the map
   uniform vec2 uTone;      // the contrast (a power) and the gain of the map
+  uniform float uRelief;   // how much the made-up small relief tilts the light (0: none, where the map has its own shading)
   uniform float uIce;      // 1: an icy moon (bright, a bluish sheen, tiger stripes at the south pole)
   varying vec3 vLocal;
   varying vec3 vNormalW;
@@ -8558,7 +8561,7 @@ const MOON_SURFACE_FRAGMENT = `
     float e = 0.01;
     float h0 = fbm(s * 9.0);
     vec3 g = vec3(fbm(s * 9.0 + vec3(e, 0.0, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, e, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, 0.0, e)) - h0) / e;
-    vec3 n = normalize(normalize(vNormalW) - (g - s * dot(g, s)) * 0.06);
+    vec3 n = normalize(normalize(vNormalW) - (g - s * dot(g, s)) * uRelief);
     if (uIce > 0.5) {
       // the ice: craters soft in the north, a smooth south; four long, parallel cracks round the south pole, darker and bluish
       col = mix(vec3(0.86, 0.9, 0.95), vec3(0.97, 0.98, 1.0), noise(s * 14.0));
@@ -8577,12 +8580,18 @@ const MOON_SURFACE_FRAGMENT = `
     }
     gl_FragColor = vec4(lit, 1.0);
   }`;
+// a map read sharply also at a slant (the most anisotropic filtering the graphics card has), with mipmaps
+function sharpMap(path) {
+  const t = textureLoader.load(path);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
 function moonSurface({ map = null, tint = 0xffffff, sun, ice = 0 }) {
   return new THREE.Mesh(
     new THREE.SphereGeometry(1, 128, 96),
     new THREE.ShaderMaterial({
       uniforms: {
-        uMap: { value: map ? textureLoader.load(map) : null },
+        uMap: { value: map ? sharpMap(map) : null },
         uHasMap: { value: map ? 1 : 0 },
         uTint: { value: new THREE.Color(tint) },
         uSun: { value: sun.clone() },
@@ -8590,6 +8599,7 @@ function moonSurface({ map = null, tint = 0xffffff, sun, ice = 0 }) {
         uIce: { value: ice },
         uSat: { value: 1 },
         uTone: { value: new THREE.Vector2(1, 1) },
+        uRelief: { value: 0.06 },
         uFillDir: { value: new THREE.Vector3(0, 1, 0) },
         uFill: { value: new THREE.Color(0, 0, 0) },
       },
@@ -8976,6 +8986,204 @@ EXHIBITS.ringneb = {
   },
 };
 
+// New Horizons as a model: a flat triangular body wrapped in gold-coloured insulating blankets (crinkled, quilted in panels, the seams
+// taped), its big white dish on top with the small reflector held over it on three struts, the dark finned power source (the RTG) on a
+// frame off one corner, and on the sides the cameras and smaller parts. The shapes follow NASA's pictures of the probe, simplified; the
+// sizes among the parts are roughly right (the body a little longer than the dish is wide), the whole is far too big in the scene.
+function newHorizonsModel() {
+  const { env, alu, white, dark } = probeMaterials();
+  const random = mulberry(2006);
+  const canvasTexture = (w, h, draw, colour = true) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    if (colour) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  };
+  // the blanket: gold foil quilted in panels, each panel crinkled in its own direction; the seams a little darker, with tape over them
+  const panels = [];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) panels.push({ x: x * 128, y: y * 128, a: random() * Math.PI });
+  const quilt = (g, w, h, look) => {
+    for (const p of panels) {
+      g.save();
+      g.beginPath();
+      g.rect(p.x + 2, p.y + 2, 124, 124);
+      g.clip();
+      g.fillStyle = look.base;
+      g.fillRect(p.x, p.y, 128, 128);
+      // wrinkles: long thin creases, mostly along the panel's own direction
+      for (let i = 0; i < 22; i++) {
+        const cx = p.x + random() * 128, cy = p.y + random() * 128;
+        const a = p.a + (random() - 0.5) * 0.8;
+        const len = 20 + random() * 70;
+        g.strokeStyle = look.crease(random());
+        g.lineWidth = 3 + random() * 9;
+        g.globalAlpha = 0.45;
+        g.beginPath();
+        g.moveTo(cx - Math.cos(a) * len / 2, cy - Math.sin(a) * len / 2);
+        g.quadraticCurveTo(cx + (random() - 0.5) * 20, cy + (random() - 0.5) * 20, cx + Math.cos(a) * len / 2, cy + Math.sin(a) * len / 2);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.restore();
+    }
+    // the seams and the tape over them
+    g.fillStyle = look.seam;
+    for (let k = 0; k <= 4; k++) {
+      g.fillRect(k * 128 - 3, 0, 6, h);
+      g.fillRect(0, k * 128 - 3, w, 6);
+    }
+  };
+  const foilMap = canvasTexture(512, 512, (g, w, h) =>
+    quilt(g, w, h, {
+      base: "#c99a3c",
+      crease: (r) => `hsl(${36 + r * 8}, ${60 + r * 25}%, ${42 + r * 40}%)`,
+      seam: "#8a6422",
+    })
+  );
+  const foilBump = canvasTexture(
+    512,
+    512,
+    (g, w, h) => quilt(g, w, h, { base: "#808080", crease: (r) => `rgb(${(r * 255) | 0}, ${(r * 255) | 0}, ${(r * 255) | 0})`, seam: "#b0b0b0" }),
+    false
+  );
+  const foil = new THREE.MeshStandardMaterial({
+    map: foilMap,
+    bumpMap: foilBump,
+    bumpScale: 1.2,
+    color: 0xffffff,
+    metalness: 0.85,
+    roughness: 0.26,
+    envMap: env,
+    envMapIntensity: 1.9,
+    emissive: 0x1e1405, // a faint light of its own, so the side away from the Sun is not pure black
+  });
+  // the dish: white paint, a little uneven, its panels faintly marked
+  const dishMap = canvasTexture(512, 64, (g, w, h) => {
+    g.fillStyle = "#efeee8";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 400; i++) {
+      g.fillStyle = `rgba(${random() < 0.5 ? "255,255,255" : "120,118,110"}, ${random() * 0.08})`;
+      g.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 3);
+    }
+    g.fillStyle = "rgba(90, 90, 85, 0.25)";
+    for (let k = 0; k < 16; k++) g.fillRect((k / 16) * w, 0, 1, h); // the seams between the panels of the dish
+  });
+  const paint = new THREE.MeshStandardMaterial({ map: dishMap, color: 0xffffff, metalness: 0, roughness: 0.62, envMap: env, envMapIntensity: 0.5, side: THREE.DoubleSide });
+  // the power source: dark grey metal, a dull sheen
+  const rtgMetal = new THREE.MeshStandardMaterial({ color: 0x3b3d42, metalness: 0.75, roughness: 0.42, envMap: env, envMapIntensity: 1.1 });
+  const blackBlanket = new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0.2, roughness: 0.75, bumpMap: foilBump, bumpScale: 1.5, envMap: env, envMapIntensity: 0.4 });
+
+  const probe = new THREE.Group();
+  // the body: a flat triangle with rounded corners, the dish on its upper face (y up)
+  const tri = new THREE.Shape();
+  const corners = [0, 1, 2].map((k) => {
+    const a = Math.PI / 2 + (k * Math.PI * 2) / 3;
+    return new THREE.Vector2(Math.cos(a) * 1.25, Math.sin(a) * 1.25); // the body longer than the dish is wide
+  });
+  corners.forEach((c, k) => {
+    const prev = corners[(k + 2) % 3], next = corners[(k + 1) % 3];
+    const a = c.clone().lerp(prev, 0.12), b = c.clone().lerp(next, 0.12);
+    if (k === 0) tri.moveTo(a.x, a.y);
+    else tri.lineTo(a.x, a.y);
+    tri.quadraticCurveTo(c.x, c.y, b.x, b.y);
+  });
+  tri.closePath();
+  const bodyGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.62, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 6 });
+  bodyGeo.rotateX(-Math.PI / 2);
+  bodyGeo.translate(0, -0.31, 0);
+  const top = 0.35; // the upper face of the body, where the dish sits
+  // the extruded faces get their texture in units of the shape: scaled, so the panels are about a quarter of a side wide
+  const uv = bodyGeo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.65, uv.getY(i) * 0.65);
+  const body = new THREE.Mesh(bodyGeo, foil);
+  // a dark radiator patch on one side
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4), blackBlanket);
+  const mid = corners[1].clone().lerp(corners[2], 0.5);
+  patch.position.set(mid.x * 1.04, 0, -mid.y * 1.04);
+  patch.lookAt(mid.x * 3, 0, -mid.y * 3);
+  // the dish: a shallow bowl, its rim, the small reflector over it on three thin struts
+  const profile = [];
+  for (let i = 0; i <= 24; i++) {
+    const r = (i / 24) * 1.0;
+    profile.push(new THREE.Vector2(r, 0.24 * r * r));
+  }
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(profile, 64), paint);
+  dish.position.y = top;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.018, 8, 64), paint);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = top + 0.24;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 24), alu);
+  hub.position.y = top;
+  const sub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.05, 24), white);
+  sub.position.y = top + 0.62;
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.3, 16), white);
+  feed.position.y = top + 0.14;
+  probe.add(body, patch, dish, rim, hub, sub, feed);
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI * 2) / 3 + 0.3;
+    const foot = new THREE.Vector3(Math.cos(a) * 0.78, top + 0.15, Math.sin(a) * 0.78);
+    const head = new THREE.Vector3(Math.cos(a) * 0.12, top + 0.6, Math.sin(a) * 0.12);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, foot.distanceTo(head), 6), alu);
+    strut.position.copy(foot).lerp(head, 0.5);
+    strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), head.clone().sub(foot).normalize());
+    probe.add(strut);
+  }
+  // the RTG off one corner, on a frame of tubes: a dark cylinder with eight long fins and lighter end caps
+  const corner = new THREE.Vector3(corners[0].x, 0, -corners[0].y);
+  const out = corner.clone().normalize();
+  const rtg = new THREE.Group();
+  rtg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.95, 20), rtgMetal));
+  for (let k = 0; k < 8; k++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.88, 0.16), rtgMetal);
+    const a = (k * Math.PI * 2) / 8;
+    fin.position.set(Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17);
+    fin.rotation.y = -a;
+    rtg.add(fin);
+  }
+  for (const s of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 20), alu);
+    cap.position.y = s * 0.49;
+    rtg.add(cap);
+  }
+  rtg.position.copy(out).multiplyScalar(1.85);
+  rtg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
+  probe.add(rtg);
+  for (const [dy, side] of [[0.12, 0.25], [-0.12, -0.25], [0.12, -0.25]]) {
+    const from = corner.clone().multiplyScalar(0.95).add(new THREE.Vector3(0, dy, 0)).addScaledVector(new THREE.Vector3(-out.z, 0, out.x), side * 0.5);
+    const to = out.clone().multiplyScalar(1.4);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, from.distanceTo(to), 6), alu);
+    tube.position.copy(from).lerp(to, 0.5);
+    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    probe.add(tube);
+  }
+  // on the sides: a long camera tube with a black opening, a box camera, star trackers, a few thruster nozzles
+  const sideA = corners[2].clone().lerp(corners[0], 0.5);
+  const camera1 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 20), foil);
+  camera1.rotation.z = Math.PI / 2;
+  camera1.position.set(sideA.x * 1.15, 0.02, -sideA.y * 1.15);
+  camera1.lookAt(sideA.x * 3, 0.02, -sideA.y * 3);
+  camera1.rotateX(Math.PI / 2);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), dark);
+  lens.position.set(sideA.x * 1.15 + (sideA.x / sideA.length()) * 0.165, 0.02, -sideA.y * 1.15 - (sideA.y / sideA.length()) * 0.165);
+  lens.lookAt(sideA.x * 3, 0.02, -sideA.y * 3);
+  const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.18), blackBlanket);
+  box2.position.set(sideA.x * 0.7 + 0.25, -0.05, -sideA.y * 0.7 + 0.15);
+  probe.add(camera1, lens, box2);
+  for (let k = 0; k < 4; k++) {
+    const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 10, 1, true), alu);
+    const c = corners[(k % 2) + 1];
+    nozzle.position.set(c.x * 0.95, k < 2 ? -0.36 : 0.36, -c.y * 0.95);
+    if (k < 2) nozzle.rotation.x = Math.PI;
+    probe.add(nozzle);
+  }
+  return probe;
+}
+
 // ---- Pluto's heart (the discovery "pluto-heart", "view:pluto")
 // Our own Pluto at its place on the map, with its real map (textures/pluto.jpg, where the bright heart lies at the edge of the map), turned so
 // the heart faces the camera; a thin bluish haze at its edge (its thin atmosphere, NASA; the colour drawn freely); New Horizons flies past
@@ -8995,7 +9203,9 @@ EXHIBITS.pluto = {
   build(point, eye) {
     const { at, R, sun, side, up, out } = this.at;
     const group = new THREE.Group();
-    const pluto = moonSurface({ map: "textures/pluto.jpg", tint: 0xf0dcc8, sun });
+    // the real map, 8192 pixels wide on a computer (sharp up close), 4096 on a phone
+    const pluto = moonSurface({ map: IS_MOBILE ? "textures/pluto.jpg" : "textures/pluto_8k.jpg", tint: 0xf0dcc8, sun });
+    pluto.material.uniforms.uRelief.value = 0; // the map has the light and shade of the real pictures; no made-up bumps
     pluto.material.uniforms.uSat.value = 1.3; // reddish (NASA), a little stronger than the pale map
     pluto.material.uniforms.uTone.value.set(1.7, 1.75); // more contrast: the bright heart stands out from the darker land round it
     pluto.position.copy(at);
@@ -9011,22 +9221,9 @@ EXHIBITS.pluto = {
     halo.position.copy(at);
     halo.scale.setScalar(R * 1.04);
     halo.material.uniforms.uSun.value.copy(sun);
-    // New Horizons: a body with gold blankets, its big dish, its power source on an arm
-    const { foil, white, dark, alu } = probeMaterials();
-    const probe = new THREE.Group();
-    const box = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.35, 3), foil);
-    const dishProfile = [];
-    for (let i = 0; i <= 12; i++) dishProfile.push(new THREE.Vector2((i / 12) * 1.05, 0.25 * ((i / 12) * 1.05) ** 2));
-    const dish = new THREE.Mesh(new THREE.LatheGeometry(dishProfile, 48), white);
-    dish.position.y = 0.2;
-    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 12), dark);
-    rtg.rotation.z = Math.PI / 2;
-    rtg.position.set(1.1, -0.1, 0);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6), alu);
-    arm.rotation.z = Math.PI / 2;
-    arm.position.set(0.7, -0.1, 0);
-    probe.add(box, dish, rtg, arm);
-    probe.scale.setScalar(R * 0.05);
+    // New Horizons (newHorizonsModel)
+    const probe = newHorizonsModel();
+    probe.scale.setScalar(R * 0.06);
     const light = new THREE.DirectionalLight(0xfff4e0, 2.5);
     light.position.copy(sun);
     light.target = probe;
@@ -9854,6 +10051,184 @@ rule = data.rule;
 // The Sun is not in the NASA table, its radius and temperature are the textbook values.
 const sunZone = zoneAu({ st_rad: 1, st_teff: 5772 });
 addZone(solar, 0.3 * Math.sqrt(sunZone.inner), 0.3 * Math.sqrt(sunZone.outer));
+// THE DISCOVERY TRAIL: a card in the dock starts it; it shows the discoveries of the library one after the other, in their order (rank 1 to
+// N). Between two of them the ship jumps at the speed of light: the hyperspace streaks, and the bar says how long light itself needs for
+// that way (worked out from the real places: the stars and nebulae from their sky position and distance, the places in the Solar System
+// from the map, which keeps their real directions and distances from the Sun). The jump on the screen is a short film, the real time is in
+// the bar. Nothing with mass can fly at the speed of light; the bar says that too.
+const PATH_TEXT = {
+  en: {
+    kicker: "Discovery trail",
+    card: "All discoveries, one after the other",
+    jump: "At the speed of light",
+    light: (t) => `light needs ${t} for this`,
+    from: "from the Earth",
+    read: "Read",
+    note: "a thought experiment",
+    near: "Right next door: no jump needed",
+    prev: "Previous discovery",
+    next: "Next discovery",
+    close: "End the trail",
+    units: { s: ["second", "seconds"], min: ["minute", "minutes"], h: ["hour", "hours"], d: ["day", "days"], y: ["year", "years"], my: "million years" },
+  },
+  de: {
+    kicker: "Entdeckungspfad",
+    card: "Alle Entdeckungen nacheinander",
+    jump: "Mit Lichtgeschwindigkeit",
+    light: (t) => `Licht braucht dafür ${t}`,
+    from: "von der Erde",
+    read: "Lesen",
+    note: "ein Gedankenexperiment",
+    near: "Gleich nebenan: kein Sprung nötig",
+    prev: "Vorige Entdeckung",
+    next: "Nächste Entdeckung",
+    close: "Pfad beenden",
+    units: { s: ["Sekunde", "Sekunden"], min: ["Minute", "Minuten"], h: ["Stunde", "Stunden"], d: ["Tag", "Tage"], y: ["Jahr", "Jahre"], my: "Millionen Jahre" },
+  },
+  ja: {
+    kicker: "発見の小道",
+    card: "すべての発見をひとつずつ",
+    jump: "光の速さで",
+    light: (t) => `光でも${t}かかります`,
+    from: "地球から",
+    read: "読む",
+    note: "思考実験",
+    near: "すぐとなり：ジャンプは不要",
+    prev: "前の発見",
+    next: "次の発見",
+    close: "小道を終える",
+    units: { s: ["秒", "秒"], min: ["分", "分"], h: ["時間", "時間"], d: ["日", "日"], y: ["年", "年"], my: "百万年" },
+  },
+  bg: {
+    kicker: "Пътека на откритията",
+    card: "Всички открития едно след друго",
+    jump: "Със скоростта на светлината",
+    light: (t) => `на светлината ѝ трябват ${t}`,
+    from: "от Земята",
+    read: "Прочети",
+    note: "мисловен експеримент",
+    near: "Съвсем наблизо: не е нужен скок",
+    prev: "Предишно откритие",
+    next: "Следващо откритие",
+    close: "Край на пътеката",
+    units: { s: ["секунда", "секунди"], min: ["минута", "минути"], h: ["час", "часа"], d: ["ден", "дни"], y: ["година", "години"], my: "милиона години" },
+  },
+};
+const pathText = () => PATH_TEXT[lang] ?? PATH_TEXT.en;
+// a time in seconds as words: "8 minutes", "4.2 years", "2.5 million years"
+function lightTimeText(seconds) {
+  const u = pathText().units;
+  const say = (v, [one, many], digits = 0) => `${fmt(v, digits)}${lang === "ja" ? "" : " "}${Math.round(v * 10 ** digits) === 10 ** digits ? one : many}`;
+  const years = seconds / SECONDS_PER_YEAR;
+  if (seconds < 120) return say(Math.max(1, Math.round(seconds)), u.s);
+  if (seconds < 7200) return say(Math.round(seconds / 60), u.min);
+  if (seconds < 172800) return say(seconds / 3600, u.h, seconds < 36000 ? 1 : 0);
+  if (years < 2) return say(Math.round(seconds / 86400), u.d);
+  if (years < 1e6) return say(years, u.y, years < 100 ? 1 : 0);
+  return `${fmt(years / 1e6, 1)}${lang === "ja" ? "" : " "}${u.my}`;
+}
+// where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
+// System from the map (its squeeze of the distances undone)
+const PATH_SKY = { andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
+const PATH_PLACE = { "Sagittarius A*": SGR_A };
+const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto" };
+function pathWhere(link) {
+  const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
+  if (sky) {
+    const { ra, dec, ly } = sky;
+    return new THREE.Vector3(ly * Math.cos(dec * DEG) * Math.cos(ra * DEG), ly * Math.cos(dec * DEG) * Math.sin(ra * DEG), ly * Math.sin(dec * DEG));
+  }
+  // in the Solar System: a body of the map, or the point the picture itself stands at (Halley in 1986, Voyager 1 in 1990)
+  let p;
+  const body = solar.bodies.find((b) => b.name === (PATH_BODY[link.id] ?? (link.kind === "earth" ? "Earth" : null)));
+  if (body) p = body.mesh.getWorldPosition(new THREE.Vector3());
+  else if (link.kind === "view" && EXHIBITS[link.id]) p = EXHIBITS[link.id].place().point;
+  else return new THREE.Vector3();
+  const q = p.sub(solar.group.getWorldPosition(new THREE.Vector3()));
+  const d = q.length();
+  const au = realScale ? d / REAL_K : (d / 0.3) ** 2; // mapEcliptic: 0.3 * sqrt(r) map units for r AU
+  return d > 0 ? q.multiplyScalar((au * LY_PER_AU) / d) : q;
+}
+const pathBar = document.getElementById("dpath");
+let pathList = [];
+let pathIndex = -1;
+let pathWarp = 0; // the streaks of the jump (stepWarp)
+let pathJump = null; // the jump under way: its timers
+function showPathStop(jumping = false, seconds = 0) {
+  const tx = pathText();
+  const e = pathList[pathIndex];
+  if (!e) return;
+  const local = (o) => (o ? (o[lang] ?? o.en) : "");
+  pathBar.classList.toggle("jumping", jumping);
+  document.getElementById("dpath-k").textContent = jumping ? `${tx.jump} · ${tx.note}` : `${tx.kicker} · ${pathIndex + 1} / ${pathList.length}`;
+  document.getElementById("dpath-name").textContent = local(e.hook) || local(e.title);
+  document.getElementById("dpath-info").textContent = seconds >= 1 ? tx.light(lightTimeText(seconds)) : seconds < 0 ? tx.near : local(e.title);
+  document.getElementById("dpath-prev").disabled = pathIndex <= 0;
+  document.getElementById("dpath-next").disabled = pathIndex >= pathList.length - 1;
+}
+function clearPathJump() {
+  for (const id of pathJump ?? []) clearTimeout(id);
+  pathJump = null;
+  pathWarp = 0;
+}
+// go to stop i: a jump from where we are (the Earth at the start), the streaks for a few seconds (longer for longer ways, from 3 to 7 s),
+// the picture of the discovery is flown to in the middle of it, and the bar says the time light needs
+function pathGo(i) {
+  if (i < 0 || i >= pathList.length) return;
+  clearPathJump();
+  const from = pathIndex >= 0 ? pathWhere(pathList[pathIndex].fly) : pathWhere({ kind: "earth" });
+  pathIndex = i;
+  const e = pathList[i];
+  const seconds = pathWhere(e.fly).distanceTo(from) * SECONDS_PER_YEAR; // a light year is the way light goes in a (Julian) year
+  track(`path-step-${e.id}`);
+  if (i === pathList.length - 1) trackOnce("path-complete");
+  // in the same place of the Solar System (two pictures at Jupiter, say): no jump, a soft flight
+  if (REDUCED_MOTION || seconds < 1) {
+    discoveryShow(e.fly);
+    showPathStop(false, seconds < 1 ? -1 : seconds);
+    return;
+  }
+  const film = Math.min(7, Math.max(3, 3 + Math.log10(Math.max(1, seconds)) * 0.35)) * 1000;
+  showPathStop(true, seconds);
+  pathWarp = 1;
+  pathJump = [
+    setTimeout(() => discoveryShow(e.fly), 600),
+    setTimeout(() => (pathWarp = 0), film - 900),
+    setTimeout(() => {
+      pathJump = null;
+      showPathStop(false, seconds);
+    }, film),
+  ];
+}
+async function pathStart() {
+  if (!pathList.length) pathList = await library.list();
+  if (!pathList.length) return;
+  tourEnd();
+  pathBar.hidden = false;
+  pathIndex = -1;
+  trackOnce("path-start");
+  pathGo(0);
+}
+function pathEnd() {
+  clearPathJump();
+  pathBar.hidden = true;
+}
+function pathTexts() {
+  const tx = pathText();
+  document.getElementById("dock-path-k").textContent = tx.kicker;
+  document.getElementById("dock-path-t").textContent = tx.card;
+  document.getElementById("dpath-read").textContent = tx.read;
+  document.getElementById("dpath-prev").setAttribute("aria-label", tx.prev);
+  document.getElementById("dpath-next").setAttribute("aria-label", tx.next);
+  document.getElementById("dpath-close").setAttribute("aria-label", tx.close);
+  pathBar.setAttribute("aria-label", tx.kicker);
+  if (!pathBar.hidden && !pathJump) showPathStop();
+}
+document.getElementById("dock-path").addEventListener("click", pathStart);
+document.getElementById("dpath-prev").addEventListener("click", () => pathGo(pathIndex - 1));
+document.getElementById("dpath-next").addEventListener("click", () => pathGo(pathIndex + 1));
+document.getElementById("dpath-close").addEventListener("click", pathEnd);
+document.getElementById("dpath-read").addEventListener("click", () => pathList[pathIndex] && universe?.openDiscovery(pathList[pathIndex].id));
 buildPoints();
 applyLanguage();
 daily = await initDaily({
@@ -10344,6 +10719,7 @@ function applyWelcomeTexts() {
   document.getElementById("tour-close").setAttribute("aria-label", t.tourClose);
   showTourStop();
   set("dock-near-k", t.welcomeNear);
+  pathTexts();
   set("dock-games-k", t.zodiacKicker);
   set("dock-games-t", t.zodiacCardTitle);
   set("dock-near-t", near ? `${near.planet.pl_name} · ${near.star.dist_ly.toFixed(1)} ${t.lightYears}` : "");

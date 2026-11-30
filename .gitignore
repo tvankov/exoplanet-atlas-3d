@@ -11,3 +11,6 @@ data/raw/gaia_bright*
 
 # GeoNames raw file stays local, the build output is web/data/places.json (src/build_places.py)
 data/raw/geonames/
+
+# The full USGS mosaics (hundreds of MB) stay local; the build output is in web/textures/
+data/raw/usgs_dwarfs/full/

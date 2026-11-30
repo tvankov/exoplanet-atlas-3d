@@ -390,6 +390,11 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
       redraw = onChange;
       return view === "list" ? { overview: true, nodes: listView() } : { overview: false, nodes: entryView(view) };
     },
+    // the whole list in the order of the library (by rank), for the discovery trail; [] if it could not be loaded
+    async list() {
+      await loadIndex();
+      return index && index !== "failed" ? index.entries : [];
+    },
     // the entry on (after a flight it is already chosen and keeps its stage; from the address it is opened)
     open: (id) => (view === id ? (redraw?.(), true) : open(id)),
     title: () => t().title,
