@@ -7165,6 +7165,7 @@ const JUPITER_FRAGMENT = `
   uniform vec3 uSun;
   uniform float uTime;
   uniform vec4 uSpot;   // u, v of the centre, half width, half height (radians)
+  uniform vec4 uScars[24]; // impact scars: direction xyz on the planet, strength w
   varying vec3 vLocal;
   varying vec3 vNormalW;
   varying vec3 vWorld;
@@ -7195,6 +7196,11 @@ const JUPITER_FRAGMENT = `
     float lat = (uv.y - 0.5) * 3.14159265;
     vec2 d = vec2((uv.x - uSpot.x) * 6.2831853 * cos(lat), (uv.y - uSpot.y) * 3.14159265) / uSpot.zw;
     col = mix(col, col * vec3(1.2, 0.82, 0.68), 0.55 * (1.0 - smoothstep(0.55, 1.0, length(d))));
+    // dark ringed scars of impacts (only in "view:sl9"; elsewhere unset, so 0): a dark core and a thin dark ring round it
+    for (int i = 0; i < 24; i++) {
+      float ds = distance(normalize(vLocal), normalize(uScars[i].xyz + 1e-5));
+      col *= max(0.08, 1.0 - uScars[i].w * (0.75 * exp(-pow(ds / 0.032, 2.0)) + 0.5 * exp(-pow((ds - 0.07) / 0.015, 2.0)) + 0.2 * exp(-pow(ds / 0.11, 2.0))));
+    }
     vec3 n = normalize(vNormalW);
     vec3 L = normalize(uSun - vWorld);
     vec3 V = normalize(cameraPosition - vWorld);
@@ -8427,6 +8433,622 @@ EXHIBITS.halley = {
       giotto.position.set(0, 0, 0).addScaledVector(side, 3).addScaledVector(anti, -9 + 18 * pass).addScaledVector(up, -2 + 4 * pass);
       giotto.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), anti); // the dust shield to the front, the way it flies
       giottoLabel.position.copy(model.localToWorld(giotto.position.clone()));
+    }
+  },
+};
+
+// ---------------------------------------------------------------- round three of the discoveries: Enceladus, Io, Shoemaker-Levy 9, the
+// Ring Nebula, Pluto's heart. Shared parts first.
+
+// Jets and fountains of particles from points on a moon (its own space: radius 1). Every particle has its source (aSource, a point on the
+// surface, which is also the way "up" there), a random direction in a cone round "up" (aSeed), its own speed and life; it flies out and
+// gravity pulls it back towards the middle (uGravity; 0 for the weak pull of a small moon: the jets run straight out). An umbrella shape
+// comes from a strong pull. Their light is added; uForward makes them brighter when the Sun is behind them (dust and ice scatter forwards).
+const PLUME_VERTEX = `
+  attribute vec3 aSource;
+  attribute vec4 aSeed;
+  uniform float uTime;
+  uniform float uScale;
+  uniform float uSpeed;
+  uniform float uGravity;
+  uniform float uLife;
+  uniform float uCone;
+  uniform float uSize;
+  uniform float uMax;
+  varying float vFade;
+  float rnd(float s) { return fract(sin(s * 91.345 + 3.7) * 43758.5453); }
+  void main() {
+    vec3 up = normalize(aSource);
+    vec3 x = normalize(cross(up, abs(up.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 y = cross(up, x);
+    float ang = aSeed.x * 6.2831853;
+    vec3 dir = normalize(up + (x * cos(ang) + y * sin(ang)) * sqrt(aSeed.y) * uCone);
+    float own = rnd(aSeed.z * 7.0 + aSeed.w);
+    float life = uLife * (0.6 + 0.8 * own);
+    float t = fract(uTime / life + aSeed.w) * life;
+    float speed = uSpeed * (0.5 + 0.9 * rnd(aSeed.y * 13.0 + aSeed.z));
+    vec3 p = aSource + dir * speed * t - up * 0.5 * uGravity * t * t;
+    vFade = smoothstep(0.0, 0.06, t / life) * (1.0 - t / life) * (0.5 + 0.5 * own);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = clamp(uSize * uScale / -mv.z, 1.0, uMax);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// a soft round glow drawn at its real depth (in front of a planet or behind it), its size in the units of its parent
+function glowSprite(color, size, opacity = 1) {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sprite.scale.setScalar(size);
+  return sprite;
+}
+function plumes(sources, count, { speed, gravity = 0, life, cone, size = 2, max = 4, color, forward = 0 }) {
+  const random = mulberry(count + sources.length * 31);
+  const source = new Float32Array(count * 3);
+  const seed = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const s = sources[Math.floor(random() * sources.length)];
+    const p = typeof s === "function" ? s(random) : s;
+    source.set([p.x, p.y, p.z], i * 3);
+    seed.set([random(), random(), random(), random()], i * 4);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geometry.setAttribute("aSource", new THREE.BufferAttribute(source, 3));
+  geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 4));
+  const points = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uScale: { value: 1 },
+        uSpeed: { value: speed },
+        uGravity: { value: gravity },
+        uLife: { value: life },
+        uCone: { value: cone },
+        uSize: { value: size },
+        uMax: { value: max },
+        uColor: { value: new THREE.Color(color) },
+        uBright: { value: 1 },
+      },
+      vertexShader: PLUME_VERTEX,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uBright;
+        varying float vFade;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          gl_FragColor = vec4(uColor * vFade * uBright * smoothstep(0.5, 0.0, d), 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  points.frustumCulled = false;
+  points.userData.forward = forward;
+  return points;
+}
+// a moon with its own map or colour, lit by the Sun, with a relief from noise; uHot: glowing spots (direction xyz, strength w) that shine
+// also on the night side (lava)
+const MOON_SURFACE_FRAGMENT = `
+  uniform sampler2D uMap;
+  uniform float uHasMap;
+  uniform vec3 uTint;
+  uniform vec3 uSun;
+  uniform vec4 uHot[6];
+  uniform vec3 uFillDir;   // a soft second light (the shine of the planet nearby) from this direction, of this colour
+  uniform vec3 uFill;
+  uniform float uSat;      // more (above 1) or less colour than the map
+  uniform vec2 uTone;      // the contrast (a power) and the gain of the map
+  uniform float uIce;      // 1: an icy moon (bright, a bluish sheen, tiger stripes at the south pole)
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 s = normalize(vLocal);
+    vec2 uv = vec2(atan(s.z, -s.x) / 6.2831853 + 0.5, asin(clamp(s.y, -1.0, 1.0)) / 3.14159265 + 0.5);
+    // the map read with its own slopes, so the seam where u jumps from 1 to 0 shows no line
+    vec2 gx = dFdx(uv), gy = dFdy(uv);
+    gx.x -= floor(gx.x + 0.5);
+    gy.x -= floor(gy.x + 0.5);
+    vec3 col = uHasMap > 0.5 ? textureGrad(uMap, uv, gx, gy).rgb : uTint;
+    col *= mix(vec3(1.0), uTint, uHasMap);
+    col = max(mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, uSat), 0.0);
+    col = pow(col, vec3(uTone.x)) * uTone.y;
+    // relief: small bumps tilt the light
+    float e = 0.01;
+    float h0 = fbm(s * 9.0);
+    vec3 g = vec3(fbm(s * 9.0 + vec3(e, 0.0, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, e, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, 0.0, e)) - h0) / e;
+    vec3 n = normalize(normalize(vNormalW) - (g - s * dot(g, s)) * 0.06);
+    if (uIce > 0.5) {
+      // the ice: craters soft in the north, a smooth south; four long, parallel cracks round the south pole, darker and bluish
+      col = mix(vec3(0.86, 0.9, 0.95), vec3(0.97, 0.98, 1.0), noise(s * 14.0));
+      float south = smoothstep(-0.45, -0.7, s.y);
+      float across = s.x * 0.8 + s.z * 0.6;
+      float stripe = 1.0 - smoothstep(0.0, 0.035, abs(fract(across * 4.2 + 0.12 * (noise(s * 6.0) - 0.5)) - 0.5) - 0.015);
+      stripe *= 1.0 - smoothstep(0.38, 0.44, abs(across));
+      col = mix(col, vec3(0.42, 0.62, 0.72), stripe * south * 0.85);
+    }
+    vec3 L = normalize(uSun - vWorld);
+    float diff = max(dot(n, L), 0.0);
+    vec3 lit = col * (diff * 1.2 + 0.025) + col * uFill * max(dot(n, uFillDir), 0.0);
+    for (int i = 0; i < 6; i++) {
+      float d = distance(s, normalize(uHot[i].xyz + 1e-5));
+      lit += vec3(1.0, 0.42, 0.1) * uHot[i].w * (exp(-pow(d / 0.012, 2.0)) * 2.5 + exp(-pow(d / 0.035, 2.0)) * 0.9 + exp(-pow(d / 0.09, 2.0)) * 0.2);
+    }
+    gl_FragColor = vec4(lit, 1.0);
+  }`;
+function moonSurface({ map = null, tint = 0xffffff, sun, ice = 0 }) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(1, 128, 96),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: map ? textureLoader.load(map) : null },
+        uHasMap: { value: map ? 1 : 0 },
+        uTint: { value: new THREE.Color(tint) },
+        uSun: { value: sun.clone() },
+        uHot: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, // w 0: no glow
+        uIce: { value: ice },
+        uSat: { value: 1 },
+        uTone: { value: new THREE.Vector2(1, 1) },
+        uFillDir: { value: new THREE.Vector3(0, 1, 0) },
+        uFill: { value: new THREE.Color(0, 0, 0) },
+      },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: MOON_SURFACE_FRAGMENT,
+    })
+  );
+}
+// our own Jupiter (its real map, stirring clouds, the turning Great Red Spot, the haze at its edge) at the place of the map's
+function ownJupiter(sun, jupiter, r) {
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 128, 96),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: textureLoader.load("textures/jupiter.jpg") },
+        uSun: { value: sun },
+        uTime: { value: 0 },
+        uSpot: { value: new THREE.Vector4(RED_SPOT.u, RED_SPOT.v, RED_SPOT.a, RED_SPOT.b) },
+        uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 0, 0)) }, // w 0: no scar
+      },
+      vertexShader: ROCKY_VERTEX,
+      fragmentShader: JUPITER_FRAGMENT,
+    })
+  );
+  planet.position.copy(jupiter);
+  planet.scale.setScalar(r);
+  const halo = atmosphereHalo(0xcfe0ff, 0.45);
+  halo.position.copy(jupiter);
+  halo.scale.setScalar(r * 1.035);
+  halo.material.uniforms.uSun.value.copy(sun);
+  return { planet, halo };
+}
+// the frame round a planet of the map: where it is, its radius, the way out from the Sun, a side way and up
+function planetFrame(name) {
+  const body = solar.bodies.find((b) => b.name === name);
+  const at = body.mesh.getWorldPosition(new THREE.Vector3());
+  const sun = solar.group.getWorldPosition(new THREE.Vector3());
+  const r = body.mesh.geometry.parameters.radius * body.mesh.getWorldScale(new THREE.Vector3()).x;
+  const out = at.clone().sub(sun).normalize();
+  const side = out.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  const up = side.clone().cross(out).normalize();
+  return { body, at, sun, r, out, side, up };
+}
+
+// ---- Enceladus and its fountains (the discovery "enceladus-plumes", "view:enceladus")
+// Beside Saturn on the map (the map's Saturn and rings behind it), Enceladus in its real proportion of size to Saturn (about 500 km across,
+// NASA; Saturn 9.14 radii of the Earth in the map), the distance shortened. A white moon of ice, the most reflective body in the Solar
+// System (NASA), with four long cracks round its south pole (the "tiger stripes", NASA), and from them jets of icy particles at about
+// 400 m/s (NASA), lit from behind by the Sun so they glow. The jets are drawn far bigger and denser than they would look; the caption says so.
+EXHIBITS.enceladus = {
+  note: "enceladusNote",
+  hideSolar: true, // our own copy of Saturn stands behind; the orbits and names of the map would cross the picture
+  label: () => "Enceladus",
+  place() {
+    const f = planetFrame("Saturn");
+    const rE = (f.r * (250 / 6371)) / f.body.radiusEarths;
+    // Enceladus to the side of Saturn (seen from the Sun), the camera beyond it: Saturn fills the back, the Sun comes from the side and a
+    // little from behind, so the moon is a broad crescent and the jets at its south pole glow against the dark
+    const enc = f.at.clone().addScaledVector(f.side, 3.6 * f.r).addScaledVector(f.up, 0.25 * f.r);
+    const eye = enc.clone().addScaledVector(f.side, 5.2 * rE).addScaledVector(f.out, 1.6 * rE).addScaledVector(f.up, -0.6 * rE);
+    this.at = { ...f, enc, rE };
+    return { point: enc.clone().addScaledVector(f.up, -1.1 * rE), eye };
+  },
+  build(point, eye) {
+    const { sun, enc, rE, at, body } = this.at;
+    const model = new THREE.Group();
+    const group = new THREE.Group();
+    group.position.copy(enc);
+    group.scale.setScalar(rE);
+    // the moon's north is the up of the map (Saturn's moons go round in its plane, near enough for this picture)
+    const moon = moonSurface({ sun, ice: 1 });
+    // the night side is not black: Saturn, big and bright behind, lights it softly
+    moon.material.uniforms.uFillDir.value.copy(at).sub(enc).normalize();
+    moon.material.uniforms.uFill.value.setRGB(0.09, 0.075, 0.055);
+    // sources along the four cracks round the south pole (where the shader draws them)
+    const crack = (random) => {
+      const k = Math.floor(random() * 4);
+      const along = (random() - 0.5) * 1.0;
+      const across = (k - 1.5) / 4.2 + (random() - 0.5) * 0.01;
+      return new THREE.Vector3(across * 0.8 - along * 0.6, -Math.sqrt(1 - across * across - along * along), across * 0.6 + along * 0.8);
+    };
+    // the jets: many fine grains in narrow fans, and a soft glow of the finest dust round them (few big, faint points)
+    // single jets along the cracks (drawn here as 48 vents, their number chosen freely): each a narrow fan
+    const ventRandom = mulberry(2005);
+    const vents = Array.from({ length: 48 }, () => crack(ventRandom));
+    const jets = plumes(vents, IS_MOBILE ? 9000 : 24000, { speed: 0.5, life: 4.5, cone: 0.045, size: 1.6, max: 2.5, color: 0xf4f9ff, forward: 1 });
+    jets.material.uniforms.uColor.value.multiplyScalar(1.8);
+    const haze = plumes([crack], IS_MOBILE ? 500 : 1200, { speed: 0.4, life: 6, cone: 0.2, size: 26, max: 60, color: 0x223040, forward: 1 });
+    for (const p of [jets, haze]) p.material.uniforms.uScale.value = eye.distanceTo(enc);
+    group.add(moon, jets, haze);
+    // our own Saturn: a copy of the map's, with its rings, where the map has it (the map itself is hidden)
+    const saturn = body.mesh.clone(true);
+    body.mesh.matrixWorld.decompose(saturn.position, saturn.quaternion, saturn.scale);
+    saturn.traverse((o) => {
+      if (o.isSprite) o.visible = false;
+    });
+    const light = new THREE.DirectionalLight(0xfff4e0, 2.2);
+    light.position.copy(sun);
+    light.target = saturn;
+    model.add(group, saturn, light);
+    model.userData = { moon, jets, haze, enc, near: rE * 0.05, sunDir: sun.clone().sub(enc).normalize() };
+    return model;
+  },
+  step(model, t, now) {
+    const { jets, haze, enc, sunDir } = model.userData;
+    jets.material.uniforms.uTime.value = haze.material.uniforms.uTime.value = now;
+    // brighter when the Sun shines from behind them, towards the camera
+    const toCam = camera.position.clone().sub(enc).normalize();
+    jets.material.uniforms.uBright.value = haze.material.uniforms.uBright.value = 0.6 + 1.4 * Math.max(0, -sunDir.dot(toCam));
+  },
+};
+
+// ---- Io, the moon of volcanoes (the discovery "io-volcanoes", "view:io")
+// Beside our own Jupiter (as at Europa), Io in its real proportion of size to Jupiter (1,821.5 km, JPL, moons.js), the distance shortened.
+// Its real map (textures/io.jpg); hundreds of volcanoes (NASA): here a few glowing spots of lava, brightest on the night side, and fountains
+// of gas and dust that rise and fall back in an umbrella (lava fountains dozens of km high, NASA; the plumes here are drawn freely and much
+// bigger). The caption says so.
+EXHIBITS.io = {
+  note: "ioNote",
+  hideSolar: true,
+  label: () => "Io",
+  place() {
+    const f = planetFrame("Jupiter");
+    const ioKm = MOONS.Jupiter.find((m) => m.id === "Io").radiusKm;
+    const rI = (f.r * (ioKm / 6371)) / f.body.radiusEarths;
+    // Io beside Jupiter (seen from the Sun), the camera beyond it: Jupiter fills the back, the Sun comes from the side: half day, half night
+    const io = f.at.clone().addScaledVector(f.side, 3.4 * f.r).addScaledVector(f.up, 0.15 * f.r);
+    const eye = io.clone().addScaledVector(f.out, -0.7 * rI).addScaledVector(f.side, 3.4 * rI).addScaledVector(f.up, 0.55 * rI);
+    this.at = { ...f, io, rI };
+    return { point: io, eye };
+  },
+  build(point, eye) {
+    const { sun, at, r, io, rI, side, out, up } = this.at;
+    const group = new THREE.Group();
+    const holder = new THREE.Group();
+    holder.position.copy(io);
+    holder.scale.setScalar(rI);
+    const moon = moonSurface({ map: "textures/io.jpg", tint: 0xfff0d6, sun });
+    moon.material.uniforms.uSat.value = 1.35; // the yellow, orange and rust of Io (NASA), stronger than in the pale map
+    // volcano sites: one on the edge seen from the camera (its plume stands against space), two more on the disc, three small ones
+    const view = eye.clone().sub(io).normalize();
+    const edgeUp = up.clone().addScaledVector(view, -up.dot(view)).normalize();
+    // the night side seen from the camera (away from the Sun, on the disc)
+    const night = out.clone().addScaledVector(view, -out.dot(view)).normalize();
+    const sites = [
+      edgeUp.clone().addScaledVector(view, 0.12).addScaledVector(night, -0.25).normalize(), // on the upper edge: its umbrella against space
+      night.clone().multiplyScalar(0.98).addScaledVector(view, 0.2).addScaledVector(edgeUp, -0.1).normalize(), // on the edge of the night side
+      edgeUp.clone().multiplyScalar(-0.3).addScaledVector(view, 0.8).addScaledVector(night, -0.4).normalize(), // on the day side
+      night.clone().multiplyScalar(0.6).addScaledVector(view, 0.75).addScaledVector(edgeUp, 0.25).normalize(), // lava lakes in the night
+      night.clone().multiplyScalar(0.5).addScaledVector(view, 0.8).addScaledVector(edgeUp, -0.45).normalize(),
+      night.clone().multiplyScalar(0.8).addScaledVector(view, 0.55).addScaledVector(edgeUp, -0.1).normalize(),
+    ];
+    sites.forEach((s, i) => moon.material.uniforms.uHot.value[i].set(s.x, s.y, s.z, i < 3 ? 1 : 0.7));
+    // the plumes: gas and dust thrown up and falling back all round in an umbrella (strong pull, wide cone); a soft glow round them
+    const fountains = plumes(sites.slice(0, 3), IS_MOBILE ? 5000 : 14000, { speed: 0.42, gravity: 0.5, life: 1.8, cone: 0.6, size: 1.6, max: 2.5, color: 0xfff0c0 });
+    fountains.material.uniforms.uColor.value.multiplyScalar(1.6);
+    const glow = plumes(sites.slice(0, 3), IS_MOBILE ? 400 : 900, { speed: 0.36, gravity: 0.5, life: 1.8, cone: 0.6, size: 22, max: 50, color: 0x2a2a38 });
+    for (const p of [fountains, glow]) p.material.uniforms.uScale.value = eye.distanceTo(io);
+    holder.add(moon, fountains, glow);
+    const { planet, halo } = ownJupiter(sun, at, r);
+    planet.rotation.y = 1.2;
+    group.add(holder, planet, halo);
+    group.userData = { moon, fountains, glow, planet, near: rI * 0.05 };
+    return group;
+  },
+  step(model, t, now) {
+    const { fountains, glow, planet, moon } = model.userData;
+    fountains.material.uniforms.uTime.value = glow.material.uniforms.uTime.value = now;
+    planet.material.uniforms.uTime.value = now;
+    // the lava glows unsteadily
+    for (const [i, h] of moon.material.uniforms.uHot.value.entries()) h.w = (i < 3 ? 1 : 0.7) * (0.75 + 0.25 * Math.sin(now * (0.7 + i * 0.3) + i));
+  },
+};
+
+// ---- Comet Shoemaker-Levy 9 hits Jupiter (the discovery "shoemaker-levy-9", "view:sl9")
+// Our own Jupiter at its place on the map, turning (much faster than the real day). A film of 40 seconds: the string of fragments (A to W,
+// more than 20, NASA) comes in one after the other and strikes just behind the southern edge as seen from the camera; each impact flashes,
+// throws a plume high above the edge (2,000 to 3,000 km, NASA), and leaves a dark ringed scar (NASA) that the turning planet then brings
+// into view. Sizes and the timing are drawn freely (the real impacts took six days, 16 to 22 July 1994, NASA); the caption says so.
+const SL9_FRAGMENTS = 21;
+const SL9_FILM = 40;
+EXHIBITS.sl9 = {
+  note: "sl9Note",
+  hideSolar: true,
+  label: () => "Shoemaker-Levy 9",
+  // The camera beside Jupiter, the Sun from the side. The fragments strike just behind the edge that the turning of the planet brings
+  // towards us (the axis of our Jupiter is the up of the map), in its southern half, on the lit side: each plume rises over the edge, and
+  // the scars come round into view one after the other, in a row along the same latitude (the planet turned between the impacts).
+  place() {
+    const f = planetFrame("Jupiter");
+    const Y = new THREE.Vector3(0, 1, 0);
+    const toSun = f.out.clone().negate();
+    let eye, limb;
+    for (const sign of [1, -1]) {
+      const dir = toSun.clone().multiplyScalar(0.55).addScaledVector(f.side, 0.85 * sign).addScaledVector(Y, 0.18).normalize();
+      eye = f.at.clone().addScaledVector(dir, 2.9 * f.r);
+      limb = Y.clone().cross(dir).negate().normalize(); // the edge turning towards the camera
+      if (limb.dot(toSun) > 0) break; // that edge on the lit side
+    }
+    this.at = { ...f, limb };
+    return { point: f.at.clone().addScaledVector(limb, 0.45 * f.r).addScaledVector(Y, -0.3 * f.r), eye };
+  },
+  build(point, eye) {
+    const { sun, at, r, limb } = this.at;
+    const group = new THREE.Group();
+    const { planet, halo } = ownJupiter(sun, at, r);
+    const Y = new THREE.Vector3(0, 1, 0);
+    const view = eye.clone().sub(at).normalize();
+    // the point of impact: on the edge, in the south, a little behind it
+    const strike = limb.clone().multiplyScalar(0.85).addScaledVector(Y, -0.48).addScaledVector(view, -0.16).normalize();
+    const across = view.clone().cross(Y).normalize();
+    // the fragments come in from above and in front, over the edge
+    const comeFrom = limb.clone().multiplyScalar(0.55).addScaledVector(Y, 0.6).addScaledVector(view, 0.35).normalize();
+    const random = mulberry(1994);
+    const fragments = [];
+    const rocks = new THREE.Group();
+    for (let i = 0; i < SL9_FRAGMENTS; i++) {
+      const hit = strike.clone().addScaledVector(Y, (random() - 0.5) * 0.05).addScaledVector(across, (random() - 0.5) * 0.04).normalize();
+      const rock = new THREE.Group();
+      // each fragment a bright fuzzy dot (its coma of dust), as the comet looked in the telescopes
+      const size = 0.008 + random() * 0.01;
+      const coma = glowSprite(0xe6f0ff, size * r * 9, 0.9);
+      const core = glowSprite(0xffffff, size * r * 2.5, 1);
+      rock.add(coma, core);
+      rocks.add(rock);
+      fragments.push({ hit, time: 3 + i * 1.2 + random() * 0.4, rock, size });
+    }
+    // the flashes and plumes ride on the planet (they turn with it); scars are drawn by its shader
+    const blasts = fragments.map(() => {
+      const flash = glowSprite(0xfff4dc, 0.45, 0);
+      // the plume: a column of glowing gas that climbs and spreads, then falls back and fades (a few soft glows along the way up)
+      const plume = new THREE.Group();
+      for (let k = 0; k < 5; k++) plume.add(glowSprite(k < 2 ? 0xffe2b0 : 0xffc890, 0.06, 0));
+      planet.add(flash, plume);
+      return { flash, plume };
+    });
+    const light = new THREE.DirectionalLight(0xfff4e0, 2.5);
+    light.position.copy(sun);
+    group.add(planet, halo, rocks, light);
+    group.userData = { planet, fragments, blasts, comeFrom, r, at, spin: 0.09 };
+    return group;
+  },
+  step(model, t, now) {
+    const { planet, fragments, blasts, comeFrom, r, at, spin } = model.userData;
+    planet.material.uniforms.uTime.value = now;
+    const f = REDUCED_MOTION ? 34 : t % SL9_FILM;
+    planet.rotation.y = 1.0 + f * spin; // the planet turns; at the start of each round it is back where it was
+    const scars = planet.material.uniforms.uScars.value;
+    for (const [i, frag] of fragments.entries()) {
+      const before = frag.time - f;
+      // the impact point in the planet's own space: where the world point of the impact was when it struck
+      const local = frag.hit.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -(1.0 + frag.time * spin));
+      // the fragment: coming in along its path until it strikes
+      frag.rock.visible = before > 0 && before < 9;
+      if (frag.rock.visible) frag.rock.position.copy(at).addScaledVector(frag.hit, r * 1.0).addScaledVector(comeFrom, r * before * 0.45);
+      // the flash and the plume after the strike, fixed on the planet
+      const after = -before;
+      const { flash, plume } = blasts[i];
+      flash.visible = after > 0 && after < 1.5;
+      if (flash.visible) {
+        flash.position.copy(local).multiplyScalar(1.04);
+        flash.material.opacity = (1 - after / 1.5) ** 1.5;
+      }
+      plume.visible = after > 0.2 && after < 7;
+      if (plume.visible) {
+        // up and back down in about six seconds, at most about 0.12 radii high (far higher than the real 2,000 to 3,000 km)
+        const a = after - 0.2;
+        const height = 0.12 * Math.max(0, Math.sin(Math.min(1, a / 6) * Math.PI));
+        const fade = 1 - THREE.MathUtils.smoothstep(a, 3.5, 6.8);
+        for (const [k, glow] of plume.children.entries()) {
+          glow.position.copy(local).multiplyScalar(1 + height * ((k + 1) / 5));
+          glow.scale.setScalar(0.035 + 0.02 * k + 0.04 * Math.min(1, a / 3));
+          glow.material.opacity = fade * (0.9 - k * 0.12);
+        }
+      }
+      // its scar, darkening after the plume has fallen back
+      if (after > 0.5) scars[i].set(local.x, local.y, local.z, Math.min(1, (after - 0.5) / 3));
+      else scars[i].w = 0;
+    }
+  },
+};
+
+// ---- The Ring Nebula, M57 (the discovery "ring-nebula", "view:ringneb")
+// Its place from NASA/IPAC NED, about 2,500 light years away (ESA/Webb). The camera stays near the Earth and looks there, as at the Crab Nebula. A
+// volume of glowing gas: a distorted doughnut seen nearly from its pole, with a barrel of material reaching away from us (ESA/Webb), a faint
+// fill inside it, a dense ring with a fine structure of threads at its inner edge and many small dark clumps (some 20,000 globules, ESA/Webb),
+// about ten faint concentric arcs outside it (ESA/Webb), and the hot dying star in the middle. The colours are drawn freely (the page does
+// not name them); the caption says so.
+const RINGNEB_STEPS = IS_MOBILE ? 28 : 56;
+const RINGNEB_FRAGMENT = `
+  uniform float uTime;
+  uniform vec3 uEye;
+  varying vec3 vLocal;
+  ${NOISE_GLSL}
+  vec3 hash3(vec3 p) { return vec3(hash(p), hash(p + 17.13), hash(p + 31.71)); }
+  float clumps(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    float best = 9.0;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+      vec3 g = vec3(float(x), float(y), float(z));
+      best = min(best, length(g + hash3(i + g) - f));
+    }
+    return 1.0 - smoothstep(0.08, 0.22, best);
+  }
+  void main() {
+    vec3 ro = uEye;
+    vec3 rd = normalize(vLocal - uEye);
+    float b = dot(ro, rd);
+    float h = b * b - (dot(ro, ro) - 1.0);
+    if (h < 0.0) discard;
+    h = sqrt(h);
+    float t0 = max(-b - h, 0.0);
+    float t1 = -b + h;
+    float dt = (t1 - t0) / float(${RINGNEB_STEPS});
+    float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    vec3 col = vec3(0.0);
+    float T = 1.0;
+    for (int i = 0; i < ${RINGNEB_STEPS}; i++) {
+      vec3 p = ro + rd * t;
+      float rc = length(p.xy * vec2(1.0, 1.25));                 // round the axis of the barrel (z, towards us), a little oval
+      float z = p.z;
+      float wob = 0.05 * (noise(p * 4.0) - 0.5);
+      // the barrel: a thick ring, long along z
+      float ring = exp(-pow((rc - 0.5 - wob) / 0.075, 2.0)) * exp(-pow(z / 0.32, 2.0)) * (1.0 + 0.6 * smoothstep(0.5, 0.42, rc));
+      float inner = exp(-pow(rc / 0.44, 6.0)) * exp(-pow(z / 0.3, 2.0));
+      float threads = pow(noise(vec3(atan(p.y, p.x) * 9.0, rc * 18.0, z * 3.0)), 3.0);
+      // about ten faint arcs outside the ring
+      float arcs = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin(rc * 62.0 + noise(p * 2.0) * 2.0)) * smoothstep(0.6, 0.66, rc) * (1.0 - smoothstep(0.88, 0.98, rc)) * exp(-pow(z / 0.4, 2.0));
+      vec3 ringCol = mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.38, 0.2), smoothstep(0.45, 0.58, rc)); // yellow inside, orange red outside
+      vec3 e = ringCol * ring * (0.5 + 1.8 * threads) * 0.9 + vec3(0.25, 0.6, 0.7) * inner * 0.22 + vec3(0.9, 0.45, 0.4) * arcs * 0.12;
+      // dark clumps at the inner edge of the ring
+      float dark = clumps(p * 22.0) * exp(-pow((rc - 0.4) / 0.08, 2.0)) * exp(-pow(z / 0.5, 2.0));
+      col += T * e * dt;
+      T *= exp(-dark * 18.0 * dt);
+      t += dt;
+    }
+    gl_FragColor = vec4(1.0 - exp(-col * 1.3), 1.0 - T);
+  }`;
+// the place from NASA/IPAC NED (SIMBAD did not answer), the distance from ESA/Webb
+const RINGNEB = { ra: 283.3958894, dec: 33.02857179, ly: 2500 };
+EXHIBITS.ringneb = {
+  note: "ringnebNote",
+  hideSolar: true,
+  label: () => `${({ de: "Ringnebel", ja: "環状星雲", bg: "Пръстеновидната мъглявина" })[lang] ?? "Ring Nebula"} · ${fmt(RINGNEB.ly, 0)} ${UI[lang].lightYears}`,
+  place() {
+    const point = skyPoint(RINGNEB);
+    return { point, eye: point.clone().normalize().multiplyScalar(0.35) };
+  },
+  build(point, eye) {
+    const group = new THREE.Group();
+    const cloud = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 48, 32),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() } },
+        vertexShader: LOCAL_VERTEX,
+        fragmentShader: RINGNEB_FRAGMENT,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+      })
+    );
+    const star = starGlow(0xe6f0ff, 1);
+    const tilt = new THREE.Group(); // nearly pole-on, a little tilted, turning slowly
+    tilt.add(cloud, star);
+    group.add(tilt);
+    group.position.copy(point);
+    const size = point.distanceTo(eye) * Math.tan((IS_MOBILE ? 14 : 20) * DEG);
+    group.scale.setScalar(size);
+    group.lookAt(eye);
+    tilt.rotation.set(0.16, 0.1, 0);
+    for (const layer of star.children) layer.material.uniforms.uSize.value *= size * 0.06;
+    group.userData = { cloud, tilt };
+    return group;
+  },
+  step(model, t, now) {
+    const { cloud, tilt } = model.userData;
+    cloud.material.uniforms.uTime.value = now;
+    tilt.rotation.z = REDUCED_MOTION ? 0 : now * 0.01;
+    setEye(cloud);
+  },
+};
+
+// ---- Pluto's heart (the discovery "pluto-heart", "view:pluto")
+// Our own Pluto at its place on the map, with its real map (textures/pluto.jpg, where the bright heart lies at the edge of the map), turned so
+// the heart faces the camera; a thin bluish haze at its edge (its thin atmosphere, NASA; the colour drawn freely); New Horizons flies past
+// every 30 seconds (14 July 2015, NASA). The probe is a simple model and far too big. The caption says so.
+EXHIBITS.pluto = {
+  note: "plutoHeartNote",
+  hideSolar: true,
+  label: () => "Pluto",
+  place() {
+    const f = planetFrame("Pluto");
+    const R = f.r * 1.02;
+    // the Sun from the side and a little from the front: the heart in daylight, the night side round the edge, the relief in low light
+    const eye = f.at.clone().addScaledVector(f.out, -1.7 * R).addScaledVector(f.side, 2.1 * R).addScaledVector(f.up, 0.35 * R);
+    this.at = { ...f, R };
+    return { point: f.at, eye };
+  },
+  build(point, eye) {
+    const { at, R, sun, side, up, out } = this.at;
+    const group = new THREE.Group();
+    const pluto = moonSurface({ map: "textures/pluto.jpg", tint: 0xf0dcc8, sun });
+    pluto.material.uniforms.uSat.value = 1.3; // reddish (NASA), a little stronger than the pale map
+    pluto.material.uniforms.uTone.value.set(1.7, 1.75); // more contrast: the bright heart stands out from the darker land round it
+    pluto.position.copy(at);
+    pluto.scale.setScalar(R);
+    // the heart lies at the edge of the map (u = 0) a little north of the equator: turn it towards the camera
+    const toEye = eye.clone().sub(at).normalize();
+    const lat = 0.25;
+    const heartLocal = new THREE.Vector3(-Math.cos(lat) * Math.cos(-Math.PI), Math.sin(lat), Math.cos(lat) * Math.sin(-Math.PI));
+    const flat = (v) => Math.atan2(v.z, v.x);
+    pluto.rotation.y = flat(heartLocal) - flat(toEye) + 0.2;
+    pluto.userData.base = pluto.rotation.y;
+    const halo = atmosphereHalo(0x9cc4ff, 0.6);
+    halo.position.copy(at);
+    halo.scale.setScalar(R * 1.04);
+    halo.material.uniforms.uSun.value.copy(sun);
+    // New Horizons: a body with gold blankets, its big dish, its power source on an arm
+    const { foil, white, dark, alu } = probeMaterials();
+    const probe = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.35, 3), foil);
+    const dishProfile = [];
+    for (let i = 0; i <= 12; i++) dishProfile.push(new THREE.Vector2((i / 12) * 1.05, 0.25 * ((i / 12) * 1.05) ** 2));
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(dishProfile, 48), white);
+    dish.position.y = 0.2;
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 12), dark);
+    rtg.rotation.z = Math.PI / 2;
+    rtg.position.set(1.1, -0.1, 0);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6), alu);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(0.7, -0.1, 0);
+    probe.add(box, dish, rtg, arm);
+    probe.scale.setScalar(R * 0.05);
+    const light = new THREE.DirectionalLight(0xfff4e0, 2.5);
+    light.position.copy(sun);
+    light.target = probe;
+    const probeLabel = labelSprite("New Horizons");
+    probeLabel.center.set(0.5, -1.4);
+    group.add(pluto, halo, probe, light);
+    // the path of the probe across the picture: from left to right, a little in front of Pluto, over its upper half
+    const front = eye.clone().sub(at).normalize();
+    const right = at.clone().sub(eye).cross(up).normalize();
+    group.userData = { pluto, probe, probeLabel, at, R, up, front, right, extraMarks: [probeLabel] };
+    return group;
+  },
+  step(model, t, now) {
+    const { pluto, probe, probeLabel, at, R, up, front, right } = model.userData;
+    pluto.rotation.y = pluto.userData.base + (REDUCED_MOTION ? 0 : 0.15 * Math.sin(now * 0.08)); // turns a little to and fro, the heart stays in view
+    const f = REDUCED_MOTION ? 99 : (t + 20) % 30;
+    const pass = f < 9 ? f / 9 : -1;
+    probe.visible = probeLabel.visible = pass >= 0;
+    if (pass >= 0) {
+      probe.position.copy(at).addScaledVector(right, R * (-1.25 + 2.5 * pass)).addScaledVector(front, R * 1.1).addScaledVector(up, R * (0.5 - 0.15 * pass));
+      probe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), at.clone().sub(probe.position).normalize().negate());
+      probeLabel.position.copy(probe.position);
     }
   },
 };

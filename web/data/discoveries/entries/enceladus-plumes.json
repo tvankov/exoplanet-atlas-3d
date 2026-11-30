@@ -1,0 +1,167 @@
+{
+  "id": "enceladus-plumes",
+  "rank": 16,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2005",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+  },
+  "aliases": [
+    "Enceladus",
+    "tiger stripes",
+    "Tigerstreifen",
+    "Fontänen",
+    "plumes"
+  ],
+  "picture": {
+    "image": "images/discoveries/enceladus-plumes.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "enceladus"
+  },
+  "learn": [],
+  "related": [
+    "europa-ocean",
+    "saturn-rings"
+  ],
+  "sources": [
+    {
+      "id": "nasa-enceladus",
+      "publisher": "NASA",
+      "title": "Enceladus",
+      "url": "https://science.nasa.gov/saturn/moons/enceladus/",
+      "accessed": "2026-11-30"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-enceladus",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "about 500 km across",
+        "de": "etwa 500 km Durchmesser"
+      }
+    },
+    {
+      "key": "jets",
+      "evidence": "measured",
+      "source": "nasa-enceladus",
+      "label": {
+        "en": "Jets",
+        "de": "Fontänen"
+      },
+      "value": {
+        "en": "icy particles at about 400 m/s from the tiger stripes at the south pole",
+        "de": "Eisteilchen mit etwa 400 m/s aus den Tigerstreifen am Südpol"
+      }
+    },
+    {
+      "key": "ocean",
+      "evidence": "interpreted",
+      "source": "nasa-enceladus",
+      "label": {
+        "en": "Ocean",
+        "de": "Ozean"
+      },
+      "value": {
+        "en": "a global ocean under an ice shell, 1 to 5 km thick at the south pole",
+        "de": "ein globaler Ozean unter einer Eiskruste, am Südpol 1 bis 5 km dick"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "enceladus"
+      },
+      "sources": [
+        "nasa-enceladus"
+      ],
+      "en": {
+        "title": "A bright little moon",
+        "text": "Enceladus, a moon of Saturn about 500 km across, is the most reflective body in the Solar System."
+      },
+      "de": {
+        "title": "Ein heller kleiner Mond",
+        "text": "Enceladus, ein Saturnmond von etwa 500 km Durchmesser, ist der am stärksten reflektierende Körper im Sonnensystem."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "enceladus"
+      },
+      "sources": [
+        "nasa-enceladus"
+      ],
+      "en": {
+        "title": "Fountains of ice",
+        "text": "In 2005 Cassini found jets of icy particles shooting out of cracks at its south pole, the tiger stripes, at about 400 m/s."
+      },
+      "de": {
+        "title": "Fontänen aus Eis",
+        "text": "2005 fand Cassini Fontänen aus Eisteilchen, die mit etwa 400 m/s aus Rissen am Südpol schießen, den Tigerstreifen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "enceladus"
+      },
+      "sources": [
+        "nasa-enceladus"
+      ],
+      "en": {
+        "title": "An ocean below",
+        "text": "Under the ice lies a global ocean. The jets feed Saturn's E ring."
+      },
+      "de": {
+        "title": "Ein Ozean darunter",
+        "text": "Unter dem Eis liegt ein globaler Ozean. Die Fontänen speisen Saturns E-Ring."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Ice geysers",
+      "title": "Enceladus, the moon with fountains of ice",
+      "summary": "Jets of icy particles shoot from cracks at the south pole of this small moon of Saturn, fed by an ocean under the ice.",
+      "openQuestions": [
+        "Could the ocean of Enceladus hold life?"
+      ],
+      "takeaways": [
+        "Enceladus is about 500 km across and the most reflective body in the Solar System.",
+        "Cassini found jets at its south pole in 2005.",
+        "The particles leave at about 400 m/s.",
+        "A global ocean lies under the ice."
+      ]
+    },
+    "de": {
+      "hook": "Eisgeysire",
+      "title": "Enceladus, der Mond mit Eisfontänen",
+      "summary": "Aus Rissen am Südpol dieses kleinen Saturnmondes schießen Fontänen aus Eisteilchen, gespeist von einem Ozean unter dem Eis.",
+      "openQuestions": [
+        "Könnte der Ozean von Enceladus Leben beherbergen?"
+      ],
+      "takeaways": [
+        "Enceladus ist etwa 500 km groß und der am stärksten reflektierende Körper im Sonnensystem.",
+        "Cassini fand 2005 Fontänen an seinem Südpol.",
+        "Die Teilchen treten mit etwa 400 m/s aus.",
+        "Unter dem Eis liegt ein globaler Ozean."
+      ]
+    }
+  }
+}

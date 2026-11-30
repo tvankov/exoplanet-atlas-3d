@@ -1,0 +1,166 @@
+{
+  "id": "shoemaker-levy-9",
+  "rank": 18,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1993-03-18",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+  },
+  "aliases": [
+    "Shoemaker-Levy 9",
+    "SL9",
+    "comet impact",
+    "Kometeneinschlag",
+    "Jupiter"
+  ],
+  "picture": {
+    "image": "images/discoveries/shoemaker-levy-9.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "sl9"
+  },
+  "learn": [],
+  "related": [
+    "great-red-spot",
+    "halley"
+  ],
+  "sources": [
+    {
+      "id": "nasa-sl9",
+      "publisher": "NASA",
+      "title": "Comet Shoemaker-Levy 9",
+      "url": "https://science.nasa.gov/solar-system/comets/p-shoemaker-levy-9/",
+      "accessed": "2026-11-30"
+    }
+  ],
+  "facts": [
+    {
+      "key": "impacts",
+      "evidence": "measured",
+      "source": "nasa-sl9",
+      "label": {
+        "en": "Impacts",
+        "de": "Einschläge"
+      },
+      "value": {
+        "en": "16 to 22 July 1994, more than 20 fragments (A to W)",
+        "de": "16. bis 22. Juli 1994, mehr als 20 Bruchstücke (A bis W)"
+      }
+    },
+    {
+      "key": "plumes",
+      "evidence": "measured",
+      "source": "nasa-sl9",
+      "label": {
+        "en": "Plumes",
+        "de": "Wolken"
+      },
+      "value": {
+        "en": "2,000 to 3,000 km high",
+        "de": "2.000 bis 3.000 km hoch"
+      }
+    },
+    {
+      "key": "comet",
+      "evidence": "interpreted",
+      "source": "nasa-sl9",
+      "label": {
+        "en": "Comet",
+        "de": "Komet"
+      },
+      "value": {
+        "en": "about 1.5 to 2 km across before it broke up",
+        "de": "etwa 1,5 bis 2 km groß, bevor er zerbrach"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "sl9"
+      },
+      "sources": [
+        "nasa-sl9"
+      ],
+      "en": {
+        "title": "A string of pearls",
+        "text": "Carolyn and Gene Shoemaker and David Levy found the comet on 18 March 1993, already broken into a string of fragments."
+      },
+      "de": {
+        "title": "Eine Perlenkette",
+        "text": "Carolyn und Gene Shoemaker und David Levy fanden den Kometen am 18. März 1993, schon in eine Kette von Bruchstücken zerfallen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "sl9"
+      },
+      "sources": [
+        "nasa-sl9"
+      ],
+      "en": {
+        "title": "The impacts",
+        "text": "From 16 to 22 July 1994 more than 20 fragments struck Jupiter. Their plumes rose 2,000 to 3,000 km."
+      },
+      "de": {
+        "title": "Die Einschläge",
+        "text": "Vom 16. bis 22. Juli 1994 schlugen mehr als 20 Bruchstücke auf Jupiter ein. Ihre Wolken stiegen 2.000 bis 3.000 km hoch."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "sl9"
+      },
+      "sources": [
+        "nasa-sl9"
+      ],
+      "en": {
+        "title": "Dark scars",
+        "text": "The impacts left dark, ringed scars that Jupiter's winds later wiped away."
+      },
+      "de": {
+        "title": "Dunkle Narben",
+        "text": "Die Einschläge hinterließen dunkle, ringförmige Narben, die Jupiters Winde später verwischten."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Comet hits Jupiter",
+      "title": "Shoemaker-Levy 9 strikes Jupiter",
+      "summary": "In July 1994 more than 20 fragments of a comet struck Jupiter, with plumes thousands of km high.",
+      "openQuestions": [
+        "How often do comets strike Jupiter?"
+      ],
+      "takeaways": [
+        "The comet was found on 18 March 1993.",
+        "More than 20 fragments hit Jupiter from 16 to 22 July 1994.",
+        "The plumes rose 2,000 to 3,000 km.",
+        "Dark ringed scars marked the places of impact."
+      ]
+    },
+    "de": {
+      "hook": "Komet trifft Jupiter",
+      "title": "Shoemaker-Levy 9 schlägt auf Jupiter ein",
+      "summary": "Im Juli 1994 schlugen mehr als 20 Bruchstücke eines Kometen auf Jupiter ein, mit Wolken Tausende km hoch.",
+      "openQuestions": [
+        "Wie oft schlagen Kometen auf Jupiter ein?"
+      ],
+      "takeaways": [
+        "Der Komet wurde am 18. März 1993 entdeckt.",
+        "Mehr als 20 Bruchstücke trafen Jupiter vom 16. bis 22. Juli 1994.",
+        "Die Wolken stiegen 2.000 bis 3.000 km hoch.",
+        "Dunkle ringförmige Narben zeigten die Einschlagstellen."
+      ]
+    }
+  }
+}

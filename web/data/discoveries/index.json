@@ -630,6 +630,205 @@
     "en": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
     "de": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns."
    }
+  },
+  {
+   "id": "enceladus-plumes",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2005",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+   },
+   "aliases": [
+    "Enceladus",
+    "tiger stripes",
+    "Tigerstreifen",
+    "Fontänen",
+    "plumes"
+   ],
+   "picture": {
+    "image": "images/discoveries/enceladus-plumes.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "enceladus"
+   },
+   "rank": 16,
+   "title": {
+    "en": "Enceladus, the moon with fountains of ice",
+    "de": "Enceladus, der Mond mit Eisfontänen"
+   },
+   "hook": {
+    "en": "Ice geysers",
+    "de": "Eisgeysire"
+   },
+   "summary": {
+    "en": "Jets of icy particles shoot from cracks at the south pole of this small moon of Saturn, fed by an ocean under the ice.",
+    "de": "Aus Rissen am Südpol dieses kleinen Saturnmondes schießen Fontänen aus Eisteilchen, gespeist von einem Ozean unter dem Eis."
+   }
+  },
+  {
+   "id": "io-volcanoes",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1979",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+   },
+   "aliases": [
+    "Io",
+    "volcanoes",
+    "Vulkane",
+    "lava"
+   ],
+   "picture": {
+    "image": "images/discoveries/io-volcanoes.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "io"
+   },
+   "rank": 17,
+   "title": {
+    "en": "Io, the most volcanic world",
+    "de": "Io, die vulkanischste Welt"
+   },
+   "hook": {
+    "en": "The volcano moon",
+    "de": "Der Vulkanmond"
+   },
+   "summary": {
+    "en": "A moon of Jupiter with hundreds of volcanoes, lava fountains and lakes of molten lava.",
+    "de": "Ein Jupitermond mit Hunderten von Vulkanen, Lavafontänen und Seen aus geschmolzener Lava."
+   }
+  },
+  {
+   "id": "shoemaker-levy-9",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1993-03-18",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+   },
+   "aliases": [
+    "Shoemaker-Levy 9",
+    "SL9",
+    "comet impact",
+    "Kometeneinschlag",
+    "Jupiter"
+   ],
+   "picture": {
+    "image": "images/discoveries/shoemaker-levy-9.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "sl9"
+   },
+   "rank": 18,
+   "title": {
+    "en": "Shoemaker-Levy 9 strikes Jupiter",
+    "de": "Shoemaker-Levy 9 schlägt auf Jupiter ein"
+   },
+   "hook": {
+    "en": "Comet hits Jupiter",
+    "de": "Komet trifft Jupiter"
+   },
+   "summary": {
+    "en": "In July 1994 more than 20 fragments of a comet struck Jupiter, with plumes thousands of km high.",
+    "de": "Im Juli 1994 schlugen mehr als 20 Bruchstücke eines Kometen auf Jupiter ein, mit Wolken Tausende km hoch."
+   }
+  },
+  {
+   "id": "ring-nebula",
+   "categories": [
+    "stellar"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1779",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+   },
+   "aliases": [
+    "Ring Nebula",
+    "Ringnebel",
+    "M57",
+    "Messier 57",
+    "NGC 6720"
+   ],
+   "picture": {
+    "image": "images/discoveries/ring-nebula.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "ringneb"
+   },
+   "rank": 19,
+   "title": {
+    "en": "The Ring Nebula, the shell of a dying star",
+    "de": "Der Ringnebel, die Hülle eines sterbenden Sterns"
+   },
+   "hook": {
+    "en": "A star's last breath",
+    "de": "Der letzte Atem eines Sterns"
+   },
+   "summary": {
+    "en": "Gas thrown off by a dying star, about 2,500 light years away, seen by Webb as a doughnut with thousands of clumps.",
+    "de": "Von einem sterbenden Stern abgestoßenes Gas, etwa 2.500 Lichtjahre entfernt, von Webb als Donut mit Tausenden Klumpen gesehen."
+   }
+  },
+  {
+   "id": "pluto-heart",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015-07-14",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+   },
+   "aliases": [
+    "Pluto",
+    "Pluto heart",
+    "Plutos Herz",
+    "New Horizons"
+   ],
+   "picture": {
+    "image": "images/discoveries/pluto-heart.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "pluto"
+   },
+   "rank": 20,
+   "title": {
+    "en": "Pluto's heart, seen by New Horizons",
+    "de": "Plutos Herz, gesehen von New Horizons"
+   },
+   "hook": {
+    "en": "A heart in the dark",
+    "de": "Ein Herz im Dunkeln"
+   },
+   "summary": {
+    "en": "In 2015 New Horizons showed a bright heart of nitrogen ice on the dwarf planet Pluto, young plains without craters.",
+    "de": "2015 zeigte New Horizons auf dem Zwergplaneten Pluto ein helles Herz aus Stickstoffeis, junge Ebenen ohne Krater."
+   }
   }
  ]
 }

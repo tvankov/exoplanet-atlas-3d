@@ -1,0 +1,174 @@
+{
+  "id": "ring-nebula",
+  "rank": 19,
+  "categories": [
+    "stellar"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1779",
+    "published": "2026-11-30",
+    "updated": "2026-11-30"
+  },
+  "aliases": [
+    "Ring Nebula",
+    "Ringnebel",
+    "M57",
+    "Messier 57",
+    "NGC 6720"
+  ],
+  "picture": {
+    "image": "images/discoveries/ring-nebula.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "ringneb"
+  },
+  "learn": [],
+  "related": [
+    "crab-nebula",
+    "betelgeuse-dimming"
+  ],
+  "sources": [
+    {
+      "id": "esawebb-ring",
+      "publisher": "ESA/Webb",
+      "title": "Webb reveals intricate structures within the Ring Nebula",
+      "url": "https://esawebb.org/news/weic2320/",
+      "published": "2023-08-21",
+      "accessed": "2026-11-30"
+    },
+    {
+      "id": "ned-m57",
+      "publisher": "NASA/IPAC NED",
+      "title": "MESSIER 057",
+      "url": "https://ned.ipac.caltech.edu/byname?objname=M57",
+      "accessed": "2026-11-30"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "esawebb-ring",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 2,500 light years",
+        "de": "etwa 2.500 Lichtjahre"
+      }
+    },
+    {
+      "key": "shape",
+      "evidence": "measured",
+      "source": "esawebb-ring",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "a distorted doughnut seen almost from its pole, with a barrel of material stretching away from us",
+        "de": "ein verzerrter Donut, fast von oben gesehen, mit einem Fass aus Material, das sich von uns weg erstreckt"
+      }
+    },
+    {
+      "key": "globules",
+      "evidence": "measured",
+      "source": "esawebb-ring",
+      "label": {
+        "en": "Clumps",
+        "de": "Klumpen"
+      },
+      "value": {
+        "en": "about 20,000 dense globules rich in molecular hydrogen",
+        "de": "etwa 20.000 dichte Klumpen, reich an molekularem Wasserstoff"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "ringneb"
+      },
+      "sources": [
+        "esawebb-ring"
+      ],
+      "en": {
+        "title": "A dying star's shell",
+        "text": "The Ring Nebula is the gas a dying star threw off. Its centre is becoming a white dwarf. It lies about 2,500 light years away."
+      },
+      "de": {
+        "title": "Die Hülle eines sterbenden Sterns",
+        "text": "Der Ringnebel ist das Gas, das ein sterbender Stern abgestoßen hat. Sein Kern wird zu einem Weißen Zwerg. Er liegt etwa 2.500 Lichtjahre entfernt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "ringneb"
+      },
+      "sources": [
+        "esawebb-ring"
+      ],
+      "en": {
+        "title": "A doughnut seen from above",
+        "text": "Webb shows a distorted doughnut seen almost pole-on, with about 20,000 dense clumps and about ten faint arcs outside it."
+      },
+      "de": {
+        "title": "Ein Donut von oben",
+        "text": "Webb zeigt einen verzerrten Donut, fast von oben gesehen, mit etwa 20.000 dichten Klumpen und etwa zehn schwachen Bögen außen herum."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "ringneb"
+      },
+      "sources": [
+        "esawebb-ring"
+      ],
+      "en": {
+        "title": "Found in 1779",
+        "text": "Antoine Darquier de Pellepoix and Charles Messier found it in 1779."
+      },
+      "de": {
+        "title": "Entdeckt 1779",
+        "text": "Antoine Darquier de Pellepoix und Charles Messier entdeckten ihn 1779."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A star's last breath",
+      "title": "The Ring Nebula, the shell of a dying star",
+      "summary": "Gas thrown off by a dying star, about 2,500 light years away, seen by Webb as a doughnut with thousands of clumps.",
+      "openQuestions": [
+        "How did a companion star shape the arcs round the nebula?"
+      ],
+      "takeaways": [
+        "The Ring Nebula lies about 2,500 light years away.",
+        "Its central star is becoming a white dwarf.",
+        "Webb found about 20,000 dense clumps.",
+        "About ten faint arcs lie outside the ring."
+      ]
+    },
+    "de": {
+      "hook": "Der letzte Atem eines Sterns",
+      "title": "Der Ringnebel, die Hülle eines sterbenden Sterns",
+      "summary": "Von einem sterbenden Stern abgestoßenes Gas, etwa 2.500 Lichtjahre entfernt, von Webb als Donut mit Tausenden Klumpen gesehen.",
+      "openQuestions": [
+        "Wie formte ein Begleitstern die Bögen um den Nebel?"
+      ],
+      "takeaways": [
+        "Der Ringnebel liegt etwa 2.500 Lichtjahre entfernt.",
+        "Sein Zentralstern wird zu einem Weißen Zwerg.",
+        "Webb fand etwa 20.000 dichte Klumpen.",
+        "Etwa zehn schwache Bögen liegen außerhalb des Rings."
+      ]
+    }
+  }
+}
