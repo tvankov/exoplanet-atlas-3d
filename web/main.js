@@ -3581,6 +3581,22 @@ function stepFlight() {
   if (!flight || flight.hold) return; // a held flight waits (the first flight, until the pictures are on the graphics card)
   const u = Math.min(1, (performance.now() - flight.start) / (flight.ms ?? FLIGHT_MS));
   const e = u * u * (3 - 2 * u); // smoothstep, soft start and stop
+  if (flight.path) {
+    // the flight of the discovery trail: first the turn towards the target (the first quarter), the move a little later, slow at the start
+    // and the end and fast in the middle (an easing of the fifth power), along the bent curve; at full speed faint streaks
+    const turn = Math.min(1, u / 0.28);
+    const look = turn * turn * (3 - 2 * turn);
+    const m = Math.min(1, Math.max(0, (u - 0.08) / 0.92));
+    const move = m < 0.5 ? 16 * m ** 5 : 1 - (-2 * m + 2) ** 5 / 2;
+    camera.position.lerpVectors(flight.fromPos, flight.view.position, move).addScaledVector(flight.bend, Math.sin(Math.PI * move));
+    controls.target.lerpVectors(flight.fromTarget, flight.view.target, look);
+    pathWarp = 0.22 * Math.sin(Math.PI * move) ** 4;
+    if (u === 1) {
+      flight = null;
+      pathWarp = 0;
+    }
+    return;
+  }
   if (flight.view) {
     camera.position.lerpVectors(flight.fromPos, flight.view.position, e);
     controls.target.lerpVectors(flight.fromTarget, flight.view.target, e);
@@ -5687,7 +5703,7 @@ function showCrab() {
   const ra = CRAB.ra * DEG;
   const dec = CRAB.dec * DEG;
   const point = toMapPosition({ x: CRAB.ly * Math.cos(dec) * Math.cos(ra), y: CRAB.ly * Math.cos(dec) * Math.sin(ra), z: CRAB.ly * Math.sin(dec) }, new THREE.Vector3());
-  const eye = dir.clone().multiplyScalar(0.35);
+  const eye = skyEye(point);
   const model = crabModel(point, eye);
   const label = labelSprite(`${TRAVEL_UI[lang].crabName} · ${fmt(CRAB.ly, 0)} ${UI[lang].lightYears}`);
   label.position.copy(point);
@@ -5730,6 +5746,14 @@ function stepCrab(now) {
 // (t: seconds since the arrival; with REDUCED_MOTION a fixed moment), label() the name mark, note the key of its caption in TRAVEL_UI.
 const EXHIBITS = {};
 let exhibit = null; // { name, start, marks, model } while one is shown
+// Where the camera stands to look at a far object of the sky (a nebula, the middle of the Milky Way, Andromeda): out on the map, a little in
+// front of it, on the line from the Sun, so one flies there (the discovery trail) and sees it from close by; the picture is made to the
+// same size on the screen whatever the distance. In the real scale the sky is a sphere round the home star: there the camera stays at home.
+const SKY_EYE = 4; // map units in front of the object
+function skyEye(point) {
+  const dir = point.clone().normalize();
+  return realScale ? dir.multiplyScalar(0.35) : point.clone().addScaledVector(dir, -Math.min(SKY_EYE, point.length() * 0.5));
+}
 const skyPoint = ({ ra, dec, ly }) =>
   toMapPosition({ x: ly * Math.cos(dec * DEG) * Math.cos(ra * DEG), y: ly * Math.cos(dec * DEG) * Math.sin(ra * DEG), z: ly * Math.sin(dec * DEG) }, new THREE.Vector3());
 // near a star of the map: the camera stands a little on the side of the Sun (we come from there), looking at it
@@ -6729,7 +6753,7 @@ EXHIBITS.andromeda = {
   label: () => `Andromeda · ${fmt(2.5, 1)} ${({ de: "Mio. Lichtjahre", ja: "百万光年", bg: "млн. светлинни години" })[lang] ?? "million light years"}`,
   place() {
     const point = skyPoint(ANDROMEDA);
-    return { point, eye: point.clone().normalize().multiplyScalar(0.35) };
+    return { point, eye: skyEye(point) };
   },
   build(point, eye) {
     const group = new THREE.Group();
@@ -7667,7 +7691,7 @@ EXHIBITS.pillars = {
   label: () => `${({ de: "Säulen der Schöpfung", ja: "創造の柱", bg: "Стълбовете на сътворението" })[lang] ?? "Pillars of Creation"} · ${fmt(PILLARS.ly, 0)} ${UI[lang].lightYears}`,
   place() {
     const point = skyPoint(PILLARS);
-    return { point, eye: point.clone().normalize().multiplyScalar(0.35) };
+    return { point, eye: skyEye(point) };
   },
   build(point, eye) {
     const group = new THREE.Group();
@@ -8947,7 +8971,7 @@ EXHIBITS.ringneb = {
   label: () => `${({ de: "Ringnebel", ja: "環状星雲", bg: "Пръстеновидната мъглявина" })[lang] ?? "Ring Nebula"} · ${fmt(RINGNEB.ly, 0)} ${UI[lang].lightYears}`,
   place() {
     const point = skyPoint(RINGNEB);
-    return { point, eye: point.clone().normalize().multiplyScalar(0.35) };
+    return { point, eye: skyEye(point) };
   },
   build(point, eye) {
     const group = new THREE.Group();
@@ -9322,7 +9346,7 @@ function showSgrA() {
     sky.focus("Sgr");
     learnFigure = true;
   }
-  const eye = dir.clone().multiplyScalar(0.35);
+  const eye = skyEye(point);
   const label = labelSprite(`Sagittarius A* · ${fmt(SGR_A.ly, 0)} ${UI[lang].lightYears}`);
   label.position.copy(point);
   label.center.set(0.5, -4.2); // above the disc, not across it
@@ -10171,8 +10195,10 @@ function clearPathJump() {
   pathJump = null;
   pathWarp = 0;
 }
-// go to stop i: a jump from where we are (the Earth at the start), the streaks for a few seconds (longer for longer ways, from 3 to 7 s),
-// the picture of the discovery is flown to in the middle of it, and the bar says the time light needs
+// go to stop i: a real flight from where we are (the Earth at the start) to the picture of the next discovery. The camera turns towards it,
+// speeds up, crosses the map (the stars stream past it) on a gentle curve, slows down and arrives at the view of the picture; the picture
+// it leaves stays until it is well behind, the new one is built on the way and grows ahead. Longer ways take longer, from 4.5 to 9 s. The
+// bar says the time light itself needs for that way.
 function pathGo(i) {
   if (i < 0 || i >= pathList.length) return;
   clearPathJump();
@@ -10182,23 +10208,45 @@ function pathGo(i) {
   const seconds = pathWhere(e.fly).distanceTo(from) * SECONDS_PER_YEAR; // a light year is the way light goes in a (Julian) year
   track(`path-step-${e.id}`);
   if (i === pathList.length - 1) trackOnce("path-complete");
-  // in the same place of the Solar System (two pictures at Jupiter, say): no jump, a soft flight
+  // in the same place of the Solar System (two pictures at Jupiter, say), or for a visitor who asked for less motion: the usual soft flight
   if (REDUCED_MOTION || seconds < 1) {
     discoveryShow(e.fly);
     showPathStop(false, seconds < 1 ? -1 : seconds);
     return;
   }
-  const film = Math.min(7, Math.max(3, 3 + Math.log10(Math.max(1, seconds)) * 0.35)) * 1000;
+  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000;
   showPathStop(true, seconds);
-  pathWarp = 1;
-  pathJump = [
-    setTimeout(() => discoveryShow(e.fly), 600),
-    setTimeout(() => (pathWarp = 0), film - 900),
-    setTimeout(() => {
-      pathJump = null;
-      showPathStop(false, seconds);
-    }, film),
-  ];
+  const ex = e.fly.kind === "view" ? EXHIBITS[e.fly.id] : null;
+  let path;
+  if (ex) {
+    // where the picture will be seen from: known before it is built
+    const { point, eye } = ex.place();
+    path = pathFlight({ position: eye, target: point }, film);
+    pathJump = [setTimeout(() => {
+      discoveryShow(e.fly); // the new picture (the old one goes, it is far behind now); its own short flight is replaced by ours
+      flight = path;
+    }, film * 0.4)];
+  } else {
+    // a place of the map (Sagittarius A*): it decides itself where to look from; its flight is stretched into ours
+    discoveryShow(e.fly);
+    if (flight?.view) path = pathFlight(flight.view, film);
+    pathJump = [];
+  }
+  pathJump.push(setTimeout(() => {
+    pathJump = null;
+    showPathStop(false, seconds);
+  }, film));
+}
+// the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
+// through what lies between (stepFlight moves along it)
+function pathFlight(view, ms) {
+  const fromPos = camera.position.clone();
+  const way = view.position.clone().sub(fromPos);
+  const side = way.clone().cross(camera.up);
+  if (side.lengthSq() < 1e-12) side.set(1, 0, 0);
+  side.normalize().multiplyScalar(way.length() * 0.125);
+  flight = { start: performance.now(), fromPos, fromTarget: controls.target.clone(), view, ms, path: true, bend: side };
+  return flight;
 }
 async function pathStart() {
   if (!pathList.length) pathList = await library.list();
@@ -10211,6 +10259,7 @@ async function pathStart() {
 }
 function pathEnd() {
   clearPathJump();
+  if (flight?.path) flight = null; // a flight under way stops where it is
   pathBar.hidden = true;
 }
 function pathTexts() {
