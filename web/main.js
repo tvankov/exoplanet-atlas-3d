@@ -2411,7 +2411,8 @@ function stepSystem(system, dt) {
       : system === activeExo
     : system === tripTarget || camera.position.distanceTo(system.group.position) < (system === solar ? 9 : EXO_SHOW);
   // the 3D picture of a discovery stands there in its place; some hide the Solar System of the map too (hideSolar)
-  if (exhibit && (system !== solar || EXHIBITS[exhibit.name].hideSolar)) system.group.visible = false;
+  // (not while the discovery trail flies: the planets stay in view as one flies past them, until shortly before the arrival)
+  if (exhibit && (system !== solar || (EXHIBITS[exhibit.name].hideSolar && !pathKeepSolar))) system.group.visible = false;
 }
 
 function planetOrbitPoints(name) {
@@ -2938,6 +2939,7 @@ function fadeRingIn() {
 
 const FLIGHT_MS = 1400; // a flight may set its own (flight.ms)
 let flight = null;
+let pathKeepSolar = false; // the flight of the discovery trail keeps the Solar System of the map in view (stepFlight)
 let current = null; // { star, system, follow } of the menu entry that is shown
 let activeExo = null; // the one exoplanet system that exists at a time
 
@@ -3585,9 +3587,9 @@ function stepFlight() {
     // the flight of the discovery trail: first a slow turn towards the target (PATH_TURN ms), the move starting towards its end, slow at
     // the start and the end and fast in the middle (an easing of the fifth power), along the bent curve; at full speed faint streaks
     const ms = performance.now() - flight.start;
-    const turn = Math.min(1, ms / PATH_TURN);
+    const turn = Math.min(1, ms / flight.turnMs);
     const look = turn * turn * (3 - 2 * turn);
-    const m = Math.min(1, Math.max(0, (ms - PATH_MOVE) / (flight.ms - PATH_MOVE)));
+    const m = Math.min(1, Math.max(0, (ms - flight.moveAt) / (flight.ms - flight.moveAt)));
     const move = m < 0.5 ? 16 * m ** 5 : 1 - (-2 * m + 2) ** 5 / 2;
     camera.position.lerpVectors(flight.fromPos, flight.view.position, move).addScaledVector(flight.bend, Math.sin(Math.PI * move));
     // the view turns: its direction is turned step by step from where it looked to where the target is now (not the point moved in a
@@ -3601,9 +3603,11 @@ function stepFlight() {
     pathTmpA.applyQuaternion(pathQ0.identity().slerp(pathQ, look));
     controls.target.copy(camera.position).addScaledVector(pathTmpA, len0 + (len - len0) * look);
     pathWarp = 0.22 * Math.sin(Math.PI * move) ** 4;
+    pathKeepSolar = move < 0.88;
     if (u === 1) {
       flight = null;
       pathWarp = 0;
+      pathKeepSolar = false;
     }
     return;
   }
@@ -4436,6 +4440,7 @@ function animate() {
   stepSgrA(now, dt);
   stepCrab(now);
   stepExhibit(now);
+  stepFadeIn();
   declutterLabels();
   adaptDeepQuality(dt);
   composer.render();
@@ -5715,6 +5720,7 @@ function showCrab() {
   const point = toMapPosition({ x: CRAB.ly * Math.cos(dec) * Math.cos(ra), y: CRAB.ly * Math.cos(dec) * Math.sin(ra), z: CRAB.ly * Math.sin(dec) }, new THREE.Vector3());
   const eye = skyEye(point);
   const model = crabModel(point, eye);
+  startFadeIn(model);
   const label = labelSprite(`${TRAVEL_UI[lang].crabName} · ${fmt(CRAB.ly, 0)} ${UI[lang].lightYears}`);
   label.position.copy(point);
   label.center.set(0.5, -6);
@@ -5777,6 +5783,7 @@ function showExhibit(name) {
   const ex = EXHIBITS[name];
   const { point, eye } = ex.place();
   const model = ex.build(point, eye);
+  startFadeIn(model, ...(model.userData.extraMarks ?? []));
   const label = labelSprite(ex.label());
   label.position.copy(point);
   label.center.set(0.5, -7);
@@ -5815,6 +5822,36 @@ function hideExhibit(quiet = false) {
   document.getElementById("exhibit-legend")?.remove();
   exhibit = null;
   if (!quiet) hideCaption();
+}
+// A picture of a discovery fades in instead of popping up: every material of it gets one line at the end of its fragment shader that scales
+// its colour (and alpha) by a shared value, which goes from 0 to 1 in FADE_MS after the picture is built. Against black space, fading the
+// colour of a solid body looks like fading it in.
+const FADE_MS = 1600;
+const pictureFade = { value: 1, start: 0 };
+function patchFade(material) {
+  if (material.userData.fadePatched) return;
+  material.userData.fadePatched = true;
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, r) => {
+    before?.call(material, shader, r);
+    shader.uniforms.uFadeIn = pictureFade;
+    const at = shader.fragmentShader.lastIndexOf("}");
+    shader.fragmentShader = `uniform float uFadeIn;
+${shader.fragmentShader.slice(0, at)}  gl_FragColor *= uFadeIn;
+}`;
+  };
+  material.needsUpdate = true;
+}
+function startFadeIn(...objects) {
+  if (REDUCED_MOTION) return;
+  for (const o of objects) o.traverse((x) => (Array.isArray(x.material) ? x.material : x.material ? [x.material] : []).forEach(patchFade));
+  pictureFade.value = 0;
+  pictureFade.start = performance.now();
+}
+function stepFadeIn() {
+  if (pictureFade.value >= 1) return;
+  const u = Math.min(1, (performance.now() - pictureFade.start) / FADE_MS);
+  pictureFade.value = u * u * (3 - 2 * u);
 }
 function stepExhibit(now) {
   if (!exhibit) return;
@@ -9361,6 +9398,7 @@ function showSgrA() {
   label.position.copy(point);
   label.center.set(0.5, -4.2); // above the disc, not across it
   const hole = blackHoleModel(point, eye); // marks the spot
+  startFadeIn(hole);
   scene.add(hole, label);
   sgrA = { start: performance.now() / 1000 + 2.6, marks: [hole, label], point, hole };
   flyToView({ position: eye, target: point });
@@ -10224,7 +10262,7 @@ function pathGo(i) {
     showPathStop(false, seconds < 1 ? -1 : seconds);
     return;
   }
-  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000 + PATH_MOVE; // the turn first
+  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
   showPathStop(true, seconds);
   const ex = e.fly.kind === "view" ? EXHIBITS[e.fly.id] : null;
   let path;
@@ -10235,7 +10273,7 @@ function pathGo(i) {
     pathJump = [setTimeout(() => {
       discoveryShow(e.fly); // the new picture (the old one goes, it is far behind now); its own short flight is replaced by ours
       flight = path;
-    }, film * 0.4)];
+    }, path.moveAt + film * 0.35)]; // a third of the way out, after the turn
   } else {
     // a place of the map (Sagittarius A*): it decides itself where to look from; its flight is stretched into ours
     discoveryShow(e.fly);
@@ -10245,7 +10283,7 @@ function pathGo(i) {
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
-  }, film));
+  }, path?.ms ?? film));
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
 // through what lies between (stepFlight moves along it)
@@ -10253,15 +10291,21 @@ const pathTmpA = new THREE.Vector3();
 const pathTmpB = new THREE.Vector3();
 const pathQ = new THREE.Quaternion();
 const pathQ0 = new THREE.Quaternion();
-const PATH_TURN = 2000; // the turn towards the next discovery, in ms
-const PATH_MOVE = 1500; // the move starts this late, when the turn is nearly done
+const PATH_TURN = 2500; // the turn towards the next discovery, in ms, for a small turn
+const PATH_TURN_MAX = 5000; // and for a full turn round
 function pathFlight(view, ms) {
   const fromPos = camera.position.clone();
   const way = view.position.clone().sub(fromPos);
   const side = way.clone().cross(camera.up);
   if (side.lengthSq() < 1e-12) side.set(1, 0, 0);
   side.normalize().multiplyScalar(way.length() * 0.125);
-  flight = { start: performance.now(), fromPos, fromTarget: controls.target.clone(), view, ms, path: true, bend: side };
+  // the turn takes longer the further the view has to turn: 2.5 s for a small turn, up to 5 s for a full turn round; the move starts when
+  // the turn is nearly done, and the flight is longer by that much
+  const look0 = controls.target.clone().sub(fromPos);
+  const angle = look0.angleTo(view.target.clone().sub(fromPos));
+  const turnMs = PATH_TURN + (PATH_TURN_MAX - PATH_TURN) * (angle / Math.PI);
+  const moveAt = turnMs * 0.8;
+  flight = { start: performance.now(), fromPos, fromTarget: controls.target.clone(), view, ms: ms + moveAt, path: true, bend: side, turnMs, moveAt };
   return flight;
 }
 async function pathStart() {
@@ -10276,6 +10320,7 @@ async function pathStart() {
 function pathEnd() {
   clearPathJump();
   if (flight?.path) flight = null; // a flight under way stops where it is
+  pathKeepSolar = false;
   pathBar.hidden = true;
 }
 function pathTexts() {
