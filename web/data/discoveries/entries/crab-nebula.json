@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "1054",
     "published": "2026-11-28",
-    "updated": "2026-11-28"
+    "updated": "2026-12-06"
   },
   "aliases": [
     "Crab Nebula",
@@ -22,7 +22,8 @@
     "pulsar",
     "Pulsar"
   ],
-  "picture": { "image": "images/discoveries/crab-nebula.jpg",
+  "picture": {
+    "image": "images/discoveries/crab-nebula.jpg",
     "star": 12000
   },
   "fly": {
@@ -140,19 +141,18 @@
     {
       "view": {
         "kind": "view",
-        "id": "crab"
+        "id": "crabheart"
       },
       "sources": [
-        "nasa-m1",
-        "esa-heic0515a"
+        "nasa-m1"
       ],
       "en": {
-        "title": "A star that exploded",
-        "text": "The guest star was a supernova, the explosion of a star. What is left of it is the Crab Nebula, about {years:6500} light years away and six light years wide."
+        "title": "Into the heart: 30 times a second",
+        "text": "The guest star was a supernova, the explosion of a star. We fly into the middle of what it left behind: there spins a neutron star, the ultra dense core of that star. As it turns, it seems to pulse 30 times a second."
       },
       "de": {
-        "title": "Ein Stern, der explodierte",
-        "text": "Der Gaststern war eine Supernova, die Explosion eines Sterns. Was davon übrig ist, ist der Krebsnebel, etwa {years:6500} Lichtjahre entfernt und sechs Lichtjahre breit."
+        "title": "Ins Herz: 30-mal pro Sekunde",
+        "text": "Der Gaststern war eine Supernova, die Explosion eines Sterns. Wir fliegen mitten in das, was sie hinterlassen hat: Dort dreht sich ein Neutronenstern, der extrem dichte Kern dieses Sterns. Beim Drehen scheint er 30-mal pro Sekunde zu pulsieren."
       }
     },
     {
@@ -161,15 +161,16 @@
         "id": "crab"
       },
       "sources": [
-        "nasa-m1"
+        "nasa-m1",
+        "esa-heic0515a"
       ],
       "en": {
-        "title": "A heart beating 30 times a second",
-        "text": "At its centre spins a neutron star, the ultra dense core of the star that exploded. As it turns, it seems to pulse 30 times a second."
+        "title": "What the explosion left",
+        "text": "Back outside we see it whole: the Crab Nebula, about {years:6500} light years away and six light years wide."
       },
       "de": {
-        "title": "Ein Herz, das 30-mal pro Sekunde schlägt",
-        "text": "In seinem Zentrum dreht sich ein Neutronenstern, der extrem dichte Kern des explodierten Sterns. Beim Drehen scheint er 30-mal pro Sekunde zu pulsieren."
+        "title": "Was übrig blieb",
+        "text": "Wieder draußen sehen wir ihn ganz: den Krebsnebel, etwa {years:6500} Lichtjahre entfernt und sechs Lichtjahre breit."
       }
     }
   ],

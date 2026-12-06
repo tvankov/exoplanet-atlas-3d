@@ -5645,6 +5645,8 @@ const CRAB_FRAGMENT = `
   uniform float uTime;
   uniform float uGrow;   // 0 to 1: the blast wave grows into the nebula
   uniform vec3 uEye;     // the camera, in the space of the nebula
+  uniform float uInside; // 0 seen from outside, 1 from the middle
+  uniform float uFront;  // how bright the front of the blast wave is
   varying vec3 vLocal;
   ${NOISE_GLSL}
   float fbm3(vec3 p) {
@@ -5661,10 +5663,10 @@ const CRAB_FRAGMENT = `
     h = sqrt(h);
     float t0 = max(-b - h, 0.0);
     float t1 = -b + h;
-    const int STEPS = ${IS_MOBILE ? 20 : 40};
+    const int STEPS = ${IS_MOBILE ? 24 : 44};
     float dt = (t1 - t0) / float(STEPS);
     float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    float R = 0.08 + 0.87 * uGrow;               // the edge of the blast wave
+    float R = 0.07 + 0.74 * uGrow;               // the edge of the blast wave
     vec3 col = vec3(0.0);
     float alpha = 0.0;
     for (int i = 0; i < STEPS; i++) {
@@ -5673,32 +5675,41 @@ const CRAB_FRAGMENT = `
       float r = length(p * vec3(1.0, 0.82, 0.9)) / (0.82 + 0.36 * noise(normalize(p + 1e-4) * 2.5 + 4.0));
       if (r < R + 0.06) {
         vec3 q = p / max(R, 0.2) * 2.4 + vec3(0.0, 0.0, uTime * 0.02);
+        q += (vec3(noise(q * 1.7), noise(q * 1.7 + 11.0), noise(q * 1.7 + 23.0)) - 0.5) * 0.55; // the threads twisted and torn
         // thin glowing threads: ridges of noise (where the noise crosses its middle), at two scales
         float r1 = pow(1.0 - abs(2.0 * noise(q * 2.2 + 9.0) - 1.0), 10.0);
         float r2 = pow(1.0 - abs(2.0 * noise(q * 5.0 + 3.0) - 1.0), 14.0);
         float n = fbm3(q);
-        float inside = 1.0 - smoothstep(R * 0.9, R + 0.02, r);
+        float inside = 1.0 - smoothstep(R * 0.72, R + 0.05, r);  // a frayed edge
         float outer = smoothstep(R * 0.3, R * 0.9, r);           // the threads lie mostly in the outer part
         float fil = (r1 + 0.6 * r2) * inside * (0.15 + outer) * smoothstep(0.38, 0.68, n);
         float core = exp(-pow(r / (R * 0.45), 2.0)) * inside;   // the blue glow of the electrons round the pulsar
-        vec3 c1 = mix(vec3(1.0, 0.22, 0.08), vec3(1.0, 0.62, 0.25), smoothstep(0.35, 0.75, n)); // the threads: red and orange
-        vec3 c2 = vec3(0.3, 0.5, 1.0);
-        col += (c1 * fil * 3.2 + c2 * core * 0.55) * dt;
-        alpha += fil * dt * 0.35; // only the threads dim the stars behind a little
+        vec3 c1 = mix(vec3(1.0, 0.14, 0.05), vec3(1.0, 0.66, 0.16), smoothstep(0.35, 0.72, n)); // the threads: red, orange and gold
+        c1 = mix(c1, vec3(0.35, 1.0, 0.55), smoothstep(0.55, 0.8, noise(q * 1.3 + 31.0)) * 0.7);  // greenish patches, as in the Hubble picture
+        vec3 c2 = mix(vec3(0.22, 0.42, 1.0), vec3(0.6, 0.9, 1.0), r2);
+        // wisps that run outwards through the blue glow
+        float wisp = pow(0.5 + 0.5 * sin(r * 34.0 - uTime * 3.0 + n * 6.0), 5.0) * core;
+        float knot = pow(1.0 - abs(2.0 * noise(q * 11.0) - 1.0), 18.0) * inside * outer;
+        col += (c1 * (fil * 4.6 + knot * 2.5) + c2 * (core * 0.34 + wisp * 0.8) * (1.0 - 0.75 * uInside)) * dt * (1.0 - 0.45 * uInside) * (1.0 - smoothstep(0.78, 0.99, length(p)));
+        // dark lanes of dust in front of the glow give depth
+        float dust = smoothstep(0.62, 0.8, noise(q * 3.1 + 57.0)) * inside * outer;
+        col *= 1.0 - dust * dt * 1.6;
+        alpha += (fil * 0.45 + dust * 0.9) * dt;
         // the shock front of the blast wave: a bright thin shell while it grows
-        col += vec3(1.0, 0.85, 0.7) * exp(-pow((r - R) / 0.025, 2.0)) * (1.0 - uGrow) * dt * 10.0;
+        col += vec3(1.0, 0.85, 0.7) * exp(-pow((r - R) / 0.025, 2.0)) * (1.0 - uGrow) * dt * 10.0 * uFront;
       }
       t += dt;
     }
-    alpha = min(alpha, 0.5);
-    gl_FragColor = vec4(1.0 - exp(-col * 1.6), alpha); // a soft limit: bright parts stay coloured; the light is added to the sky behind
+    alpha = min(alpha, 0.7);
+    col = max(col - 0.025, 0.0) * (1.0 - 0.35 * uInside);
+    gl_FragColor = vec4(1.0 - exp(-col * 1.25), alpha); // a soft limit: bright parts stay coloured; the light is added to the sky behind
   }`;
 function crabModel(point, eye) {
   const group = new THREE.Group();
   const nebula = new THREE.Mesh(
     new THREE.SphereGeometry(1, 48, 32),
     new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uGrow: { value: 0 }, uEye: { value: new THREE.Vector3() } },
+      uniforms: { uTime: { value: 0 }, uGrow: { value: 0 }, uInside: { value: 0 }, uFront: { value: 1 }, uEye: { value: new THREE.Vector3() } },
       vertexShader: `varying vec3 vLocal; void main() { vLocal = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: CRAB_FRAGMENT,
       side: THREE.BackSide,
@@ -5732,19 +5743,99 @@ function crabModel(point, eye) {
   beams.rotation.z = 0.5; // the axis of the beams is tilted against the axis of the spin
   const spin = new THREE.Group();
   spin.add(beams);
-  group.add(nebula, flash, pulsar, spin);
+  const heart = crabHeart();
+  group.add(nebula, flash, pulsar, spin, heart);
   group.position.copy(point);
   const size = point.distanceTo(eye) * Math.tan(13 * DEG); // about a quarter of the view wide
   group.scale.setScalar(size);
   group.lookAt(eye);
   // the glows are sized in world units (GLOW_VERTEX ignores the scale of the group): the flare reaches beyond the nebula, the pulsar is a spark
   for (const [glow, k] of [[flash, 2.6], [pulsar, 0.18]]) for (const layer of glow.children) layer.material.uniforms.uSize.value *= size * k;
-  group.userData = { nebula, flash, pulsar, spin, beamMaterial };
+  group.userData = { nebula, flash, pulsar, spin, beamMaterial, heart, size };
   return group;
 }
+// The middle of the nebula, seen after flying in (an artist's picture): the neutron star, rings of the wind it drives that run outwards, two
+// jets along the axis of its spin, and sparks spiralling away. Sizes and speeds are far from the real ones.
+function crabHeart() {
+  const heart = new THREE.Group(); // in the units of the nebula (radius 1)
+  const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const uniforms = { uTime: { value: 0 }, uOn: { value: 0 } };
+  const vertex = "varying vec3 vP; varying vec2 vUv; void main() { vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+  const star = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 48, 32),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, transparent: true, fragmentShader: `uniform float uTime; uniform float uOn; varying vec3 vP; ${NOISE_GLSL}
+      void main() { float n = noise(vP * 420.0 + uTime * 0.8); gl_FragColor = vec4(mix(vec3(0.45, 0.65, 1.0), vec3(1.0), n), uOn); }` })
+  );
+  const wind = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.8, 0.8),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, side: THREE.DoubleSide, ...additive, fragmentShader: `uniform float uTime; uniform float uOn; varying vec2 vUv; ${NOISE_GLSL}
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        float a = atan(p.y, p.x);
+        float n = noise(vec3(cos(a) * 4.0, sin(a) * 4.0, r * 9.0 - uTime * 1.5));
+        float rings = pow(0.5 + 0.5 * sin(r * 46.0 - uTime * 6.0 + n * 3.5), 6.0);
+        float inner = exp(-pow((r - 0.2) / 0.025, 2.0)) * (0.6 + n);
+        float glow = (rings * (0.25 + n) * (1.0 - r) + inner + exp(-r * 9.0)) * smoothstep(0.03, 0.12, r);
+        gl_FragColor = vec4(mix(vec3(0.15, 0.4, 1.0), vec3(0.75, 0.95, 1.0), clamp(glow - 0.3, 0.0, 1.0)) * glow * uOn, 1.0);
+      }` })
+  );
+  wind.rotation.x = -Math.PI / 2 + 0.2;
+  const jets = [1, -1].map((side) => {
+    const geometry = new THREE.CylinderGeometry(0.05, 0.004, 0.55, 32, 24, true);
+    geometry.translate(0, 0.275, 0);
+    const jet = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, side: THREE.DoubleSide, ...additive, fragmentShader: `uniform float uTime; uniform float uOn; varying vec3 vP; varying vec2 vUv; ${NOISE_GLSL}
+      void main() {
+        float n = noise(vec3(vUv.x * 14.0, vUv.y * 9.0 - uTime * 3.5, 0.0));
+        float a = (0.04 + n * n * 0.9) * pow(1.0 - vUv.y, 2.2);
+        gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * a * uOn, 1.0);
+      }` }));
+    jet.rotation.x = side > 0 ? 0.2 : Math.PI + 0.2;
+    return jet;
+  });
+  const random = mulberry(1054);
+  const sparks = Array.from({ length: IS_MOBILE ? 350 : 900 }, () => ({ a: random() * Math.PI * 2, phase: random(), speed: 0.12 + random() * 0.2, lift: (random() - 0.5) * 0.35 }));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(sparks.length * 3), 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xbfe0ff, size: 2, sizeAttenuation: false, opacity: 0, ...additive }));
+  points.frustumCulled = false;
+  heart.add(wind, ...jets, points, star);
+  heart.userData = { uniforms, sparks, points };
+  heart.visible = false;
+  return heart;
+}
+function stepCrabHeart(heart, on, t) {
+  heart.visible = on > 0.01;
+  if (!heart.visible) return;
+  const { uniforms, sparks, points } = heart.userData;
+  uniforms.uTime.value = t;
+  uniforms.uOn.value = on;
+  const array = points.geometry.attributes.position.array;
+  for (const [i, s] of sparks.entries()) {
+    const k = (s.phase + t * s.speed) % 1;
+    const r = 0.02 + 0.45 * k;
+    const a = s.a + 2.4 * k;
+    array.set([Math.cos(a) * r, s.lift * k * k + Math.sin(a) * r * 0.2, Math.sin(a) * r], i * 3);
+  }
+  points.geometry.attributes.position.needsUpdate = true;
+  points.material.opacity = on * 0.8;
+}
 let crab = null; // { start, marks, point, model } while it is shown
-function showCrab() {
-  if (crab) return; // already shown (the next stage of the same story): the film goes on
+// inside: the camera flies into the middle of the nebula; outside: it looks at the whole nebula again
+function crabCamera(point, eye, inside, size) {
+  return inside ? point.clone().addScaledVector(eye.clone().sub(point).normalize(), size * 0.5).add(new THREE.Vector3(0, size * 0.1, 0)) : eye;
+}
+function showCrab(inside = false) {
+  if (crab) {
+    // already shown (the next stage of the same story): the film goes on, the camera flies in or out
+    if (crab.inside !== inside) {
+      crab.inside = inside;
+      if (inside) crab.start = Math.min(crab.start, performance.now() / 1000 - 14); // the nebula and its pulsar are there
+      flyToView({ position: crabCamera(crab.point, crab.eye, inside, crab.model.userData.size), target: crab.point }, 4500);
+    }
+    return;
+  }
   hideCrab(true);
   const dir = skyDirection(CRAB);
   const ra = CRAB.ra * DEG;
@@ -5757,8 +5848,8 @@ function showCrab() {
   label.position.copy(point);
   label.center.set(0.5, -6);
   scene.add(model, label);
-  crab = { start: performance.now() / 1000 + 2.6, marks: [model, label], point, model };
-  flyToView({ position: eye, target: point });
+  crab = { start: performance.now() / 1000 + (inside ? -14 : 2.6), marks: [model, label], point, eye, inside, model };
+  flyToView({ position: crabCamera(point, eye, inside, model.userData.size), target: point }, inside ? 4500 : undefined);
   showCaption(TRAVEL_UI[lang].crabNote, 18);
   track("crab-view");
 }
@@ -5782,8 +5873,13 @@ function stepCrab(now) {
   crab.model.updateMatrixWorld();
   crab.model.worldToLocal(nebula.material.uniforms.uEye.value.copy(camera.position));
   const on = THREE.MathUtils.smoothstep(t, 10, 13);
-  pulsar.visible = on > 0.01;
-  beamMaterial.uniforms.uOn.value = on;
+  // how deep the camera is in the nebula: there the heart shows, and the small marks of the far view fade
+  const { heart, size } = crab.model.userData;
+  const deep = 1 - THREE.MathUtils.smoothstep(camera.position.distanceTo(crab.point), size * 0.75, size * 2.2);
+  nebula.material.uniforms.uInside.value = deep;
+  stepCrabHeart(heart, deep * on, REDUCED_MOTION ? 3 : now % 1000);
+  pulsar.visible = on * (1 - deep) > 0.01;
+  beamMaterial.uniforms.uOn.value = on * (1 - 0.8 * deep);
   spin.rotation.y = now * 1.6; // slowed down: the real one turns 30 times a second
 }
 
@@ -5853,6 +5949,23 @@ function showExhibit(name) {
   flyToView({ position: eye, target: point });
   showCaption(TRAVEL_UI[lang][ex.note], 20);
   track(`${name}-view`);
+}
+// one button of a picture: it starts something that goes on until the button is pressed again (userData.on, since userData.off)
+function toggleButton(group, play, stop, change) {
+  return {
+    text: play,
+    press: (event) => {
+      const data = group.userData;
+      const running = data.on !== null && data.off === null;
+      if (running) data.off = performance.now();
+      else {
+        data.on = performance.now();
+        data.off = null;
+      }
+      event.currentTarget.textContent = running ? play : stop;
+      change?.(!running);
+    },
+  };
 }
 // a picture that is costly to draw may ask for fewer pixels (EXHIBITS.name.pixelRatio); without it the usual sharpness
 function setSharpness(most = 2) {
@@ -6313,6 +6426,62 @@ function spectrumStrip(width, height) {
 // fro: that is how the planet was found (radial velocity, NASA). The colours of the planet are made up; the caption says all that.
 const PEG51 = { ra: (22 + 57 / 60 + 27.98 / 3600) * 15, dec: 20 + 46 / 60 + 7.8 / 3600, ly: 50.64 };
 const PEG51_YEAR = 16; // seconds for one orbit of 4.2 days
+// A hot gas giant close by its star (an artist's picture): bands torn by fast winds, whirls, a day side that glows with heat, a night side
+// where the deep heat shows through dark clouds, and a rim of glowing air.
+const HOT_GIANT_FRAGMENT = `
+  uniform vec3 uStar;
+  uniform float uTime;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  float swirl(vec3 p) { return 0.5 * noise(p) + 0.27 * noise(p * 2.03) + 0.15 * noise(p * 4.01) + 0.08 * noise(p * 8.05); }
+  void main() {
+    vec3 p = normalize(vLocal);
+    // the whole ball turns as one: nothing is sheared further and further, so the pattern never gets drawn out
+    float c0 = cos(uTime * 0.06), s0 = sin(uTime * 0.06);
+    vec3 q = vec3(c0 * p.x - s0 * p.z, p.y, s0 * p.x + c0 * p.z);
+    // wavy borders of the bands, and slow churning inside them
+    float wave = swirl(q * 4.0 + vec3(0.0, uTime * 0.015, 0.0)) - 0.5;
+    float churn = swirl(q * 9.0 + wave * 1.5 - vec3(uTime * 0.02, 0.0, 0.0));
+    float lat = q.y + wave * 0.11 + (churn - 0.5) * 0.04;
+    // broad and narrow bands by latitude
+    float broad = noise(vec3(lat * 6.5, 3.7, 1.3));
+    float narrow = noise(vec3(lat * 19.0, 8.1, 4.2));
+    float band = clamp(broad * 0.72 + narrow * 0.28 + (churn - 0.5) * 0.22, 0.0, 1.0);
+    vec3 col = mix(vec3(0.20, 0.07, 0.05), vec3(0.55, 0.22, 0.09), smoothstep(0.25, 0.45, band));
+    col = mix(col, vec3(0.85, 0.52, 0.25), smoothstep(0.45, 0.6, band));
+    col = mix(col, vec3(0.96, 0.82, 0.6), smoothstep(0.62, 0.78, band));
+    col *= 0.86 + 0.28 * churn;
+    // a few oval storms, round and clean, with a pale rim and a gently wound middle
+    for (int i = 0; i < 3; i++) {
+      float f = float(i);
+      vec3 c = normalize(vec3(cos(f * 2.2 + 0.5), 0.42 * sin(f * 2.6 + 0.9), sin(f * 2.2 + 0.5)));
+      vec3 d = q - c;
+      float size = 0.2 - 0.04 * f;
+      float r = length(vec3(d.x, d.y * 1.9, d.z)) / size;
+      if (r < 1.3) {
+        float a = atan(d.y * 1.9, dot(d, normalize(cross(vec3(0.0, 1.0, 0.0), c))));
+        float arms = 0.5 + 0.5 * sin(a * 2.0 + r * 7.0 - uTime * 0.7 + churn * 2.0);
+        vec3 storm = mix(vec3(0.5, 0.13, 0.06), vec3(0.93, 0.6, 0.34), arms * smoothstep(0.1, 0.8, r));
+        col = mix(col, storm, 1.0 - smoothstep(0.75, 1.0, r));
+        col = mix(col, vec3(0.98, 0.88, 0.7), 0.6 * exp(-pow((r - 1.05) / 0.12, 2.0)));
+      }
+    }
+    vec3 n = normalize(vNormalW);
+    vec3 L = normalize(uStar - vWorld);
+    vec3 V = normalize(cameraPosition - vWorld);
+    float sun = dot(n, L);
+    float day = smoothstep(-0.12, 0.55, sun);
+    float mu = max(dot(n, V), 0.0);
+    vec3 lit = col * day * 1.35 * (0.55 + 0.45 * mu);
+    // the heat: glowing patches where the star stands high, red cracks in the clouds of the night side
+    lit += vec3(1.0, 0.42, 0.08) * pow(max(sun, 0.0), 3.0) * smoothstep(0.5, 0.75, churn) * 0.6;
+    float crack = pow(1.0 - abs(2.0 * swirl(q * 6.0 + wave) - 1.0), 7.0);
+    lit += vec3(0.9, 0.16, 0.02) * (crack * 0.28 + smoothstep(0.3, 0.75, 1.0 - band) * 0.22) * (1.0 - day); // the dark bands glow faintly, a gas planet, not a lava one
+    lit += mix(vec3(0.5, 0.06, 0.02), vec3(1.0, 0.72, 0.38), day) * pow(1.0 - mu, 3.0) * 0.9;
+    gl_FragColor = vec4(lit, 1.0);
+  }`;
 EXHIBITS.peg51 = {
   note: "peg51Note",
   label: () => `51 Pegasi · ${fmt(PEG51.ly, 1)} ${UI[lang].lightYears}`,
@@ -6328,8 +6497,17 @@ EXHIBITS.peg51 = {
     const halo = starGlow(0xffe2a0, 1);
     wobble.add(star, glow, halo);
     const plane = new THREE.Group();
-    const planet = gasGiant({ dark: 0x2a1610, bright: 0x8a5a3a, heat: 0x5a1004, light: 0xfff0d0 });
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 128, 96),
+      new THREE.ShaderMaterial({ uniforms: { uStar: { value: new THREE.Vector3() }, uTime: { value: 0 } }, vertexShader: ROCKY_VERTEX, fragmentShader: HOT_GIANT_FRAGMENT })
+    );
     planet.scale.setScalar((p.pl_rade / 109.1 / host.st_rad) * 4);
+    // the glowing air round it
+    const air = new THREE.Mesh(
+      new THREE.SphereGeometry(1.14, 64, 48),
+      new THREE.ShaderMaterial({ vertexShader: "varying vec3 vN; varying vec3 vV; void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }", fragmentShader: "varying vec3 vN; varying vec3 vV; void main() { float mu = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1.0, 0.45, 0.16) * pow(mu, 3.0) * 0.55, 1.0); }", side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    planet.add(air);
     const orbit = orbitLine(r, 0xffd9a0);
     plane.add(planet, orbit);
     plane.rotation.set(0.22, 0, 0.08);
@@ -6341,16 +6519,39 @@ EXHIBITS.peg51 = {
     group.scale.setScalar(unit);
     group.lookAt(eye);
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 6;
-    group.userData = { star, glow, halo, wobble, plane, planet, orbit, spectrum, r };
+    // the button: the planet stands still for a moment and the camera flies close to it
+    const words = ({ de: ["▶ Zum heißen Riesen", "◀ Zurück zum Stern"], ja: ["▶ 灼熱の巨大惑星へ", "◀ 恒星に戻る"], bg: ["▶ Към горещия гигант", "◀ Обратно към звездата"] })[lang] ?? ["▶ To the hot giant", "◀ Back to the star"];
+    let nearest = 0;
+    const button = toggleButton(group, words[0], words[1], (going) => {
+      if (!going) {
+        controls.minDistance = nearest;
+        return flyToView({ position: eye.clone(), target: point.clone() }, 3500);
+      }
+      nearest = controls.minDistance;
+      const at = planet.getWorldPosition(new THREE.Vector3());
+      const size = planet.getWorldScale(new THREE.Vector3()).x;
+      const toStar = star.getWorldPosition(new THREE.Vector3()).sub(at).normalize();
+      const side = toStar.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+      if (side.dot(eye.clone().sub(at)) < 0) side.negate();
+      const from = toStar.multiplyScalar(0.45).addScaledVector(side, 0.9).add(new THREE.Vector3(0, 0.2, 0)).normalize();
+      controls.minDistance = size * 1.5;
+      flyToView({ position: at.clone().addScaledVector(from, size * (camera.aspect < 0.9 ? 6.5 : 4)), target: at }, 4000);
+    });
+    group.userData = { star, glow, halo, wobble, plane, planet, orbit, spectrum, r, button, on: null, off: null, clock: null, last: null, near: Math.min(0.01, unit * 0.06) };
     return group;
   },
   step(model, t, now) {
     const { star, glow, halo, wobble, plane, planet, orbit, spectrum, r } = model.userData;
+    // the orbit runs on its own clock, which stops while the camera is at the planet
+    const data = model.userData;
+    const close = data.on !== null && data.off === null;
+    data.clock = data.clock === null ? now : data.clock + (close ? 0 : Math.max(0, Math.min(0.1, now - data.last)));
+    data.last = now;
     star.material.uniforms.uTime.value = now;
     glow.material.uniforms.uTime.value = now;
     planet.material.uniforms.uTime.value = now;
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.6 : 0.22;
-    const a = 0.6 + (now / PEG51_YEAR) * 2 * Math.PI;
+    const a = 0.6 + (data.clock / PEG51_YEAR) * 2 * Math.PI;
     planet.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
     // the star on the other side of the common centre, much exaggerated (in the plane of the orbit, tilted with it)
     const on = THREE.MathUtils.smoothstep(t, 2, 6);
@@ -6359,7 +6560,7 @@ EXHIBITS.peg51 = {
     const towards = Math.cos(a) * Math.cos(plane.rotation.x) * on;
     star.material.uniforms.uTint.value.setRGB(1 - 0.12 * towards, 1, 1 + 0.18 * towards);
     spectrum.material.uniforms.uShift.value = 0.025 * towards;
-    spectrum.material.uniforms.uOn.value = THREE.MathUtils.smoothstep(t, 3, 6);
+    spectrum.material.uniforms.uOn.value = close ? 0 : THREE.MathUtils.smoothstep(t, 3, 6);
     orbit.material.opacity = 0.25 * THREE.MathUtils.smoothstep(t, 0.5, 3);
     setEye(glow);
     planet.material.uniforms.uStar.value.copy(star.getWorldPosition(trappistTmp));
@@ -7117,7 +7318,34 @@ EXHIBITS.betelgeuse = {
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3.5;
     // the bubble swells on the southern side, where the dust then forms
     star.material.uniforms.uFlareDir.value.set(0.05, -0.55, 0.83).normalize();
-    group.userData = { star, glow, halo, dust };
+    // behind the button: one day it explodes. A flash, a shock front, glowing remains that spread (an artist's picture)
+    const remains = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 48, 32),
+      new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uGrow: { value: 0 }, uInside: { value: 0 }, uFront: { value: 0.05 }, uEye: { value: new THREE.Vector3() } }, vertexShader: LOCAL_VERTEX, fragmentShader: CRAB_FRAGMENT, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })
+    );
+    remains.scale.setScalar(2.5);
+    const flash = starGlow(0xeaf2ff, 1);
+    for (const layer of flash.children) layer.material.uniforms.uSize.value *= unit * 9;
+    const shock = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 96, 64),
+      new THREE.ShaderMaterial({ uniforms: { uOn: { value: 0 } }, vertexShader: "varying vec3 vN; varying vec3 vV; void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform float uOn; varying vec3 vN; varying vec3 vV; void main() { float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4(vec3(0.65, 0.82, 1.0) * rim * uOn, 1.0); }", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    const random = mulberry(725);
+    const sparks = Array.from({ length: IS_MOBILE ? 700 : 2200 }, () => ({ dir: new THREE.Vector3().randomDirection(), speed: 0.35 + random() ** 2 * 1.3 }));
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(sparks.length * 3), 3));
+    const debris = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffc080, size: 2.2, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    debris.frustumCulled = false;
+    const rest = starGlow(0xcfe0ff, 1);
+    for (const layer of rest.children) layer.material.uniforms.uSize.value *= unit * 0.7;
+    group.add(remains, shock, debris, rest, flash);
+    const then = labelSprite(({ de: "Eines Tages: Supernova (künstlerisch)", ja: "いつの日か超新星に（想像図）", bg: "Някой ден: свръхнова (художествено)" })[lang] ?? "One day: a supernova (artist's picture)", 512);
+    then.position.copy(point);
+    then.center.set(0.5, 8);
+    then.visible = false;
+    const words = ({ de: ["▶ Wenn er explodiert", "■ Stopp"], ja: ["▶ 爆発するとき", "■ 停止"], bg: ["▶ Когато избухне", "■ Стоп"] })[lang] ?? ["▶ When it explodes", "■ Stop"];
+    const button = toggleButton(group, words[0], words[1]);
+    group.userData = { star, glow, halo, dust, remains, flash, shock, debris, sparks, rest, then, button, on: null, off: null, extraMarks: [then] };
     return group;
   },
   // 2 to 8 s the bubble swells, 7 to 16 s the dust condenses and the star dims, until 26 s it stays, then it thins out by 34 s
@@ -7137,6 +7365,38 @@ EXHIBITS.betelgeuse = {
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * dim;
     setEye(glow);
     setEye(dust);
+    // the explosion: 0 to 2 s the star flickers and swells, then the flash, then the remains spread; "stop" brings the star back in 3 s
+    const { remains, flash, shock, debris, sparks, rest, then, on, off } = model.userData;
+    const clock = performance.now();
+    const fade = on === null ? 0 : off === null ? 1 : Math.max(0, 1 - (clock - off) / 3000);
+    const x = on === null ? 0 : REDUCED_MOTION ? 14 : (clock - on) / 1000;
+    const blown = S(x, 2, 2.5) * fade; // how much of the star is gone
+    const swell = (1 + 0.14 * S(x, 0, 2) * (1 + 0.25 * Math.sin(x * 22))) * (1 - 0.97 * blown);
+    star.scale.setScalar(fade > 0 ? swell : 1);
+    star.visible = blown < 0.99;
+    glow.visible = blown < 0.5;
+    dust.visible = fade === 0;
+    for (const layer of halo.children) layer.material.uniforms.uOpacity.value *= 1 - blown;
+    const light = S(x, 1.8, 2.3) * (1 - S(x, 2.5, 5.5)) * fade;
+    flash.visible = light > 0.01;
+    for (const [i, layer] of flash.children.entries()) layer.material.uniforms.uOpacity.value = light * (i === 0 ? 1 : 0.6);
+    remains.visible = shock.visible = debris.visible = rest.visible = x > 2.1 && fade > 0;
+    then.visible = fade > 0.5;
+    if (!remains.visible) return;
+    const age = x - 2.1;
+    remains.material.uniforms.uGrow.value = (1 - Math.exp(-age / 5)) * fade;
+    remains.material.uniforms.uTime.value = now % 1000;
+    setEye(remains);
+    shock.scale.setScalar(1 + age * 1.1);
+    shock.material.uniforms.uOn.value = 0.8 * Math.max(0, 1 - age / 3.5) * fade;
+    const array = debris.geometry.attributes.position.array;
+    for (const [i, sp] of sparks.entries()) {
+      const r = sp.speed * 2.3 * (1 - Math.exp(-age / 3.5)) + 0.03 * age * sp.speed;
+      array.set([sp.dir.x * r, sp.dir.y * r, sp.dir.z * r], i * 3);
+    }
+    debris.geometry.attributes.position.needsUpdate = true;
+    debris.material.opacity = fade * Math.max(0.25, 1 - age / 14);
+    for (const [i, layer] of rest.children.entries()) layer.material.uniforms.uOpacity.value = S(age, 3, 7) * fade * (i === 0 ? 1 : 0.4);
   },
 };
 
@@ -7355,6 +7615,7 @@ const PALE_BLUE_BEAM_FRAGMENT = `
     float grain = 0.55 + 0.45 * fract(sin(dot(floor(gl_FragCoord.xy * 0.5) + floor(uTime * 8.0), vec2(12.9898, 78.233))) * 43758.5453);
     float glare = exp(-r * 12.0) * 0.8 + exp(-r * 3.0) * 0.12;
     vec3 col = vec3(1.0, 0.9, 0.78) * (beams * reach * 0.55 * grain + glare);
+    col *= 1.0 - smoothstep(0.3, 0.97, r);   // the beams fade out long before the edge of their sheet
     gl_FragColor = vec4(col * uOn, 1.0);
   }`;
 // Materials for the spacecraft, made in the browser: crinkled gold foil (the insulating blankets), solar cells, and a small picture of
@@ -7439,7 +7700,54 @@ function probeMaterials() {
 }
 function voyagerModel() {
   const craft = new THREE.Group();
-  const { foil, white, alu, dark, gold } = probeMaterials();
+  const looks = probeMaterials();
+  const env = clipperEnv(); // soft bright shapes for the metal to mirror
+  const [alu, dark] = [looks.alu, looks.dark].map((m) => Object.assign(m.clone(), { envMap: env, envMapIntensity: 1.6 }));
+  const canvasMap = (size, draw) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    draw(c.getContext("2d"), size);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  const crinkle = looks.foil.map.clone();
+  crinkle.repeat.set(4, 1);
+  crinkle.needsUpdate = true;
+  const foil = Object.assign(looks.foil.clone(), { map: crinkle, bumpMap: crinkle, bumpScale: 5, envMap: env, metalness: 0.8, roughness: 0.28 });
+  // the dish: white panels with fine seams and rivets
+  const panels = canvasMap(1024, (g, w) => {
+    g.fillStyle = "#e9e7e0";
+    g.fillRect(0, 0, w, w);
+    const random = mulberry(37);
+    for (let x = 0; x < w; x += 64) for (let y = 0; y < w; y += 170) {
+      g.fillStyle = `rgba(150, 140, 120, ${random() * 0.14})`;
+      g.fillRect(x, y, 64, 170);
+      g.fillStyle = "#8d8b84";
+      g.fillRect(x, y, 2, 170);
+      g.fillRect(x, y, 64, 2);
+      for (let k = 8; k < 64; k += 12) g.fillRect(x + k, y + 6, 3, 3);
+    }
+  });
+  const white = new THREE.MeshPhysicalMaterial({ map: panels, bumpMap: panels, bumpScale: 1.5, metalness: 0.25, roughness: 0.35, clearcoat: 0.6, envMap: env, envMapIntensity: 1.3, side: THREE.DoubleSide });
+  // the golden record: grooves, a polished surface
+  const grooves = canvasMap(512, (g, w) => {
+    g.fillStyle = "#e0b455";
+    g.fillRect(0, 0, w, w);
+    for (let r = 50; r < w / 2 - 8; r += 4) {
+      g.strokeStyle = r % 12 === 2 ? "#fff0bd" : "#a87a28";
+      g.beginPath();
+      g.arc(w / 2, w / 2, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.fillStyle = "#8a6420";
+    g.beginPath();
+    g.arc(w / 2, w / 2, 9, 0, Math.PI * 2);
+    g.fill();
+  });
+  const gold = new THREE.MeshPhysicalMaterial({ map: grooves, metalness: 1, roughness: 0.14, clearcoat: 1, envMap: env, envMapIntensity: 2.2 });
   // the dish (3.7 m wide), its hollow facing +y, towards the Earth, with ribs behind it
   const profile = [];
   for (let i = 0; i <= 16; i++) {
@@ -7507,6 +7815,31 @@ function voyagerModel() {
   const lens2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 16), alu);
   lens2.position.set(3.25, 0.32, -0.1);
   craft.add(dish, ribs, feed, legs, bus, record, rtgBoom, rtgs, magBoom, sciBoom, platform, lens, lens2);
+  // finer parts: the rim of the dish, the seams and shutters of the body, little thrusters, the lattice of the booms, the glass of the cameras
+  const add = (geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    craft.add(mesh);
+    return mesh;
+  };
+  add(new THREE.TorusGeometry(1.85, 0.025, 8, 96), alu, 0, 0.86, 0).rotation.x = Math.PI / 2;
+  for (const y of [-0.075, 0.375]) add(new THREE.TorusGeometry(0.9, 0.022, 6, 10), alu, 0, y, 0).rotation.x = Math.PI / 2;
+  for (let k = 0; k < 10; k++) {
+    const a = ((k + 0.5) / 10) * Math.PI * 2;
+    const face = new THREE.Group();
+    face.position.set(Math.sin(a) * 0.865, 0.15, Math.cos(a) * 0.865);
+    face.rotation.y = a;
+    if (k % 3 === 0) for (let l = 0; l < 6; l++) face.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.035, 0.03), alu).translateY(-0.13 + l * 0.052));
+    else face.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.035), k % 3 === 1 ? dark : foil));
+    craft.add(face);
+    if (k % 3 === 1) add(new THREE.CylinderGeometry(0.02, 0.055, 0.11, 10, 1, true), dark, Math.sin(a) * 0.75, -0.15, Math.cos(a) * 0.75);
+  }
+  for (let i = 0; i < 12; i++) {
+    for (const [from, step] of [[-0.9, -0.17], [0.9, 0.17]]) add(new THREE.TorusGeometry(0.07, 0.008, 4, 3), alu, from + step * i, 0, 0).rotation.y = Math.PI / 2;
+  }
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x081020, metalness: 0.9, roughness: 0.03, clearcoat: 1, envMap: env, envMapIntensity: 3 });
+  add(new THREE.SphereGeometry(0.07, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 3.1, 0.6, 0.1).scale.y = 0.35;
+  add(new THREE.SphereGeometry(0.042, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass, 3.25, 0.5, -0.1).scale.y = 0.35;
   return { craft, lens };
 }
 EXHIBITS.paleblue = {
@@ -7573,7 +7906,25 @@ EXHIBITS.paleblue = {
     label.position.copy(earth);
     label.center.set(0.5, -1.6);
     label.visible = false;
-    group.userData = { sheet, dot, ring, label, extraMarks: [label] };
+    // behind the button: the dot seen from close by, the Earth of the map with its clouds and air
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), earthMaterial());
+    globe.position.copy(earth);
+    globe.scale.setScalar(0.0045);
+    const toSun = sun.clone().sub(earth).normalize();
+    const side = toSun.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const from = toSun.clone().multiplyScalar(0.6).addScaledVector(side, 0.8).add(new THREE.Vector3(0, 0.2, 0)).normalize();
+    globe.material.uniforms.uLightDir.value.copy(toSun);
+    addClouds(globe, 1);
+    globe.add(new THREE.Mesh(new THREE.SphereGeometry(ATMOSPHERE_RATIO, 64, 48), new THREE.ShaderMaterial({ uniforms: { uLightDir: globe.material.uniforms.uLightDir }, vertexShader: ATMOSPHERE_VERTEX, fragmentShader: ATMOSPHERE_FRAGMENT, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })));
+    globe.visible = false;
+    group.add(globe);
+    const words = ({ de: ["▶ Zum blauen Punkt fliegen", "◀ Zurück zu Voyager"], ja: ["▶ 青い点へ飛ぶ", "◀ ボイジャーに戻る"], bg: ["▶ Полет до синята точка", "◀ Обратно към Вояджър"] })[lang] ?? ["▶ Fly to the blue dot", "◀ Back to Voyager"];
+    const button = toggleButton(group, words[0], words[1], (going) => {
+      controls.minDistance = going ? 0.006 : 0.02;
+      const far = 0.0045 * (camera.aspect < 0.9 ? 7.5 : 4.5);
+      flyToView(going ? { position: earth.clone().addScaledVector(from, far), target: earth.clone() } : { position: eye.clone(), target: point.clone() }, 5000);
+    });
+    group.userData = { sheet, dot, ring, label, globe, button, on: null, off: null, near: 0.001, extraMarks: [label] };
     return group;
   },
   // the beams come up first, then the Earth: the speck brightens a little, a ring round it and its name show where it is
@@ -7586,6 +7937,20 @@ EXHIBITS.paleblue = {
     for (const [i, layer] of dot.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 1 : 0.45) * (0.5 + 0.5 * show);
     ring.material.opacity = show * (0.55 + 0.3 * Math.sin(now * 1.5));
     label.visible = show > 0.5;
+    // near the dot it turns into the Earth
+    const { globe } = model.userData;
+    const distance = camera.position.distanceTo(globe.position);
+    const near = 1 - S(distance, 0.06, 0.22);
+    globe.visible = distance < 0.2;
+    if (!globe.visible) return;
+    globe.rotation.y = REDUCED_MOTION ? 0 : now * 0.08;
+    const drift = REDUCED_MOTION ? 0 : now * 0.012;
+    globe.children[0].rotation.y = drift;
+    globe.material.uniforms.uCloudRot.value = drift;
+    for (const layer of dot.children) layer.material.uniforms.uOpacity.value *= 1 - near;
+    ring.material.opacity *= 1 - near;
+    label.visible = label.visible && near < 0.9;
+    sheet.material.uniforms.uOn.value *= 1 - 0.8 * near;
   },
 };
 
@@ -9833,7 +10198,46 @@ EXHIBITS.enceladus = {
     light.position.copy(sun);
     light.target = saturn;
     model.add(group, saturn, light);
-    model.userData = { moon, jets, haze, enc, near: rE * 0.05, sunDir: sun.clone().sub(enc).normalize() };
+    // behind the button: a flight through the fountains (Cassini really flew through them; on 28 October 2015 at 49 km, NASA). Round the
+    // camera's way glittering grains of ice stream outwards from the south pole.
+    const random = mulberry(49);
+    const grains = Array.from({ length: IS_MOBILE ? 1600 : 4500 }, () => ({ a: random() * Math.PI * 2, r: Math.sqrt(random()), phase: random(), speed: 0.1 + random() * 0.14 }));
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(grains.length * 3), 3));
+    const dot = document.createElement("canvas");
+    dot.width = dot.height = 64;
+    const g = dot.getContext("2d");
+    const soft = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    soft.addColorStop(0, "rgba(255,255,255,1)");
+    soft.addColorStop(0.35, "rgba(200,230,255,0.75)");
+    soft.addColorStop(1, "rgba(180,215,255,0)");
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = "rgba(255,255,255,0.8)"; // the glint of a crystal
+    g.beginPath();
+    g.moveTo(32, 2);
+    g.lineTo(32, 62);
+    g.moveTo(2, 32);
+    g.lineTo(62, 32);
+    g.stroke();
+    const crystals = new THREE.Points(geometry, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), size: rE * 0.025, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    crystals.frustumCulled = false;
+    group.add(crystals);
+    const h = eye.clone().sub(enc).setY(0).normalize();
+    const words = ({ de: ["▶ Durch die Fontäne fliegen", "■ Stopp"], ja: ["▶ 噴出の中を飛ぶ", "■ 停止"], bg: ["▶ Полет през гейзерите", "■ Стоп"] })[lang] ?? ["▶ Fly through the fountain", "■ Stop"];
+    let nearest = 0;
+    const button = toggleButton(model, words[0], words[1], (going) => {
+      if (going) {
+        nearest = controls.minDistance;
+        controls.minDistance = rE * 0.1;
+        flight = null;
+        model.userData.from = { position: camera.position.clone(), target: controls.target.clone() };
+      } else {
+        controls.minDistance = nearest;
+        flyToView({ position: eye.clone(), target: point.clone() }, 3000);
+      }
+    });
+    model.userData = { moon, jets, haze, enc, rE, h, crystals, grains, button, on: null, off: null, from: null, near: rE * 0.02, sunDir: sun.clone().sub(enc).normalize() };
     return model;
   },
   step(model, t, now) {
@@ -9842,6 +10246,31 @@ EXHIBITS.enceladus = {
     // brighter when the Sun shines from behind them, towards the camera
     const toCam = camera.position.clone().sub(enc).normalize();
     jets.material.uniforms.uBright.value = haze.material.uniforms.uBright.value = 0.6 + 1.4 * Math.max(0, -sunDir.dot(toCam));
+    // the flight: loops under the south pole, twice a round right through the fountains, until "stop"
+    const { rE, h, crystals, grains, on, off, from } = model.userData;
+    const clock = performance.now();
+    const fade = on === null ? 0 : off === null ? Math.min(1, (clock - on) / 2000) : Math.max(0, 1 - (clock - off) / 2000);
+    crystals.visible = fade > 0;
+    if (!crystals.visible) return;
+    const array = crystals.geometry.attributes.position.array;
+    for (const [i, c] of grains.entries()) {
+      const k = (c.phase + now * c.speed) % 1;
+      const wide = c.r * (0.28 + 0.9 * k);
+      array.set([Math.cos(c.a) * wide, -0.97 - 2.0 * k, Math.sin(c.a) * wide], i * 3);
+    }
+    crystals.geometry.attributes.position.needsUpdate = true;
+    crystals.material.opacity = fade * 0.9;
+    if (off !== null) return;
+    const x = (clock - on) / 1000;
+    const across = new THREE.Vector3(-h.z, 0, h.x);
+    const at = (a) => h.clone().multiplyScalar(2.6 * Math.cos(a)).addScaledVector(across, 0.55 * Math.sin(a)).setY(-1.5 - 0.12 * Math.cos(2 * a));
+    const a = REDUCED_MOTION ? 1.2 : x * 0.3;
+    const place = at(a).multiplyScalar(rE).add(enc);
+    const ahead = at(a + 0.55).lerp(new THREE.Vector3(0, -1.15, 0), 0.75).multiplyScalar(rE).add(enc);
+    const blend = THREE.MathUtils.smoothstep(x, 0, 3.5); // from where the camera stood, softly onto the path
+    camera.position.copy(from.position).lerp(place, blend);
+    controls.target.copy(from.target).lerp(ahead, blend);
+    camera.lookAt(controls.target);
   },
 };
 
@@ -11264,7 +11693,7 @@ function lightTimeText(seconds) {
 }
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
+const PATH_SKY = { andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
 const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto" };
 function pathWhere(link) {
@@ -11653,8 +12082,9 @@ function learnShow(where) {
   else { hideSgrA(); hideCrab(); clearLearnFigure(); return showExhibit(exhibitName); }
   if (where !== "view:sgrA") hideSgrA();
   if (where === "view:sgrA") return showSgrA();
-  if (where !== "view:crab") hideCrab();
+  if (where !== "view:crab" && where !== "view:crabheart") hideCrab();
   if (where === "view:crab") return showCrab();
+  if (where === "view:crabheart") return showCrab(true);
   const view = showNeighborhood(where === "view:neighborhood");
   if (view) return flyToView(view);
   if (where.startsWith("sky:")) {
