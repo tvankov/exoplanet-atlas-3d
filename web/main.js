@@ -13,7 +13,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
-import { autoVoice, setAutoVoice } from "./speak.js";
+import { autoVoice, setAutoVoice, stopReading } from "./speak.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -3220,7 +3220,7 @@ function stopSpeaking() {
     narration.pause();
     narration = null;
   }
-  window.speechSynthesis?.cancel();
+  if (playing) window.speechSynthesis?.cancel(); // only its own voice: a discovery being read (speak.js) goes on
   playing = false;
   listenButton.textContent = UI[lang].listen;
 }
@@ -10272,6 +10272,7 @@ function clearPathJump() {
 function pathGo(i) {
   if (i < 0 || i >= pathList.length) return;
   clearPathJump();
+  stopReading();
   const from = pathIndex >= 0 ? pathWhere(pathList[pathIndex].fly) : pathWhere({ kind: "earth" });
   pathIndex = i;
   const e = pathList[i];
@@ -10282,6 +10283,7 @@ function pathGo(i) {
   if (REDUCED_MOTION || seconds < 1) {
     discoveryShow(e.fly);
     showPathStop(false, seconds < 1 ? -1 : seconds);
+    library.read(e.id);
     return;
   }
   const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
@@ -10305,6 +10307,7 @@ function pathGo(i) {
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
+    library.read(e.id); // arrived: the story of this stop is read aloud
   }, path?.ms ?? film));
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
@@ -10341,6 +10344,7 @@ async function pathStart() {
 }
 function pathEnd() {
   clearPathJump();
+  stopReading();
   if (flight?.path) flight = null; // a flight under way stops where it is
   pathKeepSolar = false;
   pathBar.hidden = true;

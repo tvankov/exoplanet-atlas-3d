@@ -13,6 +13,7 @@ const SPEAK_TEXT = {
 };
 
 let reading = null; // the button whose text is being read
+let spoken = []; // the sentences of readAloud are held here: some browsers forget one that nothing points at, and its end never comes
 let token = 0; // a stopped reading must not report its end
 
 const localVoice = (lang) => window.speechSynthesis?.getVoices().find((v) => v.localService && v.lang.toLowerCase().startsWith(lang)) ?? null;
@@ -60,8 +61,10 @@ export function readAloud(lang, texts, onEnd) {
   reading = document.createElement("button"); // not on the page: it only marks that something is being read
   reading.dataset.lang = lang;
   const mine = token;
+  spoken = [];
   list.forEach((text, i) => {
     const u = new SpeechSynthesisUtterance(text);
+    spoken.push(u);
     u.voice = voice;
     u.lang = voice.lang;
     if (i === list.length - 1)

@@ -395,7 +395,12 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     view = id;
     track(`discovery-open-${id}`);
     loadIndex();
-    loadEntry(id).then((e) => e && e !== "failed" && show?.(e.stages[stageOf[id] ?? 0].view));
+    stopReading();
+    loadEntry(id).then((e) => {
+      if (!e || e === "failed" || view !== id) return;
+      show?.(e.stages[stageOf[id] ?? 0].view);
+      readStory(e, stageOf[id] ?? 0);
+    });
     redraw?.();
     return true;
   }
@@ -413,6 +418,13 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     // the entry on (after a flight it is already chosen and keeps its stage; from the address it is opened)
     open: (id) => (view === id ? (redraw?.(), true) : open(id)),
     title: () => t().title,
+    // the whole story read in one go, without moving the camera: on the arrival of the discovery trail (main.js)
+    async read(id) {
+      const e = await loadEntry(id);
+      if (!e || e === "failed") return;
+      const lang = e.text[getLang()] ? getLang() : "en";
+      readAloud(lang, e.stages.flatMap((s) => [(s[lang] ?? s.en).title, fillNumbers((s[lang] ?? s.en).text, lang)]));
+    },
     // back to the list (the tab Explore of My Universe: an entry left open made it look as if the tab did nothing)
     toList: () => (view = "list"),
     // how many entries of the list were explored to the end: { done, all }; all is 0 while the list is not loaded, and onChange() is called
