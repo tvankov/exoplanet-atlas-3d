@@ -176,6 +176,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   const stageOf = {}; // the stage shown, by entry
   const flown = new Set(); // the entries flown to: their big button then says "Fly there again"
   const filter = { query: "", category: null };
+  let trailRun = 0; // the story the trail is telling (read, leave)
   let redraw = null;
   // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe; kept in this browser only.
   const DONE_KEY = "discoveries-done";
@@ -418,12 +419,26 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     // the entry on (after a flight it is already chosen and keeps its stage; from the address it is opened)
     open: (id) => (view === id ? (redraw?.(), true) : open(id)),
     title: () => t().title,
-    // the whole story read in one go, without moving the camera: on the arrival of the discovery trail (main.js)
+    // on the arrival of the discovery trail (main.js): the story stage by stage, the camera going to the view of each one (from the whole
+    // disc to the planet being born). With the voice the next stage follows when this one was read, without it after a while to read.
     async read(id) {
+      const run = ++trailRun;
       const e = await loadEntry(id);
       if (!e || e === "failed") return;
       const lang = e.text[getLang()] ? getLang() : "en";
-      readAloud(lang, e.stages.flatMap((s) => [(s[lang] ?? s.en).title, fillNumbers((s[lang] ?? s.en).text, lang)]));
+      const stage = (i) => {
+        if (run !== trailRun) return;
+        if (i > 0) show?.(e.stages[i].view);
+        const words = e.stages[i][lang] ?? e.stages[i].en;
+        const next = () => i + 1 < e.stages.length && stage(i + 1);
+        if (!readAloud(lang, [words.title, fillNumbers(words.text, lang)], next)) setTimeout(next, 12000);
+      };
+      stage(0);
+    },
+    // the trail goes on or ends: nothing more of this story
+    leave() {
+      trailRun += 1;
+      stopReading();
     },
     // back to the list (the tab Explore of My Universe: an entry left open made it look as if the tab did nothing)
     toList: () => (view = "list"),

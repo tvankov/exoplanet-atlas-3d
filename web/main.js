@@ -13,7 +13,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
-import { autoVoice, setAutoVoice, stopReading } from "./speak.js";
+import { autoVoice, setAutoVoice } from "./speak.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -10402,7 +10402,7 @@ function clearPathJump() {
 function pathGo(i) {
   if (i < 0 || i >= pathList.length) return;
   clearPathJump();
-  stopReading();
+  library.leave();
   const from = pathIndex >= 0 ? pathWhere(pathList[pathIndex].fly) : pathWhere({ kind: "earth" });
   pathIndex = i;
   const e = pathList[i];
@@ -10474,7 +10474,7 @@ async function pathStart() {
 }
 function pathEnd() {
   clearPathJump();
-  stopReading();
+  library.leave();
   if (flight?.path) flight = null; // a flight under way stops where it is
   pathKeepSolar = false;
   pathBar.hidden = true;
@@ -10494,7 +10494,7 @@ document.getElementById("dock-path").addEventListener("click", pathStart);
 document.getElementById("dpath-prev").addEventListener("click", () => pathGo(pathIndex - 1));
 document.getElementById("dpath-next").addEventListener("click", () => pathGo(pathIndex + 1));
 document.getElementById("dpath-close").addEventListener("click", pathEnd);
-document.getElementById("dpath-read").addEventListener("click", () => pathList[pathIndex] && universe?.openDiscovery(pathList[pathIndex].id));
+document.getElementById("dpath-read").addEventListener("click", () => pathList[pathIndex] && (library.leave(), universe?.openDiscovery(pathList[pathIndex].id)));
 buildPoints();
 applyLanguage();
 daily = await initDaily({
