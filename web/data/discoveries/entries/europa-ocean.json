@@ -9,7 +9,7 @@
   "dates": {
     "discovered": null,
     "published": "2026-11-28",
-    "updated": "2026-11-28"
+    "updated": "2026-12-06"
   },
   "aliases": [
     "Europa",
@@ -139,18 +139,18 @@
     {
       "view": {
         "kind": "view",
-        "id": "europa"
+        "id": "europaclipper"
       },
       "sources": [
         "nasa-clipper"
       ],
       "en": {
         "title": "On the way: Europa Clipper",
-        "text": "On 14 October 2024 NASA launched Europa Clipper. It is to reach Jupiter in April 2030 and find out whether there are places under the ice that could support life."
+        "text": "On 14 October 2024 NASA launched Europa Clipper; on 3 December 2026 it swung past the Earth for more speed. It is to reach Jupiter in April 2030 and find out whether there are places under the ice that could support life."
       },
       "de": {
         "title": "Unterwegs: Europa Clipper",
-        "text": "Am 14. Oktober 2024 startete die NASA die Sonde Europa Clipper. Im April 2030 soll sie Jupiter erreichen und herausfinden, ob es unter dem Eis Orte gibt, an denen Leben möglich wäre."
+        "text": "Am 14. Oktober 2024 startete die NASA die Sonde Europa Clipper; am 3. Dezember 2026 holte sie sich an der Erde noch einmal Schwung. Im April 2030 soll sie Jupiter erreichen und herausfinden, ob es unter dem Eis Orte gibt, an denen Leben möglich wäre."
       }
     }
   ],

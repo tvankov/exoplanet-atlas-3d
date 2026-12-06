@@ -9,7 +9,7 @@
   "dates": {
     "discovered": null,
     "published": "2026-11-29",
-    "updated": "2026-11-29"
+    "updated": "2026-12-06"
   },
   "aliases": [
     "Olympus Mons",
@@ -18,7 +18,8 @@
     "largest volcano",
     "größter Vulkan"
   ],
-  "picture": { "image": "images/discoveries/olympus-mons.jpg",
+  "picture": {
+    "image": "images/discoveries/olympus-mons.jpg",
     "star": 3800
   },
   "fly": {
@@ -51,6 +52,13 @@
       "title": "Geologic map of Olympus Mons caldera, Mars",
       "url": "https://www.usgs.gov/maps/geologic-map-olympus-mons-caldera-mars",
       "accessed": "2026-11-29"
+    },
+    {
+      "id": "esa-mars-volcanism",
+      "publisher": "ESA",
+      "title": "Mars Express science highlights: #5. Recent and episodic volcanism",
+      "url": "https://sci.esa.int/web/mars-express/-/51825-5-recent-and-episodic-volcanism",
+      "accessed": "2026-12-06"
     }
   ],
   "facts": [
@@ -104,6 +112,19 @@
       "value": {
         "en": "six overlapping pits, about 65 x 80 km together",
         "de": "sechs ineinander liegende Krater, zusammen etwa 65 x 80 km"
+      }
+    },
+    {
+      "key": "activity",
+      "evidence": "measured",
+      "source": "esa-mars-volcanism",
+      "label": {
+        "en": "Active?",
+        "de": "Aktiv?"
+      },
+      "value": {
+        "en": "no eruption has been observed; lava from small vents possibly as recently as 2 million years ago (crater counts)",
+        "de": "kein Ausbruch beobachtet; Lava aus kleinen Öffnungen möglicherweise noch vor 2 Millionen Jahren (Kraterzählung)"
       }
     }
   ],
@@ -160,6 +181,23 @@
         "title": "Steilwand und Caldera",
         "text": "Eine Steilwand bis 6 km hoch umgibt seinen Fuß. Oben liegt eine Caldera aus sechs ineinander liegenden Kratern, nach dem USGS zusammen etwa 65 x 80 km."
       }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "olympus"
+      },
+      "sources": [
+        "esa-mars-volcanism"
+      ],
+      "en": {
+        "title": "Is it active?",
+        "text": "As far as we know, no: no eruption has been observed. By counting craters, lava may have come from small vents as recently as 2 million years ago. Geologically that is young, so some researchers think new eruptions are possible; it is not proven."
+      },
+      "de": {
+        "title": "Ist er aktiv?",
+        "text": "Soweit bekannt nicht: Es wurde kein Ausbruch beobachtet. Nach Kraterzählungen floss vielleicht noch vor etwa 2 Millionen Jahren Lava aus kleinen Öffnungen. Geologisch ist das jung, deshalb halten manche Forschende neue Ausbrüche für möglich, bewiesen ist das nicht."
+      }
     }
   ],
   "text": {
@@ -168,7 +206,7 @@
       "title": "Olympus Mons, the largest volcano in the Solar System",
       "summary": "A shield volcano on Mars over 600 km wide, many times higher than Mount Everest.",
       "openQuestions": [
-        "When did Olympus Mons last erupt?"
+        "Will Olympus Mons erupt again?"
       ],
       "takeaways": [
         "Olympus Mons on Mars is the largest volcano in the Solar System.",
@@ -182,7 +220,7 @@
       "title": "Olympus Mons, der größte Vulkan im Sonnensystem",
       "summary": "Ein Schildvulkan auf dem Mars, über 600 km breit und um ein Vielfaches höher als der Mount Everest.",
       "openQuestions": [
-        "Wann ist Olympus Mons zuletzt ausgebrochen?"
+        "Wird Olympus Mons noch einmal ausbrechen?"
       ],
       "takeaways": [
         "Olympus Mons auf dem Mars ist der größte Vulkan im Sonnensystem.",
