@@ -7249,6 +7249,136 @@ EXHIBITS.pds70 = {
   },
 };
 
+// ---- The birth of a planet, close up (stage 2 of "pds-70-b", "view:pds70birth"). An artist's picture of how a gas giant grows, not a view of
+// PDS 70 b itself: gas and dust of the disc spiral in (NASA: particles of rock and ice collide and merge), a small disc forms round the young
+// planet, lumps strike it with a flash, and it grows and glows from the heat. Sped up enormously; the caption says all that.
+const BIRTH_VERTEX = `
+  attribute vec4 aSeed;   // start of the cycle, angle, height, size
+  uniform float uTime;
+  uniform float uCore;    // radius of the planet now
+  uniform float uPix;     // height of the picture in pixels
+  uniform float uSpeed;
+  varying float vP;
+  varying float vSize;
+  void main() {
+    float p = fract(aSeed.x + uTime * uSpeed * (0.7 + 0.6 * fract(aSeed.y * 7.31)));
+    float outer = 9.0 + 3.0 * fract(aSeed.x * 13.7);
+    float r = mix(outer, uCore, pow(p, 1.6));
+    float arm = floor(aSeed.y * 2.0) * 3.14159265 + (fract(aSeed.y * 2.0) - 0.5) * 2.4; // two spiral streams
+    float a = arm + 5.5 * pow(p, 2.2) + uTime * 0.12;
+    float h = (aSeed.z - 0.5) * 2.2 * (1.0 - p) * (1.0 - p);
+    vec4 mv = modelViewMatrix * vec4(cos(a) * r, h, -sin(a) * r, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float unit = length(modelMatrix[0].xyz);
+    gl_PointSize = clamp(aSeed.w * unit * uPix * 0.5 * projectionMatrix[1][1] / -mv.z, 1.0, 40.0);
+    vP = p;
+    vSize = aSeed.w;
+  }`;
+const BIRTH_FRAGMENT = `
+  uniform float uOn;
+  varying float vP;
+  varying float vSize;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    vec3 c = mix(vec3(0.55, 0.2, 0.1), vec3(1.0, 0.55, 0.2), smoothstep(0.1, 0.7, vP));
+    c = mix(c, vec3(1.0, 0.92, 0.7), smoothstep(0.75, 1.0, vP));
+    float fade = smoothstep(0.0, 0.12, vP) * (1.0 - smoothstep(0.96, 1.0, vP));
+    float soft = vSize > 0.5 ? 0.075 : 0.8; // the big ones are puffs of gas, the small ones grains
+    gl_FragColor = vec4(c * (1.0 - d * d) * fade * soft * uOn, 1.0);
+  }`;
+function birthCloud(count, size, spread, seed) {
+  const random = seededRandom(seed);
+  const data = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) data.set([random(), random(), random(), size + spread * random() ** 3], i * 4);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geometry.setAttribute("aSeed", new THREE.BufferAttribute(data, 4));
+  const points = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uCore: { value: 0.4 }, uPix: { value: 800 }, uSpeed: { value: 0.07 }, uOn: { value: 0 } },
+      vertexShader: BIRTH_VERTEX,
+      fragmentShader: BIRTH_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  points.frustumCulled = false; // the shader places the points
+  return points;
+}
+EXHIBITS.pds70birth = {
+  note: "pds70BirthNote",
+  label: () => "PDS 70 b",
+  place: () => nearStar(PDS70, 0.6),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const plane = new THREE.Group();
+    const body = gasGiant({ dark: 0x2a0f08, bright: 0x8a3c18, heat: 0xff5a18, light: 0xffc890 });
+    const halo = starGlow(0xff7028, 1);
+    const grains = birthCloud(IS_MOBILE ? 2500 : 6000, 0.05, 0.13, 71);
+    const gas = birthCloud(IS_MOBILE ? 200 : 450, 0.8, 1.2, 72);
+    const rocks = birthCloud(IS_MOBILE ? 40 : 80, 0.18, 0.05, 73);
+    const inner = softRing(0.9, 4.5, 0xff8a40, 0.5);
+    const outer = softRing(3, 10, 0xa8401c, 0.22);
+    const flashes = [0, 1, 2].map(() => starGlow(0xfff0c8, 1));
+    plane.add(body, grains, gas, rocks, inner, outer, ...flashes);
+    plane.rotation.set(0.5, 0, 0.12);
+    // the young star in the distance, whose light falls on the planet
+    const star = starGlow(0xffd090, 1);
+    star.position.set(-11, 5, -8);
+    group.add(plane, halo, star);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 9, 24);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    for (const layer of star.children) layer.material.uniforms.uSize.value = unit * 5;
+    group.userData = { body, halo, grains, gas, rocks, inner, outer, flashes, star, unit };
+    return group;
+  },
+  step(model, t, now) {
+    const { body, halo, grains, gas, rocks, inner, outer, flashes, star, unit } = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    const grow = S(t, 3, 24); // from a small seed to a giant
+    const radius = 0.3 + 1.5 * grow;
+    body.scale.setScalar(radius);
+    body.rotation.y = now * 0.25;
+    body.material.uniforms.uTime.value = now;
+    body.material.uniforms.uStar.value.copy(star.getWorldPosition(trappistTmp));
+    for (const [i, layer] of halo.children.entries()) {
+      layer.material.uniforms.uSize.value = unit * radius * (i === 0 ? 3.2 : 6);
+      layer.material.uniforms.uOpacity.value = (i === 0 ? 0.35 : 0.12) * (0.4 + 0.6 * grow) * (1 + 0.08 * Math.sin(now * 3));
+    }
+    const height = renderer.domElement.height;
+    for (const cloud of [grains, gas, rocks]) {
+      const u = cloud.material.uniforms;
+      u.uTime.value = REDUCED_MOTION ? 0 : now;
+      u.uCore.value = radius * 1.02;
+      u.uPix.value = height;
+      u.uOn.value = S(t, 0, 3);
+    }
+    for (const [i, ring] of [inner, outer].entries()) {
+      ring.material.uniforms.uTime.value = now * (i ? 2 : 6);
+      ring.material.uniforms.uOn.value = S(t, 2, 10) * (i ? 1 : 0.4 + 0.6 * grow);
+    }
+    // lumps strike the planet: short flashes on the side that is seen
+    for (const [i, flash] of flashes.entries()) {
+      const period = 1.7 + i * 0.6;
+      const k = Math.floor(now / period + i * 0.37);
+      const age = (now / period + i * 0.37) % 1;
+      const a = (Math.sin(k * 12.9 + i) * 0.5) * 2.4 + 1.6;
+      const y = Math.sin(k * 7.7 + i * 3) * 0.45;
+      flash.position.set(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)).multiplyScalar(radius * 1.03);
+      const power = REDUCED_MOTION || t < 4 ? 0 : Math.max(0, 1 - age * 4);
+      for (const [j, layer] of flash.children.entries()) {
+        layer.material.uniforms.uSize.value = unit * radius * (j ? 1.6 : 0.8) * (0.6 + age * 2);
+        layer.material.uniforms.uOpacity.value = power * (j ? 0.35 : 0.9);
+      }
+    }
+  },
+};
+
 // ---- The Great Red Spot of Jupiter (the discovery "great-red-spot", "view:redspot")
 // At Jupiter on the map, close above the spot. Jupiter with its real map (textures/jupiter.jpg; the spot lies in it at u 0.364, v 0.389 from
 // below), its clouds stirred a little, and the spot turning as a vortex, against the clock as in the southern half (two copies, each turned

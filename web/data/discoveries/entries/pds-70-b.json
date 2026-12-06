@@ -31,10 +31,10 @@
       "de": { "title": "Ein junger Stern, weit weg", "text": "Du bist bei PDS 70, nach der NASA-Tabelle 369 Lichtjahre von der Erde entfernt (die ESO sagt fast 400). Das Licht dieses Sterns, das heute auf der Erde ankommt, flog um das Jahr {since:369} los." }
     },
     {
-      "view": { "kind": "view", "id": "pds70" },
+      "view": { "kind": "view", "id": "pds70birth" },
       "sources": ["nasa-planetary-systems", "eso1821"],
-      "en": { "title": "A planet being born", "text": "PDS 70 b is still growing. Young stars are surrounded by a disc of gas and dust, where particles of rock and ice collide and merge into planets. In 2018 ESO showed the first confirmed image of such a planet: this one." },
-      "de": { "title": "Ein Planet wird geboren", "text": "PDS 70 b wächst noch. Junge Sterne sind von einer Scheibe aus Gas und Staub umgeben, in der Teilchen aus Gestein und Eis zusammenstoßen und zu Planeten verschmelzen. 2018 zeigte die ESO das erste bestätigte Bild eines solchen Planeten: dieses hier." }
+      "en": { "title": "A planet being born", "text": "PDS 70 b is still growing. Young stars are surrounded by a disc of gas and dust, where particles of rock and ice collide and merge into planets. In 2018 ESO showed the first confirmed image of such a planet. Here you see an artist's picture of how it grows." },
+      "de": { "title": "Ein Planet wird geboren", "text": "PDS 70 b wächst noch. Junge Sterne sind von einer Scheibe aus Gas und Staub umgeben, in der Teilchen aus Gestein und Eis zusammenstoßen und zu Planeten verschmelzen. 2018 zeigte die ESO das erste bestätigte Bild eines solchen Planeten. Hier siehst du eine künstlerische Darstellung, wie er wächst." }
     },
     {
       "view": { "kind": "view", "id": "pds70" },
