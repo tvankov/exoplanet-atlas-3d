@@ -6401,7 +6401,9 @@ EXHIBITS.proxima = {
     const star = starSurface({ hot: 0xffb070, mid: 0xf2601e, cool: 0x7a1c08, cells: 4.5, spots: 0.1 });
     const glow = corona(2.7, 1, 0xff6a2a, 0x701008);
     const halo = starGlow(0xff7a40, 1);
-    const shell = flareShell(0xffe2c8);
+    const shells = [0xfff2dc, 0xff7a30, 0x9a50ff].map((c) => flareShell(c)); // white light, hot gas, ultraviolet
+    const plasma = flarePlasma(IS_MOBILE ? 1500 : 4500);
+    const flash = starGlow(0xffe8c0, 1);
     const plane = new THREE.Group();
     const bodies = planets.map((p) => {
       const letter = p.pl_name.slice(-1);
@@ -6409,10 +6411,10 @@ EXHIBITS.proxima = {
       body.scale.setScalar(p.pl_rade * earthInStar * 8);
       const orbit = orbitLine(orbitOf(p), 0xff9a70);
       plane.add(body, orbit);
-      return { body, orbit, r: orbitOf(p), period: p.pl_orbper, phase: letter === "b" ? -1.3 : 1.2 };
+      return { body, orbit, name: labelSprite(`Proxima ${letter}`), r: orbitOf(p), period: p.pl_orbper, phase: letter === "b" ? -1.3 : 1.2 };
     });
     plane.rotation.set(0.3, 0, -0.1);
-    group.add(star, glow, halo, shell, plane);
+    group.add(star, glow, halo, ...shells, plasma, flash, plane);
     group.position.copy(point);
     const unit = modelUnit(point, eye, 6.6, 24);
     group.scale.setScalar(unit);
@@ -6420,22 +6422,33 @@ EXHIBITS.proxima = {
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 7;
     // the flare breaks out on the side towards the camera, a little up and to the left
     star.material.uniforms.uFlareDir.value.set(-0.45, 0.4, 0.8).normalize();
-    group.userData = { star, glow, halo, shell, bodies, bPeriod: planets[0].pl_orbper };
+    plasma.material.uniforms.uDir.value.copy(star.material.uniforms.uFlareDir.value);
+    flash.position.copy(star.material.uniforms.uFlareDir.value).multiplyScalar(1.05);
+    group.userData = { star, glow, halo, shells, plasma, flash, unit, bodies, bPeriod: planets[0].pl_orbper, extraMarks: bodies.map((b) => b.name) };
     return group;
   },
   step(model, t, now) {
-    const { star, glow, halo, shell, bodies, bPeriod } = model.userData;
+    const { star, glow, halo, shells, plasma, flash, unit, bodies, bPeriod } = model.userData;
     star.material.uniforms.uTime.value = now;
     glow.material.uniforms.uTime.value = now;
-    shell.material.uniforms.uTime.value = now;
     // the flare: 0 to 0.6 s the patch flares up, then it fades over 3 s; the wave runs out to past the outer orbit in 5 s
     const f = REDUCED_MOTION ? 99 : (t + PROXIMA_FLARE - 3) % PROXIMA_FLARE;
     const flare = Math.min(1, f / 0.6) * (1 - THREE.MathUtils.smoothstep(f, 0.6, 3.6));
     star.material.uniforms.uFlare.value = flare;
     const wave = THREE.MathUtils.smoothstep(f, 0.3, 5.3);
-    shell.scale.setScalar(1 + wave * 14); // the wave runs out to twice the outer orbit
-    shell.material.uniforms.uOn.value = f < 5.3 ? Math.sin(Math.PI * Math.min(1, wave * 1.15)) * 1.6 : 0;
-    shell.visible = shell.material.uniforms.uOn.value > 0.01;
+    for (const [i, shell] of shells.entries()) {
+      const w = THREE.MathUtils.smoothstep(f, 0.3 + i * 0.55, 5.3 + i * 0.7); // the three waves follow each other
+      shell.material.uniforms.uTime.value = now + i * 7;
+      shell.scale.setScalar(1 + w * (14 - i * 2));
+      shell.material.uniforms.uOn.value = w > 0 && w < 1 ? Math.sin(Math.PI * Math.min(1, w * 1.15)) * (2.6 - i * 0.6) : 0;
+      shell.visible = shell.material.uniforms.uOn.value > 0.01;
+    }
+    plasma.material.uniforms.uAge.value = f;
+    plasma.material.uniforms.uPix.value = renderer.domElement.height;
+    for (const [i, layer] of flash.children.entries()) {
+      layer.material.uniforms.uSize.value = unit * (i ? 9 : 3.5) * (0.4 + flare);
+      layer.material.uniforms.uOpacity.value = flare * (i ? 0.45 : 1);
+    }
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.55 : 0.2) * (1 + flare * 0.8);
     setEye(glow);
     const starWorld = star.getWorldPosition(trappistTmp);
@@ -6443,12 +6456,178 @@ EXHIBITS.proxima = {
     for (const b of bodies) {
       const a = b.phase + (now / (PROXIMA_YEAR * (b.period / bPeriod))) * 2 * Math.PI;
       b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
+      b.body.getWorldPosition(b.name.position);
       b.body.material.uniforms.uStar.value.copy(starWorld);
       // when the wave passes the planet, it is lit brighter and whiter for a moment
       const hit = f < 6 ? Math.exp(-(((1 + wave * 14 - b.r) / 1.2) ** 2)) : 0;
       b.body.material.uniforms.uLight.value.setRGB(1, 0.54 + 0.4 * hit, 0.35 + 0.55 * hit).multiplyScalar(1 + 1.5 * hit);
       b.orbit.material.opacity = 0.22 * orbitsOn;
     }
+  },
+};
+
+// A burst of a flare: hot gas thrown out from the star in a cone round uDir, in threads, white at first, then orange and violet.
+function flarePlasma(count) {
+  const random = seededRandom(91);
+  const data = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) data.set([random(), random(), random(), random()], i * 4);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  geometry.setAttribute("aSeed", new THREE.BufferAttribute(data, 4));
+  const points = new THREE.Points(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { uAge: { value: 99 }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uPix: { value: 800 }, uReach: { value: 12 } },
+      vertexShader: `
+        attribute vec4 aSeed;
+        uniform float uAge, uPix, uReach;
+        uniform vec3 uDir;
+        varying float vLife;
+        varying float vHeat;
+        void main() {
+          vec3 side = normalize(cross(uDir, vec3(0.13, 0.97, 0.2)));
+          vec3 up = cross(side, uDir);
+          float thread = floor(aSeed.x * 14.0);
+          float a = thread * 2.3999 + aSeed.y * 0.25;
+          float spread = 0.08 + 0.6 * fract(thread * 0.618) + 0.06 * aSeed.z;
+          vec3 dir = normalize(uDir + (side * cos(a) + up * sin(a)) * spread);
+          float delay = aSeed.w * 1.3;
+          float life = clamp((uAge - 0.25 - delay) / (3.6 + aSeed.z), 0.0, 1.0);
+          float far = 1.0 + (1.0 - pow(1.0 - life, 2.0)) * uReach * (0.55 + 0.45 * aSeed.y);
+          vec3 curl = (side * sin(far * 1.3 + thread) + up * cos(far * 1.1 + thread)) * 0.12 * (far - 1.0) * 0.5;
+          vec4 mv = modelViewMatrix * vec4(dir * far + curl, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float unit = length(modelMatrix[0].xyz);
+          gl_PointSize = clamp((0.09 + 0.22 * aSeed.z * aSeed.z) * unit * uPix * 0.5 * projectionMatrix[1][1] / -mv.z, 1.0, 22.0);
+          vLife = life;
+          vHeat = aSeed.y;
+        }`,
+      fragmentShader: `
+        varying float vLife;
+        varying float vHeat;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          if (d > 1.0 || vLife <= 0.0 || vLife >= 1.0) discard;
+          vec3 c = mix(vec3(1.0, 0.97, 0.85), vec3(1.0, 0.45, 0.12), smoothstep(0.0, 0.35, vLife));
+          c = mix(c, vec3(0.6, 0.25, 0.95), smoothstep(0.45, 0.95, vLife) * (0.4 + 0.6 * vHeat));
+          gl_FragColor = vec4(c * (1.0 - d) * (1.0 - vLife) * 1.5, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  points.frustumCulled = false; // the shader places the points
+  return points;
+}
+
+// ---- Where water could be on Proxima b, close up (stage 2 of "proxima-cen-b", "view:proximawater"). Nobody has seen water there. ESO
+// (eso1629): it cannot be ruled out, and only in the sunniest regions: on the side facing the star (if the planet always turns the same
+// face to it) or in a belt round the equator (if it turns three times in two years). Both are shown in turn, 11 s each. The land, the ice
+// and the colours are made up; the caption says all that.
+const WATER_WORLD_FRAGMENT = `
+  uniform float uTime, uMode, uFill, uHit;
+  uniform vec3 uStar;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+  ${NOISE_GLSL}
+  void main() {
+    vec3 s = normalize(vLocal);
+    vec3 n = normalize(vNormalW);
+    vec3 L = normalize(uStar - vWorld);
+    float sun = dot(n, L);
+    float rough = 0.55 * noise(s * 3.0) + 0.3 * noise(s * 7.0 + 3.0) + 0.15 * noise(s * 17.0 + 7.0);
+    // how much a place is in the water: round the point under the star, or in a belt round the equator
+    float eye = smoothstep(0.42, 0.62, sun + (rough - 0.5) * 0.5);
+    float belt = 1.0 - smoothstep(0.24, 0.4, abs(s.y) + (rough - 0.5) * 0.35);
+    float zone = mix(eye, belt, uMode) * uFill;
+    float water = smoothstep(0.35, 0.65, zone);
+    float shore = smoothstep(0.12, 0.45, zone) * (1.0 - smoothstep(0.55, 0.88, zone));
+    vec3 rock = mix(vec3(0.2, 0.1, 0.07), vec3(0.55, 0.36, 0.22), rough);
+    float cold = mix(1.0 - smoothstep(-0.15, 0.3, sun), smoothstep(0.42, 0.7, abs(s.y)), uMode);
+    vec3 ice = mix(vec3(0.62, 0.74, 0.9), vec3(0.95, 0.97, 1.0), noise(s * 26.0));
+    vec3 ground = mix(rock, ice, smoothstep(0.35, 0.75, cold + (rough - 0.5) * 0.6) * uFill);
+    float wave = noise(s * 24.0 + vec3(uTime * 0.35, 0.0, uTime * 0.22));
+    vec3 sea = mix(vec3(0.0, 0.1, 0.35), vec3(0.02, 0.45, 0.85), wave) + vec3(0.25, 0.7, 0.9) * pow(wave, 7.0);
+    vec3 col = mix(ground, sea, water);
+    float light = max(sun, 0.0);
+    vec3 lit = col * (0.16 + 1.15 * light) * mix(vec3(1.0, 0.82, 0.7), vec3(1.0), water);
+    vec3 h = normalize(L + normalize(cameraPosition - vWorld));
+    lit += vec3(1.0, 0.75, 0.55) * pow(max(dot(n, h), 0.0), 60.0) * water * 1.2;   // the star glints on the water
+    lit += vec3(0.25, 0.95, 1.0) * shore * 0.75;                                    // the glowing coast marks where the water is
+    float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vWorld)), 0.0), 3.0);
+    lit += mix(vec3(0.5, 0.35, 0.8), vec3(0.8, 0.45, 1.0), uHit) * rim * (0.35 + 1.6 * uHit);
+    gl_FragColor = vec4(lit, 1.0);
+    #include <colorspace_fragment>
+  }`;
+const WATER_TEXT = {
+  en: ["water could be here: side facing the star", "water could be here: belt round the equator", "possible water", "ice", "bare rock"],
+  de: ["Hier könnte Wasser sein: die Tagseite", "Hier könnte Wasser sein: Gürtel am Äquator", "mögliches Wasser", "Eis", "nackter Fels"],
+  ja: ["水があるかもしれない場所：昼の側", "水があるかもしれない場所：赤道の帯", "水の可能性", "氷", "むき出しの岩"],
+  bg: ["Тук може да има вода: дневната страна", "Тук може да има вода: пояс на екватора", "възможна вода", "лед", "гола скала"],
+};
+EXHIBITS.proximawater = {
+  note: "proximaWaterNote",
+  label: () => "Proxima b",
+  place: () => nearStar(PROXIMA, 0.5),
+  build(point, eye) {
+    const tx = WATER_TEXT[lang] ?? WATER_TEXT.en;
+    const group = new THREE.Group();
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 96, 72),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uMode: { value: 0 }, uFill: { value: 0 }, uHit: { value: 0 }, uStar: { value: new THREE.Vector3() } },
+        vertexShader: ROCKY_VERTEX,
+        fragmentShader: WATER_WORLD_FRAGMENT,
+      })
+    );
+    planet.scale.setScalar(3);
+    // the star to the left and in front, so most of the day side is seen
+    const sunAt = new THREE.Group();
+    sunAt.position.set(-5.5, 3.2, 4);
+    const star = starSurface({ hot: 0xffb070, mid: 0xf2601e, cool: 0x7a1c08, cells: 4.5, spots: 0.1 });
+    const glow = corona(2.7, 1, 0xff6a2a, 0x701008);
+    const plasma = flarePlasma(IS_MOBILE ? 1200 : 3200);
+    plasma.material.uniforms.uDir.value.copy(sunAt.position).negate().normalize();
+    sunAt.add(star, glow, plasma);
+    star.material.uniforms.uFlareDir.value.copy(plasma.material.uniforms.uDir.value);
+    const names = [labelSprite(tx[0], 512), labelSprite(tx[1], 512)];
+    group.add(planet, sunAt);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 6.5, 24);
+    group.scale.setScalar(unit);
+    group.lookAt(eye);
+    group.userData = { at: point.clone(), unit };
+    const legend = [["#1fa6e8", tx[2]], ["#dfe9f8", tx[3]], ["#8a5a38", tx[4]]];
+    Object.assign(group.userData, { planet, sunAt, star, glow, plasma, names, extraMarks: names, legend });
+    return group;
+  },
+  step(model, t, now) {
+    const { planet, star, glow, plasma, names } = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    star.material.uniforms.uTime.value = now;
+    glow.material.uniforms.uTime.value = now;
+    setEye(glow);
+    const u = planet.material.uniforms;
+    u.uTime.value = now;
+    star.getWorldPosition(u.uStar.value);
+    // 11 s each: the water fills in, stays, drains, and the other possibility comes
+    const cycle = REDUCED_MOTION ? 5 : Math.max(0, t - 1) % 22;
+    const mode = cycle < 11 ? 0 : 1;
+    const x = cycle % 11;
+    u.uMode.value = mode;
+    u.uFill.value = REDUCED_MOTION ? 1 : S(x, 0, 2.8) * (1 - S(x, 9.8, 11));
+    const { at, unit } = model.userData;
+    for (const [i, name] of names.entries()) {
+      name.visible = i === mode && u.uFill.value > 0.5;
+      name.position.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(-unit * 4.9).add(at); // below the planet on the screen
+    }
+    const f = REDUCED_MOTION ? 99 : (t + 5) % 9; // a flare every 9 s: it reaches the planet after about 2 s
+    plasma.material.uniforms.uAge.value = f;
+    plasma.material.uniforms.uPix.value = renderer.domElement.height;
+    star.material.uniforms.uFlare.value = Math.min(1, f / 0.4) * (1 - S(f, 0.6, 3));
+    u.uHit.value = Math.exp(-(((f - 2.4) / 0.8) ** 2));
   },
 };
 
@@ -7217,7 +7396,7 @@ EXHIBITS.pds70 = {
       }
       const orbit = orbitLine(r, 0xffc090, 0.12);
       plane.add(holder, orbit);
-      return { holder, body, r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
+      return { holder, body, name: labelSprite(p.pl_name), r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
     });
     plane.add(disc);
     plane.rotation.set(0.95, 0, 0.18);
@@ -7227,7 +7406,7 @@ EXHIBITS.pds70 = {
     group.scale.setScalar(unit);
     group.lookAt(eye);
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3;
-    group.userData = { star, glow, halo, disc, bodies };
+    group.userData = { star, glow, halo, disc, bodies, extraMarks: bodies.map((b) => b.name) }; // the names keep their size on the screen
     return group;
   },
   step(model, t, now) {
@@ -7242,6 +7421,7 @@ EXHIBITS.pds70 = {
     for (const b of bodies) {
       const a = b.phase + (now / b.period) * 2 * Math.PI;
       b.holder.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
+      b.holder.getWorldPosition(b.name.position);
       b.body.material.uniforms.uStar.value.copy(starWorld);
       b.body.material.uniforms.uTime.value = now;
       for (const child of b.holder.children) if (child !== b.body) child.material.uniforms.uTime.value = now;
