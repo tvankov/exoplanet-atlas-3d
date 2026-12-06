@@ -10,7 +10,7 @@
 // tested in tests/discoveries.test.mjs.
 
 import { track } from "./stats.js";
-import { speakButton, stopReading } from "./speak.js";
+import { speakButton, stopReading, readAloud } from "./speak.js";
 import { starCanvas, medalCanvas } from "./sharecard.js";
 
 export const CATEGORIES = [
@@ -228,11 +228,25 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     return p?.medal ? medalCanvas(p.medal, cls, size) : starCanvas(p?.star ?? 5772, cls, size);
   };
 
+  // after the arrival the story is read from the first stage to the last: each stage is shown and read, then the next one. Anything the
+  // visitor does with the stages (or the audio button at the top) stops it.
+  function readStory(e, i) {
+    const lang = e.text[getLang()] ? getLang() : "en";
+    const stage = e.stages[i];
+    const words = stage[lang] ?? stage.en;
+    readAloud(lang, [words.title, fillNumbers(words.text, lang)], () => {
+      if (view !== e.id || stageOf[e.id] !== i || i + 1 >= e.stages.length) return;
+      goStage(e, i + 1);
+      readStory(e, i + 1);
+    });
+  }
+
   // "Fly there": My Universe goes out of the way, the flight runs, and after the arrival the story starts at its first stage
   async function flyTo(id) {
     const e = await loadEntry(id);
     if (!e || e === "failed") return;
     track(`discovery-fly-${id}`);
+    stopReading();
     view = id;
     stageOf[id] = 0;
     flown.add(id);
@@ -241,6 +255,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
       openEntry?.(id);
       const first = e.stages[0].view;
       if (first.kind !== e.fly.kind || first.id !== e.fly.id) show?.(first); // already there after the trip
+      readStory(e, 0);
     });
   }
   function goStage(e, i) {

@@ -13,6 +13,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
+import { autoVoice, setAutoVoice } from "./speak.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -10664,6 +10665,25 @@ function discoveryFly(link, done) {
   discoveryShow(link);
   setTimeout(done, 3200);
 }
+// the audio button at the top: whether a discovery is read aloud after the flight to it (speak.js)
+const voiceButton = document.getElementById("voice-button");
+const VOICE_LABEL = {
+  en: ["Reading aloud: on", "Reading aloud: off"],
+  de: ["Vorlesen: an", "Vorlesen: aus"],
+  ja: ["読み上げ：オン", "読み上げ：オフ"],
+  bg: ["Четене на глас: вкл.", "Четене на глас: изкл."],
+};
+function drawVoiceButton() {
+  const on = autoVoice();
+  const label = (VOICE_LABEL[lang] ?? VOICE_LABEL.en)[on ? 0 : 1];
+  voiceButton.textContent = on ? "🔊" : "🔇";
+  voiceButton.title = label;
+  voiceButton.setAttribute("aria-label", label);
+  voiceButton.setAttribute("aria-pressed", String(on));
+}
+voiceButton.addEventListener("click", () => (setAutoVoice(!autoVoice()), drawVoiceButton()));
+voiceButton.addEventListener("pointerenter", drawVoiceButton); // the language may have changed since
+drawVoiceButton();
 const library = initDiscoveries({
   getLang: () => lang,
   fly: discoveryFly,

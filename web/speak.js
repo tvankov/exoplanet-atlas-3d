@@ -32,6 +32,49 @@ export function stopReading() {
   reading = null;
 }
 
+// The reading on its own, after a flight to a discovery: a switch at the top of the page (on unless the visitor turned it off, kept in this
+// browser only) and readAloud(), which calls onEnd() when the last paragraph was read to the end, not when it was stopped. Like the buttons
+// it uses only a voice on the device.
+const AUTO_KEY = "disc-voice";
+let auto = true;
+try {
+  auto = localStorage.getItem(AUTO_KEY) !== "off";
+} catch {
+  // storage blocked
+}
+export const autoVoice = () => auto;
+export function setAutoVoice(on) {
+  auto = on;
+  if (!on) stopReading();
+  try {
+    localStorage.setItem(AUTO_KEY, on ? "on" : "off");
+  } catch {
+    // not remembered
+  }
+}
+export function readAloud(lang, texts, onEnd) {
+  stopReading();
+  const voice = localVoice(lang);
+  const list = texts.filter(Boolean);
+  if (!auto || !voice || !list.length) return false;
+  reading = document.createElement("button"); // not on the page: it only marks that something is being read
+  reading.dataset.lang = lang;
+  const mine = token;
+  list.forEach((text, i) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice;
+    u.lang = voice.lang;
+    if (i === list.length - 1)
+      u.onend = () => {
+        if (mine !== token) return;
+        reading = null;
+        onEnd?.();
+      };
+    window.speechSynthesis.speak(u);
+  });
+  return true;
+}
+
 // lang: the language of the page; texts: the paragraphs, or a function that gives them when the button is pressed; id: a short name for the
 // statistics (only the name is counted, see stats.js).
 export function speakButton(lang, texts, id) {
