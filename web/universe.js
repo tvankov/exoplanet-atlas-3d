@@ -62,6 +62,7 @@ export const UNIVERSE_TEXT = {
     save: "Save", saved: "Saved.", reset: "Reset the profile", resetDone: "The profile is reset.",
     privacy: "All of this stays in this browser. With an account it is also saved there, so that it is the same on every device.",
     privacyLink: "Privacy notice",
+    birthShort: "Stays in this browser only.",
     birthLabel: "Your date of birth (optional)",
     birthWhy: "So the page can show what the universe has to do with you: your star, your age on Mars, how often the Earth has carried you round the Sun.",
     birthPrivacy: "It stays in this browser only and is never sent, not even with an account.",
@@ -120,6 +121,7 @@ export const UNIVERSE_TEXT = {
     save: "Speichern", saved: "Gespeichert.", reset: "Profil zurücksetzen", resetDone: "Das Profil ist zurückgesetzt.",
     privacy: "Das alles bleibt in diesem Browser. Mit einem Konto wird es zusätzlich dort gespeichert, damit es auf jedem Gerät gleich ist.",
     privacyLink: "Datenschutzerklärung",
+    birthShort: "Bleibt nur in diesem Browser.",
     birthLabel: "Dein Geburtsdatum (freiwillig)",
     birthWhy: "Damit dir die Seite zeigt, was das Universum mit dir zu tun hat: dein Stern, dein Alter auf dem Mars, wie oft dich die Erde schon um die Sonne getragen hat.",
     birthPrivacy: "Es bleibt nur in diesem Browser und wird nie gesendet, auch nicht mit einem Konto.",
@@ -178,6 +180,7 @@ export const UNIVERSE_TEXT = {
     save: "保存", saved: "保存しました。", reset: "プロフィールをリセット", resetDone: "プロフィールをリセットしました。",
     privacy: "これらはすべてこのブラウザ内に残ります。アカウントがあれば、そこにも保存され、どの端末でも同じになります。",
     privacyLink: "プライバシーに関する説明",
+    birthShort: "このブラウザ内だけに保存されます。",
     birthLabel: "生年月日（任意）",
     birthWhy: "宇宙とあなたとの関わりを見せるためです。あなたの星、火星での年齢、地球があなたを太陽のまわりに何周運んだか。",
     birthPrivacy: "このブラウザ内だけに保存され、アカウントがあっても送信されません。",
@@ -236,6 +239,7 @@ export const UNIVERSE_TEXT = {
     save: "Запази", saved: "Запазено.", reset: "Нулирай профила", resetDone: "Профилът е нулиран.",
     privacy: "Всичко това остава в този браузър. С профил се запазва и там, за да е еднакво на всяко устройство.",
     privacyLink: "Бележка за поверителност",
+    birthShort: "Остава само в този браузър.",
     birthLabel: "Дата на раждане (по желание)",
     birthWhy: "За да ти покаже страницата какво общо има Вселената с теб: твоята звезда, възрастта ти на Марс, колко пъти Земята те е пренесла около Слънцето.",
     birthPrivacy: "Остава само в този браузър и никога не се изпраща, дори с акаунт.",
@@ -306,11 +310,10 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     };
     card.replaceChildren(
       el("strong", "", tx.onboardTitle),
-      el("p", "", tx.onboardText),
       name,
       el("small", "", tx.birthLabel),
       birth,
-      el("p", "onboard-why", `${tx.birthWhy} ${tx.birthPrivacy}`),
+      el("p", "onboard-why", tx.birthShort),
       (() => {
         const row = el("div", "onboard-actions");
         row.append(button(tx.start, "account-main", () => finish(false)), button(tx.skip, "account-link", () => finish(true)));
