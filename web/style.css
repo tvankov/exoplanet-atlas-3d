@@ -5661,3 +5661,24 @@ body:has(#dpath:not([hidden])) #tour {
     font-size: 15px;
   }
 }
+
+/* The button at the top is a word again: "Sign in", or "Hello" and the name */
+#account-button {
+  width: auto;
+  max-width: 150px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  border-radius: 18px;
+}
+@media (max-width: 640px) {
+  #account-button {
+    width: auto;
+    max-width: 118px;
+    height: 36px;
+    top: 12px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}

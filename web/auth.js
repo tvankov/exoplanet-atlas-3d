@@ -25,6 +25,7 @@ export const AUTH_TEXT = {
     username: "User name", usernameHint: "3 to 20 letters, digits or _",
     consent: "I have read the privacy notice and agree that my e-mail address, my user name and my log are stored for this account.",
     privacy: "Privacy notice",
+    hi: (n) => `Hello ${n}`,
     signIn: "Sign in", signUp: "Create account", toSignUp: "No account yet? Create one", toSignIn: "Already have an account? Sign in",
     forgot: "Forgot the password?", sendReset: "Send the link", newPassword: "New password", savePassword: "Save the password",
     back: "Back", cancel: "Cancel",
@@ -50,6 +51,7 @@ export const AUTH_TEXT = {
     username: "Benutzername", usernameHint: "3 bis 20 Buchstaben, Ziffern oder _",
     consent: "Ich habe die Datenschutzerklärung gelesen und bin einverstanden, dass meine E-Mail-Adresse, mein Benutzername und mein Logbuch für dieses Konto gespeichert werden.",
     privacy: "Datenschutzerklärung",
+    hi: (n) => `Hallo ${n}`,
     signIn: "Anmelden", signUp: "Konto erstellen", toSignUp: "Noch kein Konto? Eines erstellen", toSignIn: "Schon ein Konto? Anmelden",
     forgot: "Passwort vergessen?", sendReset: "Link senden", newPassword: "Neues Passwort", savePassword: "Passwort speichern",
     back: "Zurück", cancel: "Abbrechen",
@@ -75,6 +77,7 @@ export const AUTH_TEXT = {
     username: "ユーザー名", usernameHint: "英数字または_で3〜20文字",
     consent: "プライバシーに関する説明を読み、メールアドレス、ユーザー名、記録がこのアカウントのために保存されることに同意します。",
     privacy: "プライバシーに関する説明",
+    hi: (n) => `こんにちは、${n}`,
     signIn: "ログイン", signUp: "アカウントを作成", toSignUp: "アカウントがない場合は作成", toSignIn: "アカウントをお持ちの場合はログイン",
     forgot: "パスワードを忘れた場合", sendReset: "リンクを送る", newPassword: "新しいパスワード", savePassword: "パスワードを保存",
     back: "戻る", cancel: "キャンセル",
@@ -100,6 +103,7 @@ export const AUTH_TEXT = {
     username: "Потребителско име", usernameHint: "3 до 20 букви, цифри или _",
     consent: "Прочетох бележката за поверителност и съм съгласен имейлът ми, потребителското ми име и дневникът ми да се съхраняват за този профил.",
     privacy: "Бележка за поверителност",
+    hi: (n) => `Здравей, ${n}`,
     signIn: "Вход", signUp: "Създай профил", toSignUp: "Нямаш профил? Създай", toSignIn: "Вече имаш профил? Влез",
     forgot: "Забравена парола?", sendReset: "Изпрати връзка", newPassword: "Нова парола", savePassword: "Запази паролата",
     back: "Назад", cancel: "Отказ",
@@ -353,10 +357,9 @@ export function initAuth({ getLang, explorer, universe }) {
     // the button at the top: "Sign in", or the name of the person
     const who = username ?? user?.email?.split("@")[0] ?? "";
     // a round avatar: the first letter of the name, or a star while there is none; the whole name is its label
-    const name = user ? who : universe.buttonLabel();
-    const named = user || name !== universe.title();
-    button.textContent = named ? name.slice(0, 1).toUpperCase() : "\u2726";
-    button.title = user ? tx.signedAs(username, user.email) : name;
+    // not signed in: "Sign in"; signed in: "Hello" and the name (first the part of the address before the @, then the name once it is loaded)
+    button.textContent = user ? tx.hi(who) : tx.signIn;
+    button.title = user ? tx.signedAs(username, user.email) : tx.signIn;
     button.setAttribute("aria-label", button.title);
     parts.push(el("h3", "", tx.title));
     if (notice) parts.push(el("p", notice.error ? "account-error" : "account-ok", notice.text));

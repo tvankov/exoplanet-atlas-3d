@@ -2643,12 +2643,13 @@ const BELT_VERTEX = `
     vShade = fract(aAngle0 * 7.3);
   }`;
 const BELT_FRAGMENT = `
+  uniform float uFade; // 0 while the camera of the start is still flying, then it runs up to 1
   varying float vShade;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     vec3 colour = mix(vec3(0.45, 0.40, 0.35), vec3(0.78, 0.70, 0.60), vShade);
-    gl_FragColor = vec4(colour, 0.85 * smoothstep(1.0, 0.4, d));
+    gl_FragColor = vec4(colour, uFade * 0.85 * smoothstep(1.0, 0.4, d));
     #include <colorspace_fragment>
   }`;
 
@@ -2697,7 +2698,7 @@ function asteroidBelt() {
   const belt = new THREE.Points(
     geometry,
     new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uSize: { value: 3.0 } },
+      uniforms: { uTime: { value: 0 }, uSize: { value: 3.0 }, uFade: { value: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 1 : 0 } },
       vertexShader: BELT_VERTEX,
       fragmentShader: BELT_FRAGMENT,
       transparent: true,
@@ -4384,6 +4385,24 @@ function stepSoft(now, dt) {
 const trackTmp = new THREE.Vector3();
 const ZERO_AIM = new THREE.Vector3();
 let lastFrame = performance.now() / 1000;
+// At the start the asteroid belt comes in only when the camera stands still, not while the first view is still settling. It comes in once,
+// over 1.5 s, and stays.
+const beltIntro = { done: false, still: 0, last: new THREE.Vector3(), fadeFrom: 0 };
+function stepBeltIntro(now) {
+  if (beltIntro.done) return;
+  const u0 = solar.belt.material.uniforms.uFade;
+  if (u0.value >= 1) return void (beltIntro.done = true); // reduced motion: shown at once
+  const moved = camera.position.distanceToSquared(beltIntro.last) > 1e-6 * Math.max(1, camera.position.lengthSq());
+  beltIntro.last.copy(camera.position);
+  if (moved || flight) beltIntro.still = now;
+  if (!beltIntro.fadeFrom) {
+    if (now - beltIntro.still > 0.6) beltIntro.fadeFrom = now;
+    return;
+  }
+  const u = Math.min(1, (now - beltIntro.fadeFrom) / 1.5);
+  u0.value = u * u * (3 - 2 * u);
+  if (u >= 1) beltIntro.done = true;
+}
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now() / 1000;
@@ -4441,6 +4460,7 @@ function animate() {
   stepCrab(now);
   stepExhibit(now);
   stepFadeIn();
+  stepBeltIntro(now);
   declutterLabels();
   adaptDeepQuality(dt);
   composer.render();
