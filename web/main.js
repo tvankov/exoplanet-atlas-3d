@@ -1250,10 +1250,11 @@ function nearOnly(sprite) {
 }
 
 function declutterLabels() {
+  const introFade = solar.belt.material.uniforms.uFade.value; // at the start the names come in together with the asteroid belt (stepBeltIntro)
   if (quiet) {
     for (const s of allLabels) {
       s.userData.fade -= s.userData.fade * 0.2;
-      s.material.opacity = s.userData.fade * nearOnly(s);
+      s.material.opacity = s.userData.fade * nearOnly(s) * introFade;
     }
     return;
   }
@@ -1286,7 +1287,7 @@ function declutterLabels() {
     const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 1.3 * h, y1: y - 0.3 * h }; // the text sits above its point
     const covered = taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0);
     s.userData.fade += ((covered ? 0 : 1) - s.userData.fade) * 0.2;
-    s.material.opacity = s.userData.fade * nearOnly(s);
+    s.material.opacity = s.userData.fade * nearOnly(s) * introFade;
     if (!covered) taken.push(box);
   }
 }

@@ -34,6 +34,7 @@ export const AUTH_TEXT = {
     passwordSaved: "The new password is saved.",
     signedAs: (name, mail) => `Signed in as ${name ? `${name} (${mail})` : mail}`,
     saved: "The log is saved to the account.", saveFailed: "Could not save to the account just now, it is tried again at the next change.",
+    keptHere: "Signed out. Your progress could not be saved to the account, so it stays in this browser.",
     signOut: "Sign out", deleteAccount: "Delete the account",
     deleteAsk: "Delete the account? It and the log saved on the server are removed for good. The log in this browser stays.",
     deleteYes: "Yes, delete the account", deleted: "The account is deleted.",
@@ -60,6 +61,7 @@ export const AUTH_TEXT = {
     passwordSaved: "Das neue Passwort ist gespeichert.",
     signedAs: (name, mail) => `Angemeldet als ${name ? `${name} (${mail})` : mail}`,
     saved: "Das Logbuch ist im Konto gespeichert.", saveFailed: "Gerade konnte nicht im Konto gespeichert werden, es wird bei der nächsten Änderung noch einmal versucht.",
+    keptHere: "Abgemeldet. Dein Fortschritt konnte nicht im Konto gespeichert werden und bleibt deshalb in diesem Browser.",
     signOut: "Abmelden", deleteAccount: "Konto löschen",
     deleteAsk: "Das Konto löschen? Es und das auf dem Server gespeicherte Logbuch werden endgültig entfernt. Das Logbuch in diesem Browser bleibt.",
     deleteYes: "Ja, Konto löschen", deleted: "Das Konto ist gelöscht.",
@@ -86,6 +88,7 @@ export const AUTH_TEXT = {
     passwordSaved: "新しいパスワードを保存しました。",
     signedAs: (name, mail) => `${name ? `${name}（${mail}）` : mail} としてログイン中`,
     saved: "記録はアカウントに保存されました。", saveFailed: "いまはアカウントに保存できませんでした。次の変更時にもう一度試します。",
+    keptHere: "ログアウトしました。進み具合をアカウントに保存できなかったため、このブラウザーに残っています。",
     signOut: "ログアウト", deleteAccount: "アカウントを削除",
     deleteAsk: "アカウントを削除しますか？アカウントとサーバーに保存された記録は完全に削除されます。このブラウザ内の記録は残ります。",
     deleteYes: "はい、削除します", deleted: "アカウントを削除しました。",
@@ -112,6 +115,7 @@ export const AUTH_TEXT = {
     passwordSaved: "Новата парола е запазена.",
     signedAs: (name, mail) => `Влязъл като ${name ? `${name} (${mail})` : mail}`,
     saved: "Дневникът е запазен в профила.", saveFailed: "В момента не можа да се запази в профила, ще опитаме отново при следващата промяна.",
+    keptHere: "Излезе. Напредъкът не можа да се запази в профила и затова остава в този браузър.",
     signOut: "Изход", deleteAccount: "Изтрий профила",
     deleteAsk: "Да се изтрие ли профилът? Той и дневникът, запазен на сървъра, се премахват завинаги. Дневникът в този браузър остава.",
     deleteYes: "Да, изтрий профила", deleted: "Профилът е изтрит.",
@@ -267,13 +271,28 @@ export function initAuth({ getLang, explorer, universe }) {
       view = "home";
       notice = { text: t().passwordSaved };
     });
+  // Signing out takes the log of this browser (name, XP, badges, favourites) with it, so the next person at this computer does not see it; it
+  // comes back from the account at the next sign-in. Only when it was saved there first: otherwise it stays here and the visitor is told.
   const signOut = () =>
     run(async () => {
+      clearTimeout(pushTimer);
+      await push();
+      const stored = saved === true;
       await client.auth.signOut();
       user = null;
       stopSaving();
       view = "home";
       notice = null;
+      if (!stored) {
+        notice = { text: t().keptHere, error: true };
+        return;
+      }
+      try {
+        localStorage.removeItem("explorer");
+      } catch {
+        // storage blocked: nothing was kept either
+      }
+      location.reload(); // the page still holds the log in memory
     });
   const deleteAccount = () =>
     run(async () => {
