@@ -5682,3 +5682,20 @@ body:has(#dpath:not([hidden])) #tour {
     font-size: 12px;
   }
 }
+
+/* Not signed in: "Sign in" in the signal colour at the top of My Universe */
+#universe-body button.uni-signin {
+  justify-self: start;
+  align-self: flex-start;
+  padding: 9px 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a0d00;
+  background: #ff9f1c;
+  border: 0;
+  border-radius: 18px;
+  cursor: pointer;
+}
+#universe-body button.uni-signin:hover {
+  background: #ffb54d;
+}

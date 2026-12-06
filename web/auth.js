@@ -376,9 +376,9 @@ export function initAuth({ getLang, explorer, universe }) {
     // the button at the top: "Sign in", or the name of the person
     const who = username ?? user?.email?.split("@")[0] ?? "";
     // a round avatar: the first letter of the name, or a star while there is none; the whole name is its label
-    // not signed in: "Sign in"; signed in: "Hello" and the name (first the part of the address before the @, then the name once it is loaded)
-    button.textContent = user ? tx.hi(who) : tx.signIn;
-    button.title = user ? tx.signedAs(username, user.email) : tx.signIn;
+    // not signed in: "My Universe"; signed in: "Hello" and the name (first the part of the address before the @, then the name once it is loaded)
+    button.textContent = user ? tx.hi(who) : universe.title();
+    button.title = user ? tx.signedAs(username, user.email) : universe.title();
     button.setAttribute("aria-label", button.title);
     parts.push(el("h3", "", tx.title));
     if (notice) parts.push(el("p", notice.error ? "account-error" : "account-ok", notice.text));
@@ -445,6 +445,15 @@ export function initAuth({ getLang, explorer, universe }) {
     box.classList.toggle("account-flow", view !== "home" || !!notice); // in the middle of a sign-in: shown in every area of My Universe
     // the dashboard only while the panel is open (it draws about 40 pictures and loads the maps of the planets); the greeting always
     universe.render(panel.hidden ? null : document.getElementById("universe-body"));
+    // not signed in: at the very top of My Universe "Sign in" in the signal colour, in the place of the greeting
+    const hello = user ? null : document.querySelector("#universe-body .uni-hello");
+    if (hello) {
+      const go_ = makeButton(t().signIn, "uni-signin", () => {
+        go("signin");
+        box.scrollIntoView({ block: "center" });
+      });
+      hello.replaceWith(go_);
+    }
   }
   function fail(text) {
     notice = { text, error: true };
