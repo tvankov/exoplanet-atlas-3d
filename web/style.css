@@ -5792,3 +5792,29 @@ body:has(#dpath:not([hidden])) #tour {
     opacity: 0;
   }
 }
+
+/* On a phone no menu or sheet covers more than half of the screen: the rest scrolls inside it, the picture stays visible. */
+@media (max-width: 640px) {
+  #hud,
+  #info,
+  #story,
+  #planner-panel,
+  #habitable,
+  #daily-panel,
+  #log-panel,
+  #zone-panel,
+  #atlas-panel,
+  #profile-panel,
+  #sky-panel,
+  #onboarding {
+    max-height: 50dvh !important;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  #profile-panel {
+    height: 50dvh;
+  }
+  #profile-panel.sheet-down {
+    overflow: hidden;
+  }
+}
