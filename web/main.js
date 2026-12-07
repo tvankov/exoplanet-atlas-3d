@@ -7419,7 +7419,7 @@ EXHIBITS.europaclipper = {
     const { rE, sun } = EXHIBITS.europa.at;
     const probe = europaClipperModel();
     probe.scale.setScalar((rE * 1.85) / 31);
-    const light = new THREE.DirectionalLight(0xfff4e0, 2.6);
+    const light = new THREE.DirectionalLight(0xfff4e0, 3.4);
     light.position.copy(sun);
     light.target = probe;
     const fill = new THREE.DirectionalLight(0xbcd0ff, 0.9); // a soft light from the camera's side so the shadow side keeps its shape
@@ -10429,7 +10429,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", oumuamuaclose: "oumuamua", titanland: "titan" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -12795,17 +12795,110 @@ EXHIBITS.gw = {
   },
 };
 const DART_FILM = 16, DART_HIT = 5;
-function asteroid(radius, seed) {
-  const geometry = new THREE.SphereGeometry(radius, IS_MOBILE ? 64 : 128, IS_MOBILE ? 48 : 96);
+// The look of the two, after NASA's reading of DART's pictures (30 July 2024): Didymos has a ridge round its middle, smooth ground low down
+// and rocky, cratered high ground; Dimorphos is strewn with boulders of many sizes. The details are our own, made up in the browser; the
+// grey is a choice for the picture.
+function rockSkin(seed) {
+  const w = IS_MOBILE ? 512 : 1024, h = w / 2;
+  const colour = document.createElement("canvas"), relief = document.createElement("canvas");
+  colour.width = relief.width = w;
+  colour.height = relief.height = h;
+  const random = mulberry(seed);
+  const c = colour.getContext("2d"), r = relief.getContext("2d");
+  // broad patches, worked out on the ball itself so that no seam shows, on a small canvas drawn larger
+  const small = document.createElement("canvas");
+  small.width = 256;
+  small.height = 128;
+  const s = small.getContext("2d");
+  const image = s.createImageData(256, 128);
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 256; x++) {
+      const a = (x / 256) * Math.PI * 2, b = (y / 128) * Math.PI;
+      const q = { x: Math.sin(b) * Math.cos(a) + seed, y: Math.cos(b), z: Math.sin(b) * Math.sin(a) };
+      const v = 128 + rough(q, 2.2) * 55 + rough(q, 7) * 45 + rough(q, 19) * 30;
+      image.data.set([v * 1.04, v, v * 0.93, 255], (y * 256 + x) * 4);
+    }
+  s.putImageData(image, 0, 0);
+  c.drawImage(small, 0, 0, w, h);
+  r.fillStyle = "#808080";
+  r.fillRect(0, 0, w, h);
+  // grain: pebbles, each lit on one side
+  for (let i = 0; i < w * 14; i++) {
+    const x = random() * w, y = random() * h, size = 0.5 + random() ** 4 * (w / 220);
+    const light = random() < 0.5;
+    c.fillStyle = light ? `rgba(205,196,182,${0.1 + random() * 0.25})` : `rgba(35,30,26,${0.1 + random() * 0.3})`;
+    r.fillStyle = light ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.35)";
+    for (const g of [c, r]) {
+      g.beginPath();
+      g.arc(x, y, size, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const texture = (canvas, srgb) => {
+    const map = new THREE.CanvasTexture(canvas);
+    if (srgb) map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  };
+  return { map: texture(colour, true), bumpMap: texture(relief, false) };
+}
+function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothMiddle = false, craters = 0 }) {
+  const random = mulberry(seed + 5);
+  const holes = Array.from({ length: craters }, () => ({ at: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), size: 0.12 + random() ** 2 * 0.3 }));
+  // how far the ground is from the middle, in the direction n
+  const height = (n) => {
+    let k = 1 + rough({ x: n.x + seed, y: n.y, z: n.z }, 1.5) * 0.16 + rough({ x: n.x, y: n.y + seed, z: n.z }, 5) * 0.05 + rough({ x: n.x, y: n.y, z: n.z + seed }, 17) * 0.016;
+    k += ridge * Math.max(0, 1 - Math.abs(n.y) * 1.5) ** 2; // the ridge round the middle
+    for (const hole of holes) {
+      const d = n.distanceTo(hole.at) / hole.size;
+      if (d < 1.4) k += hole.size * 0.12 * (d < 1 ? d * d - 0.75 : 0.25 * (1 - (d - 1) / 0.4));
+    }
+    return k;
+  };
+  const onGround = (n, v) => v.set(n.x, n.y * squash, n.z).multiplyScalar(radius * height(n));
+  const geometry = new THREE.SphereGeometry(1, IS_MOBILE ? 128 : 256, IS_MOBILE ? 96 : 192);
   const position = geometry.attributes.position;
-  const v = new THREE.Vector3();
-  for (let k = 0; k < position.count; k++) {
-    v.fromBufferAttribute(position, k).divideScalar(radius);
-    v.multiplyScalar(radius * (1 + rough({ x: v.x + seed, y: v.y, z: v.z }, 1.6) * 0.35 + rough({ x: v.x, y: v.y + seed, z: v.z }, 7) * 0.09));
-    position.setXYZ(k, v.x, v.y, v.z);
+  const n = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    onGround(n.fromBufferAttribute(position, i).normalize(), v);
+    position.setXYZ(i, v.x, v.y, v.z);
   }
   geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x8f867a, roughness: 0.97 }));
+  const skin = rockSkin(seed);
+  const material = new THREE.MeshStandardMaterial({ color: 0xb9b2a8, ...skin, bumpScale: 2.5, roughness: 0.96, metalness: 0 });
+  const body = new THREE.Mesh(geometry, material);
+  // the boulders: a few jagged shapes, many times, many small ones and few big ones
+  const shapes = [1, 2, 3].map((k) => {
+    const rock = new THREE.IcosahedronGeometry(1, 1);
+    const p = rock.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      v.multiplyScalar(1 + rough({ x: v.x + k * 3, y: v.y, z: v.z }, 1.7) * 0.9);
+      p.setXYZ(i, v.x, v.y, v.z);
+    }
+    rock.computeVertexNormals();
+    return rock;
+  });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xaaa298, map: skin.map, roughness: 0.93, flatShading: true });
+  const per = Math.round((boulders * (IS_MOBILE ? 0.5 : 1)) / shapes.length);
+  const turn = new THREE.Object3D();
+  for (const shape of shapes) {
+    const many = new THREE.InstancedMesh(shape, stone, per);
+    for (let i = 0; i < per; i++) {
+      do n.set(random() - 0.5, random() - 0.5, random() - 0.5);
+      while (n.lengthSq() > 0.25 || n.lengthSq() < 0.01 || (smoothMiddle && Math.abs(n.normalize().y) < 0.45 && random() < 0.93));
+      n.normalize();
+      const size = radius * (0.012 + random() ** 7 * 0.14);
+      onGround(n, turn.position).multiplyScalar(1 - (size / radius) * 0.15); // sunk a little into the ground
+      turn.rotation.set(random() * 6, random() * 6, random() * 6);
+      turn.scale.set(size * (0.8 + random() * 0.6), size * (0.5 + random() * 0.5), size * (0.8 + random() * 0.6));
+      turn.updateMatrix();
+      many.setMatrixAt(i, turn.matrix);
+      many.setColorAt(i, new THREE.Color().setScalar(0.75 + random() * 0.45));
+    }
+    body.add(many);
+  }
+  return body;
 }
 EXHIBITS.dart = {
   note: "dartNote",
@@ -12825,7 +12918,7 @@ EXHIBITS.dart = {
     const hit = Math.atan2(-toEye.z, toEye.x) - 0.75; // struck on the near side, beside Didymos, where we can see it
     const group = new THREE.Group();
     const R = 0.39, r = 0.08; // 780 m and 160 m across (NASA): their sizes to scale, their distance not
-    const didymos = asteroid(R, 3), moon = asteroid(r, 11);
+    const didymos = asteroid(R, 3, { ridge: 0.17, squash: 0.86, boulders: 1100, smoothMiddle: true, craters: 11 }), moon = asteroid(r, 11, { squash: 0.8, boulders: 750 });
     const orbit = (radius, color, opacity) => {
       const points = Array.from({ length: 129 }, (_, i) => new THREE.Vector3(Math.cos((i / 128) * Math.PI * 2) * radius, 0, Math.sin((i / 128) * Math.PI * 2) * radius));
       return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
@@ -12849,7 +12942,7 @@ EXHIBITS.dart = {
     const ejecta = new THREE.Points(spray, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffe0b0, size: size * 0.045, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     ejecta.frustumCulled = false;
     const ways = Array.from({ length: count }, () => ({ spread: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.04 + random() ** 2 * 0.22 }));
-    const light = new THREE.DirectionalLight(0xfff4e0, 2.6);
+    const light = new THREE.DirectionalLight(0xfff4e0, 3.4);
     light.position.copy(sun).sub(point).normalize();
     light.position.y += 0.4;
     group.add(didymos, moon, before, after, probe, flash, ejecta, light, light.target, new THREE.AmbientLight(0xffffff, 0.12));
@@ -12891,11 +12984,179 @@ EXHIBITS.dart = {
     d.ejecta.material.opacity = 0.9 * (1 - THREE.MathUtils.smoothstep(after, 5, 10));
   },
 };
+// ---- 'Oumuamua: its real path past the Sun, from the elements of JPL's Small-Body Database (1I): e, q (AU), i, node, w (degrees)
+const OUMUAMUA = { e: 1.2, q: 0.256, i: 123, om: 24.6, w: 242 };
+// the point of the path at the true anomaly nu (radians), in AU; the plane of the planets is x, z
+function oumuamuaAt(nu, out = new THREE.Vector3()) {
+  const { e, q, i, om, w } = OUMUAMUA;
+  const r = (q * (1 + e)) / (1 + e * Math.cos(nu));
+  const u = w * DEG + nu, node = om * DEG, tilt = i * DEG;
+  const x = r * (Math.cos(node) * Math.cos(u) - Math.sin(node) * Math.sin(u) * Math.cos(tilt));
+  const y = r * (Math.sin(node) * Math.cos(u) + Math.cos(node) * Math.sin(u) * Math.cos(tilt));
+  const z = r * Math.sin(u) * Math.sin(tilt);
+  return out.set(x, z, -y);
+}
+EXHIBITS.oumuamua = {
+  note: "oumuamuaNote",
+  hideSolar: true, // its own drawing of the Sun and the orbits, to one scale
+  label: () => "1I/ʻOumuamua",
+  place() {
+    const f = planetFrame("Earth");
+    const point = f.sun.clone().add(new THREE.Vector3(0, 9, 0)); // well above the map, clear of its Sun
+    const size = 0.5;
+    const eye = point.clone().add(new THREE.Vector3(0.5, 1.5, 3.1).multiplyScalar(size));
+    this.at = { size };
+    return { point, eye };
+  },
+  build(point, eye) {
+    const { size } = this.at;
+    const group = new THREE.Group();
+    const system = new THREE.Group(); // one unit is one astronomical unit, scaled to fit
+    system.scale.setScalar(0.62);
+    const line = (points, color, opacity) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+    system.add(glowSprite(0xffc860, 0.36, 1), glowSprite(0xfff2c0, 0.13, 1));
+    // the orbits of Mercury, Venus, the Earth and Mars as circles of their mean distance
+    for (const [au, color] of [[0.39, 0x9a9a9a], [0.72, 0xd8b878], [1, 0x5a9cff], [1.52, 0xd06a48]]) {
+      system.add(line(Array.from({ length: 129 }, (_, k) => new THREE.Vector3(Math.cos((k / 128) * Math.PI * 2) * au, 0, Math.sin((k / 128) * Math.PI * 2) * au)), color, 0.55));
+    }
+    const end = Math.acos(-1 / OUMUAMUA.e) * 0.9; // out to about 3 AU
+    system.add(line(Array.from({ length: 200 }, (_, k) => oumuamuaAt(-end + (2 * end * k) / 199)), 0xff8a70, 0.95));
+    const dot = glowSprite(0xffb0a0, 0.13, 1);
+    system.add(dot);
+    // the body from close by: long and narrow (about 10 to 1, NASA), reddish; its shape is read from its changing brightness
+    const body = new THREE.Group();
+    const rock = asteroid(0.16, 29, { boulders: 260, craters: 6 });
+    rock.traverse((o) => o.material && o.material.color.set(0xe09a7c));
+    rock.scale.set(4, 0.4, 0.45);
+    body.add(rock);
+    const light = new THREE.DirectionalLight(0xfff4e0, 3.2);
+    light.position.set(-0.6, 0.5, 0.8);
+    body.add(light, light.target);
+    body.visible = false;
+    group.add(system, body, new THREE.AmbientLight(0xffffff, 0.1));
+    group.position.copy(point);
+    group.scale.setScalar(size);
+    const words = find4(["▶ See it close up", "◀ Back to the path"], ["▶ Aus der Nähe ansehen", "◀ Zurück zur Bahn"], ["▶ 近くで見る", "◀ 軌道にもどる"], ["▶ Отблизо", "◀ Обратно към пътя"]);
+    const button = toggleButton(group, words[0], words[1]);
+    group.userData = { system, body, rock, dot, end, button, on: null, off: null, near: size * 0.02 };
+    group.userData.stage = (id) => setToggle(group, id === "oumuamuaclose");
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const close = d.on !== null && d.off === null;
+    d.system.visible = !close;
+    d.body.visible = close;
+    // along its path again and again, faster near the Sun (slower far out)
+    const k = REDUCED_MOTION ? 0.6 : (t % 14) / 14;
+    const x = 2 * k - 1;
+    oumuamuaAt(d.end * Math.sign(x) * Math.abs(x) ** 0.6, d.dot.position);
+    d.rock.rotation.set(0, now * 0.5, now * 0.23); // tumbling
+  },
+};
+// ---- Titan, and the landing of Huygens
+EXHIBITS.titan = {
+  note: "titanNote",
+  hideSolar: true,
+  label: () => "Titan",
+  place() {
+    const f = planetFrame("Saturn");
+    const point = f.at.clone().addScaledVector(f.side, 5 * f.r).addScaledVector(f.up, 0.8 * f.r);
+    const size = f.r * 0.5;
+    const eye = point.clone().addScaledVector(f.out, -3.4 * size).addScaledVector(f.side, 1.2 * size).addScaledVector(f.up, 1.1 * size);
+    this.at = { sun: f.sun, size };
+    return { point, eye };
+  },
+  build(point, eye) {
+    const { sun, size } = this.at;
+    const group = new THREE.Group();
+    const toSun = sun.clone().sub(point).normalize();
+    // the moon: wrapped in thick orange haze, so that the ground cannot be seen from outside with the eyes
+    const globe = new THREE.Group();
+    const skin = rockSkin(61);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 96, 64), new THREE.MeshStandardMaterial({ color: 0xd69a48, map: skin.map, roughness: 1 }));
+    ball.material.map = null;
+    ball.material.needsUpdate = true;
+    globe.add(ball);
+    for (let i = 0; i < 5; i++) {
+      globe.add(new THREE.Mesh(
+        new THREE.SphereGeometry(0.64 + i * 0.016, 96, 64),
+        new THREE.MeshStandardMaterial({ color: i < 3 ? 0xe0a550 : 0xb9a47c, transparent: true, opacity: 0.3 - i * 0.05, roughness: 1, depthWrite: false })
+      ));
+    }
+    const light = new THREE.DirectionalLight(0xfff0dc, 2.8);
+    light.position.copy(toSun).multiplyScalar(0.7).add(eye.clone().sub(point).normalize());
+    globe.add(light, light.target);
+    // the ground where Huygens came down: dim orange light, ground and round stones of water ice (an artist's picture)
+    const land = new THREE.Group();
+    const random = mulberry(2005);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 96), new THREE.MeshStandardMaterial({ color: 0xc08a4a, map: skin.map, bumpMap: skin.bumpMap, bumpScale: 3, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    land.add(floor);
+    const stone = new THREE.MeshStandardMaterial({ color: 0xb98a58, map: skin.map, roughness: 0.9 });
+    const pebble = new THREE.SphereGeometry(1, 20, 14);
+    const stones = new THREE.InstancedMesh(pebble, stone, 520);
+    const turn = new THREE.Object3D();
+    for (let i = 0; i < 520; i++) {
+      const r = Math.sqrt(random()) * 1.4, a = random() * Math.PI * 2, s = 0.008 + random() ** 4 * 0.065;
+      turn.position.set(Math.cos(a) * r, s * 0.25, Math.sin(a) * r);
+      turn.rotation.set(0, random() * 6, 0);
+      turn.scale.set(s * (0.8 + random() * 0.6), s * 0.55, s);
+      turn.updateMatrix();
+      stones.setMatrixAt(i, turn.matrix);
+    }
+    land.add(stones);
+    const haze = new THREE.Mesh(new THREE.SphereGeometry(1.5, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa8742f, side: THREE.BackSide, transparent: true, opacity: 0.82, depthWrite: false }));
+    land.add(haze);
+    // Huygens under its parachute
+    const probe = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd6ad5c, metalness: 0.6, roughness: 0.45, emissive: 0x2a1c06 });
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.06, 40), gold);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 0.025, 40), gold);
+    lid.position.y = 0.042;
+    const chute = new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.36), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, side: THREE.DoubleSide, roughness: 0.8 }));
+    chute.position.y = 0.22;
+    const strings = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      strings.push(new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(Math.cos(a) * 0.181, 0.305, Math.sin(a) * 0.181));
+    }
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xcfc8b8 }));
+    probe.add(shell, lid, chute, lines);
+    land.add(probe);
+    const day = new THREE.DirectionalLight(0xffc27a, 1.8);
+    day.position.set(0.5, 1, 0.6);
+    land.add(day, day.target);
+    land.visible = false;
+    land.position.y = -0.35;
+    group.add(globe, land, new THREE.AmbientLight(0xffd0a0, 0.18));
+    group.position.copy(point);
+    group.scale.setScalar(size);
+    const words = find4(["▶ Land with Huygens", "◀ Back to the moon"], ["▶ Mit Huygens landen", "◀ Zurück zum Mond"], ["▶ ホイヘンスと着陸", "◀ 衛星にもどる"], ["▶ Кацни с Хюйгенс", "◀ Обратно към луната"]);
+    const button = toggleButton(group, words[0], words[1]);
+    group.userData = { globe, land, probe, chute, lines, button, on: null, off: null, near: size * 0.02 };
+    group.userData.stage = (id) => setToggle(group, id === "titanland");
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const down = d.on !== null && d.off === null;
+    d.globe.visible = !down;
+    d.land.visible = down;
+    d.globe.rotation.y = now * 0.05;
+    if (!down) return;
+    // seven seconds of descent for two and a half hours
+    const k = REDUCED_MOTION ? 1 : Math.min(1, (performance.now() - d.on) / 7000);
+    d.probe.position.set((1 - k) * 0.18 * Math.sin(now * 1.3), 0.04 + (1 - k) * (1 - k * 0.3) * 0.95, 0);
+    d.probe.rotation.z = (1 - k) * 0.14 * Math.sin(now * 1.7);
+    d.chute.visible = d.lines.visible = k < 1;
+  },
+};
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
 const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth" };
+const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {
@@ -12975,8 +13236,8 @@ function pathGo(i) {
     pathJump = [];
   }
   const whole = path?.ms ?? film;
-  // the story of this stop begins half way, so the voice is there with the picture
-  pathJump.push(setTimeout(() => library.read(e.id), whole * 0.55));
+  // the story of this stop begins on arrival
+  pathJump.push(setTimeout(() => library.read(e.id), whole + 200));
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
@@ -13348,10 +13609,17 @@ function discoveryFly(link, done) {
     afterTrip = null; // the planner found no trip: fly softly instead
   }
   discoveryShow(link);
-  // a gentle flight, and the story begins soon after the start of it, not after the arrival
+  // a gentle flight; the story begins when the camera has arrived (or the visitor takes the view over), not on the way
   if (flight && !REDUCED_MOTION) flight.ms = Math.max(flight.ms ?? 0, 5200);
-  setTimeout(done, 1200);
+  const mine = flight;
+  clearInterval(arrivalWait);
+  arrivalWait = setInterval(() => {
+    if (mine && flight === mine) return;
+    clearInterval(arrivalWait);
+    if (!flight) done(); // another flight began instead: this story is not wanted any more
+  }, 200);
 }
+let arrivalWait = 0;
 // the audio button at the top: whether a discovery is read aloud after the flight to it (speak.js)
 const voiceButton = document.getElementById("voice-button");
 const VOICE_LABEL = {

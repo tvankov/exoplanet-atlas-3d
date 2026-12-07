@@ -1,0 +1,192 @@
+{
+  "id": "titan-huygens",
+  "rank": 5,
+  "categories": [
+    "hidden-worlds",
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2005-01-14",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "Titan",
+    "Huygens",
+    "Cassini",
+    "methane lakes",
+    "Methanseen"
+  ],
+  "picture": {
+    "image": "images/discoveries/titan-huygens.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "titan"
+  },
+  "learn": [],
+  "related": [
+    "saturn-rings",
+    "enceladus-plumes"
+  ],
+  "sources": [
+    {
+      "id": "nasa-huygens",
+      "publisher": "NASA",
+      "title": "Huygens Probe",
+      "url": "https://science.nasa.gov/mission/cassini/spacecraft/huygens-probe/",
+      "accessed": "2026-12-07"
+    },
+    {
+      "id": "nasa-titan",
+      "publisher": "NASA",
+      "title": "Titan: Facts",
+      "url": "https://science.nasa.gov/saturn/moons/titan/facts/",
+      "accessed": "2026-12-07"
+    },
+    {
+      "id": "nasa-titan-main",
+      "publisher": "NASA",
+      "title": "Titan",
+      "url": "https://science.nasa.gov/saturn/moons/titan/",
+      "accessed": "2026-12-07"
+    }
+  ],
+  "facts": [
+    {
+      "key": "landing",
+      "evidence": "observed",
+      "source": "nasa-huygens",
+      "label": {
+        "en": "Landing",
+        "de": "Landung"
+      },
+      "value": {
+        "en": "14 January 2005",
+        "de": "14. Januar 2005"
+      }
+    },
+    {
+      "key": "descent",
+      "evidence": "measured",
+      "source": "nasa-huygens",
+      "label": {
+        "en": "Descent",
+        "de": "Abstieg"
+      },
+      "value": {
+        "en": "2 h 27 min, then 72 min on the ground",
+        "de": "2 h 27 min, dann 72 min am Boden"
+      }
+    },
+    {
+      "key": "radius",
+      "evidence": "measured",
+      "source": "nasa-titan",
+      "label": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "value": {
+        "en": "about 2,575 km",
+        "de": "etwa 2.575 km"
+      }
+    },
+    {
+      "key": "cold",
+      "evidence": "measured",
+      "source": "nasa-titan",
+      "label": {
+        "en": "Surface",
+        "de": "Oberfläche"
+      },
+      "value": {
+        "en": "about -179 °C",
+        "de": "etwa -179 °C"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "titan"
+      },
+      "sources": [
+        "nasa-titan"
+      ],
+      "en": {
+        "title": "A moon with weather",
+        "text": "Titan is Saturn's largest moon, wrapped in a thick haze. Its air is mostly nitrogen, and the pressure on the ground is about 60 percent higher than on the Earth."
+      },
+      "de": {
+        "title": "Ein Mond mit Wetter",
+        "text": "Titan ist Saturns größter Mond, eingehüllt in dichten Dunst. Seine Luft ist vor allem Stickstoff, und der Druck am Boden ist etwa 60 Prozent höher als auf der Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "titanland"
+      },
+      "sources": [
+        "nasa-huygens",
+        "nasa-titan"
+      ],
+      "en": {
+        "title": "Touchdown",
+        "text": "On 14 January 2005 the European probe Huygens floated down on parachutes for two and a half hours: the first landing in the outer Solar System. Here water ice plays the role of rock."
+      },
+      "de": {
+        "title": "Aufgesetzt",
+        "text": "Am 14. Januar 2005 schwebte die europäische Sonde Huygens zweieinhalb Stunden an Fallschirmen herab: die erste Landung im äußeren Sonnensystem. Hier spielt Wassereis die Rolle von Gestein."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "titan"
+      },
+      "sources": [
+        "nasa-titan",
+        "nasa-titan-main"
+      ],
+      "en": {
+        "title": "Rivers without water",
+        "text": "On Titan methane and ethane rain down, carve river beds and fill lakes and seas. NASA plans to send the drone Dragonfly there, to be launched in 2028."
+      },
+      "de": {
+        "title": "Flüsse ohne Wasser",
+        "text": "Auf Titan regnen Methan und Ethan herab, graben Flussbetten und füllen Seen und Meere. Die NASA will die Drohne Dragonfly hinschicken, Start 2028."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Landing on Titan",
+      "title": "Titan, the moon with rain, rivers and lakes of methane",
+      "summary": "In 2005 a probe landed on Saturn's largest moon, under an orange sky.",
+      "openQuestions": [],
+      "takeaways": [
+        "Titan is Saturn's largest moon.",
+        "Huygens landed there on 14 January 2005.",
+        "Its rivers and lakes are methane and ethane, not water.",
+        "It is about -179 °C on the ground."
+      ]
+    },
+    "de": {
+      "hook": "Landung auf Titan",
+      "title": "Titan, der Mond mit Regen, Flüssen und Seen aus Methan",
+      "summary": "2005 landete eine Sonde auf Saturns größtem Mond, unter orangem Himmel.",
+      "openQuestions": [],
+      "takeaways": [
+        "Titan ist Saturns größter Mond.",
+        "Huygens landete dort am 14. Januar 2005.",
+        "Seine Flüsse und Seen sind Methan und Ethan, nicht Wasser.",
+        "Am Boden sind es etwa -179 °C."
+      ]
+    }
+  }
+}

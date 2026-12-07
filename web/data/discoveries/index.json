@@ -94,6 +94,48 @@
    }
   },
   {
+   "id": "oumuamua",
+   "categories": [
+    "interstellar",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2017-10-19",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+   },
+   "aliases": [
+    "ʻOumuamua",
+    "Oumuamua",
+    "1I",
+    "interstellar",
+    "interstellar object"
+   ],
+   "picture": {
+    "image": "images/discoveries/oumuamua.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "oumuamua"
+   },
+   "learn": [],
+   "rank": 2,
+   "title": {
+    "en": "ʻOumuamua, the first visitor from outside the Solar System",
+    "de": "ʻOumuamua, der erste Besucher von außerhalb des Sonnensystems"
+   },
+   "hook": {
+    "en": "From another star",
+    "de": "Von einem anderen Stern"
+   },
+   "summary": {
+    "en": "In 2017 a strange, long object from another star flew past the Sun, and then it was gone.",
+    "de": "2017 flog ein seltsames, längliches Objekt von einem anderen Stern an der Sonne vorbei und verschwand wieder."
+   }
+  },
+  {
    "id": "pds-70-b",
    "categories": [
     "exoplanets"
@@ -267,6 +309,48 @@
    "summary": {
     "en": "A supermassive black hole four million times more massive than the Sun, first photographed in 2022.",
     "de": "Ein supermassereiches Schwarzes Loch, viermillionenmal massereicher als die Sonne, 2022 zum ersten Mal fotografiert."
+   }
+  },
+  {
+   "id": "titan-huygens",
+   "categories": [
+    "hidden-worlds",
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2005-01-14",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+   },
+   "aliases": [
+    "Titan",
+    "Huygens",
+    "Cassini",
+    "methane lakes",
+    "Methanseen"
+   ],
+   "picture": {
+    "image": "images/discoveries/titan-huygens.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "titan"
+   },
+   "learn": [],
+   "rank": 5,
+   "title": {
+    "en": "Titan, the moon with rain, rivers and lakes of methane",
+    "de": "Titan, der Mond mit Regen, Flüssen und Seen aus Methan"
+   },
+   "hook": {
+    "en": "Landing on Titan",
+    "de": "Landung auf Titan"
+   },
+   "summary": {
+    "en": "In 2005 a probe landed on Saturn's largest moon, under an orange sky.",
+    "de": "2005 landete eine Sonde auf Saturns größtem Mond, unter orangem Himmel."
    }
   },
   {

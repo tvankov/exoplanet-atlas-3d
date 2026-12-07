@@ -1,0 +1,187 @@
+{
+  "id": "oumuamua",
+  "rank": 2,
+  "categories": [
+    "interstellar",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2017-10-19",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "ʻOumuamua",
+    "Oumuamua",
+    "1I",
+    "interstellar",
+    "interstellar object"
+  ],
+  "picture": {
+    "image": "images/discoveries/oumuamua.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "oumuamua"
+  },
+  "learn": [],
+  "related": [
+    "halley"
+  ],
+  "sources": [
+    {
+      "id": "nasa-oum",
+      "publisher": "NASA",
+      "title": "ʻOumuamua",
+      "url": "https://science.nasa.gov/solar-system/comets/oumuamua/",
+      "accessed": "2026-12-07"
+    },
+    {
+      "id": "jpl-1i",
+      "publisher": "NASA/JPL",
+      "title": "Small-Body Database: 1I/ʻOumuamua",
+      "url": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1I",
+      "accessed": "2026-12-07"
+    }
+  ],
+  "facts": [
+    {
+      "key": "found",
+      "evidence": "observed",
+      "source": "nasa-oum",
+      "label": {
+        "en": "Found",
+        "de": "Entdeckt"
+      },
+      "value": {
+        "en": "19 October 2017, Pan-STARRS1",
+        "de": "19. Oktober 2017, Pan-STARRS1"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "interpreted",
+      "source": "nasa-oum",
+      "label": {
+        "en": "Length",
+        "de": "Länge"
+      },
+      "value": {
+        "en": "up to about 400 m",
+        "de": "bis etwa 400 m"
+      }
+    },
+    {
+      "key": "closest",
+      "evidence": "measured",
+      "source": "jpl-1i",
+      "label": {
+        "en": "Closest to the Sun",
+        "de": "Sonnennächster Punkt"
+      },
+      "value": {
+        "en": "0.256 AU, 9 September 2017",
+        "de": "0,256 AE, 9. September 2017"
+      }
+    },
+    {
+      "key": "spin",
+      "evidence": "measured",
+      "source": "nasa-oum",
+      "label": {
+        "en": "One turn",
+        "de": "Eine Drehung"
+      },
+      "value": {
+        "en": "7.3 hours",
+        "de": "7,3 Stunden"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "oumuamua"
+      },
+      "sources": [
+        "nasa-oum",
+        "jpl-1i"
+      ],
+      "en": {
+        "title": "A visitor from another star",
+        "text": "This red line is the path of ʻOumuamua, the first confirmed object from another star to pass through our Solar System. It dived in, rounded the Sun inside Mercury's orbit and left for good."
+      },
+      "de": {
+        "title": "Besuch von einem anderen Stern",
+        "text": "Diese rote Linie ist die Bahn von ʻOumuamua, dem ersten bestätigten Objekt von einem anderen Stern in unserem Sonnensystem. Es tauchte herein, umrundete die Sonne innerhalb der Merkurbahn und verschwand für immer."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "oumuamuaclose"
+      },
+      "sources": [
+        "nasa-oum"
+      ],
+      "en": {
+        "title": "A strange shape",
+        "text": "Its brightness changed tenfold as it turned, once in 7.3 hours. So it must be very long and narrow, about ten to one: nothing like that is known in our Solar System."
+      },
+      "de": {
+        "title": "Eine seltsame Form",
+        "text": "Seine Helligkeit schwankte um das Zehnfache, während es sich in 7,3 Stunden einmal drehte. Es muss also sehr lang und schmal sein, etwa zehn zu eins: So etwas kennen wir im Sonnensystem nicht."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "oumuamua"
+      },
+      "sources": [
+        "nasa-oum"
+      ],
+      "en": {
+        "title": "Gone already",
+        "text": "It came from roughly the direction of the star Vega and is leaving towards Pegasus. It sped up a little in a way gravity alone does not explain, though no tail was seen."
+      },
+      "de": {
+        "title": "Schon wieder weg",
+        "text": "Es kam ungefähr aus der Richtung des Sterns Wega und fliegt Richtung Pegasus davon. Es wurde etwas schneller, als die Schwerkraft allein erklärt, obwohl kein Schweif zu sehen war."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "From another star",
+      "title": "ʻOumuamua, the first visitor from outside the Solar System",
+      "summary": "In 2017 a strange, long object from another star flew past the Sun, and then it was gone.",
+      "openQuestions": [
+        "What exactly it is and why it sped up."
+      ],
+      "takeaways": [
+        "ʻOumuamua came from outside our Solar System.",
+        "It was found on 19 October 2017.",
+        "It is very long and narrow, up to about 400 m.",
+        "It will never come back."
+      ]
+    },
+    "de": {
+      "hook": "Von einem anderen Stern",
+      "title": "ʻOumuamua, der erste Besucher von außerhalb des Sonnensystems",
+      "summary": "2017 flog ein seltsames, längliches Objekt von einem anderen Stern an der Sonne vorbei und verschwand wieder.",
+      "openQuestions": [
+        "Was genau es ist und warum es schneller wurde."
+      ],
+      "takeaways": [
+        "ʻOumuamua kam von außerhalb unseres Sonnensystems.",
+        "Es wurde am 19. Oktober 2017 entdeckt.",
+        "Es ist sehr lang und schmal, bis etwa 400 m.",
+        "Es kommt nie wieder."
+      ]
+    }
+  }
+}
