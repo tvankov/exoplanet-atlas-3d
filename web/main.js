@@ -8249,6 +8249,9 @@ EXHIBITS.pds70 = {
       body.add(air);
       const holder = new THREE.Group();
       holder.add(body);
+      // on its place from the start: stage 3 flies to PDS 70 c before the first frame, and from the middle it flew to the star
+      const phase = i === 0 ? 2.2 : -0.6;
+      holder.position.set(Math.cos(phase) * r, 0, -Math.sin(phase) * r);
       if (p.pl_name.endsWith("c")) {
         // the disc round PDS 70 c, where moons may form (ESO)
         const moonDisc = softRing(0.34, 0.75, 0xffa060, 0.5);
@@ -8267,7 +8270,7 @@ EXHIBITS.pds70 = {
       }
       const orbit = orbitLine(r, 0xffc090, 0.12);
       plane.add(holder, orbit);
-      return { holder, body, air, name: labelSprite(p.pl_name), r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
+      return { holder, body, air, name: labelSprite(p.pl_name), r, phase, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
     });
     plane.add(disc);
     plane.rotation.set(0.95, 0, 0.18);
@@ -8281,7 +8284,7 @@ EXHIBITS.pds70 = {
     const dust = labelSprite(({ de: "Staubring der Scheibe", ja: "円盤のちりの輪", bg: "Прашен пръстен на диска" })[lang] ?? "Ring of dust of the disc");
     plane.updateWorldMatrix(true, false);
     dust.position.set(0, 0, planets.at(-1).pl_orbsmax * PDS70_AU + 4.5).applyMatrix4(plane.matrixWorld);
-    group.userData = { star, glow, halo, disc, bodies, clock: null, last: 0, close: false, extraMarks: [...bodies.map((b) => b.name), dust] }; // the names keep their size on the screen
+    group.userData = { star, glow, halo, disc, bodies, clock: 0, last: 0, close: false, extraMarks: [...bodies.map((b) => b.name), dust] }; // the names keep their size on the screen
     // the last stage of the story: close to PDS 70 c and its own little disc
     group.userData.stage = (id) => {
       const close = id === "pds70c";
@@ -8309,7 +8312,7 @@ EXHIBITS.pds70 = {
     const starWorld = star.getWorldPosition(trappistTmp);
     // the orbits run on their own clock, which stands still while the camera is at a planet
     const data = model.userData;
-    data.clock = data.clock === null ? now : data.clock + (data.close ? 0 : Math.min(0.1, now - data.last));
+    data.clock += data.close ? 0 : THREE.MathUtils.clamp(now - data.last, 0, 0.1);
     data.last = now;
     for (const b of bodies) {
       b.air.material.uniforms.uStar.value.copy(starWorld);
