@@ -572,6 +572,19 @@ html, body {
   overflow-y: auto;
 }
 
+#flight-caption.chip:not(.open) {
+  left: 12px;
+  transform: none;
+  max-width: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 36px;
+  text-align: center;
+}
+
 /* While the ship flies the planner is closed, a small box at the bottom shows the trip. */
 #trip-hud {
   position: fixed;

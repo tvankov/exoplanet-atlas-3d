@@ -4607,7 +4607,8 @@ function showCaption(text, fadeAfter = 0) {
   // whole text, another closes it (toggleCaption). On every screen (on a phone first, since November 2026 everywhere).
   const compact = text.length > 120;
   caption.classList.toggle("compact", compact);
-  caption.classList.remove("open");
+  caption.classList.remove("open", "chip");
+  caption.removeAttribute("aria-label");
   caption.dataset.full = compact ? text : "";
   caption.dataset.short = compact ? `${(text.match(/^.*?(?:[.;:](?=\s|$)|。)/)?.[0] ?? text.slice(0, 100)).trim()} ⓘ` : "";
   caption.textContent = compact ? caption.dataset.short : text;
@@ -4622,6 +4623,17 @@ function showCaption(text, fadeAfter = 0) {
   caption.style.left = panelLeft ? `${panelLeft / 2}px` : "";
   caption.style.maxWidth = panelLeft ? `${Math.min(520, panelLeft - 32)}px` : "";
   if (fadeAfter) captionTimer = setTimeout(() => caption.classList.add("away"), fadeAfter * 1000);
+}
+// The note on a picture of a discovery (what is measured, what is painted): no text over the picture, only a small ⓘ at the edge that opens it
+function showPictureNote(text) {
+  showCaption(text);
+  if (caption.hidden) return;
+  caption.classList.add("compact", "chip");
+  caption.dataset.full = text;
+  caption.dataset.short = "ⓘ";
+  caption.textContent = "ⓘ";
+  caption.setAttribute("aria-label", text);
+  caption.style.bottom = caption.style.left = caption.style.width = caption.style.maxWidth = "";
 }
 function toggleCaption() {
   if (!caption.classList.contains("compact")) return;
@@ -5853,7 +5865,7 @@ function showCrab(inside = false) {
   scene.add(model, label);
   crab = { start: performance.now() / 1000 + (inside ? -14 : 2.6), marks: [model, label], point, eye, inside, model };
   flyToView({ position: crabCamera(point, eye, inside, model.userData.size), target: point }, inside ? 4500 : undefined);
-  showCaption(TRAVEL_UI[lang].crabNote, 18);
+  showPictureNote(TRAVEL_UI[lang].crabNote);
   track("crab-view");
 }
 function hideCrab(quiet = false) {
@@ -5953,7 +5965,7 @@ function showExhibit(name) {
     controls.minDistance = close * 0.3;
   }
   flyToView({ position: eye, target: point });
-  showCaption(TRAVEL_UI[lang][ex.note], 20);
+  showPictureNote(TRAVEL_UI[lang][ex.note]);
   track(`${name}-view`);
 }
 // one button of a picture: it starts something that goes on until the button is pressed again (userData.on, since userData.off)
@@ -11619,7 +11631,7 @@ function showSgrA() {
   scene.add(hole, label);
   sgrA = { start: performance.now() / 1000 + 2.6, marks: [hole, label], point, hole };
   flyToView({ position: eye, target: point });
-  showCaption(TRAVEL_UI[lang].sgrA, 16);
+  showPictureNote(TRAVEL_UI[lang].sgrA);
   track("sgr-a-view");
 }
 // The black hole drawn at its place, an artist's picture in 3D (our own, made in the browser): a black core, a thin bright ring right round
