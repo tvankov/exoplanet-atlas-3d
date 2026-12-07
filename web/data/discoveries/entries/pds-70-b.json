@@ -1,46 +1,186 @@
 {
   "id": "pds-70-b",
   "rank": 2,
-  "categories": ["exoplanets"],
+  "categories": [
+    "exoplanets"
+  ],
   "type": "object",
   "status": "confirmed",
-  "dates": { "discovered": "2018", "published": "2026-11-18", "updated": "2026-11-18" },
-  "aliases": ["PDS 70 b", "PDS 70", "planet birth", "Planetengeburt"],
-  "picture": { "image": "images/discoveries/pds-70-b.jpg", "star": 4109 },
-  "fly": { "kind": "view", "id": "pds70" },
-  "learn": ["birthDisk"],
+  "dates": {
+    "discovered": "2018",
+    "published": "2026-11-18",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "PDS 70 b",
+    "PDS 70",
+    "planet birth",
+    "Planetengeburt"
+  ],
+  "picture": {
+    "image": "images/discoveries/pds-70-b.jpg",
+    "star": 4109
+  },
+  "fly": {
+    "kind": "view",
+    "id": "pds70"
+  },
+  "learn": [
+    "birthDisk"
+  ],
   "related": [],
   "sources": [
-    { "id": "eso1821", "publisher": "ESO", "title": "First Confirmed Image of Newborn Planet Caught with ESO's VLT", "url": "https://www.eso.org/public/news/eso1821/", "published": "2018-07-02", "accessed": "2026-11-17" },
-    { "id": "eso2111", "publisher": "ESO", "title": "Astronomers make first clear detection of a moon-forming disc around an exoplanet", "url": "https://www.eso.org/public/news/eso2111/", "published": "2021-07-22", "accessed": "2026-11-17" },
-    { "id": "nasa-planetary-systems", "publisher": "NASA", "title": "Planetary Systems", "url": "https://science.nasa.gov/universe/stars/planetary-system/", "accessed": "2026-11-17" },
-    { "id": "nasa-exoplanet-archive", "publisher": "NASA Exoplanet Archive", "title": "Planetary Systems Composite Parameters (the table of this map)", "url": "https://exoplanetarchive.ipac.caltech.edu/", "accessed": "2026-11-17" }
+    {
+      "id": "eso1821",
+      "publisher": "ESO",
+      "title": "First Confirmed Image of Newborn Planet Caught with ESO's VLT",
+      "url": "https://www.eso.org/public/news/eso1821/",
+      "published": "2018-07-02",
+      "accessed": "2026-11-17"
+    },
+    {
+      "id": "eso2111",
+      "publisher": "ESO",
+      "title": "Astronomers make first clear detection of a moon-forming disc around an exoplanet",
+      "url": "https://www.eso.org/public/news/eso2111/",
+      "published": "2021-07-22",
+      "accessed": "2026-11-17"
+    },
+    {
+      "id": "nasa-planetary-systems",
+      "publisher": "NASA",
+      "title": "Planetary Systems",
+      "url": "https://science.nasa.gov/universe/stars/planetary-system/",
+      "accessed": "2026-11-17"
+    },
+    {
+      "id": "nasa-exoplanet-archive",
+      "publisher": "NASA Exoplanet Archive",
+      "title": "Planetary Systems Composite Parameters (the table of this map)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/",
+      "accessed": "2026-11-17"
+    }
   ],
   "facts": [
-    { "key": "distance", "evidence": "measured", "source": "nasa-exoplanet-archive", "label": { "en": "Distance", "de": "Entfernung" }, "value": { "en": "369 light years", "de": "369 Lichtjahre" } },
-    { "key": "distance-eso", "evidence": "measured", "source": "eso2111", "label": { "en": "Distance (ESO)", "de": "Entfernung (ESO)" }, "value": { "en": "nearly 400 light years", "de": "fast 400 Lichtjahre" } },
-    { "key": "orbit", "evidence": "measured", "source": "nasa-exoplanet-archive", "label": { "en": "Distance from its star", "de": "Abstand zu seinem Stern" }, "value": { "en": "20.8 AU", "de": "20,8 AE" } },
-    { "key": "method", "evidence": "observed", "source": "nasa-exoplanet-archive", "label": { "en": "Found by", "de": "Gefunden durch" }, "value": { "en": "direct imaging, 2018", "de": "direkte Abbildung, 2018" } },
-    { "key": "star", "evidence": "measured", "source": "nasa-exoplanet-archive", "label": { "en": "Temperature of its star", "de": "Temperatur seines Sterns" }, "value": { "en": "4,109 kelvin", "de": "4.109 Kelvin" } }
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "369 light years",
+        "de": "369 Lichtjahre"
+      }
+    },
+    {
+      "key": "distance-eso",
+      "evidence": "measured",
+      "source": "eso2111",
+      "label": {
+        "en": "Distance (ESO)",
+        "de": "Entfernung (ESO)"
+      },
+      "value": {
+        "en": "nearly 400 light years",
+        "de": "fast 400 Lichtjahre"
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "measured",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Distance from its star",
+        "de": "Abstand zu seinem Stern"
+      },
+      "value": {
+        "en": "20.8 AU",
+        "de": "20,8 AE"
+      }
+    },
+    {
+      "key": "method",
+      "evidence": "observed",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Found by",
+        "de": "Gefunden durch"
+      },
+      "value": {
+        "en": "direct imaging, 2018",
+        "de": "direkte Abbildung, 2018"
+      }
+    },
+    {
+      "key": "star",
+      "evidence": "measured",
+      "source": "nasa-exoplanet-archive",
+      "label": {
+        "en": "Temperature of its star",
+        "de": "Temperatur seines Sterns"
+      },
+      "value": {
+        "en": "4,109 kelvin",
+        "de": "4.109 Kelvin"
+      }
+    }
   ],
   "stages": [
     {
-      "view": { "kind": "view", "id": "pds70" },
-      "sources": ["nasa-exoplanet-archive", "eso2111"],
-      "en": { "title": "A young star far away", "text": "You are at PDS 70, 369 light years from the Earth by the NASA table (ESO says nearly 400). The light of this star that reaches the Earth today set off around the year {since:369}." },
-      "de": { "title": "Ein junger Stern, weit weg", "text": "Du bist bei PDS 70, nach der NASA-Tabelle 369 Lichtjahre von der Erde entfernt (die ESO sagt fast 400). Das Licht dieses Sterns, das heute auf der Erde ankommt, flog um das Jahr {since:369} los." }
+      "view": {
+        "kind": "view",
+        "id": "pds70"
+      },
+      "sources": [
+        "nasa-exoplanet-archive",
+        "eso2111"
+      ],
+      "en": {
+        "title": "A young star far away",
+        "text": "You are at PDS 70, 369 light years from the Earth by the NASA table (ESO says nearly 400). The light of this star that reaches the Earth today set off around the year {since:369}."
+      },
+      "de": {
+        "title": "Ein junger Stern, weit weg",
+        "text": "Du bist bei PDS 70, nach der NASA-Tabelle 369 Lichtjahre von der Erde entfernt (die ESO sagt fast 400). Das Licht dieses Sterns, das heute auf der Erde ankommt, flog um das Jahr {since:369} los."
+      }
     },
     {
-      "view": { "kind": "view", "id": "pds70birth" },
-      "sources": ["nasa-planetary-systems", "eso1821"],
-      "en": { "title": "A planet being born", "text": "PDS 70 b is still growing. Young stars are surrounded by a disc of gas and dust, where particles of rock and ice collide and merge into planets. In 2018 ESO showed the first confirmed image of such a planet. Here you see an artist's picture of how it grows." },
-      "de": { "title": "Ein Planet wird geboren", "text": "PDS 70 b wächst noch. Junge Sterne sind von einer Scheibe aus Gas und Staub umgeben, in der Teilchen aus Gestein und Eis zusammenstoßen und zu Planeten verschmelzen. 2018 zeigte die ESO das erste bestätigte Bild eines solchen Planeten. Hier siehst du eine künstlerische Darstellung, wie er wächst." }
+      "view": {
+        "kind": "view",
+        "id": "pds70birth"
+      },
+      "sources": [
+        "nasa-planetary-systems",
+        "eso1821"
+      ],
+      "en": {
+        "title": "A planet being born",
+        "text": "PDS 70 b is still growing. Young stars are surrounded by a disc of gas and dust, where particles of rock and ice collide and merge into planets. In 2018 ESO showed the first confirmed image of such a planet. Here you see an artist's picture of how it grows."
+      },
+      "de": {
+        "title": "Ein Planet wird geboren",
+        "text": "PDS 70 b wächst noch. Junge Sterne sind von einer Scheibe aus Gas und Staub umgeben, in der Teilchen aus Gestein und Eis zusammenstoßen und zu Planeten verschmelzen. 2018 zeigte die ESO das erste bestätigte Bild eines solchen Planeten. Hier siehst du eine künstlerische Darstellung, wie er wächst."
+      }
     },
     {
-      "view": { "kind": "view", "id": "pds70" },
-      "sources": ["eso2111"],
-      "en": { "title": "A sibling with moons?", "text": "Further out goes its sibling PDS 70 c. In 2021 ALMA found a disc round it in which moons may form: a planet that may be getting moons of its own." },
-      "de": { "title": "Ein Geschwister mit Monden?", "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt." }
+      "view": {
+        "kind": "view",
+        "id": "pds70c"
+      },
+      "sources": [
+        "eso2111"
+      ],
+      "en": {
+        "title": "A sibling with moons?",
+        "text": "Further out goes its sibling PDS 70 c. In 2021 ALMA found a disc round it in which moons may form: a planet that may be getting moons of its own."
+      },
+      "de": {
+        "title": "Ein Geschwister mit Monden?",
+        "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt."
+      }
     }
   ],
   "text": {

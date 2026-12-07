@@ -8112,6 +8112,8 @@ EXHIBITS.pds70 = {
       const r = p.pl_orbsmax * PDS70_AU;
       const body = gasGiant({ dark: 0x1a0c08, bright: 0x4a2414, heat: i === 0 ? 0xff4a14 : 0xd8380e, light: 0xffc890 });
       body.scale.setScalar(0.28);
+      const air = cloudShell(); // deep, glowing clouds round the young giant
+      body.add(air);
       const holder = new THREE.Group();
       holder.add(body);
       if (p.pl_name.endsWith("c")) {
@@ -8119,10 +8121,20 @@ EXHIBITS.pds70 = {
         const moonDisc = softRing(0.34, 0.75, 0xffa060, 0.5);
         moonDisc.material.uniforms.uOn.value = 1;
         holder.add(moonDisc);
+        // dust clumping in it, as moons might begin (drawn freely)
+        const random = mulberry(70);
+        const specks = new THREE.BufferGeometry();
+        const at = new Float32Array(900 * 3);
+        for (let k = 0; k < 900; k++) {
+          const a = random() * Math.PI * 2, rr = k % 90 === 0 ? 0.55 : 0.36 + random() * 0.38;
+          at.set([Math.cos(a) * rr, (random() - 0.5) * 0.02, Math.sin(a) * rr], k * 3);
+        }
+        specks.setAttribute("position", new THREE.BufferAttribute(at, 3));
+        holder.add(new THREE.Points(specks, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffc896, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
       }
       const orbit = orbitLine(r, 0xffc090, 0.12);
       plane.add(holder, orbit);
-      return { holder, body, name: labelSprite(p.pl_name), r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
+      return { holder, body, air, name: labelSprite(p.pl_name), r, phase: i === 0 ? 2.2 : -0.6, period: 60 * (p.pl_orbsmax / planets[0].pl_orbsmax) ** 1.5 };
     });
     plane.add(disc);
     plane.rotation.set(0.95, 0, 0.18);
@@ -8132,7 +8144,25 @@ EXHIBITS.pds70 = {
     group.scale.setScalar(unit);
     group.lookAt(eye);
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3;
-    group.userData = { star, glow, halo, disc, bodies, extraMarks: bodies.map((b) => b.name) }; // the names keep their size on the screen
+    // the "smoke" outside the paths is the ring of dust left of the disc; its name says so
+    const dust = labelSprite(({ de: "Staubring der Scheibe", ja: "円盤のちりの輪", bg: "Прашен пръстен на диска" })[lang] ?? "Ring of dust of the disc");
+    plane.updateWorldMatrix(true, false);
+    dust.position.set(0, 0, planets.at(-1).pl_orbsmax * PDS70_AU + 4.5).applyMatrix4(plane.matrixWorld);
+    group.userData = { star, glow, halo, disc, bodies, clock: null, last: 0, close: false, extraMarks: [...bodies.map((b) => b.name), dust] }; // the names keep their size on the screen
+    // the last stage of the story: close to PDS 70 c and its own little disc
+    group.userData.stage = (id) => {
+      const close = id === "pds70c";
+      if (close === group.userData.close) return;
+      group.userData.close = close;
+      dust.visible = !close;
+      if (!close) return flyToView({ position: eye.clone(), target: point.clone() }, 3500);
+      const holder = bodies.at(-1).holder;
+      group.updateMatrixWorld(true);
+      const at = holder.getWorldPosition(new THREE.Vector3());
+      group.userData.nearest ??= controls.minDistance;
+      controls.minDistance = unit * 0.5;
+      flyToView({ position: at.clone().add(eye.clone().sub(at).setLength(unit * 3.4)), target: at }, 4500);
+    };
     return group;
   },
   step(model, t, now) {
@@ -8144,13 +8174,19 @@ EXHIBITS.pds70 = {
     setEye(glow);
     setEye(disc);
     const starWorld = star.getWorldPosition(trappistTmp);
+    // the orbits run on their own clock, which stands still while the camera is at a planet
+    const data = model.userData;
+    data.clock = data.clock === null ? now : data.clock + (data.close ? 0 : Math.min(0.1, now - data.last));
+    data.last = now;
     for (const b of bodies) {
-      const a = b.phase + (now / b.period) * 2 * Math.PI;
+      b.air.material.uniforms.uStar.value.copy(starWorld);
+      b.air.material.uniforms.uTime.value = now;
+      const a = b.phase + (data.clock / b.period) * 2 * Math.PI;
       b.holder.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
       b.holder.getWorldPosition(b.name.position);
       b.body.material.uniforms.uStar.value.copy(starWorld);
       b.body.material.uniforms.uTime.value = now;
-      for (const child of b.holder.children) if (child !== b.body) child.material.uniforms.uTime.value = now;
+      for (const child of b.holder.children) if (child !== b.body && child.material.uniforms) child.material.uniforms.uTime.value = now;
     }
   },
 };
@@ -8221,7 +8257,7 @@ EXHIBITS.pds70birth = {
   build(point, eye) {
     const group = new THREE.Group();
     const plane = new THREE.Group();
-    const body = gasGiant({ dark: 0x2a0f08, bright: 0x8a3c18, heat: 0xff5a18, light: 0xffc890 });
+    const body = gasGiant({ dark: 0x1c0a06, bright: 0x6e2c12, heat: 0x9a2c0a, light: 0xffc890 });
     const halo = starGlow(0xff7028, 1);
     const grains = birthCloud(IS_MOBILE ? 2500 : 6000, 0.05, 0.13, 71);
     const gas = birthCloud(IS_MOBILE ? 200 : 450, 0.8, 1.2, 72);
@@ -8229,6 +8265,8 @@ EXHIBITS.pds70birth = {
     const inner = softRing(0.9, 4.5, 0xff8a40, 0.5);
     const outer = softRing(3, 10, 0xa8401c, 0.22);
     const flashes = [0, 1, 2].map(() => starGlow(0xfff0c8, 1));
+    const air = cloudShell();
+    body.add(air);
     plane.add(body, grains, gas, rocks, inner, outer, ...flashes);
     plane.rotation.set(0.5, 0, 0.12);
     // the young star in the distance, whose light falls on the planet
@@ -8240,7 +8278,18 @@ EXHIBITS.pds70birth = {
     group.scale.setScalar(unit);
     group.lookAt(eye);
     for (const layer of star.children) layer.material.uniforms.uSize.value = unit * 5;
-    group.userData = { body, halo, grains, gas, rocks, inner, outer, flashes, star, unit };
+    const words = ({ de: ["▶ Näher an den Planeten", "◀ Zurück"], ja: ["▶ 惑星に近づく", "◀ 戻る"], bg: ["▶ По-близо до планетата", "◀ Назад"] })[lang] ?? ["▶ Closer to the planet", "◀ Back"];
+    let nearest = 0;
+    const button = toggleButton(group, words[0], words[1], (going) => {
+      if (!going) {
+        controls.minDistance = nearest;
+        return flyToView({ position: eye.clone(), target: point.clone() }, 3000);
+      }
+      nearest = controls.minDistance;
+      controls.minDistance = unit;
+      flyToView({ position: point.clone().add(eye.clone().sub(point).setLength(unit * 8.5)), target: point.clone() }, 3500);
+    });
+    group.userData = { air, body, halo, grains, gas, rocks, inner, outer, flashes, star, unit, button, on: null, off: null, near: unit * 0.2 };
     return group;
   },
   step(model, t, now) {
@@ -8252,6 +8301,8 @@ EXHIBITS.pds70birth = {
     body.rotation.y = now * 0.25;
     body.material.uniforms.uTime.value = now;
     body.material.uniforms.uStar.value.copy(star.getWorldPosition(trappistTmp));
+    model.userData.air.material.uniforms.uStar.value.copy(trappistTmp);
+    model.userData.air.material.uniforms.uTime.value = now;
     for (const [i, layer] of halo.children.entries()) {
       layer.material.uniforms.uSize.value = unit * radius * (i === 0 ? 3.2 : 6);
       layer.material.uniforms.uOpacity.value = (i === 0 ? 0.35 : 0.12) * (0.4 + 0.6 * grow) * (1 + 0.08 * Math.sin(now * 3));
@@ -10106,7 +10157,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+const STAGE_VIEWS = { pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -12271,7 +12322,7 @@ function lightTimeText(seconds) {
 }
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
+const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
 const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto" };
 function pathWhere(link) {
