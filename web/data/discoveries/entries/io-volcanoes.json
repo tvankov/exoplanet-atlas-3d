@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "1979",
     "published": "2026-11-30",
-    "updated": "2026-11-30"
+    "updated": "2026-12-06"
   },
   "aliases": [
     "Io",
@@ -36,6 +36,27 @@
       "title": "Io",
       "url": "https://science.nasa.gov/jupiter/moons/io/",
       "accessed": "2026-11-30"
+    },
+    {
+      "id": "nasa-juno-loki",
+      "publisher": "NASA",
+      "title": "NASA's Juno Gives Aerial Views of Mountain, Lava Lake on Io",
+      "url": "https://www.nasa.gov/solar-system/nasas-juno-gives-aerial-views-of-mountain-lava-lake-on-io",
+      "accessed": "2026-12-06"
+    },
+    {
+      "id": "nasa-io-facts",
+      "publisher": "NASA",
+      "title": "Io: Facts",
+      "url": "https://science.nasa.gov/jupiter/jupiter-moons/io/facts/",
+      "accessed": "2026-12-06"
+    },
+    {
+      "id": "usgs-io-shape",
+      "publisher": "USGS",
+      "title": "The shape of Io from Galileo limb measurements",
+      "url": "https://pubs.usgs.gov/publication/70020137",
+      "accessed": "2026-12-06"
     }
   ],
   "facts": [
@@ -77,6 +98,19 @@
         "en": "a little larger than our Moon, about a quarter of the Earth's diameter",
         "de": "etwas größer als unser Mond, etwa ein Viertel des Erddurchmessers"
       }
+    },
+    {
+      "key": "shape",
+      "evidence": "measured",
+      "source": "usgs-io-shape",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "not quite round: stretched towards Jupiter by about 14 km (half-axis, against the poles)",
+        "de": "nicht ganz rund: zum Jupiter hin um etwa 14 km gestreckt (Halbachse, gegenüber den Polen)"
+      }
     }
   ],
   "stages": [
@@ -112,6 +146,24 @@
       "de": {
         "title": "Lavafontänen und Lavaseen",
         "text": "Manche Vulkane werfen Lavafontänen Dutzende km hoch; es gibt Seen aus geschmolzener Silikatlava."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "io"
+      },
+      "sources": [
+        "nasa-io-facts",
+        "nasa-juno-loki"
+      ],
+      "en": {
+        "title": "Craters, but no impacts",
+        "text": "Lava keeps covering the ground, so impact craters vanish. The craters of Io are volcanic. The largest lake, Loki Patera, is about 200 km long, with islands and a surface in parts as smooth as glass."
+      },
+      "de": {
+        "title": "Krater, aber keine Einschläge",
+        "text": "Lava bedeckt den Boden immer neu, darum verschwinden Einschlagkrater. Die Krater von Io sind vulkanisch. Der größte See, Loki Patera, ist etwa 200 km lang, mit Inseln und stellenweise glatt wie Glas."
       }
     },
     {

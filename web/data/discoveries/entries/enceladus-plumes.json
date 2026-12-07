@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "2005",
     "published": "2026-11-30",
-    "updated": "2026-11-30"
+    "updated": "2026-12-07"
   },
   "aliases": [
     "Enceladus",
@@ -102,7 +102,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "enceladus"
+        "id": "enceladusfly"
       },
       "sources": [
         "nasa-enceladus"
