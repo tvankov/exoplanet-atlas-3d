@@ -13570,41 +13570,142 @@ const TITAN_GROUND_GLSL = `
     h = (h - channel(p) * 0.07) * flatten;
     return mix(h, -0.06, lake(p));
   }`;
+// The ground's picture is worked out once, into two textures (the whole land, and the landing place more finely): detail that would be
+// far too dear to work out anew in every frame. In them: the colour already lit and shaded, and in the fourth channel where liquid is.
+const TITAN_DETAIL_GLSL = `
+  vec2 spot(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+  // rounded stones scattered on a grid: x how high, y a number of its own for each
+  vec2 pebbles(vec2 p) {
+    vec2 i = floor(p), f = fract(p), best = vec2(0.0);
+    for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+      vec2 g = vec2(float(a), float(b)), r = spot(i + g);
+      float size = 0.12 + 0.42 * r.y * r.y;
+      vec2 d = g + r - f;
+      float h = sqrt(max(1.0 - dot(d, d) / (size * size), 0.0)) * size;
+      if (h > best.x) best = vec2(h, r.x);
+    }
+    return best;
+  }
+  float ridged(vec2 p) { float v = 1.0 - abs(2.0 * fbm(vec3(p, 13.0)) - 1.0); return v * v * v; }
+  float fine(vec2 p) {
+    float level = height(p);
+    float high = smoothstep(0.0, 0.16, level), dry = 1.0 - max(lake(p), channel(p) * smoothstep(0.4, 1.0, length(p)));
+    float close = 1.0 - smoothstep(0.6, 1.3, length(p));
+    float h = level;
+    h += (ridged(p * 2.6) * 0.07 + ridged(p * 7.0) * 0.022) * high * dry;           // crests and gullies of the ice hills
+    h += (fbm(vec3(p * 22.0, 5.0)) - 0.5) * 0.016 * dry;
+    vec2 wobble = vec2(noise(vec3(p * 45.0, 3.0)), noise(vec3(p * 45.0, 7.0))) - 0.5;
+    float stony = smoothstep(0.35, 0.6, fbm(vec3(p * 3.2, 21.0)));
+    h += (pebbles(p * 13.0 + wobble * 0.35).x / 13.0 * 0.38 * stony + pebbles(p * 37.0 + wobble).x / 37.0 * 0.5) * dry * mix(0.45, 1.0, close);
+    h += (noise(vec3(p * 160.0, 1.0)) - 0.5) * 0.003 * dry;
+    return h;
+  }`;
+let titanBaked;
+function titanTextures() {
+  if (titanBaked) return titanBaked;
+  const vertexShader = "uniform float uSize; varying vec2 vXZ, vUv; void main() { vUv = uv; vXZ = (uv - 0.5) * uSize; vXZ.y = -vXZ.y; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+  // first pass: the shape (fine height, liquid, plain height), once per point
+  const shape = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uSize: { value: 11 } },
+    vertexShader,
+    fragmentShader: `${NOISE_GLSL}${TITAN_GROUND_GLSL}${TITAN_DETAIL_GLSL}
+      void main() { vec2 p = vXZ; gl_FragColor = vec4(fine(p), max(lake(p), channel(p) * smoothstep(0.4, 1.0, length(p))), height(p), 1.0); }`,
+  });
+  // second pass: colour and light, reading the shape from the first
+  const paint = new THREE.ShaderMaterial({
+    uniforms: { uSize: { value: 11 }, uShape: { value: null }, uPixel: { value: 0 } },
+    vertexShader,
+    fragmentShader: `uniform float uSize, uPixel; uniform sampler2D uShape; varying vec2 vXZ, vUv; ${NOISE_GLSL}${TITAN_DETAIL_GLSL.split("float ridged")[0]}
+      vec4 at(vec2 d) { return texture2D(uShape, vUv + vec2(d.x, -d.y) / uSize); }
+      void main() {
+        vec2 p = vXZ;
+        float e = max(0.006, uSize * uPixel);
+        vec4 here = at(vec2(0.0));
+        float wet = here.g, level = here.b;
+        vec3 n = normalize(vec3(here.r - at(vec2(e, 0.0)).r, e, here.r - at(vec2(0.0, e)).r));
+        vec4 east = at(vec2(0.07, 0.0)), west = at(vec2(-0.07, 0.0)), north = at(vec2(0.0, 0.07)), south = at(vec2(0.0, -0.07));
+        float shore = max(max(east.g, west.g), max(north.g, south.g));
+        // damp dark sand below, paler water ice higher up, streaks of dark grains
+        vec3 col = mix(vec3(0.27, 0.16, 0.075), vec3(0.55, 0.37, 0.18), smoothstep(0.32, 0.68, fbm(vec3(p * 2.4, 6.0))));
+        col = mix(col, vec3(0.78, 0.6, 0.37), smoothstep(0.05, 0.27, level));
+        col = mix(col, vec3(0.17, 0.095, 0.045), smoothstep(0.52, 0.68, fbm(vec3(p.x * 1.1 + p.y * 0.4, p.y * 7.0 - p.x * 2.0, 15.0))) * 0.6 * (1.0 - smoothstep(0.02, 0.12, level)));
+        vec2 wobble = vec2(noise(vec3(p * 45.0, 3.0)), noise(vec3(p * 45.0, 7.0))) - 0.5; // so that no stone is a perfect circle
+        vec2 big = pebbles(p * 13.0 + wobble * 0.35), small = pebbles(p * 37.0 + wobble);
+        float stony = smoothstep(0.35, 0.6, fbm(vec3(p * 3.2, 21.0))); // they lie in patches
+        col = mix(col, mix(vec3(0.28, 0.19, 0.11), vec3(0.6, 0.46, 0.3), big.y), smoothstep(0.0, 0.07, big.x) * 0.6 * stony);
+        col = mix(col, mix(vec3(0.2, 0.125, 0.07), vec3(0.58, 0.43, 0.27), small.y), smoothstep(0.0, 0.1, small.x) * 0.5);
+        col *= 0.86 + 0.28 * noise(vec3(p * 95.0, 2.0));
+        col *= 0.9 + 0.2 * fbm(vec3(p * 31.0, 8.0));
+        col *= 1.0 - 0.42 * clamp(shore - wet, 0.0, 1.0);
+        // a low Sun behind the haze: soft light from one side, soft shadows, hollows darker
+        vec3 sun = normalize(vec3(-0.6, 0.42, -0.35));
+        float shade = 0.0;
+        for (int k = 1; k <= 5; k++) {
+          float d = 0.025 * float(k * k);
+          shade = max(shade, clamp((at(normalize(sun.xz) * d).b - level - d * 0.5) * 22.0, 0.0, 1.0));
+        }
+        float hollow = clamp((east.b + west.b + north.b + south.b - 4.0 * level) * 12.0, 0.0, 0.4);
+        col *= (0.48 + 1.0 * max(dot(n, sun), 0.0) * (1.0 - 0.7 * shade) + 0.12 * n.y) * (1.0 - hollow);
+        gl_FragColor = vec4(col, wet);
+      }`,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), shape);
+  quad.frustumCulled = false;
+  const flat = new THREE.Scene();
+  flat.add(quad);
+  const view = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const before = renderer.getRenderTarget();
+  const draw = (material, target) => {
+    quad.material = material;
+    renderer.setRenderTarget(target);
+    renderer.render(flat, view);
+    return target.texture;
+  };
+  const bake = (size, pixels) => {
+    shape.uniforms.uSize.value = paint.uniforms.uSize.value = size;
+    const raw = new THREE.WebGLRenderTarget(pixels, pixels, { type: THREE.HalfFloatType, depthBuffer: false });
+    paint.uniforms.uShape.value = draw(shape, raw);
+    paint.uniforms.uPixel.value = 1 / pixels;
+    const target = new THREE.WebGLRenderTarget(pixels, pixels, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false });
+    target.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return { colour: draw(paint, target), shape: raw };
+  };
+  const whole = bake(11, IS_MOBILE ? 1024 : 2048), middle = bake(2.8, IS_MOBILE ? 768 : 1536);
+  renderer.setRenderTarget(before);
+  middle.shape.dispose();
+  shape.dispose();
+  paint.dispose();
+  quad.geometry.dispose();
+  titanBaked = { whole: whole.colour, middle: middle.colour, shape: whole.shape.texture };
+  return titanBaked;
+}
 function titanGround() {
   const segments = IS_MOBILE ? 150 : 300;
   const geometry = new THREE.PlaneGeometry(11, 11, segments, segments);
   geometry.rotateX(-Math.PI / 2);
+  const { whole, middle, shape } = titanTextures();
   const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `${NOISE_GLSL}${TITAN_GROUND_GLSL}
+    uniforms: { uTime: { value: 0 }, uWhole: { value: whole }, uMiddle: { value: middle }, uShape: { value: shape } },
+    vertexShader: `uniform sampler2D uShape; varying vec2 vXZ;
       void main() {
         vXZ = position.xz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, height(position.xz), position.z, 1.0);
+        float h = texture2D(uShape, vec2(position.x, -position.z) / 11.0 + 0.5).b;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, h, position.z, 1.0);
       }`,
-    fragmentShader: `${NOISE_GLSL}${TITAN_GROUND_GLSL}
+    fragmentShader: `uniform float uTime; uniform sampler2D uWhole, uMiddle; varying vec2 vXZ; ${NOISE_GLSL}
       void main() {
         vec2 p = vXZ;
-        float e = 0.02;
-        float h = height(p);
-        vec3 n = normalize(vec3(h - height(p + vec2(e, 0.0)), e, h - height(p + vec2(0.0, e))));
-        n = normalize(n + vec3(noise(vec3(p * 38.0, 0.0)) - 0.5, 0.0, noise(vec3(p * 38.0, 5.0)) - 0.5) * 0.9);
-        vec3 sun = normalize(vec3(-0.6, 0.45, -0.35));
-        vec3 col = mix(vec3(0.2, 0.11, 0.045), vec3(0.66, 0.43, 0.2), smoothstep(0.3, 0.72, fbm(vec3(p * 2.4, 6.0))));
-        col = mix(col, vec3(0.82, 0.62, 0.36), smoothstep(0.08, 0.3, h));
-        col *= 0.8 + 0.4 * noise(vec3(p * 70.0, 2.0));
-        float close = 1.0 - smoothstep(0.5, 1.5, length(p));
-        float sand = noise(vec3(p * 190.0, 3.0));
-        col *= 1.0 + close * ((sand - 0.5) * 0.7 - smoothstep(0.55, 0.75, fbm(vec3(p * 9.0, 12.0))) * 0.35);
-        col += vec3(0.16, 0.11, 0.06) * close * smoothstep(0.78, 0.92, noise(vec3(p * 75.0, 9.0)));
-        col *= 0.35 + 0.95 * max(dot(n, sun), 0.0);
+        vec2 flip = vec2(p.x, -p.y);
+        vec4 baked = mix(texture2D(uMiddle, flip / 2.8 + 0.5), texture2D(uWhole, flip / 11.0 + 0.5), smoothstep(1.0, 1.35, max(abs(p.x), abs(p.y))));
+        vec3 col = baked.rgb;
         // the liquid: dark, mirroring the orange sky, its ripples moving
-        float wet = max(lake(p), channel(p) * smoothstep(0.4, 1.0, length(p)));
+        vec3 sun = normalize(vec3(-0.6, 0.45, -0.35));
         vec2 flow = p * 14.0 + vec2(uTime * 0.7, uTime * 0.45);
         vec3 ripple = normalize(vec3((noise(vec3(flow, 1.0)) - 0.5) * 0.5, 1.0, (noise(vec3(flow, 8.0)) - 0.5) * 0.5));
         vec3 view = normalize(vec3(0.0, 0.5, 1.0));
         float glint = pow(max(dot(reflect(-sun, ripple), view), 0.0), 14.0);
         vec3 liquid = mix(vec3(0.045, 0.028, 0.022), vec3(0.36, 0.22, 0.12), pow(1.0 - ripple.y * 0.92, 0.5)) + vec3(1.0, 0.72, 0.4) * glint * 0.85;
-        col = mix(col, liquid, smoothstep(0.25, 0.75, wet));
+        col = mix(col, liquid, smoothstep(0.25, 0.75, baked.a));
         float far = smoothstep(2.2, 5.4, length(p));
         col = mix(col, vec3(0.55, 0.34, 0.14), far);
         gl_FragColor = vec4(col, 1.0 - smoothstep(5.0, 5.5, length(p)));
