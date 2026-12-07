@@ -13192,7 +13192,8 @@ EXHIBITS.dart = {
     const crash = new THREE.Group(); // the impact; the other group shows where in space it was
     const where = new THREE.Group();
     const R = 0.39, r = 0.08; // 780 m and 160 m across (NASA): their sizes to scale, their distance not
-    const didymos = asteroid(R, 3, { ridge: 0.17, squash: 0.86, boulders: 1100, smoothMiddle: true, craters: 11, lumpy: 0.11 }), moon = asteroid(r, 11, { squash: 0.8, boulders: 750, lumpy: 0.16 });
+    const didymos = asteroid(R, 3, { ridge: 0.17, squash: 0.86, boulders: 1100, smoothMiddle: true, craters: 11, lumpy: 0.2 }), moon = asteroid(r, 11, { squash: 0.8, boulders: 750, lumpy: 0.16 });
+    didymos.scale.set(1.17, 0.95, 0.86); // longer one way than the other
     const circle = (radius) => Array.from({ length: 161 }, (_, i) => new THREE.Vector3(Math.cos((i / 160) * Math.PI * 2) * radius, 0, Math.sin((i / 160) * Math.PI * 2) * radius));
     const line = (points, color, opacity, dashed) => {
       const material = dashed ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.05, gapSize: 0.035 }) : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
@@ -13346,7 +13347,15 @@ EXHIBITS.dart = {
   },
 };
 // ---- 'Oumuamua: its real path past the Sun, from the elements of JPL's Small-Body Database (1I): e, q (AU), i, node, w (degrees)
-const OUMUAMUA = { e: 1.2, q: 0.256, i: 123, om: 24.6, w: 242 };
+const OUMUAMUA = { e: 1.2, q: 0.256, i: 123, om: 24.6, w: 242, tp: 2458006.007, n: 0.687 }; // n: degrees a day
+// the true anomaly so many days after the closest pass
+function oumuamuaAnomaly(days) {
+  const { e, n } = OUMUAMUA;
+  const M = n * DEG * days;
+  let H = Math.asinh(M / e);
+  for (let i = 0; i < 20; i++) H -= (e * Math.sinh(H) - H - M) / (e * Math.cosh(H) - 1);
+  return 2 * Math.atan(Math.sqrt((e + 1) / (e - 1)) * Math.tanh(H / 2));
+}
 // the point of the path at the true anomaly nu (radians), in AU; the plane of the planets is x, z
 function oumuamuaAt(nu, out = new THREE.Vector3()) {
   const { e, q, i, om, w } = OUMUAMUA;
@@ -13384,12 +13393,65 @@ EXHIBITS.oumuamua = {
     system.add(line(Array.from({ length: 200 }, (_, k) => oumuamuaAt(-end + (2 * end * k) / 199)), 0xff8a70, 0.95));
     const dot = glowSprite(0xffb0a0, 0.13, 1);
     system.add(dot);
+    const names = []; // [sprite, where in the group, in the close view]
+    const name = (text, color, at, close = false) => {
+      const sprite = labelSprite(text, 384);
+      sprite.material.color.set(color);
+      sprite.userData.always = true;
+      names.push([sprite, at, close]);
+      return sprite;
+    };
+    // the planets where they were on the day of the closest pass (mean longitudes, good to a few degrees)
+    const days = OUMUAMUA.tp - 2451545;
+    for (const [au, start, rate, color, text] of [
+      [0.39, 252.25, 4.09233, 0xb8b8b8, find4("Mercury", "Merkur", "水星", "Меркурий")],
+      [0.72, 181.98, 1.60213, 0xe8c888, find4("Venus", "Venus", "金星", "Венера")],
+      [1, 100.46, 0.98565, 0x7ab6ff, find4("Earth", "Erde", "地球", "Земя")],
+      [1.52, 355.45, 0.52403, 0xe07a58, "Mars"],
+    ]) {
+      const a = (start + rate * days) * DEG;
+      const planet = glowSprite(color, 0.09, 1);
+      planet.position.set(Math.cos(a) * au, 0, -Math.sin(a) * au);
+      system.add(planet);
+      name(text, color, planet.position.clone().multiplyScalar(0.62));
+    }
+    const mark = (days, text) => {
+      const at = oumuamuaAt(oumuamuaAnomaly(days));
+      const pin = glowSprite(0xffffff, 0.07, 1);
+      pin.position.copy(at);
+      system.add(pin);
+      name(text, 0xffffff, at.clone().multiplyScalar(0.62));
+    };
+    mark(0, find4("closest: 9 Sep 2017", "am nächsten: 9.9.2017", "最接近: 2017/9/9", "най-близо: 9.9.2017"));
+    mark(40, find4("found: 19 Oct 2017", "entdeckt: 19.10.2017", "発見: 2017/10/19", "открит: 19.10.2017"));
+    name(find4("from near Vega", "aus Richtung Wega", "ベガの方向から", "откъм Вега"), 0xff8a70, oumuamuaAt(-end * 0.93).multiplyScalar(0.62));
+    name(find4("towards Pegasus", "Richtung Pegasus", "ペガスス座へ", "към Пегас"), 0xff8a70, oumuamuaAt(end * 0.93).multiplyScalar(0.62));
+    // the date and the speed, going along with it
+    const readout = document.createElement("canvas");
+    readout.width = 384;
+    readout.height = 32;
+    const live = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(readout), sizeAttenuation: false, depthTest: false, transparent: true }));
+    live.scale.set(0.48, 0.04, 1);
+    names.push([live, new THREE.Vector3(0, -0.95, 0), false]);
+    // close by: how its light went up and down as it turned (a sketch of the tenfold change), and its length
+    const curve = document.createElement("canvas");
+    curve.width = 512;
+    curve.height = 128;
+    const graph = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(curve), transparent: true, depthTest: false }));
+    graph.scale.set(1.35, 0.3375, 1);
+    graph.position.set(0, 0.56, 0);
     // the body from close by: long and narrow (about 10 to 1, NASA), reddish; its shape is read from its changing brightness
     const body = new THREE.Group();
-    const rock = asteroid(0.16, 29, { boulders: 260, craters: 6 });
+    const rock = asteroid(0.16, 29, { boulders: 520, craters: 9, lumpy: 0.13 });
     rock.traverse((o) => o.material && o.material.color.set(0xe09a7c));
     rock.scale.set(4, 0.4, 0.45);
     body.add(rock);
+    const bar = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints([[-0.66, -0.4], [0.66, -0.4], [-0.66, -0.36], [-0.66, -0.44], [0.66, -0.36], [0.66, -0.44]].map(([x, y]) => new THREE.Vector3(x, y, 0))),
+      new THREE.LineBasicMaterial({ color: 0xaebbe0 })
+    );
+    name(find4("up to about 400 m", "bis etwa 400 m", "最大約400 m", "до около 400 м"), 0xaebbe0, new THREE.Vector3(0, -0.66, 0), true);
+    body.add(bar, graph);
     const light = new THREE.DirectionalLight(0xfff4e0, 3.2);
     light.position.set(-0.6, 0.5, 0.8);
     body.add(light, light.target);
@@ -13399,7 +13461,9 @@ EXHIBITS.oumuamua = {
     group.scale.setScalar(size);
     const words = find4(["▶ See it close up", "◀ Back to the path"], ["▶ Aus der Nähe ansehen", "◀ Zurück zur Bahn"], ["▶ 近くで見る", "◀ 軌道にもどる"], ["▶ Отблизо", "◀ Обратно към пътя"]);
     const button = toggleButton(group, words[0], words[1]);
-    group.userData = { system, body, rock, dot, end, button, on: null, off: null, near: size * 0.02 };
+    for (const [sprite, at] of names) sprite.position.copy(at).multiplyScalar(size).add(point);
+    const lightName = find4("Brightness (sketch), turns in 7.3 h", "Helligkeit (Skizze), Drehung 7,3 h", "明るさ（模式図）、1回転7.3時間", "Яркост (скица), завъртане за 7,3 ч");
+    group.userData = { system, body, rock, dot, end, button, on: null, off: null, near: size * 0.02, names, extraMarks: names.map((n) => n[0]), readout, live, curve, graph, lightName, drawn: -1 };
     group.userData.stage = (id) => setToggle(group, id === "oumuamuaclose");
     return group;
   },
@@ -13408,11 +13472,45 @@ EXHIBITS.oumuamua = {
     const close = d.on !== null && d.off === null;
     d.system.visible = !close;
     d.body.visible = close;
-    // along its path again and again, faster near the Sun (slower far out)
-    const k = REDUCED_MOTION ? 0.6 : (t % 14) / 14;
-    const x = 2 * k - 1;
-    oumuamuaAt(d.end * Math.sign(x) * Math.abs(x) ** 0.6, d.dot.position);
-    d.rock.rotation.set(0, now * 0.5, now * 0.23); // tumbling
+    for (const [sprite, , inClose] of d.names) sprite.visible = inClose === close;
+    // along its path again and again, in its own time: 200 days from 100 before the closest pass, so it races past the Sun
+    const days = REDUCED_MOTION ? 20 : ((t % 20) / 20) * 200 - 100;
+    oumuamuaAt(oumuamuaAnomaly(days), d.dot.position);
+    d.rock.rotation.set(0.25 * Math.sin(now * 0.37), now * 0.5, now * 0.23); // tumbling
+    const tick = Math.floor(now * 12);
+    if (tick === d.drawn) return;
+    d.drawn = tick;
+    if (!close) {
+      const au = d.dot.position.length();
+      const speed = 29.78 * Math.sqrt(2 / au + (OUMUAMUA.e - 1) / OUMUAMUA.q); // km/s, from the orbit
+      const date = new Date((OUMUAMUA.tp + days - 2440587.5) * 86400000).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
+      const g = d.readout.getContext("2d");
+      g.clearRect(0, 0, 384, 32);
+      g.font = "600 21px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.fillStyle = "#ffd0c4";
+      g.fillText(`${date} · ${fmt(speed, 0)} km/s`, 192, 22);
+      d.live.material.map.needsUpdate = true;
+      return;
+    }
+    const g = d.curve.getContext("2d");
+    g.clearRect(0, 0, 512, 128);
+    g.fillStyle = "rgba(8, 14, 34, 0.72)";
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = "#aebbe0";
+    g.font = "20px system-ui, sans-serif";
+    g.fillText(d.lightName, 12, 24);
+    g.strokeStyle = "#ffb098";
+    g.lineWidth = 3;
+    g.beginPath();
+    for (let x = 0; x <= 488; x += 4) {
+      const turn = now * 0.5 - (488 - x) / 60;
+      const y = 112 - (0.1 + 0.9 * Math.abs(Math.cos(turn)) ** 1.5) * 72; // bright with the long side towards us
+      if (x === 0) g.moveTo(12, y);
+      else g.lineTo(12 + x, y);
+    }
+    g.stroke();
+    d.graph.material.map.needsUpdate = true;
   },
 };
 // ---- Titan, and the landing of Huygens

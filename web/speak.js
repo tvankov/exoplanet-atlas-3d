@@ -55,16 +55,19 @@ export function setAutoVoice(on) {
 }
 // the browser loads its list of voices only when asked, and takes a moment: ask at once
 globalThis.speechSynthesis?.getVoices();
-export function readAloud(lang, texts, onEnd) {
+export const isReading = () => !!reading;
+export const hasVoice = (lang) => !!localVoice(lang);
+// asked: the visitor pressed a button for it, so it reads also with the automatic reading switched off
+export function readAloud(lang, texts, onEnd, asked = false) {
   stopReading();
   const voice = localVoice(lang);
   const list = texts.filter(Boolean);
-  if (auto && !voice && list.length && window.speechSynthesis && !window.speechSynthesis.getVoices().length) {
+  if ((auto || asked) && !voice && list.length && window.speechSynthesis && !window.speechSynthesis.getVoices().length) {
     const waiting = token; // the voices are not there yet: read as soon as they are
-    window.speechSynthesis.addEventListener("voiceschanged", () => waiting === token && readAloud(lang, texts, onEnd), { once: true });
+    window.speechSynthesis.addEventListener("voiceschanged", () => waiting === token && readAloud(lang, texts, onEnd, asked), { once: true });
     return true;
   }
-  if (!auto || !voice || !list.length) return false;
+  if ((!auto && !asked) || !voice || !list.length) return false;
   reading = document.createElement("button"); // not on the page: it only marks that something is being read
   reading.dataset.lang = lang;
   const mine = token;

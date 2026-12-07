@@ -10,7 +10,7 @@
 // tested in tests/discoveries.test.mjs.
 
 import { track } from "./stats.js";
-import { speakButton, stopReading, readAloud } from "./speak.js";
+import { stopReading, readAloud, isReading, hasVoice } from "./speak.js";
 import { starCanvas, medalCanvas } from "./sharecard.js";
 
 export const CATEGORIES = [
@@ -231,15 +231,32 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
 
   // after the arrival the story is read from the first stage to the last: each stage is shown and read, then the next one. Anything the
   // visitor does with the stages (or the audio button at the top) stops it.
-  function readStory(e, i) {
+  function readStory(e, i, asked = false) {
     const lang = e.text[getLang()] ? getLang() : "en";
     const stage = e.stages[i];
     const words = stage[lang] ?? stage.en;
+    stageOf[e.id] = i;
     readAloud(lang, [words.title, fillNumbers(words.text, lang)], () => {
-      if (view !== e.id || stageOf[e.id] !== i || i + 1 >= e.stages.length) return;
+      if (view !== e.id || stageOf[e.id] !== i) return;
+      if (i + 1 >= e.stages.length) return redraw?.(); // the end: the button says "read" again
       goStage(e, i + 1);
-      readStory(e, i + 1);
+      readStory(e, i + 1, asked);
+    }, asked);
+    redraw?.(); // the button of the stage says "stop"
+  }
+  // "Read aloud" at a stage: from this stage to the last, the pages turning by themselves
+  function readButton(e, i, lang) {
+    const words = { en: ["Read aloud", "Stop"], de: ["Vorlesen", "Stopp"], ja: ["読み上げ", "停止"], bg: ["Прочети на глас", "Спри"] }[getLang()] ?? ["Read aloud", "Stop"];
+    const on = isReading();
+    const b = button(on ? `■ ${words[1]}` : `▶ ${words[0]}`, `speak-button${on ? " on" : ""}`, () => {
+      if (isReading()) return (stopReading(), redraw?.());
+      track("speak-discovery");
+      readStory(e, i, true);
     });
+    b.setAttribute("aria-pressed", String(on));
+    b.hidden = !hasVoice(lang);
+    if (b.hidden) window.speechSynthesis?.addEventListener("voiceschanged", () => (b.hidden = !hasVoice(lang)), { once: true });
+    return b;
   }
 
   // "Fly there": My Universe goes out of the way, the flight runs, and after the arrival the story starts at its first stage
@@ -333,7 +350,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     const card = el("div", "disc-stage");
     const stageText = fillNumbers(local(stage).text, lang);
     card.append(el("small", "", tx.stage(i + 1, e.stages.length)), el("h4", "", local(stage).title), el("p", "learn-text", stageText));
-    card.append(speakButton(e.text[lang] ? lang : "en", [local(stage).title, stageText], "discovery"));
+    card.append(readButton(e, i, e.text[lang] ? lang : "en"));
     const steps = el("div", "disc-steps");
     for (let k = 0; k < e.stages.length; k++) {
       const dot = button(String(k + 1), `disc-dot${k === i ? " on" : ""}`, () => goStage(e, k));
