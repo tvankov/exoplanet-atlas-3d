@@ -25,7 +25,7 @@
     "kind": "view",
     "id": "ringneb"
   },
-  "learn": [],
+  "learn": ["nebRing", "lifeWhite"],
   "related": [
     "crab-nebula",
     "betelgeuse-dimming"

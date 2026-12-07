@@ -25,7 +25,7 @@
     "kind": "view",
     "id": "saturnrings"
   },
-  "learn": [],
+  "learn": ["outer"],
   "related": [
     "great-red-spot"
   ],

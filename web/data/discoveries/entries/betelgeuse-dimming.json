@@ -29,9 +29,7 @@
     "kind": "view",
     "id": "betelgeuse"
   },
-  "learn": [
-    "lifeGiant"
-  ],
+  "learn": ["lifeGiant", "lifeNova"],
   "related": [
     "crab-nebula"
   ],

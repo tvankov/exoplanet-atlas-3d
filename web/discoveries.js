@@ -58,7 +58,7 @@ export const DISCOVERY_TEXT = {
     search: "Search discoveries", all: "All", none: "No discovery matches.", back: "All discoveries", loading: "Loading ...", failed: "The library could not be loaded.",
     fly: "Fly there", flyAgain: "Fly there again", stage: (n, all) => `Stage ${n} of ${all}`, next: "Next", prev: "Back",
     sure: "How sure is this?", takeaways: "In short", facts: "Facts", sources: "Sources", dates: "Dates", discovered: "Discovered",
-    published: "In the library since", updated: "Last scientific update", unknownDate: "not given", learnStep: (title) => `Learning step: ${title}`,
+    published: "In the library since", updated: "Last scientific update", unknownDate: "not given", learnStep: (title) => `Learning step: ${title}`, suggest: (title) => `Want to understand what is behind it? The learning step “${title}” fits.`,
     onlyEnglish: "This entry is in English only for now.", source: "Source", openQuestions: "Still open",
   },
   de: {
@@ -66,7 +66,7 @@ export const DISCOVERY_TEXT = {
     search: "Entdeckungen suchen", all: "Alle", none: "Keine Entdeckung passt.", back: "Alle Entdeckungen", loading: "Wird geladen ...", failed: "Die Bibliothek konnte nicht geladen werden.",
     fly: "Hinfliegen", flyAgain: "Noch einmal hinfliegen", stage: (n, all) => `Etappe ${n} von ${all}`, next: "Weiter", prev: "Zurück",
     sure: "Wie sicher ist das?", takeaways: "Kurz gesagt", facts: "Fakten", sources: "Quellen", dates: "Daten", discovered: "Entdeckt",
-    published: "In der Bibliothek seit", updated: "Letzte wissenschaftliche Änderung", unknownDate: "nicht angegeben", learnStep: (title) => `Lernschritt: ${title}`,
+    published: "In der Bibliothek seit", updated: "Letzte wissenschaftliche Änderung", unknownDate: "nicht angegeben", learnStep: (title) => `Lernschritt: ${title}`, suggest: (title) => `Willst du verstehen, was dahintersteckt? Dazu passt der Lernschritt „${title}“.`,
     onlyEnglish: "Diesen Eintrag gibt es vorerst nur auf Englisch.", source: "Quelle", openQuestions: "Noch offen",
   },
   ja: {
@@ -74,7 +74,7 @@ export const DISCOVERY_TEXT = {
     search: "発見をさがす", all: "すべて", none: "合う発見がありません。", back: "すべての発見", loading: "読みこみ中...", failed: "ライブラリーを読みこめませんでした。",
     fly: "飛んでいく", flyAgain: "もう一度飛んでいく", stage: (n, all) => `${all}つのうち${n}つめ`, next: "次へ", prev: "もどる",
     sure: "どれくらい確か？", takeaways: "まとめ", facts: "データ", sources: "出典", dates: "日付", discovered: "発見",
-    published: "ライブラリーに追加", updated: "最新の科学的な更新", unknownDate: "記載なし", learnStep: (title) => `学習ステップ：${title}`,
+    published: "ライブラリーに追加", updated: "最新の科学的な更新", unknownDate: "記載なし", learnStep: (title) => `学習ステップ：${title}`, suggest: (title) => `仕組みを知りたいですか？学習ステップ「${title}」がおすすめです。`,
     onlyEnglish: "この項目は、いまは英語だけです。", source: "出典", openQuestions: "まだわからないこと",
   },
   bg: {
@@ -82,7 +82,7 @@ export const DISCOVERY_TEXT = {
     search: "Търси открития", all: "Всички", none: "Няма подходящо откритие.", back: "Всички открития", loading: "Зарежда се ...", failed: "Библиотеката не можа да се зареди.",
     fly: "Полети натам", flyAgain: "Полети отново", stage: (n, all) => `Етап ${n} от ${all}`, next: "Напред", prev: "Назад",
     sure: "Колко сигурно е това?", takeaways: "Накратко", facts: "Факти", sources: "Източници", dates: "Дати", discovered: "Открито",
-    published: "В библиотеката от", updated: "Последна научна промяна", unknownDate: "не е посочено", learnStep: (title) => `Учебна стъпка: ${title}`,
+    published: "В библиотеката от", updated: "Последна научна промяна", unknownDate: "не е посочено", learnStep: (title) => `Учебна стъпка: ${title}`, suggest: (title) => `Искаш ли да разбереш какво стои зад това? Подходяща е учебната стъпка „${title}“.`,
     onlyEnglish: "Засега този запис е само на английски.", source: "Източник", openQuestions: "Още открито",
   },
 };
@@ -354,7 +354,8 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     parts.push(el("h4", "learn-part", tx.takeaways), short);
     const learnLinks = el("div", "disc-links");
     for (const step of e.learn ?? []) learnLinks.append(button(tx.learnStep(stepTitle?.(step) ?? step), "uni-link", () => openStep?.(step)));
-    if (learnLinks.children.length) parts.push(learnLinks);
+    // the first fitting step is also suggested in words
+    if (learnLinks.children.length) parts.push(el("p", "disc-suggest", tx.suggest(stepTitle?.(e.learn[0]) ?? e.learn[0])), learnLinks);
     // the science, folded: status, facts with their evidence and source, what is still open, the dates and the sources
     const sure = el("details", "disc-sure");
     sure.append(el("summary", "", tx.sure));

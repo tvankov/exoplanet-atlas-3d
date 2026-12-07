@@ -24,7 +24,7 @@
     "kind": "view",
     "id": "pluto"
   },
-  "learn": [],
+  "learn": ["moons"],
   "related": [
     "pale-blue-dot",
     "europa-ocean"

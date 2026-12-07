@@ -27,7 +27,7 @@
     "kind": "view",
     "id": "halley"
   },
-  "learn": [],
+  "learn": ["scale"],
   "related": [
     "pale-blue-dot"
   ],

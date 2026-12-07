@@ -24,7 +24,7 @@
     "kind": "view",
     "id": "io"
   },
-  "learn": [],
+  "learn": ["moons"],
   "related": [
     "great-red-spot",
     "europa-ocean"
