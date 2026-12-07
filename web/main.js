@@ -5663,7 +5663,7 @@ const CRAB_FRAGMENT = `
     h = sqrt(h);
     float t0 = max(-b - h, 0.0);
     float t1 = -b + h;
-    const int STEPS = ${IS_MOBILE ? 24 : 44};
+    const int STEPS = ${IS_MOBILE ? 20 : 30};
     float dt = (t1 - t0) / float(STEPS);
     float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     float R = 0.07 + 0.74 * uGrow;               // the edge of the blast wave
@@ -5672,7 +5672,10 @@ const CRAB_FRAGMENT = `
     for (int i = 0; i < STEPS; i++) {
       vec3 p = ro + rd * t;
       // a little egg shaped, as the real one, with a ragged outline
-      float r = length(p * vec3(1.0, 0.82, 0.9)) / (0.82 + 0.36 * noise(normalize(p + 1e-4) * 2.5 + 4.0));
+      // a frayed outline: broad bulges and many thin tongues of gas reaching out
+      vec3 way = normalize(p + 1e-4);
+      float tongue = pow(noise(way * 9.0 + 2.0), 3.0) * 0.45 + pow(noise(way * 19.0 + 7.0), 4.0) * 0.3;
+      float r = length(p * vec3(1.0, 0.82, 0.9)) / (0.74 + 0.36 * noise(way * 2.5 + 4.0) + tongue);
       if (r < R + 0.06) {
         vec3 q = p / max(R, 0.2) * 2.4 + vec3(0.0, 0.0, uTime * 0.02);
         q += (vec3(noise(q * 1.7), noise(q * 1.7 + 11.0), noise(q * 1.7 + 23.0)) - 0.5) * 0.55; // the threads twisted and torn
@@ -5788,7 +5791,7 @@ function crabHeart() {
     const jet = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, side: THREE.DoubleSide, ...additive, fragmentShader: `uniform float uTime; uniform float uOn; varying vec3 vP; varying vec2 vUv; ${NOISE_GLSL}
       void main() {
         float n = noise(vec3(vUv.x * 14.0, vUv.y * 9.0 - uTime * 3.5, 0.0));
-        float a = (0.04 + n * n * 0.9) * pow(1.0 - vUv.y, 2.2);
+        float a = (0.04 + n * n * 0.9) * pow(max(1.0 - vUv.y, 0.0001), 2.2);
         gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * a * uOn, 1.0);
       }` }));
     jet.rotation.x = side > 0 ? 0.2 : Math.PI + 0.2;
@@ -5857,11 +5860,14 @@ function hideCrab(quiet = false) {
   if (!crab) return;
   for (const o of crab.marks) o.removeFromParent();
   crab = null;
+  setSharpness();
   if (!quiet) hideCaption();
 }
 // the film: 0 to 2 s the guest star flares up, 2 to 12 s the blast wave grows into the nebula while the star fades, then the pulsar sweeps
 function stepCrab(now) {
   if (!crab) return;
+  // the volume of gas is costly to draw, most of all from inside it: with full sharpness some graphics cards left black blocks
+  setSharpness(crab.inside || flight ? 0.7 : 1);
   const { nebula, flash, pulsar, spin, beamMaterial } = crab.model.userData;
   const t = REDUCED_MOTION ? 30 : Math.max(0, now - crab.start);
   const flare = Math.min(1, t / 1.2) * (1 - THREE.MathUtils.smoothstep(t, 2.5, 9));
