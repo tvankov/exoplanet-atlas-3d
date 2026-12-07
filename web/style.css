@@ -5818,3 +5818,28 @@ body:has(#dpath:not([hidden])) #tour {
     overflow: hidden;
   }
 }
+
+/* The recommended and the saved trips in the travel planner */
+#plan-trips {
+  display: grid;
+  gap: 6px;
+}
+.trip-list .trip-pick {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  text-align: left;
+}
+.trip-pick small {
+  display: block;
+  opacity: 0.75;
+}
+.trip-saved {
+  display: grid;
+  grid-template-columns: 1fr 40px;
+  gap: 4px;
+  align-items: stretch;
+}
+.trip-saved > button:last-child {
+  margin: 4px 0;
+}

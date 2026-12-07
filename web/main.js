@@ -4,6 +4,7 @@ import { track, trackOnce, trackLoadTime, startSessionStats, startTechStats, tra
 import { initConstellations } from "./constellations.js";
 import { initAtlas, ATLAS_TEXT } from "./atlas.js";
 import { initAuth } from "./auth.js";
+import { initTrips } from "./trips.js";
 import { initEvents } from "./events.js";
 import { initUniverse } from "./universe.js";
 import { initJournal } from "./journal.js";
@@ -4724,6 +4725,7 @@ function buildPlanner() {
   fillPlaces();
   fillSelect(planSpeed, SPEEDS.map((v) => [v.id, t.speedLabel[v.id]]), "parker");
   showPlanKind();
+  if (stars.length) renderTripLists();
   spectralModeSelect.options[0].textContent = t.spectralMode.off;
   spectralModeSelect.options[1].textContent = t.spectralMode.highlight;
   spectralModeSelect.options[2].textContent = t.spectralMode.isolate;
@@ -4740,6 +4742,41 @@ function showPlanKind() {
   planKind.classList.toggle("plan-fiction", speed.kind === "fiction" || speed.kind === "limit");
 }
 planSpeed.addEventListener("change", showPlanKind);
+
+// recommended and saved trips under the planner (trips.js). Places are kept by their English or catalogue name, so a change of language fits
+let tripLists = null;
+function renderTripLists() {
+  const english = (text) => {
+    const place = resolvePlace(text);
+    if (!place) return null;
+    return place.kind === "planet" ? place.name : place.kind === "exo" ? place.planet.pl_name : place.star === SUN_POINT ? "Sun" : place.star.hostname;
+  };
+  tripLists ??= initTrips({
+    box: document.getElementById("plan-trips"),
+    getLang: () => lang,
+    current: () => {
+      const from = english(planFrom.value);
+      const to = english(planTo.value);
+      return from && to && from !== to ? { from, to, speed: planSpeed.value } : null;
+    },
+    apply: (t) => {
+      const from = resolvePlace(t.from);
+      const to = resolvePlace(t.to);
+      if (!from || !to || !SPEEDS.some((v) => v.id === t.speed)) return;
+      planFrom.value = placeLabel(from);
+      planTo.value = placeLabel(to);
+      planSpeed.value = t.speed;
+      showPlanKind();
+      planGo.scrollIntoView({ block: "nearest" });
+    },
+    label: (name) => {
+      const place = resolvePlace(name);
+      return place ? placeLabel(place) : name;
+    },
+    speedLabel: (id) => TRAVEL_UI[lang].speedLabel[id] ?? id,
+  });
+  tripLists.render();
+}
 
 const captionButton = document.getElementById("caption-toggle");
 function showCaptionState() {
