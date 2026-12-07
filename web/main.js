@@ -7507,7 +7507,7 @@ function galaxyModel() {
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
   const material = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 1 } },
+    uniforms: { uSize: { value: 1 }, uFade: { value: 1 } },
     vertexShader: `
       attribute vec3 color;
       uniform float uSize;
@@ -7519,10 +7519,11 @@ function galaxyModel() {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
+      uniform float uFade;
       varying vec3 vColor;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        gl_FragColor = vec4(vColor * smoothstep(0.5, 0.0, d), 1.0);
+        gl_FragColor = vec4(vColor * smoothstep(0.5, 0.0, d) * uFade, 1.0);
       }`,
     transparent: true,
     depthWrite: false,
@@ -7627,7 +7628,13 @@ EXHIBITS.andromeda = {
       label.visible = false;
       return label;
     });
-    group.userData = { stars, glows, acts, extraMarks: acts, act: -1, sim: 0 };
+    // which is which, as long as they are apart
+    const names = (({ de: ["Milchstraße (wir)", "Andromeda"], ja: ["天の川銀河（私たち）", "アンドロメダ"], bg: ["Млечният път (ние)", "Андромеда"] })[lang] ?? ["Milky Way (us)", "Andromeda"]).map((text) => {
+      const mark = labelSprite(text);
+      mark.center.set(0.5, 2.6);
+      return mark;
+    });
+    group.userData = { stars, glows, acts, names, extraMarks: [...acts, ...names], act: -1, sim: 0 };
     return group;
   },
   step(model, t) {
@@ -7645,7 +7652,16 @@ EXHIBITS.andromeda = {
     const cores = galaxyCores(act, u.sim, [new THREE.Vector3(), new THREE.Vector3()]);
     u.glows[0].position.copy(cores[0]);
     u.glows[1].position.copy(cores[1]);
-    for (const glow of u.glows) for (const [i, layer] of glow.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.5 : 0.15;
+    // each act dissolves into the dark and the next one rises out of it: no jump back to the start
+    const fade = REDUCED_MOTION ? 1 : THREE.MathUtils.smoothstep(s, 0, 2.5) * (1 - THREE.MathUtils.smoothstep(s, GALAXY_ACT - 3, GALAXY_ACT - 0.1));
+    u.stars.points.material.uniforms.uFade.value = fade;
+    for (const glow of u.glows) for (const [i, layer] of glow.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.15) * fade;
+    const apart = cores[0].distanceTo(cores[1]) > 2.4 && fade > 0.7;
+    model.updateMatrixWorld();
+    for (const [i, mark] of u.names.entries()) {
+      mark.visible = apart;
+      mark.position.copy(cores[i]).applyMatrix4(model.matrixWorld);
+    }
     // the acts fade in and out at their start and end
     for (const [i, label] of u.acts.entries()) label.visible = i === act && s > 0.5 && s < GALAXY_ACT - 0.5;
   },
