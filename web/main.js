@@ -6950,29 +6950,44 @@ const EUROPA_SURFACE_FRAGMENT = `
   varying vec3 vNormalW;
   varying vec3 vWorld;
   ${NOISE_GLSL}
-  // the water under the ice: slow currents that fold into each other, with bright threads
+  // the water under the ice: dark depth, slow currents, and a moving net of light as on the floor of a pool
+  float net(vec3 p) {
+    vec3 w = vec3(noise(p + uTime * 0.17), noise(p + 5.2 - uTime * 0.13), noise(p + 9.1 + uTime * 0.11));
+    return pow(1.0 - abs(2.0 * noise(p + w * 1.8) - 1.0), 6.0);
+  }
   vec3 sea(vec3 p) {
-    vec3 w = vec3(noise(p * 3.0 + uTime * 0.12), noise(p * 3.0 + 5.0 - uTime * 0.1), noise(p * 3.0 + 9.0 + uTime * 0.08)) - 0.5;
-    float a = noise(p * 5.0 + w * 3.0 + vec3(uTime * 0.18, 0.0, 0.0));
-    float b = noise(p * 11.0 + w * 4.0 - vec3(0.0, uTime * 0.22, 0.0));
-    vec3 col = mix(vec3(0.0, 0.07, 0.22), vec3(0.03, 0.42, 0.66), smoothstep(0.25, 0.75, a));
-    col += vec3(0.25, 0.85, 0.95) * pow(1.0 - abs(b - 0.5) * 2.0, 8.0) * 0.55;
-    col += vec3(0.6, 0.95, 1.0) * pow(1.0 - abs(a - 0.52) * 2.0, 14.0) * 0.5;
+    // seen a little deeper with every layer: they slide against each other as the eye moves
+    vec3 into = normalize(vWorld - cameraPosition);
+    vec3 deep = p + into * 0.07, deeper = p + into * 0.18;
+    float cur = noise(deeper * 4.0 + vec3(uTime * 0.06, 0.0, 0.0)) * 0.65 + noise(deep * 9.0 - vec3(0.0, uTime * 0.09, 0.0)) * 0.35;
+    vec3 col = mix(vec3(0.0, 0.025, 0.11), vec3(0.0, 0.3, 0.52), smoothstep(0.3, 0.75, cur));
+    col += vec3(0.05, 0.45, 0.62) * net(deeper * 9.0) * 0.45;
+    col += vec3(0.35, 0.9, 1.0) * net(deep * 13.0) * 0.55;
+    col += vec3(0.8, 1.0, 1.0) * pow(net(p * 19.0), 2.0) * 0.35;
+    col += vec3(0.7, 0.95, 1.0) * step(0.93, noise(deep * 90.0 + uTime * 0.5)) * 0.5;
     return col;
   }
   void main() {
     vec3 s = normalize(vLocal);
     vec2 uv = vec2(atan(s.z, -s.x) / 6.2831853 + 0.5, asin(clamp(s.y, -1.0, 1.0)) / 3.1415927 + 0.5);
-    float g = texture2D(uMap, uv).r;
-    // a light relief from the map: the dark lines read as grooves, lit from the Sun's side (a picture effect, not measured heights)
-    float gx = texture2D(uMap, uv + vec2(0.0004, 0.0)).r - g;
-    float gy = texture2D(uMap, uv + vec2(0.0, 0.0008)).r - g;
+    // the real map is a mosaic of pictures of very different sharpness, with square patches and a hole at the south pole. It is read a
+    // little blurred, so the patches do not stand out, and fine cracks of our own are laid over everything alike
+    float g = mix(texture2D(uMap, uv, 1.6).r, texture2D(uMap, uv, 3.2).r, 0.35);
+    float broad = texture2D(uMap, uv, 5.5).r;
+    g = clamp(0.58 + (g - broad) * 1.25 + (broad - 0.58) * 0.6, 0.0, 1.0);
+    vec3 bend = vec3(noise(s * 5.0), noise(s * 5.0 + 4.0), noise(s * 5.0 + 8.0)) - 0.5;
+    float fine = 1.0 - smoothstep(0.0, 0.022, abs(noise(s * 17.0 + bend * 5.0) - 0.5));
+    float finer = 1.0 - smoothstep(0.0, 0.03, abs(noise(s * 43.0 + bend * 9.0) - 0.5));
+    g -= fine * 0.13 + finer * 0.07;
+    g = mix(g, 0.62 + (noise(s * 30.0) - 0.5) * 0.12 - fine * 0.16, smoothstep(0.88, 0.96, abs(s.y)));
+    float gx = clamp(texture2D(uMap, uv + vec2(0.001, 0.0), 2.5).r - texture2D(uMap, uv, 2.5).r, -0.08, 0.08);
+    float gy = clamp(texture2D(uMap, uv + vec2(0.0, 0.002), 2.5).r - texture2D(uMap, uv, 2.5).r, -0.08, 0.08);
     vec3 col = mix(vec3(0.42, 0.24, 0.14), vec3(0.86, 0.9, 0.95), smoothstep(0.3, 0.72, g)); // the lines reddish brown, the ice light
     col = mix(col, vec3(0.72, 0.8, 0.9), 0.25 * smoothstep(0.55, 0.9, g));                // a touch of blue on the brightest ice
     vec3 n = normalize(vNormalW);
     vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), n) + 1e-5);
     vec3 north = cross(n, east);
-    n = normalize(n - (east * gx + north * gy) * 6.0);
+    n = normalize(n - (east * gx + north * gy) * 2.2);
     float diff = max(dot(n, normalize(uSun - vWorld)), 0.0);
     vec3 lit = col * (diff * 1.25 + 0.04);
     // the window: it opens and closes slowly, with a ragged, glowing rim; round it the cracks of the ice shimmer blue
@@ -7004,6 +7019,10 @@ const EUROPA_DIVE_FRAGMENT = `
     // faint shafts of glow under thin ice
     float shaft = noise(vec3(p.x * 7.0 + p.y * 1.6, t * 0.25, 2.0));
     col += vec3(0.15, 0.5, 0.65) * pow(shaft, 3.0) * smoothstep(-0.4, 0.8, p.y) * 0.7;
+    // nets of light dancing under the ice
+    vec2 w2 = vec2(noise(vec3(p * 4.0, t * 0.2)), noise(vec3(p * 4.0 + 7.0, t * 0.17)));
+    float caustic = pow(1.0 - abs(2.0 * noise(vec3(p.x * 7.0 + w2.x * 2.0, p.y * 11.0 + w2.y * 2.0, t * 0.25)) - 1.0), 7.0);
+    col += vec3(0.3, 0.85, 1.0) * caustic * smoothstep(-0.2, 0.55, p.y) * 0.55;
     // flecks drifting
     for (int i = 0; i < 2; i++) {
       float k = 14.0 + 11.0 * float(i);
