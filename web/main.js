@@ -8820,15 +8820,15 @@ function jupiterStorms({ jupiter, R, centre, east, north }) {
     return s;
   };
   const unit = R * RED_SPOT.a;
-  for (let i = 0; i < 70; i++) {
-    const x = -1.25 - random() * 0.9;
-    const y = 0.55 + (random() - 0.5) * 0.7;
-    sprite(i % 3 ? 0xf4efe6 : 0x8d7668, THREE.NormalBlending, unit * (0.08 + random() * 0.2), at(x, y, 1.008 + random() * 0.006), 0.28 + random() * 0.3);
+  for (let i = 0; i < 34; i++) {
+    const x = -1.35 - random() * 0.55;
+    const y = 0.55 + (random() - 0.5) * 0.36;
+    sprite(i % 3 ? 0xf4efe6 : 0x8d7668, THREE.NormalBlending, unit * (0.04 + random() * 0.09), at(x, y, 1.008 + random() * 0.004), 0.16 + random() * 0.2);
   }
-  const cells = Array.from({ length: 9 }, () => {
-    const x = -1.3 - random() * 0.8;
-    const y = 0.55 + (random() - 0.5) * 0.55;
-    const glow = sprite(0xbcd4ff, THREE.AdditiveBlending, unit * (0.25 + random() * 0.3), at(x, y, 1.018), 0);
+  const cells = Array.from({ length: 5 }, () => {
+    const x = -1.4 - random() * 0.45;
+    const y = 0.55 + (random() - 0.5) * 0.28;
+    const glow = sprite(0xbcd4ff, THREE.AdditiveBlending, unit * (0.09 + random() * 0.1), at(x, y, 1.018), 0);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 2 * 14), 3));
     const bolt = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -8840,7 +8840,7 @@ function jupiterStorms({ jupiter, R, centre, east, north }) {
     for (const cell of cells) {
       if (now > cell.next || cell.next - now > 20) {
         cell.start = now;
-        cell.next = now + 0.5 + random() * 2.8;
+        cell.next = now + 1 + random() * 4;
         // a new forked bolt: a jagged main stroke over the cloud tops with side branches
         const array = cell.bolt.geometry.attributes.position.array;
         let x = cell.x;
@@ -8849,8 +8849,8 @@ function jupiterStorms({ jupiter, R, centre, east, north }) {
         for (let k = 0; k < 14; k++) {
           const branch = k % 3 === 2;
           const turn = heading + (random() - 0.5) * (branch ? 3 : 1.4);
-          const nx = x + Math.cos(turn) * 0.045;
-          const ny = y + Math.sin(turn) * 0.07;
+          const nx = x + Math.cos(turn) * 0.018;
+          const ny = y + Math.sin(turn) * 0.028;
           at(x, y, 1.02).toArray(array, k * 6);
           at(nx, ny, 1.02).toArray(array, k * 6 + 3);
           if (!branch) [x, y, heading] = [nx, ny, turn];
@@ -8860,8 +8860,8 @@ function jupiterStorms({ jupiter, R, centre, east, north }) {
       const age = now - cell.start;
       // two quick strokes, then an afterglow in the cloud
       const light = age < 0.07 ? 1 : age < 0.13 ? 0.15 : age < 0.2 ? 0.9 : Math.max(0, 0.5 - (age - 0.2) * 1.4);
-      cell.glow.material.opacity = light;
-      cell.bolt.material.opacity = age < 0.22 ? light : 0;
+      cell.glow.material.opacity = light * 0.55;
+      cell.bolt.material.opacity = age < 0.22 ? light * 0.7 : 0;
     }
   };
   return group;
