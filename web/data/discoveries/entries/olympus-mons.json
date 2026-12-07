@@ -9,7 +9,7 @@
   "dates": {
     "discovered": null,
     "published": "2026-11-29",
-    "updated": "2026-12-06"
+    "updated": "2026-12-07"
   },
   "aliases": [
     "Olympus Mons",
@@ -167,7 +167,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "olympus"
+        "id": "olympusfoot"
       },
       "sources": [
         "nasa-viking-olympus",
@@ -185,7 +185,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "olympus"
+        "id": "olympuslava"
       },
       "sources": [
         "esa-mars-volcanism"

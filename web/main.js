@@ -8621,11 +8621,40 @@ EXHIBITS.redspot = {
     halo.material.uniforms.uSun.value.copy(sun);
     const specks = stormSpecks();
     group.add(planet, clouds, halo, specks, earth);
-    group.userData = { planet, clouds, specks, earth, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
+    // the Earth fades in after the arrival and out again in the last stage of the story
+    const solid = [];
+    earth.traverse((o) => {
+      if (!o.material) return;
+      const m = o.material;
+      if (m.transparent && m.blending === THREE.NormalBlending) {
+        // the clouds have an alpha of their own: it is scaled instead
+        m.uniforms.uShow = { value: 0 };
+        m.fragmentShader = "uniform float uShow;" + String.fromCharCode(10) + m.fragmentShader.replace(/}\s*$/, " gl_FragColor.a *= uShow; }");
+        solid.push(m);
+        return;
+      }
+      m.transparent = true;
+      m.blendDst = m.blending === THREE.AdditiveBlending ? THREE.OneFactor : THREE.OneMinusConstantAlphaFactor;
+      m.blending = THREE.CustomBlending;
+      m.blendSrc = THREE.ConstantAlphaFactor;
+      m.blendAlpha = 0;
+      solid.push(m);
+    });
+    group.userData = { planet, clouds, specks, earth, earthLabel, solid, show: 0, want: 1, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
+    group.userData.stage = (id) => (group.userData.want = id === "redspotdeep" ? 0 : 1);
     return group;
   },
   step(model, t, now) {
     const { planet, clouds, specks, earth, frame } = model.userData;
+    const data = model.userData;
+    const want = t > 1.5 ? data.want : 0;
+    data.show = REDUCED_MOTION ? data.want : THREE.MathUtils.clamp(data.show + Math.sign(want - data.show) * 0.007, 0, 1);
+    for (const m of data.solid) {
+      if (m.uniforms.uShow) m.uniforms.uShow.value = data.show;
+      else m.blendAlpha = data.show;
+    }
+    earth.visible = data.show > 0;
+    data.earthLabel.visible = data.show > 0.5;
     planet.material.uniforms.uTime.value = now;
     clouds.material.uniforms.uTime.value = now;
     earth.rotation.y = REDUCED_MOTION ? 0 : now * 0.1;
@@ -9318,23 +9347,30 @@ EXHIBITS.olympus = {
     // the volcano: a patch of ground on the sphere round its centre, raised by olympusHeight (in the sphere's own units, so the map fits)
     const half = 300 / MARS_KM; // the half width of the volcano in radians (over 600 km at the base)
     const reach = 1.7; // the patch reaches 1.7 times the half width, the plains round it included
-    const n = IS_MOBILE ? 220 : 520; // fine enough for a clean cliff
-    const positions = new Float32Array((n + 1) * (n + 1) * 3);
+    // a net of rings and spokes, close together where the shape changes (the caldera, the cliff) and wide on the plains
+    const around = IS_MOBILE ? 360 : 720;
+    const rings = [];
+    for (let rho = 0; rho < reach; ) {
+      rings.push(rho);
+      const fine = rho < 0.2 || (rho > 0.82 && rho < 1.18);
+      rho += (fine ? 0.0058 : 0.0135) * (IS_MOBILE ? 2 : 1);
+    }
+    rings.push(reach);
+    const positions = new Float32Array(rings.length * (around + 1) * 3);
     const index = [];
     const dir = new THREE.Vector3();
-    for (let j = 0; j <= n; j++) {
-      for (let i = 0; i <= n; i++) {
-        const u = (i / n - 0.5) * 2 * reach;
-        const v = (j / n - 0.5) * 2 * reach;
-        // the patch lies a hair above the sphere and sinks softly under it towards its edge, so no seam shows on the plains
-        const rho = Math.hypot(u, v);
-        const lift = 0.0004 * (1 - 2 * smoothCpu(reach * 0.8, reach, rho));
+    for (const [j, rho] of rings.entries()) {
+      // the patch lies a hair above the sphere and sinks softly under it towards its edge, so no seam shows on the plains
+      const lift = 0.0004 * (1 - 2 * smoothCpu(reach * 0.8, reach, rho));
+      for (let i = 0; i <= around; i++) {
+        const turn = ((i % around) / around) * Math.PI * 2;
+        const u = Math.cos(turn) * rho, v = Math.sin(turn) * rho;
         const h = rho < reach ? olympusHeight(u, v) : 0;
         dir.copy(centre).addScaledVector(east, u * half).addScaledVector(north, v * half).normalize().multiplyScalar(1 + h + lift);
-        positions.set([dir.x, dir.y, dir.z], (j * (n + 1) + i) * 3);
-        if (i < n && j < n) {
-          const a = j * (n + 1) + i;
-          index.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1);
+        positions.set([dir.x, dir.y, dir.z], (j * (around + 1) + i) * 3);
+        if (i < around && j < rings.length - 1) {
+          const a = j * (around + 1) + i;
+          index.push(a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2);
         }
       }
     }
@@ -9403,7 +9439,36 @@ EXHIBITS.olympus = {
         event.currentTarget.textContent = running ? play : stop;
       },
     };
-    group.userData = { lava, then, button, erupted: null, stopped: null, extraMarks: [everestLabel, then], near: R * 0.004 }; // the ground is close below the camera
+    group.userData = { lava, then, button, erupted: null, stopped: null, want: "olympus", extraMarks: [everestLabel, then], near: R * 0.004 }; // the ground is close below the camera
+    // the story moves the camera: to the cliff at the foot and into the caldera, then back; at "is it active" the old eruption starts
+    const place = (u, v, high) => mars.clone().addScaledVector(centre.clone().addScaledVector(east, u * half).addScaledVector(north, v * half).normalize(), R * (1 + olympusHeight(u, v)) + high * half * R);
+    let tour = [];
+    let nearest = 0;
+    const press = (on) => {
+      const data = group.userData;
+      if ((data.erupted !== null && data.stopped === null) !== on) document.getElementById("exhibit-button")?.click();
+    };
+    group.userData.stage = (id) => {
+      const data = group.userData;
+      if (id === data.want) return;
+      data.want = id;
+      tour.forEach(clearTimeout);
+      tour = [];
+      const alive = () => exhibit?.model === group && data.want === id;
+      const home = (ms) => flyToView({ position: eye.clone(), target: point.clone() }, ms);
+      press(id === "olympuslava");
+      if (id !== "olympusfoot") {
+        if (nearest) controls.minDistance = nearest;
+        return home(3000);
+      }
+      nearest ||= controls.minDistance;
+      controls.minDistance = R * half * 0.2;
+      flyToView({ position: place(-1.45, -0.55, 0.28), target: place(-0.92, -0.12, 0) }, 4500);
+      tour = [
+        setTimeout(() => alive() && flyToView({ position: place(0.05, -0.55, 0.5), target: place(0, 0.02, 0) }, 4500), 8000),
+        setTimeout(() => alive() && home(4000), 17000),
+      ];
+    };
     return group;
   },
   // after the button the lava runs down and keeps flowing; after "stop" everything fades away in 3 s
@@ -10178,7 +10243,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
