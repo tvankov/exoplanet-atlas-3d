@@ -8724,7 +8724,8 @@ EXHIBITS.redspot = {
     halo.scale.setScalar(R * 1.035);
     halo.material.uniforms.uSun.value.copy(sun);
     const specks = stormSpecks();
-    group.add(planet, clouds, halo, specks, earth);
+    const storms = jupiterStorms({ jupiter, R, centre, east, north });
+    group.add(planet, clouds, halo, specks, storms, earth);
     // the Earth fades in after the arrival and out again in the last stage of the story
     const solid = [];
     earth.traverse((o) => {
@@ -8744,7 +8745,7 @@ EXHIBITS.redspot = {
       m.blendAlpha = 0;
       solid.push(m);
     });
-    group.userData = { planet, clouds, specks, earth, earthLabel, solid, show: 0, want: 1, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
+    group.userData = { storms, planet, clouds, specks, earth, earthLabel, solid, show: 0, want: 1, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
     group.userData.stage = (id) => (group.userData.want = id === "redspotdeep" ? 0 : 1);
     return group;
   },
@@ -8761,6 +8762,7 @@ EXHIBITS.redspot = {
     data.earthLabel.visible = data.show > 0.5;
     planet.material.uniforms.uTime.value = now;
     clouds.material.uniforms.uTime.value = now;
+    if (!REDUCED_MOTION) data.storms.userData.step(now);
     earth.rotation.y = REDUCED_MOTION ? 0 : now * 0.1;
     const drift = REDUCED_MOTION ? 0 : now * 0.015;
     earth.children[0].rotation.y = drift;
@@ -8786,6 +8788,77 @@ EXHIBITS.redspot = {
     specks.geometry.attributes.position.needsUpdate = true;
   },
 };
+
+// Thunderstorms in the belt west of the Great Red Spot: Galileo saw them there in 1999, white towers of cloud with lightning (Cornell and
+// Caltech on Gierasch et al., Nature 2000). Not inside the spot. Size, brightness and pace of the flashes are free (an artist's picture).
+function jupiterStorms({ jupiter, R, centre, east, north }) {
+  const group = new THREE.Group();
+  const random = mulberry(1999);
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, "rgba(255,255,255,1)");
+  fade.addColorStop(0.4, "rgba(255,255,255,0.45)");
+  fade.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 128, 128);
+  const map = new THREE.CanvasTexture(c);
+  const at = (x, y, lift) => centre.clone().addScaledVector(east, x * RED_SPOT.a).addScaledVector(north, y * RED_SPOT.b).normalize().multiplyScalar(R * lift).add(jupiter);
+  const sprite = (color, blending, size, position, opacity) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, blending, opacity, transparent: true, depthWrite: false }));
+    s.scale.setScalar(size);
+    s.position.copy(position);
+    group.add(s);
+    return s;
+  };
+  const unit = R * RED_SPOT.a;
+  for (let i = 0; i < 70; i++) {
+    const x = -1.25 - random() * 0.9;
+    const y = 0.55 + (random() - 0.5) * 0.7;
+    sprite(i % 3 ? 0xf4efe6 : 0x8d7668, THREE.NormalBlending, unit * (0.08 + random() * 0.2), at(x, y, 1.008 + random() * 0.006), 0.28 + random() * 0.3);
+  }
+  const cells = Array.from({ length: 9 }, () => {
+    const x = -1.3 - random() * 0.8;
+    const y = 0.55 + (random() - 0.5) * 0.55;
+    const glow = sprite(0xbcd4ff, THREE.AdditiveBlending, unit * (0.25 + random() * 0.3), at(x, y, 1.018), 0);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 2 * 14), 3));
+    const bolt = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    bolt.frustumCulled = false;
+    group.add(bolt);
+    return { x, y, glow, bolt, next: random() * 2, start: -9 };
+  });
+  group.userData.step = (now) => {
+    for (const cell of cells) {
+      if (now > cell.next || cell.next - now > 20) {
+        cell.start = now;
+        cell.next = now + 0.5 + random() * 2.8;
+        // a new forked bolt: a jagged main stroke over the cloud tops with side branches
+        const array = cell.bolt.geometry.attributes.position.array;
+        let x = cell.x;
+        let y = cell.y;
+        let heading = random() * Math.PI * 2;
+        for (let k = 0; k < 14; k++) {
+          const branch = k % 3 === 2;
+          const turn = heading + (random() - 0.5) * (branch ? 3 : 1.4);
+          const nx = x + Math.cos(turn) * 0.045;
+          const ny = y + Math.sin(turn) * 0.07;
+          at(x, y, 1.02).toArray(array, k * 6);
+          at(nx, ny, 1.02).toArray(array, k * 6 + 3);
+          if (!branch) [x, y, heading] = [nx, ny, turn];
+        }
+        cell.bolt.geometry.attributes.position.needsUpdate = true;
+      }
+      const age = now - cell.start;
+      // two quick strokes, then an afterglow in the cloud
+      const light = age < 0.07 ? 1 : age < 0.13 ? 0.15 : age < 0.2 ? 0.9 : Math.max(0, 0.5 - (age - 0.2) * 1.4);
+      cell.glow.material.opacity = light;
+      cell.bolt.material.opacity = age < 0.22 ? light : 0;
+    }
+  };
+  return group;
+}
 
 // ---- The rings of Saturn (the discovery "saturn-rings", "view:saturnrings")
 // At Saturn on the map, a little above the plane of its rings (the rings of the map, saturnRings, with the real proportions), just
