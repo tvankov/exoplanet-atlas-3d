@@ -10090,7 +10090,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+const STAGE_VIEWS = { ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -10845,6 +10845,7 @@ EXHIBITS.sl9 = {
 const RINGNEB_STEPS = IS_MOBILE ? 28 : 56;
 const RINGNEB_FRAGMENT = `
   uniform float uTime;
+  uniform float uOn;     // 0 before the star has thrown off its shell, 1 the nebula as we see it
   uniform vec3 uEye;
   varying vec3 vLocal;
   ${NOISE_GLSL}
@@ -10891,7 +10892,7 @@ const RINGNEB_FRAGMENT = `
       T *= exp(-dark * 18.0 * dt);
       t += dt;
     }
-    gl_FragColor = vec4(1.0 - exp(-col * 1.3), 1.0 - T);
+    gl_FragColor = vec4(1.0 - exp(-col * 1.3), 1.0 - T) * uOn;
   }`;
 // the place from NASA/IPAC NED (SIMBAD did not answer), the distance from ESA/Webb
 const RINGNEB = { ra: 283.3958894, dec: 33.02857179, ly: 2500 };
@@ -10908,7 +10909,7 @@ EXHIBITS.ringneb = {
     const cloud = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() } },
+        uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uEye: { value: new THREE.Vector3() } },
         vertexShader: LOCAL_VERTEX,
         fragmentShader: RINGNEB_FRAGMENT,
         side: THREE.BackSide,
@@ -10929,12 +10930,91 @@ EXHIBITS.ringneb = {
     group.lookAt(eye);
     tilt.rotation.set(0.16, 0.1, 0);
     for (const layer of star.children) layer.material.uniforms.uSize.value *= size * 0.06;
-    group.userData = { cloud, tilt };
+    // the story before the nebula (an artist's film, thousands of years in seconds): the star swells to a red giant, pulses and sheds its
+    // outer layers as a slow wind in puffs, and its hot core is left as a white dwarf. No explosion.
+    const giant = starSurface({ hot: 0xffc080, mid: 0xe8561c, cool: 0x7a1c08, cells: 3, spots: 0.1 });
+    const random = mulberry(57);
+    const shed = new THREE.Group();
+    for (let i = 0; i < (IS_MOBILE ? 90 : 200); i++) {
+      const puff = puffSprite(i, true);
+      const y = random() * 1.4 - 0.7, a = random() * Math.PI * 2; // mostly round the middle, so a ring is left
+      puff.userData = { way: new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), Math.sin(a) * Math.sqrt(1 - y * y), y), born: random() * 5, reach: 0.4 + random() * 0.25, turn: random() * 6 };
+      shed.add(puff);
+    }
+    // the white dwarf: only about as big as the Earth, so far too big here
+    const dwarf = new THREE.Mesh(
+      new THREE.SphereGeometry(0.018, 96, 64),
+      new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: "varying vec3 vLocal, vN, vV; void main() { vLocal = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }", fragmentShader: `uniform float uTime; varying vec3 vLocal, vN, vV; ${NOISE_GLSL}
+        void main() {
+          vec3 p = normalize(vLocal);
+          float n = fbm(p * 6.0 + uTime * 0.12);
+          float fine = noise(p * 34.0 - uTime * 0.5);
+          float mu = abs(dot(normalize(vN), normalize(vV)));
+          vec3 col = mix(vec3(0.12, 0.3, 0.85), vec3(0.75, 0.9, 1.0), smoothstep(0.3, 0.72, n + fine * 0.18));
+          gl_FragColor = vec4(col * (0.45 + 0.65 * mu) + vec3(0.3, 0.55, 1.0) * pow(1.0 - mu, 2.0) * 1.4, 1.0);
+        }` })
+    );
+    // its fierce light: soft shells and long thin rays round it
+    for (let i = 0; i < 26; i++) {
+      const glow = glowSprite(0x5f94ff, 0.05 + (i % 3) * 0.025, i < 3 ? 0.3 : 0.18);
+      if (i >= 3) {
+        glow.scale.set(0.006, 0.1 + ((i * 7) % 11) * 0.012, 1);
+        glow.material.rotation = (i / 23) * Math.PI * 2;
+      }
+      dwarf.add(glow);
+    }
+    tilt.add(giant, shed, dwarf);
+    const words = ({ de: ["▶ Zum Weißen Zwerg", "◀ Zurück zum Nebel"], ja: ["▶ 白色矮星へ", "◀ 星雲に戻る"], bg: ["▶ Към бялото джудже", "◀ Обратно към мъглявината"] })[lang] ?? ["▶ To the white dwarf", "◀ Back to the nebula"];
+    let nearest = 0;
+    const button = toggleButton(group, words[0], words[1], (going) => {
+      if (!going) {
+        controls.minDistance = nearest;
+        return flyToView({ position: eye.clone(), target: point.clone() }, 3500);
+      }
+      group.userData.film = -99;
+      nearest = controls.minDistance;
+      controls.minDistance = size * 0.05;
+      flyToView({ position: point.clone().lerp(eye, (size * 0.16) / point.distanceTo(eye)), target: point.clone() }, 4500);
+    });
+    group.userData = { cloud, tilt, giant, shed, dwarf, star, button, on: null, off: null, film: null, side: 0, near: size * 0.01 };
+    group.userData.stage = (id) => {
+      group.userData.side = id === "ringnebside" ? 1 : 0;
+      if (id === "ringneb") group.userData.film = null;
+      setToggle(group, false);
+    };
     return group;
   },
   step(model, t, now) {
-    const { cloud, tilt } = model.userData;
-    cloud.material.uniforms.uTime.value = now;
+    const { cloud, tilt, giant, shed, dwarf, star } = model.userData;
+    const data = model.userData;
+    cloud.material.uniforms.uTime.value = giant.material.uniforms.uTime.value = dwarf.material.uniforms.uTime.value = now;
+    data.film ??= now + 1;
+    const f = REDUCED_MOTION ? 99 : now - data.film;
+    const left = THREE.MathUtils.smoothstep(f, 5, 9); // the envelope is gone
+    giant.visible = f < 9;
+    giant.scale.setScalar((0.1 + 0.16 * THREE.MathUtils.smoothstep(f, 0, 3.5)) * (1 + 0.07 * Math.sin(f * 4)) * (1 - left * 0.93));
+    for (const puff of shed.children) {
+      const { way, born, reach, turn } = puff.userData;
+      const a = f - 2.5 - born;
+      puff.visible = a > 0 && a < 8;
+      if (!puff.visible) continue;
+      const k = a / 8;
+      puff.position.copy(way).multiplyScalar(0.18 + reach * (1 - (1 - k) ** 2));
+      puff.scale.setScalar(0.12 + 0.22 * k);
+      puff.material.rotation = turn;
+      puff.material.color.setHSL(0.03 + 0.1 * k, 0.9, 0.5);
+      puff.material.opacity = 0.2 * Math.min(1, a) * (1 - THREE.MathUtils.smoothstep(k, 0.55, 1));
+    }
+    // the gas left round the star begins to glow in its light and goes on growing into the ring
+    const lit = THREE.MathUtils.smoothstep(f, 7.5, 13);
+    const close = data.on !== null && data.off === null;
+    cloud.material.uniforms.uOn.value = lit * (close ? 0.55 : 1);
+    cloud.scale.setScalar(0.45 + 0.55 * THREE.MathUtils.smoothstep(f, 7.5, 15));
+    star.visible = f > 7 && !close;
+    dwarf.visible = f > 7;
+    // seen from the side in its stage: the doughnut turns and shows its depth
+    data.turned = (data.turned ?? 0) + (data.side - (data.turned ?? 0)) * 0.02;
+    tilt.rotation.x = 0.16 + data.turned * 1.25;
     tilt.rotation.z = REDUCED_MOTION ? 0 : now * 0.01;
     setEye(cloud);
   },
