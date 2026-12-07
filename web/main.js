@@ -5,6 +5,8 @@ import { initConstellations } from "./constellations.js";
 import { initAtlas, ATLAS_TEXT } from "./atlas.js";
 import { initAuth } from "./auth.js";
 import { initTrips } from "./trips.js";
+import { initExtras } from "./extras.js";
+let extras = null; // "more to see" at some discoveries, made below
 import { initEvents } from "./events.js";
 import { initUniverse } from "./universe.js";
 import { initJournal } from "./journal.js";
@@ -4479,6 +4481,7 @@ function animate() {
   stepSgrA(now, dt);
   stepCrab(now);
   stepExhibit(now);
+  extras?.step(now);
   stepFadeIn();
   stepBeltIntro(now);
   stepHoleZones();
@@ -5514,7 +5517,7 @@ function showLoneStar(star) {
   // straight down on the disc
   const side = star.blackHole ? target.clone().negate().normalize().add(new THREE.Vector3(0, 0.25, 0)).normalize() : null;
   startFlight(() => target, activeExo.viewDistance, side ?? viewDirectionOf(activeExo));
-  if (star.blackHole) showCaption(TRAVEL_UI[lang].sgrHere, 14); // the black hole: a picture, not to scale
+  if (star.blackHole) showCaption(TRAVEL_UI[lang].sgrHere, 14), extras?.show("sgrA"); // the black hole: a picture, not to scale
 }
 
 // The camera cuts away everything closer than its near plane (0.01). A trip ends 1.5 radii from a planet that is 0.0135 wide
@@ -5912,9 +5915,11 @@ function showCrab(inside = false) {
   flyToView({ position: crabCamera(point, eye, inside, model.userData.size), target: point }, inside ? 4500 : undefined);
   showPictureNote(TRAVEL_UI[lang].crabNote);
   track("crab-view");
+  extras?.show("crab", model);
 }
 function hideCrab(quiet = false) {
   if (!crab) return;
+  extras?.hide("crab");
   for (const o of crab.marks) o.removeFromParent();
   crab = null;
   setSharpness();
@@ -6012,6 +6017,7 @@ function showExhibit(name) {
   flyToView({ position: eye, target: point });
   showPictureNote(TRAVEL_UI[lang][ex.note]);
   track(`${name}-view`);
+  extras?.show(name, model);
 }
 // one button of a picture: it starts something that goes on until the button is pressed again (userData.on, since userData.off)
 function toggleButton(group, play, stop, change) {
@@ -6039,6 +6045,7 @@ function setSharpness(most = 2) {
 }
 function hideExhibit(quiet = false) {
   if (!exhibit) return;
+  extras?.hide(exhibit.name);
   setSharpness();
   if (exhibit.model.userData.near) setNear(0.01); // back to the usual near plane
   if (exhibit.minDistance) controls.minDistance = exhibit.minDistance; // and the usual nearest distance of the controls
@@ -8745,7 +8752,7 @@ EXHIBITS.redspot = {
       m.blendAlpha = 0;
       solid.push(m);
     });
-    group.userData = { storms, planet, clouds, specks, earth, earthLabel, solid, show: 0, want: 1, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
+    group.userData = { spotSize: { a: RED_SPOT.a, b: RED_SPOT.b }, storms, planet, clouds, specks, earth, earthLabel, solid, show: 0, want: 1, frame: { jupiter, R, centre, east, north }, extraMarks: [earthLabel] };
     group.userData.stage = (id) => (group.userData.want = id === "redspotdeep" ? 0 : 1);
     return group;
   },
@@ -9204,7 +9211,8 @@ EXHIBITS.pillars = {
   step(model, t, now) {
     const { cloud, turn, starsInside, spikes, looks } = model.userData;
     const f = REDUCED_MOTION ? 0 : t % 30;
-    const webb = THREE.MathUtils.smoothstep(f, 11, 15) * (1 - THREE.MathUtils.smoothstep(f, 26, 30));
+    // "more to see" can hold one of the two (userData.manual)
+    const webb = model.userData.manual ?? THREE.MathUtils.smoothstep(f, 11, 15) * (1 - THREE.MathUtils.smoothstep(f, 26, 30));
     cloud.material.uniforms.uWebb.value = webb;
     cloud.material.uniforms.uTime.value = now;
     starsInside.material.opacity = 0.25 + 0.75 * webb;
@@ -11788,6 +11796,7 @@ function showSgrA() {
   flyToView({ position: eye, target: point });
   showPictureNote(TRAVEL_UI[lang].sgrA);
   track("sgr-a-view");
+  extras?.show("sgrA");
 }
 // The black hole drawn at its place, an artist's picture in 3D (our own, made in the browser): a black core, a thin bright ring right round
 // it, and a wide disc of gas that turns round it, faster inside than outside, bright and bluish white inside, warm and brown at the edge.
@@ -12026,6 +12035,7 @@ function blackHoleModel(point, eye, fixedSize = 0) {
 }
 // ends it: the marks go at once, the pull and the narrow view fade out (stepSgrA); quiet: no caption to take away
 function hideSgrA(quiet = false) {
+  extras?.hide("sgrA");
   if (!sgrA) return;
   for (const o of sgrA.marks) o.removeFromParent();
   sgrA = null;
@@ -13064,6 +13074,16 @@ function drawVoiceButton() {
 voiceButton.addEventListener("click", () => (setAutoVoice(!autoVoice()), drawVoiceButton()));
 voiceButton.addEventListener("pointerenter", drawVoiceButton); // the language may have changed since
 drawVoiceButton();
+extras = initExtras({
+  THREE,
+  shapedSphere,
+  getLang: () => lang,
+  scene,
+  camera,
+  controls,
+  voyagerPath: () => ORBITS.spacecraft.find((s) => s.name === "Voyager 1").path,
+  restartAt: (t) => exhibit && (exhibit.start = performance.now() / 1000 - t),
+});
 const library = initDiscoveries({
   getLang: () => lang,
   fly: discoveryFly,
@@ -13075,6 +13095,7 @@ const library = initDiscoveries({
 });
 universe = initUniverse({
   getLang: () => lang,
+  starsWithin: (ly) => (stars.length ? stars.filter((s) => s.dist_ly > 0 && s.dist_ly <= ly && s.planets.length).length : null),
   learn,
   discoveries: library,
   explorer,

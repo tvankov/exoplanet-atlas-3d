@@ -254,7 +254,7 @@ export const UNIVERSE_TEXT = {
 // explorer: the log module (explorer.js). daily: the discovery of the day (daily.js). explore(name): fly to a place. describe(name): what the map
 // knows of a place ({ kind: "solar" | "exo" | "star" | "sun", id, name, color, au, dist, temp, teff, planets }) or null. openSky(), openAtlas(),
 // openZoneQuiz(), closePanel(): open the events, the zodiac, the zone quiz, close the profile panel.
-export function initUniverse({ getLang, explorer, daily, journal, myStar, birthSky, flight, learn, discoveries, explore, describe, openSky, openAtlas, openZoneQuiz, openPanel, closePanel }) {
+export function initUniverse({ getLang, explorer, daily, journal, myStar, birthSky, flight, learn, discoveries, explore, describe, openSky, openAtlas, openZoneQuiz, openPanel, closePanel, starsWithin }) {
   const t = () => UNIVERSE_TEXT[getLang()] ?? UNIVERSE_TEXT.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -785,7 +785,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     if (birthSky) parts.push(...birthSky.sections(closePanel));
     // weight, jump and walk on other worlds (youworlds.js); a tap on a world flies there
     const fly = (id) => (closePanel?.(), explore(id));
-    parts.push(worldsSection({ lang: getLang(), nameOf: (id) => (id === "Moon" ? ({ de: "Mond", ja: "月", bg: "Луна" })[getLang()] ?? "Moon" : describe(id)?.name ?? id), fly, onChange: () => renderAll() }));
+    parts.push(worldsSection({ lang: getLang(), nameOf: (id) => (id === "Moon" ? ({ de: "Mond", ja: "月", bg: "Луна" })[getLang()] ?? "Moon" : describe(id)?.name ?? id), fly, onChange: () => renderAll(), starsWithin }));
     parts.push(el("p", "hint uni-soon", tx.selfSoon));
     return parts;
   }
