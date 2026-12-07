@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "2019",
     "published": "2026-11-28",
-    "updated": "2026-11-28"
+    "updated": "2026-12-07"
   },
   "aliases": [
     "Betelgeuse",
@@ -21,7 +21,8 @@
     "red supergiant",
     "roter Überriese"
   ],
-  "picture": { "image": "images/discoveries/betelgeuse-dimming.jpg",
+  "picture": {
+    "image": "images/discoveries/betelgeuse-dimming.jpg",
     "star": 3600
   },
   "fly": {
@@ -50,6 +51,14 @@
       "url": "https://science.nasa.gov/missions/hubble/hubble-finds-that-betelgeuses-mysterious-dimming-is-due-to-a-traumatic-outburst/",
       "published": "2020-08-13",
       "accessed": "2026-11-28"
+    },
+    {
+      "id": "nasa-betelgeuse-blog",
+      "publisher": "NASA",
+      "title": "Betelgeuse! Betelgeuse! Betelgeuse! Stargazers Won't See Ghosts but Supergiant Star for Spooky Season",
+      "url": "https://www.nasa.gov/blogs/watch-the-skies/2024/09/06/betelgeuse-betelgeuse-betelgeuse-stargazers-wont-see-ghosts-but-supergiant-star-for-spooky-season/",
+      "published": "2024-09-06",
+      "accessed": "2026-12-07"
     }
   ],
   "facts": [
@@ -172,6 +181,23 @@
       "de": {
         "title": "Ein Schleier aus Staub",
         "text": "Der Stern hatte heißes Material ausgestoßen, daraus bildete sich eine Staubwolke, die einen Teil seines Lichts verdeckte. Eines Tages wird Beteigeuze als Supernova explodieren, doch das Verdunkeln war kein Zeichen, dass es bald so weit ist."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "betelgeuseboom"
+      },
+      "sources": [
+        "nasa-betelgeuse-blog"
+      ],
+      "en": {
+        "title": "One day: the explosion",
+        "text": "This is how it could look when Betelgeuse explodes as a supernova (artist's picture). Researchers expect it in perhaps 100,000 years, and it would not be dangerous for us."
+      },
+      "de": {
+        "title": "Eines Tages: die Explosion",
+        "text": "So könnte es aussehen, wenn Beteigeuze als Supernova explodiert (künstlerische Darstellung). Forschende rechnen damit in vielleicht 100.000 Jahren, und gefährlich wäre es für uns nicht."
       }
     }
   ],

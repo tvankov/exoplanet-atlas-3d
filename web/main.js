@@ -7435,6 +7435,8 @@ EXHIBITS.betelgeuse = {
     const words = ({ de: ["▶ Wenn er explodiert", "■ Stopp"], ja: ["▶ 爆発するとき", "■ 停止"], bg: ["▶ Когато избухне", "■ Стоп"] })[lang] ?? ["▶ When it explodes", "■ Stop"];
     const button = toggleButton(group, words[0], words[1]);
     group.userData = { star, glow, halo, dust, remains, flash, shock, debris, sparks, rest, then, button, on: null, off: null, extraMarks: [then] };
+    // the story reaches the supernova: it starts by itself
+    group.userData.stage = (view) => setToggle(group, view === "betelgeuseboom");
     return group;
   },
   // 2 to 8 s the bubble swells, 7 to 16 s the dust condenses and the star dims, until 26 s it stays, then it thins out by 34 s
@@ -7446,7 +7448,7 @@ EXHIBITS.betelgeuse = {
     dust.material.uniforms.uTime.value = now;
     const f = REDUCED_MOTION ? 20 : t % BETELGEUSE_FILM;
     const bubble = S(f, 2, 6) * (1 - S(f, 8, 13));
-    star.material.uniforms.uFlare.value = bubble * 0.35;
+    star.material.uniforms.uFlare.value = bubble * 0.16;
     const veil = S(f, 7, 16) * (1 - S(f, 26, 34));
     dust.material.uniforms.uOn.value = veil;
     const dim = 1 - 0.25 * veil; // the whole star a little dimmer too; the dust takes most of the south
@@ -7454,13 +7456,16 @@ EXHIBITS.betelgeuse = {
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * dim;
     setEye(glow);
     setEye(dust);
-    // the explosion: 0 to 2 s the star flickers and swells, then the flash, then the remains spread; "stop" brings the star back in 3 s
+    // the explosion: the core collapses unseen, so the star stays calm; then the shock breaks through, the surface heats up
+    // and turns blue white, the flash, and the remains spread; "stop" brings the star back in 3 s
     const { remains, flash, shock, debris, sparks, rest, then, on, off } = model.userData;
     const clock = performance.now();
     const fade = on === null ? 0 : off === null ? 1 : Math.max(0, 1 - (clock - off) / 3000);
-    const x = on === null ? 0 : REDUCED_MOTION ? 14 : (clock - on) / 1000;
+    const x = on === null ? 0 : REDUCED_MOTION ? 14 : Math.max(0, (clock - on) / 1000 - 1.5);
     const blown = S(x, 2, 2.5) * fade; // how much of the star is gone
-    const swell = (1 + 0.14 * S(x, 0, 2) * (1 + 0.25 * Math.sin(x * 22))) * (1 - 0.97 * blown);
+    const heat = S(x, 0.6, 2.3) * fade;
+    if (heat > 0) star.material.uniforms.uTint.value.setRGB(dim + heat * 1.2, dim + heat * 2.1, dim + heat * 3.4);
+    const swell = (1 + 0.06 * S(x, 1.2, 2.3)) * (1 - 0.97 * blown);
     star.scale.setScalar(fade > 0 ? swell : 1);
     star.visible = blown < 0.99;
     glow.visible = blown < 0.5;
@@ -7474,7 +7479,7 @@ EXHIBITS.betelgeuse = {
     if (!remains.visible) return;
     const age = x - 2.1;
     remains.material.uniforms.uGrow.value = (1 - Math.exp(-age / 5)) * fade;
-    remains.material.uniforms.uTime.value = now % 1000;
+    remains.material.uniforms.uTime.value = (now * 0.25) % 1000; // calm: the remains drift, they do not flicker
     setEye(remains);
     shock.scale.setScalar(1 + age * 1.1);
     shock.material.uniforms.uOn.value = 0.8 * Math.max(0, 1 - age / 3.5) * fade;
@@ -12414,7 +12419,7 @@ function lightTimeText(seconds) {
 }
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
+const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
 const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto" };
 function pathWhere(link) {
