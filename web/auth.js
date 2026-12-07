@@ -371,13 +371,14 @@ export function initAuth({ getLang, explorer, universe }) {
   function render() {
     const tx = t();
     const parts = [];
+    universe.setAccountName(user ? username : null);
     document.getElementById("profile-title").textContent = universe.title();
     document.getElementById("profile-close").setAttribute("aria-label", tx.back);
     // the button at the top: "Sign in", or the name of the person
     const who = username ?? user?.email?.split("@")[0] ?? "";
     // a round avatar: the first letter of the name, or a star while there is none; the whole name is its label
     // not signed in: "My Universe"; signed in: "Hello" and the name (first the part of the address before the @, then the name once it is loaded)
-    button.textContent = user ? tx.hi(who) : universe.title();
+    button.textContent = user ? tx.hi(universe.calledAs() ?? who) : universe.title();
     button.title = user ? tx.signedAs(username, user.email) : universe.title();
     button.setAttribute("aria-label", button.title);
     parts.push(el("h3", "", tx.title));

@@ -54,7 +54,7 @@ export const UNIVERSE_TEXT = {
     qSkySub: "Eclipses, meteor showers and more, with a countdown", quickNew: "New today", qFlight: "Flight of the day", qDaily: "Discovery of the day", qZodiacSub: "The twelve constellations in 3D, with a quiz",
     journalSub: (n, c) => `${n} ${n === 1 ? "note" : "notes"} · ${c} ${c === 1 ? "collection" : "collections"}`,
     profileSub: "Name and date of birth",
-    profile: "Your profile", name: "Explorer name", nameHint: "Optional. Any name, no real name needed.",
+    profile: "Your profile", name: "Your name", nameHint: "This is how you are greeted. Empty: your user name. No real name needed.",
     interest: "What would you like to discover?", level: "How much do you know?",
     interests: { planets: "Planets of the Solar System", exoplanets: "Exoplanets", stars: "Stars and constellations", events: "Events in the sky" },
     levels: { beginner: "Beginner", advanced: "Advanced", expert: "Expert" },
@@ -113,7 +113,7 @@ export const UNIVERSE_TEXT = {
     qSkySub: "Finsternisse, Sternschnuppen und mehr, mit Countdown", quickNew: "Neu heute", qFlight: "Flug des Tages", qDaily: "Entdeckung des Tages", qZodiacSub: "Die zwölf Sternbilder in 3D, mit Quiz",
     journalSub: (n, c) => `${n} ${n === 1 ? "Notiz" : "Notizen"} · ${c} ${c === 1 ? "Sammlung" : "Sammlungen"}`,
     profileSub: "Name und Geburtsdatum",
-    profile: "Dein Profil", name: "Explorer-Name", nameHint: "Freiwillig. Irgendein Name, ein echter Name ist nicht nötig.",
+    profile: "Dein Profil", name: "Dein Name", nameHint: "So wirst du begrüßt. Leer: dein Benutzername. Ein echter Name ist nicht nötig.",
     interest: "Was möchtest du entdecken?", level: "Wie viel weißt du schon?",
     interests: { planets: "Planeten des Sonnensystems", exoplanets: "Exoplaneten", stars: "Sterne und Sternbilder", events: "Ereignisse am Himmel" },
     levels: { beginner: "Einsteiger", advanced: "Fortgeschritten", expert: "Experte" },
@@ -172,7 +172,7 @@ export const UNIVERSE_TEXT = {
     qSkySub: "日食・月食や流星群など、カウントダウン付き", quickNew: "今日の新着", qFlight: "今日のフライト", qDaily: "今日の発見", qZodiacSub: "12星座を3Dで、クイズ付き",
     journalSub: (n, c) => `メモ${n}件 · コレクション${c}件`,
     profileSub: "名前と生年月日",
-    profile: "プロフィール", name: "エクスプローラー名", nameHint: "任意です。好きな名前で、本名は不要です。",
+    profile: "プロフィール", name: "あなたの名前", nameHint: "この名前で挨拶します。空欄ならユーザー名です。本名は不要です。",
     interest: "何を発見したいですか？", level: "どのくらい知っていますか？",
     interests: { planets: "太陽系の惑星", exoplanets: "系外惑星", stars: "恒星と星座", events: "空のできごと" },
     levels: { beginner: "初心者", advanced: "中級者", expert: "上級者" },
@@ -231,7 +231,7 @@ export const UNIVERSE_TEXT = {
     qSkySub: "Затъмнения, метеорни потоци и още, с обратно броене", quickNew: "Ново днес", qFlight: "Полет на деня", qDaily: "Откритие на деня", qZodiacSub: "Дванадесетте съзвездия в 3D, с викторина",
     journalSub: (n, c) => `${n} ${n === 1 ? "бележка" : "бележки"} · ${c} ${c === 1 ? "колекция" : "колекции"}`,
     profileSub: "Име и дата на раждане",
-    profile: "Твоят профил", name: "Име на изследовател", nameHint: "По желание. Което и да е име, истинско не е нужно.",
+    profile: "Твоят профил", name: "Твоето име", nameHint: "Така те поздравяваме. Празно: потребителското ти име. Истинско име не е нужно.",
     interest: "Какво искаш да откриеш?", level: "Колко знаеш?",
     interests: { planets: "Планетите на Слънчевата система", exoplanets: "Екзопланети", stars: "Звезди и съзвездия", events: "Събития в небето" },
     levels: { beginner: "Начинаещ", advanced: "Напреднал", expert: "Експерт" },
@@ -274,11 +274,14 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
   };
 
   // ---------------------------------------------------------------- the greeting of the start, over the map
+  // one name for greetings and certificates: the one typed in the profile, otherwise the user name of the account
+  let accountName = null;
+  const calledAs = () => explorer.getProfile().name || accountName || undefined;
   function greetingText() {
     const p = explorer.getProfile();
     const last = explorer.getLast();
     if (!p.name && !last && !p.onboarded) return "";
-    return t().back(p.name);
+    return t().back(calledAs());
   }
   function renderGreeting() {
     const target = document.getElementById("welcome-greeting");
@@ -561,7 +564,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     const text = el("div", "uni-hero-text");
     const level = el("div", "uni-level");
     level.append(el("span", "uni-badge", tx.levelLine(pr.level, pr.xp)));
-    text.append(el("strong", "uni-hello", last ? tx.heroBack(p.name) : tx.hello(p.name)), level, el("small", "hint", pr.toNext));
+    text.append(el("strong", "uni-hello", last || accountName ? tx.heroBack(calledAs()) : tx.hello(calledAs())), level, el("small", "hint", pr.toNext));
     hero.append(ring, text);
     return hero;
   }
@@ -833,7 +836,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     const badge = explorer.getState().badges?.find((b) => b.id === (p.badge ?? `${p.id}-scholar`));
     const date = badge?.t ? new Date(badge.t).toLocaleDateString(getLang(), { day: "numeric", month: "long", year: "numeric" }) : null;
     return {
-      name: explorer.getProfile().name || tx.certNoName,
+      name: calledAs() || tx.certNoName,
       title: p.title,
       goal: p.goal,
       score: p.best,
@@ -981,6 +984,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
 
   // what the button at the top says: the name, or "My Universe"
   const buttonLabel = () => explorer.getProfile().name ?? t().title;
+  const setAccountName = (name) => (accountName = name || null);
   let container = null;
   function render(target = container) {
     container = target;
@@ -993,5 +997,5 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     else render();
   }
   let onChange = null;
-  return { render, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, openCollection, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
+  return { render, setAccountName, calledAs, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, openCollection, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
 }
