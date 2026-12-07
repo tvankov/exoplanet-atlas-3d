@@ -1,6 +1,6 @@
 {
   "id": "m87-black-hole",
-  "rank": 1,
+  "rank": 12,
   "categories": [
     "mysteries",
     "deep-time"
@@ -115,11 +115,28 @@
       ],
       "en": {
         "title": "A giant in Virgo",
-        "text": "In the middle of this huge galaxy sits a black hole. The thin blue line is a jet of particles, driven by the black hole, moving at nearly the speed of light."
+        "text": "In the middle of this huge galaxy sits a black hole. The thin blue line is a jet of particles, driven by the black hole, moving at nearly the speed of light. That is not yet the famous picture: press the button to go closer."
       },
       "de": {
         "title": "Ein Riese in der Jungfrau",
-        "text": "Mitten in dieser riesigen Galaxie sitzt ein Schwarzes Loch. Der dünne blaue Streifen ist ein Strahl aus Teilchen, angetrieben vom Schwarzen Loch, fast so schnell wie das Licht."
+        "text": "Mitten in dieser riesigen Galaxie sitzt ein Schwarzes Loch. Der dünne blaue Streifen ist ein Strahl aus Teilchen, angetrieben vom Schwarzen Loch, fast so schnell wie das Licht. Das ist noch nicht das berühmte Foto: Mit dem Knopf geht es näher heran."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "m87hole"
+      },
+      "sources": [
+        "eso1907"
+      ],
+      "en": {
+        "title": "Bent light",
+        "text": "This is how a model draws it from close by. The hole pulls light into curves: the far side of the glowing gas appears above and below the dark middle. The side moving towards you looks brighter."
+      },
+      "de": {
+        "title": "Gekrümmtes Licht",
+        "text": "So zeigt es ein Modell aus der Nähe. Das Loch zwingt das Licht auf krumme Wege: Die Rückseite des glühenden Gases erscheint über und unter der dunklen Mitte. Die Seite, die auf dich zukommt, wirkt heller."
       }
     },
     {
@@ -131,12 +148,12 @@
         "eso1907"
       ],
       "en": {
-        "title": "The first picture",
-        "text": "This ring is drawn after the first picture of a black hole ever, shown on 10 April 2019. The dark middle is its shadow: there light is bent and swallowed."
+        "title": "The real picture is blurry",
+        "text": "On 10 April 2019 the first picture of a black hole was shown: just a soft ring, drawn here after it, with no rays. It is made of radio waves, so the orange colour was chosen. The dark middle is the shadow."
       },
       "de": {
-        "title": "Das erste Bild",
-        "text": "Dieser Ring ist nach dem allerersten Bild eines Schwarzen Lochs gezeichnet, gezeigt am 10. April 2019. Die dunkle Mitte ist sein Schatten: Dort wird Licht gekrümmt und verschluckt."
+        "title": "Das echte Bild ist unscharf",
+        "text": "Am 10. April 2019 wurde das erste Bild eines Schwarzen Lochs gezeigt: nur ein weicher Ring, hier danach gezeichnet, ohne Strahlen. Es entstand aus Radiowellen, die orange Farbe ist also gewählt. Die dunkle Mitte ist der Schatten."
       }
     },
     {

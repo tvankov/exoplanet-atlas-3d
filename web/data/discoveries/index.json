@@ -2,51 +2,6 @@
  "note": "Made by src/build_discoveries.py from the files in entries/. Do not change by hand.",
  "entries": [
   {
-   "id": "m87-black-hole",
-   "categories": [
-    "mysteries",
-    "deep-time"
-   ],
-   "type": "discovery",
-   "status": "confirmed",
-   "dates": {
-    "discovered": "2019-04-10",
-    "published": "2026-12-07",
-    "updated": "2026-12-07"
-   },
-   "aliases": [
-    "M87",
-    "M87*",
-    "Messier 87",
-    "black hole photo",
-    "Foto Schwarzes Loch"
-   ],
-   "picture": {
-    "image": "images/discoveries/m87-black-hole.jpg"
-   },
-   "fly": {
-    "kind": "view",
-    "id": "m87"
-   },
-   "learn": [
-    "bhImage",
-    "bhWhat"
-   ],
-   "rank": 1,
-   "title": {
-    "en": "M87*, the first black hole ever photographed",
-    "de": "M87*, das erste fotografierte Schwarze Loch"
-   },
-   "hook": {
-    "en": "The first photo",
-    "de": "Das erste Foto"
-   },
-   "summary": {
-    "en": "A black hole of 6.5 billion Suns in the galaxy M87, and in 2019 the first one whose shadow was seen.",
-    "de": "Ein Schwarzes Loch mit 6,5 Milliarden Sonnenmassen in der Galaxie M87, 2019 das erste, dessen Schatten man sah."
-   }
-  },
-  {
    "id": "andromeda-collision",
    "categories": [
     "deep-time",
@@ -706,6 +661,51 @@
    "summary": {
     "en": "The famous comet returns about every 76 years; in 1986 the ESA probe Giotto flew 596 km past its dark nucleus.",
     "de": "Der berühmte Komet kommt etwa alle 76 Jahre wieder; 1986 flog die ESA-Sonde Giotto in 596 km Abstand an seinem dunklen Kern vorbei."
+   }
+  },
+  {
+   "id": "m87-black-hole",
+   "categories": [
+    "mysteries",
+    "deep-time"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2019-04-10",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+   },
+   "aliases": [
+    "M87",
+    "M87*",
+    "Messier 87",
+    "black hole photo",
+    "Foto Schwarzes Loch"
+   ],
+   "picture": {
+    "image": "images/discoveries/m87-black-hole.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "m87"
+   },
+   "learn": [
+    "bhImage",
+    "bhWhat"
+   ],
+   "rank": 12,
+   "title": {
+    "en": "M87*, the first black hole ever photographed",
+    "de": "M87*, das erste fotografierte Schwarze Loch"
+   },
+   "hook": {
+    "en": "The first photo",
+    "de": "Das erste Foto"
+   },
+   "summary": {
+    "en": "A black hole of 6.5 billion Suns in the galaxy M87, and in 2019 the first one whose shadow was seen.",
+    "de": "Ein Schwarzes Loch mit 6,5 Milliarden Sonnenmassen in der Galaxie M87, 2019 das erste, dessen Schatten man sah."
    }
   },
   {

@@ -10429,7 +10429,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", oumuamuaclose: "oumuamua", titanland: "titan" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", titanland: "titan" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -12599,6 +12599,54 @@ function lightTimeText(seconds) {
 const M87 = { ra: 187.7059308, dec: 12.39112326, ly: 55e6 }; // place: NASA/IPAC NED; distance: ESO (eso1907)
 const GW_PLACE = { ra: 120, dec: -70, ly: 1.3e9 }; // LIGO only says: in the southern sky. The spot itself is not known
 const find4 = (en, de, ja, bg) => ({ de, ja, bg })[lang] ?? en;
+// The black hole from close by, worked out in the browser: each point of the picture follows its ray of light backwards, bent by the pull of
+// the hole (units: its radius), through a disc of hot gas. So the far side of the disc appears above and below the dark middle, and the
+// side coming towards us is brighter. A simplified model, seen from a freely chosen angle.
+const LENS_FRAGMENT = `
+  uniform float uTime, uOn;
+  varying vec2 vUv;
+  ${NOISE_GLSL}
+  void main() {
+    vec2 uv = vUv * 2.0 - 1.0;
+    float tilt = 0.2;
+    vec3 eye = vec3(0.0, sin(tilt), cos(tilt)) * 22.0;
+    vec3 fwd = -normalize(eye), right = vec3(1.0, 0.0, 0.0), up = cross(right, fwd);
+    vec3 pos = eye, dir = normalize(fwd * 22.0 + (right * uv.x + up * uv.y) * 10.0);
+    vec3 turn = cross(pos, dir);
+    float h2 = dot(turn, turn);
+    vec3 col = vec3(0.0);
+    float seen = 0.0;
+    for (int i = 0; i < LENS_STEPS; i++) {
+      float r = length(pos);
+      if (r < 1.0) { seen = 1.0; break; }
+      if (r > 30.0 && dot(pos, dir) > 0.0) break;
+      float step = clamp(r * 0.07, 0.04, 1.2) * (160.0 / float(LENS_STEPS));
+      vec3 last = pos;
+      dir += -1.5 * h2 * pos / pow(r, 5.0) * step;
+      pos += dir * step;
+      if (pos.y * last.y < 0.0) {
+        vec3 hit = mix(last, pos, last.y / (last.y - pos.y));
+        float d = length(hit.xz);
+        if (d > 2.4 && d < 8.5) {
+          float a = atan(hit.z, hit.x) + uTime * 2.4 / pow(d, 1.5);
+          float swirl = fbm(vec3(cos(a) * d * 0.9, sin(a) * d * 0.9, d * 1.7));
+          float bands = 0.55 + 0.45 * sin(d * 5.0 + swirl * 6.0);
+          float gas = (0.35 + 1.3 * swirl * bands) * smoothstep(2.4, 3.1, d) * (1.0 - smoothstep(5.0, 8.5, d));
+          vec3 way = normalize(vec3(-hit.z, 0.0, hit.x)) * sqrt(0.5 / d);
+          float boost = pow(1.0 / (1.0 - dot(way, -normalize(dir))), 3.0);
+          float heat = clamp((8.0 - d) / 5.4, 0.0, 1.0);
+          vec3 glow = mix(vec3(0.75, 0.16, 0.02), vec3(1.0, 0.62, 0.18), smoothstep(0.15, 0.65, heat));
+          glow = mix(glow, vec3(1.0, 0.95, 0.82), smoothstep(0.65, 1.0, heat));
+          float cover = clamp(gas * 1.1, 0.0, 1.0);
+          col += (1.0 - seen) * glow * gas * boost * (0.5 + heat);
+          seen += (1.0 - seen) * cover;
+        }
+      }
+    }
+    col = col / (1.0 + col * 0.45);
+    float edge = 1.0 - smoothstep(0.88, 1.0, length(uv));
+    gl_FragColor = vec4(col, max(seen, min(1.0, dot(col, vec3(0.5)))) * uOn * edge);
+  }`;
 EXHIBITS.m87 = {
   note: "m87Note",
   hideSolar: true,
@@ -12650,32 +12698,63 @@ EXHIBITS.m87 = {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false, depthTest: false }));
-    group.add(galaxy, ring);
+    const lens = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.9, 2.9),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+        defines: { LENS_STEPS: IS_MOBILE ? 90 : 160 },
+        vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: LENS_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+      })
+    );
+    group.add(galaxy, lens, ring);
     group.position.copy(point);
     group.scale.setScalar(size);
-    const words = find4(["▶ Zoom to the black hole", "◀ Back to the galaxy"], ["▶ Zum Schwarzen Loch zoomen", "◀ Zurück zur Galaxie"], ["▶ ブラックホールへ", "◀ 銀河にもどる"], ["▶ Към черната дупка", "◀ Обратно към галактиката"]);
-    const button = toggleButton(group, words[0], words[1]);
-    group.userData = { galaxy, ring, jet, button, on: null, off: null, mix: 0 };
-    group.userData.stage = (id) => setToggle(group, id === "m87ring");
+    // three looks, one after the other: the galaxy, the black hole as a model, and what the telescopes saw
+    const words = find4(
+      ["▶ Zoom to the black hole", "▶ What the telescopes saw", "◀ Back to the galaxy"],
+      ["▶ Zum Schwarzen Loch zoomen", "▶ Was die Teleskope sahen", "◀ Zurück zur Galaxie"],
+      ["▶ ブラックホールへ", "▶ 望遠鏡が見たもの", "◀ 銀河にもどる"],
+      ["▶ Към черната дупка", "▶ Какво видяха телескопите", "◀ Обратно към галактиката"]
+    );
+    const show = (level) => {
+      group.userData.level = level;
+      const b = document.getElementById("exhibit-button");
+      if (b) b.textContent = words[level];
+    };
+    const button = { text: words[0], press: () => show((group.userData.level + 1) % 3) };
+    group.userData = { galaxy, lens, ring, jet, button, level: 0, weight: [1, 0, 0], last: performance.now() };
+    group.userData.stage = (id) => show(id === "m87hole" ? 1 : id === "m87ring" ? 2 : 0);
     return group;
   },
   step(model, t, now) {
     const d = model.userData;
-    const want = d.on !== null && d.off === null ? 1 : 0;
-    // by the clock, not by the frame: three seconds on any device
-    const since = d.on === null ? 9 : (performance.now() - (want ? d.on : d.off)) / 3000;
-    const k = THREE.MathUtils.smoothstep(since, 0, 1);
-    d.mix = d.on === null ? 0 : REDUCED_MOTION ? want : want ? k : 1 - k;
-    // the zoom: the galaxy grows and fades, the ring comes out of its middle
-    d.galaxy.scale.setScalar(1 + d.mix * 5);
-    d.galaxy.visible = d.mix < 0.9;
+    // by the clock, not by the frame: the same speed on any device
+    const dt = Math.min(0.2, (performance.now() - d.last) / 1000);
+    d.last = performance.now();
+    d.weight.forEach((w, i) => {
+      const want = d.level === i ? 1 : 0;
+      d.weight[i] = REDUCED_MOTION ? want : w + (want - w) * Math.min(1, dt * 2.2);
+    });
+    const [far, near, photo] = d.weight;
+    d.galaxy.scale.setScalar(1 + (1 - far) * 5);
+    d.galaxy.visible = far > 0.05;
     d.galaxy.traverse((o) => {
       if (!o.material) return;
       o.material.userData.full ??= o.material.opacity;
-      o.material.opacity = o.material.userData.full * (1 - d.mix);
+      o.material.opacity = o.material.userData.full * far;
     });
-    d.ring.material.opacity = THREE.MathUtils.smoothstep(d.mix, 0.35, 1);
-    d.ring.scale.setScalar(0.1 + 1.05 * d.mix);
+    d.lens.visible = near > 0.02;
+    d.lens.quaternion.copy(camera.quaternion);
+    d.lens.scale.setScalar(0.15 + 0.85 * near);
+    d.lens.material.uniforms.uOn.value = near;
+    d.lens.material.uniforms.uTime.value = now % 1000;
+    d.ring.visible = photo > 0.02;
+    d.ring.material.opacity = photo;
+    d.ring.scale.setScalar(1.25);
     d.jet.children.forEach((blob, i) => blob.scale.setScalar((0.025 + (i + 1) * 0.0011) * ((i + 1) % 13 === 0 ? 2 : 1) * (1 + 0.15 * Math.sin(now * 3 - i * 0.4))));
   },
 };
@@ -13154,7 +13233,7 @@ EXHIBITS.titan = {
 };
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, gw: GW_PLACE };
+const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
 const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
