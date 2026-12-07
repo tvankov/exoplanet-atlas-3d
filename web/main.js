@@ -10429,7 +10429,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -13037,7 +13037,7 @@ function rockSkin(seed) {
   };
   return { map: texture(colour, true), bumpMap: texture(relief, false) };
 }
-function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothMiddle = false, craters = 0, lumpy = 0.05 }) {
+function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothMiddle = false, craters = 0, lumpy = 0.05, stretch = null }) {
   const random = mulberry(seed + 5);
   const holes = Array.from({ length: craters }, () => ({ at: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), size: 0.12 + random() ** 2 * 0.3 }));
   const lumps = Array.from({ length: 7 }, () => ({ at: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), high: (random() - 0.5) * 2 * lumpy }));
@@ -13052,7 +13052,10 @@ function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothM
     }
     return k;
   };
-  const onGround = (n, v) => v.set(n.x, n.y * squash, n.z).multiplyScalar(radius * height(n));
+  const onGround = (n, v) => {
+    v.set(n.x, n.y * squash, n.z).multiplyScalar(radius * height(n));
+    return stretch ? v.multiply(stretch) : v;
+  };
   const geometry = new THREE.SphereGeometry(1, IS_MOBILE ? 128 : 256, IS_MOBILE ? 96 : 192);
   const position = geometry.attributes.position;
   const n = new THREE.Vector3(), v = new THREE.Vector3();
@@ -13366,6 +13369,38 @@ function oumuamuaAt(nu, out = new THREE.Vector3()) {
   const z = r * Math.sin(u) * Math.sin(tilt);
   return out.set(x, z, -y);
 }
+// an old reddish surface (its colour: NASA), the pattern taken from the place on the body itself so that nothing is smeared: patches of
+// darker and lighter red, pits and grain, with the light catching them
+function reddishRock() {
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.08 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = "varying vec3 vRock;\n" + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vRock = position;
+      #ifdef USE_INSTANCING
+        vRock = (instanceMatrix * vec4(position, 1.0)).xyz;
+      #endif`);
+    shader.fragmentShader = `varying vec3 vRock;
+      ${NOISE_GLSL}
+      float rockHeight(vec3 p) {
+        float pits = smoothstep(0.62, 0.8, noise(p * 26.0));
+        return fbm(p * 11.0) * 0.6 + noise(p * 70.0) * 0.18 + noise(p * 170.0) * 0.08 - pits * 0.3;
+      }
+    ` + shader.fragmentShader
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float patches = fbm(vRock * 4.5);
+        vec3 rust = mix(vec3(0.11, 0.045, 0.028), vec3(0.42, 0.17, 0.08), smoothstep(0.3, 0.62, patches));
+        rust = mix(rust, vec3(0.62, 0.36, 0.22), smoothstep(0.62, 0.78, fbm(vRock * 13.0 + 4.0)));
+        diffuseColor.rgb *= rust * (0.55 + 0.9 * rockHeight(vRock));`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        float h = rockHeight(vRock);
+        vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+        vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+        float det = dot(dx, r1);
+        vec3 slope = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+        normal = normalize(abs(det) * normal - slope * 0.035);`);
+  };
+  return material;
+}
 EXHIBITS.oumuamua = {
   note: "oumuamuaNote",
   hideSolar: true, // its own drawing of the Sun and the orbits, to one scale
@@ -13439,12 +13474,13 @@ EXHIBITS.oumuamua = {
     curve.height = 128;
     const graph = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(curve), transparent: true, depthTest: false }));
     graph.scale.set(1.35, 0.3375, 1);
-    graph.position.set(0, 0.56, 0);
+    graph.position.set(0, 0.47, 0);
     // the body from close by: long and narrow (about 10 to 1, NASA), reddish; its shape is read from its changing brightness
     const body = new THREE.Group();
-    const rock = asteroid(0.16, 29, { boulders: 520, craters: 9, lumpy: 0.13 });
-    rock.traverse((o) => o.material && o.material.color.set(0xe09a7c));
-    rock.scale.set(4, 0.4, 0.45);
+    const rock = asteroid(0.16, 29, { boulders: 150, craters: 22, lumpy: 0.2, stretch: new THREE.Vector3(4, 0.42, 0.48) });
+    const skin = reddishRock();
+    rock.traverse((o) => o.isMesh && (o.material = skin));
+    rock.scale.setScalar(1.18);
     body.add(rock);
     const bar = new THREE.LineSegments(
       new THREE.BufferGeometry().setFromPoints([[-0.66, -0.4], [0.66, -0.4], [-0.66, -0.36], [-0.66, -0.44], [0.66, -0.36], [0.66, -0.44]].map(([x, y]) => new THREE.Vector3(x, y, 0))),
@@ -13476,7 +13512,7 @@ EXHIBITS.oumuamua = {
     // along its path again and again, in its own time: 200 days from 100 before the closest pass, so it races past the Sun
     const days = REDUCED_MOTION ? 20 : ((t % 20) / 20) * 200 - 100;
     oumuamuaAt(oumuamuaAnomaly(days), d.dot.position);
-    d.rock.rotation.set(0.25 * Math.sin(now * 0.37), now * 0.5, now * 0.23); // tumbling
+    d.rock.rotation.set(0.25 * Math.sin(now * 0.37), now * 0.5, 0.35 * Math.sin(now * 0.23)); // tumbling
     const tick = Math.floor(now * 12);
     if (tick === d.drawn) return;
     d.drawn = tick;
@@ -13513,7 +13549,134 @@ EXHIBITS.oumuamua = {
     d.graph.material.map.needsUpdate = true;
   },
 };
-// ---- Titan, and the landing of Huygens
+// ---- Titan: from outside into the haze, down through it over rivers and a lake, and the landing of Huygens
+// the ground of the descent, made in the shader: hills, winding channels with side arms, a lake with moving ripples, haze to the horizon
+const TITAN_GROUND_GLSL = `
+  uniform float uTime;
+  varying vec2 vXZ;
+  float channel(vec2 p) {
+    vec2 w = p + vec2(fbm(vec3(p * 1.3, 2.0)), fbm(vec3(p * 1.3, 7.0))) * 0.9;
+    float main = 1.0 - smoothstep(0.012, 0.05, abs(fbm(vec3(w * 0.75, 4.0)) - 0.5));
+    float side = (1.0 - smoothstep(0.006, 0.026, abs(fbm(vec3(w * 2.1, 9.0)) - 0.5))) * smoothstep(0.62, 0.38, abs(fbm(vec3(w * 0.75, 4.0)) - 0.5) * 6.0);
+    return max(main, side * 0.85);
+  }
+  float lake(vec2 p) {
+    float d = length((p - vec2(-1.7, -1.5)) * vec2(1.0, 1.35)) + (fbm(vec3(p * 2.2, 11.0)) - 0.5) * 1.5;
+    return 1.0 - smoothstep(0.92, 1.0, d);
+  }
+  float height(vec2 p) {
+    float flatten = smoothstep(0.4, 1.35, length(p)); // level where the probe comes down
+    float h = (fbm(vec3(p * 0.9, 1.0)) - 0.5) * 0.75 + (fbm(vec3(p * 4.0, 3.0)) - 0.5) * 0.09;
+    h = (h - channel(p) * 0.07) * flatten;
+    return mix(h, -0.06, lake(p));
+  }`;
+function titanGround() {
+  const segments = IS_MOBILE ? 150 : 300;
+  const geometry = new THREE.PlaneGeometry(11, 11, segments, segments);
+  geometry.rotateX(-Math.PI / 2);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `${NOISE_GLSL}${TITAN_GROUND_GLSL}
+      void main() {
+        vXZ = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, height(position.xz), position.z, 1.0);
+      }`,
+    fragmentShader: `${NOISE_GLSL}${TITAN_GROUND_GLSL}
+      void main() {
+        vec2 p = vXZ;
+        float e = 0.02;
+        float h = height(p);
+        vec3 n = normalize(vec3(h - height(p + vec2(e, 0.0)), e, h - height(p + vec2(0.0, e))));
+        n = normalize(n + vec3(noise(vec3(p * 38.0, 0.0)) - 0.5, 0.0, noise(vec3(p * 38.0, 5.0)) - 0.5) * 0.9);
+        vec3 sun = normalize(vec3(-0.6, 0.45, -0.35));
+        vec3 col = mix(vec3(0.2, 0.11, 0.045), vec3(0.66, 0.43, 0.2), smoothstep(0.3, 0.72, fbm(vec3(p * 2.4, 6.0))));
+        col = mix(col, vec3(0.82, 0.62, 0.36), smoothstep(0.08, 0.3, h));
+        col *= 0.8 + 0.4 * noise(vec3(p * 70.0, 2.0));
+        col *= 0.35 + 0.95 * max(dot(n, sun), 0.0);
+        // the liquid: dark, mirroring the orange sky, its ripples moving
+        float wet = max(lake(p), channel(p) * smoothstep(0.4, 1.0, length(p)));
+        vec2 flow = p * 14.0 + vec2(uTime * 0.7, uTime * 0.45);
+        vec3 ripple = normalize(vec3((noise(vec3(flow, 1.0)) - 0.5) * 0.5, 1.0, (noise(vec3(flow, 8.0)) - 0.5) * 0.5));
+        vec3 view = normalize(vec3(0.0, 0.5, 1.0));
+        float glint = pow(max(dot(reflect(-sun, ripple), view), 0.0), 14.0);
+        vec3 liquid = mix(vec3(0.045, 0.028, 0.022), vec3(0.36, 0.22, 0.12), pow(1.0 - ripple.y * 0.92, 0.5)) + vec3(1.0, 0.72, 0.4) * glint * 0.85;
+        col = mix(col, liquid, smoothstep(0.25, 0.75, wet));
+        float far = smoothstep(2.2, 5.4, length(p));
+        col = mix(col, vec3(0.55, 0.34, 0.14), far);
+        gl_FragColor = vec4(col, 1.0 - smoothstep(5.0, 5.5, length(p)));
+      }`,
+    transparent: true,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+// Huygens' lander after ESA's and NASA's pictures of it, simplified: a flat round body with a metal rim and gold foil, instruments on the
+// deck, vanes under it, antennas; above it the parachute of orange and white strips
+function huygensModel() {
+  const { alu, white, dark } = probeMaterials();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  const random = mulberry(1997);
+  g.fillStyle = "#c2913a";
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 800; i++) {
+    const x = random() * 256, y = random() * 256, s = 4 + random() * 20;
+    g.fillStyle = random() < 0.5 ? `rgba(255,228,150,${random() * 0.45})` : `rgba(90,58,12,${random() * 0.45})`;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (random() - 0.5) * s * 2, y + random() * s);
+    g.lineTo(x + random() * s, y + (random() - 0.5) * s);
+    g.fill();
+  }
+  const foil = new THREE.CanvasTexture(canvas);
+  foil.colorSpace = THREE.SRGBColorSpace;
+  const gold = new THREE.MeshStandardMaterial({ map: foil, bumpMap: foil, bumpScale: 4, metalness: 0.7, roughness: 0.36, emissive: 0x2c1c05 });
+  const probe = new THREE.Group();
+  const part = (geometry, material, x = 0, y = 0, z = 0, rx = 0, rz = 0, to = probe) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, 0, rz);
+    to.add(mesh);
+    return mesh;
+  };
+  const tube = (r1, r2, h, n = 48) => new THREE.CylinderGeometry(r1, r2, h, n);
+  part(tube(0.13, 0.085, 0.05), gold); // the underside
+  part(tube(0.136, 0.136, 0.012), alu, 0, 0.03); // the rim
+  part(tube(0.126, 0.126, 0.008), dark, 0, 0.039); // the deck
+  part(tube(0.034, 0.045, 0.034, 24), gold, -0.045, 0.058, 0.02);
+  part(new THREE.BoxGeometry(0.05, 0.026, 0.04), white, 0.045, 0.055, 0.035);
+  part(new THREE.BoxGeometry(0.035, 0.036, 0.035), alu, 0.025, 0.06, -0.055);
+  part(tube(0.024, 0.024, 0.014, 24), white, -0.02, 0.05, -0.06);
+  part(tube(0.0022, 0.0022, 0.12, 8), alu, 0.085, 0.09, -0.02, 0, -0.35);
+  part(new THREE.SphereGeometry(0.008, 12, 8), white, 0.106, 0.147, -0.02);
+  part(tube(0.0018, 0.0018, 0.09, 8), alu, -0.095, 0.075, -0.03, 0, 0.5);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    part(new THREE.SphereGeometry(0.0036, 8, 6), white, Math.cos(a) * 0.13, 0.039, Math.sin(a) * 0.13); // the bolts of the rim
+    if (i % 3 === 0) part(new THREE.BoxGeometry(0.03, 0.02, 0.003), alu, Math.cos(a) * 0.1, -0.026, Math.sin(a) * 0.1).rotation.y = -a; // vanes
+  }
+  // the parachute: gores of two colours, with a hole at the top, on many lines
+  const chute = new THREE.Group();
+  for (let i = 0; i < 24; i++) {
+    const cloth = new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf0ebe0 : 0xe0712c, side: THREE.DoubleSide, roughness: 0.75, emissive: i % 2 ? 0x2a251a : 0x2c1002 });
+    for (const [from, to] of [[0.045, 0.15], [0.165, 0.27], [0.285, 0.37]]) {
+      chute.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 4, 6, (i / 24) * Math.PI * 2, (Math.PI * 2) / 24 * 0.97, Math.PI * from, Math.PI * (to - from)), cloth));
+    }
+  }
+  chute.position.y = 0.34;
+  const strings = [];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const rim = 0.24 * Math.sin(Math.PI * 0.37);
+    strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * rim, 0.34 + 0.24 * Math.cos(Math.PI * 0.37), Math.sin(a) * rim));
+    if (i % 6 === 0) strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * 0.125, 0.035, Math.sin(a) * 0.125));
+  }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xe8e0d0, transparent: true, opacity: 0.8 }));
+  probe.add(chute, lines);
+  return { probe, chute, lines };
+}
 EXHIBITS.titan = {
   note: "titanNote",
   hideSolar: true,
@@ -13529,86 +13692,196 @@ EXHIBITS.titan = {
   build(point, eye) {
     const { sun, size } = this.at;
     const group = new THREE.Group();
-    const toSun = sun.clone().sub(point).normalize();
-    // the moon: wrapped in thick orange haze, so that the ground cannot be seen from outside with the eyes
+    const toEye = eye.clone().sub(point).normalize();
+    const toSun = sun.clone().sub(point).normalize().multiplyScalar(0.7).add(toEye).normalize();
+    // the moon from outside: thick orange haze in slow bands, a soft blue-grey outer layer glowing at the edge
+    const air = (radius, outer) => new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 128, 96),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uSun: { value: toSun }, uOn: { value: 1 } },
+        vertexShader: "varying vec3 vLocal, vN, vW, vV; void main() { vLocal = position; vN = normalize(normalMatrix * normal); vW = normalize(mat3(modelMatrix) * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: `uniform float uTime, uOn; uniform vec3 uSun; varying vec3 vLocal, vN, vW, vV; ${NOISE_GLSL}
+          void main() {
+            vec3 p = normalize(vLocal);
+            float mu = abs(dot(normalize(vN), normalize(vV)));
+            float day = smoothstep(-0.25, 0.75, dot(normalize(vW), uSun));
+            ${outer
+              ? "float rim = pow(1.0 - mu, 2.2) * smoothstep(0.0, 0.3, mu); gl_FragColor = vec4(mix(vec3(0.55, 0.45, 0.4), vec3(0.55, 0.68, 0.95), pow(1.0 - mu, 3.0)), rim * (0.15 + 0.95 * day) * uOn * 1.5);"
+              : "float swirl = fbm(p * 3.0 + vec3(uTime * 0.03, 0.0, 0.0)); float band = fbm(vec3(p.y * 7.0 + swirl * 1.8, swirl, uTime * 0.01)); vec3 col = mix(vec3(0.62, 0.33, 0.08), vec3(0.96, 0.68, 0.27), smoothstep(0.32, 0.68, band)); col = mix(col, vec3(0.42, 0.2, 0.06), smoothstep(0.55, 0.95, p.y)); col *= (0.12 + 0.95 * day) * (0.55 + 0.45 * mu); gl_FragColor = vec4(col, uOn);"}
+          }`,
+        transparent: true,
+        depthWrite: false,
+      })
+    );
     const globe = new THREE.Group();
-    const skin = rockSkin(61);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 96, 64), new THREE.MeshStandardMaterial({ color: 0xd69a48, map: skin.map, roughness: 1 }));
-    ball.material.map = null;
-    ball.material.needsUpdate = true;
-    globe.add(ball);
-    for (let i = 0; i < 5; i++) {
-      globe.add(new THREE.Mesh(
-        new THREE.SphereGeometry(0.64 + i * 0.016, 96, 64),
-        new THREE.MeshStandardMaterial({ color: i < 3 ? 0xe0a550 : 0xb9a47c, transparent: true, opacity: 0.3 - i * 0.05, roughness: 1, depthWrite: false })
-      ));
-    }
-    const light = new THREE.DirectionalLight(0xfff0dc, 2.8);
-    light.position.copy(toSun).multiplyScalar(0.7).add(eye.clone().sub(point).normalize());
-    globe.add(light, light.target);
-    // the ground where Huygens came down: dim orange light, ground and round stones of water ice (an artist's picture)
+    const ball = air(0.64, false), halo = air(0.72, true);
+    globe.add(ball, halo);
+    // the descent: sky, ground, haze, the probe, rain
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(13, 48, 32),
+      new THREE.ShaderMaterial({
+        uniforms: { uOn: { value: 0 }, uDeep: { value: 0 } },
+        vertexShader: LOCAL_VERTEX,
+        fragmentShader: `uniform float uOn, uDeep; varying vec3 vLocal;
+          void main() {
+            float up = normalize(vLocal).y;
+            vec3 col = mix(vec3(0.6, 0.38, 0.16), vec3(0.2, 0.1, 0.05), smoothstep(-0.05, 0.75, up));
+            col = mix(col, vec3(0.72, 0.45, 0.17), uDeep);
+            gl_FragColor = vec4(col, uOn);
+          }`,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    sky.renderOrder = -3;
+    const world = new THREE.Group(); // tilted towards the camera while high up, so that one looks down on the rivers
+    world.rotation.order = "YXZ";
+    world.rotation.y = Math.atan2(toEye.x, toEye.z);
     const land = new THREE.Group();
+    const ground = titanGround();
+    ground.renderOrder = -2;
     const random = mulberry(2005);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 96), new THREE.MeshStandardMaterial({ color: 0xc08a4a, map: skin.map, bumpMap: skin.bumpMap, bumpScale: 3, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2;
-    land.add(floor);
-    const stone = new THREE.MeshStandardMaterial({ color: 0xb98a58, map: skin.map, roughness: 0.9 });
-    const pebble = new THREE.SphereGeometry(1, 20, 14);
-    const stones = new THREE.InstancedMesh(pebble, stone, 520);
+    const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0x75604a, roughness: 0.95 }), 260);
     const turn = new THREE.Object3D();
-    for (let i = 0; i < 520; i++) {
-      const r = Math.sqrt(random()) * 1.4, a = random() * Math.PI * 2, s = 0.008 + random() ** 4 * 0.065;
-      turn.position.set(Math.cos(a) * r, s * 0.25, Math.sin(a) * r);
-      turn.rotation.set(0, random() * 6, 0);
-      turn.scale.set(s * (0.8 + random() * 0.6), s * 0.55, s);
+    for (let i = 0; i < 260; i++) {
+      const r = 0.18 + random() ** 1.5 * 0.55, a = random() * Math.PI * 2, s = 0.004 + random() ** 4 * 0.032;
+      turn.position.set(Math.cos(a) * r, s * 0.2, Math.sin(a) * r);
+      turn.rotation.set(random(), random() * 6, random());
+      turn.scale.set(s * (0.9 + random() * 0.5), s * 0.6, s);
       turn.updateMatrix();
       stones.setMatrixAt(i, turn.matrix);
+      stones.setColorAt(i, new THREE.Color().setScalar(0.65 + random() * 0.55));
     }
-    land.add(stones);
-    const haze = new THREE.Mesh(new THREE.SphereGeometry(1.5, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa8742f, side: THREE.BackSide, transparent: true, opacity: 0.82, depthWrite: false }));
-    land.add(haze);
-    // Huygens under its parachute
-    const probe = new THREE.Group();
-    const gold = new THREE.MeshStandardMaterial({ color: 0xd6ad5c, metalness: 0.6, roughness: 0.45, emissive: 0x2a1c06 });
-    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.06, 40), gold);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 0.025, 40), gold);
-    lid.position.y = 0.042;
-    const chute = new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.36), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, side: THREE.DoubleSide, roughness: 0.8 }));
-    chute.position.y = 0.22;
-    const strings = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      strings.push(new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(Math.cos(a) * 0.181, 0.305, Math.sin(a) * 0.181));
+    land.add(ground, stones);
+    land.userData.stones = stones;
+    const model = huygensModel();
+    model.probe.scale.setScalar(1.25);
+    // streaks and wisps of haze rushing past on the way down
+    const wisps = new THREE.Group();
+    for (let i = 0; i < (IS_MOBILE ? 26 : 60); i++) {
+      const puff = puffSprite(i, false);
+      puff.userData = { x: (random() - 0.5) * 6, z: (random() - 0.5) * 5 - 0.5, from: random(), size: 0.5 + random() * 1.4 };
+      puff.material.color.setHSL(0.08 + random() * 0.03, 0.7, 0.45 + random() * 0.25);
+      wisps.add(puff);
     }
-    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xcfc8b8 }));
-    probe.add(shell, lid, chute, lines);
-    land.add(probe);
-    const day = new THREE.DirectionalLight(0xffc27a, 1.8);
-    day.position.set(0.5, 1, 0.6);
-    land.add(day, day.target);
-    land.visible = false;
-    land.position.y = -0.35;
-    group.add(globe, land, new THREE.AmbientLight(0xffd0a0, 0.18));
+    const count = IS_MOBILE ? 500 : 1400;
+    const drops = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) drops.set([(random() - 0.5) * 5, random(), (random() - 0.5) * 5], i * 3);
+    const dropShape = new THREE.BufferGeometry();
+    dropShape.setAttribute("position", new THREE.BufferAttribute(drops, 3));
+    // methane rain falls slowly: big drops in weak gravity
+    const rain = new THREE.Points(dropShape, new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uHigh: { value: 2.4 } },
+      vertexShader: "uniform float uTime, uHigh; void main() { vec3 p = vec3(position.x, fract(position.y - uTime * 0.12) * uHigh, position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); gl_PointSize = 5.0; }",
+      fragmentShader: "uniform float uOn; void main() { vec2 q = (gl_PointCoord - 0.5) * vec2(3.2, 1.0); gl_FragColor = vec4(1.0, 0.85, 0.62, (1.0 - smoothstep(0.2, 0.5, length(q))) * 0.7 * uOn); }",
+      transparent: true,
+      depthWrite: false,
+    }));
+    rain.frustumCulled = false;
+    const dust = new THREE.Group();
+    for (let i = 0; i < 14; i++) {
+      const puff = puffSprite(i, false);
+      puff.material.color.set(0xb88a58);
+      dust.add(puff);
+    }
+    const day = new THREE.DirectionalLight(0xffc27a, 2.4);
+    day.position.set(-0.8, 0.9, 0.2);
+    const fill = new THREE.DirectionalLight(0xff9a50, 0.8);
+    fill.position.set(0.6, 0.4, 1);
+    land.add(rain, dust);
+    world.add(land, model.probe, wisps, day, day.target, fill, fill.target);
+    world.visible = false;
+    group.add(sky, globe, world, new THREE.AmbientLight(0xffd0a0, 0.3));
     group.position.copy(point);
     group.scale.setScalar(size);
-    const words = find4(["▶ Land with Huygens", "◀ Back to the moon"], ["▶ Mit Huygens landen", "◀ Zurück zum Mond"], ["▶ ホイヘンスと着陸", "◀ 衛星にもどる"], ["▶ Кацни с Хюйгенс", "◀ Обратно към луната"]);
-    const button = toggleButton(group, words[0], words[1]);
-    group.userData = { globe, land, probe, chute, lines, button, on: null, off: null, near: size * 0.02 };
-    group.userData.stage = (id) => setToggle(group, id === "titanland");
+    // where we are, in words
+    const stages = find4(
+      ["Entering the haze", "Through nitrogen and methane", "Below the haze: rivers and a lake", "On the parachute", "Landed: about -179 °C"],
+      ["Eintritt in den Dunst", "Durch Stickstoff und Methan", "Unter dem Dunst: Flüsse und ein See", "Am Fallschirm", "Gelandet: etwa -179 °C"],
+      ["もやに突入", "窒素とメタンの中を降下", "もやの下: 川と湖", "パラシュートで降下", "着陸: 約-179 °C"],
+      ["Навлизане в мъглата", "През азот и метан", "Под мъглата: реки и езеро", "С парашут", "Кацна: около -179 °C"]
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 32;
+    const words = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), sizeAttenuation: false, depthTest: false, transparent: true }));
+    words.scale.set(0.64, 0.04, 1);
+    words.position.copy(point).add(new THREE.Vector3(0, 0.7 * size, 0));
+    const texts = find4(["▶ Fly into Titan", "◀ Back to the moon"], ["▶ In Titan eintauchen", "◀ Zurück zum Mond"], ["▶ タイタンへ突入", "◀ 衛星にもどる"], ["▶ Навлез в Титан", "◀ Обратно към луната"]);
+    // mode: 0 outside, 1 the flight down, 2 held above the rivers
+    const show = (mode) => {
+      group.userData.mode = mode;
+      group.userData.start = performance.now();
+      const b = document.getElementById("exhibit-button");
+      if (b) b.textContent = texts[mode ? 1 : 0];
+    };
+    group.userData = { globe, ball, halo, sky, world, land, ground, wisps, rain, dust, ...model, words, canvas, stages, said: -1, mode: 0, start: 0, near: size * 0.02, extraMarks: [words], button: { text: texts[0], press: () => show(group.userData.mode ? 0 : 1) } };
+    group.userData.stage = (id) => show(id === "titanland" ? 1 : id === "titanrivers" ? 2 : 0);
     return group;
   },
   step(model, t, now) {
     const d = model.userData;
-    const down = d.on !== null && d.off === null;
-    d.globe.visible = !down;
-    d.land.visible = down;
-    d.globe.rotation.y = now * 0.05;
-    if (!down) return;
-    // seven seconds of descent for two and a half hours
-    const k = REDUCED_MOTION ? 1 : Math.min(1, (performance.now() - d.on) / 7000);
-    d.probe.position.set((1 - k) * 0.18 * Math.sin(now * 1.3), 0.04 + (1 - k) * (1 - k * 0.3) * 0.95, 0);
-    d.probe.rotation.z = (1 - k) * 0.14 * Math.sin(now * 1.7);
-    d.chute.visible = d.lines.visible = k < 1;
+    const smooth = THREE.MathUtils.smoothstep;
+    const s = !d.mode ? 0 : REDUCED_MOTION ? 30 : d.mode === 2 ? 10.5 : (performance.now() - d.start) / 1000;
+    d.ball.material.uniforms.uTime.value = d.halo.material.uniforms.uTime.value = now % 1000;
+    d.ground.material.uniforms.uTime.value = d.rain.material.uniforms.uTime.value = now % 1000;
+    // 0 to 3 s: towards the moon, until its haze swallows us
+    const dive = d.mode === 2 ? 1 : smooth(s, 0, 3.2);
+    d.globe.visible = dive < 0.99;
+    d.globe.scale.setScalar(1 + dive * dive * 4.5);
+    d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = 1 - smooth(dive, 0.7, 1);
+    d.sky.visible = dive > 0.5;
+    d.sky.material.uniforms.uOn.value = smooth(dive, 0.55, 1);
+    d.sky.material.uniforms.uDeep.value = 1 - smooth(s, 5, 8.5);
+    d.world.visible = d.sky.visible;
+    d.words.visible = s > 0.8;
+    if (!d.mode) return;
+    // the ground comes up out of the haze, then the probe sinks onto it
+    const near = smooth(s, 5.5, 10);
+    const low = smooth(s, 11.5, 17);
+    d.land.visible = s > 5.2;
+    d.land.userData.stones.visible = low > 0.4; // they only show up from close
+    d.land.position.y = -7 + near * 6.35 + low * 0.3;
+    d.land.scale.setScalar(0.75 + 0.25 * low);
+    d.world.rotation.x = 0.5 * (1 - low) + 0.04;
+    const touched = s >= 17;
+    d.probe.position.set((1 - low) * 0.12 * Math.sin(now * 1.1), touched ? -0.29 : -0.04 - low * 0.25, 0);
+    d.probe.rotation.set((1 - low) * 0.1 * Math.sin(now * 1.4), now * 0.15 * (1 - low), (1 - low) * 0.13 * Math.sin(now * 1.7));
+    // the parachute settles beside it
+    const flop = smooth(s, 17, 19);
+    d.chute.position.set(flop * 0.5, 0.34 - flop * 0.36, -flop * 0.12);
+    d.chute.scale.set(1 + flop * 0.1, 1 - flop * 0.85, 1 + flop * 0.1);
+    d.lines.visible = flop < 0.5;
+    for (const puff of d.wisps.children) {
+      const { x, z, from, size } = puff.userData;
+      const y = ((from + s * 0.32) % 1) * 6 - 2.5;
+      puff.position.set(x, y, z);
+      puff.scale.set(size * 1.7, size * 0.7, 1);
+      puff.material.opacity = 0.55 * smooth(s, 2, 3.5) * (1 - smooth(s, 7, 10.5)) * (1 - Math.abs(y - 0.5) / 3.2);
+    }
+    d.rain.material.uniforms.uOn.value = smooth(s, 8, 12);
+    const since = s - 17;
+    d.dust.children.forEach((puff, i) => {
+      puff.visible = since > 0 && since < 3;
+      if (!puff.visible) return;
+      const a = (i / 14) * Math.PI * 2;
+      puff.position.set(Math.cos(a) * (0.15 + since * 0.14), 0.05 + since * 0.03, Math.sin(a) * (0.15 + since * 0.14));
+      puff.scale.setScalar(0.12 + since * 0.12);
+      puff.material.opacity = 0.5 * (1 - since / 3);
+    });
+    const said = d.mode === 2 ? 2 : s < 3.2 ? 0 : s < 7 ? 1 : s < 11.5 ? 2 : s < 17 ? 3 : 4;
+    if (said === d.said) return;
+    d.said = said;
+    const g = d.canvas.getContext("2d");
+    g.clearRect(0, 0, 512, 32);
+    g.font = "600 21px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.shadowColor = "rgba(0,0,0,0.9)";
+    g.shadowBlur = 5;
+    g.fillStyle = "#fff0da";
+    g.fillText(d.stages[said], 256, 22);
+    d.words.material.map.needsUpdate = true;
   },
 };
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
