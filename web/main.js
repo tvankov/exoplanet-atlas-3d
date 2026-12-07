@@ -2638,6 +2638,8 @@ const BELT_VERTEX = `
   uniform vec3 uParts;   // the three thirds of the belt come in one after the other
   varying float vShade;
   varying float vPart;
+  varying float vBig;    // 1 for the few larger rocks
+  varying float vSeed;
   void main() {
     vPart = aAngle0 < 2.0944 ? uParts.x : aAngle0 < 4.1888 ? uParts.y : uParts.z;
     float years = pow(aAu, 1.5);                                // Kepler's third law
@@ -2645,19 +2647,29 @@ const BELT_VERTEX = `
     float r = 0.3 * sqrt(aAu);                                  // same distance mapping as the planets
     vec3 p = vec3(cos(angle) * r, sin(aInc) * r * sin(angle - aNode), sin(angle) * r);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    // Capped at 4 pixels: close to the belt the points grew into big white discs like snow.
-    gl_PointSize = clamp(uSize / -mv.z, 1.5, 4.0);
+    // Mostly fine dust-like points, a few larger rocks (sizes are a sign, not to scale). Capped: close to the belt big discs looked like snow.
+    vSeed = fract(sin(aAngle0 * 91.7 + aNode * 13.1) * 43758.5453);
+    vBig = step(0.985, vSeed);
+    float size = 0.55 + 0.9 * fract(vSeed * 17.0) + vBig * 1.9;
+    gl_PointSize = clamp(uSize * size / -mv.z, 1.0, 2.2 + vBig * 4.3);
     gl_Position = projectionMatrix * mv;
-    vShade = fract(aAngle0 * 7.3);
+    // stony (S type, brownish) asteroids are more common in the inner belt, dark carbon rich ones (C type, grey) further out (NASA)
+    vShade = clamp((aAu - 2.1) / 1.2 + (fract(vSeed * 31.0) - 0.5) * 0.8, 0.0, 1.0);
   }`;
 const BELT_FRAGMENT = `
   varying float vShade;
   varying float vPart;
+  varying float vBig;
+  varying float vSeed;
   void main() {
-    float d = length(gl_PointCoord - 0.5) * 2.0;
+    vec2 q = (gl_PointCoord - 0.5) * 2.0;
+    // the larger ones are uneven lumps, lit from one side
+    float edge = 1.0 - vBig * (0.22 + 0.2 * sin(atan(q.y, q.x) * 3.0 + vSeed * 40.0));
+    float d = length(q) / edge;
     if (d > 1.0) discard;
-    vec3 colour = mix(vec3(0.45, 0.40, 0.35), vec3(0.78, 0.70, 0.60), vShade);
-    gl_FragColor = vec4(colour, vPart * 0.85 * smoothstep(1.0, 0.4, d));
+    vec3 colour = mix(vec3(0.36, 0.23, 0.13), vec3(0.19, 0.17, 0.15), vShade); // linear light, so low numbers
+    colour *= 1.0 + vBig * (0.25 - 0.35 * (q.x + q.y));
+    gl_FragColor = vec4(colour, vPart * mix(0.8, 1.0, vBig) * smoothstep(1.0, 0.5, d));
     #include <colorspace_fragment>
   }`;
 
@@ -2670,7 +2682,7 @@ function asteroidBelt() {
   // picture, not data.
   const FAMILIES = [2.2, 2.36, 2.64, 2.87, 3.13].map((a) => ({ a, angle: random() * Math.PI * 2 }));
   const gauss = () => (random() + random() + random() + random() - 2) * 1.73; // about mean 0, spread 1
-  const count = 4500;
+  const count = 7000;
   const au = new Float32Array(count);
   const angle0 = new Float32Array(count);
   const node = new Float32Array(count);
