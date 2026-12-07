@@ -134,49 +134,6 @@
    }
   },
   {
-   "id": "gravitational-waves",
-   "categories": [
-    "mysteries",
-    "stellar"
-   ],
-   "type": "event",
-   "status": "confirmed",
-   "dates": {
-    "discovered": "2015-09-14",
-    "published": "2026-12-07",
-    "updated": "2026-12-07"
-   },
-   "aliases": [
-    "GW150914",
-    "LIGO",
-    "gravitational waves",
-    "Gravitationswellen"
-   ],
-   "picture": {
-    "image": "images/discoveries/gravitational-waves.jpg"
-   },
-   "fly": {
-    "kind": "view",
-    "id": "gw"
-   },
-   "learn": [
-    "bhWhat"
-   ],
-   "rank": 3,
-   "title": {
-    "en": "GW150914, the first gravitational waves ever measured",
-    "de": "GW150914, die ersten gemessenen Gravitationswellen"
-   },
-   "hook": {
-    "en": "Space trembles",
-    "de": "Der Raum bebt"
-   },
-   "summary": {
-    "en": "Two black holes merged, and in 2015 the ripples in space reached the Earth, as Einstein had predicted.",
-    "de": "Zwei Schwarze Löcher verschmolzen, und 2015 erreichten die Wellen im Raum die Erde, wie von Einstein vorhergesagt."
-   }
-  },
-  {
    "id": "proxima-cen-b",
    "categories": [
     "exoplanets",
@@ -799,6 +756,49 @@
    "summary": {
     "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
     "de": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl."
+   }
+  },
+  {
+   "id": "gravitational-waves",
+   "categories": [
+    "mysteries",
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015-09-14",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+   },
+   "aliases": [
+    "GW150914",
+    "LIGO",
+    "gravitational waves",
+    "Gravitationswellen"
+   ],
+   "picture": {
+    "image": "images/discoveries/gravitational-waves.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "gw"
+   },
+   "learn": [
+    "bhWhat"
+   ],
+   "rank": 14,
+   "title": {
+    "en": "GW150914, the first gravitational waves ever measured",
+    "de": "GW150914, die ersten gemessenen Gravitationswellen"
+   },
+   "hook": {
+    "en": "Space trembles",
+    "de": "Der Raum bebt"
+   },
+   "summary": {
+    "en": "Two black holes merged, and in 2015 the ripples in space reached the Earth, as Einstein had predicted.",
+    "de": "Zwei Schwarze Löcher verschmolzen, und 2015 erreichten die Wellen im Raum die Erde, wie von Einstein vorhergesagt."
    }
   },
   {

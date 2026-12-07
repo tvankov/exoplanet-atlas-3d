@@ -12777,7 +12777,27 @@ function playChirp() {
     o.stop(start + 0.3);
   }
 }
-const GW_FILM = 11, GW_MERGE = 7;
+const GW_FILM = 13, GW_MERGE = 8;
+// where the two stand at the time f of the film: closer and faster, until they are one
+function gwAt(f) {
+  const left = Math.max(0, 1 - f / GW_MERGE); // 1 at the start, 0 when they meet
+  return { left, sep: 0.12 + 0.6 * left ** 0.35, angle: 24 * (1 - left ** 0.6) + Math.min(f, GW_MERGE) * 0.8 };
+}
+// the wave at the distance r and direction a, at the time f: what was sent out earlier is now further out (two arms, wound up into a spiral)
+const GW_WAVE_GLSL = `
+  uniform float uF, uMerge;
+  float gwWave(float r, float a) {
+    float sent = uF - r * 1.5; // when this ripple left the middle
+    if (sent < 0.0) return 0.0;
+    float left = max(0.0, 1.0 - sent / uMerge);
+    float angle = 24.0 * (1.0 - pow(left, 0.6)) + min(sent, uMerge) * 0.8;
+    float amp = 0.045 + 0.2 * pow(1.0 - left, 3.0);
+    if (sent > uMerge) {
+      angle += (sent - uMerge) * 11.0;
+      amp = 0.26 * exp(-(sent - uMerge) * 1.7);
+    }
+    return sin(2.0 * (a - angle)) * amp * smoothstep(0.12, 0.45, r) / (0.55 + r * 0.9);
+  }`;
 EXHIBITS.gw = {
   note: "gwNote",
   hideSolar: true,
@@ -12789,40 +12809,81 @@ EXHIBITS.gw = {
   build(point, eye) {
     const group = new THREE.Group();
     const size = point.distanceTo(eye) * Math.tan((IS_MOBILE ? 14 : 19) * DEG);
-    // the sheet stands for space itself: a picture of the waves, which stretch and squeeze it
+    const uniforms = { uF: { value: 0 }, uMerge: { value: GW_MERGE }, uSep: { value: 0.7 }, uAngle: { value: 0 }, uOne: { value: 0 } };
+    // the sheet stands for space itself: a picture of the waves, which stretch and squeeze it. Each black hole presses its own dent into it
+    const cells = IS_MOBILE ? 150 : 280;
     const sheet = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 3.4, 160, 160),
+      new THREE.PlaneGeometry(4.2, 4.2, cells, cells),
       new THREE.ShaderMaterial({
-        uniforms: { uPhase: { value: 0 }, uAmp: { value: 0 } },
-        vertexShader: `uniform float uPhase, uAmp; varying vec2 vXY; varying float vH;
+        uniforms,
+        vertexShader: `uniform float uSep, uAngle, uOne; varying vec2 vXY; varying float vH, vWell; ${GW_WAVE_GLSL}
+          float dent(vec2 p, vec2 c, float depth) { vec2 d = p - c; return -depth / (1.0 + 60.0 * dot(d, d)); }
           void main() {
-            vXY = position.xy;
-            float r = length(position.xy), a = atan(position.y, position.x);
-            float wave = sin(2.0 * a + r * 9.0 - uPhase) * uAmp * smoothstep(0.15, 0.55, r) / (0.6 + r * 1.4);
-            float well = -0.16 / (1.0 + 18.0 * r * r);
-            vH = wave;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, wave + well, 1.0);
+            vec2 p = position.xy;
+            vXY = p;
+            vec2 way = vec2(cos(uAngle), sin(uAngle)) * uSep;
+            vWell = mix(dent(p, way * 0.45, 0.24) + dent(p, -way * 0.55, 0.2), dent(p, vec2(0.0), 0.42), uOne);
+            vH = gwWave(length(p), atan(p.y, p.x));
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, vH * 0.62 + vWell, 1.0);
           }`,
-        fragmentShader: `varying vec2 vXY; varying float vH;
+        fragmentShader: `varying vec2 vXY; varying float vH, vWell;
           void main() {
-            vec2 cell = abs(fract(vXY * 9.0) - 0.5);
-            float line = smoothstep(0.42, 0.5, max(cell.x, cell.y));
-            float edge = 1.0 - smoothstep(1.1, 1.7, length(vXY));
-            vec3 col = mix(vec3(0.25, 0.45, 0.9), vec3(0.8, 0.9, 1.0), clamp(vH * 9.0, 0.0, 1.0));
-            gl_FragColor = vec4(col, (line * 0.75 + 0.05 + max(vH, 0.0) * 1.2) * edge);
+            vec2 cell = abs(fract(vXY * 11.0) - 0.5);
+            float line = smoothstep(0.43, 0.5, max(cell.x, cell.y));
+            float edge = 1.0 - smoothstep(1.25, 2.1, length(vXY));
+            float crest = clamp(vH * 8.0, 0.0, 1.0), trough = clamp(-vH * 8.0, 0.0, 1.0);
+            vec3 col = vec3(0.12, 0.26, 0.62);
+            col = mix(col, vec3(0.45, 0.9, 1.0), crest);
+            col = mix(col, vec3(0.55, 0.2, 0.85), trough);
+            col = mix(col, vec3(1.0, 0.65, 0.3), clamp(-vWell * 4.0, 0.0, 1.0));
+            float alpha = line * (0.55 + crest + trough * 0.5) + 0.1 + crest * 0.55 + trough * 0.25;
+            gl_FragColor = vec4(col * (1.0 + crest * 0.6), clamp(alpha, 0.0, 1.0) * edge);
           }`,
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
       })
     );
+    // dust floating in the space round them: it is moved by the same waves
+    const random = mulberry(1509);
+    const count = IS_MOBILE ? 900 : 2600;
+    const spots = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const r = 0.25 + Math.sqrt(random()) * 1.7, a = random() * Math.PI * 2;
+      spots.set([Math.cos(a) * r, Math.sin(a) * r, (random() - 0.3) * 0.5], i * 3);
+    }
+    const dustShape = new THREE.BufferGeometry();
+    dustShape.setAttribute("position", new THREE.BufferAttribute(spots, 3));
+    const dust = new THREE.Points(dustShape, new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `varying float vH; ${GW_WAVE_GLSL}
+        void main() {
+          float r = length(position.xy), a = atan(position.y, position.x);
+          vH = gwWave(r, a);
+          vec3 p = position;
+          p.xy *= 1.0 + vH * 0.5; // stretched and squeezed
+          p.z += vH;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = 2.0 + abs(vH) * 22.0;
+        }`,
+      fragmentShader: `varying float vH;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          gl_FragColor = vec4(mix(vec3(0.55, 0.65, 1.0), vec3(1.0), clamp(vH * 8.0, 0.0, 1.0)), (1.0 - smoothstep(0.2, 0.5, d)) * (0.3 + clamp(abs(vH) * 5.0, 0.0, 0.7)));
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    dust.frustumCulled = false;
     const hole = (r) => {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }));
       const rim = new THREE.Mesh(
-        new THREE.SphereGeometry(r * 1.12, 48, 32),
+        new THREE.SphereGeometry(r * 1.3, 64, 48),
         new THREE.ShaderMaterial({
           vertexShader: "varying vec3 vN, vV; void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
-          fragmentShader: "varying vec3 vN, vV; void main() { float mu = abs(dot(normalize(vN), normalize(vV))); float edge = smoothstep(0.0, 0.35, mu) * (1.0 - smoothstep(0.35, 0.65, mu)); gl_FragColor = vec4(1.0, 0.75, 0.45, edge); }",
+          fragmentShader: "varying vec3 vN, vV; void main() { float mu = abs(dot(normalize(vN), normalize(vV))); float thin = exp(-pow((mu - 0.62) / 0.05, 2.0)); float soft = smoothstep(0.0, 0.62, mu) * (1.0 - step(0.64, mu)); gl_FragColor = vec4(mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.92, 0.75), thin), thin + soft * 0.45); }",
           transparent: true,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
@@ -12833,11 +12894,28 @@ EXHIBITS.gw = {
     };
     // the sizes against one another: a black hole's radius grows with its mass (36, 29 and 62 times the Sun)
     const big = hole(0.0036 * 36), small = hole(0.0036 * 29), one = hole(0.0036 * 62);
-    const flash = glowSprite(0xbfd6ff, 1, 0);
+    // the paths they have just taken
+    const trail = (color) => {
+      const shape = new THREE.BufferGeometry();
+      shape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(90 * 3), 3));
+      shape.setAttribute("color", new THREE.BufferAttribute(new Float32Array(90 * 3).map((_, i) => color[i % 3] * (1 - Math.floor(i / 3) / 90)), 3));
+      const line = new THREE.Line(shape, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending }));
+      line.frustumCulled = false;
+      return line;
+    };
+    const trails = [trail([1, 0.7, 0.35]), trail([0.5, 0.8, 1])];
+    const flash = glowSprite(0xcfe0ff, 1, 0);
     const tilt = new THREE.Group();
-    tilt.add(sheet, big, small, one, flash);
+    tilt.add(sheet, dust, ...trails, big, small, one, flash);
     tilt.rotation.x = -1.05;
-    group.add(tilt);
+    // the signal as a curve, drawn along with the film: the wiggles get faster and higher, then it is over
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const graph = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
+    graph.scale.set(1.35, 0.3375, 1);
+    graph.position.set(0, 0.6, 0);
+    group.add(tilt, graph);
     group.position.copy(point);
     group.scale.setScalar(size);
     group.lookAt(eye);
@@ -12846,7 +12924,8 @@ EXHIBITS.gw = {
       group.userData.start = null;
       group.userData.jump = GW_MERGE - 3;
     };
-    group.userData = { sheet, big, small, one, flash, start: null, button: { text: find4("▶ Hear the signal", "▶ Das Signal hören", "▶ 信号を聞く", "▶ Чуй сигнала"), press } };
+    const caption = find4("The signal", "Das Signal", "信号", "Сигналът");
+    group.userData = { uniforms, big, small, one, flash, trails, graph, canvas, caption, drawn: -1, start: null, button: { text: find4("▶ Hear the signal", "▶ Das Signal hören", "▶ 信号を聞く", "▶ Чуй сигнала"), press } };
     return group;
   },
   step(model, t, now) {
@@ -12855,22 +12934,59 @@ EXHIBITS.gw = {
       d.start = now - (d.jump ?? 0);
       d.jump = 0;
     }
-    const f = REDUCED_MOTION ? 4 : (now - d.start) % GW_FILM;
-    const left = Math.max(0, 1 - f / GW_MERGE); // 1 at the start, 0 when they meet
-    const sep = 0.12 + 0.55 * left ** 0.35;
-    // faster and faster as they come closer (the film is far slower than the real fraction of a second)
-    const angle = 22 * (1 - left ** 0.6) + f * 0.8;
+    const f = REDUCED_MOTION ? 5 : (now - d.start) % GW_FILM;
+    const { sep, angle } = gwAt(f);
     const merged = f >= GW_MERGE;
+    d.uniforms.uF.value = f;
+    d.uniforms.uSep.value = sep;
+    d.uniforms.uAngle.value = angle;
+    d.uniforms.uOne.value = THREE.MathUtils.smoothstep(f, GW_MERGE - 0.3, GW_MERGE + 0.1);
     d.big.visible = d.small.visible = !merged;
     d.one.visible = merged;
     d.big.position.set(Math.cos(angle) * sep * 0.45, Math.sin(angle) * sep * 0.45, 0);
     d.small.position.set(-Math.cos(angle) * sep * 0.55, -Math.sin(angle) * sep * 0.55, 0);
-    const ring = merged ? Math.exp(-(f - GW_MERGE) * 1.6) : 0;
-    d.one.scale.setScalar(1 + ring * 0.18 * Math.sin((f - GW_MERGE) * 25));
-    d.sheet.material.uniforms.uPhase.value = merged ? 44 + (f - GW_MERGE) * 16 : 2 * angle;
-    d.sheet.material.uniforms.uAmp.value = merged ? 0.2 * Math.exp(-(f - GW_MERGE) * 0.8) : 0.03 + 0.17 * (1 - left) ** 3;
-    d.flash.material.opacity = ring * 0.5;
-    d.flash.scale.setScalar(0.4 + (1 - ring) * 1.6);
+    d.trails.forEach((line, k) => {
+      line.visible = !merged;
+      const p = line.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const was = gwAt(Math.max(0, f - i * 0.011));
+        const reach = was.sep * (k ? -0.55 : 0.45);
+        p.setXYZ(i, Math.cos(was.angle) * reach, Math.sin(was.angle) * reach, 0);
+      }
+      p.needsUpdate = true;
+    });
+    const ring = merged ? Math.exp(-(f - GW_MERGE) * 1.4) : 0;
+    d.one.scale.setScalar(1 + ring * 0.2 * Math.sin((f - GW_MERGE) * 22));
+    d.flash.material.opacity = ring * 0.85;
+    d.flash.scale.setScalar(0.3 + (1 - ring) * 2.2);
+    // the curve, up to now (redrawn a few times a second)
+    const tick = Math.floor(f * 15);
+    if (tick === d.drawn) return;
+    d.drawn = tick;
+    const g = d.canvas.getContext("2d");
+    g.clearRect(0, 0, 512, 128);
+    g.fillStyle = "rgba(8, 14, 34, 0.72)";
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = "#aebbe0";
+    g.font = "20px system-ui, sans-serif";
+    g.fillText(d.caption, 12, 24);
+    g.strokeStyle = "#7fe6ff";
+    g.lineWidth = 2.5;
+    g.beginPath();
+    const until = Math.min(f, GW_FILM - 1);
+    for (let u = 0; u <= until; u += 0.012) {
+      const past = gwAt(u);
+      let phase = 2 * past.angle, amp = 0.12 + 0.88 * (1 - past.left) ** 3;
+      if (u > GW_MERGE) {
+        phase += (u - GW_MERGE) * 22;
+        amp = Math.exp(-(u - GW_MERGE) * 2.2);
+      }
+      const x = 12 + (u / (GW_FILM - 1)) * 488, y = 76 + Math.sin(phase) * amp * 42;
+      if (u === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    d.graph.material.map.needsUpdate = true;
   },
 };
 const DART_FILM = 16, DART_HIT = 5;
