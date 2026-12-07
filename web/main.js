@@ -10429,7 +10429,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", titanland: "titan" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -13037,13 +13037,15 @@ function rockSkin(seed) {
   };
   return { map: texture(colour, true), bumpMap: texture(relief, false) };
 }
-function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothMiddle = false, craters = 0 }) {
+function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothMiddle = false, craters = 0, lumpy = 0.05 }) {
   const random = mulberry(seed + 5);
   const holes = Array.from({ length: craters }, () => ({ at: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), size: 0.12 + random() ** 2 * 0.3 }));
+  const lumps = Array.from({ length: 7 }, () => ({ at: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), high: (random() - 0.5) * 2 * lumpy }));
   // how far the ground is from the middle, in the direction n
   const height = (n) => {
     let k = 1 + rough({ x: n.x + seed, y: n.y, z: n.z }, 1.5) * 0.16 + rough({ x: n.x, y: n.y + seed, z: n.z }, 5) * 0.05 + rough({ x: n.x, y: n.y, z: n.z + seed }, 17) * 0.016;
-    k += ridge * Math.max(0, 1 - Math.abs(n.y) * 1.5) ** 2; // the ridge round the middle
+    k += ridge * Math.max(0, 1 - Math.abs(n.y) * 1.5) ** 2 * (1 + 0.45 * n.x + 0.3 * n.z); // the ridge round the middle, not even all round
+    for (const lump of lumps) k += lump.high * Math.exp(-n.distanceToSquared(lump.at) * 2.6);
     for (const hole of holes) {
       const d = n.distanceTo(hole.at) / hole.size;
       if (d < 1.4) k += hole.size * 0.12 * (d < 1 ? d * d - 0.75 : 0.25 * (1 - (d - 1) / 0.4));
@@ -13095,6 +13097,81 @@ function asteroid(radius, seed, { ridge = 0, squash = 1, boulders = 600, smoothM
   }
   return body;
 }
+// The probe DART after NASA's pictures of it, simplified: a box wrapped in crinkled gold foil, two very long roll-out wings of solar cells,
+// the camera tube in front, a flat round antenna, an ion engine at the back and small thrusters at the corners. Far too big in the scene.
+function dartModel() {
+  const { alu, white, dark } = probeMaterials();
+  const canvas = (w, h, draw) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    draw(c.getContext("2d"), mulberry(w + h));
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  };
+  const foil = canvas(256, 256, (g, random) => {
+    g.fillStyle = "#b98a34";
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) {
+      const x = random() * 256, y = random() * 256, s = 4 + random() * 22;
+      g.fillStyle = random() < 0.5 ? `rgba(255,226,140,${random() * 0.4})` : `rgba(96,62,14,${random() * 0.4})`;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (random() - 0.5) * s * 2, y + random() * s);
+      g.lineTo(x + random() * s, y + (random() - 0.5) * s);
+      g.fill();
+    }
+  });
+  const cellMap = canvas(512, 128, (g, random) => {
+    g.fillStyle = "#c9c2b2";
+    g.fillRect(0, 0, 512, 128);
+    for (let x = 0; x < 32; x++)
+      for (let y = 0; y < 8; y++) {
+        g.fillStyle = `hsl(222, 62%, ${14 + random() * 11}%)`;
+        g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14);
+        g.fillStyle = "rgba(190,205,235,0.35)";
+        g.fillRect(x * 16 + 8, y * 16 + 1, 1, 14);
+      }
+  });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffffff, map: foil, bumpMap: foil, bumpScale: 4, metalness: 0.75, roughness: 0.38, emissive: 0x3a2608 });
+  const cells = new THREE.MeshStandardMaterial({ map: cellMap, metalness: 0.35, roughness: 0.3, emissive: 0x0a1238 });
+  const probe = new THREE.Group();
+  const part = (geometry, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz);
+    probe.add(mesh);
+    return mesh;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const tube = (r1, r2, h) => new THREE.CylinderGeometry(r1, r2, h, 24);
+  part(box(0.042, 0.046, 0.046), gold); // the body, forward is +z
+  for (const x of [-0.0212, 0.0212]) for (const y of [-0.0232, 0.0232]) part(box(0.0022, 0.0022, 0.047), alu, x, y, 0); // its edges
+  part(tube(0.0095, 0.0095, 0.026), dark, 0.005, 0.004, 0.034, Math.PI / 2); // the camera DRACO
+  part(new THREE.TorusGeometry(0.0095, 0.0016, 10, 28), alu, 0.005, 0.004, 0.047);
+  part(tube(0.015, 0.015, 0.0018), white, -0.002, 0.0245, 0.002); // the flat antenna
+  part(new THREE.TorusGeometry(0.015, 0.0007, 8, 40), alu, -0.002, 0.0256, 0.002, Math.PI / 2);
+  part(tube(0.008, 0.0115, 0.012), dark, 0, 0, -0.029, Math.PI / 2); // the ion engine
+  for (const x of [-0.018, 0.018]) for (const y of [-0.02, 0.02]) part(new THREE.ConeGeometry(0.0034, 0.008, 14, 1, true), alu, x, y, -0.027, Math.PI / 2);
+  part(tube(0.0012, 0.0012, 0.03), alu, -0.012, 0.036, -0.012, 0, 0, 0.4); // a small mast
+  for (const side of [-1, 1]) {
+    part(tube(0.0016, 0.0016, 0.018), alu, side * 0.03, 0, 0, 0, 0, Math.PI / 2);
+    part(box(0.15, 0.0012, 0.044), cells, side * 0.113, 0, 0);
+    for (const z of [-0.0228, 0.0228]) part(tube(0.0013, 0.0013, 0.152), white, side * 0.113, 0, z, 0, 0, Math.PI / 2); // the rolled-out booms
+    part(tube(0.0028, 0.0028, 0.048), alu, side * 0.1885, 0, 0, Math.PI / 2);
+  }
+  return probe;
+}
+const DIDYMOS = { a: 1.6427096, e: 0.3831233, i: 3.413877, om: 72.985824, w: 319.5807, ma: 260.861289, n: 0.46812612, epoch: 2461200.5 }; // JPL
+// a point of an orbit in AU (x, z the plane of the planets), at the eccentric anomaly E
+function orbitPoint({ a, e, i, om, w }, E, out = new THREE.Vector3()) {
+  const x0 = a * (Math.cos(E) - e), y0 = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(w * DEG), sw = Math.sin(w * DEG), cn = Math.cos(om * DEG), sn = Math.sin(om * DEG), ci = Math.cos(i * DEG), si = Math.sin(i * DEG);
+  const x1 = x0 * cw - y0 * sw, y1 = x0 * sw + y0 * cw;
+  return out.set(x1 * cn - y1 * ci * sn, y1 * si, -(x1 * sn + y1 * ci * cn));
+}
 EXHIBITS.dart = {
   note: "dartNote",
   hideSolar: true,
@@ -13112,62 +13189,151 @@ EXHIBITS.dart = {
     const toEye = eye.clone().sub(point);
     const hit = Math.atan2(-toEye.z, toEye.x) - 0.75; // struck on the near side, beside Didymos, where we can see it
     const group = new THREE.Group();
+    const crash = new THREE.Group(); // the impact; the other group shows where in space it was
+    const where = new THREE.Group();
     const R = 0.39, r = 0.08; // 780 m and 160 m across (NASA): their sizes to scale, their distance not
-    const didymos = asteroid(R, 3, { ridge: 0.17, squash: 0.86, boulders: 1100, smoothMiddle: true, craters: 11 }), moon = asteroid(r, 11, { squash: 0.8, boulders: 750 });
-    const orbit = (radius, color, opacity) => {
-      const points = Array.from({ length: 129 }, (_, i) => new THREE.Vector3(Math.cos((i / 128) * Math.PI * 2) * radius, 0, Math.sin((i / 128) * Math.PI * 2) * radius));
-      return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+    const didymos = asteroid(R, 3, { ridge: 0.17, squash: 0.86, boulders: 1100, smoothMiddle: true, craters: 11, lumpy: 0.11 }), moon = asteroid(r, 11, { squash: 0.8, boulders: 750, lumpy: 0.16 });
+    const circle = (radius) => Array.from({ length: 161 }, (_, i) => new THREE.Vector3(Math.cos((i / 160) * Math.PI * 2) * radius, 0, Math.sin((i / 160) * Math.PI * 2) * radius));
+    const line = (points, color, opacity, dashed) => {
+      const material = dashed ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.05, gapSize: 0.035 }) : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material);
+      if (dashed) l.computeLineDistances();
+      return l;
     };
-    const before = orbit(0.95, 0x8899bb, 0.45), after = orbit(0.88, 0xffc060, 0);
-    // the probe: a box with two long solar sails, far too big
-    const probe = new THREE.Group();
-    const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.5, roughness: 0.4, emissive: 0x332808 });
-    const blue = new THREE.MeshStandardMaterial({ color: 0x24428c, roughness: 0.5, emissive: 0x0a1440 });
-    probe.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.035), gold));
-    for (const side of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.004, 0.035), blue);
-      wing.position.x = side * 0.072;
-      probe.add(wing);
-    }
-    const flash = glowSprite(0xfff0d0, 0.5, 0);
+    const OLD = 0.98, NEW = 0.8; // the change drawn far bigger than it was
+    const before = line(circle(OLD), 0x9fc4ff, 0.9, true);
+    // the new orbit, drawn as a glowing band
+    const after = new THREE.Mesh(new THREE.TorusGeometry(NEW, 0.006, 8, 200), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    after.rotation.x = Math.PI / 2;
+    const words = (text, color) => {
+      const sprite = labelSprite(text, 384);
+      sprite.material.color.set(color);
+      sprite.userData.always = true;
+      return sprite;
+    };
+    const oldName = words(find4("before: 11 h 55 min", "vorher: 11 h 55 min", "前: 11時間55分", "преди: 11 ч 55 мин"), 0x9fc4ff);
+    const newName = words(find4("after: 11 h 23 min", "nachher: 11 h 23 min", "後: 11時間23分", "след: 11 ч 23 мин"), 0xffb347);
+    const names = []; // [sprite, where in the group, in which look]
+    names.push([oldName, new THREE.Vector3(0, -0.66, 0), false], [newName, new THREE.Vector3(0, -0.82, 0), false]);
+    const probe = dartModel();
+    // the impact: a white flash, a ball of glowing dust that swells, a ring running out, rocks and fine debris thrown back
+    const flash = glowSprite(0xfff6e0, 0.5, 0);
     const random = mulberry(2022);
-    const count = IS_MOBILE ? 500 : 1500;
+    const cloud = new THREE.Group();
+    for (let i = 0; i < (IS_MOBILE ? 26 : 60); i++) {
+      const puff = puffSprite(i, i % 3 > 0);
+      puff.userData = { way: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.1 + random() * 0.3, born: random() * 0.4, turn: random() * 6 };
+      cloud.add(puff);
+    }
+    const shock = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 128), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const chunk = new THREE.IcosahedronGeometry(1, 0);
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8f8374, roughness: 0.95, flatShading: true, emissive: 0x2a1606 });
+    const chunks = Array.from({ length: IS_MOBILE ? 30 : 70 }, () => {
+      const rock = new THREE.Mesh(chunk, stone);
+      rock.scale.setScalar(0.004 + random() ** 3 * 0.018);
+      rock.userData = { way: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.06 + random() * 0.2 };
+      return rock;
+    });
+    const count = IS_MOBILE ? 700 : 2200;
     const spray = new THREE.BufferGeometry();
     spray.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    const ejecta = new THREE.Points(spray, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffe0b0, size: size * 0.045, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const ejecta = new THREE.Points(spray, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffd8a0, size: size * 0.035, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     ejecta.frustumCulled = false;
-    const ways = Array.from({ length: count }, () => ({ spread: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.04 + random() ** 2 * 0.22 }));
+    const ways = Array.from({ length: count }, () => ({ spread: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.04 + random() ** 2 * 0.3 }));
     const light = new THREE.DirectionalLight(0xfff4e0, 3.4);
     light.position.copy(sun).sub(point).normalize();
     light.position.y += 0.4;
-    group.add(didymos, moon, before, after, probe, flash, ejecta, light, light.target, new THREE.AmbientLight(0xffffff, 0.12));
+    const blast = new THREE.PointLight(0xffa860, 0, 3);
+    crash.add(didymos, moon, before, after, probe, flash, cloud, shock, ...chunks, ejecta, light, light.target, blast);
+    // ---- where: the orbit of Didymos round the Sun, with the Earth and Mars, to one scale, at today's places
+    const day = Date.now() / 86400000 + 2440587.5;
+    let M = ((DIDYMOS.ma + DIDYMOS.n * (day - DIDYMOS.epoch)) % 360) * DEG, E = M;
+    for (let i = 0; i < 12; i++) E -= (E - DIDYMOS.e * Math.sin(E) - M) / (1 - DIDYMOS.e * Math.cos(E));
+    const K = 0.55; // units per AU
+    where.scale.setScalar(K);
+    where.add(glowSprite(0xffc860, 0.5, 1), glowSprite(0xfff2c0, 0.18, 1));
+    where.add(line(circle(1), 0x5a9cff, 0.8), line(circle(1.524), 0xd06a48, 0.7));
+    where.add(line(Array.from({ length: 201 }, (_, i) => orbitPoint(DIDYMOS, (i / 200) * Math.PI * 2)), 0xffd27a, 1));
+    const earthAt = (100.464 + 0.98564736 * (day - 2451545)) * DEG;
+    const mark = (position, color, text) => {
+      const dot = glowSprite(color, 0.14, 1);
+      dot.position.copy(position);
+      const name = words(text, color);
+      name.center.set(0.5, -0.4);
+      where.add(dot);
+      names.push([name, position.clone().multiplyScalar(K), true]);
+    };
+    mark(orbitPoint(DIDYMOS, E), 0xffd27a, find4("Didymos today", "Didymos heute", "今日のディディモス", "Дидим днес"));
+    mark(new THREE.Vector3(Math.cos(earthAt), 0, -Math.sin(earthAt)), 0x7ab6ff, find4("Earth today", "Erde heute", "今日の地球", "Земята днес"));
+    where.visible = false;
+    group.add(crash, where, new THREE.AmbientLight(0xffffff, 0.12));
     group.position.copy(point);
     group.scale.setScalar(size);
-    const button = { text: find4("▶ Impact again", "▶ Noch einmal einschlagen", "▶ もう一度衝突", "▶ Удар отново"), press: () => (group.userData.start = null) };
-    group.userData = { didymos, moon, after, probe, flash, ejecta, ways, near: size * 0.02, start: null, button, hit };
-    probe.scale.setScalar(1.7);
+    for (const [name, at] of names) name.position.copy(at).multiplyScalar(size).add(point);
+    const texts = find4(["▶ Where is it?", "◀ Back to the impact"], ["▶ Wo ist der Asteroid?", "◀ Zurück zum Einschlag"], ["▶ どこにある？", "◀ 衝突にもどる"], ["▶ Къде се намира?", "◀ Обратно към удара"]);
+    const show = (far) => {
+      group.userData.far = far;
+      group.userData.start = null;
+      const b = document.getElementById("exhibit-button");
+      if (b) b.textContent = texts[far ? 1 : 0];
+    };
+    group.userData = { crash, where, didymos, moon, after, probe, flash, cloud, shock, chunks, ejecta, ways, blast, newName, near: size * 0.02, start: null, far: false, hit, OLD, NEW, button: { text: texts[0], press: () => show(!group.userData.far) }, names, extraMarks: names.map((n) => n[0]) };
+    group.userData.stage = (id) => show(id === "dartwhere");
     return group;
   },
   step(model, t, now) {
     const d = model.userData;
+    d.crash.visible = !d.far;
+    d.where.visible = d.far;
+    for (const [name, , far] of d.names) name.visible = far === d.far;
     d.start ??= now;
     const f = REDUCED_MOTION ? DART_HIT + 2 : (now - d.start) % DART_FILM;
     const after = f - DART_HIT;
-    const hit = d.hit;
-    // Dimorphos goes round; after the hit on a tighter, faster orbit (the change drawn far bigger than it was)
-    const angle = after < 0 ? hit + after * 0.45 : hit + after * 0.55;
-    const radius = 0.95 - 0.07 * THREE.MathUtils.smoothstep(after, 0, 1.5);
+    const { hit, OLD, NEW } = d;
+    // Dimorphos goes round; after the hit on a tighter, faster orbit
+    const angle = after < 0 ? hit + after * 0.42 : hit + after * 0.55;
+    const radius = OLD - (OLD - NEW) * THREE.MathUtils.smoothstep(after, 0, 3);
     d.moon.position.set(Math.cos(angle) * radius, 0, -Math.sin(angle) * radius);
     d.didymos.rotation.y = now * 0.25;
-    d.after.material.opacity = 0.8 * THREE.MathUtils.smoothstep(after, 0.5, 2);
-    const target = new THREE.Vector3(Math.cos(hit) * 0.95, 0, -Math.sin(hit) * 0.95);
+    d.after.material.opacity = THREE.MathUtils.smoothstep(after, 1, 3);
+    d.newName.material.opacity = THREE.MathUtils.smoothstep(after, 1, 3);
+    const target = new THREE.Vector3(Math.cos(hit) * OLD, 0, -Math.sin(hit) * OLD);
     const forward = new THREE.Vector3(Math.sin(hit), 0, Math.cos(hit)); // the way the moon moves there; the probe comes head on
-    d.probe.visible = after < 0 && f > 0.5;
-    d.probe.position.copy(target).addScaledVector(forward, 0.08 - after * 0.3);
-    d.probe.position.y -= after * 0.06;
-    d.flash.visible = after > 0 && after < 1.2;
-    d.flash.position.copy(target).addScaledVector(forward, 0.08);
-    d.flash.material.opacity = Math.max(0, 1 - after / 1.2);
+    d.probe.visible = after < 0 && f > 0.4;
+    d.probe.position.copy(target).addScaledVector(forward, 0.1 - after * 0.22);
+    d.probe.position.y -= after * 0.04;
+    d.probe.lookAt(d.crash.localToWorld(target.clone()));
+    d.probe.rotateZ(0.35);
+    const spot = target.clone().addScaledVector(forward, 0.09);
+    d.flash.visible = after > 0 && after < 1.4;
+    d.flash.position.copy(spot);
+    d.flash.scale.setScalar(0.25 + Math.min(1, after * 4) * 0.8);
+    d.flash.material.opacity = Math.max(0, 1 - after / 1.4);
+    d.blast.position.copy(spot);
+    d.blast.intensity = after > 0 ? 1.4 * Math.exp(-after * 2.5) : 0;
+    for (const puff of d.cloud.children) {
+      const { way, speed, born, turn } = puff.userData;
+      const a = after - born * 0.5;
+      puff.visible = a > 0 && a < 4.5;
+      if (!puff.visible) continue;
+      puff.position.copy(spot).addScaledVector(way, speed * Math.sqrt(a)).addScaledVector(forward, speed * 0.25 * Math.sqrt(a));
+      puff.scale.setScalar(0.07 + 0.2 * Math.sqrt(a) * speed * 2);
+      puff.material.rotation = turn;
+      puff.material.color.setHSL(0.11 - Math.min(0.07, a * 0.04), 0.9 - Math.min(0.6, a * 0.25), Math.max(0.42, 0.9 - a * 0.35));
+      puff.material.opacity = 0.7 * (1 - a / 4.5) ** 1.5;
+    }
+    d.shock.visible = after > 0 && after < 1.6;
+    d.shock.position.copy(spot);
+    d.shock.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
+    d.shock.scale.setScalar(0.05 + after * 0.3);
+    d.shock.material.opacity = Math.max(0, 0.3 * (1 - after / 1.6));
+    for (const rock of d.chunks) {
+      rock.visible = after > 0 && after < 8;
+      if (!rock.visible) continue;
+      const { way, speed } = rock.userData;
+      rock.position.copy(spot).addScaledVector(way, speed * after * 0.8).addScaledVector(forward, speed * after * 0.55);
+      rock.rotation.set(after * way.x * 9, after * way.y * 9, 0);
+    }
     d.ejecta.visible = after > 0;
     if (!d.ejecta.visible) return;
     const p = d.ejecta.geometry.attributes.position;
@@ -13351,7 +13517,7 @@ EXHIBITS.titan = {
 // System from the map (its squeeze of the distances undone)
 const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", oumuamua: "Earth", titan: "Saturn" };
+const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {

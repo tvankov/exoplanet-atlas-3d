@@ -61,6 +61,13 @@
       "url": "https://science.nasa.gov/science-research/planetary-science/nasa-selects-participating-scientists-to-join-esas-hera-mission/",
       "accessed": "2026-12-07",
       "published": "2024-06-25"
+    },
+    {
+      "id": "jpl-didymos",
+      "publisher": "NASA/JPL",
+      "title": "Small-Body Database: 65803 Didymos",
+      "url": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=65803",
+      "accessed": "2026-12-07"
     }
   ],
   "facts": [
@@ -124,16 +131,51 @@
         "id": "dart"
       },
       "sources": [
+        "nasa-dart",
+        "nasa-confirm"
+      ],
+      "en": {
+        "title": "Why do this?",
+        "text": "One day an asteroid could be on course for the Earth. DART tested whether we can then push it aside, simply by flying into it. Its name says it: Double Asteroid Redirection Test. These two asteroids were no danger."
+      },
+      "de": {
+        "title": "Wozu das Ganze?",
+        "text": "Eines Tages könnte ein Asteroid auf die Erde zufliegen. DART hat getestet, ob wir ihn dann wegschieben können, einfach indem wir hineinfliegen. Der Name sagt es: Double Asteroid Redirection Test. Diese beiden Asteroiden waren keine Gefahr."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dartwhere"
+      },
+      "sources": [
+        "jpl-didymos"
+      ],
+      "en": {
+        "title": "Where is it?",
+        "text": "Didymos circles the Sun, with Dimorphos around it. One round takes about 769 days, from near the Earth's orbit out beyond the orbit of Mars. The picture shows where it and the Earth are today."
+      },
+      "de": {
+        "title": "Wo ist er?",
+        "text": "Didymos umkreist die Sonne, und Dimorphos umkreist ihn. Eine Runde dauert etwa 769 Tage, von der Nähe der Erdbahn bis jenseits der Marsbahn. Das Bild zeigt, wo er und die Erde heute stehen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
         "nasa-confirm",
         "nasa-dart"
       ],
       "en": {
         "title": "Aim at a little moon",
-        "text": "On 26 September 2022 the probe DART flew on purpose into Dimorphos, the little moon of the asteroid Didymos, at about 22,500 km/h. Neither of the two was a danger to the Earth."
+        "text": "On 26 September 2022 the probe DART flew on purpose into Dimorphos, the little moon of the asteroid Didymos, at about 22,500 km/h."
       },
       "de": {
         "title": "Ziel: ein kleiner Mond",
-        "text": "Am 26. September 2022 flog die Sonde DART absichtlich in Dimorphos, den kleinen Mond des Asteroiden Didymos, mit etwa 22.500 km/h. Keiner der beiden war eine Gefahr für die Erde."
+        "text": "Am 26. September 2022 flog die Sonde DART absichtlich in Dimorphos, den kleinen Mond des Asteroiden Didymos, mit etwa 22.500 km/h."
       }
     },
     {
