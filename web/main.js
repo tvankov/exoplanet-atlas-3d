@@ -10091,6 +10091,31 @@ function setToggle(model, on) {
 }
 // stages of a story that are the same picture doing something else
 const STAGE_VIEWS = { enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+// a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
+let puffMaps;
+function puffTexture(i) {
+  puffMaps ??= [1, 2, 3, 4].map((seed) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const g = canvas.getContext("2d");
+    const image = g.createImageData(128, 128);
+    for (let y = 0; y < 128; y++)
+      for (let x = 0; x < 128; x++) {
+        const u = (x - 64) / 64, v = (y - 64) / 64;
+        const p = { x: u * 2 + seed * 7, y: v * 2, z: seed };
+        const d = Math.hypot(u, v) + rough(p, 1.6) * 0.75;
+        const a = Math.max(0, Math.min(1, (0.92 - d) * 1.7)) * Math.max(0, 1 - Math.hypot(u, v) ** 4);
+        const light = Math.max(0, Math.min(1, 0.72 + rough(p, 3.1) * 0.9 - v * 0.2));
+        image.data.set([light * 255, light * 255, light * 255, a * 255], (y * 128 + x) * 4);
+      }
+    g.putImageData(image, 0, 0);
+    return new THREE.CanvasTexture(canvas);
+  });
+  return puffMaps[i % puffMaps.length];
+}
+function puffSprite(i, additive) {
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTexture(i), transparent: true, opacity: 0, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+}
 // a soft round glow drawn at its real depth (in front of a planet or behind it), its size in the units of its parent
 function glowSprite(color, size, opacity = 1) {
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -10666,12 +10691,12 @@ EXHIBITS.sl9 = {
     let eye, limb;
     for (const sign of [1, -1]) {
       const dir = toSun.clone().multiplyScalar(0.55).addScaledVector(f.side, 0.85 * sign).addScaledVector(Y, 0.18).normalize();
-      eye = f.at.clone().addScaledVector(dir, 2.9 * f.r);
+      eye = f.at.clone().addScaledVector(dir, 2.7 * f.r);
       limb = Y.clone().cross(dir).negate().normalize(); // the edge turning towards the camera
       if (limb.dot(toSun) > 0) break; // that edge on the lit side
     }
     this.at = { ...f, limb };
-    return { point: f.at.clone().addScaledVector(limb, 0.45 * f.r).addScaledVector(Y, -0.3 * f.r), eye };
+    return { point: f.at.clone().addScaledVector(limb, 0.55 * f.r).addScaledVector(Y, -0.4 * f.r), eye };
   },
   build(point, eye) {
     const { sun, at, r, limb } = this.at;
@@ -10679,38 +10704,76 @@ EXHIBITS.sl9 = {
     const { planet, halo } = ownJupiter(sun, at, r);
     const Y = new THREE.Vector3(0, 1, 0);
     const view = eye.clone().sub(at).normalize();
-    // the point of impact: on the edge, in the south, a little behind it
-    const strike = limb.clone().multiplyScalar(0.85).addScaledVector(Y, -0.48).addScaledVector(view, -0.16).normalize();
+    // the point of impact, in the south. The real hits lay just out of sight of the Earth; here we look from where they can be seen (as
+    // the probe Galileo could)
+    const strike = limb.clone().multiplyScalar(0.42).addScaledVector(Y, -0.42).addScaledVector(view, 0.8).normalize();
     const across = view.clone().cross(Y).normalize();
     // the fragments come in from above and in front, over the edge
     const comeFrom = limb.clone().multiplyScalar(0.55).addScaledVector(Y, 0.6).addScaledVector(view, 0.35).normalize();
     const random = mulberry(1994);
+    const away = at.clone().sub(sun).normalize(); // comet tails point away from the Sun
     const fragments = [];
     const rocks = new THREE.Group();
+    let when = 3;
     for (let i = 0; i < SL9_FRAGMENTS; i++) {
-      const hit = strike.clone().addScaledVector(Y, (random() - 0.5) * 0.05).addScaledVector(across, (random() - 0.5) * 0.04).normalize();
+      const hit = strike.clone().addScaledVector(Y, (random() - 0.5) * 0.07).addScaledVector(across, (random() - 0.5) * 0.06).normalize();
+      const size = (0.45 + random() ** 2 * 1.3) * (i === 6 ? 1.8 : 1); // very unequal pieces, one great one (as G was)
       const rock = new THREE.Group();
-      // each fragment a bright fuzzy dot (its coma of dust), as the comet looked in the telescopes
-      const size = 0.008 + random() * 0.01;
-      const coma = glowSprite(0xe6f0ff, size * r * 9, 0.9);
-      const core = glowSprite(0xffffff, size * r * 2.5, 1);
-      rock.add(coma, core);
+      // a broken lump of ice and dust
+      const geometry = new THREE.IcosahedronGeometry(1, 3);
+      const position = geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let k = 0; k < position.count; k++) {
+        v.fromBufferAttribute(position, k);
+        v.multiplyScalar(1 + rough({ x: v.x + i, y: v.y, z: v.z }, 1.8) * 1.1);
+        position.setXYZ(k, v.x * 1.3, v.y * 0.85, v.z);
+      }
+      geometry.computeVertexNormals();
+      const core = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x8d8276, roughness: 0.95, emissive: 0x1a1612 }));
+      core.scale.setScalar(size * r * 0.008);
+      core.rotation.set(random() * 6, random() * 6, 0);
+      const coma = glowSprite(0xcfe4ff, size * r * 0.12, 0.7);
+      rock.add(core, coma);
+      // the tail: puffs of dust, thinner and wider the farther out
+      for (let k = 1; k <= 9; k++) {
+        const puff = puffSprite(i + k, true);
+        puff.material.color.set(k < 4 ? 0xcfdcf0 : 0xa8a49c);
+        puff.material.opacity = 0.2 * (1 - k / 11);
+        puff.material.rotation = random() * 6;
+        puff.position.copy(away).multiplyScalar(r * size * 0.028 * k).add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(r * 0.004 * k));
+        puff.scale.setScalar(r * size * (0.025 + 0.006 * k));
+        rock.add(puff);
+      }
       rocks.add(rock);
-      fragments.push({ hit, time: 3 + i * 1.2 + random() * 0.4, rock, size });
+      // one after another, never in step
+      fragments.push({ hit, time: when, rock, core, size, speed: 0.32 + random() * 0.1, off: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.05 * r) });
+      when += 0.35 + random() ** 1.5 * 2.2;
     }
-    // the flashes and plumes ride on the planet (they turn with it); scars are drawn by its shader
-    const blasts = fragments.map(() => {
+    // each impact: a flash, a fireball of clouds that climbs and spreads, thrown rocks; all fixed on the turning planet
+    const PUFFS = IS_MOBILE ? 12 : 24, DEBRIS = IS_MOBILE ? 60 : 160;
+    const dotMap = glowTexture();
+    const blasts = fragments.map((frag, i) => {
       const flash = glowSprite(0xfff4dc, 0.45, 0);
-      // the plume: a column of glowing gas that climbs and spreads, then falls back and fades (a few soft glows along the way up)
-      const plume = new THREE.Group();
-      for (let k = 0; k < 5; k++) plume.add(glowSprite(k < 2 ? 0xffe2b0 : 0xffc890, 0.06, 0));
-      planet.add(flash, plume);
-      return { flash, plume };
+      const cloud = new THREE.Group();
+      for (let k = 0; k < PUFFS; k++) {
+        const puff = puffSprite(i + k, k % 3 === 0);
+        const spread = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5);
+        puff.userData = { spread, up: 0.25 + random(), born: random() * 0.7, spin: (random() - 0.5) * 0.5, turn: random() * 6 };
+        cloud.add(puff);
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(DEBRIS * 3), 3));
+      const debris = new THREE.Points(geometry, new THREE.PointsMaterial({ map: dotMap, color: 0xffb060, size: r * 0.012, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      debris.frustumCulled = false;
+      // some fall back, the fastest fly off into space
+      debris.userData.ways = Array.from({ length: DEBRIS }, (_, k) => ({ dir: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: k % 9 === 0 ? 0.2 + random() * 0.12 : 0.06 + random() * 0.09, free: k % 9 === 0 }));
+      planet.add(flash, cloud, debris);
+      return { flash, cloud, debris };
     });
     const light = new THREE.DirectionalLight(0xfff4e0, 2.5);
     light.position.copy(sun);
     group.add(planet, halo, rocks, light);
-    group.userData = { planet, fragments, blasts, comeFrom, r, at, spin: 0.09 };
+    group.userData = { planet, fragments, blasts, comeFrom, r, at, spin: 0.045 };
     return group;
   },
   step(model, t, now) {
@@ -10719,35 +10782,55 @@ EXHIBITS.sl9 = {
     const f = REDUCED_MOTION ? 34 : t % SL9_FILM;
     planet.rotation.y = 1.0 + f * spin; // the planet turns; at the start of each round it is back where it was
     const scars = planet.material.uniforms.uScars.value;
+    const hot = new THREE.Color(0xfff0c8), warm = new THREE.Color(0xff7a22), cold = new THREE.Color(0x4a3a30);
+    const p = new THREE.Vector3(), tmp = new THREE.Vector3();
     for (const [i, frag] of fragments.entries()) {
       const before = frag.time - f;
-      // the impact point in the planet's own space: where the world point of the impact was when it struck
       const local = frag.hit.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -(1.0 + frag.time * spin));
-      // the fragment: coming in along its path until it strikes
-      frag.rock.visible = before > 0 && before < 9;
-      if (frag.rock.visible) frag.rock.position.copy(at).addScaledVector(frag.hit, r * 1.0).addScaledVector(comeFrom, r * before * 0.45);
-      // the flash and the plume after the strike, fixed on the planet
+      frag.rock.visible = before > 0 && before < 10;
+      if (frag.rock.visible) {
+        // faster and faster as Jupiter pulls
+        frag.rock.position.copy(at).addScaledVector(frag.hit, r).addScaledVector(comeFrom, r * (before * frag.speed - 0.05 * (1 - Math.exp(-before)))).addScaledVector(frag.off, Math.min(1, before));
+        frag.core.rotation.x += 0.006 * (1 + (i % 3));
+      }
       const after = -before;
-      const { flash, plume } = blasts[i];
-      flash.visible = after > 0 && after < 1.5;
+      const { flash, cloud, debris } = blasts[i];
+      flash.visible = after > 0 && after < 1.6;
       if (flash.visible) {
-        flash.position.copy(local).multiplyScalar(1.04);
-        flash.material.opacity = (1 - after / 1.5) ** 1.5;
+        flash.position.copy(local).multiplyScalar(1.03);
+        flash.scale.setScalar((0.12 + 0.3 * Math.min(1, after * 3)) * (0.6 + 0.4 * frag.size));
+        flash.material.opacity = (1 - after / 1.6) ** 1.5;
       }
-      plume.visible = after > 0.2 && after < 7;
-      if (plume.visible) {
-        // up and back down in about six seconds, at most about 0.12 radii high (far higher than the real 2,000 to 3,000 km)
-        const a = after - 0.2;
-        const height = 0.12 * Math.max(0, Math.sin(Math.min(1, a / 6) * Math.PI));
-        const fade = 1 - THREE.MathUtils.smoothstep(a, 3.5, 6.8);
-        for (const [k, glow] of plume.children.entries()) {
-          glow.position.copy(local).multiplyScalar(1 + height * ((k + 1) / 5));
-          glow.scale.setScalar(0.035 + 0.02 * k + 0.04 * Math.min(1, a / 3));
-          glow.material.opacity = fade * (0.9 - k * 0.12);
+      cloud.visible = after > 0 && after < 12;
+      if (cloud.visible)
+        for (const puff of cloud.children) {
+          const { spread, up, born, spin: turn, turn: start } = puff.userData;
+          const a = after - born;
+          puff.visible = a > 0;
+          if (!puff.visible) continue;
+          // climbs fast, slows, sinks and spreads out flat over the clouds
+          const rise = 0.24 * frag.size ** 0.5 * up * Math.max(0, Math.sin(Math.min(1, a / 7) * Math.PI * 0.85));
+          const wide = (0.04 + 0.13 * (1 - Math.exp(-a / 3))) * frag.size ** 0.5;
+          p.copy(spread).addScaledVector(local, -spread.dot(local));
+          puff.position.copy(local).multiplyScalar(1.01 + rise).addScaledVector(p, wide * 1.6);
+          puff.scale.setScalar((0.05 + 0.13 * (1 - Math.exp(-a / 2))) * (0.6 + 0.4 * frag.size));
+          puff.material.rotation = start + turn * a;
+          puff.material.color.copy(hot).lerp(warm, Math.min(1, a / 1.2)).lerp(cold, THREE.MathUtils.smoothstep(a, 1.2, 4.5));
+          puff.material.opacity = Math.min(1, a * 6) * (1 - THREE.MathUtils.smoothstep(a, 5, 11)) * (puff.material.blending === THREE.AdditiveBlending ? 0.9 * Math.exp(-a / 3) : 0.55);
         }
+      debris.visible = after > 0 && after < 9;
+      if (debris.visible) {
+        const array = debris.geometry.attributes.position.array;
+        for (const [k, way] of debris.userData.ways.entries()) {
+          tmp.copy(way.dir).addScaledVector(local, -way.dir.dot(local)).multiplyScalar(1.5).add(local).normalize();
+          const high = way.free ? way.speed * after : way.speed * after - 0.018 * after * after;
+          p.copy(local).addScaledVector(tmp, way.speed * after).multiplyScalar((1.005 + Math.max(-0.01, high * 0.4)) / Math.hypot(1, way.speed * after * 0.5));
+          array.set([p.x, p.y, p.z], k * 3);
+        }
+        debris.geometry.attributes.position.needsUpdate = true;
+        debris.material.opacity = 1 - THREE.MathUtils.smoothstep(after, 4, 9);
       }
-      // its scar, darkening after the plume has fallen back
-      if (after > 0.5) scars[i].set(local.x, local.y, local.z, Math.min(1, (after - 0.5) / 3));
+      if (after > 0.5) scars[i].set(local.x, local.y, local.z, Math.min(1, (after - 0.5) / 3) * Math.min(1, 0.5 + 0.4 * frag.size));
       else scars[i].w = 0;
     }
   },
