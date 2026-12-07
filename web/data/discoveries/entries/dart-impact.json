@@ -1,0 +1,202 @@
+{
+  "id": "dart-impact",
+  "rank": 6,
+  "categories": [
+    "humanity",
+    "solar-system"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2022-09-26",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "DART",
+    "Dimorphos",
+    "Didymos",
+    "planetary defence",
+    "Asteroidenabwehr"
+  ],
+  "picture": {
+    "image": "images/discoveries/dart-impact.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "dart"
+  },
+  "learn": [],
+  "related": [
+    "shoemaker-levy-9"
+  ],
+  "sources": [
+    {
+      "id": "nasa-confirm",
+      "publisher": "NASA",
+      "title": "NASA Confirms DART Mission Impact Changed Asteroid's Motion in Space",
+      "url": "https://www.nasa.gov/news-release/nasa-confirms-dart-mission-impact-changed-asteroids-motion-in-space/",
+      "accessed": "2026-12-07",
+      "published": "2022-10-11"
+    },
+    {
+      "id": "nasa-dart",
+      "publisher": "NASA",
+      "title": "DART",
+      "url": "https://science.nasa.gov/mission/dart/",
+      "accessed": "2026-12-07"
+    },
+    {
+      "id": "nasa-2026",
+      "publisher": "NASA",
+      "title": "NASA's DART Mission Changed Orbit of Asteroid Didymos Around Sun",
+      "url": "https://www.nasa.gov/missions/dart/nasas-dart-mission-changed-orbit-of-asteroid-didymos-around-sun/",
+      "accessed": "2026-12-07",
+      "published": "2026-03-06"
+    },
+    {
+      "id": "nasa-hera",
+      "publisher": "NASA",
+      "title": "NASA Selects Participating Scientists to Join ESA's Hera Mission",
+      "url": "https://science.nasa.gov/science-research/planetary-science/nasa-selects-participating-scientists-to-join-esas-hera-mission/",
+      "accessed": "2026-12-07",
+      "published": "2024-06-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "impact",
+      "evidence": "observed",
+      "source": "nasa-confirm",
+      "label": {
+        "en": "Impact",
+        "de": "Einschlag"
+      },
+      "value": {
+        "en": "26 September 2022",
+        "de": "26. September 2022"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "nasa-confirm",
+      "label": {
+        "en": "Speed",
+        "de": "Tempo"
+      },
+      "value": {
+        "en": "about 22,500 km/h",
+        "de": "etwa 22.500 km/h"
+      }
+    },
+    {
+      "key": "period",
+      "evidence": "measured",
+      "source": "nasa-confirm",
+      "label": {
+        "en": "One orbit of Dimorphos",
+        "de": "Ein Umlauf von Dimorphos"
+      },
+      "value": {
+        "en": "11 h 55 min before, 11 h 23 min after",
+        "de": "vorher 11 h 55 min, nachher 11 h 23 min"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-dart",
+      "label": {
+        "en": "Sizes",
+        "de": "Größen"
+      },
+      "value": {
+        "en": "Didymos 780 m, Dimorphos 160 m",
+        "de": "Didymos 780 m, Dimorphos 160 m"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
+        "nasa-confirm",
+        "nasa-dart"
+      ],
+      "en": {
+        "title": "Aim at a little moon",
+        "text": "On 26 September 2022 the probe DART flew on purpose into Dimorphos, the little moon of the asteroid Didymos, at about 22,500 km/h. Neither of the two was a danger to the Earth."
+      },
+      "de": {
+        "title": "Ziel: ein kleiner Mond",
+        "text": "Am 26. September 2022 flog die Sonde DART absichtlich in Dimorphos, den kleinen Mond des Asteroiden Didymos, mit etwa 22.500 km/h. Keiner der beiden war eine Gefahr für die Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
+        "nasa-confirm",
+        "nasa-2026"
+      ],
+      "en": {
+        "title": "The orbit changed",
+        "text": "Before, Dimorphos needed 11 hours 55 minutes for one orbit, after it 32 minutes less (later given as 33). The thrown-out rock pushed too, like a small rocket."
+      },
+      "de": {
+        "title": "Die Bahn hat sich geändert",
+        "text": "Vorher brauchte Dimorphos 11 Stunden 55 Minuten für einen Umlauf, danach 32 Minuten weniger (später mit 33 angegeben). Das hinausgeschleuderte Gestein schob mit, wie eine kleine Rakete."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
+        "nasa-2026",
+        "nasa-hera"
+      ],
+      "en": {
+        "title": "The first time",
+        "text": "Humans changed the path of a body in space: even the way of the pair round the Sun shifted a tiny bit. ESA's probe Hera was planned to arrive at the end of 2026 to look closely."
+      },
+      "de": {
+        "title": "Zum ersten Mal",
+        "text": "Menschen haben die Bahn eines Himmelskörpers verändert: Sogar der Weg des Paars um die Sonne verschob sich ein winziges Stück. Die ESA-Sonde Hera sollte Ende 2026 ankommen und nachsehen."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "We moved an asteroid",
+      "title": "DART, the first test of how to push an asteroid away",
+      "summary": "A probe flew into a small asteroid moon in 2022 and shortened its orbit by more than half an hour.",
+      "openQuestions": [],
+      "takeaways": [
+        "DART hit Dimorphos on 26 September 2022.",
+        "One orbit became about 32 minutes shorter.",
+        "It was a test: neither asteroid threatened the Earth.",
+        "The thrown-out debris made the push stronger."
+      ]
+    },
+    "de": {
+      "hook": "Asteroid verschoben",
+      "title": "DART, der erste Test, einen Asteroiden wegzuschieben",
+      "summary": "Eine Sonde flog 2022 in einen kleinen Asteroidenmond und verkürzte seinen Umlauf um mehr als eine halbe Stunde.",
+      "openQuestions": [],
+      "takeaways": [
+        "DART traf Dimorphos am 26. September 2022.",
+        "Ein Umlauf wurde etwa 32 Minuten kürzer.",
+        "Es war ein Test: Keiner der Asteroiden bedrohte die Erde.",
+        "Der ausgeworfene Schutt verstärkte den Stoß."
+      ]
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "id": "m87-black-hole",
+  "rank": 1,
+  "categories": [
+    "mysteries",
+    "deep-time"
+  ],
+  "type": "discovery",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2019-04-10",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "M87",
+    "M87*",
+    "Messier 87",
+    "black hole photo",
+    "Foto Schwarzes Loch"
+  ],
+  "picture": {
+    "image": "images/discoveries/m87-black-hole.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "m87"
+  },
+  "learn": [
+    "bhImage",
+    "bhWhat"
+  ],
+  "related": [
+    "sagittarius-a-star"
+  ],
+  "sources": [
+    {
+      "id": "eso1907",
+      "publisher": "ESO",
+      "title": "Astronomers Capture First Image of a Black Hole",
+      "url": "https://www.eso.org/public/news/eso1907/",
+      "accessed": "2026-12-07",
+      "published": "2019-04-10"
+    },
+    {
+      "id": "nasa-m87",
+      "publisher": "NASA",
+      "title": "Messier 87",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/",
+      "accessed": "2026-12-07"
+    }
+  ],
+  "facts": [
+    {
+      "key": "mass",
+      "evidence": "measured",
+      "source": "eso1907",
+      "label": {
+        "en": "Mass",
+        "de": "Masse"
+      },
+      "value": {
+        "en": "6.5 billion times the Sun",
+        "de": "6,5 Milliarden Sonnenmassen"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "eso1907",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "55 million light years (NASA: 54 million)",
+        "de": "55 Millionen Lichtjahre (NASA: 54 Millionen)"
+      }
+    },
+    {
+      "key": "horizon",
+      "evidence": "interpreted",
+      "source": "eso1907",
+      "label": {
+        "en": "Event horizon",
+        "de": "Ereignishorizont"
+      },
+      "value": {
+        "en": "just under 40 billion km across",
+        "de": "knapp 40 Milliarden km Durchmesser"
+      }
+    },
+    {
+      "key": "image",
+      "evidence": "observed",
+      "source": "eso1907",
+      "label": {
+        "en": "First image",
+        "de": "Erstes Bild"
+      },
+      "value": {
+        "en": "10 April 2019",
+        "de": "10. April 2019"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "m87"
+      },
+      "sources": [
+        "nasa-m87"
+      ],
+      "en": {
+        "title": "A giant in Virgo",
+        "text": "In the middle of this huge galaxy sits a black hole. The thin blue line is a jet of particles, driven by the black hole, moving at nearly the speed of light."
+      },
+      "de": {
+        "title": "Ein Riese in der Jungfrau",
+        "text": "Mitten in dieser riesigen Galaxie sitzt ein Schwarzes Loch. Der dünne blaue Streifen ist ein Strahl aus Teilchen, angetrieben vom Schwarzen Loch, fast so schnell wie das Licht."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "m87ring"
+      },
+      "sources": [
+        "eso1907"
+      ],
+      "en": {
+        "title": "The first picture",
+        "text": "This ring is drawn after the first picture of a black hole ever, shown on 10 April 2019. The dark middle is its shadow: there light is bent and swallowed."
+      },
+      "de": {
+        "title": "Das erste Bild",
+        "text": "Dieser Ring ist nach dem allerersten Bild eines Schwarzen Lochs gezeichnet, gezeigt am 10. April 2019. Die dunkle Mitte ist sein Schatten: Dort wird Licht gekrümmt und verschluckt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "m87ring"
+      },
+      "sources": [
+        "eso1907"
+      ],
+      "en": {
+        "title": "A telescope as big as the Earth",
+        "text": "Eight radio telescopes observed together in 2017, as if they were one telescope the size of the Earth. The event horizon is about 2.5 times smaller than the shadow."
+      },
+      "de": {
+        "title": "Ein Teleskop so groß wie die Erde",
+        "text": "Acht Radioteleskope beobachteten 2017 gemeinsam, als wären sie ein einziges Teleskop von der Größe der Erde. Der Ereignishorizont ist etwa 2,5-mal kleiner als der Schatten."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The first photo",
+      "title": "M87*, the first black hole ever photographed",
+      "summary": "A black hole of 6.5 billion Suns in the galaxy M87, and in 2019 the first one whose shadow was seen.",
+      "openQuestions": [],
+      "takeaways": [
+        "M87* has 6.5 billion times the mass of the Sun.",
+        "It is about 55 million light years away.",
+        "The dark middle of the picture is the shadow of the black hole.",
+        "A network of radio telescopes across the Earth made the picture."
+      ]
+    },
+    "de": {
+      "hook": "Das erste Foto",
+      "title": "M87*, das erste fotografierte Schwarze Loch",
+      "summary": "Ein Schwarzes Loch mit 6,5 Milliarden Sonnenmassen in der Galaxie M87, 2019 das erste, dessen Schatten man sah.",
+      "openQuestions": [],
+      "takeaways": [
+        "M87* hat 6,5 Milliarden Sonnenmassen.",
+        "Es ist etwa 55 Millionen Lichtjahre entfernt.",
+        "Die dunkle Mitte im Bild ist der Schatten des Schwarzen Lochs.",
+        "Ein Netz von Radioteleskopen rund um die Erde machte das Bild."
+      ]
+    }
+  }
+}

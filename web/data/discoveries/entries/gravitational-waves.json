@@ -1,0 +1,190 @@
+{
+  "id": "gravitational-waves",
+  "rank": 3,
+  "categories": [
+    "mysteries",
+    "stellar"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2015-09-14",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+  },
+  "aliases": [
+    "GW150914",
+    "LIGO",
+    "gravitational waves",
+    "Gravitationswellen"
+  ],
+  "picture": {
+    "image": "images/discoveries/gravitational-waves.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "gw"
+  },
+  "learn": [
+    "bhWhat"
+  ],
+  "related": [
+    "m87-black-hole",
+    "sagittarius-a-star"
+  ],
+  "sources": [
+    {
+      "id": "ligo-news",
+      "publisher": "LIGO Caltech",
+      "title": "Gravitational Waves Detected 100 Years After Einstein's Prediction",
+      "url": "https://www.ligo.caltech.edu/news/ligo20160211",
+      "accessed": "2026-12-07",
+      "published": "2016-02-11"
+    },
+    {
+      "id": "lsc-summary",
+      "publisher": "LIGO Scientific Collaboration",
+      "title": "Observation of gravitational waves from a binary black hole merger",
+      "url": "https://www.ligo.org/science-summaries/GW150914/",
+      "accessed": "2026-12-07"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "observed",
+      "source": "ligo-news",
+      "label": {
+        "en": "Detected",
+        "de": "Gemessen"
+      },
+      "value": {
+        "en": "14 September 2015",
+        "de": "14. September 2015"
+      }
+    },
+    {
+      "key": "masses",
+      "evidence": "interpreted",
+      "source": "lsc-summary",
+      "label": {
+        "en": "Masses",
+        "de": "Massen"
+      },
+      "value": {
+        "en": "36 and 29 Suns, then 62",
+        "de": "36 und 29 Sonnenmassen, danach 62"
+      }
+    },
+    {
+      "key": "energy",
+      "evidence": "interpreted",
+      "source": "lsc-summary",
+      "label": {
+        "en": "Turned into waves",
+        "de": "In Wellen verwandelt"
+      },
+      "value": {
+        "en": "about 3 solar masses",
+        "de": "etwa 3 Sonnenmassen"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "interpreted",
+      "source": "lsc-summary",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "more than a billion light years",
+        "de": "mehr als eine Milliarde Lichtjahre"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "gw"
+      },
+      "sources": [
+        "ligo-news",
+        "lsc-summary"
+      ],
+      "en": {
+        "title": "Two black holes",
+        "text": "Far away, two black holes of 36 and 29 Suns circle one another, closer and faster, at last at about half the speed of light. Press the button to hear the signal."
+      },
+      "de": {
+        "title": "Zwei Schwarze Löcher",
+        "text": "Weit weg umkreisen sich zwei Schwarze Löcher mit 36 und 29 Sonnenmassen, immer enger und schneller, zuletzt mit etwa halber Lichtgeschwindigkeit. Mit dem Knopf hörst du das Signal."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "gw"
+      },
+      "sources": [
+        "lsc-summary"
+      ],
+      "en": {
+        "title": "One new black hole",
+        "text": "They merge into one of about 62 Suns. The missing 3 solar masses left as gravitational waves: ripples in space itself."
+      },
+      "de": {
+        "title": "Ein neues Schwarzes Loch",
+        "text": "Sie verschmelzen zu einem mit etwa 62 Sonnenmassen. Die fehlenden 3 Sonnenmassen gingen als Gravitationswellen davon: Wellen im Raum selbst."
+      }
+    },
+    {
+      "view": {
+        "kind": "place",
+        "id": "Earth"
+      },
+      "sources": [
+        "ligo-news"
+      ],
+      "en": {
+        "title": "Caught on the Earth",
+        "text": "On 14 September 2015 two detectors in the USA with arms 4 km long felt the wave, Livingston 7 thousandths of a second before Hanford. The change in length was far smaller than a proton."
+      },
+      "de": {
+        "title": "Auf der Erde gemessen",
+        "text": "Am 14. September 2015 spürten zwei Detektoren in den USA mit 4 km langen Armen die Welle, Livingston 7 Tausendstelsekunden vor Hanford. Die Längenänderung war viel kleiner als ein Proton."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Space trembles",
+      "title": "GW150914, the first gravitational waves ever measured",
+      "summary": "Two black holes merged, and in 2015 the ripples in space reached the Earth, as Einstein had predicted.",
+      "openQuestions": [
+        "Where exactly in the southern sky it happened."
+      ],
+      "takeaways": [
+        "Gravitational waves are ripples in space itself.",
+        "They were first measured on 14 September 2015.",
+        "Two black holes became one, and 3 solar masses turned into waves.",
+        "The signal lasted about two tenths of a second."
+      ]
+    },
+    "de": {
+      "hook": "Der Raum bebt",
+      "title": "GW150914, die ersten gemessenen Gravitationswellen",
+      "summary": "Zwei Schwarze Löcher verschmolzen, und 2015 erreichten die Wellen im Raum die Erde, wie von Einstein vorhergesagt.",
+      "openQuestions": [
+        "Wo genau am Südhimmel es geschah."
+      ],
+      "takeaways": [
+        "Gravitationswellen sind Wellen im Raum selbst.",
+        "Sie wurden erstmals am 14. September 2015 gemessen.",
+        "Aus zwei Schwarzen Löchern wurde eines, 3 Sonnenmassen wurden zu Wellen.",
+        "Das Signal dauerte etwa zwei Zehntelsekunden."
+      ]
+    }
+  }
+}

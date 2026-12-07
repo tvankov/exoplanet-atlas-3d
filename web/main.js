@@ -10429,7 +10429,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+const STAGE_VIEWS = { redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -12595,11 +12595,307 @@ function lightTimeText(seconds) {
   if (years < 1e6) return say(years, u.y, years < 100 ? 1 : 0);
   return `${fmt(years / 1e6, 1)}${lang === "ja" ? "" : " "}${u.my}`;
 }
+// ---- Three discoveries: the black hole of M87, the first gravitational waves, the DART impact
+const M87 = { ra: 187.7059308, dec: 12.39112326, ly: 55e6 }; // place: NASA/IPAC NED; distance: ESO (eso1907)
+const GW_PLACE = { ra: 120, dec: -70, ly: 1.3e9 }; // LIGO only says: in the southern sky. The spot itself is not known
+const find4 = (en, de, ja, bg) => ({ de, ja, bg })[lang] ?? en;
+EXHIBITS.m87 = {
+  note: "m87Note",
+  hideSolar: true,
+  label: () => `M87 · ${find4("55 million light years", "55 Millionen Lichtjahre", "5500万光年", "55 милиона светлинни години")}`,
+  place() {
+    const point = skyPoint(M87);
+    return { point, eye: skyEye(point) };
+  },
+  build(point, eye) {
+    const group = new THREE.Group();
+    const size = point.distanceTo(eye) * Math.tan((IS_MOBILE ? 12 : 17) * DEG);
+    const galaxy = new THREE.Group();
+    const random = mulberry(87);
+    galaxy.add(glowSprite(0xffe2b0, 2.4, 0.35), glowSprite(0xfff0d2, 1.1, 0.5), glowSprite(0xffffff, 0.22, 0.9));
+    // a giant elliptical galaxy: a smooth ball of old stars, no spiral arms
+    const stars = new Float32Array((IS_MOBILE ? 3000 : 9000) * 3);
+    for (let i = 0; i < stars.length; i += 3) {
+      const r = random() ** 2.2 * 1.25, y = random() * 2 - 1, a = random() * Math.PI * 2, w = Math.sqrt(1 - y * y);
+      stars.set([r * w * Math.cos(a), r * y * 0.85, r * w * Math.sin(a)], i);
+    }
+    const dust = new THREE.BufferGeometry();
+    dust.setAttribute("position", new THREE.BufferAttribute(stars, 3));
+    galaxy.add(new THREE.Points(dust, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffdca8, size: size * 0.012, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })));
+    // the jet from the middle, with its knots
+    const jet = new THREE.Group();
+    const way = new THREE.Vector3(0.86, 0.45, 0.12).normalize();
+    for (let i = 1; i <= 60; i++) {
+      const knot = i % 13 === 0;
+      const blob = glowSprite(0x8fb8ff, (0.025 + i * 0.0011) * (knot ? 2 : 1), knot ? 0.95 : 0.55 * (1 - i / 80));
+      blob.position.copy(way).multiplyScalar(i * 0.018);
+      blob.position.z += (random() - 0.5) * 0.015;
+      jet.add(blob);
+    }
+    galaxy.add(jet);
+    // the picture of the Event Horizon Telescope, drawn after it: an orange ring, brighter below, round the dark shadow
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const g = canvas.getContext("2d");
+    g.filter = "blur(11px)";
+    g.lineWidth = 34;
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const bright = 0.35 + 0.65 * Math.max(0, Math.cos(a - Math.PI * 0.55)) ** 1.4;
+      g.strokeStyle = `rgb(${Math.round(120 + 135 * bright)}, ${Math.round(35 + 170 * bright * bright)}, ${Math.round(10 + 60 * bright ** 3)})`;
+      g.beginPath();
+      g.arc(128, 128, 58, a, a + 0.12);
+      g.stroke();
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false, depthTest: false }));
+    group.add(galaxy, ring);
+    group.position.copy(point);
+    group.scale.setScalar(size);
+    const words = find4(["▶ Zoom to the black hole", "◀ Back to the galaxy"], ["▶ Zum Schwarzen Loch zoomen", "◀ Zurück zur Galaxie"], ["▶ ブラックホールへ", "◀ 銀河にもどる"], ["▶ Към черната дупка", "◀ Обратно към галактиката"]);
+    const button = toggleButton(group, words[0], words[1]);
+    group.userData = { galaxy, ring, jet, button, on: null, off: null, mix: 0 };
+    group.userData.stage = (id) => setToggle(group, id === "m87ring");
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const want = d.on !== null && d.off === null ? 1 : 0;
+    // by the clock, not by the frame: three seconds on any device
+    const since = d.on === null ? 9 : (performance.now() - (want ? d.on : d.off)) / 3000;
+    const k = THREE.MathUtils.smoothstep(since, 0, 1);
+    d.mix = d.on === null ? 0 : REDUCED_MOTION ? want : want ? k : 1 - k;
+    // the zoom: the galaxy grows and fades, the ring comes out of its middle
+    d.galaxy.scale.setScalar(1 + d.mix * 5);
+    d.galaxy.visible = d.mix < 0.9;
+    d.galaxy.traverse((o) => {
+      if (!o.material) return;
+      o.material.userData.full ??= o.material.opacity;
+      o.material.opacity = o.material.userData.full * (1 - d.mix);
+    });
+    d.ring.material.opacity = THREE.MathUtils.smoothstep(d.mix, 0.35, 1);
+    d.ring.scale.setScalar(0.1 + 1.05 * d.mix);
+    d.jet.children.forEach((blob, i) => blob.scale.setScalar((0.025 + (i + 1) * 0.0011) * ((i + 1) % 13 === 0 ? 2 : 1) * (1 + 0.15 * Math.sin(now * 3 - i * 0.4))));
+  },
+};
+// the signal as sound: LIGO's frequencies are within hearing, 35 Hz rising to about 150 Hz in two tenths of a second; played again three
+// times as high, so that small loudspeakers can be heard
+function playChirp() {
+  const Audio = window.AudioContext ?? window.webkitAudioContext;
+  if (!Audio) return;
+  const audio = (playChirp.audio ??= new Audio());
+  audio.resume();
+  for (const [at, factor] of [[0, 1], [0.7, 1], [1.5, 3], [2.2, 3]]) {
+    const o = audio.createOscillator(), gain = audio.createGain(), start = audio.currentTime + 0.05 + at;
+    o.frequency.setValueAtTime(35 * factor, start);
+    o.frequency.exponentialRampToValueAtTime(150 * factor, start + 0.2);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(0.4, start + 0.19);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+    o.connect(gain).connect(audio.destination);
+    o.start(start);
+    o.stop(start + 0.3);
+  }
+}
+const GW_FILM = 11, GW_MERGE = 7;
+EXHIBITS.gw = {
+  note: "gwNote",
+  hideSolar: true,
+  label: () => "GW150914",
+  place() {
+    const point = skyPoint(GW_PLACE);
+    return { point, eye: skyEye(point) };
+  },
+  build(point, eye) {
+    const group = new THREE.Group();
+    const size = point.distanceTo(eye) * Math.tan((IS_MOBILE ? 14 : 19) * DEG);
+    // the sheet stands for space itself: a picture of the waves, which stretch and squeeze it
+    const sheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 3.4, 160, 160),
+      new THREE.ShaderMaterial({
+        uniforms: { uPhase: { value: 0 }, uAmp: { value: 0 } },
+        vertexShader: `uniform float uPhase, uAmp; varying vec2 vXY; varying float vH;
+          void main() {
+            vXY = position.xy;
+            float r = length(position.xy), a = atan(position.y, position.x);
+            float wave = sin(2.0 * a + r * 9.0 - uPhase) * uAmp * smoothstep(0.15, 0.55, r) / (0.6 + r * 1.4);
+            float well = -0.16 / (1.0 + 18.0 * r * r);
+            vH = wave;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, wave + well, 1.0);
+          }`,
+        fragmentShader: `varying vec2 vXY; varying float vH;
+          void main() {
+            vec2 cell = abs(fract(vXY * 9.0) - 0.5);
+            float line = smoothstep(0.42, 0.5, max(cell.x, cell.y));
+            float edge = 1.0 - smoothstep(1.1, 1.7, length(vXY));
+            vec3 col = mix(vec3(0.25, 0.45, 0.9), vec3(0.8, 0.9, 1.0), clamp(vH * 9.0, 0.0, 1.0));
+            gl_FragColor = vec4(col, (line * 0.75 + 0.05 + max(vH, 0.0) * 1.2) * edge);
+          }`,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const hole = (r) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      const rim = new THREE.Mesh(
+        new THREE.SphereGeometry(r * 1.12, 48, 32),
+        new THREE.ShaderMaterial({
+          vertexShader: "varying vec3 vN, vV; void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+          fragmentShader: "varying vec3 vN, vV; void main() { float mu = abs(dot(normalize(vN), normalize(vV))); float edge = smoothstep(0.0, 0.35, mu) * (1.0 - smoothstep(0.35, 0.65, mu)); gl_FragColor = vec4(1.0, 0.75, 0.45, edge); }",
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      mesh.add(rim);
+      return mesh;
+    };
+    // the sizes against one another: a black hole's radius grows with its mass (36, 29 and 62 times the Sun)
+    const big = hole(0.0036 * 36), small = hole(0.0036 * 29), one = hole(0.0036 * 62);
+    const flash = glowSprite(0xbfd6ff, 1, 0);
+    const tilt = new THREE.Group();
+    tilt.add(sheet, big, small, one, flash);
+    tilt.rotation.x = -1.05;
+    group.add(tilt);
+    group.position.copy(point);
+    group.scale.setScalar(size);
+    group.lookAt(eye);
+    const press = () => {
+      playChirp();
+      group.userData.start = null;
+      group.userData.jump = GW_MERGE - 3;
+    };
+    group.userData = { sheet, big, small, one, flash, start: null, button: { text: find4("▶ Hear the signal", "▶ Das Signal hören", "▶ 信号を聞く", "▶ Чуй сигнала"), press } };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    if (d.start === null) {
+      d.start = now - (d.jump ?? 0);
+      d.jump = 0;
+    }
+    const f = REDUCED_MOTION ? 4 : (now - d.start) % GW_FILM;
+    const left = Math.max(0, 1 - f / GW_MERGE); // 1 at the start, 0 when they meet
+    const sep = 0.12 + 0.55 * left ** 0.35;
+    // faster and faster as they come closer (the film is far slower than the real fraction of a second)
+    const angle = 22 * (1 - left ** 0.6) + f * 0.8;
+    const merged = f >= GW_MERGE;
+    d.big.visible = d.small.visible = !merged;
+    d.one.visible = merged;
+    d.big.position.set(Math.cos(angle) * sep * 0.45, Math.sin(angle) * sep * 0.45, 0);
+    d.small.position.set(-Math.cos(angle) * sep * 0.55, -Math.sin(angle) * sep * 0.55, 0);
+    const ring = merged ? Math.exp(-(f - GW_MERGE) * 1.6) : 0;
+    d.one.scale.setScalar(1 + ring * 0.18 * Math.sin((f - GW_MERGE) * 25));
+    d.sheet.material.uniforms.uPhase.value = merged ? 44 + (f - GW_MERGE) * 16 : 2 * angle;
+    d.sheet.material.uniforms.uAmp.value = merged ? 0.2 * Math.exp(-(f - GW_MERGE) * 0.8) : 0.03 + 0.17 * (1 - left) ** 3;
+    d.flash.material.opacity = ring * 0.5;
+    d.flash.scale.setScalar(0.4 + (1 - ring) * 1.6);
+  },
+};
+const DART_FILM = 16, DART_HIT = 5;
+function asteroid(radius, seed) {
+  const geometry = new THREE.SphereGeometry(radius, IS_MOBILE ? 64 : 128, IS_MOBILE ? 48 : 96);
+  const position = geometry.attributes.position;
+  const v = new THREE.Vector3();
+  for (let k = 0; k < position.count; k++) {
+    v.fromBufferAttribute(position, k).divideScalar(radius);
+    v.multiplyScalar(radius * (1 + rough({ x: v.x + seed, y: v.y, z: v.z }, 1.6) * 0.35 + rough({ x: v.x, y: v.y + seed, z: v.z }, 7) * 0.09));
+    position.setXYZ(k, v.x, v.y, v.z);
+  }
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x8f867a, roughness: 0.97 }));
+}
+EXHIBITS.dart = {
+  note: "dartNote",
+  hideSolar: true,
+  label: () => "Didymos · Dimorphos",
+  place() {
+    const f = planetFrame("Earth");
+    const point = f.at.clone().addScaledVector(f.side, 7 * f.r).addScaledVector(f.up, 1.5 * f.r);
+    const size = f.r * 0.8;
+    const eye = point.clone().addScaledVector(f.side, 2.2 * size).addScaledVector(f.out, -2.4 * size).addScaledVector(f.up, 1.1 * size);
+    this.at = { sun: f.sun, size };
+    return { point, eye };
+  },
+  build(point, eye) {
+    const { sun, size } = this.at;
+    const toEye = eye.clone().sub(point);
+    const hit = Math.atan2(-toEye.z, toEye.x) - 0.75; // struck on the near side, beside Didymos, where we can see it
+    const group = new THREE.Group();
+    const R = 0.39, r = 0.08; // 780 m and 160 m across (NASA): their sizes to scale, their distance not
+    const didymos = asteroid(R, 3), moon = asteroid(r, 11);
+    const orbit = (radius, color, opacity) => {
+      const points = Array.from({ length: 129 }, (_, i) => new THREE.Vector3(Math.cos((i / 128) * Math.PI * 2) * radius, 0, Math.sin((i / 128) * Math.PI * 2) * radius));
+      return new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+    };
+    const before = orbit(0.95, 0x8899bb, 0.45), after = orbit(0.88, 0xffc060, 0);
+    // the probe: a box with two long solar sails, far too big
+    const probe = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.5, roughness: 0.4, emissive: 0x332808 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x24428c, roughness: 0.5, emissive: 0x0a1440 });
+    probe.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.035), gold));
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.004, 0.035), blue);
+      wing.position.x = side * 0.072;
+      probe.add(wing);
+    }
+    const flash = glowSprite(0xfff0d0, 0.5, 0);
+    const random = mulberry(2022);
+    const count = IS_MOBILE ? 500 : 1500;
+    const spray = new THREE.BufferGeometry();
+    spray.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const ejecta = new THREE.Points(spray, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffe0b0, size: size * 0.045, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    ejecta.frustumCulled = false;
+    const ways = Array.from({ length: count }, () => ({ spread: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5), speed: 0.04 + random() ** 2 * 0.22 }));
+    const light = new THREE.DirectionalLight(0xfff4e0, 2.6);
+    light.position.copy(sun).sub(point).normalize();
+    light.position.y += 0.4;
+    group.add(didymos, moon, before, after, probe, flash, ejecta, light, light.target, new THREE.AmbientLight(0xffffff, 0.12));
+    group.position.copy(point);
+    group.scale.setScalar(size);
+    const button = { text: find4("▶ Impact again", "▶ Noch einmal einschlagen", "▶ もう一度衝突", "▶ Удар отново"), press: () => (group.userData.start = null) };
+    group.userData = { didymos, moon, after, probe, flash, ejecta, ways, near: size * 0.02, start: null, button, hit };
+    probe.scale.setScalar(1.7);
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    d.start ??= now;
+    const f = REDUCED_MOTION ? DART_HIT + 2 : (now - d.start) % DART_FILM;
+    const after = f - DART_HIT;
+    const hit = d.hit;
+    // Dimorphos goes round; after the hit on a tighter, faster orbit (the change drawn far bigger than it was)
+    const angle = after < 0 ? hit + after * 0.45 : hit + after * 0.55;
+    const radius = 0.95 - 0.07 * THREE.MathUtils.smoothstep(after, 0, 1.5);
+    d.moon.position.set(Math.cos(angle) * radius, 0, -Math.sin(angle) * radius);
+    d.didymos.rotation.y = now * 0.25;
+    d.after.material.opacity = 0.8 * THREE.MathUtils.smoothstep(after, 0.5, 2);
+    const target = new THREE.Vector3(Math.cos(hit) * 0.95, 0, -Math.sin(hit) * 0.95);
+    const forward = new THREE.Vector3(Math.sin(hit), 0, Math.cos(hit)); // the way the moon moves there; the probe comes head on
+    d.probe.visible = after < 0 && f > 0.5;
+    d.probe.position.copy(target).addScaledVector(forward, 0.08 - after * 0.3);
+    d.probe.position.y -= after * 0.06;
+    d.flash.visible = after > 0 && after < 1.2;
+    d.flash.position.copy(target).addScaledVector(forward, 0.08);
+    d.flash.material.opacity = Math.max(0, 1 - after / 1.2);
+    d.ejecta.visible = after > 0;
+    if (!d.ejecta.visible) return;
+    const p = d.ejecta.geometry.attributes.position;
+    d.ways.forEach(({ spread, speed }, i) => {
+      const out = speed * Math.min(after, 9) ** 0.8;
+      p.setXYZ(i, target.x + (forward.x + spread.x * 0.9) * out, target.y + spread.y * 0.9 * out, target.z + (forward.z + spread.z * 0.9) * out);
+    });
+    p.needsUpdate = true;
+    d.ejecta.material.opacity = 0.9 * (1 - THREE.MathUtils.smoothstep(after, 5, 10));
+  },
+};
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A };
+const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto" };
+const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {
