@@ -3616,7 +3616,15 @@ function stepFlight() {
     return;
   }
   if (flight.view) {
-    camera.position.lerpVectors(flight.fromPos, flight.view.position, e);
+    const around = flight.view.around;
+    if (around) {
+      // round a body, not through it: the direction from its middle turns, the distance changes evenly
+      const d0 = pathTmpA.copy(flight.fromPos).sub(around);
+      const d1 = pathTmpB.copy(flight.view.position).sub(around);
+      const r = d0.length() + (d1.length() - d0.length()) * e;
+      pathQ.setFromUnitVectors(d0.normalize(), d1.normalize());
+      camera.position.copy(d0.applyQuaternion(pathQ0.identity().slerp(pathQ, e))).multiplyScalar(r).add(around);
+    } else camera.position.lerpVectors(flight.fromPos, flight.view.position, e);
     controls.target.lerpVectors(flight.fromTarget, flight.view.target, e);
     if (u === 1) flight = null;
     return;
@@ -11549,13 +11557,14 @@ EXHIBITS.pluto = {
       if (id === group.userData.want) return;
       group.userData.want = id;
       const toEye = eye.clone().sub(at).normalize();
-      if (id === "plutoice") flyToView({ position: at.clone().addScaledVector(toEye, 2.4 * R), target: at.clone().addScaledVector(up, 0.1 * R) }, 3500);
+      if (id === "plutoice") flyToView({ position: at.clone().addScaledVector(toEye, 2.4 * R), target: at.clone().addScaledVector(up, 0.1 * R), around: at }, 3500);
       else if (id === "plutoair") {
         // from behind, towards the Sun: the night side, and the air shining all round it
         const from = sun.clone().sub(at).normalize().negate().addScaledVector(side, 0.35).addScaledVector(up, 0.1).normalize();
-        flyToView({ position: at.clone().addScaledVector(from, 3.3 * R), target: at.clone() }, 5000);
-      } else flyToView({ position: eye.clone(), target: point.clone() }, 3000);
+        flyToView({ position: at.clone().addScaledVector(from, 3.3 * R), target: at.clone(), around: at }, 5000);
+      } else flyToView({ position: eye.clone(), target: point.clone(), around: at }, 3000);
     };
+    group.userData.near = R * 0.05; // Pluto is tiny on the map: the usual near plane would cut it open
     return group;
   },
   step(model, t, now) {
