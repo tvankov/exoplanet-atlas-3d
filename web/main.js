@@ -1287,7 +1287,7 @@ function declutterLabels() {
     const w = s.scale.x * H;
     const h = s.scale.y * H;
     const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 1.3 * h, y1: y - 0.3 * h }; // the text sits above its point
-    const covered = taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0);
+    const covered = !s.userData.always && taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0); // always: a table of names that never overlap
     s.userData.fade += ((covered ? 0 : 1) - s.userData.fade) * 0.2;
     s.material.opacity = s.userData.fade * nearOnly(s) * introFade;
     if (!covered) taken.push(box);
@@ -6362,10 +6362,11 @@ EXHIBITS.trappist = {
     const bodies = planets.map((p) => {
       const letter = p.pl_name.slice(-1);
       const body = rockyPlanet({ ...TRAPPIST_LOOKS[letter], light: 0xff8a5c });
-      body.scale.setScalar(p.pl_rade * earthInStar * 3);
+      const size = p.pl_rade * earthInStar * 2; // twice too big for the orbit view, the star in its true size
+      body.scale.setScalar(size);
       const orbit = orbitLine(orbitOf(p), 0xffa27a);
       plane.add(body, orbit);
-      return { body, orbit, r: orbitOf(p), period: p.pl_orbper, phase: letter.charCodeAt(0) * 2.39 };
+      return { body, orbit, size, rade: p.pl_rade, letter, r: orbitOf(p), period: p.pl_orbper, phase: letter.charCodeAt(0) * 2.39 };
     });
     const inZone = planets.filter((p) => "efg".includes(p.pl_name.slice(-1)));
     if (inZone.length === 3) {
@@ -6383,7 +6384,22 @@ EXHIBITS.trappist = {
     group.scale.setScalar(unit);
     group.lookAt(eye);
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 7;
-    group.userData = { star, glow, halo, zone, bodies, firstPeriod: planets[0].pl_orbper };
+    // behind the button: all seven side by side with the Earth, every size in the true ratio (radii from the NASA catalogue)
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load("textures/earth_day.jpg") }));
+    earth.material.map.colorSpace = THREE.SRGBColorSpace;
+    earth.visible = false;
+    group.add(earth);
+    const row = [{ rade: 1, name: UI[lang].earthShort }, ...bodies.map((b) => ({ rade: b.rade, name: b.letter }))];
+    const tags = row.map((r) => {
+      const tag = labelSprite(`${r.name} ${fmt(r.rade, 2)}`, 128); // radius in radii of the Earth
+      tag.center.set(0.5, 3);
+      tag.userData.always = true;
+      tag.visible = false;
+      return tag;
+    });
+    const words = ({ de: ["▶ Neben der Erde vergleichen", "■ Zurück zu den Bahnen"], ja: ["▶ 地球と並べて比べる", "■ 軌道に戻る"], bg: ["▶ Сравни със Земята", "■ Обратно към орбитите"] })[lang] ?? ["▶ Compare with the Earth", "■ Back to the orbits"];
+    const button = toggleButton(group, words[0], words[1]);
+    group.userData = { star, glow, halo, zone, bodies, earth, tags, button, on: null, off: null, mix: 0, firstPeriod: planets[0].pl_orbper, extraMarks: tags };
     return group;
   },
   // the star boils, the planets go round with their real rhythm (b in 12 s), the orbits and then the green zone fade in
@@ -6397,11 +6413,31 @@ EXHIBITS.trappist = {
     setEye(glow);
     const starWorld = star.getWorldPosition(trappistTmp);
     const orbitsOn = THREE.MathUtils.smoothstep(t, 0.5, 4);
-    for (const b of bodies) {
+    const data = model.userData;
+    data.mix += ((data.on !== null && data.off === null ? 1 : 0) - data.mix) * (REDUCED_MOTION ? 1 : 0.05);
+    const mix = data.mix < 0.001 ? 0 : data.mix;
+    const group = star.parent;
+    group.updateWorldMatrix(true, true);
+    // two rows of four facing the camera, lit from the front left
+    const spot = (i) => new THREE.Vector3(((i % 4) - 1.5) * 2.6, i < 4 ? 1.8 : -1.8, 1.5);
+    const lamp = group.localToWorld(new THREE.Vector3(-30, 12, 40));
+    const size = (rade) => rade * 0.8;
+    star.visible = glow.visible = zone.visible = mix < 0.5;
+    for (const layer of halo.children) layer.material.uniforms.uOpacity.value *= 1 - mix;
+    for (const [i, b] of bodies.entries()) {
       const a = b.phase + (now / (12 * (b.period / firstPeriod))) * 2 * Math.PI;
       b.body.position.set(Math.cos(a) * b.r, 0, -Math.sin(a) * b.r);
-      b.body.material.uniforms.uStar.value.copy(starWorld);
-      b.orbit.material.opacity = 0.2 * orbitsOn;
+      if (mix) b.body.position.lerp(b.body.parent.worldToLocal(group.localToWorld(spot(i + 1))), mix);
+      b.body.scale.setScalar(b.size + (size(b.rade) - b.size) * mix);
+      b.body.material.uniforms.uStar.value.copy(starWorld).lerp(lamp, mix);
+      b.orbit.material.opacity = 0.2 * orbitsOn * (1 - mix);
+    }
+    data.earth.visible = mix > 0.05;
+    data.earth.position.copy(spot(0));
+    data.earth.scale.setScalar(size(1) * mix);
+    for (const [i, tag] of data.tags.entries()) {
+      tag.visible = mix > 0.9;
+      tag.position.copy(group.localToWorld(spot(i)));
     }
   },
 };
