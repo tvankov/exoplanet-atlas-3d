@@ -3111,6 +3111,7 @@ function updateCloseupButton() {
 // before the zone or the belt is on screen.
 function updateInfoTexts() {
   document.getElementById("legal-link").textContent = UI[lang].legalLink;
+  document.getElementById("feedback-link").textContent = ({ de: "✉ Fehler oder Idee melden", ja: "✉ 間違いやアイデアを知らせる", bg: "✉ Докладвай грешка или идея" })[lang] ?? "✉ Report a mistake or an idea";
   if (rule) document.getElementById("zone-text").textContent = UI[lang].zone(rule.temp_min, rule.temp_max);
   document.getElementById("belt-note").textContent = UI[lang].beltNote;
   document.getElementById("scale-note").textContent = UI[lang].scaleNote;
