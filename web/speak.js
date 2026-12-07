@@ -53,10 +53,17 @@ export function setAutoVoice(on) {
     // not remembered
   }
 }
+// the browser loads its list of voices only when asked, and takes a moment: ask at once
+globalThis.speechSynthesis?.getVoices();
 export function readAloud(lang, texts, onEnd) {
   stopReading();
   const voice = localVoice(lang);
   const list = texts.filter(Boolean);
+  if (auto && !voice && list.length && window.speechSynthesis && !window.speechSynthesis.getVoices().length) {
+    const waiting = token; // the voices are not there yet: read as soon as they are
+    window.speechSynthesis.addEventListener("voiceschanged", () => waiting === token && readAloud(lang, texts, onEnd), { once: true });
+    return true;
+  }
   if (!auto || !voice || !list.length) return false;
   reading = document.createElement("button"); // not on the page: it only marks that something is being read
   reading.dataset.lang = lang;

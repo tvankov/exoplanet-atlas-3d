@@ -6887,7 +6887,9 @@ EXHIBITS.proximawater = {
     planet.scale.setScalar(3);
     // the star to the left and in front, so most of the day side is seen
     const sunAt = new THREE.Group();
-    sunAt.position.set(-5.5, 3.2, 4);
+    sunAt.position.set(-8, 5.5, 3);
+    // the star is really about 16 times as wide as the planet and far away; here it is drawn big, but not to that scale
+    sunAt.scale.setScalar(2.7);
     const star = starSurface({ hot: 0xffb070, mid: 0xf2601e, cool: 0x7a1c08, cells: 4.5, spots: 0.1 });
     const glow = corona(2.7, 1, 0xff6a2a, 0x701008);
     const plasma = flarePlasma(IS_MOBILE ? 1600 : 5000);
@@ -12385,7 +12387,7 @@ function pathGo(i) {
     library.read(e.id);
     return;
   }
-  const film = Math.min(9, Math.max(4.5, 4.5 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
+  const film = Math.min(11, Math.max(7, 7 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
   showPathStop(true, seconds);
   const ex = e.fly.kind === "view" ? EXHIBITS[e.fly.id] : null;
   let path;
@@ -12403,11 +12405,13 @@ function pathGo(i) {
     if (flight?.view) path = pathFlight(flight.view, film);
     pathJump = [];
   }
+  const whole = path?.ms ?? film;
+  // the story of this stop begins half way, so the voice is there with the picture
+  pathJump.push(setTimeout(() => library.read(e.id), whole * 0.55));
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
-    library.read(e.id); // arrived: the story of this stop is read aloud
-  }, path?.ms ?? film));
+  }, whole));
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
 // through what lies between (stepFlight moves along it)
@@ -12773,7 +12777,9 @@ function discoveryFly(link, done) {
     afterTrip = null; // the planner found no trip: fly softly instead
   }
   discoveryShow(link);
-  setTimeout(done, 3200);
+  // a gentle flight, and the story begins soon after the start of it, not after the arrival
+  if (flight && !REDUCED_MOTION) flight.ms = Math.max(flight.ms ?? 0, 5200);
+  setTimeout(done, 1200);
 }
 // the audio button at the top: whether a discovery is read aloud after the flight to it (speak.js)
 const voiceButton = document.getElementById("voice-button");
