@@ -16,7 +16,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
-import { autoVoice, setAutoVoice } from "./speak.js";
+import { autoVoice, setAutoVoice, isReading } from "./speak.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -3336,9 +3336,17 @@ function showStory(star, planet, quiet = false) {
 // Wherever one flies (a click, the search, a trip, the tour of the habitable worlds), the text of the place is read once one has arrived.
 // Not on the first view, not while a discovery or a learning step tells its own story, and not with the reading switched off.
 let arrivalRead = 0;
+// A discovery tells its own story: no recording of the place on top of it, until the visitor taps something again.
+let ownStory = false;
+document.addEventListener("pointerdown", () => (ownStory = false), true);
+function tellOwnStory() {
+  ownStory = true;
+  clearInterval(arrivalRead);
+  stopSpeaking();
+}
 function readOnArrival() {
   clearInterval(arrivalRead);
-  const told = () => !!afterTrip || !document.getElementById("profile-panel")?.hidden;
+  const told = () => ownStory || isReading() || !!afterTrip || !document.getElementById("profile-panel")?.hidden;
   if (!autoVoice() || !navigator.userActivation?.hasBeenActive || told()) return;
   const id = storyId;
   let still = 0;
@@ -14359,6 +14367,7 @@ function pathGo(i) {
   if (i < 0 || i >= pathList.length) return;
   clearPathJump();
   library.leave();
+  tellOwnStory();
   const from = pathIndex >= 0 ? pathWhere(pathList[pathIndex].fly) : pathWhere({ kind: "earth" });
   pathIndex = i;
   const e = pathList[i];
@@ -14751,6 +14760,7 @@ function discoveryShow(link) {
 // its box); done() a moment after the arrival. A place of the Solar System, a moon or a constellation has no such trip: a soft flight.
 let afterTrip = null;
 function discoveryFly(link, done) {
+  tellOwnStory();
   if (trip) clearTrip(); // the box of an earlier trip goes
   const to = link.kind === "place" ? resolvePlace(link.id) : null;
   if (to && to.kind !== "planet" && !realScale) {
