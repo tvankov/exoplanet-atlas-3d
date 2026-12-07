@@ -136,6 +136,35 @@ export function initAuth({ getLang, explorer, universe }) {
   let client = null;
   let loading = null;
   let user = null;
+  // the consent to e-mails with news: never ticked in advance, kept with the account (user metadata) with the day and the wording
+  let wantsNews = false;
+  const NEWS_TEXT = {
+    en: ["Send me e-mails about new discoveries and lessons, and now and then other news. I can withdraw this at any time here.", "Saved.", "Not saved, please try again."],
+    de: ["Schickt mir E-Mails zu neuen Entdeckungen und Lektionen und ab und zu andere Neuigkeiten. Ich kann das hier jederzeit widerrufen.", "Gespeichert.", "Nicht gespeichert, bitte noch einmal versuchen."],
+    ja: ["新しい発見やレッスン、ときどきその他のお知らせをメールで受け取ります。いつでもここで取り消せます。", "保存しました。", "保存できませんでした。もう一度お試しください。"],
+    bg: ["Изпращайте ми имейли за нови открития и уроци и от време на време други новини. Мога да се откажа тук по всяко време.", "Запазено.", "Не е запазено, опитайте отново."],
+  };
+  const newsConsent = (on) => ({ on, at: new Date().toISOString(), text: "2026-12" });
+  function newsBox(checked, change) {
+    const label = document.createElement("label");
+    label.className = "account-news";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.addEventListener("change", () => change(input));
+    const words = document.createElement("span");
+    words.textContent = (NEWS_TEXT[getLang()] ?? NEWS_TEXT.en)[0];
+    label.append(input, words);
+    return label;
+  }
+  async function saveNews(input) {
+    const words = NEWS_TEXT[getLang()] ?? NEWS_TEXT.en;
+    input.disabled = true;
+    const { data, error } = await client.auth.updateUser({ data: { newsletter: newsConsent(input.checked) } });
+    if (!error && data?.user) user = data.user;
+    notice = { text: error ? words[2] : words[1], error: !!error };
+    render();
+  }
   let username = null;
   let view = "home"; // home, signin, signup, reset, newpassword
   let notice = null; // { text, error }
@@ -251,7 +280,7 @@ export function initAuth({ getLang, explorer, universe }) {
       // a free user name is checked first (a visitor may ask only this, not read the profiles)
       const free = await client.rpc("username_available", { name });
       if (!free.error && free.data === false) throw new Error(t().nameTaken);
-      const { error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { username: name } } });
+      const { error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { username: name, ...(wantsNews ? { newsletter: newsConsent(true) } : {}) } } });
       if (error) throw error;
       track("account-signup");
       view = "home";
@@ -392,6 +421,7 @@ export function initAuth({ getLang, explorer, universe }) {
       card.append(el("span", "account-avatar", (username ?? who).slice(0, 1).toUpperCase() || "?"), text);
       parts.push(card);
       if (saved !== null) parts.push(el("p", "hint", saved ? tx.saved : tx.saveFailed));
+      parts.push(newsBox(user.user_metadata?.newsletter?.on === true, saveNews));
       if (confirmDelete) {
         parts.push(el("p", "account-error", tx.deleteAsk));
         const row = el("div", "account-row");
@@ -431,7 +461,7 @@ export function initAuth({ getLang, explorer, universe }) {
           if (password.input.value.length < 8) return fail(tx.badPassword);
           if (!box.checked) return fail(tx.needConsent);
           signUp(email.input.value.trim(), password.input.value, name.input.value);
-        }, [consent]),
+        }, [consent, newsBox(wantsNews, (input) => (wantsNews = input.checked))]),
         link(tx.toSignIn, () => go("signin")),
         link(tx.back, () => go("home"))
       );
