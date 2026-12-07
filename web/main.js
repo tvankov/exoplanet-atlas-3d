@@ -13592,6 +13592,10 @@ function titanGround() {
         vec3 col = mix(vec3(0.2, 0.11, 0.045), vec3(0.66, 0.43, 0.2), smoothstep(0.3, 0.72, fbm(vec3(p * 2.4, 6.0))));
         col = mix(col, vec3(0.82, 0.62, 0.36), smoothstep(0.08, 0.3, h));
         col *= 0.8 + 0.4 * noise(vec3(p * 70.0, 2.0));
+        float close = 1.0 - smoothstep(0.5, 1.5, length(p));
+        float sand = noise(vec3(p * 190.0, 3.0));
+        col *= 1.0 + close * ((sand - 0.5) * 0.7 - smoothstep(0.55, 0.75, fbm(vec3(p * 9.0, 12.0))) * 0.35);
+        col += vec3(0.16, 0.11, 0.06) * close * smoothstep(0.78, 0.92, noise(vec3(p * 75.0, 9.0)));
         col *= 0.35 + 0.95 * max(dot(n, sun), 0.0);
         // the liquid: dark, mirroring the orange sky, its ripples moving
         float wet = max(lake(p), channel(p) * smoothstep(0.4, 1.0, length(p)));
@@ -13611,28 +13615,70 @@ function titanGround() {
   mesh.frustumCulled = false;
   return mesh;
 }
-// Huygens' lander after ESA's and NASA's pictures of it, simplified: a flat round body with a metal rim and gold foil, instruments on the
-// deck, vanes under it, antennas; above it the parachute of orange and white strips
+// what the surfaces of the landing mirror: Titan's own light, a bright orange haze above, a soft glow where the Sun is, dark ground below
+let titanSkyLight;
+function titanEnv() {
+  if (titanSkyLight) return titanSkyLight;
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, 256);
+  for (const [at, color] of [[0, "#8a5a30"], [0.3, "#d59a58"], [0.49, "#f0c488"], [0.52, "#5a3a20"], [1, "#1c1008"]]) sky.addColorStop(at, color);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 512, 256);
+  const sun = g.createRadialGradient(150, 62, 0, 150, 62, 75);
+  sun.addColorStop(0, "rgba(255,240,205,1)");
+  sun.addColorStop(1, "rgba(255,200,130,0)");
+  g.fillStyle = sun;
+  g.fillRect(0, 0, 512, 256);
+  const map = new THREE.CanvasTexture(c);
+  map.mapping = THREE.EquirectangularReflectionMapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  titanSkyLight = pmrem.fromEquirectangular(map).texture;
+  pmrem.dispose();
+  map.dispose();
+  return titanSkyLight;
+}
+// grain, blotches and a fine relief on a material, taken from the place on the body (nothing is stretched)
+function grainy(material, scale, blotch, bump) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrain = { value: new THREE.Vector3(scale, blotch, bump) };
+    shader.vertexShader = "varying vec3 vGrain;\n" + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vGrain = position;
+      #ifdef USE_INSTANCING
+        vGrain = (instanceMatrix * vec4(position, 1.0)).xyz;
+      #endif`);
+    shader.fragmentShader = `uniform vec3 uGrain; varying vec3 vGrain;
+      ${NOISE_GLSL}
+      float grainHeight(vec3 p) { return fbm(p) * 0.7 + noise(p * 5.0) * 0.3; }
+    ` + shader.fragmentShader
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float tone = grainHeight(vGrain * uGrain.x);
+        diffuseColor.rgb *= 1.0 + (tone - 0.5) * uGrain.y;`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + (0.5 - tone) * 0.3 * uGrain.y, 0.08, 1.0);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
+        vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+        float det = dot(dx, r1);
+        vec3 slope = sign(det) * (dFdx(tone) * r1 + dFdy(tone) * r2);
+        normal = normalize(abs(det) * normal - slope * uGrain.z);`);
+  };
+  material.customProgramCacheKey = () => "grain";
+  return material;
+}
+// Huygens' lander after ESA's and NASA's pictures of it, simplified: a flat round body with a metal rim and crinkled gold foil,
+// instruments on the deck, vanes under it, antennas; above it the parachute of orange and white cloth
 function huygensModel() {
-  const { alu, white, dark } = probeMaterials();
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const g = canvas.getContext("2d");
+  const env = titanEnv();
   const random = mulberry(1997);
-  g.fillStyle = "#c2913a";
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 800; i++) {
-    const x = random() * 256, y = random() * 256, s = 4 + random() * 20;
-    g.fillStyle = random() < 0.5 ? `rgba(255,228,150,${random() * 0.45})` : `rgba(90,58,12,${random() * 0.45})`;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + (random() - 0.5) * s * 2, y + random() * s);
-    g.lineTo(x + random() * s, y + (random() - 0.5) * s);
-    g.fill();
-  }
-  const foil = new THREE.CanvasTexture(canvas);
-  foil.colorSpace = THREE.SRGBColorSpace;
-  const gold = new THREE.MeshStandardMaterial({ map: foil, bumpMap: foil, bumpScale: 4, metalness: 0.7, roughness: 0.36, emissive: 0x2c1c05 });
+  const metal = (o, grain) => grainy(new THREE.MeshStandardMaterial({ envMap: env, envMapIntensity: 1.25, ...o }), ...grain);
+  const alu = metal({ color: 0xb9bcc0, metalness: 0.95, roughness: 0.34 }, [30, 0.14, 0.0003]);
+  const white = metal({ color: 0xd9d4c8, metalness: 0.05, roughness: 0.6 }, [24, 0.14, 0.0003]);
+  const dark = metal({ color: 0x77726a, metalness: 0.8, roughness: 0.46 }, [22, 0.22, 0.0005]);
+  const gold = metal({ color: 0xf0bc55, metalness: 1, roughness: 0.24, flatShading: true, envMapIntensity: 2.1 }, [24, 0.14, 0.0008]);
   const probe = new THREE.Group();
   const part = (geometry, material, x = 0, y = 0, z = 0, rx = 0, rz = 0, to = probe) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -13641,31 +13687,105 @@ function huygensModel() {
     to.add(mesh);
     return mesh;
   };
-  const tube = (r1, r2, h, n = 48) => new THREE.CylinderGeometry(r1, r2, h, n);
-  part(tube(0.13, 0.085, 0.05), gold); // the underside
+  const tube = (r1, r2, h, n = 64) => new THREE.CylinderGeometry(r1, r2, h, n);
+  // foil is never smooth: every point of it pushed a little in or out, the same for points that meet
+  const crinkle = (geometry, amount) => {
+    const p = geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const k = 1 + rough({ x: v.x * 40, y: v.y * 40, z: v.z * 40 }, 1.1) * amount;
+      p.setXYZ(i, v.x * k, v.y, v.z * k);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  };
+  part(crinkle(new THREE.CylinderGeometry(0.13, 0.085, 0.05, 56, 7), 0.07), gold); // the underside
   part(tube(0.136, 0.136, 0.012), alu, 0, 0.03); // the rim
+  part(new THREE.TorusGeometry(0.133, 0.0045, 10, 96), alu, 0, 0.038, 0, Math.PI / 2);
   part(tube(0.126, 0.126, 0.008), dark, 0, 0.039); // the deck
-  part(tube(0.034, 0.045, 0.034, 24), gold, -0.045, 0.058, 0.02);
+  for (const r of [0.05, 0.092]) part(new THREE.TorusGeometry(r, 0.0016, 6, 80), alu, 0, 0.044, 0, Math.PI / 2);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    part(new THREE.BoxGeometry(0.076, 0.002, 0.003), alu, Math.cos(a) * 0.088, 0.044, Math.sin(a) * 0.088).rotation.y = -a; // struts
+  }
+  part(crinkle(new THREE.CylinderGeometry(0.034, 0.045, 0.034, 28, 4), 0.1), gold, -0.045, 0.058, 0.02);
+  part(tube(0.036, 0.036, 0.004, 32), alu, -0.045, 0.077, 0.02);
   part(new THREE.BoxGeometry(0.05, 0.026, 0.04), white, 0.045, 0.055, 0.035);
-  part(new THREE.BoxGeometry(0.035, 0.036, 0.035), alu, 0.025, 0.06, -0.055);
-  part(tube(0.024, 0.024, 0.014, 24), white, -0.02, 0.05, -0.06);
+  part(crinkle(new THREE.BoxGeometry(0.035, 0.036, 0.035, 5, 5, 5), 0.12), gold, 0.025, 0.06, -0.055);
+  part(tube(0.024, 0.024, 0.014, 32), white, -0.02, 0.05, -0.06);
+  part(new THREE.SphereGeometry(0.017, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), white, -0.02, 0.056, -0.06);
   part(tube(0.0022, 0.0022, 0.12, 8), alu, 0.085, 0.09, -0.02, 0, -0.35);
-  part(new THREE.SphereGeometry(0.008, 12, 8), white, 0.106, 0.147, -0.02);
+  part(new THREE.SphereGeometry(0.008, 16, 12), white, 0.106, 0.147, -0.02);
   part(tube(0.0018, 0.0018, 0.09, 8), alu, -0.095, 0.075, -0.03, 0, 0.5);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
-    part(new THREE.SphereGeometry(0.0036, 8, 6), white, Math.cos(a) * 0.13, 0.039, Math.sin(a) * 0.13); // the bolts of the rim
+    part(new THREE.SphereGeometry(0.0032, 8, 6), alu, Math.cos(a) * 0.1285, 0.044, Math.sin(a) * 0.1285); // the bolts of the rim
     if (i % 3 === 0) part(new THREE.BoxGeometry(0.03, 0.02, 0.003), alu, Math.cos(a) * 0.1, -0.026, Math.sin(a) * 0.1).rotation.y = -a; // vanes
   }
-  // the parachute: gores of two colours, with a hole at the top, on many lines
+  // the parachute: woven cloth with seams; each strip bellies out between its lines, and on the ground it lies in folds
+  const weave = document.createElement("canvas");
+  weave.width = weave.height = 128;
+  const g = weave.getContext("2d");
+  g.fillStyle = "#e8e8e8";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 128; i += 3) {
+    g.fillStyle = `rgba(0,0,0,${0.05 + random() * 0.08})`;
+    g.fillRect(i, 0, 1, 128);
+    g.fillRect(0, i, 128, 1);
+  }
+  for (let i = 0; i < 50; i++) {
+    g.strokeStyle = random() < 0.5 ? `rgba(255,255,255,${random() * 0.5})` : `rgba(0,0,0,${random() * 0.2})`;
+    g.lineWidth = 1 + random() * 3;
+    g.beginPath();
+    const x = random() * 128, y = random() * 128;
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (random() - 0.5) * 30, y + 20, x + (random() - 0.5) * 20, y + 25 + random() * 40);
+    g.stroke();
+  }
+  g.strokeStyle = "rgba(60,40,20,0.55)";
+  g.lineWidth = 3;
+  g.strokeRect(1.5, 1.5, 125, 125);
+  const cloth = new THREE.CanvasTexture(weave);
+  cloth.colorSpace = THREE.SRGBColorSpace;
+  const fabric = (color, glow) => new THREE.MeshStandardMaterial({ color, map: cloth, bumpMap: cloth, bumpScale: 3, side: THREE.DoubleSide, roughness: 0.82, metalness: 0, envMap: env, envMapIntensity: 0.55, emissive: glow, emissiveMap: cloth });
+  const fabrics = [fabric(0xc95a1c, 0x2a0e02), fabric(0xd8d0bd, 0x221d12)];
   const chute = new THREE.Group();
+  const folds = []; // [geometry, as it flies, as it lies]
   for (let i = 0; i < 24; i++) {
-    const cloth = new THREE.MeshStandardMaterial({ color: i % 2 ? 0xf0ebe0 : 0xe0712c, side: THREE.DoubleSide, roughness: 0.75, emissive: i % 2 ? 0x2a251a : 0x2c1002 });
-    for (const [from, to] of [[0.045, 0.15], [0.165, 0.27], [0.285, 0.37]]) {
-      chute.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 4, 6, (i / 24) * Math.PI * 2, (Math.PI * 2) / 24 * 0.97, Math.PI * from, Math.PI * (to - from)), cloth));
+    for (const [from, to] of [[0.045, 0.156], [0.159, 0.27], [0.273, 0.37]]) {
+      const geometry = new THREE.SphereGeometry(0.24, 10, 12, (i / 24) * Math.PI * 2, (Math.PI * 2) / 24 * 0.985, Math.PI * from, Math.PI * (to - from));
+      const p = geometry.attributes.position, uv = geometry.attributes.uv;
+      const lying = new Float32Array(p.count * 3);
+      const v = new THREE.Vector3();
+      for (let k = 0; k < p.count; k++) {
+        v.fromBufferAttribute(p, k);
+        const across = (k % 11) / 10;
+        v.multiplyScalar(1 + 0.055 * Math.sin(Math.PI * across));
+        p.setXYZ(k, v.x, v.y, v.z);
+        uv.setXY(k, across, Math.floor(k / 11) / 12);
+        const wrinkle = rough({ x: v.x * 9, y: v.y * 9, z: v.z * 9 }, 1.4);
+        const more = rough({ x: v.z * 17 + 3, y: v.x * 17, z: v.y * 17 }, 1.2);
+        // heights are set so that after the flattening (to 0.15) the folds still stand up from the ground
+        lying.set([v.x * (1.05 + wrinkle * 0.6) + more * 0.07, 0.1 + wrinkle * 0.42 + more * 0.25, v.z * (0.62 + more * 0.6) + wrinkle * 0.07], k * 3);
+      }
+      geometry.computeVertexNormals();
+      folds.push([geometry, p.array.slice(), lying]);
+      chute.add(new THREE.Mesh(geometry, fabrics[i % 2]));
     }
   }
   chute.position.y = 0.34;
+  let folded = 0;
+  const fold = (k) => {
+    if (Math.abs(k - folded) < 0.001) return;
+    folded = k;
+    for (const [geometry, flying, lying] of folds) {
+      const array = geometry.attributes.position.array;
+      for (let i = 0; i < array.length; i++) array[i] = flying[i] + (lying[i] - flying[i]) * k;
+      geometry.attributes.position.needsUpdate = true;
+      geometry.computeVertexNormals();
+    }
+  };
   const strings = [];
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
@@ -13673,9 +13793,16 @@ function huygensModel() {
     strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * rim, 0.34 + 0.24 * Math.cos(Math.PI * 0.37), Math.sin(a) * rim));
     if (i % 6 === 0) strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * 0.125, 0.035, Math.sin(a) * 0.125));
   }
-  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xe8e0d0, transparent: true, opacity: 0.8 }));
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xcfc4ac, transparent: true, opacity: 0.8 }));
   probe.add(chute, lines);
-  return { probe, chute, lines };
+  return { probe, chute, lines, fold };
+}
+// a soft shadow on the ground, so that a thing stands on it and does not hover
+function contactShadow(width) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, width), new THREE.MeshBasicMaterial({ map: glowTexture(), color: 0x000000, transparent: true, depthWrite: false, opacity: 0 }));
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.renderOrder = -1;
+  return mesh;
 }
 EXHIBITS.titan = {
   note: "titanNote",
@@ -13742,10 +13869,19 @@ EXHIBITS.titan = {
     const ground = titanGround();
     ground.renderOrder = -2;
     const random = mulberry(2005);
-    const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: 0x75604a, roughness: 0.95 }), 260);
+    const pebble = new THREE.IcosahedronGeometry(1, 4);
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < pebble.attributes.position.count; i++) {
+      corner.fromBufferAttribute(pebble.attributes.position, i);
+      corner.multiplyScalar(1 + rough(corner, 1.3) * 0.45 + rough({ x: corner.x + 4, y: corner.y, z: corner.z }, 4) * 0.12);
+      pebble.attributes.position.setXYZ(i, corner.x, corner.y, corner.z);
+    }
+    pebble.computeVertexNormals();
+    const ice = grainy(new THREE.MeshStandardMaterial({ color: 0x85766a, roughness: 0.66, metalness: 0, envMap: titanEnv(), envMapIntensity: 0.55 }), 3.2, 1.1, 0.12);
+    const stones = new THREE.InstancedMesh(pebble, ice, 420);
     const turn = new THREE.Object3D();
-    for (let i = 0; i < 260; i++) {
-      const r = 0.18 + random() ** 1.5 * 0.55, a = random() * Math.PI * 2, s = 0.004 + random() ** 4 * 0.032;
+    for (let i = 0; i < 420; i++) {
+      const r = 0.17 + random() ** 1.5 * 0.55, a = random() * Math.PI * 2, s = 0.004 + random() ** 4 * 0.032;
       turn.position.set(Math.cos(a) * r, s * 0.2, Math.sin(a) * r);
       turn.rotation.set(random(), random() * 6, random());
       turn.scale.set(s * (0.9 + random() * 0.5), s * 0.6, s);
@@ -13755,6 +13891,11 @@ EXHIBITS.titan = {
     }
     land.add(ground, stones);
     land.userData.stones = stones;
+    const under = contactShadow(0.46), beside = contactShadow(0.62);
+    under.position.y = 0.006;
+    beside.position.set(0.42, 0.008, -0.1);
+    land.add(under, beside);
+    land.userData.shadows = [under, beside];
     const model = huygensModel();
     model.probe.scale.setScalar(1.25);
     // streaks and wisps of haze rushing past on the way down
@@ -13844,14 +13985,22 @@ EXHIBITS.titan = {
     d.land.userData.stones.visible = low > 0.4; // they only show up from close
     d.land.position.y = -7 + near * 6.35 + low * 0.3;
     d.land.scale.setScalar(0.75 + 0.25 * low);
-    d.world.rotation.x = 0.5 * (1 - low) + 0.04;
+    d.world.rotation.x = 0.5 * (1 - low) + 0.12 * low;
+    // after touchdown we come close, to see the probe and the ground
+    const close = smooth(s, 18, 22);
+    d.world.scale.setScalar(1 + close * 0.9);
+    d.world.position.set(0, close * 0.28, 0);
     const touched = s >= 17;
     d.probe.position.set((1 - low) * 0.12 * Math.sin(now * 1.1), touched ? -0.29 : -0.04 - low * 0.25, 0);
     d.probe.rotation.set((1 - low) * 0.1 * Math.sin(now * 1.4), now * 0.15 * (1 - low), (1 - low) * 0.13 * Math.sin(now * 1.7));
     // the parachute settles beside it
     const flop = smooth(s, 17, 19);
-    d.chute.position.set(flop * 0.5, 0.34 - flop * 0.36, -flop * 0.12);
-    d.chute.scale.set(1 + flop * 0.1, 1 - flop * 0.85, 1 + flop * 0.1);
+    d.fold(flop);
+    const [under, beside] = d.land.userData.shadows;
+    under.material.opacity = 0.75 * smooth(s, 14, 17);
+    beside.material.opacity = 0.45 * flop;
+    d.chute.position.set(flop * 0.42, 0.34 - flop * 0.38, -flop * 0.1);
+    d.chute.scale.set(1, 1 - flop * 0.7, 1);
     d.lines.visible = flop < 0.5;
     for (const puff of d.wisps.children) {
       const { x, z, from, size } = puff.userData;
