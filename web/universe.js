@@ -6,6 +6,7 @@
 
 import { track } from "./stats.js";
 import { worldsSection } from "./youworlds.js";
+import { aboutYou } from "./aboutyou.js";
 import { disclosure } from "./disclosure.js";
 import { planetCanvas, starCanvas, medalCanvas, roundRect, drawCertificate, sharePicture, SITE } from "./sharecard.js";
 import { dockPicture } from "./dockart.js";
@@ -687,16 +688,12 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     // the library of discoveries (discoveries.js): its list first, or one entry alone
     const own = discoveries?.area(() => renderAll());
     if (own && !own.overview) return own.nodes;
-    const quick = el("div", "uni-quick-grid");
-    if (flight) quick.append(quickCard(tx, "flight", dockPicture("dock-plan") ?? icon("✈︎"), tx.qFlight, flight.hint(), !seenToday("flight"), () => flight.start()));
-    if (daily?.entry)
-      quick.append(quickCard(tx, "daily", dockPicture("dock-daily") ?? icon("✦"), tx.qDaily, (daily.entry[getLang()] ?? daily.entry.en).title, readStored("daily-seen") !== dayNumber(), () => daily.open()));
     // the sky events at the very bottom, under the discoveries
     const events = el("div", "uni-quick-grid");
     events.append(quickCard(tx, "sky", dockPicture("dock-sky") ?? icon("☄︎"), tx.qSky, tx.qSkySub, !seenToday("sky"), () => openSky?.()));
     const pr = discoveries?.progress(() => renderAll());
     const bar = pr?.all ? [progressBar(tx.barExplore(pr.done, pr.all), pr.done, pr.all)] : [];
-    return [...bar, section(tx.quick, quick), ...(own ? [section(discoveries.title(), ...own.nodes)] : []), section(tx.qSky, events)];
+    return [...bar, ...(own ? [section(discoveries.title(), ...own.nodes)] : []), section(tx.qSky, events)];
   }
   // The quick actions as cards with the picture of their dock card. A card not opened today is lit up with "New today" (the discovery of the
   // day counts as opened when its panel was opened from anywhere, see daily.js). What was opened is kept in this browser only ("quick-seen").
@@ -781,11 +778,14 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
   function selfArea(tx) {
     const parts = [el("p", "uni-area-intro", tx.selfIntro)];
     // your star and your age on the planets (mystar.js); the sky at your birth and the ascendant (birthsky.js)
-    if (myStar) parts.push(...myStar.sections(closePanel));
-    if (birthSky) parts.push(...birthSky.sections(closePanel));
+    parts.push(...aboutYou({ lang: getLang(), myStar, birthSky, onChange: () => renderAll(), onBirth: birthChanged }));
+    if (storedBirthDate()) {
+      if (myStar) parts.push(...myStar.sections(closePanel));
+      if (birthSky) parts.push(...birthSky.sections(closePanel));
+    }
     // weight, jump and walk on other worlds (youworlds.js); a tap on a world flies there
     const fly = (id) => (closePanel?.(), explore(id));
-    parts.push(worldsSection({ lang: getLang(), nameOf: (id) => (id === "Moon" ? ({ de: "Mond", ja: "月", bg: "Луна" })[getLang()] ?? "Moon" : describe(id)?.name ?? id), fly, onChange: () => renderAll(), starsWithin }));
+    parts.push(worldsSection({ lang: getLang(), nameOf: (id) => (id === "Moon" ? ({ de: "Mond", ja: "月", bg: "Луна" })[getLang()] ?? "Moon" : describe(id)?.name ?? id), fly, starsWithin }));
     parts.push(el("p", "hint uni-soon", tx.selfSoon));
     return parts;
   }

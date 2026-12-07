@@ -10,7 +10,7 @@
 // tested in tests/discoveries.test.mjs.
 
 import { track } from "./stats.js";
-import { stopReading, readAloud, isReading, hasVoice } from "./speak.js";
+import { stopReading, readAloud, isReading, hasVoice, readingTime } from "./speak.js";
 import { starCanvas, medalCanvas } from "./sharecard.js";
 
 export const CATEGORIES = [
@@ -48,7 +48,7 @@ export const EVIDENCE = [
 // the kinds of link into the 3D explorer: a place resolvePlace knows (a planet, a star, an exoplanet), a moon of moons.js, a constellation
 // (the view from the Earth into it), or one of the views of the map that main.js draws itself (MAP_VIEWS)
 export const EXPLORER_KINDS = ["place", "moon", "sky", "view"];
-export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
+export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers", "trappistsizes"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
 // the languages a text of a discovery must have; the others show English
 export const ENTRY_LANGS = ["en", "de"];
 
@@ -156,7 +156,7 @@ export function matches(item, { query = "", category = null } = {}, lang = "en")
 
 // getLang(); fly(link, done): the trip of the planner to the place (or a soft flight where there is no trip), done() after the arrival;
 // show(link): the soft flight of a stage; openStep(step), stepTitle(step): the learning steps; closePanel(), openEntry(id): My Universe.
-export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, closePanel, openEntry }) {
+export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, closePanel, openEntry, finished }) {
   const t = () => DISCOVERY_TEXT[getLang()] ?? DISCOVERY_TEXT.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -176,19 +176,29 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   const stageOf = {}; // the stage shown, by entry
   const flown = new Set(); // the entries flown to: their big button then says "Fly there again"
   const filter = { query: "", category: null };
+  let storyTimer = 0; // the next stage of a story that has no voice
   let trailRun = 0; // the story the trail is telling (read, leave)
   let redraw = null;
-  // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe; kept in this browser only.
+  // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe. Kept in this browser for somebody
+  // signed in; without an account only as long as the page is open.
   const DONE_KEY = "discoveries-done";
   const done = new Set();
+  const signedIn = () => {
+    try {
+      return !!localStorage.getItem("sb-hkfdvsteynrtyhzhbqkl-auth-token"); // the session of auth.js
+    } catch {
+      return false;
+    }
+  };
   try {
-    for (const id of JSON.parse(localStorage.getItem(DONE_KEY)) ?? []) done.add(id);
+    if (signedIn()) for (const id of JSON.parse(localStorage.getItem(DONE_KEY)) ?? []) done.add(id);
   } catch {
     // nothing remembered
   }
   function markDone(id) {
     if (done.has(id)) return;
     done.add(id);
+    if (!signedIn()) return;
     try {
       localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
     } catch {
@@ -236,12 +246,19 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     const stage = e.stages[i];
     const words = stage[lang] ?? stage.en;
     stageOf[e.id] = i;
-    readAloud(lang, [words.title, fillNumbers(words.text, lang)], () => {
+    clearTimeout(storyTimer);
+    const texts = [words.title, fillNumbers(words.text, lang)];
+    const next = () => {
       if (view !== e.id || stageOf[e.id] !== i) return;
-      if (i + 1 >= e.stages.length) return redraw?.(); // the end: the button says "read" again
+      if (i + 1 >= e.stages.length) {
+        finished?.(e.id);
+        return redraw?.(); // the end: the button says "read" again
+      }
       goStage(e, i + 1);
       readStory(e, i + 1, asked);
-    }, asked);
+    };
+    // without a voice (switched off, or none on the device) the stages still follow each other
+    if (!readAloud(lang, texts, next, asked)) storyTimer = setTimeout(next, readingTime(texts));
     redraw?.(); // the button of the stage says "stop"
   }
   // "Read aloud" at a stage: from this stage to the last, the pages turning by themselves
@@ -277,6 +294,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     });
   }
   function goStage(e, i) {
+    clearTimeout(storyTimer);
     stopReading();
     stageOf[e.id] = i;
     if (i === e.stages.length - 1) markDone(e.id);
@@ -287,7 +305,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   function listView() {
     const tx = t();
     const lang = getLang();
-    const parts = [el("p", "uni-area-intro", tx.intro)];
+    const parts = [];
     if (!index) {
       loadIndex();
       return [...parts, el("p", "hint", tx.loading)];
@@ -329,7 +347,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   function entryView(id) {
     const tx = t();
     const lang = getLang();
-    const back = button(`‹ ${tx.back}`, "uni-link learn-back", () => ((view = "list"), redraw?.()));
+    const back = button(`‹ ${tx.back}`, "uni-link learn-back", () => ((view = "list"), clearTimeout(storyTimer), redraw?.()));
     const e = entries[id];
     if (!e) {
       loadEntry(id);

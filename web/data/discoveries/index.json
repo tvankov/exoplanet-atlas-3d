@@ -158,8 +158,8 @@
     "star": 3050
    },
    "fly": {
-    "kind": "view",
-    "id": "proxima"
+    "kind": "place",
+    "id": "Proxima Cen"
    },
    "learn": [
     "proximaB"
@@ -199,7 +199,7 @@
     "Milchstraße"
    ],
    "picture": {
-    "medal": "compact-scholar"
+    "image": "images/discoveries/sagittarius-a-star.jpg"
    },
    "fly": {
     "kind": "place",
@@ -759,49 +759,6 @@
    }
   },
   {
-   "id": "gravitational-waves",
-   "categories": [
-    "mysteries",
-    "stellar"
-   ],
-   "type": "event",
-   "status": "confirmed",
-   "dates": {
-    "discovered": "2015-09-14",
-    "published": "2026-12-07",
-    "updated": "2026-12-07"
-   },
-   "aliases": [
-    "GW150914",
-    "LIGO",
-    "gravitational waves",
-    "Gravitationswellen"
-   ],
-   "picture": {
-    "image": "images/discoveries/gravitational-waves.jpg"
-   },
-   "fly": {
-    "kind": "view",
-    "id": "gw"
-   },
-   "learn": [
-    "bhWhat"
-   ],
-   "rank": 14,
-   "title": {
-    "en": "GW150914, the first gravitational waves ever measured",
-    "de": "GW150914, die ersten gemessenen Gravitationswellen"
-   },
-   "hook": {
-    "en": "Space trembles",
-    "de": "Der Raum bebt"
-   },
-   "summary": {
-    "en": "Two black holes merged, and in 2015 the ripples in space reached the Earth, as Einstein had predicted.",
-    "de": "Zwei Schwarze Löcher verschmolzen, und 2015 erreichten die Wellen im Raum die Erde, wie von Einstein vorhergesagt."
-   }
-  },
-  {
    "id": "betelgeuse-dimming",
    "categories": [
     "stellar",
@@ -1106,6 +1063,49 @@
    "summary": {
     "en": "In 2015 New Horizons showed a bright heart of nitrogen ice on the dwarf planet Pluto, young plains without craters.",
     "de": "2015 zeigte New Horizons auf dem Zwergplaneten Pluto ein helles Herz aus Stickstoffeis, junge Ebenen ohne Krater."
+   }
+  },
+  {
+   "id": "gravitational-waves",
+   "categories": [
+    "mysteries",
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015-09-14",
+    "published": "2026-12-07",
+    "updated": "2026-12-07"
+   },
+   "aliases": [
+    "GW150914",
+    "LIGO",
+    "gravitational waves",
+    "Gravitationswellen"
+   ],
+   "picture": {
+    "image": "images/discoveries/gravitational-waves.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "gw"
+   },
+   "learn": [
+    "bhWhat"
+   ],
+   "rank": 40,
+   "title": {
+    "en": "GW150914, the first gravitational waves ever measured",
+    "de": "GW150914, die ersten gemessenen Gravitationswellen"
+   },
+   "hook": {
+    "en": "Space trembles",
+    "de": "Der Raum bebt"
+   },
+   "summary": {
+    "en": "Two black holes merged, and in 2015 the ripples in space reached the Earth, as Einstein had predicted.",
+    "de": "Zwei Schwarze Löcher verschmolzen, und 2015 erreichten die Wellen im Raum die Erde, wie von Einstein vorhergesagt."
    }
   }
  ]

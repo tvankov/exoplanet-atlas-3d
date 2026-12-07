@@ -5,7 +5,7 @@
 
 export const GRAVITY = { Mercury: 3.7, Venus: 8.9, Earth: 9.8, Moon: 1.6, Mars: 3.7, Jupiter: 23.1, Saturn: 9.0, Uranus: 8.7, Neptune: 11.0, Pluto: 0.6 };
 const GIANTS = ["Jupiter", "Saturn", "Uranus", "Neptune"];
-const KEY = "space-explorer-body";
+export const BODY_KEY = "space-explorer-body";
 
 // the same push gives a jump that is higher by the ratio of the gravities
 export const jumpOn = (cmOnEarth, g) => (cmOnEarth * GRAVITY.Earth) / g;
@@ -21,17 +21,16 @@ const WORDS = {
   bg: { life: "Животът ти в числа", beats: (n) => `Около ${n} удара на сърцето (при приети 70 в минута)`, sphere: (n) => `Светлината от деня на раждането ти вече е на ${n} светлинни години: твоята светлинна сфера.`, inside: (n) => `В нея има ${n} звезди с известни планети от списъка на тази страница.`, title: "Ти на други светове", height: "Ръст (см)", weight: "Тегло (кг)", jump: "Твоят скок на Земята (см)", calc: "Изчисли", privacy: "Остава в този браузър, нищо не се изпраща.", scale: "кантарът показва", hop: "скок", walk: "ходене до", fall: "падане от твоя ръст", giant: "без твърда повърхност, на височината на облаците", fly: "Лети дотам", note: "Приблизително: същата сила при всеки скок, без скафандър, без въздух. Гравитация: NASA Planetary Fact Sheet." },
 };
 
-const read = () => {
+export const readBody = () => {
   try {
-    return { jump: 40, ...JSON.parse(localStorage.getItem(KEY)) };
+    return { jump: 40, ...JSON.parse(localStorage.getItem(BODY_KEY)) };
   } catch {
     return { jump: 40 };
   }
 };
-const within = (value, low, high) => (Number.isFinite(value) && value >= low && value <= high ? value : null);
 
 // nameOf(id): the name of a world; fly(id): to the planet on the map
-export function worldsSection({ lang, nameOf, fly, onChange, starsWithin }) {
+export function worldsSection({ lang, nameOf, fly, starsWithin }) {
   const tx = WORDS[lang] ?? WORDS.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -40,36 +39,9 @@ export function worldsSection({ lang, nameOf, fly, onChange, starsWithin }) {
     return e;
   };
   const fmt = (x, digits = 0) => x.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-  const you = read();
+  const you = readBody();
   const section = el("section", "uni-section you-worlds");
   section.append(el("h3", "", tx.title));
-  const form = el("form", "you-form");
-  const inputs = [["height", tx.height, 50, 250], ["weight", tx.weight, 10, 300], ["jump", tx.jump, 5, 150]].map(([key, label, low, high]) => {
-    const wrap = el("label", "account-field");
-    const input = el("input");
-    input.type = "number";
-    input.min = low;
-    input.max = high;
-    input.value = you[key] ?? "";
-    wrap.append(el("span", "", label), input);
-    form.append(wrap);
-    return [key, input, low, high];
-  });
-  const submit = el("button", "uni-primary", tx.calc);
-  submit.type = "submit";
-  form.append(submit);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const next = Object.fromEntries(inputs.map(([key, input, low, high]) => [key, within(Number(input.value || NaN), low, high)]));
-    next.jump ??= 40;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // storage blocked: nothing is remembered
-    }
-    onChange?.();
-  });
-  section.append(form, el("p", "hint", tx.privacy));
   const list = el("div", "you-list");
   for (const [id, g] of Object.entries(GRAVITY)) {
     const parts = [`${tx.hop} ${fmt(jumpOn(you.jump, g))} cm`];

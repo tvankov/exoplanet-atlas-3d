@@ -56,6 +56,20 @@ export function setAutoVoice(on) {
 // the browser loads its list of voices only when asked, and takes a moment: ask at once
 globalThis.speechSynthesis?.getVoices();
 export const isReading = () => !!reading;
+// A phone lets a page speak only after it spoke once on a tap. The story starts later by itself (after the flight), so the first tap
+// anywhere says nothing, silently, and opens the way.
+globalThis.document?.addEventListener(
+  "click",
+  () => {
+    if (!window.speechSynthesis) return;
+    const nothing = new SpeechSynthesisUtterance(" ");
+    nothing.volume = 0;
+    window.speechSynthesis.speak(nothing);
+  },
+  { once: true, capture: true }
+);
+// how long somebody takes to read it, for a story that goes on without a voice
+export const readingTime = (texts) => Math.max(8000, texts.join(" ").length * 65);
 export const hasVoice = (lang) => !!localVoice(lang);
 // asked: the visitor pressed a button for it, so it reads also with the automatic reading switched off
 export function readAloud(lang, texts, onEnd, asked = false) {
@@ -72,17 +86,22 @@ export function readAloud(lang, texts, onEnd, asked = false) {
   reading.dataset.lang = lang;
   const mine = token;
   spoken = [];
+  let started = false, ended = false;
+  const finish = () => {
+    if (mine !== token || ended) return;
+    ended = true;
+    reading = null;
+    onEnd?.();
+  };
+  // a phone may stay silent without saying so: then the story goes on at reading pace
+  setTimeout(() => !started && !ended && mine === token && setTimeout(() => !started && finish(), readingTime(list)), 3500);
   list.forEach((text, i) => {
     const u = new SpeechSynthesisUtterance(text);
     spoken.push(u);
     u.voice = voice;
     u.lang = voice.lang;
-    if (i === list.length - 1)
-      u.onend = () => {
-        if (mine !== token) return;
-        reading = null;
-        onEnd?.();
-      };
+    u.onstart = () => (started = true);
+    if (i === list.length - 1) u.onend = finish;
     window.speechSynthesis.speak(u);
   });
   return true;

@@ -266,6 +266,18 @@ export function initMyStar({ getLang, hosts, named, planets, explore, onChange }
     });
   }
 
+  // for the summary at the top (aboutyou.js): the age, the star and the ages on the other planets
+  function facts() {
+    if (year == null) return null;
+    const age = currentAge();
+    const host = age >= 4 ? pickHost(hosts(), age) : null;
+    const ages = planets().filter((p) => p.years !== 1).map((p) => {
+      const value = ageOn(age, p.years);
+      return { id: p.id, name: p.name, value: fmt(value, value < 10 ? 1 : 0) };
+    });
+    return { age, host, ages };
+  }
+
   function sections(closePanel) {
     const tx = t();
     const s = el("section", "uni-section star-section");
@@ -376,6 +388,7 @@ export function initMyStar({ getLang, hosts, named, planets, explore, onChange }
     return [s, a];
   }
   return {
+    facts,
     sections,
     forget: () => ((year = null), write(null)),
     // the age from the year of birth, or null (for the learning paths: every step says what it means for you)

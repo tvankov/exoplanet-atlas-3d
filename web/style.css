@@ -5978,3 +5978,55 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   height: 20px;
   margin: 0;
 }
+
+/* on a phone there is no round Info button over the picture: Info is in the menu */
+@media (max-width: 640px) {
+  #info-button {
+    display: none !important;
+  }
+}
+
+/* the picture of the pale blue dot is taken (main.js, takePicture) */
+#shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  animation: shutter 1.6s ease-out forwards;
+}
+@keyframes shutter {
+  0% { background: rgba(0, 0, 0, 0); }
+  6% { background: rgba(0, 0, 0, 0.9); }
+  12% { background: rgba(255, 255, 255, 0.95); }
+  45% { background: rgba(255, 255, 255, 0); }
+  100% { background: rgba(255, 255, 255, 0); opacity: 0; }
+}
+#shutter i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: solid #fff;
+  border-width: 3px 0 0 3px;
+  top: 12%;
+  left: 10%;
+}
+#shutter i:nth-child(2) { left: auto; right: 10%; border-width: 3px 3px 0 0; }
+#shutter i:nth-child(3) { top: auto; bottom: 30%; border-width: 0 0 3px 3px; }
+#shutter i:nth-child(4) { top: auto; bottom: 30%; left: auto; right: 10%; border-width: 0 3px 3px 0; }
+
+/* the top of "You in the cosmos" (aboutyou.js) */
+.about-you .about-time {
+  grid-column: 1 / -1;
+}
+.about-post {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  resize: vertical;
+}

@@ -18,7 +18,8 @@
     "Earth-sized",
     "erdgroß"
   ],
-  "picture": { "image": "images/discoveries/trappist-1.jpg",
+  "picture": {
+    "image": "images/discoveries/trappist-1.jpg",
     "star": 2566
   },
   "fly": {
@@ -145,7 +146,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "trappist"
+        "id": "trappistsizes"
       },
       "sources": [
         "eso1706"

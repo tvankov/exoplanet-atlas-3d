@@ -684,6 +684,7 @@ export function initBirthSky({ getLang, nameOf, figure, showFigure, onChange, on
   }
   return {
     sections,
+    facts: () => birth && { sign: nameOf(tropicalSign(sunLongitude(birth.noon)).id), real: nameOf(sunConstellation(birth.month, birth.day)) },
     // the hour and the place of birth in the profile of My Universe: the fields, and save() (false when one of the two is missing; both empty
     // forget them)
     profileFields() {
