@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "2015-07-14",
     "published": "2026-11-30",
-    "updated": "2026-11-30"
+    "updated": "2026-12-07"
   },
   "aliases": [
     "Pluto",
@@ -100,7 +100,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "pluto"
+        "id": "plutoice"
       },
       "sources": [
         "nasa-pluto-facts"
@@ -117,7 +117,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "pluto"
+        "id": "plutoair"
       },
       "sources": [
         "nasa-pluto-facts"

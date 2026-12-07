@@ -10090,7 +10090,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
+const STAGE_VIEWS = { plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -11267,14 +11267,104 @@ EXHIBITS.pluto = {
     // the path of the probe across the picture: from left to right, a little in front of Pluto, over its upper half
     const front = eye.clone().sub(at).normalize();
     const right = at.clone().sub(eye).cross(up).normalize();
-    group.userData = { pluto, probe, probeLabel, at, R, up, front, right, extraMarks: [probeLabel] };
+    // for the story: the plain of nitrogen ice lit up, with the cells in which the ice slowly turns over (cells drawn freely) ...
+    const middle = new THREE.Vector3(-Math.cos(0.35) * Math.cos(-Math.PI + 0.05), Math.sin(0.35), Math.cos(0.35) * Math.sin(-Math.PI + 0.05));
+    const ice = new THREE.Mesh(
+      new THREE.SphereGeometry(1.006, 160, 120),
+      new THREE.ShaderMaterial({
+        uniforms: { uMiddle: { value: middle }, uTime: { value: 0 }, uOn: { value: 0 } },
+        vertexShader: LOCAL_VERTEX,
+        fragmentShader: `uniform vec3 uMiddle; uniform float uTime; uniform float uOn; varying vec3 vLocal; ${NOISE_GLSL}
+          void main() {
+            vec3 s = normalize(vLocal);
+            float d = distance(s, uMiddle) + (noise(s * 7.0) - 0.5) * 0.12;
+            if (d > 0.34) discard;
+            vec3 p = s * 17.0 + (vec3(noise(s * 9.0), noise(s * 9.0 + 4.0), noise(s * 9.0 + 8.0)) - 0.5) * 1.2;
+            vec3 cell = floor(p), f = fract(p);
+            float first = 9.0, second = 9.0;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+              vec3 g = vec3(float(x), float(y), float(z));
+              vec3 o = vec3(hash(cell + g), hash(cell + g + 17.0), hash(cell + g + 31.0));
+              float r = length(g + o - f);
+              if (r < first) { second = first; first = r; } else if (r < second) second = r;
+            }
+            float edge = 1.0 - smoothstep(0.02, 0.12, second - first);
+            float rise = pow(0.5 + 0.5 * sin(first * 11.0 - uTime * 1.6), 4.0);
+            float border = exp(-pow((d - 0.325) / 0.008, 2.0));
+            vec3 col = vec3(0.35, 0.7, 1.0) * (edge * 0.75 + rise * 0.22) + vec3(0.75, 0.9, 1.0) * border;
+            gl_FragColor = vec4(col * uOn * (1.0 - smoothstep(0.31, 0.34, d) * (1.0 - border)), 1.0);
+          }`,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    pluto.add(ice);
+    // ... and the thin air seen against the Sun: blue haze in many layers (New Horizons saw such layers)
+    const haze = new THREE.Mesh(
+      new THREE.SphereGeometry(1.14, 128, 96),
+      new THREE.ShaderMaterial({
+        uniforms: { uOn: { value: 0 }, uSun: { value: sun.clone() }, uCentre: { value: at.clone() }, uR: { value: R } },
+        vertexShader: "varying vec3 vWorld; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+        fragmentShader: `uniform float uOn; uniform vec3 uSun, uCentre; uniform float uR; varying vec3 vWorld;
+          void main() {
+            vec3 dir = normalize(vWorld - cameraPosition);
+            vec3 to = uCentre - cameraPosition;
+            vec3 close = cameraPosition + dir * dot(to, dir) - uCentre;
+            float h = (length(close) / uR - 1.0) / 0.12;     // how high over the ground the line of sight passes
+            if (h < 0.0 || h > 1.0) discard;
+            float layers = 0.5 + 0.5 * sin(h * 52.0) * (1.0 - h * 0.5);
+            float back = 0.35 + 0.65 * pow(max(dot(dir, normalize(uSun - uCentre)), 0.0), 2.0);
+            gl_FragColor = vec4(vec3(0.3, 0.55, 1.0) * pow(1.0 - h, 2.2) * (0.5 + 0.7 * layers) * back * uOn * 1.5, 1.0);
+          }`,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    haze.position.copy(at);
+    haze.scale.setScalar(R);
+    group.add(haze);
+    const names = ({ de: ["Stickstoffeis, das sich langsam umwälzt", "Berge aus Wassereis, 2 bis 3 km", "Dunstschichten"], ja: ["ゆっくり対流する窒素の氷", "水の氷の山（2〜3km）", "もやの層"], bg: ["Азотен лед, който бавно се преобръща", "Планини от воден лед, 2–3 km", "Слоеве мараня"] })[lang] ?? ["Nitrogen ice, slowly turning over", "Mountains of water ice, 2 to 3 km", "Layers of haze"];
+    const [iceMark, hillMark, airMark] = names.map(labelSprite);
+    iceMark.center.set(0.5, -1.2);
+    hillMark.center.set(0.5, 2.2);
+    airMark.center.set(0.5, -0.4);
+    group.userData = { pluto, probe, probeLabel, at, R, up, front, right, ice, haze, middle, iceMark, hillMark, airMark, want: "pluto", iceOn: 0, airOn: 0, extraMarks: [probeLabel, iceMark, hillMark, airMark] };
+    group.userData.stage = (id) => {
+      if (id === group.userData.want) return;
+      group.userData.want = id;
+      const toEye = eye.clone().sub(at).normalize();
+      if (id === "plutoice") flyToView({ position: at.clone().addScaledVector(toEye, 2.4 * R), target: at.clone().addScaledVector(up, 0.1 * R) }, 3500);
+      else if (id === "plutoair") {
+        // from behind, towards the Sun: the night side, and the air shining all round it
+        const from = sun.clone().sub(at).normalize().negate().addScaledVector(side, 0.35).addScaledVector(up, 0.1).normalize();
+        flyToView({ position: at.clone().addScaledVector(from, 3.3 * R), target: at.clone() }, 5000);
+      } else flyToView({ position: eye.clone(), target: point.clone() }, 3000);
+    };
     return group;
   },
   step(model, t, now) {
     const { pluto, probe, probeLabel, at, R, up, front, right } = model.userData;
     pluto.rotation.y = pluto.userData.base + (REDUCED_MOTION ? 0 : 0.15 * Math.sin(now * 0.08)); // turns a little to and fro, the heart stays in view
+    const data = model.userData;
+    const { ice, haze, middle, iceMark, hillMark, airMark } = data;
+    data.iceOn += ((data.want === "plutoice" ? 1 : 0) - data.iceOn) * 0.03;
+    data.airOn += ((data.want === "plutoair" ? 1 : 0.12) - data.airOn) * 0.03;
+    ice.material.uniforms.uOn.value = data.iceOn;
+    ice.material.uniforms.uTime.value = now;
+    ice.visible = data.iceOn > 0.01;
+    haze.material.uniforms.uOn.value = data.airOn;
+    iceMark.visible = hillMark.visible = data.iceOn > 0.6;
+    airMark.visible = data.airOn > 0.6;
+    pluto.updateMatrixWorld();
+    iceMark.position.copy(middle).multiplyScalar(1.2).applyMatrix4(pluto.matrixWorld);
+    // the mountains stand along the western edge of the plain
+    hillMark.position.copy(middle).add(new THREE.Vector3(0, -0.2, -0.24)).normalize().multiplyScalar(1.2).applyMatrix4(pluto.matrixWorld);
+    airMark.position.copy(at).addScaledVector(up, R * 1.12);
     const f = REDUCED_MOTION ? 99 : (t + 20) % 30;
-    const pass = f < 9 ? f / 9 : -1;
+    const pass = f < 9 && data.want === "pluto" ? f / 9 : -1;
     probe.visible = probeLabel.visible = pass >= 0;
     if (pass >= 0) {
       probe.position.copy(at).addScaledVector(right, R * (-1.25 + 2.5 * pass)).addScaledVector(front, R * 1.1).addScaledVector(up, R * (0.5 - 0.15 * pass));
