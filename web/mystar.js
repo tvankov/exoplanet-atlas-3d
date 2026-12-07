@@ -342,7 +342,12 @@ export function initMyStar({ getLang, hosts, named, planets, explore, onChange }
       const value = ageOn(age, p.years);
       const text = fmt(value, value < 10 ? 1 : 0);
       values.push({ id: p.id, name: p.name, value: text, earth: p.years === 1 });
-      const tile = el("div", `age-tile${p.years === 1 ? " earth" : ""}`);
+      // a tap on a planet flies there
+      const tile = button("", `age-tile${p.years === 1 ? " earth" : ""}`, () => {
+        closePanel?.();
+        explore(p.id);
+      });
+      tile.title = p.name;
       const dot = planetCanvas({ name: p.id }, "age-dot", 30); // from the NASA map, or painted as in the 3D view
       dot.style.setProperty("--c", p.color ?? "#9aa");
       tile.append(dot, el("b", "", text), el("span", "", p.name));

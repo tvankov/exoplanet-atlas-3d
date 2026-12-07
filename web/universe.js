@@ -5,6 +5,7 @@
 // The text of the profile fields: profile.js.
 
 import { track } from "./stats.js";
+import { worldsSection } from "./youworlds.js";
 import { disclosure } from "./disclosure.js";
 import { planetCanvas, starCanvas, medalCanvas, roundRect, drawCertificate, sharePicture, SITE } from "./sharecard.js";
 import { dockPicture } from "./dockart.js";
@@ -782,6 +783,9 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     // your star and your age on the planets (mystar.js); the sky at your birth and the ascendant (birthsky.js)
     if (myStar) parts.push(...myStar.sections(closePanel));
     if (birthSky) parts.push(...birthSky.sections(closePanel));
+    // weight, jump and walk on other worlds (youworlds.js); a tap on a world flies there
+    const fly = (id) => (closePanel?.(), explore(id));
+    parts.push(worldsSection({ lang: getLang(), nameOf: (id) => (id === "Moon" ? ({ de: "Mond", ja: "月", bg: "Луна" })[getLang()] ?? "Moon" : describe(id)?.name ?? id), fly, onChange: () => renderAll() }));
     parts.push(el("p", "hint uni-soon", tx.selfSoon));
     return parts;
   }

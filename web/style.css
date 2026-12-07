@@ -5843,3 +5843,70 @@ body:has(#dpath:not([hidden])) #tour {
 .trip-saved > button:last-child {
   margin: 4px 0;
 }
+
+/* You in the cosmos: the planet tiles and the signs are buttons; weight and jump on other worlds */
+button.age-tile {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.age-tile:hover,
+button.you-world:hover,
+.birthsky-card[role="button"]:hover {
+  border-color: var(--accent, #8fe3b0);
+}
+.birthsky-card[role="button"] {
+  cursor: pointer;
+}
+.birthsky-signs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 4px;
+  margin: 8px 0;
+}
+.birthsky-sign {
+  min-height: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+.birthsky-sign.mine {
+  border-style: dashed;
+  border-color: #c8a2ff;
+}
+.birthsky-sign.real {
+  border-style: solid;
+  border-color: #8fe3b0;
+}
+.you-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  align-items: end;
+}
+.you-form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.you-list {
+  display: grid;
+  gap: 4px;
+}
+.you-world {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+button.you-world {
+  cursor: pointer;
+}
+.you-world span,
+.you-world small {
+  font-size: 12.5px;
+  opacity: 0.85;
+}

@@ -648,7 +648,22 @@ export function initBirthSky({ getLang, nameOf, figure, showFigure, onChange, on
     glyph.setAttribute("aria-hidden", "true");
     const pair = el("div", "birthsky-pair");
     pair.append(card("astrology", tx.astroCard, glyph, tx.signLine(nameOf(sign.id))), card("sky", tx.skyCard, figureSvg(real), tx.figureLine(nameOf(real))));
-    s.append(pair, el("p", "birthsky-key", sign.id === real ? tx.same : tx.differShort));
+    // both cards and every sign open their stars in the sky
+    const look = (id) => (track("birthsky-sign"), closePanel?.(), showFigure(id));
+    for (const [c, id] of [[pair.children[0], sign.id], [pair.children[1], real]]) {
+      c.setAttribute("role", "button");
+      c.tabIndex = 0;
+      c.addEventListener("click", () => look(id));
+      c.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), look(id)));
+    }
+    const signs = el("div", "birthsky-signs");
+    for (const id of [...SIGNS.slice(0, 8), "Oph", ...SIGNS.slice(8)]) {
+      const b = button(`${GLYPH[id] ?? "⛎"}︎`, `birthsky-sign${id === real ? " real" : ""}${id === sign.id ? " mine" : ""}`, () => look(id));
+      b.title = nameOf(id);
+      b.setAttribute("aria-label", nameOf(id));
+      signs.append(b);
+    }
+    s.append(pair, el("p", "birthsky-key", sign.id === real ? tx.same : tx.differShort), signs);
     const row = el("div", "uni-actions");
     row.append(
       button(tx.fly, "uni-primary", () => {
