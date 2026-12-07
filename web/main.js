@@ -2635,8 +2635,11 @@ const BELT_VERTEX = `
   attribute float aInc;
   uniform float uTime;   // years on the system clock
   uniform float uSize;
+  uniform vec3 uParts;   // the three thirds of the belt come in one after the other
   varying float vShade;
+  varying float vPart;
   void main() {
+    vPart = aAngle0 < 2.0944 ? uParts.x : aAngle0 < 4.1888 ? uParts.y : uParts.z;
     float years = pow(aAu, 1.5);                                // Kepler's third law
     float angle = aAngle0 + uTime * 6.2831853 / years;
     float r = 0.3 * sqrt(aAu);                                  // same distance mapping as the planets
@@ -2648,13 +2651,13 @@ const BELT_VERTEX = `
     vShade = fract(aAngle0 * 7.3);
   }`;
 const BELT_FRAGMENT = `
-  uniform float uFade; // 0 while the camera of the start is still flying, then it runs up to 1
   varying float vShade;
+  varying float vPart;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     vec3 colour = mix(vec3(0.45, 0.40, 0.35), vec3(0.78, 0.70, 0.60), vShade);
-    gl_FragColor = vec4(colour, uFade * 0.85 * smoothstep(1.0, 0.4, d));
+    gl_FragColor = vec4(colour, vPart * 0.85 * smoothstep(1.0, 0.4, d));
     #include <colorspace_fragment>
   }`;
 
@@ -2694,6 +2697,7 @@ function asteroidBelt() {
     i++;
   }
 
+  const still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3)); // unused, a draw call needs it
   geometry.setAttribute("aAu", new THREE.BufferAttribute(au, 1));
@@ -2703,7 +2707,7 @@ function asteroidBelt() {
   const belt = new THREE.Points(
     geometry,
     new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uSize: { value: 3.0 }, uFade: { value: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 1 : 0 } },
+      uniforms: { uTime: { value: 0 }, uSize: { value: 3.0 }, uFade: { value: still ? 1 : 0 }, uParts: { value: new THREE.Vector3().setScalar(still ? 1 : 0) } },
       vertexShader: BELT_VERTEX,
       fragmentShader: BELT_FRAGMENT,
       transparent: true,
@@ -2848,7 +2852,7 @@ function addZone(system, inner, outer) {
   const band = new THREE.Mesh(
     new THREE.RingGeometry(inner, outer, 128),
     new THREE.ShaderMaterial({
-      uniforms: { uInner: { value: inner }, uOuter: { value: outer }, uFade: SOFT_FADE },
+      uniforms: { uInner: { value: inner }, uOuter: { value: outer }, uFade: SOFT_FADE, uShow: { value: 1 } },
       vertexShader: `
         varying vec3 vPos;
         void main() {
@@ -2859,10 +2863,11 @@ function addZone(system, inner, outer) {
         uniform float uInner;
         uniform float uOuter;
         uniform float uFade;
+        uniform float uShow;
         varying vec3 vPos;
         void main() {
           float t = (length(vPos.xy) - uInner) / (uOuter - uInner);
-          float a = 0.11 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.7, 1.0, t)) * uFade;
+          float a = uShow * 0.11 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.7, 1.0, t)) * uFade;
           if (a < 0.001) discard;
           gl_FragColor = vec4(pow(vec3(0.3, 0.8, 0.55), vec3(2.2)), a);
           #include <colorspace_fragment>
@@ -3314,6 +3319,24 @@ function showStory(star, planet, quiet = false) {
   applyStoryVisibility();
   updateCloseupButton();
   if (!quiet && !planet.moon) explorer?.viewed(planet.pl_name, !!planet.habitable);
+  if (!quiet) readOnArrival();
+}
+// Wherever one flies (a click, the search, a trip, the tour of the habitable worlds), the text of the place is read once one has arrived.
+// Not on the first view, not while a discovery or a learning step tells its own story, and not with the reading switched off.
+let arrivalRead = 0;
+function readOnArrival() {
+  clearInterval(arrivalRead);
+  const told = () => !!afterTrip || !document.getElementById("profile-panel")?.hidden;
+  if (!autoVoice() || !navigator.userActivation?.hasBeenActive || told()) return;
+  const id = storyId;
+  let still = 0;
+  arrivalRead = setInterval(() => {
+    if (storyId !== id || told()) return clearInterval(arrivalRead);
+    if (flight || (trip && !trip.arrived)) return void (still = 0);
+    if (++still < 4) return; // a moment to look first
+    clearInterval(arrivalRead);
+    if (!playing && !listenButton.hidden && autoVoice()) listenButton.click();
+  }, 300);
 }
 
 listenButton.addEventListener("click", () => {
@@ -4405,7 +4428,10 @@ const beltIntro = { done: false, still: 0, last: new THREE.Vector3(), fadeFrom: 
 function stepBeltIntro(now) {
   if (beltIntro.done) return;
   const u0 = solar.belt.material.uniforms.uFade;
-  if (u0.value >= 1) return void (beltIntro.done = true); // reduced motion: shown at once
+  const parts = solar.belt.material.uniforms.uParts.value;
+  const zone = solar.zoneMesh?.material.uniforms.uShow;
+  if (!beltIntro.fadeFrom && u0.value >= 1) return void (beltIntro.done = true); // reduced motion: shown at once
+  if (zone && !beltIntro.fadeFrom) zone.value = 0;
   const moved = camera.position.distanceToSquared(beltIntro.last) > 1e-6 * Math.max(1, camera.position.lengthSq());
   beltIntro.last.copy(camera.position);
   if (moved || flight) beltIntro.still = now;
@@ -4413,9 +4439,13 @@ function stepBeltIntro(now) {
     if (now - beltIntro.still > 0.6) beltIntro.fadeFrom = now;
     return;
   }
-  const u = Math.min(1, (now - beltIntro.fadeFrom) / 1.5);
-  u0.value = u * u * (3 - 2 * u);
-  if (u >= 1) beltIntro.done = true;
+  // the names, then the asteroid belt in three parts, then the habitable zone, half a second apart
+  const since = now - beltIntro.fadeFrom;
+  const come = (after) => THREE.MathUtils.smoothstep(since, after, after + 0.9);
+  u0.value = come(0);
+  parts.set(come(0.5), come(1), come(1.5));
+  if (zone) zone.value = come(2);
+  if (since >= 3) beltIntro.done = true;
 }
 // At the black hole the green habitable zones are off for that while: seen on the way past, one of them filled half the screen. They come
 // back as the settings say once the black hole is left.
@@ -14749,7 +14779,11 @@ function drawVoiceButton() {
   voiceButton.setAttribute("aria-label", label);
   voiceButton.setAttribute("aria-pressed", String(on));
 }
-voiceButton.addEventListener("click", () => (setAutoVoice(!autoVoice()), drawVoiceButton()));
+voiceButton.addEventListener("click", () => {
+  setAutoVoice(!autoVoice());
+  if (!autoVoice()) stopSpeaking();
+  drawVoiceButton();
+});
 voiceButton.addEventListener("pointerenter", drawVoiceButton); // the language may have changed since
 drawVoiceButton();
 extras = initExtras({

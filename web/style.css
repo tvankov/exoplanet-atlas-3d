@@ -5409,8 +5409,10 @@ button.speak-button[hidden] {
   }
 }
 /* Info is the round "i" (beside the chosen object, or at the bottom right on a phone), not an entry of the menu any more */
-#info #info-story {
-  display: none !important;
+@media (min-width: 641px) {
+  #info #info-story {
+    display: none !important;
+  }
 }
 
 /* The settings of the person in the overview of My Universe (language, sound, captions), above the account */
@@ -6029,4 +6031,34 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
   resize: vertical;
+}
+
+/* the planner: Fly, route and save in one row, Fly stands out; a picture before every destination */
+#plan-actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+#plan-actions button {
+  margin: 0 !important;
+  min-height: 44px;
+  padding: 6px;
+  line-height: 1.2;
+}
+#planner-panel #plan-actions #plan-go {
+  font-weight: 700;
+  font-size: 15px;
+  color: #06281a;
+  background: #7dffb0;
+  border-color: #7dffb0;
+}
+.trip-list .trip-pick {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.trip-pick > span {
+  display: block;
 }

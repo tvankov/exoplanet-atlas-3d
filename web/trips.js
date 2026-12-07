@@ -1,6 +1,8 @@
 // The travel planner: ten recommended trips as templates, and the trips the visitor saves (in this browser only).
 // A template only fills the fields; distance and travel time are worked out by the planner as for any other trip.
 
+import { planetCanvas, starCanvas, medalCanvas } from "./sharecard.js";
+
 const KEY = "space-explorer-trips";
 const MAX_SAVED = 20;
 
@@ -52,11 +54,20 @@ export function initTrips({ box, getLang, current, apply, label, speedLabel }) {
     b.addEventListener("click", press);
     return b;
   };
+  // a small picture of where it goes: the planet, the colour of a star, the black hole
+  const picture = (to) => {
+    if (["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].includes(to)) return planetCanvas({ name: to }, "trip-pic", 34);
+    if (to === "Sagittarius A*") return medalCanvas("compact-scholar", "trip-pic", 34);
+    if (/ [b-h]$/.test(to)) return planetCanvas({ temp: 250 }, "trip-pic", 34);
+    return starCanvas({ "TRAPPIST-1": 2566, "51 Peg": 5760, Sun: 5772 }[to] ?? 5000, "trip-pic", 34);
+  };
   const row = (title, trip) => {
     const b = button("", () => apply(trip), "trip-pick");
     const small = document.createElement("small");
     small.textContent = `${label(trip.from)} → ${label(trip.to)} · ${speedLabel(trip.speed)}`;
-    b.append(title, small);
+    const words = document.createElement("span");
+    words.append(title, small);
+    b.append(picture(trip.to), words);
     return b;
   };
   const fold = (title, open, children) => {
@@ -100,8 +111,11 @@ export function initTrips({ box, getLang, current, apply, label, speedLabel }) {
       render();
       box.querySelectorAll("details")[1].open = true;
     });
+    // "save" stands beside "Fly" and "Show the route"
+    save.id = "plan-save";
+    document.getElementById("plan-save")?.remove();
+    document.getElementById("plan-actions").append(save);
     box.replaceChildren(
-      save,
       fold(`${tx.recommended} (${RECOMMENDED.length})`, wasOpen[0] ?? false, RECOMMENDED.map((t) => row(t[lang] ?? t.en, t))),
       fold(`${tx.mine} (${saved.length})`, wasOpen[1] ?? false, [...mine, note])
     );

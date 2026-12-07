@@ -88,6 +88,7 @@ export const PLANET_LOOK = {
   Uranus: { paint: (lat) => shadeOf([164, 228, 234], 0.95 + 0.08 * Math.abs(Math.sin(lat))) },
   Neptune: { paint: (lat) => shadeOf([78, 116, 222], 0.9 + 0.1 * Math.cos(lat * 9)) },
   Moon: { map: "textures/moon.jpg", lon: 0 },
+  Pluto: { map: "textures/pluto.jpg", lon: 3.14 },
 };
 // An exoplanet has no picture: a smooth sphere in a colour by its temperature (cold blue to hot red, the same scale as in My Universe), with
 // soft bands, as a sign and not as a surface.
