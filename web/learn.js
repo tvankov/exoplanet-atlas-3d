@@ -8064,7 +8064,7 @@ export function personalLine(step, nums, lang) {
 // The area Learn: the path with its steps, a step, or the final test. personal(): the context of personalNumbers; act(task): do a task
 // (TASKS) in the 3D view, or "explanationScale" (back from the real scale); isRealScale(): whether the real scale is on; closePanel():
 // close My Universe.
-export function initLearn({ getLang, explorer, personal, act, show, isRealScale, closePanel, widget }) {
+export function initLearn({ getLang, explorer, personal, act, show, isRealScale, closePanel, widget, discoveriesFor, openDiscovery }) {
   const t = () => LEARN_TEXT[getLang()] ?? LEARN_TEXT.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -8457,6 +8457,14 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     for (const f of s.remember) facts.append(el("li", "", f));
     remember.append(el("small", "", tx.rememberLabel), facts);
     parts.push(remember);
+    // a discovery that tells this step as a story with pictures
+    const stories = discoveriesFor?.(step, onChange) ?? [];
+    if (stories.length) {
+      const box = el("div", "disc-links");
+      box.append(el("small", "", ({ de: "Dazu als Entdeckung", ja: "関連する発見", bg: "Свързано откритие" })[getLang()] ?? "As a discovery"));
+      for (const d of stories) box.append(button(`${d.hook} ›`, "uni-link", () => (track("learn-discovery-click"), openDiscovery?.(d.id))));
+      parts.push(box);
+    }
     // the task in the 3D view (a step without one says so)
     if (!TASKS[step] && !piece) parts.push(el("p", "hint", s.task));
     // the real scale step keeps the panel open: its bar of planets belongs to the open step (main.js, buildBodyBar)

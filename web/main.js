@@ -12887,6 +12887,8 @@ birthSky = initBirthSky({
 let discoveries = null; // made once the catalogue is loaded, for the path Exoplanets
 const learn = initLearn({
   getLang: () => lang,
+  discoveriesFor: (step, onChange) => library?.forStep(step, onChange) ?? [],
+  openDiscovery: (id) => universe?.openDiscovery(id),
   // the pieces of the atlas inside the steps of the constellations: the twelve figures in 3D, the flashcards (a figure shown counts as
   // a figure of the learning step, so that it goes again with the step)
   widget: (step, { first }) => {

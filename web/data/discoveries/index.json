@@ -31,6 +31,9 @@
     "kind": "view",
     "id": "andromeda"
    },
+   "learn": [
+    "locApproach"
+   ],
    "rank": 1,
    "title": {
     "en": "Andromeda and the Milky Way: a collision?",
@@ -71,6 +74,9 @@
     "kind": "view",
     "id": "pds70"
    },
+   "learn": [
+    "birthDisk"
+   ],
    "rank": 2,
    "title": {
     "en": "PDS 70 b, the first planet caught while forming",
@@ -113,6 +119,9 @@
     "kind": "view",
     "id": "proxima"
    },
+   "learn": [
+    "proximaB"
+   ],
    "rank": 3,
    "title": {
     "en": "Proxima Centauri b, the closest exoplanet",
@@ -154,6 +163,10 @@
     "kind": "place",
     "id": "Sagittarius A*"
    },
+   "learn": [
+    "bhCenter",
+    "bhImage"
+   ],
    "rank": 4,
    "title": {
     "en": "Sagittarius A*, the black hole at the heart of the Milky Way",
@@ -195,6 +208,9 @@
     "kind": "view",
     "id": "trappist"
    },
+   "learn": [
+    "exoRocky"
+   ],
    "rank": 5,
    "title": {
     "en": "TRAPPIST-1, seven Earth-sized planets",
@@ -237,6 +253,9 @@
     "kind": "view",
     "id": "europa"
    },
+   "learn": [
+    "habExtreme"
+   ],
    "rank": 6,
    "title": {
     "en": "Europa, a hidden ocean at Jupiter",
@@ -278,6 +297,9 @@
     "kind": "view",
     "id": "redspot"
    },
+   "learn": [
+    "outer"
+   ],
    "rank": 7,
    "title": {
     "en": "Jupiter's Great Red Spot, a storm twice as wide as the Earth",
@@ -319,6 +341,9 @@
     "kind": "view",
     "id": "saturnrings"
    },
+   "learn": [
+    "outer"
+   ],
    "rank": 8,
    "title": {
     "en": "The rings of Saturn, billions of chunks of ice",
@@ -361,6 +386,10 @@
     "kind": "view",
     "id": "pillars"
    },
+   "learn": [
+    "nebPillars",
+    "birthCloud"
+   ],
    "rank": 9,
    "title": {
     "en": "The Pillars of Creation in the Eagle Nebula",
@@ -402,6 +431,9 @@
     "kind": "view",
     "id": "olympus"
    },
+   "learn": [
+    "inner"
+   ],
    "rank": 10,
    "title": {
     "en": "Olympus Mons, the largest volcano in the Solar System",
@@ -445,6 +477,9 @@
     "kind": "view",
     "id": "halley"
    },
+   "learn": [
+    "scale"
+   ],
    "rank": 11,
    "title": {
     "en": "Halley's Comet and the Giotto flyby",
@@ -490,6 +525,9 @@
     "kind": "view",
     "id": "crab"
    },
+   "learn": [
+    "nebCrab"
+   ],
    "rank": 12,
    "title": {
     "en": "The Crab Nebula, a supernova seen in 1054",
@@ -532,6 +570,9 @@
     "kind": "view",
     "id": "paleblue"
    },
+   "learn": [
+    "habWhat"
+   ],
    "rank": 13,
    "title": {
     "en": "The Pale Blue Dot, the Earth seen by Voyager 1",
@@ -576,6 +617,10 @@
     "kind": "view",
     "id": "betelgeuse"
    },
+   "learn": [
+    "lifeGiant",
+    "lifeNova"
+   ],
    "rank": 14,
    "title": {
     "en": "Betelgeuse and its Great Dimming",
@@ -617,6 +662,9 @@
     "kind": "view",
     "id": "peg51"
    },
+   "learn": [
+    "exoWhat"
+   ],
    "rank": 15,
    "title": {
     "en": "51 Pegasi b, a giant close to its star",
@@ -658,6 +706,9 @@
     "kind": "view",
     "id": "enceladus"
    },
+   "learn": [
+    "habWater"
+   ],
    "rank": 16,
    "title": {
     "en": "Enceladus, the moon with fountains of ice",
@@ -697,6 +748,9 @@
     "kind": "view",
     "id": "io"
    },
+   "learn": [
+    "moons"
+   ],
    "rank": 17,
    "title": {
     "en": "Io, the most volcanic world",
@@ -737,6 +791,9 @@
     "kind": "view",
     "id": "sl9"
    },
+   "learn": [
+    "scale"
+   ],
    "rank": 18,
    "title": {
     "en": "Shoemaker-Levy 9 strikes Jupiter",
@@ -777,6 +834,10 @@
     "kind": "view",
     "id": "ringneb"
    },
+   "learn": [
+    "nebRing",
+    "lifeWhite"
+   ],
    "rank": 19,
    "title": {
     "en": "The Ring Nebula, the shell of a dying star",
@@ -816,6 +877,9 @@
     "kind": "view",
     "id": "pluto"
    },
+   "learn": [
+    "moons"
+   ],
    "rank": 20,
    "title": {
     "en": "Pluto's heart, seen by New Horizons",

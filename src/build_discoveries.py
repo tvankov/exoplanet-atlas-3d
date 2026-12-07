@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENTRIES = ROOT / "web" / "data" / "discoveries" / "entries"
 OUT = ROOT / "web" / "data" / "discoveries" / "index.json"
-LIST_FIELDS = ["id", "categories", "type", "status", "dates", "aliases", "picture", "fly"]
+LIST_FIELDS = ["id", "categories", "type", "status", "dates", "aliases", "picture", "fly", "learn"]
 
 
 def main():

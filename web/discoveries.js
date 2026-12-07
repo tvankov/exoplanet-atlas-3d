@@ -420,6 +420,12 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     // the entry on (after a flight it is already chosen and keeps its stage; from the address it is opened)
     open: (id) => (view === id ? (redraw?.(), true) : open(id)),
     title: () => t().title,
+    // the discoveries that belong to a learning step; redraws once the list is loaded
+    forStep(step, onChange) {
+      if (!index) return (loadIndex().then(() => onChange?.()), []);
+      if (index === "failed") return [];
+      return index.entries.filter((e) => e.learn?.includes(step)).map((e) => ({ id: e.id, hook: e.hook[getLang()] ?? e.hook.en }));
+    },
     // on the arrival of the discovery trail (main.js): the story stage by stage, the camera going to the view of each one (from the whole
     // disc to the planet being born). With the voice the next stage follows when this one was read, without it after a while to read.
     async read(id) {
