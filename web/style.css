@@ -6062,3 +6062,16 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
 .trip-pick > span {
   display: block;
 }
+
+/* You in the cosmos: on a wide screen date, height, weight and jump in one row; the second button of the post is quieter */
+@media (min-width: 641px) {
+  .about-you .you-form { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+  .about-you .you-form > button { grid-column: 1 / -1; justify-self: start; }
+}
+#universe-body button.about-copy {
+  padding: 8px 16px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}

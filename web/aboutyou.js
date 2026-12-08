@@ -12,7 +12,7 @@ const SITE_LINK = "https://space.todorvankov.com";
 
 const WORDS = {
   en: {
-    title: "Your details", date: "Date of birth", height: "Height (cm)", weight: "Weight (kg)", jump: "Your jump on Earth (cm)", calc: "Calculate",
+    title: "Your details", date: "Date of birth", height: "Height (cm)", weight: "Weight (kg)", jump: "Jump (cm)", calc: "Calculate",
     more: "Hour and place of birth (for the ascendant)", privacy: "Stays in this browser, nothing is sent.", summary: "Your summary", post: "Text to post", copy: "Copy", copied: "Copied", share: "Share",
     age: (n) => `You are ${n} years old on Earth.`, ages: (list) => `Counted in the years of other planets you are ${list}.`, agePart: (name, v) => `${v} on ${name}`,
     star: (name, ly) => `Your star is ${name}, ${ly} light years away: its light set off about when you were born.`,
@@ -22,7 +22,7 @@ const WORDS = {
     moon: "Moon",
   },
   de: {
-    title: "Deine Angaben", date: "Geburtsdatum", height: "Größe (cm)", weight: "Gewicht (kg)", jump: "Dein Sprung auf der Erde (cm)", calc: "Ausrechnen",
+    title: "Deine Angaben", date: "Geburtsdatum", height: "Größe (cm)", weight: "Gewicht (kg)", jump: "Sprung (cm)", calc: "Ausrechnen",
     more: "Geburtszeit und Geburtsort (für den Aszendenten)", privacy: "Bleibt in diesem Browser, nichts wird gesendet.", summary: "Deine Zusammenfassung", post: "Text zum Posten", copy: "Kopieren", copied: "Kopiert", share: "Teilen",
     age: (n) => `Auf der Erde bist du ${n} Jahre alt.`, ages: (list) => `In den Jahren anderer Planeten gezählt bist du ${list}.`, agePart: (name, v) => `auf ${name} ${v}`,
     star: (name, ly) => `Dein Stern ist ${name}, ${ly} Lichtjahre entfernt: Sein Licht ist etwa bei deiner Geburt gestartet.`,
@@ -32,7 +32,7 @@ const WORDS = {
     moon: "Mond",
   },
   ja: {
-    title: "あなたの情報", date: "生年月日", height: "身長 (cm)", weight: "体重 (kg)", jump: "地球でのジャンプ (cm)", calc: "計算する",
+    title: "あなたの情報", date: "生年月日", height: "身長 (cm)", weight: "体重 (kg)", jump: "ジャンプ (cm)", calc: "計算する",
     more: "出生時刻と出生地（アセンダント用）", privacy: "このブラウザーだけに残り、送信されません。", summary: "まとめ", post: "投稿用の文章", copy: "コピー", copied: "コピーしました", share: "共有",
     age: (n) => `地球ではあなたは${n}歳です。`, ages: (list) => `ほかの惑星の年で数えると、${list}です。`, agePart: (name, v) => `${name}で${v}歳`,
     star: (name, ly) => `あなたの星は${ly}光年先の${name}です。その光はあなたが生まれたころに出発しました。`,
@@ -42,7 +42,7 @@ const WORDS = {
     moon: "月",
   },
   bg: {
-    title: "Твоите данни", date: "Дата на раждане", height: "Ръст (см)", weight: "Тегло (кг)", jump: "Твоят скок на Земята (см)", calc: "Изчисли",
+    title: "Твоите данни", date: "Дата на раждане", height: "Ръст (см)", weight: "Тегло (кг)", jump: "Скок (см)", calc: "Изчисли",
     more: "Час и място на раждане (за асцендента)", privacy: "Остава в този браузър, нищо не се изпраща.", summary: "Твоето обобщение", post: "Текст за публикуване", copy: "Копирай", copied: "Копирано", share: "Сподели",
     age: (n) => `На Земята си на ${n} години.`, ages: (list) => `В години на други планети си ${list}.`, agePart: (name, v) => `на ${name} ${v}`,
     star: (name, ly) => `Твоята звезда е ${name}, на ${ly} светлинни години: светлината ѝ е тръгнала горе-долу при раждането ти.`,
@@ -130,7 +130,7 @@ export function aboutYou({ lang, myStar, birthSky, onChange, onBirth }) {
   lines.push(tx.jumps(fmt(jumpOn(body.jump, g.Moon)), fmt(jumpOn(body.jump, g.Mars))));
   if (!birth && !body.weight) return [fields]; // nothing of one's own to sum up yet
   const summary = el("section", "uni-section about-summary");
-  summary.append(el("h3", "", tx.summary), speakButton(lang, lines, "about-you"), ...lines.map((line) => el("p", "", line)));
+  summary.append(disclosure("about-summary", tx.summary, lines.map((line) => el("p", "", line))), speakButton(lang, lines, "about-you"));
 
   const text = `${tx.postText({ mercury: star?.ages.find((p) => p.id === "Mercury")?.value, jump: fmt(jumpOn(body.jump, g.Moon)), star: star?.host?.name })}\n${SITE_LINK}\n#SpaceExplorer`;
   const area = el("textarea", "about-post");
@@ -139,7 +139,8 @@ export function aboutYou({ lang, myStar, birthSky, onChange, onBirth }) {
   area.value = text;
   area.setAttribute("aria-label", tx.post);
   const row = el("div", "uni-actions");
-  const copy = button(tx.copy, "uni-primary", async () => {
+  // sharing stands out and comes first; where the browser cannot share, copying does
+  const copy = button(tx.copy, navigator.share ? "about-copy" : "uni-primary", async () => {
     track("about-copy");
     try {
       await navigator.clipboard.writeText(text);
@@ -149,8 +150,8 @@ export function aboutYou({ lang, myStar, birthSky, onChange, onBirth }) {
     }
     copy.textContent = tx.copied;
   });
+  if (navigator.share) row.append(button(tx.share, "uni-primary", () => (track("about-share"), navigator.share({ text }).catch(() => {}))));
   row.append(copy);
-  if (navigator.share) row.append(button(tx.share, "uni-link", () => (track("about-share"), navigator.share({ text }).catch(() => {}))));
   summary.append(el("h4", "learn-part", tx.post), area, row);
   return [fields, summary];
 }

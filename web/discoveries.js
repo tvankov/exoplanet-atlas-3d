@@ -14,13 +14,13 @@ import { stopReading, readAloud, isReading, hasVoice, readingTime } from "./spea
 import { starCanvas, medalCanvas } from "./sharecard.js";
 
 export const CATEGORIES = [
-  { id: "interstellar", en: "Interstellar objects", de: "Interstellare Objekte", ja: "恒星間天体", bg: "Междузвездни обекти" },
-  { id: "hidden-worlds", en: "Hidden worlds", de: "Verborgene Welten", ja: "隠れた世界", bg: "Скрити светове" },
-  { id: "exoplanets", en: "Exoplanet worlds", de: "Exoplaneten", ja: "系外惑星の世界", bg: "Екзопланети" },
-  { id: "mysteries", en: "Cosmic mysteries", de: "Kosmische Rätsel", ja: "宇宙の謎", bg: "Космически загадки" },
-  { id: "stellar", en: "Stellar phenomena", de: "Sternphänomene", ja: "恒星の現象", bg: "Звездни явления" },
-  { id: "deep-time", en: "Deep time and distant galaxies", de: "Tiefe Zeit und ferne Galaxien", ja: "遠い過去と遠い銀河", bg: "Дълбоко време и далечни галактики" },
-  { id: "humanity", en: "Humanity in space", de: "Menschheit im All", ja: "宇宙の人類", bg: "Човечеството в космоса" },
+  { id: "interstellar", en: "Interstellar", de: "Interstellar", ja: "恒星間天体", bg: "Междузвездни обекти" },
+  { id: "hidden-worlds", en: "Hidden", de: "Verborgen", ja: "隠れた世界", bg: "Скрити светове" },
+  { id: "exoplanets", en: "Exoplanets", de: "Exoplaneten", ja: "系外惑星の世界", bg: "Екзопланети" },
+  { id: "mysteries", en: "Mysteries", de: "Rätsel", ja: "宇宙の謎", bg: "Космически загадки" },
+  { id: "stellar", en: "Stars", de: "Sterne", ja: "恒星の現象", bg: "Звездни явления" },
+  { id: "deep-time", en: "Deep time", de: "Tiefe Zeit", ja: "遠い過去と遠い銀河", bg: "Дълбоко време и далечни галактики" },
+  { id: "humanity", en: "Spaceflight", de: "Raumfahrt", ja: "宇宙の人類", bg: "Човечеството в космоса" },
   { id: "mapping", en: "Cosmic mapping", de: "Kartierung des Kosmos", ja: "宇宙の地図", bg: "Картографиране на космоса" },
   { id: "solar-system", en: "Solar System", de: "Sonnensystem", ja: "太陽系", bg: "Слънчевата система" },
 ];

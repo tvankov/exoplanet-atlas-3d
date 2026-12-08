@@ -51,6 +51,13 @@
       "url": "https://esahubble.org/images/heic0515a/",
       "published": "2005-12-01",
       "accessed": "2026-11-28"
+    },
+    {
+      "id": "chandra-crab",
+      "publisher": "NASA/Chandra X-ray Center",
+      "title": "Crab Nebula (2002)",
+      "url": "https://chandra.si.edu/photo/2002/0052/",
+      "accessed": "2026-12-08"
     }
   ],
   "facts": [
@@ -144,15 +151,16 @@
         "id": "crabheart"
       },
       "sources": [
-        "nasa-m1"
+        "nasa-m1",
+        "chandra-crab"
       ],
       "en": {
         "title": "Into the heart: 30 times a second",
-        "text": "The guest star was a supernova, the explosion of a star. We fly into the middle of what it left behind: there spins a neutron star, the ultra dense core of that star. As it turns, it seems to pulse 30 times a second."
+        "text": "The guest star was a supernova, the explosion of a star. We fly into the middle of what it left behind: there spins a neutron star, the ultra dense core of that star. As it turns, it seems to pulse 30 times a second. The bright rays in the middle are two jets: the pulsar shoots particles of matter and antimatter out from its poles. The rings form where its fast wind of particles runs into the nebula."
       },
       "de": {
         "title": "Ins Herz: 30-mal pro Sekunde",
-        "text": "Der Gaststern war eine Supernova, die Explosion eines Sterns. Wir fliegen mitten in das, was sie hinterlassen hat: Dort dreht sich ein Neutronenstern, der extrem dichte Kern dieses Sterns. Beim Drehen scheint er 30-mal pro Sekunde zu pulsieren."
+        "text": "Der Gaststern war eine Supernova, die Explosion eines Sterns. Wir fliegen mitten in das, was sie hinterlassen hat: Dort dreht sich ein Neutronenstern, der extrem dichte Kern dieses Sterns. Beim Drehen scheint er 30-mal pro Sekunde zu pulsieren. Die hellen Strahlen in der Mitte sind zwei Jets: Der Pulsar schleudert an seinen Polen Teilchen aus Materie und Antimaterie hinaus. Die Ringe entstehen, wo sein schneller Teilchenwind auf den Nebel trifft."
       }
     },
     {

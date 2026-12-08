@@ -3257,8 +3257,6 @@ function speakWithBrowser() {
   });
 }
 
-let hasClip = false; // only the candidates and Earth have a recording, the rest uses the browser voice
-
 // Under the story: the learning step that fits the place (learn.js), one click away in My Universe. Set once the learning paths are made.
 let learnForPlace = null;
 let lastStory = null;
@@ -3293,7 +3291,6 @@ function showStoryLearn(star, planet) {
 function showStory(star, planet, quiet = false) {
   stopSpeaking();
   storyId = slug(planet.pl_name);
-  hasClip = !!(planet.habitable || star.solarSystem) && !planet.solarObject && !planet.moon; // the visitors and the moons have no recording
   const story = buildStory(star, planet, lang);
   storyParagraphs = story.paragraphs;
   if (star.planets?.includes(planet) && !planet.pl_orbper && !planet.pl_orbsmax) {
@@ -3364,19 +3361,7 @@ listenButton.addEventListener("click", () => {
   playing = true;
   track("listen-start");
   listenButton.textContent = UI[lang].stop;
-  if (!hasClip) return speakWithBrowser(); // no recording exists, do not ask the server for one
-
-  const clip = new Audio(`audio/${lang}/${storyId}.mp3`);
-  narration = clip;
-  clip.onended = stopSpeaking;
-  // A missing file or a blocked play() both end up here.
-  const fallback = () => {
-    if (narration !== clip) return; // already stopped or replaced
-    narration = null;
-    speakWithBrowser();
-  };
-  clip.onerror = fallback;
-  clip.play().catch(fallback);
+  speakWithBrowser(); // everything is read by the voice of the browser; the recorded voices are not used any more
 });
 
 // Clicking a planet in the scene opens its close-up. A click is a press and release that hardly
@@ -7168,7 +7153,7 @@ const EUROPA_SURFACE_FRAGMENT = `
 // A round look into the ocean (an artist's picture): on top the underside of the ice with its ridges, below it the dark water with slow
 // currents and drifting flecks, at the bottom the rocky floor with a possible warm vent from which bubbles rise. None of it has been seen.
 const EUROPA_DIVE_FRAGMENT = `
-  uniform float uTime;
+  uniform float uTime, uOn;
   varying vec2 vUv;
   ${NOISE_GLSL}
   void main() {
@@ -7219,7 +7204,7 @@ const EUROPA_DIVE_FRAGMENT = `
     col += vec3(0.5, 0.9, 1.0) * exp(-abs(p.y - ice) * 28.0) * 0.6;
     col *= 1.0 - 0.45 * smoothstep(0.75, 1.0, r);
     col = mix(col, vec3(0.65, 0.92, 1.0), smoothstep(0.955, 0.975, r));
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, uOn);
   }`;
 function europaModel(sunWorld) {
   const moon = new THREE.Group();
@@ -7278,7 +7263,7 @@ EXHIBITS.europa = {
     const size = rE * (narrow ? 0.95 : 1.05);
     const dive = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: EUROPA_DIVE_FRAGMENT })
+      new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uOn: { value: 0 } }, transparent: true, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: EUROPA_DIVE_FRAGMENT })
     );
     dive.position.copy(point).addScaledVector(right, narrow ? rE * 0.15 : rE * 2.35).addScaledVector(up, narrow ? -rE * 2.05 : -rE * 0.35);
     dive.scale.setScalar(size);
@@ -7318,6 +7303,12 @@ EXHIBITS.europa = {
   step(model, t, now) {
     const arrived = !flight && t > 1.5; // not on the way there, nor on the way on to Europa Clipper
     for (const o of [model.userData.dive, model.userData.line, model.userData.diveLabel]) o.visible = arrived;
+    if (!arrived) model.userData.since = null;
+    else model.userData.since ??= now;
+    const come = arrived ? (REDUCED_MOTION ? 1 : THREE.MathUtils.smoothstep(now - model.userData.since, 0, 3.5)) : 0;
+    model.userData.dive.material.uniforms.uOn.value = come;
+    model.userData.line.material.opacity = 0.8 * come;
+    model.userData.diveLabel.material.opacity = come;
     const time = REDUCED_MOTION ? 4 : now;
     model.userData.moon.userData.surface.material.uniforms.uTime.value = time;
     model.userData.dive.material.uniforms.uTime.value = time;
@@ -8114,11 +8105,28 @@ function voyagerModel() {
 }
 // the shutter of a camera: a short dark blink, then a flash that fades, and the corners of a view finder
 function takePicture() {
+  document.getElementById("shutter")?.remove();
+  shutterClick();
   const box = document.createElement("div");
   box.id = "shutter";
   box.innerHTML = "<i></i><i></i><i></i><i></i>";
   document.body.append(box);
   setTimeout(() => box.remove(), 1700);
+}
+// the click of the shutter: two short bursts of noise, made here (no recording); silent with the sound switched off
+let shutterAudio = null;
+function shutterClick() {
+  if (!autoVoice() || !navigator.userActivation?.hasBeenActive || !window.AudioContext) return;
+  shutterAudio ??= new AudioContext();
+  const a = shutterAudio, noise = a.createBuffer(1, a.sampleRate * 0.03, a.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.18));
+  for (const when of [0, 0.09]) {
+    const source = a.createBufferSource();
+    source.buffer = noise;
+    source.connect(a.destination);
+    source.start(a.currentTime + when);
+  }
 }
 EXHIBITS.paleblue = {
   note: "paleblueNote",
@@ -8207,9 +8215,12 @@ EXHIBITS.paleblue = {
   },
   // the beams come up first, then the Earth: the speck brightens a little, a ring round it and its name show where it is
   step(model, t, now) {
-    if (!model.userData.shot && !flight && t > 2) {
+    if (!model.userData.shot && !flight && t > 7) {
       model.userData.shot = true;
-      if (!REDUCED_MOTION) takePicture();
+      if (!REDUCED_MOTION) {
+        takePicture();
+        setTimeout(takePicture, 500);
+      }
     }
     const { sheet, dot, ring, label } = model.userData;
     const S = THREE.MathUtils.smoothstep;
@@ -8476,9 +8487,9 @@ function birthRocks() {
   const count = IS_MOBILE ? 70 : 150;
   const loose = new THREE.InstancedMesh(shape, stone, count);
   loose.frustumCulled = false;
-  const paths = Array.from({ length: count }, () => ({ r: 2.4 + random() * 6, a: random() * Math.PI * 2, y: (random() - 0.5) * 0.18, size: 0.055 + random() ** 4 * 0.27, spin: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize() }));
+  const paths = Array.from({ length: count }, () => ({ r: 2.4 + random() * 6, a: random() * Math.PI * 2, y: (random() - 0.5) * 0.18, size: 0.038 + random() ** 4 * 0.17, spin: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize() }));
   group.add(loose);
-  const crashes = [0, 1, 2, 3].map((i) => {
+  const crashes = [0, 1, 2, 3, 4, 5].map((i) => {
     const crash = new THREE.Group();
     const pair = [0, 1].map(() => new THREE.Mesh(shape, stone));
     const flash = starGlow(0xffe2b0, 1);
@@ -8487,20 +8498,20 @@ function birthRocks() {
       puff.material.color.set(0xc08a66);
       return puff;
     });
-    const bits = new THREE.InstancedMesh(shape, stone, 14);
+    const bits = new THREE.InstancedMesh(shape, stone, 40);
     bits.frustumCulled = false;
-    const ways = Array.from({ length: 14 }, () => new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.4, random() - 0.5).normalize().multiplyScalar(0.5 + random()));
+    const ways = Array.from({ length: 40 }, () => new THREE.Vector3(random() - 0.5, (random() - 0.5) * 0.4, random() - 0.5).normalize().multiplyScalar(0.5 + random()));
     crash.add(...pair, flash, ...puffs, bits);
     group.add(crash);
-    return { crash, pair, flash, puffs, bits, ways, offset: i * 0.25 };
+    return { crash, pair, flash, puffs, bits, ways, offset: i / 6 };
   });
   const turn = new THREE.Object3D();
   group.userData.step = (now, on, unit) => {
     group.visible = on > 0.02;
     paths.forEach((p, i) => {
-      const a = p.a + now * 0.5 * p.r ** -1.2;
+      const a = p.a + now * 0.28 * p.r ** -1.2;
       turn.position.set(Math.cos(a) * p.r, p.y, -Math.sin(a) * p.r);
-      turn.quaternion.setFromAxisAngle(p.spin, now * 0.6 + i);
+      turn.quaternion.setFromAxisAngle(p.spin, now * 0.35 + i);
       turn.scale.setScalar(p.size * on);
       turn.updateMatrix();
       loose.setMatrixAt(i, turn.matrix);
@@ -8511,17 +8522,19 @@ function birthRocks() {
       const k = Math.floor(time), age = time - k; // 0 to 0.4 they close in, then they strike
       const a = k * 2.4 + i * 1.7, r = 3 + (((k * 7 + i * 3) % 5) / 4) * 3;
       c.crash.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
+      const big = 0.5 + (((k * 11 + i * 5) % 7) / 6) * 1.1; // strikes of different sizes
+      c.crash.scale.setScalar(big);
       const since = (age - 0.4) / 0.6;
       c.pair.forEach((rock, j) => {
         rock.visible = since < 0;
         rock.position.set((j ? 1 : -1) * (0.2 + Math.max(0, 0.4 - age) * 3.2), 0, 0);
         rock.rotation.set(now + j, now * 0.7, 0);
-        rock.scale.setScalar((j ? 0.3 : 0.4) * on);
+        rock.scale.setScalar((j ? 0.2 : 0.27) * on);
       });
       const hit = since >= 0;
       c.bits.visible = hit;
       c.flash.children.forEach((layer, j) => {
-        layer.material.uniforms.uSize.value = unit * (j ? 3 : 1.4) * (0.5 + Math.max(since, 0) * 1.5);
+        layer.material.uniforms.uSize.value = unit * big * (j ? 3 : 1.4) * (0.5 + Math.max(since, 0) * 1.5);
         layer.material.uniforms.uOpacity.value = hit ? Math.max(0, 1 - since * 3.5) * (j ? 0.45 : 1) * on : 0;
       });
       c.puffs.forEach((puff, j) => {
@@ -8533,9 +8546,9 @@ function birthRocks() {
       });
       if (!hit) continue;
       c.ways.forEach((w, j) => {
-        turn.position.copy(w).multiplyScalar(since * 1.4);
+        turn.position.copy(w).multiplyScalar(since * (j < 14 ? 1.4 : 2.1));
         turn.rotation.set(since * 5 + j, j, since * 3);
-        turn.scale.setScalar((0.02 + (j % 4) * 0.018) * (1 - since * 0.6) * on);
+        turn.scale.setScalar((j < 14 ? 0.016 + (j % 4) * 0.012 : 0.006 + (j % 3) * 0.004) * (1 - since * 0.6) * on); // pieces and fine fragments
         turn.updateMatrix();
         c.bits.setMatrixAt(j, turn.matrix);
       });
@@ -8562,7 +8575,7 @@ EXHIBITS.pds70birth = {
     group.add(starlight, starlight.target, new THREE.AmbientLight(0xff9060, 0.35));
     const inner = softRing(0.9, 4.5, 0xff8a40, 0.5);
     const outer = softRing(3, 10, 0xa8401c, 0.22);
-    const flashes = [0, 1, 2].map(() => starGlow(0xfff0c8, 1));
+    const flashes = [0, 1, 2, 3, 4].map(() => starGlow(0xfff0c8, 1));
     const air = cloudShell();
     body.add(air);
     plane.add(body, grains, gas, rocks, inner, outer, ...flashes);
@@ -8596,8 +8609,8 @@ EXHIBITS.pds70birth = {
     const grow = S(t, 3, 24); // from a small seed to a giant
     const radius = 0.3 + 1.5 * grow;
     body.scale.setScalar(radius);
-    body.rotation.y = now * 0.25;
-    body.material.uniforms.uTime.value = now;
+    body.rotation.y = now * 0.12;
+    body.material.uniforms.uTime.value = now * 0.6;
     body.material.uniforms.uStar.value.copy(star.getWorldPosition(trappistTmp));
     model.userData.air.material.uniforms.uStar.value.copy(trappistTmp);
     model.userData.air.material.uniforms.uTime.value = now;
@@ -8609,26 +8622,27 @@ EXHIBITS.pds70birth = {
     rocks.userData.step(REDUCED_MOTION ? 0 : now, S(t, 0, 3), unit);
     for (const cloud of [grains, gas]) {
       const u = cloud.material.uniforms;
-      u.uTime.value = REDUCED_MOTION ? 0 : now;
+      u.uTime.value = REDUCED_MOTION ? 0 : now * 0.6;
       u.uCore.value = radius * 1.02;
       u.uPix.value = height;
       u.uOn.value = S(t, 0, 3);
     }
     for (const [i, ring] of [inner, outer].entries()) {
-      ring.material.uniforms.uTime.value = now * (i ? 2 : 6);
+      ring.material.uniforms.uTime.value = now * (i ? 1.2 : 3.5);
       ring.material.uniforms.uOn.value = S(t, 2, 10) * (i ? 1 : 0.4 + 0.6 * grow);
     }
     // lumps strike the planet: short flashes on the side that is seen
     for (const [i, flash] of flashes.entries()) {
-      const period = 1.7 + i * 0.6;
+      const period = 1.7 + i * 0.45;
       const k = Math.floor(now / period + i * 0.37);
+      const big = 0.5 + (((k * 5 + i * 3) % 7) / 6) * 1.2;
       const age = (now / period + i * 0.37) % 1;
       const a = (Math.sin(k * 12.9 + i) * 0.5) * 2.4 + 1.6;
       const y = Math.sin(k * 7.7 + i * 3) * 0.45;
       flash.position.set(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)).multiplyScalar(radius * 1.03);
       const power = REDUCED_MOTION || t < 4 ? 0 : Math.max(0, 1 - age * 4);
       for (const [j, layer] of flash.children.entries()) {
-        layer.material.uniforms.uSize.value = unit * radius * (j ? 1.6 : 0.8) * (0.6 + age * 2);
+        layer.material.uniforms.uSize.value = unit * radius * big * (j ? 1.6 : 0.8) * (0.6 + age * 2);
         layer.material.uniforms.uOpacity.value = power * (j ? 0.35 : 0.9);
       }
     }
@@ -8992,7 +9006,7 @@ function jupiterStorms({ jupiter, R, centre, east, north }) {
     const y = 0.55 + (random() - 0.5) * 0.36;
     sprite(i % 3 ? 0xf4efe6 : 0x8d7668, THREE.NormalBlending, unit * (0.04 + random() * 0.09), at(x, y, 1.008 + random() * 0.004), 0.16 + random() * 0.2);
   }
-  const places = [[-1.55, 0.55], [1.7, -0.75], [-2.3, -1.2], [0.4, 1.7], [2.4, 0.9], [-0.6, -1.9], [-2.7, 1.5]];
+  const places = [[-1.55, 0.55], [1.7, -0.75], [-2.3, -1.2], [0.4, 1.7], [2.4, 0.9], [-0.6, -1.9], [-2.7, 1.5], [-1.9, -0.2], [2.9, -0.1], [1.3, 1.35], [-1.4, 1.7], [1.1, -1.65], [-2.9, 0.2], [2.2, -1.6]];
   const cells = places.map(([x0, y0]) => {
     const x = x0 + (random() - 0.5) * 0.3;
     const y = y0 + (random() - 0.5) * 0.2;
@@ -11167,33 +11181,51 @@ EXHIBITS.io = {
     fire.material.uniforms.uColor.value.multiplyScalar(2);
     const fountains = [giant, low, fire];
     for (const p of fountains) p.material.uniforms.uScale.value = eye.distanceTo(io);
-    const small = [[disc(0.45, 0.62), 0xd8d4ee, 17, 0.45], [disc(-0.62, 0.05), 0xffc27a, 11, 0.6], [disc(0.38, -0.4), 0xcfd8f0, 23, 0.5]].map(([where, color, period, share]) => {
+    const small = [[disc(0.45, 0.62), 0xff3410, 17, 0.45], [disc(-0.62, 0.05), 0xff2a08, 11, 0.6], [disc(0.38, -0.4), 0xff4214, 23, 0.5]].map(([where, color, period, share]) => {
       const jet = plumes([where], many(2200), { speed: 0.19, gravity: 0.34, life: 1.1, cone: 0.45, size: 1.5, max: 2.4, color, pulse: 0 });
+      jet.material.uniforms.uColor.value.multiplyScalar(1.8);
       jet.material.uniforms.uScale.value = eye.distanceTo(io);
       jet.userData = { period, share };
       return jet;
     });
-    holder.add(moon, ...fountains, ...small);
+    // clouds of gas and dust from every volcano, each in its own rhythm
+    const smoke = [lake, fissure, vent, pele, ...[[0.45, 0.62], [-0.62, 0.05], [0.38, -0.4]].map(([a, b]) => disc(a, b))].map((where, i) => {
+      const puff = plumes([where], many(900), { speed: 0.12, gravity: 0.1, life: 2.6, cone: 0.5, size: 2.4, max: 4, color: 0x8e8a86, pulse: 0 });
+      puff.material.uniforms.uScale.value = eye.distanceTo(io);
+      puff.userData = { period: 7 + ((i * 5) % 11), offset: i * 2.9 };
+      return puff;
+    });
+    // a ring that marks the big lake
+    const lakeRing = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.185, 64), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    lakeRing.position.copy(lake).multiplyScalar(1.04);
+    lakeRing.lookAt(lake.clone().multiplyScalar(2));
+    holder.add(moon, ...fountains, ...small, ...smoke, lakeRing);
     const { planet, halo } = ownJupiter(sun, at, r);
     planet.rotation.y = 1.2;
     group.add(holder, planet, halo);
     const names = ({
-      de: ["Lavasee", "Feuerfontänen", "Lavaströme", "Riesenfahne", "Berg"],
+      de: ["Großer Lavasee (wie Loki Patera)", "Feuerfontänen", "Lavaströme", "Riesenfahne", "Berg"],
       ja: ["溶岩湖", "火のカーテン", "溶岩流", "巨大噴煙", "山"],
       bg: ["Лавово езеро", "Огнени фонтани", "Лавови потоци", "Гигантски стълб", "Планина"],
-    })[lang] ?? ["Lava lake", "Fire fountains", "Lava flows", "Giant plume", "Mountain"];
+    })[lang] ?? ["Big lava lake (like Loki Patera)", "Fire fountains", "Lava flows", "Giant plume", "Mountain"];
     const extraMarks = [lake, fissure, vent, pele, peak].map((dir, i) => {
       const mark = labelSprite(names[i]);
       mark.position.copy(io).addScaledVector(dir, rI * (i === 1 ? 1.2 : 1.05));
       mark.center.set(0.5, i === 4 ? 1.6 : -0.9);
       return mark;
     });
-    group.userData = { moon, fountains, small, planet, extraMarks, near: rI * 0.05 };
+    group.userData = { moon, fountains, small, smoke, lakeRing, planet, extraMarks, near: rI * 0.05 };
     return group;
   },
   step(model, t, now) {
     const { fountains, planet, moon } = model.userData;
     for (const p of fountains) p.material.uniforms.uTime.value = now;
+    for (const puff of model.userData.smoke) {
+      const k = ((now + puff.userData.offset) % puff.userData.period) / puff.userData.period;
+      puff.material.uniforms.uTime.value = now;
+      puff.material.uniforms.uBright.value = 0.55 * THREE.MathUtils.smoothstep(k, 0, 0.15) * (1 - THREE.MathUtils.smoothstep(k, 0.4, 0.65));
+    }
+    model.userData.lakeRing.material.opacity = 0.55 + 0.4 * Math.sin(now * 2.4);
     for (const [i, jet] of model.userData.small.entries()) {
       const { period, share } = jet.userData;
       const k = ((now + i * 7) % period) / period; // on for its share of the time, rising and dying down softly
@@ -11789,7 +11821,7 @@ EXHIBITS.pluto = {
     const lat = 0.25;
     const heartLocal = new THREE.Vector3(-Math.cos(lat) * Math.cos(-Math.PI), Math.sin(lat), Math.cos(lat) * Math.sin(-Math.PI));
     const flat = (v) => Math.atan2(v.z, v.x);
-    pluto.rotation.y = flat(heartLocal) - flat(toEye) + 0.2;
+    pluto.rotation.y = flat(heartLocal) - flat(toEye) - 0.2;
     pluto.userData.base = pluto.rotation.y;
     const halo = atmosphereHalo(0x9cc4ff, 0.6);
     halo.position.copy(at);
@@ -13888,14 +13920,14 @@ function titanGround() {
   geometry.rotateX(-Math.PI / 2);
   const { whole, middle, shape } = titanTextures();
   const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uWhole: { value: whole }, uMiddle: { value: middle }, uShape: { value: shape } },
+    uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uWhole: { value: whole }, uMiddle: { value: middle }, uShape: { value: shape } },
     vertexShader: `uniform sampler2D uShape; varying vec2 vXZ;
       void main() {
         vXZ = position.xz;
         float h = texture2D(uShape, vec2(position.x, -position.z) / 11.0 + 0.5).b;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, h, position.z, 1.0);
       }`,
-    fragmentShader: `uniform float uTime; uniform sampler2D uWhole, uMiddle; varying vec2 vXZ; ${NOISE_GLSL}
+    fragmentShader: `uniform float uTime, uOn; uniform sampler2D uWhole, uMiddle; varying vec2 vXZ; ${NOISE_GLSL}
       void main() {
         vec2 p = vXZ;
         vec2 flip = vec2(p.x, -p.y);
@@ -13911,7 +13943,7 @@ function titanGround() {
         col = mix(col, liquid, smoothstep(0.25, 0.75, baked.a));
         float far = smoothstep(2.2, 5.4, length(p));
         col = mix(col, vec3(0.55, 0.34, 0.14), far);
-        gl_FragColor = vec4(col, 1.0 - smoothstep(5.0, 5.5, length(p)));
+        gl_FragColor = vec4(col, (1.0 - smoothstep(5.0, 5.5, length(p))) * uOn);
       }`,
     transparent: true,
   });
@@ -14247,14 +14279,15 @@ EXHIBITS.titan = {
   step(model, t, now) {
     const d = model.userData;
     const smooth = THREE.MathUtils.smoothstep;
-    const s = !d.mode ? 0 : REDUCED_MOTION ? 30 : d.mode === 2 ? 10.5 : (performance.now() - d.start) / 1000;
+    // held above the rivers (mode 2): Huygens has long landed, so it lies on the ground
+    const s = !d.mode ? 0 : REDUCED_MOTION ? 30 : d.mode === 2 ? 20 : (performance.now() - d.start) / 1000;
     d.ball.material.uniforms.uTime.value = d.halo.material.uniforms.uTime.value = now % 1000;
     d.ground.material.uniforms.uTime.value = d.rain.material.uniforms.uTime.value = now % 1000;
     // 0 to 3 s: towards the moon, until its haze swallows us
     const dive = d.mode === 2 ? 1 : smooth(s, 0, 3.2);
     d.globe.visible = dive < 0.99;
     d.globe.scale.setScalar(1 + dive * dive * 4.5);
-    d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = 1 - smooth(dive, 0.7, 1);
+    d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = (1 - smooth(dive, 0.7, 1)) * smooth(t, 0, 2.5); // Titan fades in
     d.sky.visible = dive > 0.5;
     d.sky.material.uniforms.uOn.value = smooth(dive, 0.55, 1);
     d.sky.material.uniforms.uDeep.value = 1 - smooth(s, 5, 8.5);
@@ -14265,9 +14298,10 @@ EXHIBITS.titan = {
     const near = smooth(s, 5.5, 10);
     const low = smooth(s, 11.5, 17);
     d.land.visible = s > 5.2;
+    d.ground.material.uniforms.uOn.value = smooth(s, 5.2, 8.5);
     d.land.position.y = -7 + near * 6.35 + low * 0.3;
     d.land.scale.setScalar(0.75 + 0.25 * low);
-    d.world.rotation.x = 0.5 * (1 - low) + 0.12 * low;
+    d.world.rotation.x = d.mode === 2 ? 0.34 : 0.5 * (1 - low) + 0.12 * low;
     // after touchdown we come close, to see the probe and the ground
     const close = smooth(s, 18, 22);
     d.world.scale.setScalar(1 + close * 0.9);
