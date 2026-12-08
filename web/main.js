@@ -6138,6 +6138,7 @@ function hideExhibit(quiet = false) {
   document.getElementById("exhibit-button")?.remove();
   document.getElementById("exhibit-card")?.remove();
   document.getElementById("io-veil")?.remove();
+  document.getElementById("titan-peek")?.remove();
   exhibit = null;
   if (!quiet) hideCaption();
 }
@@ -15228,7 +15229,7 @@ EXHIBITS.titan = {
     const globe = new THREE.Group();
     const ball = air(0.64, false), halo = air(0.72, true);
     globe.add(ball, halo);
-    // To the eye the surface is hidden. Every few seconds the map made by Cassini in near infrared light (938 nm, PIA19658) shows through.
+    // To the eye the surface is hidden. On a button the map made by Cassini in near infrared light (938 nm, PIA19658) shows through.
     const chart = new THREE.Mesh(new THREE.SphereGeometry(0.642, 96, 64), new THREE.MeshBasicMaterial({ map: sharpMap("textures/titan.jpg"), color: 0x8c8c8c, transparent: true, opacity: 0, depthWrite: false }));
     chart.renderOrder = 1;
     const chartName = labelSprite(({ de: "Infrarot: die Oberfläche unter dem Dunst", ja: "赤外線：もやの下の地表", bg: "Инфрачервено: повърхността под мъглата" })[lang] ?? "Infrared: the surface under the haze");
@@ -15348,7 +15349,23 @@ EXHIBITS.titan = {
     d.globe.visible = dive < 0.99;
     d.globe.scale.setScalar(1 + dive * dive * 3); // never past the camera: its edge would pop away
     d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = (1 - smooth(dive, 0.55, 0.97)) * smooth(t, 0, 2.5); // Titan fades in
-    const through = d.mode ? 0 : smooth((t + 8) % 16, 0, 2) * (1 - smooth((t + 8) % 16, 6, 8)) * smooth(t, 2.5, 3.5);
+    // the map under the haze is shown only when asked for, by its own small button above the one of the landing
+    let peek = document.getElementById("titan-peek");
+    if (!peek) {
+      peek = document.createElement("button");
+      peek.id = "titan-peek";
+      peek.type = "button";
+      peek.addEventListener("click", () => (d.peek = !d.peek));
+      document.body.append(peek);
+    }
+    if (d.mode) d.peek = false;
+    peek.hidden = !!d.mode || !!pathJump;
+    const peekWords = ({ de: ["Unter den Dunst schauen", "Dunst wieder zeigen"], ja: ["もやの下を見る", "もやを戻す"], bg: ["Поглед под мъглата", "Върни мъглата"] })[lang] ?? ["Look under the haze", "Show the haze again"];
+    if (peek.textContent !== peekWords[d.peek ? 1 : 0]) peek.textContent = peekWords[d.peek ? 1 : 0];
+    const landing = document.getElementById("exhibit-button")?.getBoundingClientRect();
+    if (landing?.height) peek.style.bottom = `${innerHeight - landing.top + 8}px`;
+    d.through = THREE.MathUtils.clamp((d.through ?? 0) + (d.peek ? 0.03 : -0.05), 0, 1);
+    const through = d.through;
     const [chart, chartName] = d.chart;
     chart.material.opacity = 0.92 * through;
     chart.rotation.y = t * 0.05;
