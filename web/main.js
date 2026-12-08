@@ -5586,7 +5586,7 @@ function showLoneStar(star) {
   // straight down on the disc
   const side = star.blackHole ? target.clone().negate().normalize().add(new THREE.Vector3(0, 0.25, 0)).normalize() : null;
   startFlight(() => target, activeExo.viewDistance, side ?? viewDirectionOf(activeExo));
-  if (star.blackHole) showCaption(TRAVEL_UI[lang].sgrHere, 14), extras?.show("sgrA"); // the black hole: a picture, not to scale
+  if (star.blackHole) hideCaption(), extras?.show("sgrA"); // the black hole: a picture, not to scale; no text over it
 }
 
 // The camera cuts away everything closer than its near plane (0.01). A trip ends 1.5 radii from a planet that is 0.0135 wide
