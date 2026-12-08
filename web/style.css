@@ -6100,22 +6100,21 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   border-radius: 12px;
 }
 
-/* the trail on a phone: no "Read" button, a slim play and pause button under the bar */
-#dpath-play {
+/* the discovery trail: no "Read" button, a small play and pause button centred under the bar */
+#dpath {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 6px;
+}
+#dpath #dpath-read {
   display: none;
 }
-@media (max-width: 640px) {
-  #dpath {
-    flex-wrap: wrap;
-  }
-  #dpath #dpath-read {
-    display: none;
-  }
-  #dpath #dpath-play {
-    display: block;
-    flex: 1 0 100%;
-    width: 100%;
-    height: 30px;
-    font-size: 13px;
-  }
+#dpath #dpath-play {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 26px;
+  margin: 0 calc((100% - 96px) / 2);
+  padding: 0;
+  font-size: 12px;
+  border-radius: 13px;
 }
