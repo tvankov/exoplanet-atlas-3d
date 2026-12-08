@@ -126,17 +126,27 @@ export function readAloud(lang, texts, onEnd, asked = false) {
     reading = null;
     onEnd?.();
   };
+  const sayAll = () =>
+    list.forEach((text, i) => {
+      const u = new SpeechSynthesisUtterance(text);
+      spoken.push(u);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.onstart = () => (started = true);
+      if (i === list.length - 1) u.onend = finish;
+      say(u);
+    });
+  sayAll();
+  // Some browsers drop a sentence without a word (after a cancel, say): not started after two seconds, then it is asked for once more.
+  setTimeout(() => {
+    if (started || ended || mine !== token) return;
+    for (const u of spoken) u.onstart = u.onend = null;
+    spoken = [];
+    window.speechSynthesis.cancel();
+    setTimeout(() => !ended && mine === token && sayAll(), 150);
+  }, 2000);
   // a phone may stay silent without saying so: then the story goes on at reading pace
-  setTimeout(() => !started && !ended && mine === token && setTimeout(() => !started && finish(), readingTime(list)), 3500);
-  list.forEach((text, i) => {
-    const u = new SpeechSynthesisUtterance(text);
-    spoken.push(u);
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.onstart = () => (started = true);
-    if (i === list.length - 1) u.onend = finish;
-    say(u);
-  });
+  setTimeout(() => !started && !ended && mine === token && setTimeout(() => !started && finish(), readingTime(list)), 6000);
   return true;
 }
 

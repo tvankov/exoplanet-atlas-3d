@@ -182,6 +182,24 @@
         "title": "Ein Geschwister mit Monden?",
         "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt. So könnte es gehen: Staubkörnchen stoßen zusammen, haften und wachsen zu Brocken, die weiteren Staub einsammeln. Gesehen hat man dort noch keinen Mond."
       }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "pds70"
+      },
+      "sources": [
+        "eso1821",
+        "nasa-planetary-systems"
+      ],
+      "en": {
+        "title": "Back to the young system",
+        "text": "From out here you see the whole system again: the young star, its disc and the two planets still at work in it. The planets of the Sun once grew in such a disc as well."
+      },
+      "de": {
+        "title": "Zurück zum jungen System",
+        "text": "Von hier siehst du wieder das ganze System: den jungen Stern, seine Scheibe und die zwei Planeten, die darin noch wachsen. Auch die Planeten der Sonne sind einmal in so einer Scheibe entstanden."
+      }
     }
   ],
   "text": {

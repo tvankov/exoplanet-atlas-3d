@@ -6164,5 +6164,7 @@ body:has(#dpath.jumping:not([hidden])) #exhibit-button {
 
 /* during the trail the orange button stands clear above the bar */
 body:has(#dpath:not([hidden])) #exhibit-button {
-  bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
 }
+
+#dpath-name .dpath-object { color: #ffa24a; font-weight: 700; }

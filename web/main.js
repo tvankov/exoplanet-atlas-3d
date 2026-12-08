@@ -2269,8 +2269,20 @@ const SOFT_FADE = { value: 1 };
 
 // The orbit lines are thin and soft: they fade with the distance from the camera, so the ones far away do not
 // weigh as much as the ones near, and they are drawn as light (additive), not as a solid line.
+const ORBIT_SHOW = { value: 0 };
+const visitorLines = []; // the paths of comets, asteroids and probes
+const lineShow = { intro: 0, flight: 1 };
+function stepLines(dt) {
+  const flying = !!pathJump || softWanted === 0;
+  lineShow.flight = THREE.MathUtils.clamp(lineShow.flight + (flying ? -dt / 0.6 : dt / 1.2), 0, 1);
+  const show = lineShow.intro * lineShow.flight;
+  ORBIT_SHOW.value = show;
+  for (const line of visitorLines) line.material.opacity = 0.4 * show;
+  bloomPass.strength = 0.3 * lineShow.flight; // no glow on the way
+  if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 2.5); // our own Milky Way's picture goes on the way out
+}
 const orbitLineMaterial = new THREE.ShaderMaterial({
-  uniforms: { uFade: SOFT_FADE },
+  uniforms: { uFade: SOFT_FADE, uShow: ORBIT_SHOW },
   vertexShader: `
     varying float vDistance;
     void main() {
@@ -2280,9 +2292,10 @@ const orbitLineMaterial = new THREE.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform float uFade;
+    uniform float uShow;
     varying float vDistance;
     void main() {
-      float a = 0.22 * clamp(2.0 / vDistance, 0.3, 1.0) * uFade;
+      float a = 0.22 * clamp(2.0 / vDistance, 0.3, 1.0) * uFade * uShow;
       if (a < 0.002) discard;
       gl_FragColor = vec4(vec3(0.8, 0.85, 1.0), a);
       #include <colorspace_fragment>
@@ -2580,6 +2593,7 @@ function addVisitor({ key, label, kind, at, curve, color }) {
     new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.4 })
   );
   solar.group.add(line);
+  visitorLines.push(line);
   solar.bodies.push({ name: label, mesh, hit, visitor: { key, label, kind, at } });
 }
 
@@ -4451,7 +4465,7 @@ function stepBeltIntro(now) {
   const u0 = solar.belt.material.uniforms.uFade;
   const parts = solar.belt.material.uniforms.uParts.value;
   const zone = solar.zoneMesh?.material.uniforms.uShow;
-  if (!beltIntro.fadeFrom && u0.value >= 1) return void (beltIntro.done = true); // reduced motion: shown at once
+  if (!beltIntro.fadeFrom && u0.value >= 1) return void ((beltIntro.done = true), (lineShow.intro = 1)); // reduced motion: shown at once
   if (zone && !beltIntro.fadeFrom) zone.value = 0;
   const moved = camera.position.distanceToSquared(beltIntro.last) > 1e-6 * Math.max(1, camera.position.lengthSq());
   beltIntro.last.copy(camera.position);
@@ -4466,7 +4480,8 @@ function stepBeltIntro(now) {
   u0.value = come(0);
   parts.set(come(0.5), come(1), come(1.5));
   if (zone) zone.value = come(2);
-  if (since >= 3) beltIntro.done = true;
+  lineShow.intro = come(2.8); // the paths last
+  if (since >= 3.8) beltIntro.done = true;
 }
 // At the black hole the green habitable zones are off for that while: seen on the way past, one of them filled half the screen. They come
 // back as the settings say once the black hole is left.
@@ -4493,6 +4508,7 @@ function animate() {
   stepWarp(dt);
   stepMotionBlur(dt);
   stepSoft(now, dt);
+  stepLines(dt);
   if (realScale) {
     updateCameraRange();
     followSky();
@@ -4674,7 +4690,7 @@ function showCaption(text, fadeAfter = 0) {
   caption.classList.remove("open", "chip");
   caption.removeAttribute("aria-label");
   caption.dataset.full = compact ? text : "";
-  caption.dataset.short = compact ? `${(text.match(/^.*?(?:[.;:](?=\s|$)|。)/)?.[0] ?? text.slice(0, 100)).trim()} ⓘ` : "";
+  caption.dataset.short = compact ? `${(text.match(/^.*?(?:[.;:](?=\s|$)|。)/)?.[0] ?? text.slice(0, 100)).trim()}` : "";
   caption.textContent = compact ? caption.dataset.short : text;
   caption.hidden = false;
   caption.classList.remove("away");
@@ -4690,6 +4706,7 @@ function showCaption(text, fadeAfter = 0) {
 }
 // The note on a picture of a discovery (what is measured, what is painted): no text over the picture, only a small ⓘ at the edge that opens it
 function showPictureNote(text) {
+  if (text) return hideCaption(); // switched off for now (the notes stay in the code)
   showCaption(text);
   if (caption.hidden) return;
   caption.classList.add("compact", "chip");
@@ -6865,7 +6882,13 @@ function birthdayRace(p, r) {
 EXHIBITS.peg51 = {
   note: "peg51Note",
   label: () => `51 Pegasi · ${fmt(PEG51.ly, 1)} ${UI[lang].lightYears}`,
-  place: () => nearStar(PEG51),
+  // seen from a little higher up
+  place() {
+    const { point, eye } = nearStar(PEG51);
+    const back = eye.clone().sub(point);
+    const right = back.clone().cross(camera.up).normalize();
+    return { point, eye: point.clone().add(back.applyAxisAngle(right, 0.25)) };
+  },
   build(point, eye) {
     const host = stars.find((s) => s.hostname === "51 Peg");
     const p = host.planets[0];
@@ -7660,7 +7683,7 @@ EXHIBITS.europaclipper = {
     const { probe, probeLabel, at, rE, front, right, up } = model.userData;
     const a = REDUCED_MOTION ? 0 : now * 0.12;
     const come = REDUCED_MOTION ? 1 : THREE.MathUtils.smoothstep(t, 1.5, 12); // from outside the picture on the left
-    probe.position.copy(at).addScaledVector(right, rE * ((camera.aspect < 0.9 ? 0.15 : 0.55) * Math.sin(a) * come - (camera.aspect < 0.9 ? 3.2 : 6) * (1 - come))).addScaledVector(up, rE * (-0.75 + 0.08 * Math.cos(a * 0.7))).addScaledVector(front, rE * 2.1);
+    probe.position.copy(at).addScaledVector(right, rE * ((camera.aspect < 0.9 ? 0.15 : 0.55) * Math.sin(a) * come - (camera.aspect < 0.9 ? 3.2 : 6) * (1 - come) + (camera.aspect < 0.9 ? 0.5 : 1.8) * (REDUCED_MOTION ? 0 : THREE.MathUtils.smoothstep(t, 9, 32)))).addScaledVector(up, rE * (-0.75 + 0.08 * Math.cos(a * 0.7))).addScaledVector(front, rE * 2.1);
     probe.lookAt(at.clone().addScaledVector(front, rE * 9)); // the dish towards the camera
     probe.rotateY(0.45 + 0.1 * Math.sin(a * 0.6));
     probe.rotateX(0.25);
@@ -8427,7 +8450,7 @@ EXHIBITS.paleblue = {
     const d = model.userData;
     if (d.shot && !d.dolly && t > d.shotAt + 6 && !flight && (d.on === null || d.off !== null)) {
       d.dolly = true;
-      if (!REDUCED_MOTION) flyToView({ position: d.other.clone(), target: d.point.clone() }, 9000);
+      if (!REDUCED_MOTION) flyToView({ position: d.other.clone(), target: d.point.clone() }, 18000);
     }
     const { sheet, dot, ring, label } = model.userData;
     const S = THREE.MathUtils.smoothstep;
@@ -8563,7 +8586,7 @@ EXHIBITS.pds70 = {
         }
         specks.setAttribute("position", new THREE.BufferAttribute(at, 3));
         // moons in the making: three lumps that sweep up the dust on their way and grow (an artist's picture; none has been seen)
-        moons = [[0.43, 0.045, 0], [0.57, 0.066, 2.3], [0.71, 0.05, 4.1]].map(([orbit, size, start], k) => {
+        moons = [[0.43, 0.014, 0], [0.57, 0.021, 2.3], [0.71, 0.016, 4.1]].map(([orbit, size, start], k) => {
           const rock = new THREE.IcosahedronGeometry(1, 3);
           const corner = rock.attributes.position;
           for (let j = 0; j < corner.count; j++) {
@@ -11528,29 +11551,46 @@ function ioLakeScene() {
       varying vec2 vAt;
       ${NOISE_GLSL}
       float f2(vec2 p, float t) { return fbm(vec3(p, t)); }
+      vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+      // plates of crust: x is the way to the nearest crack, y a number of the plate
+      vec2 plates(vec2 p, float t) {
+        vec2 cell = floor(p), f = fract(p), best = vec2(0.0);
+        float d1 = 8.0, d2 = 8.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 g = vec2(float(i), float(j)), o = h2(cell + g);
+          float d = length(g + 0.5 + 0.38 * sin(t + 6.2831 * o) - f);
+          if (d < d1) { d2 = d1; d1 = d; best = o; } else if (d < d2) d2 = d;
+        }
+        return vec2(d2 - d1, best.x);
+      }
       void main() {
         if (vShore < -0.3) discard;
         float t = uTime;
         vec2 flow = vec2(f2(vAt * 0.12, t * 0.03), f2(vAt * 0.12 + 17.0, t * 0.03)) - 0.5;
-        vec2 p = vAt + flow * 9.0 + vec2(t * 0.12, t * 0.07);
-        float broad = f2(p * 0.16, t * 0.02);                 // where the lake is hot and where it has a skin
-        float mottled = f2(p * 2.3, t * 0.12);                // the grain of the molten surface
-        float ripple = noise(vec3(p.x * 2.2, p.y * 6.0, t * 0.5));
-        float fine = noise(vec3(p * 9.0, t * 0.9));
-        float heat = 0.42 + (mottled - 0.5) * 1.7 + (ripple - 0.5) * 0.45 + (fine - 0.5) * 0.22 + (broad - 0.5) * 0.7;
-        // streams of the hottest lava winding across
-        heat += pow(1.0 - abs(f2(p * 0.28 + flow * 2.0, t * 0.04) - 0.5) * 2.0, 14.0) * 0.6;
-        // rafts of dark crust with a glowing seam round them
-        float raft = f2(vAt * 0.19 + flow * 1.4 + vec2(31.0, t * 0.012), 3.0);
-        float dark = smoothstep(0.545, 0.575, raft);
-        float seam = exp(-pow((raft - 0.537) / 0.012, 2.0));
-        float crust = 0.08 + 0.2 * mottled * fine + pow(1.0 - abs(noise(vec3(p * 2.6, 1.0)) - 0.5) * 2.0, 12.0) * 0.5;
-        heat = mix(heat, crust, dark) + seam * (0.35 + 0.3 * fine);
-        heat += exp(-max(vShore, 0.0) * 1.1) * (0.45 + 0.5 * fine);  // the hot margin
-        vec3 col = mix(vec3(0.045, 0.012, 0.008), vec3(0.36, 0.045, 0.0), smoothstep(0.1, 0.38, heat));
-        col = mix(col, vec3(0.9, 0.24, 0.0), smoothstep(0.38, 0.66, heat));
-        col = mix(col, vec3(1.0, 0.56, 0.05), smoothstep(0.66, 0.92, heat));
-        col = mix(col, vec3(1.0, 0.92, 0.55), smoothstep(0.95, 1.3, heat));
+        vec2 p = vAt + flow * 7.0 + vec2(t * 0.1, t * 0.06);
+        vec2 jag = vec2(f2(p * 1.7, 2.0), f2(p * 1.7 + 9.0, 2.0)) - 0.5;   // the cracks run ragged
+        vec2 big = plates(p * 0.34 + jag * 0.55, t * 0.05);
+        vec2 small = plates(p * 1.25 + jag * 0.9, t * 0.09);
+        float grain = f2(p * 3.4, t * 0.05);
+        float fine = noise(vec3(p * 13.0, t * 0.4));
+        float broad = f2(p * 0.11 + 5.0, t * 0.025);                     // where the lake wells up and tears its skin
+        float open_ = smoothstep(0.56, 0.7, broad) + exp(-max(vShore, 0.0) * 0.8);
+        // the crust: nearly black, with a dull red where it is thin and young
+        float heat = 0.04 + 0.2 * smoothstep(0.35, 0.8, f2(p * 0.55, t * 0.02)) * (0.4 + big.y) + (grain - 0.5) * 0.18;
+        // wide bright cracks between the big plates, hair cracks inside them
+        float wide = 0.025 + 0.11 * smoothstep(0.4, 0.75, f2(p * 0.7, t * 0.06)) + 0.2 * open_;
+        float crack = 1.0 - smoothstep(0.0, wide, big.x);
+        heat += crack * (0.95 + 0.45 * fine) + exp(-big.x / (wide * 3.0)) * 0.22;
+        heat += (1.0 - smoothstep(0.0, 0.035 + 0.05 * open_, small.x)) * (0.18 + 0.5 * smoothstep(0.42, 0.7, broad));
+        // open, churning lava
+        heat = mix(heat, 0.78 + (f2(p * 2.1, t * 0.22) - 0.5) * 1.9 + (fine - 0.5) * 0.3, clamp(open_, 0.0, 1.0) * 0.85);
+        heat *= 1.0 + 0.07 * sin(t * 1.7 + big.y * 40.0);
+        vec3 col = mix(vec3(0.018, 0.012, 0.012), vec3(0.2, 0.022, 0.004), smoothstep(0.1, 0.38, heat));
+        col = mix(col, vec3(0.78, 0.13, 0.0), smoothstep(0.38, 0.66, heat));
+        col = mix(col, vec3(1.0, 0.48, 0.02), smoothstep(0.66, 0.92, heat));
+        col = mix(col, vec3(1.0, 0.86, 0.42), smoothstep(0.95, 1.28, heat));
+        // the glassy skin of the crust catches a little of the light of the sky
+        col += vec3(0.07, 0.075, 0.09) * smoothstep(0.52, 0.8, f2(p * 1.1 + jag, 7.0)) * (0.5 + fine) * (1.0 - smoothstep(0.15, 0.4, heat));
         col = mix(col, vec3(0.2, 0.045, 0.015), smoothstep(14.0, 70.0, vFar) * 0.7);
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -11590,6 +11630,15 @@ function ioLakeScene() {
   const spray = new THREE.Points(geometry, new THREE.PointsMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   spray.frustumCulled = false;
   const flames = vents.map((v) => [sprite(0xff5a08, 0.55, v.wide * 3.6, v.high * 1.3, v.x, v.y + v.high * 0.2, v.z), sprite(0xffd27a, 0.9, v.wide * 1.1, v.high * 0.5, v.x, v.y + v.high * 0.1, v.z)]);
+  // gas and fine ash rising from the craters, drifting off
+  const puffs = cones.flatMap(([x, z], k) => {
+    const foot = top(x, z);
+    return Array.from({ length: 7 }, (_, i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0x1c0d0a, transparent: true, depthWrite: false }));
+      scene.add(s);
+      return { s, x, y: foot, z, phase: i / 7 + k * 0.05 };
+    });
+  });
   // lava running down the second volcano
   const run = [];
   for (let i = 0; i <= 40; i++) {
@@ -11633,6 +11682,12 @@ function ioLakeScene() {
       }
     });
     geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
+    for (const { s, x, y, z, phase } of puffs) {
+      const k = (phase + now * 0.045) % 1;
+      s.position.set(x + k * k * 6, y + k * 11, z);
+      s.scale.setScalar(1.5 + k * 7);
+      s.material.opacity = 0.55 * Math.min(1, k * 6) * (1 - k);
+    }
     flames.forEach(([wideGlow, core], i) => {
       const beat = 0.75 + 0.25 * Math.sin(now * (5 + i) + i * 2) + 0.15 * Math.sin(now * 13 + i);
       wideGlow.material.opacity = 0.5 * beat;
@@ -12222,16 +12277,14 @@ EXHIBITS.ringneb = {
       controls.minDistance = size * 0.05;
       flyToView({ position: point.clone().lerp(eye, (size * (camera.aspect < 0.9 ? 0.13 : 0.095)) / point.distanceTo(eye)), target: point.clone() }, 6500);
     });
-    group.userData = { cloud, tilt, giant, shed, dwarf, crown, gas, star, button, on: null, off: null, film: null, side: 0, near: size * 0.01 };
+    group.userData = { cloud, tilt, giant, shed, dwarf, crown, gas, star, button, on: null, off: null, film: null, near: size * 0.01 };
     group.userData.stage = (id) => {
-      group.userData.side = id === "ringnebside" ? 1 : 0;
-      if (id === "ringneb") group.userData.film = null;
       setToggle(group, id === "ringnebcore");
     };
     return group;
   },
   step(model, t, now) {
-    const { cloud, tilt, giant, shed, dwarf, star } = model.userData;
+    const { cloud, giant, shed, dwarf, star } = model.userData;
     const data = model.userData;
     cloud.material.uniforms.uTime.value = giant.material.uniforms.uTime.value = dwarf.material.uniforms.uTime.value = now;
     data.film ??= now + 1;
@@ -12260,10 +12313,6 @@ EXHIBITS.ringneb = {
     dwarf.visible = f > 7;
     data.crown.material.uniforms.uTime.value = now;
     data.gas.visible = close;
-    // seen from the side in its stage: the doughnut turns and shows its depth
-    data.turned = (data.turned ?? 0) + (data.side - (data.turned ?? 0)) * 0.02;
-    tilt.rotation.x = 0.16 + data.turned * 1.25;
-    tilt.rotation.z = REDUCED_MOTION ? 0 : now * 0.01;
     setEye(cloud);
   },
 };
@@ -15215,13 +15264,6 @@ EXHIBITS.titan = {
     const low = smooth(s, 11.5, 17);
     d.land.visible = s > 5.2;
     d.ground.material.uniforms.uOn.value = smooth(s, 5.2, 8.5); // out of the haze, softly
-    const there = smooth(s, 2.2, 4.8);
-    d.probe.traverse((o) => {
-      if (!o.material) return;
-      o.userData.full ??= o.material.opacity;
-      o.material.transparent = there < 1 || o.userData.full < 1;
-      o.material.opacity = o.userData.full * there;
-    });
     d.land.position.y = -7 + near * 6.35 + low * 0.3;
     d.land.scale.setScalar(0.75 + 0.25 * low);
     d.world.rotation.x = 0.5 * (1 - low) + 0.12 * low;
@@ -15236,7 +15278,7 @@ EXHIBITS.titan = {
     d.land.rotation.y = turn;
     d.probe.rotation.set((1 - low) * 0.05 * Math.sin(now * 1.1), (1 - low) * 0.18 * Math.sin(now * 0.35) + turn, (1 - low) * 0.06 * Math.sin(now * 1.3));
     // the parachute settles beside it
-    const flop = smooth(s, 17, 20.5);
+    const flop = smooth(s, 17, 19);
     d.fold(flop);
     const [under, beside] = d.land.userData.shadows;
     under.material.opacity = 0.75 * smooth(s, 14, 17);
@@ -15302,6 +15344,25 @@ let pathList = [];
 let pathIndex = -1;
 let pathWarp = 0; // the streaks of the jump (stepWarp)
 let pathJump = null; // the jump under way: its timers
+const TRAIL_OBJECT = {
+  "51-peg-b": "51 Pegasi b", "andromeda-collision": "Andromeda", "betelgeuse-dimming": { de: "Beteigeuze", en: "Betelgeuse" }, "crab-nebula": { de: "Krebsnebel M1", en: "Crab Nebula M1" },
+  "dart-impact": "Dimorphos", "enceladus-plumes": "Enceladus", "europa-ocean": "Europa", "gravitational-waves": "GW150914", "great-red-spot": "Jupiter", halley: { de: "1P/Halley", en: "1P/Halley" },
+  "io-volcanoes": "Io", "m87-black-hole": "M87*", "olympus-mons": "Olympus Mons", oumuamua: "ʻOumuamua", "pale-blue-dot": { de: "Erde", en: "Earth" }, "pds-70-b": "PDS 70",
+  "pillars-of-creation": { de: "Adlernebel M16", en: "Eagle Nebula M16" }, "pluto-heart": "Pluto", "proxima-cen-b": "Proxima b", "ring-nebula": "M57", "sagittarius-a-star": "Sgr A*",
+  "saturn-rings": "Saturn", "shoemaker-levy-9": "Shoemaker-Levy 9", "titan-huygens": "Titan", "trappist-1": "TRAPPIST-1",
+};
+// the short name of the stop, with the name of the object in orange: where the short name holds it already, that part, else behind it
+function trailName(el, hook, id) {
+  const entry = TRAIL_OBJECT[id];
+  const name = entry && typeof entry === "object" ? (entry[lang] ?? entry.en) : entry;
+  const mark = document.createElement("b");
+  mark.className = "dpath-object";
+  const at = name ? hook.indexOf(name) : -1;
+  mark.textContent = name ?? "";
+  if (!name) el.textContent = hook;
+  else if (at < 0) el.replaceChildren(`${hook} · `, mark);
+  else el.replaceChildren(hook.slice(0, at), mark, hook.slice(at + name.length));
+}
 function showPathStop(jumping = false, seconds = 0) {
   const tx = pathText();
   const e = pathList[pathIndex];
@@ -15310,7 +15371,7 @@ function showPathStop(jumping = false, seconds = 0) {
   pathBar.classList.toggle("jumping", jumping);
   // on a phone only the number of the stop
   document.getElementById("dpath-k").textContent = `${matchMedia("(max-width: 640px)").matches ? "" : `${tx.kicker} · `}${pathIndex + 1} / ${pathList.length}`;
-  document.getElementById("dpath-name").textContent = local(e.hook) || local(e.title);
+  trailName(document.getElementById("dpath-name"), local(e.hook) || local(e.title), e.id);
   document.getElementById("dpath-info").textContent = seconds >= 1 ? tx.light(lightTimeText(seconds)) : seconds < 0 ? tx.near : local(e.title);
   document.getElementById("dpath-prev").disabled = pathIndex <= 0;
   document.getElementById("dpath-next").disabled = pathIndex >= pathList.length - 1;
@@ -15362,7 +15423,7 @@ function pathGo(i) {
   }
   const whole = path?.ms ?? film;
   // the story of this stop begins on arrival
-  pathJump.push(setTimeout(() => library.read(e.id), whole + 200));
+  pathJump.push(setTimeout(() => library.read(e.id), Math.max(1500, whole - 3500)));
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
@@ -15391,10 +15452,12 @@ function pathFlight(view, ms) {
   flight = { start: performance.now(), fromPos, fromTarget: controls.target.clone(), view, ms: ms + moveAt, path: true, bend: side, turnMs, moveAt };
   return flight;
 }
+let pathFrom = null; // the view before the trail: X goes back there
 async function pathStart() {
   if (!pathList.length) pathList = await library.list();
   if (!pathList.length) return;
   tourEnd();
+  pathFrom = { position: camera.position.clone(), target: controls.target.clone() };
   pathBar.hidden = false;
   pathIndex = -1;
   trackOnce("path-start");
@@ -15406,6 +15469,15 @@ function pathEnd() {
   if (flight?.path) flight = null; // a flight under way stops where it is
   pathKeepSolar = false;
   pathBar.hidden = true;
+}
+// the X of the trail: the picture goes, the cards of the start come back, and the camera returns to where the trail began
+function pathLeave() {
+  pathEnd();
+  hideExhibit();
+  hideSgrA();
+  hideCrab();
+  setDockFolded(false);
+  if (pathFrom) flyToView(pathFrom, 3000);
 }
 function pathTexts() {
   const tx = pathText();
@@ -15421,7 +15493,7 @@ function pathTexts() {
 document.getElementById("dock-path").addEventListener("click", pathStart);
 document.getElementById("dpath-prev").addEventListener("click", () => pathGo(pathIndex - 1));
 document.getElementById("dpath-next").addEventListener("click", () => pathGo(pathIndex + 1));
-document.getElementById("dpath-close").addEventListener("click", pathEnd);
+document.getElementById("dpath-close").addEventListener("click", pathLeave);
 // On a phone: a slim play and pause button under the bar, for the reading of the stop
 const pathPlay = document.getElementById("dpath-play");
 function drawPathPlay() {
