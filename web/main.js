@@ -6694,6 +6694,79 @@ function cloudShell() {
     })
   );
 }
+// The birthday race at 51 Pegasi b: every orbit is a birthday there, with a small firework at the line, while the Earth, in the same
+// time, has hardly moved. With a date of birth entered in "You in the cosmos" (kept only in this browser) it counts one's own age there,
+// else that of someone aged 30.
+function birthdayRace(p, r) {
+  const birth = storedBirthDate();
+  const days = birth ? (Date.now() - Date.UTC(birth.year, birth.month - 1, birth.day)) / 864e5 : 30 * 365.25;
+  const age = Math.floor(days / p.pl_orbper);
+  const words = find4(
+    [(n) => (birth ? `There you would be ${n} years old` : `Aged 30 on Earth, there you are ${n}`), (k) => `Birthdays since you arrived: ${k}`, (x) => `Earth, same time: ${x} % of one orbit`],
+    [(n) => (birth ? `Dort wärst du jetzt ${n} Jahre alt` : `Mit 30 wärst du dort ${n} Jahre alt`), (k) => `Geburtstage seit deiner Ankunft: ${k}`, (x) => `Erde, gleiche Zeit: ${x} % einer Runde`],
+    [(n) => (birth ? `そこでのあなたは${n}歳` : `地球で30歳なら、そこでは${n}歳`), (k) => `到着してからの誕生日: ${k}`, (x) => `同じ時間の地球: 1周の${x} %`],
+    [(n) => (birth ? `Там щеше да си на ${n} години` : `На 30 тук, там си на ${n}`), (k) => `Рождени дни, откакто пристигна: ${k}`, (x) => `Земята за същото време: ${x} % от обиколката`]
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = 560;
+  canvas.height = 108;
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), sizeAttenuation: false, depthTest: false, transparent: true }));
+  sign.scale.set(0.62, (0.62 * 108) / 560, 1);
+  const random = mulberry(51);
+  const ways = Array.from({ length: 140 }, () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize().multiplyScalar(0.4 + random()));
+  const colors = new Float32Array(ways.length * 3);
+  const c = new THREE.Color();
+  ways.forEach((_, i) => c.setHSL((i % 5) / 5, 0.9, 0.65).toArray(colors, i * 3));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ways.length * 3), 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  const burst = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  burst.frustumCulled = false;
+  burst.position.set(Math.cos(0.6) * r, 0, -Math.sin(0.6) * r); // where the planet started: the line of the race
+  let said = "";
+  const step = (laps, shown) => {
+    const done = Math.floor(laps), since = (laps - done) * PEG51_YEAR; // seconds since the last birthday
+    burst.visible = done > 0 && since < 2 && shown && !REDUCED_MOTION;
+    if (burst.visible) {
+      const out = 1.7 * (1 - Math.exp(-since * 2.2));
+      const array = geometry.attributes.position.array;
+      ways.forEach((w, i) => array.set([w.x * out, w.y * out - 0.12 * since * since, w.z * out], i * 3));
+      geometry.attributes.position.needsUpdate = true;
+      burst.material.opacity = 1 - since / 2;
+    }
+    sign.visible = shown;
+    const earth = (laps * p.pl_orbper) / 365.25; // of one orbit
+    const percent = fmt((earth % 1) * 100, 1);
+    if (said === `${done} ${percent}`) return;
+    said = `${done} ${percent}`;
+    const g = canvas.getContext("2d");
+    g.clearRect(0, 0, 560, 108);
+    g.fillStyle = "rgba(8,12,24,0.72)";
+    g.beginPath();
+    g.roundRect(0, 0, 560, 108, 18);
+    g.fill();
+    g.textAlign = "left";
+    g.fillStyle = "#ffe2a0";
+    g.font = "700 25px system-ui, sans-serif";
+    g.fillText(words[0](fmt(age + done)), 18, 36, 524);
+    g.fillStyle = "#ffffff";
+    g.font = "500 20px system-ui, sans-serif";
+    g.fillText(words[1](fmt(done)), 18, 66, 470);
+    g.fillText(words[2](percent), 18, 94, 470);
+    // the Earth on its orbit, in the same time
+    g.strokeStyle = "rgba(255,255,255,0.4)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(524, 76, 22, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#6fb4ff";
+    g.beginPath();
+    g.arc(524 + Math.cos(earth * Math.PI * 2) * 22, 76 - Math.sin(earth * Math.PI * 2) * 22, 6, 0, Math.PI * 2);
+    g.fill();
+    sign.material.map.needsUpdate = true;
+  };
+  return { sign, burst, step };
+}
 EXHIBITS.peg51 = {
   note: "peg51Note",
   label: () => `51 Pegasi · ${fmt(PEG51.ly, 1)} ${UI[lang].lightYears}`,
@@ -6717,7 +6790,8 @@ EXHIBITS.peg51 = {
     const air = cloudShell();
     planet.add(air);
     const orbit = orbitLine(r, 0xffd9a0);
-    plane.add(planet, orbit);
+    const race = birthdayRace(p, r);
+    plane.add(planet, orbit, race.burst);
     plane.rotation.set(0.22, 0, 0.08);
     const spectrum = spectrumStrip(7, 0.45);
     spectrum.position.set(0, -3.1, 0);
@@ -6745,7 +6819,8 @@ EXHIBITS.peg51 = {
       controls.minDistance = size * 1.5;
       flyToView({ position: at.clone().addScaledVector(from, size * (camera.aspect < 0.9 ? 6.5 : 4)), target: at }, 4000);
     });
-    group.userData = { air, star, glow, halo, wobble, plane, planet, orbit, spectrum, r, button, on: null, off: null, clock: null, last: null, near: Math.min(0.01, unit * 0.06) };
+    race.sign.position.copy(point).add(new THREE.Vector3(0, unit * 5.2, 0));
+    group.userData = { race, extraMarks: [race.sign], air, star, glow, halo, wobble, plane, planet, orbit, spectrum, r, button, on: null, off: null, clock: null, last: null, near: Math.min(0.01, unit * 0.06) };
     return group;
   },
   step(model, t, now) {
@@ -6754,12 +6829,14 @@ EXHIBITS.peg51 = {
     const data = model.userData;
     const close = data.on !== null && data.off === null;
     data.clock = data.clock === null ? now : data.clock + (close ? 0 : Math.max(0, Math.min(0.1, now - data.last)));
+    data.born ??= data.clock;
     data.last = now;
+    data.race.step((data.clock - data.born) / PEG51_YEAR, !close && !flight && t > 1.5);
     star.material.uniforms.uTime.value = now;
     glow.material.uniforms.uTime.value = now;
     planet.material.uniforms.uTime.value = model.userData.air.material.uniforms.uTime.value = now;
     for (const [i, layer] of halo.children.entries()) layer.material.uniforms.uOpacity.value = i === 0 ? 0.6 : 0.22;
-    const a = 0.6 + (data.clock / PEG51_YEAR) * 2 * Math.PI;
+    const a = 0.6 + ((data.clock - data.born) / PEG51_YEAR) * 2 * Math.PI;
     planet.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
     // the star on the other side of the common centre, much exaggerated (in the plane of the orbit, tilted with it)
     const on = THREE.MathUtils.smoothstep(t, 2, 6);
