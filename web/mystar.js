@@ -273,7 +273,7 @@ export function initMyStar({ getLang, hosts, named, planets, explore, onChange }
     const host = age >= 4 ? pickHost(hosts(), age) : null;
     const ages = planets().filter((p) => p.years !== 1).map((p) => {
       const value = ageOn(age, p.years);
-      return { id: p.id, name: p.name, value: fmt(value, value < 10 ? 1 : 0) };
+      return { id: p.id, name: p.name, years: p.years, value: fmt(value, value < 10 ? 1 : 0) };
     });
     return { age, host, ages };
   }

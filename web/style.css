@@ -6075,3 +6075,11 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 10px;
 }
+
+/* the countdown to the next birthday on a planet (aboutyou.js) */
+.about-next .about-days {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  color: #7dffa8;
+}

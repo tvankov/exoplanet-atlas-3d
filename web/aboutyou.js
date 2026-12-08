@@ -10,6 +10,15 @@ import { track } from "./stats.js";
 
 const SITE_LINK = "https://space.todorvankov.com";
 
+// The next birthday on a planet: the next time a whole number of its years is full. birth and now in milliseconds, years: its year in
+// Earth years.
+export function nextBirthday(birth, years, now) {
+  const year = years * 365.25 * 864e5;
+  const age = Math.floor((now - birth) / year) + 1;
+  const at = birth + age * year;
+  return { age, at, days: Math.max(0, Math.ceil((at - now) / 864e5)) };
+}
+
 const WORDS = {
   en: {
     title: "Your details", date: "Date of birth", height: "Height (cm)", weight: "Weight (kg)", jump: "Jump (cm)", calc: "Calculate",
@@ -20,6 +29,7 @@ const WORDS = {
     weights: (moon, mars) => `Your scale would show ${moon} kg on the Moon and ${mars} kg on Mars.`, jumps: (moon, mars) => `Your jump would reach ${moon} cm on the Moon and ${mars} cm on Mars.`,
     postText: (p) => [`🚀 My numbers from space:`, p.mercury && `On Mercury I would be ${p.mercury} years old.`, p.jump && `On the Moon I would jump ${p.jump} cm high.`, p.star && `My star is ${p.star}: its light travelled about my whole life to reach me.`, `Find yours, fly to real planets and stars in 3D:`].filter(Boolean).join("\n"),
     moon: "Moon",
+    next: "Your next space birthday", nextLine: (planet, age) => `On ${planet} you turn ${age}`, when: (date, days) => `${date}, in ${days} days`, all: "All planets",
   },
   de: {
     title: "Deine Angaben", date: "Geburtsdatum", height: "Größe (cm)", weight: "Gewicht (kg)", jump: "Sprung (cm)", calc: "Ausrechnen",
@@ -30,6 +40,7 @@ const WORDS = {
     weights: (moon, mars) => `Deine Waage würde auf dem Mond ${moon} kg zeigen und auf dem Mars ${mars} kg.`, jumps: (moon, mars) => `Dein Sprung würde auf dem Mond ${moon} cm erreichen und auf dem Mars ${mars} cm.`,
     postText: (p) => [`🚀 Meine Zahlen aus dem All:`, p.mercury && `Auf dem Merkur wäre ich ${p.mercury} Jahre alt.`, p.jump && `Auf dem Mond würde ich ${p.jump} cm hoch springen.`, p.star && `Mein Stern ist ${p.star}: Sein Licht war etwa mein ganzes Leben lang zu mir unterwegs.`, `Finde deine Zahlen und flieg in 3D zu echten Planeten und Sternen:`].filter(Boolean).join("\n"),
     moon: "Mond",
+    next: "Dein nächster Weltraumgeburtstag", nextLine: (planet, age) => `Auf ${planet} wirst du ${age}`, when: (date, days) => `am ${date}, noch ${days} Tage`, all: "Alle Planeten",
   },
   ja: {
     title: "あなたの情報", date: "生年月日", height: "身長 (cm)", weight: "体重 (kg)", jump: "ジャンプ (cm)", calc: "計算する",
@@ -40,6 +51,7 @@ const WORDS = {
     weights: (moon, mars) => `体重計は月で${moon} kg、火星で${mars} kgを示します。`, jumps: (moon, mars) => `ジャンプは月で${moon} cm、火星で${mars} cmに届きます。`,
     postText: (p) => [`🚀 宇宙でのわたしの数字:`, p.mercury && `水星ではわたしは${p.mercury}歳。`, p.jump && `月では${p.jump} cmジャンプできます。`, p.star && `わたしの星は${p.star}です。`, `あなたの数字を見つけて、本物の惑星と星へ3Dで飛ぼう:`].filter(Boolean).join("\n"),
     moon: "月",
+    next: "次の宇宙の誕生日", nextLine: (planet, age) => `${planet}で${age}歳になります`, when: (date, days) => `${date}、あと${days}日`, all: "すべての惑星",
   },
   bg: {
     title: "Твоите данни", date: "Дата на раждане", height: "Ръст (см)", weight: "Тегло (кг)", jump: "Скок (см)", calc: "Изчисли",
@@ -50,6 +62,7 @@ const WORDS = {
     weights: (moon, mars) => `Кантарът би показал ${moon} кг на Луната и ${mars} кг на Марс.`, jumps: (moon, mars) => `Скокът ти би стигнал ${moon} см на Луната и ${mars} см на Марс.`,
     postText: (p) => [`🚀 Моите числа от космоса:`, p.mercury && `На Меркурий щях да съм на ${p.mercury} години.`, p.jump && `На Луната щях да скачам ${p.jump} см.`, p.star && `Моята звезда е ${p.star}.`, `Открий своите числа и лети в 3D до истински планети и звезди:`].filter(Boolean).join("\n"),
     moon: "Луна",
+    next: "Следващият ти космически рожден ден", nextLine: (planet, age) => `На ${planet} ставаш на ${age}`, when: (date, days) => `на ${date}, след ${days} дни`, all: "Всички планети",
   },
 };
 
@@ -129,6 +142,16 @@ export function aboutYou({ lang, myStar, birthSky, onChange, onBirth }) {
   if (body.weight) lines.push(tx.weights(fmt((body.weight * g.Moon) / g.Earth, 1), fmt((body.weight * g.Mars) / g.Earth, 1)));
   lines.push(tx.jumps(fmt(jumpOn(body.jump, g.Moon)), fmt(jumpOn(body.jump, g.Mars))));
   if (!birth && !body.weight) return [fields]; // nothing of one's own to sum up yet
+  // the countdown: on which planet one has the next birthday, and when (worked out here from the date of birth and the length of its year)
+  const upcoming = [];
+  if (birth && star) {
+    const born = Date.UTC(birth.year, birth.month - 1, birth.day);
+    const list = star.ages.map((p) => ({ name: p.name, ...nextBirthday(born, p.years, Date.now()) })).sort((a, b) => a.at - b.at);
+    const line = (p) => `${tx.nextLine(p.name, fmt(p.age))} ${tx.when(new Date(p.at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), fmt(p.days))}.`;
+    const box = el("section", "uni-section about-next");
+    box.append(el("h3", "", tx.next), el("p", "about-days", fmt(list[0].days)), el("p", "", line(list[0])), disclosure("about-next", tx.all, list.slice(1).map((p) => el("p", "", line(p)))));
+    upcoming.push(box);
+  }
   const summary = el("section", "uni-section about-summary");
   summary.append(disclosure("about-summary", tx.summary, lines.map((line) => el("p", "", line))), speakButton(lang, lines, "about-you"));
 
@@ -153,5 +176,5 @@ export function aboutYou({ lang, myStar, birthSky, onChange, onBirth }) {
   if (navigator.share) row.append(button(tx.share, "uni-primary", () => (track("about-share"), navigator.share({ text }).catch(() => {}))));
   row.append(copy);
   summary.append(el("h4", "learn-part", tx.post), area, row);
-  return [fields, summary];
+  return [fields, ...upcoming, summary];
 }
