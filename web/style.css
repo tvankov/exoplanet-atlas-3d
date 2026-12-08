@@ -6099,3 +6099,23 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   border: 1px solid #7cffb2;
   border-radius: 12px;
 }
+
+/* the trail on a phone: no "Read" button, a slim play and pause button under the bar */
+#dpath-play {
+  display: none;
+}
+@media (max-width: 640px) {
+  #dpath {
+    flex-wrap: wrap;
+  }
+  #dpath #dpath-read {
+    display: none;
+  }
+  #dpath #dpath-play {
+    display: block;
+    flex: 1 0 100%;
+    width: 100%;
+    height: 30px;
+    font-size: 13px;
+  }
+}

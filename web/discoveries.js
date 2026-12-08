@@ -178,6 +178,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   const filter = { query: "", category: null };
   let storyTimer = 0; // the next stage of a story that has no voice
   let trailRun = 0; // the story the trail is telling (read, leave)
+  let trailAt = { id: null, stage: 0 }; // where it is, to go on there after a pause
   let redraw = null;
   // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe. Kept in this browser for somebody
   // signed in; without an account only as long as the page is open.
@@ -463,19 +464,22 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     },
     // on the arrival of the discovery trail (main.js): the story stage by stage, the camera going to the view of each one (from the whole
     // disc to the planet being born). With the voice the next stage follows when this one was read, without it after a while to read.
-    async read(id) {
+    // again: go on at the stage where it was paused, also with the automatic reading switched off (the visitor pressed play)
+    async read(id, again = false) {
       const run = ++trailRun;
+      const from = again && trailAt.id === id ? trailAt.stage : 0;
       const e = await loadEntry(id);
       if (!e || e === "failed") return;
       const lang = e.text[getLang()] ? getLang() : "en";
       const stage = (i) => {
         if (run !== trailRun) return;
+        trailAt = { id, stage: i };
         if (i > 0) show?.(e.stages[i].view);
         const words = e.stages[i][lang] ?? e.stages[i].en;
         const next = () => i + 1 < e.stages.length && stage(i + 1);
-        if (!readAloud(lang, [words.title, fillNumbers(words.text, lang)], next)) setTimeout(next, 12000);
+        if (!readAloud(lang, [words.title, fillNumbers(words.text, lang)], next, again)) setTimeout(next, 12000);
       };
-      stage(0);
+      stage(from);
     },
     // the trail goes on or ends: nothing more of this story
     leave() {

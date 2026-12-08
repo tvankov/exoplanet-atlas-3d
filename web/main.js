@@ -14572,6 +14572,21 @@ document.getElementById("dock-path").addEventListener("click", pathStart);
 document.getElementById("dpath-prev").addEventListener("click", () => pathGo(pathIndex - 1));
 document.getElementById("dpath-next").addEventListener("click", () => pathGo(pathIndex + 1));
 document.getElementById("dpath-close").addEventListener("click", pathEnd);
+// On a phone: a slim play and pause button under the bar, for the reading of the stop
+const pathPlay = document.getElementById("dpath-play");
+function drawPathPlay() {
+  const on = isReading();
+  pathPlay.textContent = on ? "❚❚" : "▶";
+  pathPlay.setAttribute("aria-label", on ? "Pause" : "Play");
+}
+pathPlay.addEventListener("click", () => {
+  const e = pathList[pathIndex];
+  if (!e || pathJump) return; // on the way: the story starts on arrival
+  if (isReading()) library.leave();
+  else library.read(e.id, true);
+  setTimeout(drawPathPlay, 100);
+});
+setInterval(() => !pathBar.hidden && drawPathPlay(), 500);
 document.getElementById("dpath-read").addEventListener("click", () => pathList[pathIndex] && (library.leave(), universe?.openDiscovery(pathList[pathIndex].id)));
 buildPoints();
 applyLanguage();
