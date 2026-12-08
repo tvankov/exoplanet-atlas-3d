@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ton-Test</title>
+<style>
+  body { margin: 16px; font: 16px system-ui, sans-serif; background: #0a0e18; color: #fff; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 14px; font-size: 16px; border-radius: 10px; border: 0; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Ton-Test</h1>
+<p>Tippe die Knöpfe nacheinander an und warte jeweils kurz. Dann ein Bildschirmfoto von der ganzen Liste machen. Es wird nichts gesendet.</p>
+<button data-test="plain">1: einfache Stimme</button>
+<button data-test="voice">2: gewählte Stimme (wie in der App)</button>
+<button data-test="session">3: Stimme trotz Stummschalter</button>
+<button data-test="file">4: Tonaufnahme</button>
+<pre id="log"></pre>
+<script>
+  const out = document.getElementById("log");
+  const log = (text) => (out.textContent += text + "\n");
+  const synth = window.speechSynthesis;
+  const germans = () => (synth?.getVoices() ?? []).filter((v) => v.localService && v.lang.toLowerCase().startsWith("de"));
+  const info = () => {
+    log(navigator.userAgent);
+    log("Sprachausgabe: " + (synth ? "ja" : "nein") + ", audioSession: " + (navigator.audioSession ? "ja" : "nein"));
+    log("Stimmen: " + (synth?.getVoices().length ?? 0) + ", deutsch auf dem Gerät: " + germans().map((v) => v.name).join(", "));
+  };
+  setTimeout(info, 800);
+  let kept = null;
+  const speak = (n, voice) => {
+    if (!synth) return log(n + ": keine Sprachausgabe");
+    synth.cancel();
+    const u = (kept = new SpeechSynthesisUtterance("Das ist Test " + n));
+    u.lang = "de-DE";
+    if (voice) u.voice = voice;
+    u.onstart = () => log(n + ": gestartet");
+    u.onend = () => log(n + ": beendet");
+    u.onerror = (e) => log(n + ": Fehler " + e.error);
+    synth.resume();
+    synth.speak(u);
+    log(n + ": abgeschickt" + (voice ? " mit " + voice.name : ""));
+    setTimeout(() => log(n + ": nach 3 s speaking=" + synth.speaking + " pending=" + synth.pending + " paused=" + synth.paused), 3000);
+  };
+  const tests = {
+    plain: () => speak(1),
+    voice: () => speak(2, germans()[0]),
+    session: () => {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (e) {
+        log("3: " + e.message);
+      }
+      speak(3);
+    },
+    file: () => {
+      const clip = new Audio("audio/de/mars.mp3");
+      clip.play().then(() => log("4: Aufnahme läuft"), (e) => log("4: Fehler " + e.name));
+      setTimeout(() => clip.pause(), 4000);
+    },
+  };
+  for (const b of document.querySelectorAll("button")) b.addEventListener("click", () => tests[b.dataset.test]());
+</script>
+</body>
+</html>
