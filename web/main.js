@@ -11086,7 +11086,9 @@ const MOON_SURFACE_FRAGMENT = `
     float h0 = fbm(s * 9.0);
     vec3 g = vec3(fbm(s * 9.0 + vec3(e, 0.0, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, e, 0.0)) - h0, fbm(s * 9.0 + vec3(0.0, 0.0, e)) - h0) / e;
     vec3 n = normalize(normalize(vNormalW) - (g - s * dot(g, s)) * uRelief);
-    if (uIce > 0.5) {
+    if (uIce > 0.5 && uHasMap > 0.5) {
+      col = clamp(col * vec3(1.55, 1.6, 1.68), 0.0, 1.0); // the real map, as bright as fresh ice
+    } else if (uIce > 0.5) {
       // the ice: craters soft in the north, a smooth south; four long, parallel cracks round the south pole, darker and bluish
       col = mix(vec3(0.86, 0.9, 0.95), vec3(0.97, 0.98, 1.0), noise(s * 14.0));
       float south = smoothstep(-0.45, -0.7, s.y);
@@ -11272,7 +11274,9 @@ EXHIBITS.enceladus = {
     group.position.copy(enc);
     group.scale.setScalar(rE);
     // the moon's north is the up of the map (Saturn's moons go round in its plane, near enough for this picture)
-    const moon = moonSurface({ sun, ice: 1 });
+    const moon = moonSurface({ map: "textures/enceladus.jpg", tint: 0xffffff, sun, ice: 1 });
+    moon.material.uniforms.uRelief.value = 0.01; // the relief is in the map
+    moon.material.uniforms.uSat.value = 0.3; // the NASA mosaic has enhanced colours; to the eye Enceladus is nearly white
     // its real shape, drawn a little stronger: not quite round, the south pole lies lower; old impact craters in the north, four long
     // furrows with raised banks round the south pole, and small pits round some of the sources (these drawn freely)
     const bumps = mulberry(505);
@@ -15224,6 +15228,13 @@ EXHIBITS.titan = {
     const globe = new THREE.Group();
     const ball = air(0.64, false), halo = air(0.72, true);
     globe.add(ball, halo);
+    // To the eye the surface is hidden. Every few seconds the map made by Cassini in near infrared light (938 nm, PIA19658) shows through.
+    const chart = new THREE.Mesh(new THREE.SphereGeometry(0.642, 96, 64), new THREE.MeshBasicMaterial({ map: sharpMap("textures/titan.jpg"), color: 0x8c8c8c, transparent: true, opacity: 0, depthWrite: false }));
+    chart.renderOrder = 1;
+    const chartName = labelSprite(({ de: "Infrarot: die Oberfläche unter dem Dunst", ja: "赤外線：もやの下の地表", bg: "Инфрачервено: повърхността под мъглата" })[lang] ?? "Infrared: the surface under the haze");
+    chartName.position.copy(point);
+    chartName.center.set(0.5, 6); // under the moon
+    globe.add(chart);
     // the descent: sky, ground, haze, the probe, rain
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(13, 48, 32),
@@ -15317,7 +15328,7 @@ EXHIBITS.titan = {
       const b = document.getElementById("exhibit-button");
       if (b) b.textContent = texts[mode ? 1 : 0];
     };
-    group.userData = { globe, ball, halo, sky, world, land, ground, wisps, rain, dust, ...model, words, canvas, stages, said: -1, mode: 0, start: 0, near: size * 0.02, extraMarks: [words], button: { text: texts[0], press: () => show(group.userData.mode ? 0 : 1) } };
+    group.userData = { chart: [chart, chartName], globe, ball, halo, sky, world, land, ground, wisps, rain, dust, ...model, words, canvas, stages, said: -1, mode: 0, start: 0, near: size * 0.02, extraMarks: [chartName, words], button: { text: texts[0], press: () => show(group.userData.mode ? 0 : 1) } };
     // the stage of the rivers does not break off the landing: the film runs on until the probe lies on the ground
     group.userData.stage = (id) => {
       if (id === "titanrivers" && group.userData.mode === 1) return;
@@ -15337,6 +15348,11 @@ EXHIBITS.titan = {
     d.globe.visible = dive < 0.99;
     d.globe.scale.setScalar(1 + dive * dive * 3); // never past the camera: its edge would pop away
     d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = (1 - smooth(dive, 0.55, 0.97)) * smooth(t, 0, 2.5); // Titan fades in
+    const through = d.mode ? 0 : smooth((t + 8) % 16, 0, 2) * (1 - smooth((t + 8) % 16, 6, 8)) * smooth(t, 2.5, 3.5);
+    const [chart, chartName] = d.chart;
+    chart.material.opacity = 0.92 * through;
+    chart.rotation.y = t * 0.05;
+    chartName.visible = through > 0.5;
     d.sky.visible = dive > 0.5;
     d.sky.material.uniforms.uOn.value = smooth(dive, 0.55, 1);
     d.sky.material.uniforms.uDeep.value = 1 - smooth(s, 5, 8.5);
@@ -15428,6 +15444,49 @@ let pathList = [];
 let pathIndex = -1;
 let pathWarp = 0; // the streaks of the jump (stepWarp)
 let pathJump = null; // the jump under way: its timers
+// The real picture beside our drawing of it: a small copy above the bar, a tap shows it large with what it is and whose it is.
+const REAL_PHOTOS = {
+  "m87-black-hole": { src: "images/real/m87.jpg", credit: "EHT Collaboration (ESO, eso1907a), CC BY 4.0",
+    de: "Echte Aufnahme: der Schatten des Schwarzen Lochs in M87, gemessen mit Radiowellen (1,3 mm), veröffentlicht 2019.", en: "Real image: the shadow of the black hole in M87, measured with radio waves (1.3 mm), published in 2019." },
+  "pds-70-b": { src: "images/real/pds70.jpg", credit: "ESO/A. Müller et al. (eso1821a), CC BY 4.0",
+    de: "Echte Aufnahme in Infrarot: der junge Planet PDS 70 b als heller Punkt rechts der Mitte. Der Stern ist abgedeckt.", en: "Real infrared image: the young planet PDS 70 b is the bright point right of the middle. The star is masked." },
+  "pluto-heart": { src: "images/real/pluto.jpg", credit: "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute (PIA19952)",
+    de: "Echte Aufnahme der Sonde New Horizons vom 14. Juli 2015. Die Farben sind verstärkt.", en: "Real picture by the New Horizons probe, 14 July 2015. The colours are enhanced." },
+};
+let realPhoto = null;
+function showRealPhoto(photo) {
+  let button = document.getElementById("dpath-photo");
+  if (!button) {
+    button = document.createElement("button");
+    button.id = "dpath-photo";
+    button.type = "button";
+    button.append(document.createElement("img"), document.createElement("span"));
+    pathBar.append(button);
+    button.addEventListener("click", openRealPhoto);
+  }
+  realPhoto = photo ?? null;
+  button.hidden = !photo;
+  if (!photo) return document.getElementById("real-photo")?.remove();
+  button.firstChild.src = photo.src;
+  button.firstChild.alt = "";
+  button.lastChild.textContent = lang === "de" ? "Echtes Bild" : "Real picture";
+}
+function openRealPhoto() {
+  if (!realPhoto) return;
+  const sheet = document.createElement("button");
+  sheet.id = "real-photo";
+  sheet.type = "button";
+  const picture = document.createElement("img");
+  picture.src = realPhoto.src;
+  picture.alt = realPhoto[lang] ?? realPhoto.en;
+  const words = document.createElement("p");
+  words.textContent = realPhoto[lang] ?? realPhoto.en;
+  const credit = document.createElement("small");
+  credit.textContent = realPhoto.credit;
+  sheet.append(picture, words, credit);
+  sheet.addEventListener("click", () => sheet.remove());
+  document.body.append(sheet);
+}
 const TRAIL_OBJECT = {
   "51-peg-b": "51 Pegasi b", "andromeda-collision": "Andromeda", "betelgeuse-dimming": { de: "Beteigeuze", en: "Betelgeuse" }, "crab-nebula": { de: "Krebsnebel M1", en: "Crab Nebula M1" },
   "dart-impact": "Dimorphos", "enceladus-plumes": "Enceladus", "europa-ocean": "Europa", "gravitational-waves": "GW150914", "great-red-spot": "Jupiter", halley: { de: "1P/Halley", en: "1P/Halley" },
@@ -15457,6 +15516,7 @@ function showPathStop(jumping = false, seconds = 0) {
   document.getElementById("dpath-k").textContent = `${matchMedia("(max-width: 640px)").matches ? "" : `${tx.kicker} · `}${pathIndex + 1} / ${pathList.length}`;
   trailName(document.getElementById("dpath-name"), local(e.hook) || local(e.title), e.id);
   document.getElementById("dpath-info").textContent = seconds >= 1 ? tx.light(lightTimeText(seconds)) : seconds < 0 ? tx.near : local(e.title);
+  showRealPhoto(jumping ? null : REAL_PHOTOS[e.id]);
   document.getElementById("dpath-prev").disabled = pathIndex <= 0;
   document.getElementById("dpath-next").disabled = pathIndex >= pathList.length - 1;
 }
@@ -15553,6 +15613,7 @@ function pathEnd() {
   if (flight?.path) flight = null; // a flight under way stops where it is
   pathKeepSolar = false;
   pathBar.hidden = true;
+  showRealPhoto(null);
 }
 // the X of the trail: the picture goes, the cards of the start come back, and the camera returns to where the trail began
 function pathLeave() {

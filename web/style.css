@@ -6168,3 +6168,12 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 }
 
 #dpath-name .dpath-object { color: #ffa24a; font-weight: 700; }
+#dpath #dpath-photo { position: absolute; left: 0; bottom: calc(100% + 8px); width: 72px; padding: 3px; display: grid; gap: 2px; border-radius: 10px; border: 1px solid #ffa24a; background: rgba(8, 11, 20, 0.85); color: #ffd7b0; font-size: 10px; cursor: pointer; }
+#dpath #dpath-photo[hidden] { display: none; }
+#dpath-photo img { width: 100%; height: 48px; object-fit: cover; border-radius: 7px; }
+#real-photo { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; border: 0; background: rgba(0, 0, 0, 0.94); color: #e8ecf6; font: inherit; cursor: pointer; }
+#real-photo img { max-width: 100%; max-height: 70vh; object-fit: contain; }
+#real-photo p { margin: 0; max-width: 34rem; text-align: center; }
+#real-photo small { opacity: 0.7; }
+#dpath #dpath-photo span { display: block; margin: 0; font-size: 10px; line-height: 1.3; letter-spacing: 0; white-space: nowrap; text-transform: none; text-align: center; }
+#dpath #dpath-photo:not([hidden]) { height: auto; min-height: 0; }
