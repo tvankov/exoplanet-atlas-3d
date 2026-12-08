@@ -15375,6 +15375,17 @@ EXHIBITS.titan = {
     d.sky.material.uniforms.uDeep.value = 1 - smooth(s, 5, 8.5);
     d.world.visible = d.sky.visible;
     d.words.visible = s > 0.8;
+    // three seconds after the landing: half a turn round the probe, slowly. The camera goes round, the scene and the stars stand still;
+    // when the film is left, the turn is taken back.
+    const turn = REDUCED_MOTION || d.mode !== 1 ? 0 : Math.PI * THREE.MathUtils.smootherstep(s, 20, 36);
+    const step = turn - (d.turned ?? 0);
+    if (step) {
+      d.turned = turn;
+      const centre = d.world.getWorldPosition(new THREE.Vector3());
+      const upright = new THREE.Vector3(0, 1, 0).applyQuaternion(d.world.getWorldQuaternion(new THREE.Quaternion()));
+      for (const v of [camera.position, controls.target]) v.sub(centre).applyAxisAngle(upright, -step).add(centre);
+      camera.lookAt(controls.target);
+    }
     if (!d.mode) return;
     // the ground comes up out of the haze, then the probe sinks onto it
     const near = smooth(s, 5.5, 10);
@@ -15390,10 +15401,7 @@ EXHIBITS.titan = {
     d.world.position.set(0, close * 0.28, 0);
     const touched = s >= 17;
     d.probe.position.set((1 - low) * 0.06 * Math.sin(now * 0.8), touched ? -0.319 : -0.04 - low * 0.279, 0);
-    // three seconds after the landing: half a turn round the probe, slowly
-    const turn = REDUCED_MOTION ? 0 : Math.PI * THREE.MathUtils.smootherstep(s, 20, 36);
-    d.land.rotation.y = turn;
-    d.probe.rotation.set((1 - low) * 0.05 * Math.sin(now * 1.1), (1 - low) * 0.18 * Math.sin(now * 0.35) + turn, (1 - low) * 0.06 * Math.sin(now * 1.3));
+    d.probe.rotation.set((1 - low) * 0.05 * Math.sin(now * 1.1), (1 - low) * 0.18 * Math.sin(now * 0.35), (1 - low) * 0.06 * Math.sin(now * 1.3));
     // the parachute settles beside it
     const flop = smooth(s, 17, 19);
     d.fold(flop);
