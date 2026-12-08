@@ -12729,6 +12729,7 @@ const SGR_STAR = (() => {
 // The system of the black hole on the map: no star and no planets, the 3D picture (0.6 map units wide on each side of the core) instead.
 function blackHoleSystem(star) {
   const system = makeSystem({ starName: star.hostname, starColor: star.color, starRadius: 0, planets: [], viewDistance: 1.6 });
+  system.group.children[0].removeFromParent(); // no name written across the black hole
   const at = toMapPosition(star, new THREE.Vector3());
   const hole = blackHoleModel(new THREE.Vector3(), at.clone().negate(), 0.1); // tilted towards the Earth side, where a trip comes from
   system.group.add(hole);
