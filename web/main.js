@@ -11504,6 +11504,9 @@ function ioLakeScene() {
     for (const [ix, iz, r] of isles) d = Math.min(d, Math.hypot(x - ix, z - iz) - r - 1.2 * wobble(x, z, 0.8));
     return d;
   };
+  // islands of rock beside the way of the camera: place, radius, height
+  const rocks = [[-5.4, 3, 1.7, 2], [5.2, -2, 2, 2.6], [-8.2, -6.5, 2.8, 3.6], [4.4, 9.5, 1.3, 1.3], [1.9, -13.5, 1.5, 2.2], [-3.9, 12, 0.9, 0.9], [11, 5, 2.4, 3]];
+  const edge = (k, a) => 1 + 0.75 * wobble(Math.cos(a) + k * 3.1, Math.sin(a), 1.7) + 0.3 * wobble(Math.cos(a), Math.sin(a) + k, 5);
   const sheet = (size, parts) => new THREE.PlaneGeometry(size, size, parts, parts).rotateX(-Math.PI / 2);
   const ground = sheet(190, IS_MOBILE ? 300 : 460);
   const at = ground.attributes.position;
@@ -11540,7 +11543,11 @@ function ioLakeScene() {
   ground.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   const lake = sheet(72, IS_MOBILE ? 180 : 280);
   const place = lake.attributes.position;
-  lake.setAttribute("aShore", new THREE.BufferAttribute(Float32Array.from({ length: place.count }, (_, i) => shore(place.getX(i), place.getZ(i))), 1));
+  lake.setAttribute("aShore", new THREE.BufferAttribute(Float32Array.from({ length: place.count }, (_, i) => {
+    const x = place.getX(i), z = place.getZ(i);
+    // the lava is hot round the islands too
+    return rocks.reduce((d, [rx, rz, r], k) => Math.min(d, Math.max(0, Math.hypot(x - rx, z - rz) - r * edge(k, Math.atan2(z - rz, x - rx))) * 0.9 + 0.12), shore(x, z));
+  }), 1));
   for (let i = 0; i < place.count; i++) place.setY(i, -(place.getX(i) ** 2 + place.getZ(i) ** 2) * 0.0007);
   const lava = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } },
@@ -11622,14 +11629,19 @@ function ioLakeScene() {
     { x: -6, y: 0, z: -17, high: 1.8, wide: 1 },
     { x: 8, y: 0, z: 1, high: 1.5, wide: 1 },
   ];
-  const TAIL = 5;
-  const drops = Array.from({ length: IS_MOBILE ? 700 : 1800 }, (_, i) => ({ v: vents[i % vents.length], a: random() * Math.PI * 2, out: random(), up: 0.35 + random() * 0.65, phase: random(), rate: 0.35 + random() * 0.3 }));
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(drops.length * TAIL * 3), 3));
-  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(drops.length * TAIL * 3), 3));
-  const spray = new THREE.Points(geometry, new THREE.PointsMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const PULL = 3.2; // how fast they fall, in the units of the scene
+  const drops = Array.from({ length: IS_MOBILE ? 900 : 2200 }, (_, i) => {
+    const v = vents[i % vents.length];
+    const rise = Math.sqrt(2 * PULL * v.high) * (0.35 + 0.65 * random() ** 0.6);
+    const a = random() * Math.PI * 2, out = random() ** 1.5 * v.wide * 0.9;
+    const life = (2 * rise) / PULL;
+    return { v, rise, life, vx: (Math.cos(a) * out) / life * 1.7, vz: (Math.sin(a) * out) / life * 1.7, off: (i % 3) * 0.37 + random() * 0.3, wait: 1.12, size: 0.011 + 0.072 * random() ** 4 };
+  });
+  const spray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), drops.length);
+  spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   spray.frustumCulled = false;
-  const flames = vents.map((v) => [sprite(0xff5a08, 0.55, v.wide * 3.6, v.high * 1.3, v.x, v.y + v.high * 0.2, v.z), sprite(0xffd27a, 0.9, v.wide * 1.1, v.high * 0.5, v.x, v.y + v.high * 0.1, v.z)]);
+  const clot = new THREE.Object3D(), way = new THREE.Vector3(), upright = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
+  const flames = vents.map((v) => [sprite(0xff5a08, 0.55, v.wide * 3.6, v.high * 1.3, v.x, v.y + v.high * 0.2, v.z), sprite(0xffd27a, 0.55, v.wide * 1.1, v.high * 0.5, v.x, v.y + v.high * 0.1, v.z)]);
   // gas and fine ash rising from the craters, drifting off
   const puffs = cones.flatMap(([x, z], k) => {
     const foot = top(x, z);
@@ -11638,6 +11650,63 @@ function ioLakeScene() {
       scene.add(s);
       return { s, x, y: foot, z, phase: i / 7 + k * 0.05 };
     });
+  });
+  const rockLook = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: "varying vec3 vObj; varying float vFar; void main() { vObj = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFar = length(mv.xyz) / length(modelMatrix[0].xyz); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `
+      varying vec3 vObj;
+      varying float vFar;
+      ${NOISE_GLSL}
+      float skin(vec3 p) { return fbm(p * 3.1) * 0.7 + (1.0 - abs(noise(p * 8.0) - 0.5) * 2.0) * 0.18 + noise(p * 27.0) * 0.07; }
+      void main() {
+        // the facets of the broken rock, roughened by a finer grain
+        vec3 n = normalize(cross(dFdx(vObj), dFdy(vObj)));
+        float h = skin(vObj);
+        vec2 e = vec2(0.03, 0.0);
+        n = normalize(n - (vec3(skin(vObj + e.xyy), skin(vObj + e.yxy), skin(vObj + e.yyx)) - h) * 5.0);
+        float up = clamp(n.y, 0.0, 1.0);
+        float sun = max(dot(n, normalize(vec3(0.6, 0.55, 0.35))), 0.0);
+        vec3 base = mix(vec3(0.016, 0.012, 0.012), vec3(0.085, 0.056, 0.043), smoothstep(0.35, 0.75, fbm(vObj * 1.6 + 3.0)));
+        base = mix(base, vec3(0.28, 0.1, 0.035), smoothstep(0.56, 0.72, fbm(vObj * 2.4 + 11.0)) * 0.8);   // rusty crust
+        float frost = smoothstep(0.55, 0.75, fbm(vObj * 3.3 + 21.0)) * smoothstep(0.35, 0.9, up) * smoothstep(0.2, 0.7, vObj.y);
+        base = mix(base, vec3(0.78, 0.6, 0.17), frost);                                                   // sulfur settled on top
+        vec3 col = base * (0.25 + 1.5 * sun) + vec3(0.022, 0.027, 0.045) * up * (0.4 + h);
+        col += vec3(0.5, 0.55, 0.65) * pow(sun, 14.0) * smoothstep(0.5, 0.7, noise(vObj * 6.0)) * 0.16;     // glints of volcanic glass
+        // the light of the lava from below, and the glowing foot where rock and lake meet
+        float low = exp(-max(vObj.y, 0.0) * 2.3);
+        col += vec3(1.0, 0.27, 0.02) * low * (0.08 + 0.5 * (1.0 - up)) * (0.25 + h);
+        float crack = pow(1.0 - abs(noise(vObj * 4.2) - 0.5) * 2.0, 9.0);
+        col += vec3(1.0, 0.45, 0.05) * crack * exp(-max(vObj.y, 0.0) * 5.0) * 1.4;
+        col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(0.0, 0.07, vObj.y));
+        col = mix(col, vec3(0.2, 0.045, 0.015), smoothstep(14.0, 70.0, vFar) * 0.7);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  rocks.forEach(([rx, rz, r, tall], k) => {
+    const AROUND = IS_MOBILE ? 110 : 180, OUT = IS_MOBILE ? 36 : 60;
+    const points = [], faces = [];
+    for (let j = 0; j <= OUT; j++) {
+      const rho = j / OUT;
+      for (let i = 0; i < AROUND; i++) {
+        const a = (i / AROUND) * Math.PI * 2;
+        const reach = rho * r * edge(k, a);
+        const x = rx + Math.cos(a) * reach, z = rz + Math.sin(a) * reach;
+        const ridge = 1 - Math.abs(wobble(x + k, z, 1.3)) * 3.2;
+        // steep broken sides, a craggy top with a few sharp heads, in steps like cooled flows
+        let y = tall * (1 - rho ** 6) * (0.42 + 0.55 * Math.max(0, ridge) ** 2 + 0.9 * Math.max(0, wobble(x, z + k * 2, 0.9))) + 0.35 * wobble(x, z, 2.8) * (1 - rho ** 3) + 0.12 * wobble(x, z, 7);
+        y = THREE.MathUtils.lerp(y, Math.round(y * 4.5) / 4.5, 0.55);
+        points.push(x, (j === OUT ? -0.25 : Math.max(0.02, y)) - (rx * rx + rz * rz) * 0.0007, z);
+        if (j < OUT) {
+          const p = j * AROUND + i, q = j * AROUND + ((i + 1) % AROUND);
+          faces.push(p, q, p + AROUND, q, q + AROUND, p + AROUND);
+        }
+      }
+    }
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    shape.setIndex(faces);
+    scene.add(new THREE.Mesh(shape, rockLook));
   });
   // lava running down the second volcano
   const run = [];
@@ -11664,24 +11733,22 @@ function ioLakeScene() {
     // the light that the planet and its rim are drawn with stands far behind it
     planet.material.uniforms.uSun.value.copy(behind).multiplyScalar(1000).add(where).multiplyScalar(size).add(scene.position);
     halo.material.uniforms?.uSun?.value.copy(planet.material.uniforms.uSun.value);
-    spray.material.size = size * 0.13;
-    const p = geometry.attributes.position.array, col = geometry.attributes.color.array;
     drops.forEach((d, i) => {
-      const { x, y, z, high, wide } = d.v;
-      for (let j = 0; j < TAIL; j++) {
-        const k = (d.phase + now * d.rate - j * 0.018 + 1) % 1;
-        const way = d.out * wide * 1.8 * k;
-        const o = (i * TAIL + j) * 3;
-        p[o] = x + Math.cos(d.a) * way;
-        p[o + 1] = y + high * d.up * 4 * k * (1 - k);
-        p[o + 2] = z + Math.sin(d.a) * way;
-        const hot = (1 - k) * (1 - j / TAIL);
-        col[o] = 1 - j * 0.1;
-        col[o + 1] = 0.15 + 0.75 * hot * hot;
-        col[o + 2] = 0.45 * hot ** 4;
-      }
+      const beat = d.life * d.wait;
+      const age = (now + d.off * beat) % beat;
+      const k = age / d.life; // 0 thrown, 1 back in the lake
+      way.set(d.vx, d.rise - PULL * age, d.vz);
+      clot.position.set(d.v.x + d.vx * age, d.v.y + d.rise * age - 0.5 * PULL * age * age, d.v.z + d.vz * age);
+      const thick = k > 1 ? 0 : d.size * (1 - 0.45 * k);
+      clot.scale.set(thick, thick * (1 + way.length() * 0.75), thick);
+      clot.quaternion.setFromUnitVectors(upright, way.normalize());
+      clot.updateMatrix();
+      spray.setMatrixAt(i, clot.matrix);
+      const hot = Math.max(0, 1 - k) ** 1.4;
+      spray.setColorAt(i, tint.setRGB(0.28 + 1.3 * hot, 0.015 + 0.85 * hot * hot, 0.3 * hot ** 5));
     });
-    geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
+    spray.instanceMatrix.needsUpdate = true;
+    spray.instanceColor.needsUpdate = true;
     for (const { s, x, y, z, phase } of puffs) {
       const k = (phase + now * 0.045) % 1;
       s.position.set(x + k * k * 6, y + k * 11, z);
@@ -11690,7 +11757,7 @@ function ioLakeScene() {
     }
     flames.forEach(([wideGlow, core], i) => {
       const beat = 0.75 + 0.25 * Math.sin(now * (5 + i) + i * 2) + 0.15 * Math.sin(now * 13 + i);
-      wideGlow.material.opacity = 0.5 * beat;
+      wideGlow.material.opacity = 0.34 * beat;
       core.scale.set(vents[i].wide * 1.1 * beat, vents[i].high * 0.55 * beat, 1);
     });
   };
