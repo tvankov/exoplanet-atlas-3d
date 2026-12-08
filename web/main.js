@@ -12418,16 +12418,19 @@ EXHIBITS.pluto = {
     iceMark.center.set(0.5, -1.2);
     hillMark.center.set(0.5, 2.2);
     airMark.center.set(0.5, -0.4);
-    group.userData = { pluto, probe, probeLabel, at, R, up, front, right, ice, haze, middle, iceMark, hillMark, airMark, want: "pluto", iceOn: 0, airOn: 0, extraMarks: [probeLabel, iceMark, hillMark, airMark] };
+    group.userData = { eye: eye.clone(), pluto, probe, probeLabel, at, R, up, front, right, ice, haze, middle, iceMark, hillMark, airMark, want: "pluto", iceOn: 0, airOn: 0, extraMarks: [probeLabel, iceMark, hillMark, airMark] };
     group.userData.stage = (id) => {
       if (id === group.userData.want) return;
       group.userData.want = id;
+      group.userData.orbit = group.userData.home = null;
       const toEye = eye.clone().sub(at).normalize();
       if (id === "plutoice") flyToView({ position: at.clone().addScaledVector(toEye, 2.4 * R), target: at.clone().addScaledVector(up, 0.1 * R), around: at }, 3500);
       else if (id === "plutoair") {
         // from behind, towards the Sun: the night side, and the air shining all round it
         const from = sun.clone().sub(at).normalize().negate().addScaledVector(side, 0.35).addScaledVector(up, 0.1).normalize();
         flyToView({ position: at.clone().addScaledVector(from, 3.3 * R), target: at.clone(), around: at }, 5000);
+        // after a look at the night side the camera goes on round Pluto, the same way, until it stands before the heart again
+        group.userData.orbit = { wait: performance.now() + 8000, start: null, turn: Math.sign(new THREE.Vector3().crossVectors(eye.clone().sub(at), from).y) || 1 };
       } else flyToView({ position: eye.clone(), target: point.clone(), around: at }, 3000);
     };
     group.userData.near = R * 0.05; // Pluto is tiny on the map: the usual near plane would cut it open
@@ -12438,8 +12441,28 @@ EXHIBITS.pluto = {
     pluto.rotation.y = pluto.userData.base + (REDUCED_MOTION ? 0 : 0.15 * Math.sin(now * 0.08)); // turns a little to and fro, the heart stays in view
     const data = model.userData;
     const { ice, haze, middle, iceMark, hillMark, airMark } = data;
+    const orbit = data.orbit;
+    if (orbit && performance.now() > orbit.wait) {
+      if (!orbit.start) {
+        flight = null;
+        const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(at));
+        const to = new THREE.Spherical().setFromVector3(data.eye.clone().sub(at));
+        let angle = (to.theta - from.theta) * orbit.turn;
+        angle = ((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        Object.assign(orbit, { start: performance.now(), from, to, angle: angle * orbit.turn, target: controls.target.clone() });
+      }
+      const k = REDUCED_MOTION ? 1 : THREE.MathUtils.smootherstep((performance.now() - orbit.start) / 9000, 0, 1);
+      const { from, to, angle, target } = orbit;
+      camera.position.setFromSphericalCoords(THREE.MathUtils.lerp(from.radius, to.radius, k), THREE.MathUtils.lerp(from.phi, to.phi, k), from.theta + angle * k).add(at);
+      controls.target.copy(target).lerp(at, k);
+      camera.lookAt(controls.target);
+      if (k >= 1) {
+        data.orbit = null;
+        data.home = true; // back at the heart: the air fades to its usual faint glow, the probe may pass again
+      }
+    }
     data.iceOn += ((data.want === "plutoice" ? 1 : 0) - data.iceOn) * 0.03;
-    data.airOn += ((data.want === "plutoair" ? 1 : 0.12) - data.airOn) * 0.03;
+    data.airOn += ((data.want === "plutoair" && !data.home ? 1 : 0.12) - data.airOn) * 0.03;
     ice.material.uniforms.uOn.value = data.iceOn;
     ice.material.uniforms.uTime.value = now;
     ice.visible = data.iceOn > 0.01;
