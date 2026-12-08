@@ -818,6 +818,7 @@ const milkyWay = new THREE.Mesh(
 );
 milkyWay.renderOrder = -100; // before everything else
 let skyWanted = true; // the setting "Background"
+let skyHidden = false; // by the dark veil of a picture (skyVeil)
 let skyReady = false; // its shader is translated (see compileAsync near animate())
 milkyWay.visible = false;
 milkyWay.frustumCulled = false;
@@ -3929,7 +3930,7 @@ function showBackgroundState() {
 }
 backgroundButton.addEventListener("click", () => {
   skyWanted = !skyWanted;
-  milkyWay.visible = skyWanted && skyReady;
+  milkyWay.visible = skyWanted && skyReady && !skyHidden;
   showBackgroundState();
 });
 
@@ -7989,11 +7990,37 @@ EXHIBITS.andromeda = {
       mark.center.set(0.5, 2.6);
       return mark;
     });
-    group.userData = { stars, glows, acts, names, extraMarks: [...acts, ...names], act: -1, sim: 0 };
+    // seen from outside both galaxies there is no band of the Milky Way across the sky: it is veiled (step), and far off other
+    // galaxies show as small faint smudges (placed freely)
+    const random = mulberry(31);
+    const far = Array.from({ length: IS_MOBILE ? 60 : 130 }, () => {
+      const smudge = glowSprite(random() < 0.5 ? 0xffdcb8 : 0xc4d4ff, 1, 0);
+      smudge.position.set((random() - 0.5) * 34, (random() - 0.5) * 34, -12 - random() * 8);
+      const wide = 0.08 + random() ** 3 * 0.55;
+      smudge.scale.set(wide, wide * (0.25 + random() * 0.6), 1);
+      smudge.material.rotation = random() * Math.PI;
+      smudge.userData.light = 0.25 + random() * 0.45;
+      group.add(smudge);
+      return smudge;
+    });
+    group.traverse((o) => (o.renderOrder = 2)); // drawn after the veil
+    for (const mark of [...acts, ...names]) mark.renderOrder = 3;
+    group.userData = { stars, glows, far, out: 0, from: { point: point.clone(), eye: eye.clone() }, acts, names, extraMarks: [...acts, ...names], act: -1, sim: 0 };
     return group;
   },
   step(model, t) {
     const u = model.userData;
+    // on arrival: out of our galaxy. The camera draws back while its sky goes dark; on leaving, the veil lifts by itself
+    if (!flight && !pathJump && t > 0) {
+      skyVeil(0.999, 5); // all but black: even a little light left shows the band of the Milky Way
+      if (!u.drawn) {
+        u.drawn = true;
+        const { point, eye } = u.from;
+        if (!REDUCED_MOTION) flyToView({ position: eye.clone().sub(point).multiplyScalar(1.3).add(point), target: point.clone() }, 7000);
+      }
+    }
+    u.out = THREE.MathUtils.clamp(u.out + (u.drawn ? 0.004 : -0.05), 0, 1);
+    for (const smudge of u.far) smudge.material.opacity = smudge.userData.light * u.out;
     const f = REDUCED_MOTION ? 12 : t % (2 * GALAXY_ACT);
     const act = REDUCED_MOTION ? 0 : Math.floor(f / GALAXY_ACT);
     const s = f - act * GALAXY_ACT;
@@ -14455,7 +14482,7 @@ function reddishRock() {
 // A veil that dims the stars behind a drawing. It goes with the camera, comes softly while the picture asks for it (a call every frame)
 // and goes softly once it no longer does, also while the camera is already on its way to the next place.
 let veil = null;
-function skyVeil() {
+function skyVeil(most = 0.95, seconds = 2.2) {
   if (!veil) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), new THREE.MeshBasicMaterial({ color: 0x04060e, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false }));
     mesh.renderOrder = 1;
@@ -14465,9 +14492,12 @@ function skyVeil() {
     let last = performance.now();
     const tick = (now) => {
       const wanted = now - veil.asked < 200;
-      mesh.material.opacity = THREE.MathUtils.clamp(mesh.material.opacity + ((wanted ? 1 : -1) * (now - last)) / 2200, 0, 0.95);
+      mesh.material.opacity = THREE.MathUtils.clamp(mesh.material.opacity + ((wanted ? 1 : -1) * (now - last)) / (veil.seconds * 1000), 0, veil.most);
       last = now;
       mesh.position.copy(camera.position);
+      // the sky picture still shimmers through a veil that is all but black: there it is switched off, and on again as the veil lifts
+      skyHidden = mesh.material.opacity > 0.985;
+      milkyWay.visible = skyWanted && skyReady && !skyHidden;
       if (!wanted && mesh.material.opacity === 0) {
         scene.remove(mesh);
         veil = null;
@@ -14475,7 +14505,7 @@ function skyVeil() {
     };
     requestAnimationFrame(tick);
   }
-  veil.asked = performance.now();
+  Object.assign(veil, { asked: performance.now(), most, seconds });
 }
 EXHIBITS.oumuamua = {
   note: "oumuamuaNote",
