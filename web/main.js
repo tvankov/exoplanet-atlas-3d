@@ -154,15 +154,18 @@ function toMapPosition(star, out) {
 // One draw call for all points: size and colour live in per-vertex attributes.
 // Additive blending adds the light of overlapping stars up, so crowded areas glow like a
 // star field instead of hiding each other.
+const STAR_CALM = { value: 1 };
 const material = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   blending: THREE.AdditiveBlending,
   uniforms: {
+    uCalm: STAR_CALM,
     uCamera: { value: new THREE.Vector3() }, // the camera in real light years, updated every frame
     uMagRef: { value: 14 },
   },
   vertexShader: `
+    uniform float uCalm; // 0 on a flight of the trail: no star swells as the camera rushes past it
     uniform vec3 uCamera;
     attribute float size;
     attribute float glow;
@@ -192,11 +195,11 @@ const material = new THREE.ShaderMaterial({
       // A glowing star gets a larger sprite, because the halo needs room to fade out.
       // Every other star stays a small plain dot. Both are capped: from a system the stars close by on the map (from Proxima: Alpha
       // Centauri A and B) grew into big white discs; up close a star is drawn by its system anyway.
-      float body = glow > 0.5 ? clamp(size * 260.0 / -mv.z, 8.0, 64.0) : clamp(size * 100.0 / -mv.z, mix(1.6, 2.5, fade), 16.0);
+      float body = glow > 0.5 ? clamp(size * 260.0 / -mv.z, 8.0, mix(11.0, 64.0, uCalm)) : clamp(size * 100.0 / -mv.z, mix(1.6, 2.5, fade), mix(4.0, 16.0, uCalm));
       // Diffraction spikes: a telescope shows a cross on bright stars (from the struts that hold its mirror). The
       // cross is an effect of the optics, not a part of the star. It starts on the stars that look about 5 magnitudes
       // brighter than the faintest ones shown and is full from 8.5 magnitudes brighter, so only the clear points get one.
-      vSpike = smoothstep(uMagRef - 5.0, uMagRef - 8.5, m) * step(0.5, match);
+      vSpike = smoothstep(uMagRef - 5.0, uMagRef - 8.5, m) * step(0.5, match) * step(0.5, uCalm);
       float sprite = mix(body, max(body, 46.0), vSpike);
       vRatio = body / sprite;
       vTint = mix(color, vec3(1.0), 0.45) * max(match, 0.0);
@@ -2279,6 +2282,7 @@ function stepLines(dt) {
   ORBIT_SHOW.value = show;
   for (const line of visitorLines) line.material.opacity = 0.4 * show;
   bloomPass.strength = 0.3 * lineShow.flight; // no glow on the way
+  STAR_CALM.value = lineShow.flight;
   if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 3); // our own Milky Way's picture goes on the way out
 }
 const orbitLineMaterial = new THREE.ShaderMaterial({
@@ -11669,16 +11673,16 @@ function ioLakeScene() {
         float sun = max(dot(n, normalize(vec3(0.6, 0.55, 0.35))), 0.0);
         vec3 base = mix(vec3(0.016, 0.012, 0.012), vec3(0.085, 0.056, 0.043), smoothstep(0.35, 0.75, fbm(vObj * 1.6 + 3.0)));
         base = mix(base, vec3(0.28, 0.1, 0.035), smoothstep(0.56, 0.72, fbm(vObj * 2.4 + 11.0)) * 0.8);   // rusty crust
-        float frost = smoothstep(0.55, 0.75, fbm(vObj * 3.3 + 21.0)) * smoothstep(0.35, 0.9, up) * smoothstep(0.2, 0.7, vObj.y);
+        float frost = smoothstep(0.55, 0.75, fbm(vObj * 3.3 + 21.0)) * smoothstep(0.35, 0.9, up) * smoothstep(0.05, 0.18, vObj.y);
         base = mix(base, vec3(0.78, 0.6, 0.17), frost);                                                   // sulfur settled on top
         vec3 col = base * (0.25 + 1.5 * sun) + vec3(0.022, 0.027, 0.045) * up * (0.4 + h);
         col += vec3(0.5, 0.55, 0.65) * pow(sun, 14.0) * smoothstep(0.5, 0.7, noise(vObj * 6.0)) * 0.16;     // glints of volcanic glass
         // the light of the lava from below, and the glowing foot where rock and lake meet
-        float low = exp(-max(vObj.y, 0.0) * 2.3);
+        float low = exp(-max(vObj.y, 0.0) * 9.0);
         col += vec3(1.0, 0.27, 0.02) * low * (0.08 + 0.5 * (1.0 - up)) * (0.25 + h);
         float crack = pow(1.0 - abs(noise(vObj * 4.2) - 0.5) * 2.0, 9.0);
-        col += vec3(1.0, 0.45, 0.05) * crack * exp(-max(vObj.y, 0.0) * 5.0) * 1.4;
-        col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(0.0, 0.07, vObj.y));
+        col += vec3(1.0, 0.45, 0.05) * crack * exp(-max(vObj.y, 0.0) * 18.0) * 1.4;
+        col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(0.0, 0.025, vObj.y));
         col = mix(col, vec3(0.2, 0.045, 0.015), smoothstep(14.0, 70.0, vFar) * 0.7);
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -11695,7 +11699,7 @@ function ioLakeScene() {
         const ridge = 1 - Math.abs(wobble(x + k, z, 1.3)) * 3.2;
         // steep broken sides, a craggy top with a few sharp heads, in steps like cooled flows
         let y = tall * (1 - rho ** 6) * (0.42 + 0.55 * Math.max(0, ridge) ** 2 + 0.9 * Math.max(0, wobble(x, z + k * 2, 0.9))) + 0.35 * wobble(x, z, 2.8) * (1 - rho ** 3) + 0.12 * wobble(x, z, 7);
-        y = THREE.MathUtils.lerp(y, Math.round(y * 4.5) / 4.5, 0.55);
+        y = THREE.MathUtils.lerp(y, Math.round(y * 4.5) / 4.5, 0.55) / 4; // low and flat
         points.push(x, (j === OUT ? -0.25 : Math.max(0.02, y)) - (rx * rx + rz * rz) * 0.0007, z);
         if (j < OUT) {
           const p = j * AROUND + i, q = j * AROUND + ((i + 1) % AROUND);
