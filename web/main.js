@@ -1257,6 +1257,13 @@ function nearOnly(sprite) {
   return Math.max(near, far);
 }
 
+// At the picture of a discovery no name of the map stands in it: no far star, and where the picture hides the Solar System, only its own names.
+function foreignName(s) {
+  if (!exhibit) return false;
+  if (exhibit.marks.includes(s)) return false;
+  for (let o = s; o; o = o.parent) if (o === exhibit.model) return false;
+  return !!s.userData.gaiaStar || !!EXHIBITS[exhibit.name].hideSolar;
+}
 function declutterLabels() {
   const introFade = solar.belt.material.uniforms.uFade.value; // at the start the names come in together with the asteroid belt (stepBeltIntro)
   if (quiet) {
@@ -1276,6 +1283,10 @@ function declutterLabels() {
       continue;
     }
     if (!shown) continue;
+    if (foreignName(s)) {
+      s.material.opacity = 0;
+      continue;
+    }
     if (nearOnly(s) < 0.02) {
       s.material.opacity = 0; // out of range, and it must not keep other names away either
       continue;
