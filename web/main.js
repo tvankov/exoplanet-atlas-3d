@@ -2279,7 +2279,7 @@ function stepLines(dt) {
   ORBIT_SHOW.value = show;
   for (const line of visitorLines) line.material.opacity = 0.4 * show;
   bloomPass.strength = 0.3 * lineShow.flight; // no glow on the way
-  if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 2.5); // our own Milky Way's picture goes on the way out
+  if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 3); // our own Milky Way's picture goes on the way out
 }
 const orbitLineMaterial = new THREE.ShaderMaterial({
   uniforms: { uFade: SOFT_FADE, uShow: ORBIT_SHOW },
@@ -8034,13 +8034,13 @@ EXHIBITS.andromeda = {
   step(model, t) {
     const u = model.userData;
     // on arrival: out of our galaxy. The camera draws back while its sky goes dark; on leaving, the veil lifts by itself
-    if (!flight && !pathJump && t > 0) {
-      skyVeil(0.999, 5); // all but black: even a little light left shows the band of the Milky Way
-      if (!u.drawn) {
-        u.drawn = true;
-        const { point, eye } = u.from;
-        if (!REDUCED_MOTION) flyToView({ position: eye.clone().sub(point).multiplyScalar(1.3).add(point), target: point.clone() }, 7000);
-      }
+    // The veil holds as long as the picture is there, also while the camera moves: the pull-back is a flight itself, and a veil that
+    // waits for the camera to stand still lifts in the middle of it.
+    skyVeil(0.999, 3); // all but black: even a little light left shows the band of the Milky Way
+    if (!u.drawn && !flight && !pathJump && t > 0) {
+      u.drawn = true;
+      const { point, eye } = u.from;
+      if (!REDUCED_MOTION) flyToView({ position: eye.clone().sub(point).multiplyScalar(1.3).add(point), target: point.clone() }, 7000);
     }
     u.out = THREE.MathUtils.clamp(u.out + (u.drawn ? 0.004 : -0.05), 0, 1);
     for (const smudge of u.far) smudge.material.opacity = smudge.userData.light * u.out;
