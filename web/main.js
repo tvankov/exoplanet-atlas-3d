@@ -14459,7 +14459,8 @@ function showPathStop(jumping = false, seconds = 0) {
   if (!e) return;
   const local = (o) => (o ? (o[lang] ?? o.en) : "");
   pathBar.classList.toggle("jumping", jumping);
-  document.getElementById("dpath-k").textContent = jumping ? `${tx.jump} · ${tx.note}` : `${tx.kicker} · ${pathIndex + 1} / ${pathList.length}`;
+  // on a phone only the number of the stop
+  document.getElementById("dpath-k").textContent = jumping ? `${tx.jump} · ${tx.note}` : `${matchMedia("(max-width: 640px)").matches ? "" : `${tx.kicker} · `}${pathIndex + 1} / ${pathList.length}`;
   document.getElementById("dpath-name").textContent = local(e.hook) || local(e.title);
   document.getElementById("dpath-info").textContent = seconds >= 1 ? tx.light(lightTimeText(seconds)) : seconds < 0 ? tx.near : local(e.title);
   document.getElementById("dpath-prev").disabled = pathIndex <= 0;

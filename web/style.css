@@ -6118,3 +6118,10 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   font-size: 12px;
   border-radius: 13px;
 }
+
+/* on a phone the trail shows no travel time of light */
+@media (max-width: 640px) {
+  #dpath #dpath-info {
+    display: none;
+  }
+}

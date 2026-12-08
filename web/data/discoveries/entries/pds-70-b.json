@@ -11,7 +11,7 @@
     "published": "2026-11-18",
     "updated": "2026-12-07"
   },
-  "aliases": [
+  "aliases": ["Ein Planet wird geboren", 
     "PDS 70 b",
     "PDS 70",
     "planet birth",
@@ -197,7 +197,7 @@
       ]
     },
     "de": {
-      "hook": "Ein Planet wird geboren",
+      "hook": "Planetengeburt",
       "title": "PDS 70 b, der erste Planet, ertappt beim Entstehen",
       "summary": "Das erste bestätigte Bild eines Planeten, der noch in der Scheibe um seinen jungen Stern entsteht.",
       "openQuestions": [],

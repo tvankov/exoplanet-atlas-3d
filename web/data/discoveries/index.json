@@ -41,7 +41,7 @@
    },
    "hook": {
     "en": "Galaxies on a collision course",
-    "de": "Galaxien auf Kollisionskurs"
+    "de": "Galaxien-Crash"
    },
    "summary": {
     "en": "The Andromeda Galaxy is heading for the Milky Way. A collision seemed certain in 2012; a study of 2025 puts the chance at 50-50.",
@@ -83,7 +83,7 @@
    },
    "hook": {
     "en": "From another star",
-    "de": "Von einem anderen Stern"
+    "de": "Gast von fern"
    },
    "summary": {
     "en": "In 2017 a strange, long object from another star flew past the Sun, and then it was gone.",
@@ -103,6 +103,7 @@
     "updated": "2026-12-07"
    },
    "aliases": [
+    "Ein Planet wird geboren",
     "PDS 70 b",
     "PDS 70",
     "planet birth",
@@ -126,7 +127,7 @@
    },
    "hook": {
     "en": "A planet is born",
-    "de": "Ein Planet wird geboren"
+    "de": "Planetengeburt"
    },
    "summary": {
     "en": "The first confirmed image of a planet that is still forming in the disc round its young star.",
@@ -171,7 +172,7 @@
    },
    "hook": {
     "en": "Our nearest neighbour",
-    "de": "Unser nächster Nachbar"
+    "de": "Nächster Nachbar"
    },
    "summary": {
     "en": "A planet about the mass of the Earth in the habitable zone of the nearest star, 4.24 light years away.",
@@ -433,7 +434,7 @@
    },
    "hook": {
     "en": "The storm that never ends",
-    "de": "Der Sturm, der nie endet"
+    "de": "Riesensturm"
    },
    "summary": {
     "en": "A giant storm on Jupiter, twice as wide as the Earth, watched for more than 300 years.",
@@ -523,7 +524,7 @@
    },
    "hook": {
     "en": "Where stars are born",
-    "de": "Wo Sterne geboren werden"
+    "de": "Sternenwiege"
    },
    "summary": {
     "en": "Three columns of cool gas and dust 6,500 light years away, where new stars are forming, photographed by Hubble and Webb.",
@@ -613,7 +614,7 @@
    },
    "hook": {
     "en": "The comet of a lifetime",
-    "de": "Der Komet eines Lebens"
+    "de": "Halleys Komet"
    },
    "summary": {
     "en": "The famous comet returns about every 76 years; in 1986 the ESA probe Giotto flew 596 km past its dark nucleus.",
@@ -706,7 +707,7 @@
    },
    "hook": {
     "en": "The star blast of 1054",
-    "de": "Die Sternexplosion von 1054"
+    "de": "Supernova 1054"
    },
    "summary": {
     "en": "Chinese astronomers saw a new star in 1054, visible even by day: a supernova, whose remains are the Crab Nebula.",
@@ -751,7 +752,7 @@
    },
    "hook": {
     "en": "The pale blue dot",
-    "de": "Der blasse blaue Punkt"
+    "de": "Blasser blauer Punkt"
    },
    "summary": {
     "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
@@ -799,7 +800,7 @@
    },
    "hook": {
     "en": "The fading giant",
-    "de": "Der Riese, der verblasste"
+    "de": "Blasser Riese"
    },
    "summary": {
     "en": "In 2019 and 2020 the red supergiant Betelgeuse lost more than two thirds of its brightness: a cloud of dust hid it.",
@@ -843,7 +844,7 @@
    },
    "hook": {
     "en": "The four-day year",
-    "de": "Das Jahr von vier Tagen"
+    "de": "Vier-Tage-Jahr"
    },
    "summary": {
     "en": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
@@ -1016,7 +1017,7 @@
    },
    "hook": {
     "en": "A star's last breath",
-    "de": "Der letzte Atem eines Sterns"
+    "de": "Sterbender Stern"
    },
    "summary": {
     "en": "Gas thrown off by a dying star, about 2,500 light years away, seen by Webb as a doughnut with thousands of clumps.",
@@ -1058,7 +1059,7 @@
    },
    "hook": {
     "en": "A heart in the dark",
-    "de": "Ein Herz im Dunkeln"
+    "de": "Herz im Dunkeln"
    },
    "summary": {
     "en": "In 2015 New Horizons showed a bright heart of nitrogen ice on the dwarf planet Pluto, young plains without craters.",
