@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "2005",
     "published": "2026-11-30",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
   },
   "aliases": [
     "Enceladus",
@@ -26,7 +26,9 @@
     "kind": "view",
     "id": "enceladus"
   },
-  "learn": ["habWater"],
+  "learn": [
+    "habWater"
+  ],
   "related": [
     "europa-ocean",
     "saturn-rings"
@@ -38,6 +40,13 @@
       "title": "Enceladus",
       "url": "https://science.nasa.gov/saturn/moons/enceladus/",
       "accessed": "2026-11-30"
+    },
+    {
+      "id": "nasa-cassini-enceladus",
+      "publisher": "NASA",
+      "title": "Cassini Science: Enceladus",
+      "url": "https://science.nasa.gov/mission/cassini/science/enceladus/",
+      "accessed": "2026-12-08"
     }
   ],
   "facts": [
@@ -76,8 +85,8 @@
         "de": "Ozean"
       },
       "value": {
-        "en": "a global ocean under an ice shell, 1 to 5 km thick at the south pole",
-        "de": "ein globaler Ozean unter einer Eiskruste, am Südpol 1 bis 5 km dick"
+        "en": "a global ocean under ice: 20 to 25 km on average, 1 to 5 km at the south pole (another NASA page: 30 to 40 km there)",
+        "de": "ein weltweiter Ozean unter Eis: im Mittel 20 bis 25 km, am Südpol 1 bis 5 km (andere NASA Seite: dort 30 bis 40 km)"
       }
     }
   ],
@@ -92,11 +101,11 @@
       ],
       "en": {
         "title": "A bright little moon",
-        "text": "Enceladus, a moon of Saturn about 500 km across, is the most reflective body in the Solar System."
+        "text": "Enceladus is a moon of Saturn about 500 km across, the most reflective body in the Solar System. Its surface is about minus 201 °C cold, and it circles Saturn in 33 hours."
       },
       "de": {
         "title": "Ein heller kleiner Mond",
-        "text": "Enceladus, ein Saturnmond von etwa 500 km Durchmesser, ist der am stärksten reflektierende Körper im Sonnensystem."
+        "text": "Enceladus ist ein Saturnmond von etwa 500 km Durchmesser und der am stärksten reflektierende Körper im Sonnensystem. Seine Oberfläche ist etwa minus 201 °C kalt, und er umrundet Saturn in 33 Stunden."
       }
     },
     {
@@ -105,15 +114,51 @@
         "id": "enceladusfly"
       },
       "sources": [
-        "nasa-enceladus"
+        "nasa-enceladus",
+        "nasa-cassini-enceladus"
       ],
       "en": {
         "title": "Fountains of ice",
-        "text": "In 2005 Cassini found jets of icy particles shooting out of cracks at its south pole, the tiger stripes, at about 400 m/s."
+        "text": "In 2005 Cassini found jets at the south pole. Ice and vapour shoot at about 400 m/s out of four long cracks, the tiger stripes, each about 135 km long."
       },
       "de": {
         "title": "Fontänen aus Eis",
-        "text": "2005 fand Cassini Fontänen aus Eisteilchen, die mit etwa 400 m/s aus Rissen am Südpol schießen, den Tigerstreifen."
+        "text": "2005 fand Cassini Fontänen am Südpol. Eis und Dampf schießen mit etwa 400 m/s aus vier langen Rissen, den Tigerstreifen, jeder etwa 135 km lang."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "enceladusocean"
+      },
+      "sources": [
+        "nasa-enceladus",
+        "nasa-cassini-enceladus"
+      ],
+      "en": {
+        "title": "An ocean all around",
+        "text": "Under the ice lies a global ocean. Gravity measurements and a slight wobble of the moon gave it away. NASA puts the ice at 20 to 25 km on average and 1 to 5 km at the south pole; another NASA page says 30 to 40 km there."
+      },
+      "de": {
+        "title": "Ein Ozean rundherum",
+        "text": "Unter dem Eis liegt ein weltweiter Ozean. Verraten haben ihn Messungen der Schwerkraft und ein leichtes Wackeln des Mondes. Die NASA nennt im Mittel 20 bis 25 km Eis und am Südpol 1 bis 5 km, eine andere NASA Seite dort 30 bis 40 km."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "enceladusocean"
+      },
+      "sources": [
+        "nasa-enceladus"
+      ],
+      "en": {
+        "title": "Warm springs at the bottom",
+        "text": "The moon Dione pulls Enceladus into an oval orbit, so Saturn's gravity kneads it warm. Silica grains in the jets only form where water meets rock above about 90 °C. This points to hot springs on the ocean floor."
+      },
+      "de": {
+        "title": "Warme Quellen am Grund",
+        "text": "Der Mond Dione zieht Enceladus auf eine ovale Bahn, so knetet ihn Saturns Schwerkraft warm. Körnchen aus Kieselsäure in den Fontänen entstehen nur, wo Wasser und Gestein über etwa 90 °C aufeinandertreffen. Das deutet auf heiße Quellen am Meeresgrund."
       }
     },
     {
@@ -125,12 +170,12 @@
         "nasa-enceladus"
       ],
       "en": {
-        "title": "An ocean below",
-        "text": "Under the ice lies a global ocean. The jets feed Saturn's E ring."
+        "title": "A place for life?",
+        "text": "The jets hold water, salts and organic compounds. NASA says Enceladus has most of the chemical ingredients needed for life. No life has been found. The jets also feed Saturn's E ring."
       },
       "de": {
-        "title": "Ein Ozean darunter",
-        "text": "Unter dem Eis liegt ein globaler Ozean. Die Fontänen speisen Saturns E-Ring."
+        "title": "Ein Ort für Leben?",
+        "text": "In den Fontänen stecken Wasser, Salze und organische Stoffe. Laut NASA hat Enceladus die meisten chemischen Zutaten, die Leben braucht. Leben wurde keines gefunden. Die Fontänen speisen auch Saturns E-Ring."
       }
     }
   ],

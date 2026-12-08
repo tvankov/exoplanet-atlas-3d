@@ -135,12 +135,48 @@
         "nasa-confirm"
       ],
       "en": {
-        "title": "Why do this?",
-        "text": "One day an asteroid could be on course for the Earth. DART tested whether we can then push it aside, simply by flying into it. Its name says it: Double Asteroid Redirection Test. These two asteroids were no danger."
+        "title": "The question",
+        "text": "What can we do if an asteroid heads for the Earth? The idea: fly a probe into it and so push it a little aside. DART tested this. The two asteroids here were no danger."
       },
       "de": {
-        "title": "Wozu das Ganze?",
-        "text": "Eines Tages könnte ein Asteroid auf die Erde zufliegen. DART hat getestet, ob wir ihn dann wegschieben können, einfach indem wir hineinfliegen. Der Name sagt es: Double Asteroid Redirection Test. Diese beiden Asteroiden waren keine Gefahr."
+        "title": "Die Frage",
+        "text": "Was tun, wenn ein Asteroid auf die Erde zufliegt? Die Idee: eine Sonde hineinfliegen lassen und ihn so ein wenig wegschieben. DART hat das getestet. Die beiden Asteroiden hier waren keine Gefahr."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
+        "nasa-confirm",
+        "nasa-dart"
+      ],
+      "en": {
+        "title": "The impact",
+        "text": "On 26 September 2022 DART flew on purpose into Dimorphos at about 22,500 km/h. It is the little moon that circles the bigger asteroid Didymos."
+      },
+      "de": {
+        "title": "Der Einschlag",
+        "text": "Am 26. September 2022 flog DART mit etwa 22.500 km/h absichtlich in Dimorphos. Er ist der kleine Mond, der den größeren Asteroiden Didymos umkreist."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "dart"
+      },
+      "sources": [
+        "nasa-confirm",
+        "nasa-2026"
+      ],
+      "en": {
+        "title": "The result",
+        "text": "Before, one orbit took 11 hours 55 minutes, after it 32 minutes less (later given as 33). The thrown-out rock pushed as well, like a small rocket."
+      },
+      "de": {
+        "title": "Das Ergebnis",
+        "text": "Vorher dauerte ein Umlauf 11 Stunden 55 Minuten, danach 32 Minuten weniger (später mit 33 angegeben). Das hinausgeschleuderte Gestein schob zusätzlich, wie eine kleine Rakete."
       }
     },
     {
@@ -166,51 +202,15 @@
         "id": "dart"
       },
       "sources": [
-        "nasa-confirm",
-        "nasa-dart"
-      ],
-      "en": {
-        "title": "Aim at a little moon",
-        "text": "On 26 September 2022 the probe DART flew on purpose into Dimorphos, the little moon of the asteroid Didymos, at about 22,500 km/h."
-      },
-      "de": {
-        "title": "Ziel: ein kleiner Mond",
-        "text": "Am 26. September 2022 flog die Sonde DART absichtlich in Dimorphos, den kleinen Mond des Asteroiden Didymos, mit etwa 22.500 km/h."
-      }
-    },
-    {
-      "view": {
-        "kind": "view",
-        "id": "dart"
-      },
-      "sources": [
-        "nasa-confirm",
-        "nasa-2026"
-      ],
-      "en": {
-        "title": "The orbit changed",
-        "text": "Before, Dimorphos needed 11 hours 55 minutes for one orbit, after it 32 minutes less (later given as 33). The thrown-out rock pushed too, like a small rocket."
-      },
-      "de": {
-        "title": "Die Bahn hat sich geändert",
-        "text": "Vorher brauchte Dimorphos 11 Stunden 55 Minuten für einen Umlauf, danach 32 Minuten weniger (später mit 33 angegeben). Das hinausgeschleuderte Gestein schob mit, wie eine kleine Rakete."
-      }
-    },
-    {
-      "view": {
-        "kind": "view",
-        "id": "dart"
-      },
-      "sources": [
         "nasa-2026",
         "nasa-hera"
       ],
       "en": {
-        "title": "The first time",
+        "title": "What it means",
         "text": "Humans changed the path of a body in space: even the way of the pair round the Sun shifted a tiny bit. ESA's probe Hera was planned to arrive at the end of 2026 to look closely."
       },
       "de": {
-        "title": "Zum ersten Mal",
+        "title": "Was es bedeutet",
         "text": "Menschen haben die Bahn eines Himmelskörpers verändert: Sogar der Weg des Paars um die Sonne verschob sich ein winziges Stück. Die ESA-Sonde Hera sollte Ende 2026 ankommen und nachsehen."
       }
     }

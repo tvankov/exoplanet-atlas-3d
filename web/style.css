@@ -6139,3 +6139,19 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   border-radius: 50%;
   opacity: 1;
 }
+
+/* the orange button of a picture comes in softly; on the way to the next discovery it is gone */
+#exhibit-button {
+  animation: exhibit-in 1.4s ease 1.2s both;
+}
+@keyframes exhibit-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+body:has(#dpath.jumping:not([hidden])) #exhibit-button {
+  display: none;
+}
+
+#io-veil { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+#io-veil div { position: absolute; inset: 0; background: #000; opacity: 0; }
+#io-veil small { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: #ffe2c0; font-size: 12px; }
