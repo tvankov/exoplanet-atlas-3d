@@ -14417,8 +14417,9 @@ EXHIBITS.dart = {
     d.crash.visible = !d.far;
     d.where.visible = d.far;
     for (const [name, , far] of d.names) name.visible = far === d.far;
-    d.start ??= now;
-    const f = REDUCED_MOTION ? DART_HIT + 2 : (now - d.start) % DART_FILM;
+    // the film begins when we are there, not on the way (or the crash is over on arrival): the hit comes three seconds after arriving
+    if (d.start === null && !flight && !pathJump && t > 0) d.start = now - (DART_HIT - 3);
+    const f = REDUCED_MOTION ? DART_HIT + 2 : d.start === null ? DART_HIT - 3 : (now - d.start) % DART_FILM;
     const after = f - DART_HIT;
     const { hit, OLD, NEW } = d;
     // Dimorphos goes round; after the hit on a tighter, faster orbit
