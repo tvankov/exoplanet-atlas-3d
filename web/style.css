@@ -6083,3 +6083,19 @@ body:has(#profile-panel:not([hidden])) #exhibit-extra {
   font-weight: 700;
   color: #7dffa8;
 }
+
+/* the note about the ring switch of an iPhone at the first reading (speak.js) */
+#silent-hint {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 100px);
+  left: 12px;
+  right: 12px;
+  z-index: 60;
+  padding: 12px 14px;
+  color: #fff;
+  font: 600 15px system-ui, sans-serif;
+  text-align: center;
+  background: rgba(20, 28, 48, 0.95);
+  border: 1px solid #7cffb2;
+  border-radius: 12px;
+}

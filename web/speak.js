@@ -66,6 +66,28 @@ export function say(utterance) {
   }
   window.speechSynthesis.resume?.();
   window.speechSynthesis.speak(utterance);
+  if (utterance.volume !== 0) silentSwitchHint(utterance.lang);
+}
+// With the ring switch of an iPhone on "silent" the voice reports that it speaks and nothing is heard; a page cannot read the switch.
+// So at the first reading of a visit a short note says it. A tap takes it away.
+const HINT = {
+  en: "Hearing nothing? Switch off silent mode on your iPhone.",
+  de: "Nichts zu hören? Schalte den Stummschalter am iPhone aus.",
+  ja: "音が聞こえませんか？iPhoneの消音モードを解除してください。",
+  bg: "Не чуваш нищо? Изключи тихия режим на iPhone.",
+};
+let hinted = false;
+function silentSwitchHint(lang) {
+  if (hinted || !/iPhone/.test(globalThis.navigator?.userAgent ?? "")) return;
+  hinted = true;
+  const note = document.createElement("button");
+  note.type = "button";
+  note.id = "silent-hint";
+  note.setAttribute("role", "status");
+  note.textContent = `🔇 ${HINT[(lang ?? "en").slice(0, 2)] ?? HINT.en}`;
+  note.addEventListener("click", () => note.remove());
+  document.body.append(note);
+  setTimeout(() => note.remove(), 8000);
 }
 // A phone lets a page speak only after it spoke once on a tap. The story starts later by itself (after the flight), so the first tap
 // anywhere says nothing, silently, and opens the way.
