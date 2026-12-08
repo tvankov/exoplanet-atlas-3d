@@ -9,7 +9,7 @@
   "dates": {
     "discovered": null,
     "published": "2026-11-29",
-    "updated": "2026-11-29"
+    "updated": "2026-12-08"
   },
   "aliases": [
     "Saturn rings",
@@ -18,14 +18,17 @@
     "Cassini Division",
     "Cassini-Teilung"
   ],
-  "picture": { "image": "images/discoveries/saturn-rings.jpg",
+  "picture": {
+    "image": "images/discoveries/saturn-rings.jpg",
     "star": 5200
   },
   "fly": {
     "kind": "view",
     "id": "saturnrings"
   },
-  "learn": ["outer"],
+  "learn": [
+    "outer"
+  ],
   "related": [
     "great-red-spot"
   ],
@@ -130,18 +133,18 @@
     {
       "view": {
         "kind": "view",
-        "id": "saturnrings"
+        "id": "saturnringsall"
       },
       "sources": [
         "nasa-saturn-facts"
       ],
       "en": {
         "title": "A gap in the rings",
-        "text": "The main rings are called A, B and C. Between A and B lies the Cassini Division, a gap 4,700 km wide. The rings D, E, F and G are fainter."
+        "text": "The main rings are A, B and C. Between A and B lies the Cassini Division, a gap of 4,700 km. Fainter are the D ring inside, and outside the rings F, G and the very wide E ring."
       },
       "de": {
         "title": "Eine Lücke in den Ringen",
-        "text": "Die Hauptringe heißen A, B und C. Zwischen A und B liegt die Cassini-Teilung, eine Lücke von 4.700 km. Die Ringe D, E, F und G sind schwächer."
+        "text": "Die Hauptringe heißen A, B und C. Zwischen A und B liegt die Cassini-Teilung, eine Lücke von 4.700 km. Schwächer sind der D-Ring innen und außen die Ringe F, G und der sehr breite E-Ring."
       }
     }
   ],

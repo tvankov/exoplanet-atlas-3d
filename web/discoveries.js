@@ -48,7 +48,7 @@ export const EVIDENCE = [
 // the kinds of link into the 3D explorer: a place resolvePlace knows (a planet, a star, an exoplanet), a moon of moons.js, a constellation
 // (the view from the Earth into it), or one of the views of the map that main.js draws itself (MAP_VIEWS)
 export const EXPLORER_KINDS = ["place", "moon", "sky", "view"];
-export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "enceladusocean", "iolake", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "ringnebcore", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers", "trappistsizes"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
+export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "enceladusocean", "iolake", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "ringnebcore", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "gwligo", "saturnringsall", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers", "trappistsizes"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
 // the languages a text of a discovery must have; the others show English
 export const ENTRY_LANGS = ["en", "de"];
 
@@ -178,7 +178,6 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   const filter = { query: "", category: null };
   let storyTimer = 0; // the next stage of a story that has no voice
   let trailRun = 0; // the story the trail is telling (read, leave)
-  let trailAt = { id: null, stage: 0 }; // where it is, to go on there after a pause
   let redraw = null;
   // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe. Kept in this browser for somebody
   // signed in; without an account only as long as the page is open.
@@ -464,22 +463,20 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     },
     // on the arrival of the discovery trail (main.js): the story stage by stage, the camera going to the view of each one (from the whole
     // disc to the planet being born). With the voice the next stage follows when this one was read, without it after a while to read.
-    // again: go on at the stage where it was paused, also with the automatic reading switched off (the visitor pressed play)
+    // again: the visitor pressed play: from the beginning, also with the automatic reading switched off
     async read(id, again = false) {
       const run = ++trailRun;
-      const from = again && trailAt.id === id ? trailAt.stage : 0;
       const e = await loadEntry(id);
       if (!e || e === "failed") return;
       const lang = e.text[getLang()] ? getLang() : "en";
       const stage = (i) => {
         if (run !== trailRun) return;
-        trailAt = { id, stage: i };
-        if (i > 0) show?.(e.stages[i].view);
+        if (i > 0 || again) show?.(e.stages[i].view);
         const words = e.stages[i][lang] ?? e.stages[i].en;
         const next = () => i + 1 < e.stages.length && stage(i + 1);
         if (!readAloud(lang, [words.title, fillNumbers(words.text, lang)], next, again)) setTimeout(next, 12000);
       };
-      stage(from);
+      stage(0);
     },
     // the trail goes on or ends: nothing more of this story
     leave() {

@@ -59,7 +59,7 @@
    "dates": {
     "discovered": "2017-10-19",
     "published": "2026-12-07",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
    },
    "aliases": [
     "ʻOumuamua",
@@ -82,8 +82,8 @@
     "de": "ʻOumuamua, der erste Besucher von außerhalb des Sonnensystems"
    },
    "hook": {
-    "en": "From another star",
-    "de": "Gast von fern"
+    "en": "Visitor ʻOumuamua",
+    "de": "Gast ʻOumuamua"
    },
    "summary": {
     "en": "In 2017 a strange, long object from another star flew past the Sun, and then it was gone.",
@@ -100,7 +100,7 @@
    "dates": {
     "discovered": "2018",
     "published": "2026-11-18",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
    },
    "aliases": [
     "Ein Planet wird geboren",
@@ -451,7 +451,7 @@
    "dates": {
     "discovered": null,
     "published": "2026-11-29",
-    "updated": "2026-11-29"
+    "updated": "2026-12-08"
    },
    "aliases": [
     "Saturn rings",
@@ -632,14 +632,16 @@
    "dates": {
     "discovered": "2019-04-10",
     "published": "2026-12-07",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
    },
    "aliases": [
     "M87",
     "M87*",
     "Messier 87",
     "black hole photo",
-    "Foto Schwarzes Loch"
+    "Foto Schwarzes Loch",
+    "das erste Foto",
+    "the first photo"
    ],
    "picture": {
     "image": "images/discoveries/m87-black-hole.jpg"
@@ -658,8 +660,8 @@
     "de": "M87*, das erste fotografierte Schwarze Loch"
    },
    "hook": {
-    "en": "The first photo",
-    "de": "Das erste Foto"
+    "en": "Photo of a black hole",
+    "de": "Foto: Schwarzes Loch"
    },
    "summary": {
     "en": "A black hole of 6.5 billion Suns in the galaxy M87, and in 2019 the first one whose shadow was seen.",
@@ -1016,8 +1018,8 @@
     "de": "Der Ringnebel, die Hülle eines sterbenden Sterns"
    },
    "hook": {
-    "en": "A star's last breath",
-    "de": "Sterbender Stern"
+    "en": "Dying star: M57",
+    "de": "Sternentod: M57"
    },
    "summary": {
     "en": "Gas thrown off by a dying star, about 2,500 light years away, seen by Webb as a doughnut with thousands of clumps.",
@@ -1077,7 +1079,7 @@
    "dates": {
     "discovered": "2015-09-14",
     "published": "2026-12-07",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
    },
    "aliases": [
     "GW150914",

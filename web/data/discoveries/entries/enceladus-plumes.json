@@ -147,7 +147,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "enceladusocean"
+        "id": "enceladusfly"
       },
       "sources": [
         "nasa-enceladus"
@@ -164,7 +164,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "enceladus"
+        "id": "enceladusfly"
       },
       "sources": [
         "nasa-enceladus"

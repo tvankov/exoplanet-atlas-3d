@@ -9,9 +9,10 @@
   "dates": {
     "discovered": "2018",
     "published": "2026-11-18",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
   },
-  "aliases": ["Ein Planet wird geboren", 
+  "aliases": [
+    "Ein Planet wird geboren",
     "PDS 70 b",
     "PDS 70",
     "planet birth",
@@ -175,11 +176,11 @@
       ],
       "en": {
         "title": "A sibling with moons?",
-        "text": "Further out goes its sibling PDS 70 c. In 2021 ALMA found a disc round it in which moons may form: a planet that may be getting moons of its own."
+        "text": "Further out goes its sibling PDS 70 c. In 2021 ALMA found a disc round it in which moons may form: a planet that may be getting moons of its own. This is how it could go: grains of dust collide, stick and grow into lumps that sweep up more dust. No moon has been seen there yet."
       },
       "de": {
         "title": "Ein Geschwister mit Monden?",
-        "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt."
+        "text": "Weiter draußen kreist sein Geschwister PDS 70 c. 2021 fand ALMA um ihn eine Scheibe, in der Monde entstehen könnten: ein Planet, der vielleicht gerade eigene Monde bekommt. So könnte es gehen: Staubkörnchen stoßen zusammen, haften und wachsen zu Brocken, die weiteren Staub einsammeln. Gesehen hat man dort noch keinen Mond."
       }
     }
   ],

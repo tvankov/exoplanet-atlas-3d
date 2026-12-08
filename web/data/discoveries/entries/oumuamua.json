@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "2017-10-19",
     "published": "2026-12-07",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
   },
   "aliases": [
     "ʻOumuamua",
@@ -156,7 +156,7 @@
   ],
   "text": {
     "en": {
-      "hook": "From another star",
+      "hook": "Visitor ʻOumuamua",
       "title": "ʻOumuamua, the first visitor from outside the Solar System",
       "summary": "In 2017 a strange, long object from another star flew past the Sun, and then it was gone.",
       "openQuestions": [
@@ -170,7 +170,7 @@
       ]
     },
     "de": {
-      "hook": "Gast von fern",
+      "hook": "Gast ʻOumuamua",
       "title": "ʻOumuamua, der erste Besucher von außerhalb des Sonnensystems",
       "summary": "2017 flog ein seltsames, längliches Objekt von einem anderen Stern an der Sonne vorbei und verschwand wieder.",
       "openQuestions": [

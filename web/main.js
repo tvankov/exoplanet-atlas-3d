@@ -6913,7 +6913,7 @@ EXHIBITS.peg51 = {
       controls.minDistance = size * 1.5;
       flyToView({ position: at.clone().addScaledVector(from, size * (camera.aspect < 0.9 ? 6.5 : 4)), target: at }, 4000);
     });
-    race.sign.position.copy(point).add(new THREE.Vector3(0, unit * 6.4, 0));
+    race.sign.position.copy(point).add(new THREE.Vector3(0, unit * 7.8, 0));
     group.userData = { race, extraMarks: [race.sign], air, star, glow, halo, wobble, plane, planet, orbit, spectrum, r, button, on: null, off: null, clock: null, last: null, near: Math.min(0.01, unit * 0.06) };
     return group;
   },
@@ -8382,17 +8382,25 @@ EXHIBITS.paleblue = {
       const far = 0.0045 * (camera.aspect < 0.9 ? 7.5 : 4.5);
       flyToView(going ? { position: earth.clone().addScaledVector(from, far), target: earth.clone() } : { position: eye.clone(), target: point.clone() }, 5000);
     });
-    group.userData = { sheet, dot, ring, label, globe, button, on: null, off: null, near: 0.001, extraMarks: [label] };
+    const across = craft.position.clone().sub(sun).normalize().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    const other = eye.clone().addScaledVector(across, 0.036); // the mirror of where we stand
+    group.userData = { other, point: point.clone(), sheet, dot, ring, label, globe, button, on: null, off: null, near: 0.001, extraMarks: [label] };
     return group;
   },
   // the beams come up first, then the Earth: the speck brightens a little, a ring round it and its name show where it is
   step(model, t, now) {
     if (!model.userData.shot && !flight && t > 7) {
       model.userData.shot = true;
+      model.userData.shotAt = t;
       if (!REDUCED_MOTION) {
         takePicture();
         setTimeout(takePicture, 500);
       }
+    }
+    const d = model.userData;
+    if (d.shot && !d.dolly && t > d.shotAt + 6 && !flight && (d.on === null || d.off !== null)) {
+      d.dolly = true;
+      if (!REDUCED_MOTION) flyToView({ position: d.other.clone(), target: d.point.clone() }, 9000);
     }
     const { sheet, dot, ring, label } = model.userData;
     const S = THREE.MathUtils.smoothstep;
@@ -8496,6 +8504,8 @@ EXHIBITS.pds70 = {
       uGap: { value: 0.04 },
     });
     disc.scale.set(discR, 1.4, discR);
+    let moons = [];
+    let dim = { value: 1 };
     const bodies = planets.map((p, i) => {
       const r = p.pl_orbsmax * PDS70_AU;
       const body = gasGiant({ dark: 0x1a0c08, bright: 0x4a2414, heat: i === 0 ? 0xff4a14 : 0xd8380e, light: 0xffc890 });
@@ -8511,6 +8521,10 @@ EXHIBITS.pds70 = {
         // the disc round PDS 70 c, where moons may form (ESO)
         const moonDisc = softRing(0.34, 0.75, 0xffa060, 0.5);
         moonDisc.material.uniforms.uOn.value = 1;
+        dim = moonDisc.material.uniforms.uOn;
+        const lamp = new THREE.PointLight(0xfff0e0, 1.5, 0, 0);
+        lamp.position.set(-1.5, 1.5, 1);
+        holder.add(lamp);
         holder.add(moonDisc);
         // dust clumping in it, as moons might begin (drawn freely)
         const random = mulberry(70);
@@ -8521,6 +8535,29 @@ EXHIBITS.pds70 = {
           at.set([Math.cos(a) * rr, (random() - 0.5) * 0.02, Math.sin(a) * rr], k * 3);
         }
         specks.setAttribute("position", new THREE.BufferAttribute(at, 3));
+        // moons in the making: three lumps that sweep up the dust on their way and grow (an artist's picture; none has been seen)
+        moons = [[0.43, 0.045, 0], [0.57, 0.066, 2.3], [0.71, 0.05, 4.1]].map(([orbit, size, start], k) => {
+          const rock = new THREE.IcosahedronGeometry(1, 3);
+          const corner = rock.attributes.position;
+          for (let j = 0; j < corner.count; j++) {
+            const v = new THREE.Vector3().fromBufferAttribute(corner, j);
+            v.multiplyScalar(0.8 + 0.45 * noise3(v.x * 2 + k * 5, v.y * 2, v.z * 2));
+            corner.setXYZ(j, v.x, v.y, v.z);
+          }
+          rock.computeVertexNormals();
+          const moon = new THREE.Mesh(rock, new THREE.MeshStandardMaterial({ color: 0xb9b2ac, roughness: 0.9, emissive: 0x2a2220 }));
+          const gather = glowSprite(0xffb878, 1, 0.55);
+          const path = orbitLine(orbit, 0xffd0a0, 0.35);
+          const dustIn = new THREE.BufferGeometry();
+          dustIn.setAttribute("position", new THREE.BufferAttribute(new Float32Array(80 * 3), 3));
+          const falling = new THREE.Points(dustIn, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffd8b0, size: 3.5, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+          falling.frustumCulled = false;
+          const group2 = new THREE.Group();
+          group2.add(moon, gather, path, falling);
+          group2.visible = false;
+          holder.add(group2);
+          return { group: group2, moon, gather, falling, orbit, size, start };
+        });
         holder.add(new THREE.Points(specks, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffc896, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
       }
       const orbit = orbitLine(r, 0xffc090, 0.12);
@@ -8539,7 +8576,7 @@ EXHIBITS.pds70 = {
     const dust = labelSprite(({ de: "Staubring der Scheibe", ja: "円盤のちりの輪", bg: "Прашен пръстен на диска" })[lang] ?? "Ring of dust of the disc");
     plane.updateWorldMatrix(true, false);
     dust.position.set(0, 0, planets.at(-1).pl_orbsmax * PDS70_AU + 4.5).applyMatrix4(plane.matrixWorld);
-    group.userData = { star, glow, halo, disc, bodies, clock: 0, last: 0, close: false, extraMarks: [...bodies.map((b) => b.name), dust] }; // the names keep their size on the screen
+    group.userData = { star, glow, halo, disc, bodies, moons, dim, since: null, clock: 0, last: 0, close: false, extraMarks: [...bodies.map((b) => b.name), dust] }; // the names keep their size on the screen
     // the last stage of the story: close to PDS 70 c and its own little disc
     group.userData.stage = (id) => {
       const close = id === "pds70c";
@@ -8570,6 +8607,28 @@ EXHIBITS.pds70 = {
     const data = model.userData;
     data.clock += data.close ? 0 : THREE.MathUtils.clamp(now - data.last, 0, 0.1);
     data.last = now;
+    data.since = data.close ? data.since ?? now : null;
+    for (const [k, m] of data.moons.entries()) {
+      m.group.visible = data.close;
+      if (k === 0) data.dim.value += ((data.close ? 0.45 : 1) - data.dim.value) * 0.03; // the disc steps back, the moons stand out
+      if (!data.close) continue;
+      const age = REDUCED_MOTION ? 20 : now - data.since;
+      const grown = THREE.MathUtils.smoothstep(age, 3 + k, 17 + k);
+      const a = m.start + age * (0.2 / m.orbit ** 1.5);
+      const x = Math.cos(a) * m.orbit, z = -Math.sin(a) * m.orbit;
+      m.moon.position.set(x, 0, z);
+      m.moon.scale.setScalar(m.size * (0.15 + 0.85 * grown));
+      m.moon.rotation.set(age * 0.6, age * 0.4, 0);
+      m.gather.position.set(x, 0, z);
+      m.gather.scale.setScalar(m.size * (7 - 3.5 * grown));
+      const p = m.falling.geometry.attributes.position.array;
+      for (let j = 0; j < 80; j++) {
+        const left = 1 - ((j * 0.137 + age * 0.35) % 1); // spirals in until it joins the lump
+        const turn = j * 2.4 + left * 5;
+        p.set([x + Math.cos(turn) * left * 0.12, Math.sin(j) * left * 0.025, z + Math.sin(turn) * left * 0.12], j * 3);
+      }
+      m.falling.geometry.attributes.position.needsUpdate = true;
+    }
     for (const b of bodies) {
       b.air.material.uniforms.uStar.value.copy(starWorld);
       b.air.material.uniforms.uTime.value = now;
@@ -8578,7 +8637,7 @@ EXHIBITS.pds70 = {
       b.holder.getWorldPosition(b.name.position);
       b.body.material.uniforms.uStar.value.copy(starWorld);
       b.body.material.uniforms.uTime.value = now;
-      for (const child of b.holder.children) if (child !== b.body && child.material.uniforms) child.material.uniforms.uTime.value = now;
+      for (const child of b.holder.children) if (child !== b.body && child.material?.uniforms) child.material.uniforms.uTime.value = now;
     }
   },
 };
@@ -9324,6 +9383,11 @@ EXHIBITS.saturnrings = {
       [1.527, 1.95, 0xffc45e, { en: "B ring", de: "B-Ring", ja: "B環", bg: "Пръстен B" }],
       [1.95, 2.025, 0xff6f91, { en: "Cassini Division", de: "Cassini-Teilung", ja: "カッシーニの間隙", bg: "Деление на Касини" }],
       [2.025, 2.269, 0x7dffb0, { en: "A ring", de: "A-Ring", ja: "A環", bg: "Пръстен A" }],
+      // the faint ones: D inside, F a narrow thread, G and E far outside (the F ring is drawn wider than it is)
+      [1.11, 1.236, 0xb9a7ff, { en: "D ring (faint)", de: "D-Ring (schwach)", ja: "D環", bg: "Пръстен D" }],
+      [2.308, 2.332, 0xffffff, { en: "F ring", de: "F-Ring", ja: "F環", bg: "Пръстен F" }],
+      [2.754, 2.87, 0xffe08a, { en: "G ring (faint)", de: "G-Ring (schwach)", ja: "G環", bg: "Пръстен G" }],
+      [2.987, 7.964, 0x8ab4ff, { en: "E ring (very wide)", de: "E-Ring (sehr breit)", ja: "E環", bg: "Пръстен E" }],
     ];
     const toPlanet = camAngle + Math.PI; // the names along the line from the camera towards Saturn, a little to the side
     const marks = zones.map(([r0, r1, color, name], i) => {
@@ -9342,12 +9406,21 @@ EXHIBITS.saturnrings = {
       label.material.color.set(color).lerp(new THREE.Color(0xffffff), 0.3);
       label.userData.always = true;
       const at = camAngle + (i % 2 ? 0.09 : -0.09);
-      const rr = (r0 + r1) / 2;
+      const rr = Math.min((r0 + r1) / 2, 3.15);
       label.position.copy(group.localToWorld(new THREE.Vector3(Math.cos(at) * rr, 0.06, Math.sin(at) * rr)));
       label.renderOrder = 10; // over the haze of the planet and the see-through bands
       return { band, label };
     });
     group.userData = { chunks, data, dust, grainData, marks, extraMarks: [halo, ...marks.map((m) => m.label)] };
+    // the last stage: far out and from higher up, so the faint outer rings come into the picture
+    group.userData.stage = (id) => {
+      const all = id === "saturnringsall";
+      if (all === !!group.userData.all) return;
+      group.userData.all = all;
+      const { saturn, r, inPlane, normal } = this.at;
+      const far = r * (camera.aspect < 0.9 ? 12.5 : 9);
+      flyToView(all ? { position: saturn.clone().addScaledVector(inPlane, far * 0.72).addScaledVector(normal, far * 0.7), target: saturn.clone() } : { position: eye.clone(), target: point.clone() }, 6000);
+    };
     return group;
   },
   // everything goes round Saturn, the inner parts faster (as the planets round the Sun); each chunk tumbles. The rate is sped up.
@@ -9356,10 +9429,16 @@ EXHIBITS.saturnrings = {
     // every 30 seconds: one ring after the other lights up, then all fade away
     const phase = t % 30;
     for (const [i, { band, label }] of marks.entries()) {
-      const on = THREE.MathUtils.smoothstep(phase, 1 + i * 1.5, 2 + i * 1.5) * (1 - THREE.MathUtils.smoothstep(phase, 22, 24));
-      band.material.opacity = 0.45 * on;
-      for (const rim of band.children) rim.material.opacity = 0.95 * on;
-      band.visible = label.visible = on > 0.02;
+      // far out only the A ring and the faint outer ones are named, one above the other; the inner names would lie on one spot
+      const all = model.userData.all;
+      const on = all ? 1 : THREE.MathUtils.smoothstep(phase, 1 + i * 1.5, 2 + i * 1.5) * (1 - THREE.MathUtils.smoothstep(phase, 22, 24));
+      label.center.y = all ? ({ 3: -0.5, 5: -2, 6: -3.5, 7: -7 })[i] ?? 0.5 : 0.5;
+      const faint = i > 3 && i !== 5;
+      band.material.opacity = (i === 7 ? 0.14 : faint ? 0.28 : 0.45) * on;
+      for (const rim of band.children) rim.material.opacity = (faint ? 0.55 : 0.95) * on;
+      band.visible = on > 0.02;
+      label.visible = band.visible && !(all && ![3, 5, 6, 7].includes(i));
+      if (all && i === 7) band.material.opacity = 0.09;
     }
     const m = new THREE.Matrix4();
     const qt = new THREE.Quaternion();
@@ -10809,7 +10888,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
+const STAGE_VIEWS = { gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -13746,16 +13825,104 @@ EXHIBITS.gw = {
     group.scale.setScalar(size);
     group.lookAt(eye);
     const press = () => {
+      // the voice waits while the signal sounds, then goes on where it was
+      if (window.speechSynthesis?.speaking) {
+        speechSynthesis.pause();
+        clearTimeout(press.after);
+        press.after = setTimeout(() => speechSynthesis.resume(), 3000);
+      }
       playChirp();
       group.userData.start = null;
       group.userData.jump = GW_MERGE - 3;
     };
     const caption = find4("The signal", "Das Signal", "信号", "Сигналът");
-    group.userData = { uniforms, big, small, one, flash, trails, graph, canvas, caption, drawn: -1, start: null, button: { text: find4("▶ Hear the signal", "▶ Das Signal hören", "▶ 信号を聞く", "▶ Чуй сигнала"), press } };
+    // how it was measured, as a sketch: a laser, a splitter, two arms of 4 km at a right angle with a mirror at each end, and the
+    // light meter. A passing wave makes one arm longer while the other gets shorter (enormously overdrawn here).
+    const ligo = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.CircleGeometry(1.25, 64), new THREE.MeshBasicMaterial({ color: 0x1c2434, transparent: true, opacity: 0.92 }));
+    plate.position.z = -0.08;
+    const solid = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.3, emissive: color, emissiveIntensity: 0.18 });
+    const box = (w, h, deep, color, x, y, to = ligo) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, deep), solid(color));
+      mesh.position.set(x, y, deep / 2 - 0.07);
+      to.add(mesh);
+      return mesh;
+    };
+    const corner = new THREE.Vector2(-0.55, -0.55), LONG = 1.35;
+    const arms = [0, 1].map((k) => {
+      const arm = new THREE.Group();
+      arm.position.set(corner.x, corner.y, 0);
+      arm.rotation.z = k ? Math.PI / 2 : 0;
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, LONG, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xc9d2de, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+      tube.rotation.z = Math.PI / 2;
+      tube.position.x = LONG / 2;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, LONG, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+      beam.rotation.z = Math.PI / 2;
+      beam.position.x = LONG / 2;
+      const flashes = [0, 1].map(() => {
+        const f = glowSprite(0xff8070, 0.13, 1);
+        arm.add(f);
+        return f;
+      });
+      const end = new THREE.Group();
+      end.position.x = LONG;
+      box(0.14, 0.18, 0.13, 0x8b96a8, 0.06, 0, end);
+      box(0.025, 0.13, 0.17, 0xeaf4ff, -0.015, 0, end); // the mirror
+      arm.add(tube, beam, end);
+      ligo.add(arm);
+      return { arm, tube, beam, end, flashes };
+    });
+    box(0.22, 0.22, 0.14, 0x98a4b8, corner.x, corner.y);
+    box(0.05, 0.2, 0.17, 0x7fe6ff, corner.x, corner.y).rotation.z = Math.PI / 4; // the splitter
+    box(0.24, 0.13, 0.11, 0xb03a32, corner.x - 0.34, corner.y);
+    box(0.13, 0.18, 0.11, 0x2f9e6a, corner.x, corner.y - 0.32);
+    for (const [x, y, w, h] of [[corner.x - 0.17, corner.y, 0.2, 0.024], [corner.x, corner.y - 0.17, 0.024, 0.2]]) box(w, h, 0.02, 0xff3b30, x, y);
+    const lamp = new THREE.DirectionalLight(0xffffff, 1.8);
+    lamp.position.set(-0.4, 0.3, 1);
+    ligo.add(plate, lamp, lamp.target, new THREE.AmbientLight(0xffffff, 0.5));
+    ligo.rotation.x = -0.75;
+    ligo.visible = false;
+    group.add(ligo);
+    group.updateMatrixWorld(true);
+    const names = [
+      [find4("Laser", "Laser", "レーザー", "Лазер"), corner.x - 0.34, corner.y + 0.17],
+      [find4("Light meter", "Lichtmesser", "光の検出器", "Светломер"), corner.x, corner.y - 0.52],
+      [find4("Mirror", "Spiegel", "鏡", "Огледало"), corner.x + LONG, corner.y + 0.2],
+      [find4("Mirror", "Spiegel", "鏡", "Огледало"), corner.x + 0.22, corner.y + LONG],
+      [find4("Arm: 4 km", "Arm: 4 km", "腕: 4 km", "Рамо: 4 km"), corner.x + LONG / 2, corner.y + 0.16],
+      [find4("LIGO detector (sketch, motion overdrawn)", "LIGO-Detektor (Skizze, Bewegung übertrieben)", "LIGO検出器（模式図）", "Детектор LIGO (скица)"), 0, -1.12],
+    ].map(([text, x, y], i) => {
+      const mark = labelSprite(text, i === 5 ? 512 : 256);
+      mark.position.copy(ligo.localToWorld(new THREE.Vector3(x, y, 0.15)));
+      mark.userData.always = true;
+      mark.visible = false;
+      return mark;
+    });
+    group.userData = { tilt, ligo, arms, names, extraMarks: names, uniforms, big, small, one, flash, trails, graph, canvas, caption, drawn: -1, start: null, button: { text: find4("▶ Hear the signal", "▶ Das Signal hören", "▶ 信号を聞く", "▶ Чуй сигнала"), press } };
+    group.userData.stage = (id) => {
+      const d = group.userData;
+      d.ligo.visible = id === "gwligo";
+      d.tilt.visible = d.graph.visible = !d.ligo.visible;
+      for (const mark of d.names) mark.visible = d.ligo.visible;
+    };
     return group;
   },
   step(model, t, now) {
     const d = model.userData;
+    if (d.ligo.visible) {
+      const wave = REDUCED_MOTION ? 0 : Math.sin(now * 2.2);
+      d.arms.forEach(({ tube, beam, end, flashes }, k) => {
+        const s = 1 + (k ? -1 : 1) * wave * 0.07;
+        tube.scale.y = beam.scale.y = s;
+        tube.position.x = beam.position.x = (1.35 * s) / 2;
+        end.position.x = 1.35 * s;
+        // light out to the mirror and back
+        flashes.forEach((f, j) => {
+          const way = (now * 0.55 + j * 0.5) % 1;
+          f.position.x = 1.35 * s * (1 - Math.abs(1 - way * 2));
+        });
+      });
+    }
     if (d.start === null) {
       d.start = now - (d.jump ?? 0);
       d.jump = 0;
@@ -14065,6 +14232,8 @@ EXHIBITS.dart = {
     const point = f.at.clone().addScaledVector(f.side, 7 * f.r).addScaledVector(f.up, 1.5 * f.r);
     const size = f.r * 0.8;
     const eye = point.clone().addScaledVector(f.side, 2.2 * size).addScaledVector(f.out, -2.4 * size).addScaledVector(f.up, 1.1 * size);
+    const from = eye.clone().sub(point);
+    eye.copy(from.applyAxisAngle(new THREE.Vector3().crossVectors(from, f.up).normalize(), 20 * DEG).add(point));
     this.at = { sun: f.sun, size };
     return { point, eye };
   },
@@ -14283,6 +14452,31 @@ function reddishRock() {
   };
   return material;
 }
+// A veil that dims the stars behind a drawing. It goes with the camera, comes softly while the picture asks for it (a call every frame)
+// and goes softly once it no longer does, also while the camera is already on its way to the next place.
+let veil = null;
+function skyVeil() {
+  if (!veil) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 16), new THREE.MeshBasicMaterial({ color: 0x04060e, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false }));
+    mesh.renderOrder = 1;
+    mesh.frustumCulled = false;
+    veil = { mesh, asked: 0 };
+    scene.add(mesh);
+    let last = performance.now();
+    const tick = (now) => {
+      const wanted = now - veil.asked < 200;
+      mesh.material.opacity = THREE.MathUtils.clamp(mesh.material.opacity + ((wanted ? 1 : -1) * (now - last)) / 2200, 0, 0.95);
+      last = now;
+      mesh.position.copy(camera.position);
+      if (!wanted && mesh.material.opacity === 0) {
+        scene.remove(mesh);
+        veil = null;
+      } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  veil.asked = performance.now();
+}
 EXHIBITS.oumuamua = {
   note: "oumuamuaNote",
   hideSolar: true, // its own drawing of the Sun and the orbits, to one scale
@@ -14374,16 +14568,17 @@ EXHIBITS.oumuamua = {
     light.position.set(-0.6, 0.5, 0.8);
     body.add(light, light.target);
     body.visible = false;
-    // a quiet dark sky around the drawing: against the thousands of stars the path and the names were hard to read
-    const dark = new THREE.Mesh(new THREE.SphereGeometry(12, 24, 16), new THREE.MeshBasicMaterial({ color: 0x04060e, side: THREE.BackSide }));
-    group.add(system, body, dark, new THREE.AmbientLight(0xffffff, 0.1));
+    // a quiet dark sky around the drawing (skyVeil): against the thousands of stars the path and the names were hard to read
+    group.add(system, body, new THREE.AmbientLight(0xffffff, 0.1));
+    for (const part of [system, body]) part.traverse((o) => (o.renderOrder = 2)); // drawn after the veil, so not darkened by it
+    for (const [sprite] of names) sprite.renderOrder = 3;
     group.position.copy(point);
     group.scale.setScalar(size);
     const words = find4(["▶ See it close up", "◀ Back to the path"], ["▶ Aus der Nähe ansehen", "◀ Zurück zur Bahn"], ["▶ 近くで見る", "◀ 軌道にもどる"], ["▶ Отблизо", "◀ Обратно към пътя"]);
     const button = toggleButton(group, words[0], words[1]);
     for (const [sprite, at] of names) sprite.position.copy(at).multiplyScalar(size).add(point);
     const lightName = find4("Brightness (sketch), turns in 7.3 h", "Helligkeit (Skizze), Drehung 7,3 h", "明るさ（模式図）、1回転7.3時間", "Яркост (скица), завъртане за 7,3 ч");
-    group.userData = { system, body, rock, dark, dot, end, button, on: null, off: null, near: size * 0.02, names, extraMarks: names.map((n) => n[0]), readout, live, curve, graph, lightName, drawn: -1 };
+    group.userData = { system, body, rock, shown: 0, dot, end, button, on: null, off: null, near: size * 0.02, names, extraMarks: names.map((n) => n[0]), readout, live, curve, graph, lightName, drawn: -1 };
     group.userData.stage = (id) => setToggle(group, id === "oumuamuaclose");
     return group;
   },
@@ -14392,7 +14587,10 @@ EXHIBITS.oumuamua = {
     const close = d.on !== null && d.off === null;
     d.system.visible = !close;
     d.body.visible = close;
-    d.dark.visible = camera.position.distanceTo(model.position) < 11 * model.scale.x; // only once we are inside it
+    const arrived = !flight && !pathJump && t > 0;
+    if (arrived) skyVeil();
+    d.shown = THREE.MathUtils.clamp(d.shown + (arrived ? 0.025 : -0.1), 0, 1);
+    for (const [sprite] of d.names) sprite.material.opacity = d.shown;
     for (const [sprite, , inClose] of d.names) sprite.visible = inClose === close;
     // along its path again and again, in its own time: 200 days from 100 before the closest pass, so it races past the Sun
     const days = REDUCED_MOTION ? 20 : ((t % 20) / 20) * 200 - 100;
@@ -14772,16 +14970,50 @@ function huygensModel() {
       geometry.computeVertexNormals();
     }
   };
-  const strings = [];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const rim = 0.24 * Math.sin(Math.PI * 0.37);
-    strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * rim, 0.34 + 0.24 * Math.cos(Math.PI * 0.37), Math.sin(a) * rim));
-    if (i % 6 === 0) strings.push(new THREE.Vector3(0, 0.17, 0), new THREE.Vector3(Math.cos(a) * 0.125, 0.035, Math.sin(a) * 0.125));
-  }
-  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strings), new THREE.LineBasicMaterial({ color: 0xcfc4ac, transparent: true, opacity: 0.8 }));
+  // the lines, each in pieces, so that they can go slack, sag and lie on the ground behind the falling cloth
+  const rim = 0.24 * Math.sin(Math.PI * 0.37);
+  const cords = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2);
+  const PIECES = 10;
+  const strings = new Float32Array((cords.length * PIECES + 4) * 6);
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute("position", new THREE.BufferAttribute(strings, 3));
+  const lines = new THREE.LineSegments(shape, new THREE.LineBasicMaterial({ color: 0xcfc4ac, transparent: true, opacity: 0.8 }));
+  lines.frustumCulled = false;
+  let draped = -1;
+  const drape = (k, cloth) => {
+    if (Math.abs(k - draped) < 0.001) return;
+    draped = k;
+    let o = 0;
+    const put = (v) => {
+      strings.set([v.x, v.y, v.z], o);
+      o += 3;
+    };
+    const from = new THREE.Vector3(0, 0.17 - 0.125 * k, 0);
+    const point = (a, i, u) => {
+      const end = new THREE.Vector3(Math.cos(a) * rim, 0.34 + 0.24 * Math.cos(Math.PI * 0.37), Math.sin(a) * rim);
+      end.lerp(new THREE.Vector3(cloth.x + Math.cos(a) * rim, 0.01, cloth.z + Math.sin(a) * rim * 0.62), k);
+      const v = from.clone().lerp(end, u);
+      const slack = Math.sin(Math.PI * u) * k;
+      v.y = Math.max(-0.028, v.y - slack * 0.3);
+      v.x += Math.sin(u * 11 + i * 2.3) * 0.045 * slack;
+      v.z += Math.cos(u * 9 + i * 1.7) * 0.045 * slack;
+      return v;
+    };
+    cords.forEach((a, i) => {
+      for (let j = 0; j < PIECES; j++) {
+        put(point(a, i, j / PIECES));
+        put(point(a, i, (j + 1) / PIECES));
+      }
+    });
+    for (let i = 0; i < 4; i++) {
+      put(from);
+      put(new THREE.Vector3(Math.cos((i * Math.PI) / 2) * 0.125, 0.035, Math.sin((i * Math.PI) / 2) * 0.125));
+    }
+    shape.attributes.position.needsUpdate = true;
+  };
+  drape(0, new THREE.Vector3());
   probe.add(chute, lines);
-  return { probe, chute, lines, fold };
+  return { probe, chute, lines, fold, drape };
 }
 // a soft shadow on the ground, so that a thing stands on it and does not hover
 function contactShadow(width) {
@@ -14940,8 +15172,8 @@ EXHIBITS.titan = {
     // 0 to 3 s: towards the moon, until its haze swallows us
     const dive = d.mode === 2 ? 1 : smooth(s, 0, 3.2);
     d.globe.visible = dive < 0.99;
-    d.globe.scale.setScalar(1 + dive * dive * 4.5);
-    d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = (1 - smooth(dive, 0.7, 1)) * smooth(t, 0, 2.5); // Titan fades in
+    d.globe.scale.setScalar(1 + dive * dive * 3); // never past the camera: its edge would pop away
+    d.ball.material.uniforms.uOn.value = d.halo.material.uniforms.uOn.value = (1 - smooth(dive, 0.55, 0.97)) * smooth(t, 0, 2.5); // Titan fades in
     d.sky.visible = dive > 0.5;
     d.sky.material.uniforms.uOn.value = smooth(dive, 0.55, 1);
     d.sky.material.uniforms.uDeep.value = 1 - smooth(s, 5, 8.5);
@@ -14952,6 +15184,14 @@ EXHIBITS.titan = {
     const near = smooth(s, 5.5, 10);
     const low = smooth(s, 11.5, 17);
     d.land.visible = s > 5.2;
+    d.ground.material.uniforms.uOn.value = smooth(s, 5.2, 8.5); // out of the haze, softly
+    const there = smooth(s, 2.2, 4.8);
+    d.probe.traverse((o) => {
+      if (!o.material) return;
+      o.userData.full ??= o.material.opacity;
+      o.material.transparent = there < 1 || o.userData.full < 1;
+      o.material.opacity = o.userData.full * there;
+    });
     d.land.position.y = -7 + near * 6.35 + low * 0.3;
     d.land.scale.setScalar(0.75 + 0.25 * low);
     d.world.rotation.x = 0.5 * (1 - low) + 0.12 * low;
@@ -14961,16 +15201,19 @@ EXHIBITS.titan = {
     d.world.position.set(0, close * 0.28, 0);
     const touched = s >= 17;
     d.probe.position.set((1 - low) * 0.06 * Math.sin(now * 0.8), touched ? -0.319 : -0.04 - low * 0.279, 0);
-    d.probe.rotation.set((1 - low) * 0.05 * Math.sin(now * 1.1), (1 - low) * 0.18 * Math.sin(now * 0.35), (1 - low) * 0.06 * Math.sin(now * 1.3));
+    // three seconds after the landing: half a turn round the probe, slowly
+    const turn = REDUCED_MOTION ? 0 : Math.PI * THREE.MathUtils.smootherstep(s, 20, 36);
+    d.land.rotation.y = turn;
+    d.probe.rotation.set((1 - low) * 0.05 * Math.sin(now * 1.1), (1 - low) * 0.18 * Math.sin(now * 0.35) + turn, (1 - low) * 0.06 * Math.sin(now * 1.3));
     // the parachute settles beside it
-    const flop = smooth(s, 17, 19);
+    const flop = smooth(s, 17, 20.5);
     d.fold(flop);
     const [under, beside] = d.land.userData.shadows;
     under.material.opacity = 0.75 * smooth(s, 14, 17);
     beside.material.opacity = 0.45 * flop;
     d.chute.position.set(flop * 0.42, 0.34 - flop * 0.348, -flop * 0.1);
     d.chute.scale.set(1, 1 - flop * 0.62, 1);
-    d.lines.visible = flop < 0.5;
+    d.drape(smooth(s, 17, 19.8), d.chute.position);
     for (const puff of d.wisps.children) {
       const { x, z, from, size } = puff.userData;
       const y = ((from + s * 0.32) % 1) * 6 - 2.5;
@@ -15153,8 +15396,8 @@ document.getElementById("dpath-close").addEventListener("click", pathEnd);
 const pathPlay = document.getElementById("dpath-play");
 function drawPathPlay() {
   const on = isReading();
-  pathPlay.textContent = on ? "❚❚" : "▶";
-  pathPlay.setAttribute("aria-label", on ? "Pause" : "Play");
+  pathPlay.textContent = on ? "■" : "▶";
+  pathPlay.setAttribute("aria-label", on ? "Stop" : "Play");
 }
 pathPlay.addEventListener("click", () => {
   const e = pathList[pathIndex];

@@ -10,7 +10,7 @@
   "dates": {
     "discovered": "2015-09-14",
     "published": "2026-12-07",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
   },
   "aliases": [
     "GW150914",
@@ -128,32 +128,66 @@
         "id": "gw"
       },
       "sources": [
-        "lsc-summary"
+        "ligo-news"
       ],
       "en": {
-        "title": "One new black hole",
-        "text": "They merge into one of about 62 Suns. The missing 3 solar masses left as gravitational waves: ripples in space itself."
+        "title": "What trembles here",
+        "text": "Heavy bodies that whirl like this shake space itself. The wave stretches space in one direction and squeezes it across, and then the other way round. It travels at the speed of light. The net in the picture stands for space."
       },
       "de": {
-        "title": "Ein neues Schwarzes Loch",
-        "text": "Sie verschmelzen zu einem mit etwa 62 Sonnenmassen. Die fehlenden 3 Sonnenmassen gingen als Gravitationswellen davon: Wellen im Raum selbst."
+        "title": "Was hier bebt",
+        "text": "Wenn so schwere Körper herumwirbeln, wackelt der Raum selbst. Die Welle dehnt ihn in eine Richtung und staucht ihn quer dazu, dann umgekehrt. Sie läuft mit Lichtgeschwindigkeit. Das Netz im Bild steht für den Raum."
       }
     },
     {
       "view": {
-        "kind": "place",
-        "id": "Earth"
+        "kind": "view",
+        "id": "gw"
+      },
+      "sources": [
+        "lsc-summary"
+      ],
+      "en": {
+        "title": "One new black hole",
+        "text": "They merge into one of about 62 Suns. The missing 3 solar masses left as gravitational waves."
+      },
+      "de": {
+        "title": "Ein neues Schwarzes Loch",
+        "text": "Sie verschmelzen zu einem mit etwa 62 Sonnenmassen. Die fehlenden 3 Sonnenmassen gingen als Gravitationswellen davon."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "gwligo"
       },
       "sources": [
         "ligo-news"
       ],
       "en": {
-        "title": "Caught on the Earth",
-        "text": "On 14 September 2015 two detectors in the USA with arms 4 km long felt the wave, Livingston 7 thousandths of a second before Hanford. The change in length was far smaller than a proton."
+        "title": "The device that felt it",
+        "text": "LIGO splits a laser beam into two arms 4 km long. Mirrors send the light back. Normally the two returns cancel out. When a wave passes, one arm grows and the other shrinks, and a flicker of light reaches the meter."
       },
       "de": {
-        "title": "Auf der Erde gemessen",
-        "text": "Am 14. September 2015 spürten zwei Detektoren in den USA mit 4 km langen Armen die Welle, Livingston 7 Tausendstelsekunden vor Hanford. Die Längenänderung war viel kleiner als ein Proton."
+        "title": "Das Gerät, das es spürte",
+        "text": "LIGO teilt einen Laserstrahl auf zwei Arme von 4 km Länge. Spiegel schicken das Licht zurück. Normalerweise löschen sich beide Rückläufer aus. Läuft eine Welle durch, wird ein Arm länger und der andere kürzer, und ein Flackern erreicht den Lichtmesser."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "gwligo"
+      },
+      "sources": [
+        "ligo-news"
+      ],
+      "en": {
+        "title": "Two of them, in the USA",
+        "text": "On 14 September 2015 both detectors felt the wave, Livingston 7 thousandths of a second before Hanford. The change in length was far smaller than a proton."
+      },
+      "de": {
+        "title": "Zwei davon, in den USA",
+        "text": "Am 14. September 2015 spürten beide Detektoren die Welle, Livingston 7 Tausendstelsekunden vor Hanford. Die Längenänderung war viel kleiner als ein Proton."
       }
     }
   ],

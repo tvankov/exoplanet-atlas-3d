@@ -3126,6 +3126,8 @@ body:has(#day-flight:not([hidden])) #tour {
   width: 72px;
   height: 72px;
   border-radius: 50%;
+  padding: 0;
+  font-size: 16px;
   background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.55), var(--orb) 40%, #05070c 115%);
   box-shadow: 0 0 26px -6px var(--orb), inset -6px -8px 14px rgba(0, 0, 0, 0.45);
   transition: transform 0.4s ease;
@@ -3300,6 +3302,8 @@ body:has(#day-flight:not([hidden])) #tour {
   width: 76px;
   height: 76px;
   border-radius: 50%;
+  padding: 0;
+  font-size: 16px;
   background: radial-gradient(circle, #fff 0 8%, #ffeccc 15%, rgba(255, 200, 130, 0.55) 32%, rgba(255, 170, 90, 0) 68%);
 }
 .star-body {
@@ -3372,6 +3376,8 @@ body:has(#day-flight:not([hidden])) #tour {
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  padding: 0;
+  font-size: 16px;
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.7), var(--c) 45%, #000 140%);
 }
 /* the real pictures (sharecard.js) replace the plain colours once they are drawn; Saturn's rings and the glow of a star go past the circle */
@@ -6155,3 +6161,8 @@ body:has(#dpath.jumping:not([hidden])) #exhibit-button {
 #io-veil { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
 #io-veil div { position: absolute; inset: 0; background: #000; opacity: 0; }
 #io-veil small { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: #ffe2c0; font-size: 12px; }
+
+/* during the trail the orange button stands clear above the bar */
+body:has(#dpath:not([hidden])) #exhibit-button {
+  bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+}
