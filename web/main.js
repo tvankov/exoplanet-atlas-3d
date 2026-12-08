@@ -10809,7 +10809,7 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
+const STAGE_VIEWS = { ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -11978,28 +11978,76 @@ EXHIBITS.ringneb = {
       puff.userData = { way: new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), Math.sin(a) * Math.sqrt(1 - y * y), y), born: random() * 5, reach: 0.4 + random() * 0.25, turn: random() * 6 };
       shed.add(puff);
     }
-    // the white dwarf: only about as big as the Earth, so far too big here
+    // the white dwarf: only about as big as the Earth, so far too big here. A seething blue-white surface, its light as a crown of
+    // streamers that flicker, and round it knots of gas with tails blown outwards by its wind (an artist's picture)
     const dwarf = new THREE.Mesh(
-      new THREE.SphereGeometry(0.018, 96, 64),
+      new THREE.SphereGeometry(0.018, 128, 96),
       new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 } }, vertexShader: "varying vec3 vLocal, vN, vV; void main() { vLocal = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }", fragmentShader: `uniform float uTime; varying vec3 vLocal, vN, vV; ${NOISE_GLSL}
         void main() {
           vec3 p = normalize(vLocal);
-          float n = fbm(p * 6.0 + uTime * 0.12);
-          float fine = noise(p * 34.0 - uTime * 0.5);
+          vec3 q = p + (vec3(fbm(p * 3.0 + uTime * 0.1), fbm(p * 3.0 + 7.0), fbm(p * 3.0 + 13.0 - uTime * 0.1)) - 0.5) * 0.7;
+          float n = fbm(q * 7.0 + uTime * 0.16);
+          float cells = 1.0 - abs(noise(q * 26.0 + uTime * 0.7) - 0.5) * 2.0;
+          float heat = n * 1.25 + pow(cells, 4.0) * 0.45 - 0.15;
           float mu = abs(dot(normalize(vN), normalize(vV)));
-          vec3 col = mix(vec3(0.12, 0.3, 0.85), vec3(0.75, 0.9, 1.0), smoothstep(0.3, 0.72, n + fine * 0.18));
-          gl_FragColor = vec4(col * (0.45 + 0.65 * mu) + vec3(0.3, 0.55, 1.0) * pow(1.0 - mu, 2.0) * 1.4, 1.0);
+          vec3 col = mix(vec3(0.05, 0.16, 0.7), vec3(0.25, 0.6, 1.0), smoothstep(0.25, 0.6, heat));
+          col = mix(col, vec3(0.95, 0.99, 1.0), smoothstep(0.6, 0.95, heat));
+          gl_FragColor = vec4(col * (0.55 + 0.6 * mu) + vec3(0.35, 0.65, 1.0) * pow(1.0 - mu, 2.2) * 1.5, 1.0);
         }` })
     );
-    // its fierce light: soft shells and long thin rays round it
-    for (let i = 0; i < 26; i++) {
-      const glow = glowSprite(0x5f94ff, 0.05 + (i % 3) * 0.025, i < 3 ? 0.3 : 0.18);
-      if (i >= 3) {
-        glow.scale.set(0.006, 0.1 + ((i * 7) % 11) * 0.012, 1);
-        glow.material.rotation = (i / 23) * Math.PI * 2;
+    const crown = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.2, 0.2),
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: "varying vec2 vAt; void main() { vAt = position.xy / 0.1; float s = length(modelMatrix[0].xyz); vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; }",
+        fragmentShader: `uniform float uTime; varying vec2 vAt; ${NOISE_GLSL}
+          void main() {
+            float r = length(vAt) / 0.18; // 1 at the rim of the star
+            if (r > 5.5) discard;
+            vec2 d = normalize(vAt + 1e-5);
+            float rays = fbm(vec3(d * 5.0, r * 0.7 - uTime * 0.35));
+            float fine = noise(vec3(d * 22.0, r * 1.4 - uTime * 0.8));
+            float halo = exp(-(r - 1.0) * 2.6) * step(0.9, r);
+            float streak = pow(rays * 1.5, 4.0) * (0.5 + fine) * exp(-(r - 1.0) * 0.75) * smoothstep(0.9, 1.25, r);
+            float cross = exp(-abs(vAt.x) * 90.0) * exp(-abs(vAt.y) * 3.4) + exp(-abs(vAt.y) * 90.0) * exp(-abs(vAt.x) * 3.4);
+            vec3 col = vec3(0.45, 0.7, 1.0) * halo * 0.9 + vec3(0.25, 0.45, 1.0) * streak * 0.55 + vec3(0.7, 0.85, 1.0) * cross * 0.35 * smoothstep(1.0, 1.6, r);
+            gl_FragColor = vec4(col * (1.0 - smoothstep(3.5, 5.5, r)), 1.0);
+          }`,
+      })
+    );
+    dwarf.add(crown);
+    const spot = document.createElement("canvas");
+    spot.width = spot.height = 64;
+    const g = spot.getContext("2d");
+    const soft = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    soft.addColorStop(0, "rgba(255,255,255,1)");
+    soft.addColorStop(0.4, "rgba(255,255,255,0.5)");
+    soft.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 64, 64);
+    const knots = IS_MOBILE ? 260 : 600, TAIL = 9;
+    const at = new Float32Array(knots * TAIL * 3), tone = new Float32Array(knots * TAIL * 3);
+    const shade = new THREE.Color();
+    for (let i = 0; i < knots; i++) {
+      const way = new THREE.Vector3().randomDirection();
+      way.z *= 0.55;
+      const far = 0.17 + random() * 0.33;
+      shade.setHSL(random() < 0.65 ? 0.02 + random() * 0.09 : 0.45 + random() * 0.1, 0.95, 0.55);
+      for (let j = 0; j < TAIL; j++) {
+        at.set(way.clone().multiplyScalar(far * (1 + j * 0.022)).toArray(), (i * TAIL + j) * 3);
+        const light = (1 - j / TAIL) ** 1.6 * (j ? 0.35 : 0.9);
+        tone.set([shade.r * light, shade.g * light, shade.b * light], (i * TAIL + j) * 3);
       }
-      dwarf.add(glow);
     }
+    const clumps = new THREE.BufferGeometry();
+    clumps.setAttribute("position", new THREE.BufferAttribute(at, 3));
+    clumps.setAttribute("color", new THREE.BufferAttribute(tone, 3));
+    const gas = new THREE.Points(clumps, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(spot), size: size * 0.008, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    gas.visible = false;
+    tilt.add(gas);
     tilt.add(giant, shed, dwarf);
     const words = ({ de: ["▶ Zum Weißen Zwerg", "◀ Zurück zum Nebel"], ja: ["▶ 白色矮星へ", "◀ 星雲に戻る"], bg: ["▶ Към бялото джудже", "◀ Обратно към мъглявината"] })[lang] ?? ["▶ To the white dwarf", "◀ Back to the nebula"];
     let nearest = 0;
@@ -12011,13 +12059,13 @@ EXHIBITS.ringneb = {
       group.userData.film = -99;
       nearest = controls.minDistance;
       controls.minDistance = size * 0.05;
-      flyToView({ position: point.clone().lerp(eye, (size * 0.16) / point.distanceTo(eye)), target: point.clone() }, 4500);
+      flyToView({ position: point.clone().lerp(eye, (size * (camera.aspect < 0.9 ? 0.13 : 0.095)) / point.distanceTo(eye)), target: point.clone() }, 6500);
     });
-    group.userData = { cloud, tilt, giant, shed, dwarf, star, button, on: null, off: null, film: null, side: 0, near: size * 0.01 };
+    group.userData = { cloud, tilt, giant, shed, dwarf, crown, gas, star, button, on: null, off: null, film: null, side: 0, near: size * 0.01 };
     group.userData.stage = (id) => {
       group.userData.side = id === "ringnebside" ? 1 : 0;
       if (id === "ringneb") group.userData.film = null;
-      setToggle(group, false);
+      setToggle(group, id === "ringnebcore");
     };
     return group;
   },
@@ -12049,6 +12097,8 @@ EXHIBITS.ringneb = {
     cloud.scale.setScalar(0.45 + 0.55 * THREE.MathUtils.smoothstep(f, 7.5, 15));
     star.visible = f > 7 && !close;
     dwarf.visible = f > 7;
+    data.crown.material.uniforms.uTime.value = now;
+    data.gas.visible = close;
     // seen from the side in its stage: the doughnut turns and shows its depth
     data.turned = (data.turned ?? 0) + (data.side - (data.turned ?? 0)) * 0.02;
     tilt.rotation.x = 0.16 + data.turned * 1.25;

@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "1779",
     "published": "2026-11-30",
-    "updated": "2026-12-07"
+    "updated": "2026-12-08"
   },
   "aliases": [
     "Ring Nebula",
@@ -25,7 +25,10 @@
     "kind": "view",
     "id": "ringneb"
   },
-  "learn": ["nebRing", "lifeWhite"],
+  "learn": [
+    "nebRing",
+    "lifeWhite"
+  ],
   "related": [
     "crab-nebula",
     "betelgeuse-dimming"
@@ -121,6 +124,23 @@
       "de": {
         "title": "Ein Donut von oben",
         "text": "Webb zeigt einen verzerrten Donut, fast von oben gesehen, mit etwa 20.000 dichten Klumpen und etwa zehn schwachen Bögen außen herum."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "ringnebcore"
+      },
+      "sources": [
+        "esawebb-ring"
+      ],
+      "en": {
+        "title": "Into the middle",
+        "text": "We fly inside. In the middle sits what is left of the star: its hot core, becoming a white dwarf. It has shed its outer layers, and they are the glowing ring around us. The picture of the star is an artist's view; in truth it is tiny."
+      },
+      "de": {
+        "title": "Hinein in die Mitte",
+        "text": "Wir fliegen hinein. In der Mitte sitzt, was vom Stern übrig ist: sein heißer Kern, der zum Weißen Zwerg wird. Seine äußeren Schichten hat er abgestoßen, sie sind der leuchtende Ring um uns. Das Bild des Sterns ist künstlerisch, in Wahrheit ist er winzig."
       }
     },
     {
