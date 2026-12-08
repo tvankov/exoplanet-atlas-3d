@@ -8,6 +8,7 @@
 // tests/learn.test.mjs. The paths: Our Solar System, Alpha Centauri (our nearest stars), Exoplanets and the search for habitable worlds. A step may have no task in the
 // 3D view when what it is about is not in the map (Alpha Centauri A and B): then the questions alone finish it.
 
+import { say } from "./speak.js";
 import { track } from "./stats.js";
 import { MOONS } from "./moons.js";
 import { XP_LEARN } from "./explorer.js";
@@ -8182,7 +8183,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
             speaking = null;
             onChange?.();
           };
-        speechSynthesis.speak(u);
+        say(u);
       });
       track(`learn-speak-${step}`);
       onChange?.();

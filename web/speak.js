@@ -56,18 +56,29 @@ export function setAutoVoice(on) {
 // the browser loads its list of voices only when asked, and takes a moment: ask at once
 globalThis.speechSynthesis?.getVoices();
 export const isReading = () => !!reading;
+// Every sentence of the page is spoken through here. On an iPhone the voice of the browser is silent with the ring switch on "silent"
+// unless the page says that it plays sound on purpose (audioSession, Safari 16.4 and later), and Safari may leave the voice paused.
+export function say(utterance) {
+  try {
+    if (globalThis.navigator?.audioSession) navigator.audioSession.type = "playback";
+  } catch {
+    // an older browser
+  }
+  window.speechSynthesis.resume?.();
+  window.speechSynthesis.speak(utterance);
+}
 // A phone lets a page speak only after it spoke once on a tap. The story starts later by itself (after the flight), so the first tap
 // anywhere says nothing, silently, and opens the way.
-globalThis.document?.addEventListener(
-  "click",
-  () => {
-    if (!window.speechSynthesis) return;
-    const nothing = new SpeechSynthesisUtterance(" ");
-    nothing.volume = 0;
-    window.speechSynthesis.speak(nothing);
-  },
-  { once: true, capture: true }
-);
+let opened = false;
+const open = () => {
+  if (opened || !window.speechSynthesis) return;
+  opened = true;
+  const nothing = new SpeechSynthesisUtterance("."); // not empty: Safari does not count an empty one
+  nothing.volume = 0;
+  say(nothing);
+};
+// touchend too: Safari sends no click to the page for a tap on the picture
+for (const type of ["click", "touchend"]) globalThis.document?.addEventListener(type, open, { capture: true });
 // how long somebody takes to read it, for a story that goes on without a voice
 export const readingTime = (texts) => Math.max(8000, texts.join(" ").length * 65);
 export const hasVoice = (lang) => !!localVoice(lang);
@@ -102,7 +113,7 @@ export function readAloud(lang, texts, onEnd, asked = false) {
     u.lang = voice.lang;
     u.onstart = () => (started = true);
     if (i === list.length - 1) u.onend = finish;
-    window.speechSynthesis.speak(u);
+    say(u);
   });
   return true;
 }
@@ -139,7 +150,7 @@ export function speakButton(lang, texts, id) {
           label(b, false);
           reading = null;
         };
-      synth.speak(u);
+      say(u);
     });
     track(`speak-${id}`);
   });

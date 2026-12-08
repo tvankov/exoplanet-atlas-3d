@@ -4,6 +4,7 @@
 // nearest to us. A figure can be seen on the map, from the Earth and from the side (where it falls apart, because its stars are at very different
 // distances). Nothing is stored. Data and credits: see constellations.js.
 
+import { say } from "./speak.js";
 import { track } from "./stats.js";
 
 const ZODIAC_ORDER = ["Ari", "Tau", "Gem", "Cnc", "Leo", "Vir", "Lib", "Sco", "Sgr", "Cap", "Aqr", "Psc"];
@@ -551,7 +552,7 @@ export function initAtlas({ getSky, getLang, speechLang, unit, flyTo, panTo, goT
       const u = new SpeechSynthesisUtterance(sentence.trim());
       u.lang = lang;
       if (i === sentences.length - 1) u.onend = u.onerror = () => listenButton && (listenButton.textContent = t().listen);
-      speechSynthesis.speak(u);
+      say(u);
     });
     track("atlas-listen");
   }

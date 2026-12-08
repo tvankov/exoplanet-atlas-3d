@@ -1308,7 +1308,7 @@ body:has(#flight-caption:not([hidden])) #dock {
 @media (max-width: 640px) {
   #dock {
     left: 8px;
-    right: 76px; /* the round Info button is at the right */
+    right: 8px; /* the full width: there is no round Info button on a phone any more */
     bottom: 12px;
     width: auto;
     transform: none;
@@ -1666,7 +1666,7 @@ body:has(#tour:not([hidden])) #dock {
 @media (max-width: 640px) {
   #tour {
     left: 8px;
-    right: 76px; /* the round Info button is at the right */
+    right: 8px; /* the full width: there is no round Info button on a phone any more */
     bottom: 14px;
     width: auto;
     transform: none;
@@ -5657,7 +5657,7 @@ body:has(#dpath:not([hidden])) #tour {
 @media (max-width: 640px) {
   #dpath {
     left: 8px;
-    right: 76px; /* the round Info button is at the right */
+    right: 8px; /* the full width: there is no round Info button on a phone any more */
     bottom: 14px;
     width: auto;
     transform: none;

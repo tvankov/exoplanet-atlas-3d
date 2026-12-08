@@ -7,6 +7,7 @@
 // play under it. The stops go on by themselves after a while, or with "Next". At the end a card says what was seen. Flying it counts for a
 // daily mission (explorer.js). Nothing is stored about the flight itself.
 
+import { say } from "./speak.js";
 import { track } from "./stats.js";
 
 export const FLIGHT_TEXT = {
@@ -121,7 +122,7 @@ export function initDailyFlight({ getLang, stops, explore, travel, cancelTravel,
       u.voice = device;
       u.lang = device.lang;
       if (i === sentences.length - 1) u.onend = () => index >= 0 && index < list.length && schedule(2000);
-      speechSynthesis.speak(u);
+      say(u);
     });
     return true;
   }

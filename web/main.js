@@ -16,7 +16,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
-import { autoVoice, setAutoVoice, isReading } from "./speak.js";
+import { autoVoice, setAutoVoice, isReading, say } from "./speak.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -2941,7 +2941,7 @@ function ringTexture() {
 const ring = new THREE.Sprite(
   new THREE.SpriteMaterial({ map: ringTexture(), sizeAttenuation: false, depthTest: false, transparent: true })
 );
-ring.scale.set(0.07, 0.07, 1);
+ring.scale.set(0.056, 0.056, 1);
 ring.visible = false;
 scene.add(ring);
 // The ring stays hidden while the page flies in, and comes in softly with the stars of the Gaia layer (or a little later without them),
@@ -3253,7 +3253,7 @@ function speakWithBrowser() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = UI[lang].speech;
     if (i === storyParagraphs.length - 1) utterance.onend = stopSpeaking;
-    speechSynthesis.speak(utterance);
+    say(utterance);
   });
 }
 
