@@ -10957,6 +10957,21 @@ const MOON_SURFACE_FRAGMENT = `
       // fine grain of the ground, for the view from close by
       col *= 0.86 + 0.28 * fbm(s * 70.0);
       vec3 warp = vec3(noise(s * 23.0), noise(s * 23.0 + 7.0), noise(s * 23.0 + 13.0)) - 0.5;
+      // the colours as in the Galileo pictures: violet grey plains, yellow sulphur, white frost, dark ragged flows (placed freely)
+      vec3 sq = s + warp * 0.09;
+      col = mix(col, vec3(0.62, 0.55, 0.6), smoothstep(0.46, 0.6, fbm(sq * 3.2)) * 0.62 * (1.0 - smoothstep(0.35, 0.75, abs(s.y))));
+      col = mix(col, vec3(0.8, 0.68, 0.26), smoothstep(0.52, 0.66, fbm(sq * 5.0 + 11.0)) * 0.55);
+      col = mix(col, vec3(0.9, 0.89, 0.84), smoothstep(0.57, 0.68, fbm(sq * 8.0 + 31.0)) * 0.65);
+      col = mix(col, vec3(0.2, 0.13, 0.08), smoothstep(0.6, 0.66, fbm(sq * 10.0 + warp * 1.5 + 57.0)) * 0.85);
+      vec3 away, own;
+      nearest(sq * 11.0, away, own);
+      if (own.x < 0.4) {
+        // small dark volcanic spots, many with a pale or reddish collar
+        float rr = length(away) / (0.08 + 0.2 * own.y * own.y);
+        vec3 collar = own.z < 0.7 ? vec3(0.93, 0.9, 0.74) : vec3(0.7, 0.26, 0.08);
+        col = mix(col, collar, smoothstep(0.9, 1.15, rr) * (1.0 - smoothstep(1.3, 2.6, rr)) * 0.65);
+        col = mix(col, vec3(0.1, 0.065, 0.04), 1.0 - smoothstep(0.75, 1.05, rr));
+      }
       // volcanic craters (paterae): the same list that shapes the ground. Dark floors, a narrow collar of fresh sulphur
       for (int i = 0; i < 40; i++) {
         float d = distance(s + warp * uPit[i].w * 0.6, uPit[i].xyz) / uPit[i].w;
@@ -11346,146 +11361,186 @@ EXHIBITS.enceladus = {
 // of gas and dust that rise and fall back in an umbrella (lava fountains dozens of km high, NASA; the plumes here are drawn freely and much
 // bigger). The caption says so.
 // The landing at the big lava lake of Io (button in "view:io"). An artist's picture after what NASA tells of Loki Patera: a lake of molten
-// silicate lava with islands, a crust in parts as smooth as glass, hot along its shores; round it ground yellow and rust from sulphur,
-// no air, so a black sky. Jupiter stands there as large as seen from Io (about 19 degrees across). Shapes, sizes and fountains are drawn freely.
-function ioLakeScene(sun) {
+// silicate lava with islands of dark crust, hot along its shores, volcanoes round it. Io has next to no air: only the glow of the lava
+// lies low over the horizon. Jupiter stands as large as seen from Io, here as a crescent. Shapes, sizes and fountains are drawn freely.
+function ioLakeScene() {
   const scene = new THREE.Group();
   const wobble = (x, z, k) => noise3(x * k, z * k, k * 7.1) - 0.5;
-  const isles = [[-3.2, -1.5, 1.5], [3.6, -4.5, 1.1], [1.2, -8.2, 0.7]];
+  const isles = [[-11, -12, 1.6], [13, -17, 2.2], [3, -21, 0.9]];
+  const cones = [[-13, -36, 5.5, 9], [17, -37, 6.5, 10], [-30, -22, 4, 8]]; // place, height, foot
   // how far inside the lake a place lies (negative on land): from the outer shore and from the islands
   const shore = (x, z) => {
     const a = Math.atan2(z, x);
-    let d = 12 + 2.2 * wobble(Math.cos(a), Math.sin(a), 2.3) + 1.2 * wobble(x, z, 0.5) - Math.hypot(x, z);
-    for (const [ix, iz, r] of isles) d = Math.min(d, Math.hypot(x - ix, z - iz) - r - 0.9 * wobble(x, z, 1.1));
+    let d = 28 + 5 * wobble(Math.cos(a), Math.sin(a), 2.3) + 2.5 * wobble(x, z, 0.22) - Math.hypot(x, z);
+    for (const [ix, iz, r] of isles) d = Math.min(d, Math.hypot(x - ix, z - iz) - r - 1.2 * wobble(x, z, 0.8));
     return d;
   };
   const sheet = (size, parts) => new THREE.PlaneGeometry(size, size, parts, parts).rotateX(-Math.PI / 2);
-  const ground = sheet(130, IS_MOBILE ? 260 : 420);
+  const ground = sheet(190, IS_MOBILE ? 300 : 460);
   const at = ground.attributes.position;
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i), land = -shore(x, z), far = Math.hypot(x, z);
-    let y = -0.6;
+  const top = (x, z) => {
+    const land = -shore(x, z), far = Math.hypot(x, z);
+    let y = -0.7;
     if (land > 0) {
-      y = -0.6 + 1.5 * THREE.MathUtils.smoothstep(land, 0, 0.7) + 1.1 * wobble(x, z, 0.55) + 0.45 * wobble(x, z, 1.7) + 0.32 * Math.abs(wobble(x, z, 3.6)) + 0.16 * wobble(x, z, 7);
-      y += THREE.MathUtils.smoothstep(far, 20, 34) * Math.max(0, wobble(x, z, 0.14)) * 16; // steep mountains far off
+      y = -0.7 + 1.2 * THREE.MathUtils.smoothstep(land, 0, 0.9) + 0.9 * wobble(x, z, 0.4) + 0.4 * Math.abs(wobble(x, z, 1.8)) + 0.15 * wobble(x, z, 5);
+      y += THREE.MathUtils.smoothstep(far, 40, 56) * Math.max(0, wobble(x, z, 0.07) + 0.05) * 22; // mountains far off
+      for (const [cx, cz, tall, foot] of cones) {
+        const d = Math.hypot(x - cx, z - cz) / foot;
+        if (d < 1) y += tall * (1 - d) ** 1.6 * (1 + 0.5 * wobble(x, z, 0.9)) - (d < 0.12 ? (0.12 - d) * 8 : 0);
+      }
     }
-    at.setY(i, y - far * far * 0.0016); // a small world: the ground falls away
-  }
+    return y - far * far * 0.0007; // a small world: the ground falls away
+  };
+  for (let i = 0; i < at.count; i++) at.setY(i, top(at.getX(i), at.getZ(i)));
   ground.computeVertexNormals();
   const normal = ground.attributes.normal;
   const colors = new Float32Array(at.count * 3);
-  const c = new THREE.Color(), light = new THREE.Vector3(-0.7, 0.55, 0.35).normalize(), n = new THREE.Vector3();
-  const yellow = new THREE.Color(0xd9b44a), rust = new THREE.Color(0xa4511f), dark = new THREE.Color(0x33231a), frost = new THREE.Color(0xe9e2c4), glow = new THREE.Color(0xff5a10);
+  const c = new THREE.Color(), light = new THREE.Vector3(0.6, 0.35, -0.7).normalize(), n = new THREE.Vector3();
+  const rock = new THREE.Color(0x24100a), rust = new THREE.Color(0x4a1c0a), haze = new THREE.Color(0x3a0f06), glow = new THREE.Color(0xff5a0c);
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), z = at.getZ(i), land = -shore(x, z);
-    c.copy(yellow).lerp(rust, THREE.MathUtils.smoothstep(wobble(x, z, 0.33), -0.05, 0.18));
-    c.lerp(frost, THREE.MathUtils.smoothstep(wobble(x + 40, z, 0.6), 0.12, 0.26));
-    c.lerp(dark, THREE.MathUtils.smoothstep(wobble(x, z + 40, 0.9), 0.05, 0.2));
-    c.lerp(dark, 1 - THREE.MathUtils.smoothstep(land, 0.1, 1.2));
+    c.copy(rock).lerp(rust, THREE.MathUtils.smoothstep(wobble(x, z, 0.3), -0.05, 0.2));
     n.fromBufferAttribute(normal, i);
-    c.multiplyScalar((0.04 + 0.62 * Math.max(0, n.dot(light)) ** 1.4) * (1 + 0.9 * wobble(x, z, 5) + 0.6 * wobble(x, z, 13)));
-    const heat = Math.exp(-Math.max(0, land) * 1.7) * (1 - THREE.MathUtils.smoothstep(at.getY(i), -0.2, 1.1)); // lit by the lava
-    c.r += glow.r * heat * 0.5;
-    c.g += glow.g * heat * 0.5;
+    c.multiplyScalar((0.45 + 1.5 * Math.max(0, n.dot(light)) ** 2) * (1 + 1.1 * wobble(x, z, 2.5) + 0.7 * wobble(x, z, 7)));
+    const heat = Math.exp(-Math.max(0, land) * 1.4) * (1 - THREE.MathUtils.smoothstep(at.getY(i), -0.3, 0.9)); // lit by the lava
+    c.r += glow.r * heat * 0.45;
+    c.g += glow.g * heat * 0.45;
+    c.lerp(haze, THREE.MathUtils.smoothstep(Math.hypot(x, z), 30, 80) * 0.6); // far shapes sink into the glow
     colors.set([c.r, c.g, c.b], i * 3);
   }
   ground.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const lake = sheet(34, IS_MOBILE ? 150 : 240);
+  const lake = sheet(72, IS_MOBILE ? 180 : 280);
   const place = lake.attributes.position;
   lake.setAttribute("aShore", new THREE.BufferAttribute(Float32Array.from({ length: place.count }, (_, i) => shore(place.getX(i), place.getZ(i))), 1));
-  for (let i = 0; i < place.count; i++) place.setY(i, -(place.getX(i) ** 2 + place.getZ(i) ** 2) * 0.0016);
+  for (let i = 0; i < place.count; i++) place.setY(i, -(place.getX(i) ** 2 + place.getZ(i) ** 2) * 0.0007);
   const lava = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } },
-    vertexShader: "attribute float aShore; varying float vShore; varying vec2 vAt; void main() { vShore = aShore; vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    vertexShader: "attribute float aShore; varying float vShore; varying vec2 vAt; varying float vFar; void main() { vShore = aShore; vAt = position.xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vFar = length(mv.xyz) / length(modelMatrix[0].xyz); gl_Position = projectionMatrix * mv; }",
     fragmentShader: `
       uniform float uTime;
-      varying float vShore;
+      varying float vShore, vFar;
       varying vec2 vAt;
       ${NOISE_GLSL}
-      vec2 spot(vec2 cell) { return vec2(noise(vec3(cell * 7.31, 1.0)), noise(vec3(cell * 5.17, 9.0))); }
+      float f2(vec2 p, float t) { return fbm(vec3(p, t)); }
       void main() {
-        if (vShore < -0.25) discard;
-        // plates of crust that drift slowly; the joints between them glow
-        vec2 p = vAt * 0.8 + vec2(uTime * 0.03, uTime * 0.018);
-        p += (vec2(noise(vec3(p * 1.3, uTime * 0.05)), noise(vec3(p * 1.3 + 5.0, uTime * 0.05))) - 0.5) * 0.9;
-        vec2 base = floor(p), f = fract(p);
-        float first = 8.0, second = 8.0, which = 0.0;
-        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
-          vec2 cell = base + vec2(float(i), float(j));
-          float d = length(vec2(float(i), float(j)) + spot(cell) - f);
-          if (d < first) { second = first; first = d; which = noise(vec3(cell * 3.7, 4.0)); }
-          else if (d < second) second = d;
-        }
-        float joint = 1.0 - smoothstep(0.0, 0.09, second - first);
-        float pulse = noise(vec3(vAt * 0.5, uTime * 0.25));
-        float skin = noise(vec3(p * 9.0, 2.0));
-        float heat = joint * (0.45 + 1.1 * pulse * pulse) + 0.1 * skin * which + smoothstep(0.62, 0.9, which * pulse * 1.6) * 0.5;
-        heat += exp(-max(vShore, 0.0) * 1.5) * (0.75 + 0.7 * noise(vec3(vAt * 3.0, uTime * 0.6))); // the hot margin
-        vec3 col = mix(vec3(0.05, 0.028, 0.03) + 0.05 * skin, vec3(0.62, 0.05, 0.0), smoothstep(0.12, 0.45, heat));
-        col = mix(col, vec3(1.0, 0.38, 0.0), smoothstep(0.45, 0.8, heat));
-        col = mix(col, vec3(1.0, 0.85, 0.3), smoothstep(0.8, 1.15, heat));
-        col = mix(col, vec3(1.0, 0.98, 0.86), smoothstep(1.2, 1.5, heat));
+        if (vShore < -0.3) discard;
+        float t = uTime;
+        vec2 flow = vec2(f2(vAt * 0.12, t * 0.03), f2(vAt * 0.12 + 17.0, t * 0.03)) - 0.5;
+        vec2 p = vAt + flow * 9.0 + vec2(t * 0.12, t * 0.07);
+        float broad = f2(p * 0.16, t * 0.02);                 // where the lake is hot and where it has a skin
+        float mottled = f2(p * 2.3, t * 0.12);                // the grain of the molten surface
+        float ripple = noise(vec3(p.x * 2.2, p.y * 6.0, t * 0.5));
+        float fine = noise(vec3(p * 9.0, t * 0.9));
+        float heat = 0.42 + (mottled - 0.5) * 1.7 + (ripple - 0.5) * 0.45 + (fine - 0.5) * 0.22 + (broad - 0.5) * 0.7;
+        // streams of the hottest lava winding across
+        heat += pow(1.0 - abs(f2(p * 0.28 + flow * 2.0, t * 0.04) - 0.5) * 2.0, 14.0) * 0.6;
+        // rafts of dark crust with a glowing seam round them
+        float raft = f2(vAt * 0.19 + flow * 1.4 + vec2(31.0, t * 0.012), 3.0);
+        float dark = smoothstep(0.545, 0.575, raft);
+        float seam = exp(-pow((raft - 0.537) / 0.012, 2.0));
+        float crust = 0.08 + 0.2 * mottled * fine + pow(1.0 - abs(noise(vec3(p * 2.6, 1.0)) - 0.5) * 2.0, 12.0) * 0.5;
+        heat = mix(heat, crust, dark) + seam * (0.35 + 0.3 * fine);
+        heat += exp(-max(vShore, 0.0) * 1.1) * (0.45 + 0.5 * fine);  // the hot margin
+        vec3 col = mix(vec3(0.045, 0.012, 0.008), vec3(0.36, 0.045, 0.0), smoothstep(0.1, 0.38, heat));
+        col = mix(col, vec3(0.9, 0.24, 0.0), smoothstep(0.38, 0.66, heat));
+        col = mix(col, vec3(1.0, 0.56, 0.05), smoothstep(0.66, 0.92, heat));
+        col = mix(col, vec3(1.0, 0.92, 0.55), smoothstep(0.95, 1.3, heat));
+        col = mix(col, vec3(0.2, 0.045, 0.015), smoothstep(14.0, 70.0, vFar) * 0.7);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
-  // fire fountains in the lake and dull glowing smoke above them
   const dot = document.createElement("canvas");
   dot.width = dot.height = 64;
   const g = dot.getContext("2d");
   const soft = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   soft.addColorStop(0, "rgba(255,255,255,1)");
-  soft.addColorStop(0.35, "rgba(255,255,255,0.6)");
+  soft.addColorStop(0.35, "rgba(255,255,255,0.55)");
   soft.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = soft;
   g.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(dot);
   const random = mulberry(1610);
-  const vents = [[4.5, 1.5, 1], [-7.5, -3, 1.5], [0.5, -10, 1.9], [8.5, -5, 1.2]];
-  const drops = Array.from({ length: IS_MOBILE ? 900 : 2600 }, (_, i) => ({ v: vents[i % 4], a: random() * Math.PI * 2, out: random() ** 2, up: 0.4 + random() * 0.6, phase: random() }));
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(drops.length * 3), 3));
-  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(drops.length * 3), 3));
-  const spray = new THREE.Points(geometry, new THREE.PointsMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  spray.frustumCulled = false;
-  const sprite = (color, opacity, w, h, x, y, z, adds = true) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, opacity, transparent: true, depthWrite: false, blending: adds ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  const sprite = (color, opacity, w, h, x, y, z) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     s.scale.set(w, h, 1);
     s.position.set(x, y, z);
     scene.add(s);
     return s;
   };
-  for (const [x, z, size] of vents) sprite(0xff5a10, 0.55, 3.2 * size, 2.2 * size, x, 0.3, z);
-  const smoke = Array.from({ length: 28 }, (_, i) => ({ v: vents[i % 4], phase: random(), s: sprite(0x6a4a40, 0, 1, 1, 0, 0, 0, false) }));
-  const { planet, halo } = ownJupiter(sun, new THREE.Vector3(6, 25, -72), 12.8);
-  scene.add(new THREE.Mesh(ground, new THREE.MeshBasicMaterial({ vertexColors: true })), new THREE.Mesh(lake, lava), spray, planet, halo);
+  // fire fountains: from the craters of the volcanoes (high) and from the lake close by (low splashes); each drop leaves a streak
+  const vents = [
+    ...cones.map(([x, z, tall]) => ({ x, y: top(x, z) + 0.2, z, high: tall * 0.85, wide: tall * 0.6 })),
+    { x: -1.9, y: 0, z: -3.5, high: 1.3, wide: 0.6 },
+    { x: -3.6, y: 0, z: -9, high: 2, wide: 1.1 },
+    { x: 4.2, y: 0, z: -8.5, high: 2.6, wide: 1.4 },
+    { x: -6, y: 0, z: -17, high: 1.8, wide: 1 },
+    { x: 8, y: 0, z: 1, high: 1.5, wide: 1 },
+  ];
+  const TAIL = 5;
+  const drops = Array.from({ length: IS_MOBILE ? 700 : 1800 }, (_, i) => ({ v: vents[i % vents.length], a: random() * Math.PI * 2, out: random(), up: 0.35 + random() * 0.65, phase: random(), rate: 0.35 + random() * 0.3 }));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(drops.length * TAIL * 3), 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(drops.length * TAIL * 3), 3));
+  const spray = new THREE.Points(geometry, new THREE.PointsMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spray.frustumCulled = false;
+  const flames = vents.map((v) => [sprite(0xff5a08, 0.55, v.wide * 3.6, v.high * 1.3, v.x, v.y + v.high * 0.2, v.z), sprite(0xffd27a, 0.9, v.wide * 1.1, v.high * 0.5, v.x, v.y + v.high * 0.1, v.z)]);
+  // lava running down the second volcano
+  const run = [];
+  for (let i = 0; i <= 40; i++) {
+    const k = i / 40;
+    const x = cones[1][0] - k * 6 + Math.sin(k * 11) * 0.6, z = cones[1][1] + k * 7;
+    run.push(new THREE.Vector3(x, top(x, z) + 0.12, z));
+  }
+  const stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), 80, 0.16, 6), new THREE.MeshBasicMaterial({ color: 0xff7a10 }));
+  // the glow that lies low over the lake
+  for (let i = 0; i < 9; i++) sprite(0x8a2204, 0.16, 46, 13, -60 + i * 15, 1.5, -58);
+  // Jupiter, lit from behind and the side: a thin bright crescent
+  const where = new THREE.Vector3(7, 19, -70);
+  const { planet, halo } = ownJupiter(new THREE.Vector3(), where, 10.5);
+  const flare = sprite(0xffe0b0, 0.9, 5, 5, 0, 0, 0);
+  const streak = sprite(0xffd090, 0.7, 16, 0.35, 0, 0, 0);
+  scene.add(new THREE.Mesh(ground, new THREE.MeshBasicMaterial({ vertexColors: true })), new THREE.Mesh(lake, lava), stream, spray, planet, halo);
+  const behind = new THREE.Vector3(-0.75, -0.45, -0.5).normalize();
+  const rim = where.clone().add(new THREE.Vector3(-0.78, -0.55, 0.3).normalize().multiplyScalar(10.6));
+  flare.position.copy(rim);
+  streak.position.copy(rim);
   const step = (now, size) => {
     lava.uniforms.uTime.value = planet.material.uniforms.uTime.value = now;
-    spray.material.size = size * 0.17;
+    // the light that the planet and its rim are drawn with stands far behind it
+    planet.material.uniforms.uSun.value.copy(behind).multiplyScalar(1000).add(where).multiplyScalar(size).add(scene.position);
+    halo.material.uniforms?.uSun?.value.copy(planet.material.uniforms.uSun.value);
+    spray.material.size = size * 0.13;
     const p = geometry.attributes.position.array, col = geometry.attributes.color.array;
     drops.forEach((d, i) => {
-      const [x, z, tall] = d.v;
-      const k = (d.phase + now * 0.45) % 1;
-      const way = d.out * 1.3 * k * tall;
-      p.set([x + Math.cos(d.a) * way, tall * d.up * 10 * k * (1 - k), z + Math.sin(d.a) * way], i * 3);
-      const hot = 1 - k;
-      col.set([1, 0.2 + 0.65 * hot * hot, 0.4 * hot ** 4], i * 3);
+      const { x, y, z, high, wide } = d.v;
+      for (let j = 0; j < TAIL; j++) {
+        const k = (d.phase + now * d.rate - j * 0.018 + 1) % 1;
+        const way = d.out * wide * 1.8 * k;
+        const o = (i * TAIL + j) * 3;
+        p[o] = x + Math.cos(d.a) * way;
+        p[o + 1] = y + high * d.up * 4 * k * (1 - k);
+        p[o + 2] = z + Math.sin(d.a) * way;
+        const hot = (1 - k) * (1 - j / TAIL);
+        col[o] = 1 - j * 0.1;
+        col[o + 1] = 0.15 + 0.75 * hot * hot;
+        col[o + 2] = 0.45 * hot ** 4;
+      }
     });
     geometry.attributes.position.needsUpdate = geometry.attributes.color.needsUpdate = true;
-    for (const { v, phase, s } of smoke) {
-      const k = (phase + now * 0.06) % 1;
-      s.position.set(v[0] + k * 2.5, 1.5 * v[2] + k * 6, v[1]);
-      s.scale.setScalar(1 + k * 4);
-      s.material.opacity = 0.28 * Math.sin(k * Math.PI);
-    }
+    flames.forEach(([wideGlow, core], i) => {
+      const beat = 0.75 + 0.25 * Math.sin(now * (5 + i) + i * 2) + 0.15 * Math.sin(now * 13 + i);
+      wideGlow.material.opacity = 0.5 * beat;
+      core.scale.set(vents[i].wide * 1.1 * beat, vents[i].high * 0.55 * beat, 1);
+    });
   };
-  // the camera's way: down from above, low across the lake towards Jupiter, and up again
+  // the camera's way: down from above, right into the lake and low over the lava between the fountains, and up again
   const path = (list) => new THREE.CatmullRomCurve3(list.map((v) => new THREE.Vector3(...v)), false, "centripetal");
-  const eyes = path([[4, 26, 40], [3, 8, 19], [2, 2.6, 11], [0.5, 1.5, 5], [-0.5, 1.4, 0], [1, 2.2, -3], [3, 8, 8], [4, 24, 36]]);
-  const looks = path([[0, 0, 0], [0, 0, 0], [0, 1.2, -6], [-1, 2.6, -16], [2, 5, -20], [4, 3, -18], [0, 0, -6], [0, 0, 0]]);
+  const eyes = path([[6, 40, 62], [3, 11, 30], [1, 2.2, 15], [0.4, 0.95, 7], [-0.3, 0.7, 1], [0.2, 0.8, -4], [2, 6, 6], [6, 34, 54]]);
+  const looks = path([[0, 0, 0], [0, 0, -6], [0, 2, -22], [0, 3.6, -30], [-1, 3.4, -32], [3, 4, -34], [0, 0, -14], [0, 0, 0]]);
   scene.visible = false;
   return { scene, step, eyes, looks };
 }
-const IO_FILM = 26; // seconds from leaving the orbit view to being back
+const IO_FILM = 32; // seconds from leaving the orbit view to being back
 EXHIBITS.io = {
   note: "ioNote",
   hideSolar: true,
@@ -11577,7 +11632,7 @@ EXHIBITS.io = {
     sites.forEach((s, i) => u.uHot.value[i].set(...local(s).toArray(), 0.45));
     // what rises: the high thin umbrella of the giant plume, the low bright one at the front of the flows, the fire fountains of the fissure
     const many = (n) => (IS_MOBILE ? Math.round(n / 3) : n);
-    const giant = plumes([pele], many(9000), { speed: 0.46, gravity: 0.42, life: 2.2, cone: 0.75, size: 1.3, max: 2.2, color: 0xb9caf0, pulse: 0 });
+    const giant = plumes([pele], many(9000), { speed: 0.46, gravity: 0.42, life: 2.2, cone: 0.75, size: 1.3, max: 2.2, color: 0x7f9dff, pulse: 0 });
     const low = plumes([front], many(5000), { speed: 0.2, gravity: 0.27, life: 1.5, cone: 0.8, size: 1.5, max: 2.5, color: 0xe8e2cc, pulse: 0 });
     const slitSources = Array.from({ length: 9 }, (_, i) => fissure.clone().addScaledVector(night, (i - 4) * 0.015).normalize());
     const fire = plumes(slitSources, many(6000), { speed: 0.34, gravity: 0.9, life: 0.8, cone: 0.22, size: 2.2, max: 3.5, color: 0xff6a14, pulse: 1 });
@@ -11617,7 +11672,7 @@ EXHIBITS.io = {
       mark.center.set(0.5, i === 4 ? 1.6 : -0.9);
       return mark;
     });
-    const surface = ioLakeScene(sun);
+    const surface = ioLakeScene();
     const base = io.clone().addScaledVector(up, 90 * rI);
     surface.scene.position.copy(base);
     surface.scene.scale.setScalar(rI * 0.1);
@@ -11673,7 +11728,7 @@ EXHIBITS.io = {
         const size = surface.scene.scale.x;
         surface.step(now, size);
         const k = REDUCED_MOTION ? 0.45 : THREE.MathUtils.clamp((x - 3.5) / (IO_FILM - 6), 0, 1);
-        const way = k - Math.sin(k * Math.PI * 2) * 0.09; // slower in the middle, over the lake
+        const way = k - Math.sin(k * Math.PI * 2) * 0.12; // slower in the middle, deep in the lake
         camera.position.copy(surface.eyes.getPoint(way)).multiplyScalar(size).add(base);
         controls.target.copy(surface.looks.getPoint(way)).multiplyScalar(size).add(base);
       } else {
