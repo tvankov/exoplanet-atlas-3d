@@ -1413,6 +1413,8 @@ const PLANET_FRAGMENT = `
   uniform vec3 uLightDir;   // from the planet towards its star
   uniform float uAtmosphere; // 1 for planets with a thick gas envelope, 0 otherwise
   uniform float uArt;        // 1 in the artistic look: invented patterns on top of the colour
+  uniform sampler2D uRock;   // a painted surface for the rocky worlds (textures/rock), used once it has loaded
+  uniform float uRockOn;
   varying vec3 vPos;
   varying vec3 vNormal;
   varying vec3 vNormalView;
@@ -1536,9 +1538,23 @@ const PLANET_FRAGMENT = `
           base = mix(base, vec3(0.22, 0.17, 0.15), smoothstep(0.58, 0.72, mid) * 0.5);
         }
         // Fine grain over all of the ground (not the lava crust), so that the part facing us shows rock and dust too and not only the edge.
+        // A painted surface (invented, see THIRD_PARTY_NOTICES) takes the place of the patterns for the dry worlds; the lava and the dusty
+        // ice keep their own. The map is read as a sphere; near the seam the slope of the other half is used, so that no line shows.
+        bool painted = uRockOn > 0.5 && arch != 0 && arch != 5;
+        if (painted) {
+          vec2 uvA = vec2(atan(n.z, n.x) * 0.159155 + 0.5, asin(clamp(n.y, -1.0, 1.0)) * 0.31831 + 0.5);
+          vec2 uvB = vec2(fract(uvA.x + 0.5), uvA.y);
+          vec2 dxA = dFdx(uvA), dyA = dFdy(uvA);
+          vec2 dxB = dFdx(uvB), dyB = dFdy(uvB);
+          if (abs(dxB.x) + abs(dyB.x) < abs(dxA.x) + abs(dyA.x)) { dxA = dxB; dyA = dyB; }
+          base = pow(textureGrad(uRock, uvA, dxA, dyA).rgb, vec3(1.0 / 2.2));
+          reliefAmount = 0.12;
+          emit = vec3(0.0);
+          gloss = 0.0;
+        }
         // The light comes from the front in the middle of the disc, so the relief shows little there; this is colour, not light: grain, and
         // darker and lighter patches of ground of a hand's width, so that the middle shows rock and dust like the edge does.
-        if (arch != 0) {
+        if (arch != 0 && !painted) {
           float grain = fbm(n * 45.0 + seedOffset(uSeed * 4.0));
           float blot = fbm(n * 16.0 + seedOffset(uSeed * 6.0));
           base *= (0.76 + 0.48 * grain) * (0.78 + 0.44 * smoothstep(0.3, 0.7, blot));
@@ -2255,12 +2271,46 @@ function gasMaterial(p) {
 // world as numbered in PLANET_FRAGMENT (5 is the dusty ice world).
 const FORCED_LOOK = { "Teegarden's Star b": 5, "Teegarden's Star c": 5 };
 
+// The painted surfaces of the rocky exoplanets (textures/rock/rock-1 to 8, made from the maps of Mars, Mercury and Pluto with an AI image tool and
+// invented, like the rest of the artistic look). A planet gets one by its name, from the ones that fit its temperature: the light, whitish
+// ones (6) only for cold worlds. Number 8 (blue-green stains) is left out on purpose: it looks like water, and nothing says that. The picture loads late and is shared; until it is there the
+// patterns of the shader show.
+const ROCK_ALL = [1, 2, 3, 4, 5, 7];
+const ROCK_COLD = [3, 5, 6, 7, 2];
+const rockPlaceholder = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+rockPlaceholder.needsUpdate = true;
+const rockCache = new Map(); // number -> { texture, users }
+function rockSurface(material, p) {
+  const pool = p.temp > 0 && p.temp < 230 ? ROCK_COLD : ROCK_ALL;
+  const hash = [...p.name].reduce((h, c) => (h * 131 + c.charCodeAt(0)) >>> 0, 7);
+  const number = pool[hash % pool.length];
+  let entry = rockCache.get(number);
+  if (!entry) {
+    entry = { texture: null, users: [] };
+    rockCache.set(number, entry);
+    lateTexture(
+      `textures/rock/rock-${number}.jpg`,
+      (texture, upload) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.anisotropy = 4;
+        upload();
+        entry.texture = texture;
+        for (const m of entry.users) (m.uniforms.uRock.value = texture), (m.uniforms.uRockOn.value = 1);
+      },
+      0x808080
+    );
+  }
+  if (entry.texture) (material.uniforms.uRock.value = entry.texture), (material.uniforms.uRockOn.value = 1);
+  else entry.users.push(material);
+}
+
 function planetMaterial(p) {
   if (p.earth) return earthMaterial();
   if (p.flatten && p.texture) return gasMaterial(p);
   if (p.look !== undefined) return solarLookMaterial(p);
   if (p.type) {
-    return new THREE.ShaderMaterial({
+    const material = new THREE.ShaderMaterial({
       uniforms: {
         uType: { value: p.type === "unknown" ? 4 : PLANET_TYPES.indexOf(p.type) },
         uTemp: { value: p.temp ?? 0 },
@@ -2268,11 +2318,15 @@ function planetMaterial(p) {
         uArt: artUniform, // one shared object, so the switch changes every planet at once
         uSeed: { value: seedFrom(p.name) },
         uForce: { value: FORCED_LOOK[p.name] ?? -1 },
+        uRock: { value: rockPlaceholder },
+        uRockOn: { value: 0 },
         uLightDir: { value: new THREE.Vector3(0, 0, 1) }, // updated every frame from the orbit
       },
       vertexShader: PLANET_VERTEX,
       fragmentShader: PLANET_FRAGMENT,
     });
+    if (p.type === "rocky") rockSurface(material, p);
+    return material;
   }
   // The plain planets of our own system are lit by the Sun like the textured ones, so they show a
   // day and a night side instead of a flat disc.
