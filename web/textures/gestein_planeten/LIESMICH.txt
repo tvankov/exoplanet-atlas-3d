@@ -1,0 +1,27 @@
+FELSPLANETEN (bis 1,6 Erdradien, 1.204 Planeten im Katalog)
+==========================================================
+
+Allgemeine Regeln stehen in ../LIESMICH_TEXTUREN.txt. Hier nur das, was für Felsplaneten gilt.
+
+Deine ersten 8 Bilder liegen hier. Ziel sind etwa 20 insgesamt. Gewählt wird nach Name und Temperatur des Planeten.
+Die ersten acht haben ihre Regeln schon: 1 und 4 warm, 6 kalt, 8 nicht benutzt (blaugrüne Flecken sehen nach Wasser aus, das niemand weiß).
+
+WAS DAS BILD ZEIGEN SOLL
+- Trockene Welten: Staub, Fels, Krater, Spalten, Dünen, Eis nur bei kalten Planeten.
+- Vorlagen: Mars, Merkur, Mond, Pluto, Ceres, Callisto. Echte Karten liegen im Projekt (mars.jpg, mercury.jpg, moon.jpg, pluto_8k.jpg, ceres.jpg).
+- Gute Mischung für 20 Bilder:
+    heiß und trocken (rötlich, braun, dunkel): 4 bis 5
+    gemäßigt (Wüste, Rost, Schiefer, Asche): 7 bis 8
+    kalt (hell, grau, weiß, eisige Flächen): 4 bis 5  (mit dem Wort "kalt" im Namen)
+    ungewöhnlich (Streifen, große Becken, Spalten): 2 bis 3
+- Lava Welten und Eis Welten mit Staub baut der Shader schon selbst, die brauchen kein Bild.
+
+BEISPIELPLANETEN ZUM RECHERCHIEREN (Werte aus unserem Katalog, Radius in Erdradien, Temperatur in Kelvin)
+- Heiß: 55 Cnc e (1,9 / 1.958 K), CoRoT-7 b (1,7 / 1.756 K), Kepler-10 b (1,5 / 2.188 K), GJ 367 b (0,7 / 1.329 K), LHS 3844 b (1,3 / 816 K). Sehr nah am Stern, vermutlich dunkel und kahl.
+- Warm: TRAPPIST-1 b (1,1 / 398 K), GJ 1132 b (1,2 / 584 K), L 98-59 c (1,3 / 526 K), LP 791-18 d (1,0 / 396 K).
+- Gemäßigt bis kühl: TRAPPIST-1 e (0,92 / 250 K), TOI-700 d (1,1 / 269 K), TOI-700 e (0,92 / 273 K), Kepler-442 b (1,3 / 241 K), Teegarden's Star b (1,05 / 277 K).
+- Kalt: Proxima Cen b (1,0 / 218 K), TRAPPIST-1 g (1,1 / 197 K).
+Zur Erinnerung: Das sind Gleichgewichtstemperaturen aus Sternlicht und Abstand, ohne Atmosphäre gerechnet. Wie es auf der Oberfläche wirklich ist, weiß niemand.
+
+WAS NIEMAND WEISS
+Von keinem dieser Planeten kennt man die Oberfläche. Alles ist erfunden.

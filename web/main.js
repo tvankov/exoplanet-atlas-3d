@@ -1421,6 +1421,15 @@ const PLANET_FRAGMENT = `
   varying vec3 vView;
   uniform int uForce;       // -1 for none, otherwise the number of the world kind to draw
   ${NOISE_GLSL}
+  // The painted surface read as a sphere; near the seam the slope of the other half is used, so that no line shows.
+  vec3 paintedColour(vec3 n) {
+    vec2 uvA = vec2(atan(n.z, n.x) * 0.159155 + 0.5, asin(clamp(n.y, -1.0, 1.0)) * 0.31831 + 0.5);
+    vec2 uvB = vec2(fract(uvA.x + 0.5), uvA.y);
+    vec2 dxA = dFdx(uvA), dyA = dFdy(uvA);
+    vec2 dxB = dFdx(uvB), dyB = dFdy(uvB);
+    if (abs(dxB.x) + abs(dyB.x) < abs(dxA.x) + abs(dyA.x)) { dxA = dxB; dyA = dyB; }
+    return pow(textureGrad(uRock, uvA, dxA, dyA).rgb, vec3(1.0 / 2.2));
+  }
 
   void main() {
     vec3 n = normalize(vPos);
@@ -1542,12 +1551,7 @@ const PLANET_FRAGMENT = `
         // ice keep their own. The map is read as a sphere; near the seam the slope of the other half is used, so that no line shows.
         bool painted = uRockOn > 0.5 && arch != 0 && arch != 5;
         if (painted) {
-          vec2 uvA = vec2(atan(n.z, n.x) * 0.159155 + 0.5, asin(clamp(n.y, -1.0, 1.0)) * 0.31831 + 0.5);
-          vec2 uvB = vec2(fract(uvA.x + 0.5), uvA.y);
-          vec2 dxA = dFdx(uvA), dyA = dFdy(uvA);
-          vec2 dxB = dFdx(uvB), dyB = dFdy(uvB);
-          if (abs(dxB.x) + abs(dyB.x) < abs(dxA.x) + abs(dyA.x)) { dxA = dxB; dyA = dyB; }
-          base = pow(textureGrad(uRock, uvA, dxA, dyA).rgb, vec3(1.0 / 2.2));
+          base = paintedColour(n);
           reliefAmount = 0.12;
           emit = vec3(0.0);
           gloss = 0.0;
@@ -1575,6 +1579,7 @@ const PLANET_FRAGMENT = `
         base = mix(base, base * 1.3, smoothstep(0.66, 0.82, fbm(p * 2.5 + 4.0)) * 0.6);
         base = mix(base, base * vec3(1.25, 0.8, 0.65), hot * 0.6);
         base = mix(base, base * vec3(0.85, 0.95, 1.1), cold * 0.5);
+        if (uRockOn > 0.5) base = paintedColour(n); // a painted picture instead of the bands
       } else if (uType == 3) {
         // Gas giant: one of four colour families, strong bands and one oval storm.
         float rP = rnd(uSeed, 14.0);
@@ -1592,6 +1597,7 @@ const PLANET_FRAGMENT = `
         base = mix(base, base * vec3(1.25, 0.78, 0.65) + 0.04, storm * 0.85);
         base = mix(base, base * vec3(1.25, 0.8, 0.65), hot * 0.6);
         base = mix(base, base * vec3(0.85, 0.95, 1.1), cold * 0.5);
+        if (uRockOn > 0.5) base = paintedColour(n);
       }
     }
 
@@ -2271,25 +2277,37 @@ function gasMaterial(p) {
 // world as numbered in PLANET_FRAGMENT (5 is the dusty ice world).
 const FORCED_LOOK = { "Teegarden's Star b": 5, "Teegarden's Star c": 5 };
 
-// The painted surfaces of the rocky exoplanets (textures/rock/rock-1 to 8, made from the maps of Mars, Mercury and Pluto with an AI image tool and
-// invented, like the rest of the artistic look). A planet gets one by its name, from the ones that fit its temperature: the light, whitish
-// ones (6) only for cold worlds. Number 8 (blue-green stains) is left out on purpose: it looks like water, and nothing says that. The picture loads late and is shared; until it is there the
-// patterns of the shader show.
-const ROCK_ALL = [1, 2, 3, 4, 5, 7];
-const ROCK_COLD = [3, 5, 6, 7, 2];
+// The painted surfaces of the invented exoplanet looks (textures/rock, mini, neptune and gas, listed in textures/surfaces.json, made by
+// src/build_surface_textures.py from pictures that the owner of the project makes from real maps with an AI image tool, and invented like
+// the rest of the artistic look). A planet gets one by its name, from the pictures of its kind that fit its temperature (the rules "kalt" and
+// "warm" in the list). The picture loads late and is shared; until it is there the patterns of the shader show.
 const rockPlaceholder = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
 rockPlaceholder.needsUpdate = true;
-const rockCache = new Map(); // number -> { texture, users }
+const rockCache = new Map(); // file -> { texture, users }
+let surfaceList = null; // textures/surfaces.json, once it has come
+const surfaceWaiting = [];
+fetch("textures/surfaces.json")
+  .then((r) => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+  .then((list) => {
+    surfaceList = list;
+    for (const [material, p] of surfaceWaiting.splice(0)) rockSurface(material, p);
+  });
+const SURFACE_KIND = { rocky: "rock", miniNeptune: "mini", neptune: "neptune", gasGiant: "gas", unknown: "rock" };
 function rockSurface(material, p) {
-  const pool = p.temp > 0 && p.temp < 230 ? ROCK_COLD : ROCK_ALL;
+  if (!surfaceList) return void surfaceWaiting.push([material, p]);
+  const cold = p.temp > 0 && p.temp < 230;
+  const kind = SURFACE_KIND[p.type] ?? "rock";
+  const pool = (surfaceList[kind] ?? []).filter((e) => !e.t.includes(cold ? "warm" : "kalt"));
+  if (!pool.length) return;
   const hash = [...p.name].reduce((h, c) => (h * 131 + c.charCodeAt(0)) >>> 0, 7);
-  const number = pool[hash % pool.length];
-  let entry = rockCache.get(number);
+  const file = `textures/${pool[hash % pool.length].f}`;
+  let entry = rockCache.get(file);
   if (!entry) {
     entry = { texture: null, users: [] };
-    rockCache.set(number, entry);
+    rockCache.set(file, entry);
     lateTexture(
-      `textures/rock/rock-${number}.jpg`,
+      file,
       (texture, upload) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
@@ -2325,7 +2343,7 @@ function planetMaterial(p) {
       vertexShader: PLANET_VERTEX,
       fragmentShader: PLANET_FRAGMENT,
     });
-    if (p.type === "rocky") rockSurface(material, p);
+    rockSurface(material, p); // every kind with a list of pictures gets one, see SURFACE_KIND
     return material;
   }
   // The plain planets of our own system are lit by the Sun like the textured ones, so they show a

@@ -14,3 +14,17 @@ data/raw/geonames/
 
 # The full USGS mosaics (hundreds of MB) stay local; the build output is in web/textures/
 data/raw/usgs_dwarfs/full/
+
+# The owner's original pictures for the painted exoplanet surfaces stay local (big); the web copies are made by src/build_surface_textures.py
+web/textures/gestein_planeten/*.jp*g
+web/textures/gestein_planeten/*.png
+web/textures/gestein_planeten/*.webp
+web/textures/gasriesen/*.jp*g
+web/textures/gasriesen/*.png
+web/textures/gasriesen/*.webp
+web/textures/neptun_artig/*.jp*g
+web/textures/neptun_artig/*.png
+web/textures/neptun_artig/*.webp
+web/textures/mini_neptun/*.jp*g
+web/textures/mini_neptun/*.png
+web/textures/mini_neptun/*.webp

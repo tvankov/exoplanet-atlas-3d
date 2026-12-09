@@ -1,0 +1,41 @@
+{
+ "rock": [
+  {
+   "f": "rock/rock-1.jpg",
+   "t": [
+    "warm"
+   ]
+  },
+  {
+   "f": "rock/rock-2.jpg",
+   "t": []
+  },
+  {
+   "f": "rock/rock-3.jpg",
+   "t": []
+  },
+  {
+   "f": "rock/rock-4.jpg",
+   "t": [
+    "warm"
+   ]
+  },
+  {
+   "f": "rock/rock-5.jpg",
+   "t": []
+  },
+  {
+   "f": "rock/rock-6.jpg",
+   "t": [
+    "kalt"
+   ]
+  },
+  {
+   "f": "rock/rock-7.jpg",
+   "t": []
+  }
+ ],
+ "mini": [],
+ "neptune": [],
+ "gas": []
+}

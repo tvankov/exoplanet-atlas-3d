@@ -1,0 +1,28 @@
+MINI NEPTUNE (1,6 bis 4 Erdradien, 2.707 Planeten im Katalog, der größte Block)
+================================================================================
+
+Allgemeine Regeln stehen in ../LIESMICH_TEXTUREN.txt. Hier nur das, was für diesen Typ gilt.
+
+Wichtig: Mini Neptune sind keine Felsplaneten. Sie haben vermutlich eine dicke Hülle aus Gas, die Oberfläche darunter bleibt verborgen. Deshalb keine Gesteinsbilder, sondern Wolken und Dunst.
+
+WAS DAS BILD ZEIGEN SOLL
+- Glatter Dunst, sehr weiche Übergänge, wenig Kontrast. Sanfte Bänder oder Wirbel, aber schwach.
+- Zwei Familien sind erlaubt, weil beides gemessen wurde:
+    Dunstig: blass, milchig, fast ohne Muster (bei einigen Mini Neptunen ist das Spektrum flach, das deutet auf Wolken oder Dunst)
+    Klarer: leichte Bänder, etwas mehr Farbe (blassblau, türkis, lavendel)
+- Heiße Mini Neptune dürfen etwas dunkler und wärmer sein, ocker oder bräunlich.
+- Keine Krater, keine Berge, keine Meere, kein Land.
+
+WIE VIELE: etwa 6, einfach 1 bis 6 nummerieren. Die Wörter kalt, warm und nicht gelten nur für Felsplaneten, hier werden sie nicht benutzt.
+
+BEISPIELPLANETEN ZUM RECHERCHIEREN (Werte aus unserem Katalog, Radius in Erdradien, Temperatur in Kelvin)
+- GJ 1214 b: 2,7 Erdradien, 567 K. Berühmt, weil das Spektrum flach ist, also Wolken oder Dunst. Such nach "GJ 1214 b clouds Hubble".
+- K2-18 b: 2,4 Erdradien, 284 K. Viel diskutiert, Wasserdampf und Methan wurden gemeldet, die Deutung ist umstritten. Such nach "K2-18 b JWST" und lies mehrere Quellen, die Aussagen gehen auseinander.
+- TOI-270 d: 2,0 Erdradien, 383 K. Such nach "TOI-270 d JWST".
+- HD 97658 b: 2,1 Erdradien, 751 K. Such nach "HD 97658 b atmosphere".
+- Kepler-22 b: 2,1 Erdradien, 279 K. Der erste Planet im bewohnbaren Bereich, den Kepler fand. Radius 2,1, also eher kein Fels.
+- Kepler-11 g: 3,3 Erdradien, 376 K. Such nach "Kepler-11 system".
+- TOI-1231 b: 3,7 Erdradien, 330 K. Gemäßigt, relativ nah (90 Lichtjahre). Such nach "TOI-1231 b".
+
+WAS NIEMAND WEISS
+Ob diese Planeten eine feste Oberfläche haben, ist offen. Auch Wasser, Wolken und Farbe sind bei den meisten unbekannt. Die Bilder sind Illustrationen und bleiben als "künstlerisch" gekennzeichnet.

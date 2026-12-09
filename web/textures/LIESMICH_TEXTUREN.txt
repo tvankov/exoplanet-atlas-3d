@@ -1,0 +1,67 @@
+TEXTUREN FÜR DIE ERFUNDENEN EXOPLANETEN
+=======================================
+
+Vier Ordner in diesem Verzeichnis, einer pro Planetentyp. Du legst deine Bilder hinein, dann läuft ein Skript, und die Seite benutzt sie.
+
+  gestein_planeten   Felsplaneten, bis 1,6 Erdradien      (1.204 Planeten im Katalog)
+  mini_neptun        Mini-Neptune, 1,6 bis 4 Erdradien    (2.707 Planeten)
+  neptun_artig       Neptun-artige, 4 bis 10 Erdradien    (620 Planeten)
+  gasriesen          Gasriesen, über 10 Erdradien         (1.843 Planeten)
+
+Jeder Ordner hat eine eigene LIESMICH.txt mit Tipps und Beispielplaneten zum Recherchieren.
+
+
+1. BILD
+-------
+- Format: JPG, JPEG, PNG oder WEBP.
+- Seitenverhältnis 2 zu 1 (doppelt so breit wie hoch), zum Beispiel 2048 x 1024. Die Seite macht daraus 1408 x 704.
+- Die Karte wird um eine Kugel gelegt. Die linke und die rechte Kante müssen nahtlos zusammenpassen, sonst sieht man einen Strich.
+- Oben und unten (die Pole) wird das Bild zusammengezogen. Feine Muster dort sind nicht nötig.
+- Keine Schrift, keine Rahmen, keine Sterne im Hintergrund, kein Wasserzeichen im Bild.
+- Das Bild soll die ganze Kugel zeigen, wie eine Weltkarte, nicht eine Kugel von außen.
+
+2. DATEINAME
+------------
+- Die erste Zahl im Namen ist die Nummer: "gestein 12.jpg", "gasriese 3 kalt.png".
+- Jede Nummer nur einmal pro Ordner.
+- Zusatzwörter im Namen setzen Regeln (nur Felsplaneten):
+    kalt    nur für Planeten unter 230 Kelvin (heller, eisiger)
+    warm    nicht für Planeten unter 230 Kelvin (Wüste, Rost, Staub)
+    nicht   wird nicht benutzt (Bild bleibt im Ordner liegen)
+  Beispiel: "gestein 14 kalt.jpg"
+
+3. ABLAUF
+---------
+  a) Bilder in den passenden Ordner legen.
+  b) In diesem Projektordner ausführen:
+       python src/build_surface_textures.py
+     Das Skript macht kleine Web-Kopien (unter 300 KB pro Bild) in rock, mini, neptune und gas und schreibt textures/surfaces.json.
+     Deine Originale ändert es nie.
+  c) Mir Bescheid sagen. Ich schaue, ob es gut aussieht, und wir veröffentlichen es.
+
+4. EHRLICHKEIT, WICHTIG
+-----------------------
+- Niemand hat je die Oberfläche eines Exoplaneten gesehen. Alle diese Bilder sind erfundene Muster, auf der Seite als "künstlerisch" gekennzeichnet.
+- Keine Bilder, die etwas behaupten, was niemand weiß: keine blauen Meere, keine grünen Kontinente, keine Wolken wie auf der Erde, keine Stadtlichter.
+  Gestein: Mars, Merkur, Mond, Pluto sind gute Vorbilder. Gas: Jupiter, Saturn, Uranus, Neptun.
+- Heißen Planeten (über 1.000 Kelvin) sollte man es ansehen können (dunkel, rötlich), kalten nicht.
+
+5. RECHTLICHES
+--------------
+- Die Vorlagen von NASA und USGS sind gemeinfrei beziehungsweise "bitte Autoren nennen". Siehe THIRD_PARTY_NOTICES.md im Projektordner.
+- Für Bilder aus KI-Werkzeugen gelten die Nutzungsbedingungen des Anbieters. Prüfe sie für dein Konto, vor allem bei gewerblicher Nutzung.
+- Keine fremden Bilder mit Copyright als Vorlage für die KI nehmen (zum Beispiel aus Filmen oder von Künstlern).
+
+6. WO GIBT ES ECHTE VORLAGEN
+----------------------------
+NASA hat Karten von Planeten, aber nicht für alle echte:
+- Jupiter: NASA 3D Resources, aus Voyager Bildern, JPL/Caltech.
+    https://science.nasa.gov/3d-resources/jupiter
+- Saturn und Neptun: auf den NASA Seiten ausdrücklich als "fictional" (künstlerisch) gekennzeichnet. Nur als Stilvorlage nutzen, nicht als Messung.
+    https://science.nasa.gov/3d-resources/saturn/
+    https://science.nasa.gov/3d-resources/neptune/
+- Datenbank mit Planetenkarten von JPL (Jupiter, Saturn, Uranus, Neptun):
+    https://maps.jpl.nasa.gov/tmaps
+  JPL sagt selbst, dass Karten von Gasplaneten nur beispielhaft sind, weil sich die Wolken täglich ändern.
+- Uranus: gibt es kaum als Karte, man sieht fast nur glatte blaugrüne Dunstschichten (Voyager 2 und Hubble Bilder).
+Bitte vor dem Herunterladen die Nutzungsbedingungen der jeweiligen Seite lesen. Laden mache ich nur, wenn du es mir ausdrücklich sagst.

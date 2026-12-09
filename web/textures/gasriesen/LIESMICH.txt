@@ -1,0 +1,32 @@
+GASRIESEN (über 10 Erdradien, 1.843 Planeten im Katalog)
+=========================================================
+
+Allgemeine Regeln stehen in ../LIESMICH_TEXTUREN.txt. Hier nur das, was für Gasriesen gilt.
+
+WAS DAS BILD ZEIGEN SOLL
+- Waagerechte Bänder mit Wirbeln, Stürmen (ovale Flecken) und feinen Wolkenstreifen. Keine feste Oberfläche, keine Krater.
+- Verschiedene Farbfamilien, damit nicht alle gleich aussehen:
+    Jupiter artig: beige, braun, rostrot, weiß (Vorlage: Jupiter)
+    Saturn artig: blass gelb, sandfarben, weich
+    Blau: dunkles Blau, Violett (heiße Gasriesen, die laut Messung blau wirken können)
+    Dunkel: fast schwarz oder tief rot, ohne helle Bänder (sehr heiße, "aufgeblähte" Gasriesen)
+    Kalt: milchig, hell, wenig Kontrast (weit vom Stern entfernte Gasriesen)
+- Bänder dürfen leicht wellig sein, aber bleib im Rahmen: ein Gasriese hat Bänder, kein Gemälde.
+- Kein Ring auf dem Bild. Ringe machen wir, wenn überhaupt, getrennt.
+- Ein Sturm pro Bild reicht, nicht zu viele.
+
+WIE VIELE: etwa 8, einfach 1 bis 8 nummerieren. Die Wörter kalt, warm und nicht gelten nur für Felsplaneten, hier werden sie nicht benutzt.
+
+BEISPIELPLANETEN ZUM RECHERCHIEREN (Werte aus unserem Katalog, Radius in Erdradien, Temperatur in Kelvin)
+- HD 209458 b: 15,6 Erdradien, 1.459 K. Einer der ersten bekannten Transit Planeten, "Osiris".
+- 51 Peg b: 14,1 Erdradien, 1.329 K. Der erste Exoplanet bei einem Stern wie unserer Sonne (Nobelpreis 2019 für die Entdeckung).
+- HD 189733 b: 12,7 Erdradien, 1.209 K. Für die blaue Farbe gibt es eine Messung (Hubble), such nach "HD 189733 b blue Hubble".
+- WASP-12 b: 22,0 Erdradien, 2.601 K. Sehr heiß, sehr dunkel, von seinem Stern in die Länge gezogen. Such nach "WASP-12 b dark".
+- WASP-17 b: 21,0 Erdradien, 1.755 K. Sehr aufgebläht, ganz geringe Dichte.
+- Kepler-7 b: 18,2 Erdradien, 1.630 K. Wolkenhelligkeit wurde mit Kepler gemessen. Such nach "Kepler-7 b clouds".
+- WASP-39 b: 14,3 Erdradien, 1.166 K. Erster Gasplanet mit Kohlendioxid in der Atmosphäre (James Webb). Such nach "WASP-39 b JWST".
+- 55 Cnc d: 13,0 Erdradien, 105 K. Kalt, weit weg vom Stern, wie ein Jupiter. Such nach "55 Cnc d".
+- HD 106906 b: 12,4 Erdradien, 1.800 K. Sehr weit vom Stern entfernt (650 AU), jung und heiß. Such nach "HD 106906 b direct imaging".
+
+WAS NIEMAND WEISS
+Die Farben der meisten Gasriesen sind unbekannt. Gemessen sind Größe, Masse, Temperatur und bei wenigen Planeten grobe Helligkeit oder Farbe. Alles andere ist erfunden und bleibt als "künstlerisch" gekennzeichnet.

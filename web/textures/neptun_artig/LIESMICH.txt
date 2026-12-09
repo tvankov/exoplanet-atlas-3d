@@ -1,0 +1,31 @@
+NEPTUN ARTIGE PLANETEN (4 bis 10 Erdradien, 620 Planeten im Katalog)
+=====================================================================
+
+Allgemeine Regeln stehen in ../LIESMICH_TEXTUREN.txt. Hier nur das, was für diesen Typ gilt.
+
+WAS DAS BILD ZEIGEN SOLL
+- Dicke Gasatmosphäre mit weichen, breiten Bändern. Weniger Kontrast als bei Gasriesen, mehr Dunst.
+- Vorbilder: Neptun (tiefes Blau, einzelne helle Wolkenstreifen und dunkle Flecken) und Uranus (fast glatt, blaugrün).
+- Farbfamilien:
+    Blau: wie Neptun
+    Blaugrün: wie Uranus, sehr glatt
+    Violett oder Grau: dunstig
+    Warm: ocker, blass orange, für heiße Planeten
+- Kein fester Boden, keine Krater, keine Flecken, die wie Land aussehen.
+- Bänder dürfen etwas wellig sein, einzelne helle Wolken sind gut.
+
+WIE VIELE: etwa 8, einfach 1 bis 8 nummerieren. Die Wörter kalt, warm und nicht gelten nur für Felsplaneten, hier werden sie nicht benutzt.
+
+BEISPIELPLANETEN ZUM RECHERCHIEREN (Werte aus unserem Katalog, Radius in Erdradien, Temperatur in Kelvin)
+- GJ 436 b: 4,2 Erdradien, 686 K. Ein "heißer Neptun", gut untersucht. Such nach "GJ 436 b atmosphere".
+- GJ 3470 b: 4,6 Erdradien, 594 K. Such nach "GJ 3470 b atmosphere".
+- HAT-P-11 b: 4,4 Erdradien, 838 K. Einer der ersten Neptun großen Planeten mit Wasserdampf Nachweis. Such nach "HAT-P-11 b water".
+- Kepler-11 e: 4,2 Erdradien, 582 K. Teil eines Systems mit sechs Planeten bei einem Stern. Such nach "Kepler-11 system".
+- Kepler-16 b: 8,4 Erdradien, 206 K. Umkreist zwei Sterne zugleich (Tatooine). Such nach "Kepler-16 b circumbinary".
+- HAT-P-26 b: 7,1 Erdradien, 1.080 K. Such nach "HAT-P-26 b atmosphere".
+- Kepler-79 d: 7,2 Erdradien, 592 K. Sehr geringe Dichte, "Watte Planet". Such nach "Kepler-79 d low density".
+
+Echte Vorlagen von der NASA siehe ../LIESMICH_TEXTUREN.txt, Punkt 6 (Neptun und Uranus). Neptun auf der NASA Seite ist ausdrücklich eine künstlerische Version.
+
+WAS NIEMAND WEISS
+Von den meisten dieser Planeten kennt man Größe, Masse und Temperatur, bei einigen die Atmosphäre. Farbe und Wolken sind erfunden.
