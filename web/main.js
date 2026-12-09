@@ -46,7 +46,7 @@ const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
 // for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
-if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; } };
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -2298,6 +2298,48 @@ function stepLines(dt) {
   STAR_CALM.value = lineShow.flight;
   if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 3); // our own Milky Way's picture goes on the way out
 }
+// The tour of the habitable worlds, at each stop: 1. the look over the whole system, 2. a slow zoom to the planet, 3. a slow turn round it for as
+// long as the story is read (at least TOUR_ORBIT_MIN seconds), 4. back out to the look over the system, where it stays. A touch, a scroll, an
+// arrow or the end of the tour stops it; a visitor who asked for less motion gets the still look over the system only.
+const TOUR_HOLD = 6, TOUR_HOLD_SAME = 3; // seconds of the look over the system (shorter when the stop is in the same system as the one before)
+const TOUR_ZOOM_MS = 12000, TOUR_OUT_MS = 8000;
+const TOUR_ORBIT_MIN = 25, TOUR_ORBIT_MAX = 120, TOUR_ORBIT_RATE = 0.02; // seconds, seconds, radians per second (about 1.1 degrees)
+let tourAnim = null; // { phase: wait | hold | zoom | orbit | out, at, last, hold }
+function stepTourAnim(now) {
+  const a = tourAnim;
+  if (!a) return;
+  if (tourBar.hidden || trip) return void (tourAnim = null);
+  if (a.phase === "wait") {
+    if (flight) return;
+    a.phase = "hold";
+    a.at = now;
+  } else if (a.phase === "hold") {
+    if (flight || now - a.at < a.hold) return;
+    enterCloseup();
+    updateCloseupButton();
+    if (flight) flight.ms = TOUR_ZOOM_MS;
+    a.phase = "zoom";
+  } else if (a.phase === "zoom") {
+    if (flight) return;
+    a.phase = "orbit";
+    a.at = a.last = now;
+  } else if (a.phase === "orbit") {
+    const dt = Math.min(now - a.last, 0.1);
+    a.last = now;
+    const offset = camera.position.clone().sub(controls.target).applyAxisAngle(camera.up, TOUR_ORBIT_RATE * dt);
+    camera.position.copy(controls.target).add(offset);
+    camera.lookAt(controls.target);
+    const t = now - a.at;
+    if (t > TOUR_ORBIT_MAX || (t > TOUR_ORBIT_MIN && !playing && !isReading())) {
+      leaveCloseup();
+      flyTo(current);
+      updateCloseupButton();
+      if (flight) flight.ms = TOUR_OUT_MS;
+      a.phase = "out";
+    }
+  } else if (a.phase === "out" && !flight) tourAnim = null;
+}
+for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (tourAnim = null), { passive: true });
 // A very slight turn to the left at some stops of the trail, three seconds after arriving: the camera goes a little way round what it looks
 // at, softly. A touch, a flight or the way to the next stop ends it.
 const DRIFT_STOPS = new Set(["proxima-cen-b", "titan-huygens", "dart-impact", "halley", "m87-black-hole", "crab-nebula", "betelgeuse-dimming", "io-volcanoes", "pluto-heart"]);
@@ -4577,6 +4619,7 @@ function animate() {
   stepSoft(now, dt);
   stepLines(dt);
   stepDrift(now);
+  stepTourAnim(now);
   if (realScale) {
     updateCameraRange();
     followSky();
@@ -16396,11 +16439,15 @@ function showTourStop() {
   document.getElementById("tour-name").textContent = planet.pl_name;
   document.getElementById("tour-info").textContent = `${tourIndex + 1} / ${tourList.length} · ${star.dist_ly.toFixed(1)} ${t.lightYears}`;
 }
+let tourAnimStar = null; // the system of the stop before
 function tourGo(i) {
   tourIndex = (i + tourList.length) % tourList.length;
   if (tourIndex === tourList.length - 1) trackOnce("tour-complete");
   const place = resolvePlace(tourList[tourIndex].planet.pl_name);
   if (place) showPlace(place, false, true); // the whole system, so that the green zone is in view
+  const sameSystem = tourAnimStar === tourList[tourIndex].star;
+  tourAnimStar = tourList[tourIndex].star;
+  tourAnim = REDUCED_MOTION ? null : { phase: "wait", hold: sameSystem ? TOUR_HOLD_SAME : TOUR_HOLD };
   showTourStop();
   track("tour-step");
 }
@@ -16411,6 +16458,8 @@ function tourStart() {
   tourGo(0);
 }
 function tourEnd() {
+  tourAnim = null;
+  tourAnimStar = null;
   tourBar.hidden = true;
 }
 document.getElementById("tour-prev").addEventListener("click", () => tourGo(tourIndex - 1));
