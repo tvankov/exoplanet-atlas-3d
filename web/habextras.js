@@ -39,7 +39,7 @@ const TEXT = {
     skyNote: "Worked out, no photograph exists",
     sentences: {
       size: (x, calc, same) => `${same ? "Next to the Earth the planet would be about as wide." : `Next to the Earth the planet would be about ${x} times as wide.`}${calc ? " Its radius is worked out from its mass." : ""}`,
-      real: "Now the same system to true scale: the planet is a tiny dot and the distances are huge. In our usual drawing the distances are squeezed and stars and planets are drawn bigger, so that you can see them.",
+      real: "Now the same system to true scale: the planet is a tiny dot and the distances are huge. The green ring marks it, otherwise it could not be seen at all. In our usual drawing the distances are squeezed and stars and planets are drawn bigger, so that you can see them.",
       grav: (g, min, same) => `You would feel ${same ? "about as heavy there as on the Earth" : `about ${g} times as heavy there as on the Earth`}${min ? ", if the mass is not much more than the lowest value measured" : ""}. That is worked out from the mass and the radius.`,
       temp: (c, e) => `Without an air, the surface would be at about ${c} degrees Celsius. The Earth would be at about ${e} without its air. What this planet has for an air, nobody knows.`,
       dist: (host, ly, voy) => `The light of ${host} needs about ${ly} years to reach us. A craft at the speed of Voyager 1, about 17 kilometres a second, would need about ${voy} years. Both are worked out.`,
@@ -83,7 +83,7 @@ const TEXT = {
     skyNote: "Gerechnet, ein Foto gibt es nicht",
     sentences: {
       size: (x, calc, same) => `${same ? "Neben der Erde wäre der Planet etwa gleich breit." : `Neben der Erde wäre der Planet etwa ${x}-mal so breit.`}${calc ? " Sein Radius ist aus der Masse berechnet." : ""}`,
-      real: "Jetzt dasselbe System im echten Maßstab: Der Planet ist nur ein winziger Punkt, und die Abstände sind riesig. In unserer üblichen Darstellung sind die Abstände gestaucht, und Sterne und Planeten sind größer gezeichnet, damit man sie sieht.",
+      real: "Jetzt dasselbe System im echten Maßstab: Der Planet ist nur ein winziger Punkt, und die Abstände sind riesig. Der grüne Ring markiert ihn, sonst wäre er gar nicht zu sehen. In unserer üblichen Darstellung sind die Abstände gestaucht, und Sterne und Planeten sind größer gezeichnet, damit man sie sieht.",
       grav: (g, min, same) => `Man würde sich dort ${same ? "etwa so schwer fühlen wie auf der Erde" : `etwa ${g}-mal so schwer fühlen wie auf der Erde`}${min ? ", wenn die Masse nicht viel größer ist als der gemessene Mindestwert" : ""}. Das ist aus Masse und Radius gerechnet.`,
       temp: (c, e) => `Ohne Lufthülle läge die Temperatur an der Oberfläche bei etwa ${c} Grad Celsius. Die Erde läge ohne ihre Lufthülle bei etwa ${e} Grad. Was dieser Planet für eine Lufthülle hat, weiß niemand.`,
       dist: (host, ly, voy) => `Das Licht von ${host} braucht etwa ${ly} Jahre bis zu uns. Eine Sonde mit dem Tempo von Voyager 1, etwa 17 Kilometer pro Sekunde, bräuchte etwa ${voy} Jahre. Beides ist gerechnet.`,

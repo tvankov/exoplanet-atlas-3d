@@ -47,7 +47,7 @@ const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
 // for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
-if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get cards() { return habCards; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get cards() { return habCards; }, get peek() { return { start: peekStart, end: peekEnd, system: activeExo, current, ring }; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -2346,16 +2346,20 @@ for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListene
 function peekStart() {
   if (peekReal || REDUCED_MOTION || realScale || !tourAnim || tourBar.hidden || !lastStory || trip) return;
   const { star, planet } = lastStory;
-  peekReal = { star, planet };
+  peekReal = { star, planet, zone: zoneOn };
   tourAnim = { phase: "peek" };
+  zoneOn = false; // the green zone is not drawn in the true-scale look: it would cover the star and the planets
   setRealScale(true);
   showSystem(star, planet, true);
+  // farther away than the usual view, so that the outermost orbit and its planet are on the screen also of a narrow phone
+  if (activeExo) startFlight(() => toMapPosition(star, new THREE.Vector3()), activeExo.viewDistance * 2, viewDirectionOf(activeExo));
   habCards.tag(UI[lang].peekReal ?? (lang === "de" ? "Echter Maßstab" : "True scale"));
 }
 function peekEnd(resume) {
   if (!peekReal) return;
-  const { star, planet } = peekReal;
+  const { star, planet, zone } = peekReal;
   peekReal = null;
+  zoneOn = zone;
   habCards.tag(null);
   if (!realScale) return; // the visitor switched it off by hand
   setRealScale(false);
@@ -3268,6 +3272,7 @@ function playCue(i) {
   }
   peekEnd(true);
   if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
+  else habCards.hide(); // a drawing is there only while its own sentence is read, the next one comes with its sentence
 }
 function cueTimeline(from) {
   clearCues();
