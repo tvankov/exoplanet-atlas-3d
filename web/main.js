@@ -2299,15 +2299,20 @@ function stepLines(dt) {
 // A very slight turn to the left at some stops of the trail, three seconds after arriving: the camera goes a little way round what it looks
 // at, softly. A touch, a flight or the way to the next stop ends it.
 const DRIFT_STOPS = new Set(["proxima-cen-b", "titan-huygens", "dart-impact", "halley", "m87-black-hole", "crab-nebula", "betelgeuse-dimming", "io-volcanoes", "pluto-heart"]);
-const DRIFT_ANGLE = 0.2, DRIFT_SECONDS = 8;
+// and at some a very slight move forward, towards what is looked at (Proxima b has both)
+const CREEP_STOPS = new Set(["pds-70-b", "proxima-cen-b", "trappist-1", "51-peg-b"]);
+const DRIFT_ANGLE = 0.2, CREEP_PART = 0.12, DRIFT_SECONDS = 8; // the part of the way to the target
+const driftFor = (id, wait) => (!REDUCED_MOTION && (DRIFT_STOPS.has(id) || CREEP_STOPS.has(id)) ? { from: performance.now() / 1000 + wait, done: 0, near: 0, turn: DRIFT_STOPS.has(id), creep: CREEP_STOPS.has(id) } : null);
 let drift = null; // { from: when it begins, done: the part of the angle already gone }
 function stepDrift(now) {
   if (!drift || now < drift.from) return;
   if (flight || pathJump || pathBar.hidden) return void (drift = null);
-  const k = THREE.MathUtils.smootherstep(now - drift.from, 0, DRIFT_SECONDS) * DRIFT_ANGLE;
-  camera.position.sub(controls.target).applyAxisAngle(camera.up, -(k - drift.done)).add(controls.target);
+  const part = THREE.MathUtils.smootherstep(now - drift.from, 0, DRIFT_SECONDS);
+  const k = drift.turn ? part * DRIFT_ANGLE : 0, near = drift.creep ? part * CREEP_PART : 0;
+  camera.position.sub(controls.target).applyAxisAngle(camera.up, -(k - drift.done)).multiplyScalar((1 - near) / (1 - drift.near)).add(controls.target);
   camera.lookAt(controls.target);
   drift.done = k;
+  drift.near = near;
   if (now - drift.from >= DRIFT_SECONDS) drift = null;
 }
 for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (drift = null), { passive: true });
@@ -15593,7 +15598,7 @@ function pathGo(i) {
     discoveryShow(e.fly);
     showPathStop(false, seconds < 1 ? -1 : seconds);
     library.read(e.id);
-    drift = !REDUCED_MOTION && DRIFT_STOPS.has(e.id) ? { from: performance.now() / 1000 + 5, done: 0 } : null; // after its soft flight
+    drift = driftFor(e.id, 5); // after its soft flight
     return;
   }
   const film = Math.min(11, Math.max(7, 7 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
@@ -15620,7 +15625,7 @@ function pathGo(i) {
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
-    drift = !REDUCED_MOTION && DRIFT_STOPS.has(e.id) ? { from: performance.now() / 1000 + 3, done: 0 } : null;
+    drift = driftFor(e.id, 3);
   }, whole));
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
