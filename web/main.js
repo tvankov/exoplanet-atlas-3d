@@ -3252,6 +3252,33 @@ infoButton.addEventListener("click", () => {
 const listenButton = document.getElementById("story-listen");
 const closeupButton = document.getElementById("story-closeup");
 let storyParagraphs = [];
+// The drawings of the tour follow the voice, and without a voice (muted, a phone that does not tell when it starts a sentence) a clock goes
+// through the paragraphs by their length. A drawing stays until the next one, so that there is always something to see.
+let cueTimers = [];
+function clearCues() {
+  cueTimers.forEach(clearTimeout);
+  cueTimers = [];
+}
+function playCue(i) {
+  const cue = storyCues[i];
+  if (cue?.peek) {
+    habCards.hide();
+    peekStart();
+    return;
+  }
+  peekEnd(true);
+  if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
+}
+function cueTimeline(from) {
+  clearCues();
+  let at = 0;
+  for (let i = from; i < storyParagraphs.length; i++) {
+    if (i === from) playCue(i);
+    else cueTimers.push(setTimeout(() => playCue(i), at));
+    at += (storyParagraphs[i].length / 14) * 1000 + 500; // about fourteen letters a second
+  }
+  cueTimers.push(setTimeout(() => (peekEnd(true), habCards.hide()), at));
+}
 let peekReal = null; // { star, planet } while the tour shows the system to true scale for a moment (see peekStart)
 let storyCues = []; // for each paragraph: the extra of the tour whose drawing plays while it is read, or null
 const habCards = createHabCards();
@@ -3375,6 +3402,7 @@ let look = savedLook === "schematic" ? "schematic" : "artistic";
 artUniform.value = look === "artistic" ? 1 : 0;
 
 function stopSpeaking() {
+  clearCues();
   peekEnd(false);
   if (narration) {
     narration.onended = narration.onerror = null; // a manual stop must not trigger the fallback
@@ -3393,18 +3421,8 @@ function speakWithBrowser() {
   storyParagraphs.forEach((text, i) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = UI[lang].speech;
-    // the drawing of a tour extra plays while its sentence is read
-    utterance.onstart = () => {
-      const cue = storyCues[i];
-      if (cue?.peek) {
-        habCards.hide();
-        peekStart();
-      } else {
-        peekEnd(true);
-        if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
-        else habCards.hide();
-      }
-    };
+    // the drawing of a tour extra plays while its sentence is read; the voice sets the time of the drawings from here on
+    utterance.onstart = () => (tourBar.hidden ? habCards.hide() : cueTimeline(i));
     if (i === storyParagraphs.length - 1) utterance.onend = stopSpeaking;
     say(utterance);
   });
@@ -3507,6 +3525,7 @@ function showStory(star, planet, quiet = false) {
   updateCloseupButton();
   if (!quiet && !planet.moon) explorer?.viewed(planet.pl_name, !!planet.habitable);
   if (!quiet) readOnArrival();
+  if (!quiet && !tourBar.hidden && extras.length) cueTimeline(0);
 }
 // Wherever one flies (a click, the search, a trip, the tour of the habitable worlds), the text of the place is read once one has arrived.
 // Not on the first view, not while a discovery or a learning step tells its own story, and not with the reading switched off.
@@ -16493,6 +16512,7 @@ function showTourStop() {
 }
 let tourAnimStar = null; // the system of the stop before
 function tourGo(i) {
+  clearCues();
   peekEnd(false);
   habCards.hide();
   tourIndex = (i + tourList.length) % tourList.length;
@@ -16512,6 +16532,7 @@ function tourStart() {
   tourGo(0);
 }
 function tourEnd() {
+  clearCues();
   peekEnd(false);
   habCards.hide();
   tourAnim = null;

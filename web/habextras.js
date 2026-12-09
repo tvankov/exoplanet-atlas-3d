@@ -27,12 +27,21 @@ const TEXT = {
     sunName: "Sun",
     kelvin: "Surface temperature, catalogue",
     distNote: "Worked out",
+    gravNote: "Worked out from mass and radius",
+    gravEarth: "Earth",
+    gravWeight: (a, b) => `${a} kg here feel like ${b} kg there`,
+    tempNote: "Without an air, the air is unknown",
+    tempEarth: "Earth, no air",
+    freeze: "water freezes",
+    boil: "water boils",
     badgeReal: "True scale",
     badgeOurs: "Our drawing again",
     skyNote: "Worked out, no photograph exists",
     sentences: {
       size: (x, calc, same) => `${same ? "Next to the Earth the planet would be about as wide." : `Next to the Earth the planet would be about ${x} times as wide.`}${calc ? " Its radius is worked out from its mass." : ""}`,
       real: "Now the same system to true scale: the planet is a tiny dot and the distances are huge. In our usual drawing the distances are squeezed and stars and planets are drawn bigger, so that you can see them.",
+      grav: (g, min, same) => `You would feel ${same ? "about as heavy there as on the Earth" : `about ${g} times as heavy there as on the Earth`}${min ? ", if the mass is not much more than the lowest value measured" : ""}. That is worked out from the mass and the radius.`,
+      temp: (c, e) => `Without an air, the surface would be at about ${c} degrees Celsius. The Earth would be at about ${e} without its air. What this planet has for an air, nobody knows.`,
       dist: (host, ly, voy) => `The light of ${host} needs about ${ly} years to reach us. A craft at the speed of Voyager 1, about 17 kilometres a second, would need about ${voy} years. Both are worked out.`,
       type: (host, k) => `${host} is about ${k} kelvin hot at its surface, our Sun about 5,772. Cooler stars shine redder, hotter ones whiter.`,
       sky: (x) => `From there the star would look about ${x} times as wide as our Sun does for us. That is worked out, no photograph from there exists.`,
@@ -62,12 +71,21 @@ const TEXT = {
     sunName: "Sonne",
     kelvin: "Oberflächentemperatur, Katalog",
     distNote: "Gerechnet",
+    gravNote: "Gerechnet aus Masse und Radius",
+    gravEarth: "Erde",
+    gravWeight: (a, b) => `${a} kg hier fühlen sich dort an wie ${b} kg`,
+    tempNote: "Ohne Lufthülle, die Lufthülle ist unbekannt",
+    tempEarth: "Erde, ohne Luft",
+    freeze: "Wasser gefriert",
+    boil: "Wasser kocht",
     badgeReal: "Echter Maßstab",
     badgeOurs: "Wieder unsere Darstellung",
     skyNote: "Gerechnet, ein Foto gibt es nicht",
     sentences: {
       size: (x, calc, same) => `${same ? "Neben der Erde wäre der Planet etwa gleich breit." : `Neben der Erde wäre der Planet etwa ${x}-mal so breit.`}${calc ? " Sein Radius ist aus der Masse berechnet." : ""}`,
       real: "Jetzt dasselbe System im echten Maßstab: Der Planet ist nur ein winziger Punkt, und die Abstände sind riesig. In unserer üblichen Darstellung sind die Abstände gestaucht, und Sterne und Planeten sind größer gezeichnet, damit man sie sieht.",
+      grav: (g, min, same) => `Man würde sich dort ${same ? "etwa so schwer fühlen wie auf der Erde" : `etwa ${g}-mal so schwer fühlen wie auf der Erde`}${min ? ", wenn die Masse nicht viel größer ist als der gemessene Mindestwert" : ""}. Das ist aus Masse und Radius gerechnet.`,
+      temp: (c, e) => `Ohne Lufthülle läge die Temperatur an der Oberfläche bei etwa ${c} Grad Celsius. Die Erde läge ohne ihre Lufthülle bei etwa ${e} Grad. Was dieser Planet für eine Lufthülle hat, weiß niemand.`,
       dist: (host, ly, voy) => `Das Licht von ${host} braucht etwa ${ly} Jahre bis zu uns. Eine Sonde mit dem Tempo von Voyager 1, etwa 17 Kilometer pro Sekunde, bräuchte etwa ${voy} Jahre. Beides ist gerechnet.`,
       type: (host, k) => `${host} ist an der Oberfläche etwa ${k} Kelvin heiß, unsere Sonne etwa 5.772. Kühlere Sterne leuchten roter, heißere weißer.`,
       sky: (x) => `Von dort sähe der Stern etwa ${x}-mal so breit aus wie unsere Sonne bei uns. Das ist gerechnet, ein Foto von dort gibt es nicht.`,
@@ -108,9 +126,14 @@ export function habExtras(star, planet, lang, zone) {
     const voy = (star.dist_ly * LY_KM) / VOYAGER_KMS / YEAR_S;
     out.push({ key: "dist", text: t.sentences.dist(star.hostname, number(lang, star.dist_ly, star.dist_ly < 10 ? 1 : 0), number(lang, round2(voy), 0)), ly: star.dist_ly, voy });
   }
+  if (planet.pl_bmasse > 0 && r > 0) {
+    const g = planet.pl_bmasse / (r * r); // surface gravity in Earth gravities: mass over radius squared
+    out.push({ key: "grav", text: t.sentences.grav(number(lang, g, g < 10 ? 1 : 0), planet.discoverymethod === "Radial Velocity", g > 0.95 && g < 1.05), g });
+  }
   const days = planet.pl_orbper;
   if (days > 0) out.push({ key: "year", text: t.sentences.year(duration(days * 86400, lang === "de" ? "de" : "en")), days });
   if (star.st_teff > 0) out.push({ key: "type", text: t.sentences.type(star.hostname, number(lang, round2(star.st_teff), 0)), teff: star.st_teff });
+  if (planet.pl_eqt > 0) out.push({ key: "temp", text: t.sentences.temp(number(lang, Math.round(planet.pl_eqt - 273.15), 0), number(lang, -18, 0)), c: planet.pl_eqt - 273.15 });
   if (zone && a > 0) {
     const where = a < zone.inner ? t.sentences.inner : a > zone.outer ? t.sentences.outer : t.sentences.inside;
     out.push({ key: "zone", text: t.sentences.zone(where), a, zone });
@@ -229,6 +252,50 @@ const DRAW = {
     label(g, ctx.t.voyager(duration(ctx.extra.voy * YEAR_S, ctx.lang === "de" ? "de" : "en")), W / 2, y + 52, 12, "rgba(235,240,250,0.8)");
     disc(g, sx - 2, y + 48, 2.5, "#9fb4c8");
     label(g, ctx.t.distNote, W / 2, 168, 10.5, "rgba(235,240,250,0.6)");
+  },
+  grav(g, t, ctx) {
+    const base = 128;
+    const gm = ctx.extra.g;
+    const top = Math.min(gm, 3);
+    const grow = ease(t / 1.4);
+    const bar = (cx, value, color, name) => {
+      const h = 70 * Math.min(value, 3) / 3 * grow + 3;
+      g.fillStyle = color;
+      g.fillRect(cx - 24, base - h, 48, h);
+      label(g, name, cx, base + 16, 11);
+      label(g, `${number(ctx.lang, value, value < 10 ? 1 : 0)} g`, cx, base - h - 6, 12, "#7cffb2");
+    };
+    bar(70, 1, "#2a5fa8", ctx.t.gravEarth);
+    bar(160, top, "#6b747c", ctx.planet.pl_name);
+    // a person of 70 kilograms on both
+    label(g, ctx.t.gravWeight(70, number(ctx.lang, 70 * gm, 0)), 262, 70, 11, "rgba(235,240,250,0.9)", "center");
+    label(g, ctx.t.gravNote, W / 2, 168, 10.5, "rgba(235,240,250,0.6)");
+  },
+  temp(g, t, ctx) {
+    const lo = -120;
+    const hi = 320;
+    const y = (c) => 138 - ((Math.min(hi, Math.max(lo, c)) - lo) / (hi - lo)) * 108;
+    const grow = ease(t / 1.4);
+    g.strokeStyle = "rgba(255,255,255,0.35)";
+    g.setLineDash([3, 4]);
+    for (const [c, name] of [[0, ctx.t.freeze], [100, ctx.t.boil]]) {
+      g.beginPath();
+      g.moveTo(24, y(c));
+      g.lineTo(336, y(c));
+      g.stroke();
+      label(g, name, 336, y(c) - 3, 10, "rgba(235,240,250,0.6)", "right");
+    }
+    g.setLineDash([]);
+    const column = (cx, c, color, name) => {
+      const top = 138 - (138 - y(c)) * grow;
+      g.fillStyle = color;
+      g.fillRect(cx - 18, top, 36, 138 - top);
+      label(g, `${number(ctx.lang, c, 0)} °C`, cx, top - 6, 12, "#7cffb2");
+      label(g, name, cx, 154, 10.5);
+    };
+    column(90, -18, "#2a5fa8", ctx.t.tempEarth);
+    column(180, ctx.extra.c, "#c0603a", ctx.planet.pl_name);
+    label(g, ctx.t.tempNote, W / 2, 171, 10, "rgba(235,240,250,0.6)");
   },
   type(g, t, ctx) {
     const lo = 2300;
