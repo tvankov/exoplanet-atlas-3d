@@ -15524,6 +15524,20 @@ const REAL_PHOTOS = {
     de: "Echte Aufnahme in Infrarot: der junge Planet PDS 70 b als heller Punkt rechts der Mitte. Der Stern ist abgedeckt.", en: "Real infrared image: the young planet PDS 70 b is the bright point right of the middle. The star is masked." },
   "pluto-heart": { src: "images/real/pluto.jpg", credit: "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute (PIA19952)",
     de: "Echte Aufnahme der Sonde New Horizons vom 14. Juli 2015. Die Farben sind verstärkt.", en: "Real picture by the New Horizons probe, 14 July 2015. The colours are enhanced." },
+  "pillars-of-creation": { src: "images/real/pillars.jpg", credit: "NASA, ESA/Hubble and the Hubble Heritage Team (heic1501a), CC BY 4.0",
+    de: "Echte Aufnahme des Weltraumteleskops Hubble (Kamera WFC3, veröffentlicht 2015): die Säulen der Schöpfung im Adlernebel, in sichtbarem Licht.", en: "Real picture by the Hubble Space Telescope (WFC3 camera, released 2015): the Pillars of Creation in the Eagle Nebula, in visible light." },
+  "crab-nebula": { src: "images/real/crab.jpg", credit: "NASA, ESA and Allison Loll/Jeff Hester (Arizona State University); Davide De Martin (ESA/Hubble) (heic0515a), CC BY 4.0",
+    de: "Echte Aufnahme von Hubble (Kamera WFPC2, aus 24 Aufnahmen zusammengesetzt, veröffentlicht 2005): der Krebsnebel, der Überrest einer Supernova.", en: "Real picture by Hubble (WFPC2 camera, put together from 24 exposures, released 2005): the Crab Nebula, the remains of a supernova." },
+  "ring-nebula": { src: "images/real/ringneb.jpg", credit: "NASA, ESA and C. Robert O'Dell (Vanderbilt University) (heic1310a), CC BY 4.0",
+    de: "Echte Aufnahme von Hubble (Kamera WFC3, veröffentlicht 2013): der Ringnebel M57, zusammen mit schon vorhandenen Daten von Teleskopen am Boden.", en: "Real picture by Hubble (WFC3 camera, released 2013): the Ring Nebula, M57, together with existing data from ground-based telescopes." },
+  "io-volcanoes": { src: "images/real/io.jpg", credit: "NASA/JPL/University of Arizona (PIA02308)",
+    de: "Echte Aufnahme der Sonde Galileo vom 3. Juli 1999, ein Farbmosaik aus etwa 130.000 km Abstand.", en: "Real picture by the Galileo probe, 3 July 1999, a colour mosaic from about 130,000 km away." },
+  "enceladus-plumes": { src: "images/real/enceladus.jpg", credit: "NASA/JPL/Space Science Institute (PIA11688)",
+    de: "Echte Aufnahme der Sonde Cassini vom Februar 2010, in Schwarzweiß: Fontänen aus Wassereis und Dampf entlang der Tigerstreifen am Südpol von Enceladus.", en: "Real picture by the Cassini probe from February 2010, in black and white: plumes of water ice and vapour along the tiger stripes near the south pole of Enceladus." },
+  "titan-huygens": { src: "images/real/titan.jpg", credit: "NASA/JPL/ESA/University of Arizona (PIA07232)",
+    de: "Echte Aufnahme der Sonde Huygens vom 14. Januar 2005 von Titans Oberfläche. Die Farben sind aus Messdaten hinzugefügt.", en: "Real picture by the Huygens probe, 14 January 2005, of the surface of Titan. The colours are added from measured data." },
+  "pale-blue-dot": { src: "images/real/paleblue.jpg", credit: "NASA/JPL-Caltech (PIA00452)",
+    de: "Echte Aufnahme von Voyager 1 vom 14. Februar 1990: Die Erde ist nur ein Lichtpunkt, kleiner als ein Bildpunkt.", en: "Real picture by Voyager 1, 14 February 1990: the Earth is only a point of light, smaller than a pixel." },
 };
 let realPhoto = null;
 function showRealPhoto(photo) {
