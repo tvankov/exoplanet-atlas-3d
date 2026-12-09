@@ -1500,7 +1500,8 @@ const PLANET_FRAGMENT = `
           vec3 land = mix(vec3(0.50, 0.48, 0.45), vec3(0.68, 0.64, 0.58), fine);
           float isLand = smoothstep(0.52, 0.58, large);
           base = mix(sea, land, isLand);
-          reliefAmount = 0.05 + 0.25 * isLand; // the sea stays smooth
+          reliefAmount = 0.12 + 0.25 * isLand; // the plains show a little relief too, so that the middle of the disc is not smooth
+          base *= 0.9 + 0.2 * fine;
         } else if (arch == 3) {
           // Ash world: dark charcoal with faint lighter wisps.
           base = mix(vec3(0.24, 0.26, 0.31), vec3(0.46, 0.49, 0.55), mid) * (0.85 + 0.3 * fine);
@@ -1533,6 +1534,14 @@ const PLANET_FRAGMENT = `
           // looked bad on the several planets that got it.
           base = mix(vec3(0.38, 0.30, 0.26), vec3(0.60, 0.50, 0.42), large) * (0.85 + 0.3 * mid);
           base = mix(base, vec3(0.22, 0.17, 0.15), smoothstep(0.58, 0.72, mid) * 0.5);
+        }
+        // Fine grain over all of the ground (not the lava crust), so that the part facing us shows rock and dust too and not only the edge.
+        // The light comes from the front in the middle of the disc, so the relief shows little there; this is colour, not light: grain, and
+        // darker and lighter patches of ground of a hand's width, so that the middle shows rock and dust like the edge does.
+        if (arch != 0) {
+          float grain = fbm(n * 45.0 + seedOffset(uSeed * 4.0));
+          float blot = fbm(n * 16.0 + seedOffset(uSeed * 6.0));
+          base *= (0.76 + 0.48 * grain) * (0.78 + 0.44 * smoothstep(0.3, 0.7, blot));
         }
         // A little hue shift per planet, so two planets of the same kind are still not the same.
         base *= vec3(1.0 + 0.16 * jitter, 1.0, 1.0 - 0.16 * jitter);
@@ -1578,6 +1587,12 @@ const PLANET_FRAGMENT = `
       vec3 e = vec3(0.03, 0.0, 0.0);
       float h = fbm(rq);
       vec3 grad = vec3(fbm(rq + e.xyy) - h, fbm(rq + e.yxy) - h, fbm(rq + e.yyx) - h) / 0.03;
+      // and a second, finer field on top of it: small ridges, stones and hollows, which are what is seen in the middle of the disc
+      vec3 rq2 = n * 28.0 + seedOffset(uSeed * 2.0);
+      vec3 e2 = vec3(0.012, 0.0, 0.0);
+      float h2 = fbm(rq2);
+      vec3 grad2 = vec3(fbm(rq2 + e2.xyy) - h2, fbm(rq2 + e2.yxy) - h2, fbm(rq2 + e2.yyx) - h2) / 0.012;
+      grad += 0.6 * grad2;
       nrm = normalize(nrm - reliefAmount * (grad - dot(grad, nrm) * nrm));
     }
 
