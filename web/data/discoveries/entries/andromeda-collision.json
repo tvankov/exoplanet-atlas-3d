@@ -10,7 +10,7 @@
   "dates": {
     "discovered": null,
     "published": "2026-11-28",
-    "updated": "2026-11-28"
+    "updated": "2026-12-09"
   },
   "aliases": [
     "Andromeda",
@@ -21,7 +21,8 @@
     "galaxy collision",
     "Galaxienkollision"
   ],
-  "picture": { "image": "images/discoveries/andromeda-collision.jpg",
+  "picture": {
+    "image": "images/discoveries/andromeda-collision.jpg",
     "star": 6500
   },
   "fly": {
@@ -136,12 +137,12 @@
         "nasa-m31"
       ],
       "en": {
-        "title": "A faint patch for the naked eye",
-        "text": "In the constellation Andromeda you can see a faint patch from a dark place: the Andromeda Galaxy, 2.5 million light years away. The light that reaches you today set off about {years:2500000} years ago."
+        "title": "Are we going to crash?",
+        "text": "Will our Milky Way collide with another galaxy? You can see our big neighbour yourself from a dark place, as a faint patch: the Andromeda Galaxy, 2.5 million light years away."
       },
       "de": {
-        "title": "Ein schwacher Fleck für das bloße Auge",
-        "text": "Im Sternbild Andromeda siehst du an einem dunklen Ort einen schwachen Fleck: die Andromeda-Galaxie, 2,5 Millionen Lichtjahre entfernt. Das Licht, das heute bei dir ankommt, flog vor etwa {years:2500000} Jahren los."
+        "title": "Stoßen wir zusammen?",
+        "text": "Stößt unsere Milchstraße mit einer anderen Galaxie zusammen? Unsere große Nachbarin siehst du an einem dunklen Ort selbst, als schwachen Fleck: die Andromeda-Galaxie, 2,5 Millionen Lichtjahre entfernt."
       }
     },
     {
@@ -154,11 +155,28 @@
       ],
       "en": {
         "title": "It is coming towards us",
-        "text": "Andromeda is moving towards the Milky Way at about 250,000 miles (about 400,000 km) per hour. In 2012 NASA predicted a head-on collision in about four billion years, with no danger for the Earth."
+        "text": "How do we know? The light of Andromeda shows that it is approaching at about 400,000 km per hour. Hubble measured its sideways motion over several years. So in 2012 NASA predicted a collision in about four billion years."
       },
       "de": {
         "title": "Sie kommt auf uns zu",
-        "text": "Andromeda bewegt sich mit etwa 250.000 Meilen (rund 400.000 km) pro Stunde auf die Milchstraße zu. 2012 sagte die NASA einen Zusammenstoß in etwa vier Milliarden Jahren voraus, ohne Gefahr für die Erde."
+        "text": "Woher wissen wir das? Am Licht von Andromeda sieht man, dass sie sich mit rund 400.000 km pro Stunde nähert. Wie sie seitlich zieht, hat Hubble über Jahre vermessen. 2012 sagte die NASA deshalb einen Zusammenstoß in etwa vier Milliarden Jahren voraus."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "andromeda"
+      },
+      "sources": [
+        "nasa-2012"
+      ],
+      "en": {
+        "title": "Would the stars smash?",
+        "text": "Even then the stars would not hit one another: they are far too far apart. But our Sun would probably be flung onto a new path."
+      },
+      "de": {
+        "title": "Krachen dann die Sterne?",
+        "text": "Selbst dann würden die Sterne nicht aufeinanderprallen: Sie sind viel zu weit voneinander entfernt. Aber unsere Sonne würde wahrscheinlich auf eine neue Bahn geschleudert."
       }
     },
     {
@@ -171,11 +189,11 @@
       ],
       "en": {
         "title": "Or perhaps not?",
-        "text": "In 2025 a new study with Hubble and Gaia found only a 50-50 chance of a collision within the next ten billion years. The Large Magellanic Cloud can pull the Milky Way off course. How it ends is open again."
+        "text": "The surprise came in 2025. With data from Hubble and Gaia, 100,000 possible futures were calculated. The result: only about a 50-50 chance of a collision within the next ten billion years. How it ends is open again."
       },
       "de": {
-        "title": "Oder vielleicht doch nicht?",
-        "text": "2025 fand eine neue Studie mit Hubble und Gaia nur eine Chance von 50 zu 50 auf einen Zusammenstoß in den nächsten zehn Milliarden Jahren. Die Große Magellansche Wolke kann die Milchstraße aus der Bahn ziehen. Wie es ausgeht, ist wieder offen."
+        "title": "Oder doch nicht?",
+        "text": "Die Überraschung kam 2025. Mit Daten von Hubble und Gaia wurden 100.000 mögliche Abläufe durchgerechnet. Ergebnis: nur etwa 50 zu 50 für einen Zusammenstoß in den nächsten zehn Milliarden Jahren. Wie es ausgeht, ist wieder offen."
       }
     }
   ],

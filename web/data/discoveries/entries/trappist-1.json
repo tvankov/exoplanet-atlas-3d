@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "2017",
     "published": "2026-11-28",
-    "updated": "2026-11-28"
+    "updated": "2026-12-09"
   },
   "aliases": [
     "TRAPPIST-1",
@@ -135,12 +135,12 @@
         "nasa-trappist"
       ],
       "en": {
-        "title": "Seven worlds round a tiny star",
-        "text": "You are at TRAPPIST-1, about {years:40} light years from the Earth. Its star is an ultracool dwarf with only 8 % of the mass of the Sun, barely bigger than Jupiter."
+        "title": "How many Earths fit here?",
+        "text": "How many Earth-size worlds fit round a tiny star? You are at TRAPPIST-1, about {years:40} light years away. The star has only 8 % of the mass of the Sun and is barely bigger than Jupiter."
       },
       "de": {
-        "title": "Sieben Welten um einen winzigen Stern",
-        "text": "Du bist bei TRAPPIST-1, etwa {years:40} Lichtjahre von der Erde entfernt. Sein Stern ist ein ultrakühler Zwerg mit nur 8 % der Masse der Sonne, kaum größer als Jupiter."
+        "title": "Wie viele Erden passen hier?",
+        "text": "Wie viele erdgroße Welten passen um einen winzigen Stern? Du bist bei TRAPPIST-1, etwa {years:40} Lichtjahre entfernt. Der Stern hat nur 8 % der Masse der Sonne und ist kaum größer als Jupiter."
       }
     },
     {
@@ -152,12 +152,12 @@
         "eso1706"
       ],
       "en": {
-        "title": "Three in the habitable zone",
-        "text": "All seven planets are about the size of the Earth. Three of them lie in the habitable zone, where liquid water would be possible. Whether there is any, nobody knows yet."
+        "title": "Seven",
+        "text": "There are seven, all about the size of the Earth. And they are packed tightly: all their orbits are much smaller than the orbit of Mercury round our Sun."
       },
       "de": {
-        "title": "Drei in der bewohnbaren Zone",
-        "text": "Alle sieben Planeten sind etwa so groß wie die Erde. Drei von ihnen liegen in der bewohnbaren Zone, wo flüssiges Wasser möglich wäre. Ob es dort welches gibt, weiß noch niemand."
+        "title": "Sieben",
+        "text": "Es sind sieben, alle etwa so groß wie die Erde. Und sie drängen sich dicht zusammen: Alle ihre Bahnen sind viel kleiner als die Bahn des Merkur um unsere Sonne."
       }
     },
     {
@@ -166,16 +166,32 @@
         "id": "trappist"
       },
       "sources": [
-        "nasa-trappist",
         "eso1706"
       ],
       "en": {
-        "title": "A record in 2017",
-        "text": "On 22 February 2017 ESO and NASA announced the first known system of seven Earth-size planets round a single star, found with the Spitzer space telescope and telescopes on the ground."
+        "title": "How do we know?",
+        "text": "Nobody has photographed them. When a planet passes in front of its star, the starlight dims a tiny bit. From these dips in the light, measured with Spitzer and telescopes on the ground, we know the seven."
       },
       "de": {
-        "title": "Ein Rekord im Jahr 2017",
-        "text": "Am 22. Februar 2017 meldeten ESO und NASA das erste bekannte System mit sieben erdgroßen Planeten um einen einzigen Stern, gefunden mit dem Weltraumteleskop Spitzer und Teleskopen am Boden."
+        "title": "Woher wissen wir das?",
+        "text": "Fotografiert hat sie niemand. Zieht ein Planet vor seinem Stern vorbei, wird das Sternlicht ein klein wenig dunkler. Aus diesen Dellen im Licht, gemessen mit Spitzer und Teleskopen am Boden, kennt man die sieben."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "trappistsizes"
+      },
+      "sources": [
+        "eso1706"
+      ],
+      "en": {
+        "title": "Does anyone live there?",
+        "text": "Three of the seven lie in the habitable zone, where liquid water would be possible. Possible does not mean found: whether there is water there, let alone life, this discovery does not tell us."
+      },
+      "de": {
+        "title": "Lebt dort jemand?",
+        "text": "Drei der sieben liegen in der bewohnbaren Zone, wo flüssiges Wasser möglich wäre. Möglich heißt aber nicht nachgewiesen: Ob es dort Wasser gibt, geschweige denn Leben, wissen wir von dieser Entdeckung nicht."
       }
     }
   ],

@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "1993-03-18",
     "published": "2026-11-30",
-    "updated": "2026-11-30"
+    "updated": "2026-12-09"
   },
   "aliases": [
     "Shoemaker-Levy 9",
@@ -25,7 +25,9 @@
     "kind": "view",
     "id": "sl9"
   },
-  "learn": ["scale"],
+  "learn": [
+    "scale"
+  ],
   "related": [
     "great-red-spot",
     "halley"
@@ -90,12 +92,29 @@
         "nasa-sl9"
       ],
       "en": {
+        "title": "What if a comet hits?",
+        "text": "What happens when a comet hits a planet? In 1994 people could watch it. A year before, on 18 March 1993, Carolyn and Gene Shoemaker and David Levy had discovered the comet on a photograph."
+      },
+      "de": {
+        "title": "Was, wenn ein Komet trifft?",
+        "text": "Was passiert, wenn ein Komet einen Planeten trifft? 1994 konnte man dabei zusehen. Ein Jahr vorher, am 18. März 1993, hatten Carolyn und Gene Shoemaker und David Levy den Kometen auf einem Foto entdeckt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "sl9"
+      },
+      "sources": [
+        "nasa-sl9"
+      ],
+      "en": {
         "title": "A string of pearls",
-        "text": "Carolyn and Gene Shoemaker and David Levy found the comet on 18 March 1993, already broken into a string of fragments."
+        "text": "It was no longer one body. In 1992 Jupiter's gravity had torn it apart during a close pass, into more than 20 pieces lined up like pearls. And they were heading back to Jupiter."
       },
       "de": {
         "title": "Eine Perlenkette",
-        "text": "Carolyn und Gene Shoemaker und David Levy fanden den Kometen am 18. März 1993, schon in eine Kette von Bruchstücken zerfallen."
+        "text": "Er war keine einzelne Kugel mehr. Jupiters Schwerkraft hatte ihn 1992 bei einem nahen Vorbeiflug zerrissen, in mehr als 20 Stücke, aufgereiht wie Perlen. Und sie flogen zurück zu Jupiter."
       }
     },
     {
@@ -108,11 +127,11 @@
       ],
       "en": {
         "title": "The impacts",
-        "text": "From 16 to 22 July 1994 more than 20 fragments struck Jupiter. Their plumes rose 2,000 to 3,000 km."
+        "text": "From 16 to 22 July 1994 the pieces struck. How do we know? The Galileo probe had a direct view, and Hubble and telescopes on the Earth watched too. The plumes rose 2,000 to 3,000 km, up to about a quarter of the width of the Earth."
       },
       "de": {
         "title": "Die Einschläge",
-        "text": "Vom 16. bis 22. Juli 1994 schlugen mehr als 20 Bruchstücke auf Jupiter ein. Ihre Wolken stiegen 2.000 bis 3.000 km hoch."
+        "text": "Vom 16. bis 22. Juli 1994 schlugen die Stücke ein. Woher wissen wir das? Die Sonde Galileo sah direkt hin, auch Hubble und Teleskope auf der Erde beobachteten. Die Wolken stiegen 2.000 bis 3.000 km hoch, bis zu etwa einem Viertel des Durchmessers der Erde."
       }
     },
     {
@@ -124,12 +143,12 @@
         "nasa-sl9"
       ],
       "en": {
-        "title": "Dark scars",
-        "text": "The impacts left dark, ringed scars that Jupiter's winds later wiped away."
+        "title": "Small but mighty",
+        "text": "Before it broke up the whole comet was only about 1.5 to 2 km across. Yet NASA compares the force to 300 million atomic bombs. Dark scars were left behind, which Jupiter's winds later wiped away."
       },
       "de": {
-        "title": "Dunkle Narben",
-        "text": "Die Einschläge hinterließen dunkle, ringförmige Narben, die Jupiters Winde später verwischten."
+        "title": "Klein, aber gewaltig",
+        "text": "Der ganze Komet war vor dem Zerfall nur etwa 1,5 bis 2 km groß. Trotzdem vergleicht die NASA die Wucht mit 300 Millionen Atombomben. Zurück blieben dunkle Narben, die Jupiters Winde später verwischten."
       }
     }
   ],
