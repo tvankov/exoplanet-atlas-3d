@@ -28,3 +28,6 @@ web/textures/neptun_artig/*.webp
 web/textures/mini_neptun/*.jp*g
 web/textures/mini_neptun/*.png
 web/textures/mini_neptun/*.webp
+web/textures/detail_gestein/*.jp*g
+web/textures/detail_gestein/*.png
+web/textures/detail_gestein/*.webp

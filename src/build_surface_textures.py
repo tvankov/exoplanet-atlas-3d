@@ -9,6 +9,9 @@ Nothing is sent anywhere. The originals are never changed.
   mini_neptun        mini/mini-N.jpg    mini-Neptunes (1.6 to 4)
   neptun_artig       neptune/neptune-N.jpg   Neptune-like planets (4 to 10)
   gasriesen          gas/gas-N.jpg      gas giants (over 10)
+  detail_gestein     detail/detail-N.jpg   close-up ground pictures (craters, cracks, dunes, ice) that tile over the maps of the rocky planets
+                                           when one looks closely. They are made square, seamless and flat (only the fine structure is kept,
+                                           not the colour and not the light that is painted into the picture), see detail_copy.
 
 The number N is the first number in the file name ("gestein 12 kalt.jpg" -> 12). A word in the name sets a rule:
   kalt   only for planets colder than 230 K (rocky planets only)
@@ -23,11 +26,19 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX = ROOT / "web" / "textures"
-KINDS = {"gestein_planeten": ("rock", "rock"), "mini_neptun": ("mini", "mini"), "neptun_artig": ("neptune", "neptune"), "gasriesen": ("gas", "gas")}
+KINDS = {
+    "gestein_planeten": ("rock", "rock"),
+    "mini_neptun": ("mini", "mini"),
+    "neptun_artig": ("neptune", "neptune"),
+    "gasriesen": ("gas", "gas"),
+    "detail_gestein": ("detail", "detail"),
+}
+DETAIL = 512  # the detail pictures are this many pixels square
 LEGACY = {("rock", 1): ["warm"], ("rock", 4): ["warm"], ("rock", 6): ["kalt"], ("rock", 8): ["nicht"]}
 WIDTH, HEIGHT = 1408, 704  # the size of the pictures so far; bigger ones are shrunk to it
 LIMIT_KB = 300  # the quality goes down until a copy is smaller than this
@@ -41,6 +52,31 @@ def small_copy(source, target):
         image.save(target, "JPEG", quality=quality, optimize=True, progressive=True)
         if target.stat().st_size <= LIMIT_KB * 1024:
             break
+
+
+def seamless(grey):
+    """Blend the picture with a copy of itself moved by half, so that the left edge meets the right one and the top meets the bottom."""
+    h, w = grey.shape
+    y, x = np.mgrid[0:h, 0:w]
+    mask = (np.sin(np.pi * x / w) * np.sin(np.pi * y / h)) ** 2  # 1 in the middle, 0 at the edges
+    shifted = np.roll(np.roll(grey, h // 2, axis=0), w // 2, axis=1)
+    return grey * mask + shifted * (1 - mask)
+
+
+def detail_copy(source, target):
+    """A square grey picture of only the fine structure: the middle grey (128) is the plain ground, lighter and darker are rims, hollows and
+    cracks. The colour and the large patches of light and shade (painted in by the picture tool) are taken out, because the colour comes from
+    the map of the planet and the light from its star."""
+    image = Image.open(source).convert("L")
+    side = min(image.size)
+    left, top = (image.width - side) // 2, (image.height - side) // 2
+    image = image.crop((left, top, left + side, top + side)).resize((DETAIL, DETAIL), Image.LANCZOS)
+    grey = seamless(np.asarray(image, dtype=np.float32) / 255.0)
+    tiled = Image.fromarray(np.uint8(np.clip(np.tile(grey, (3, 3)) * 255, 0, 255)))  # blur over the edges, so that it stays seamless
+    low = np.asarray(tiled.filter(ImageFilter.GaussianBlur(DETAIL / 10)), dtype=np.float32)[DETAIL : 2 * DETAIL, DETAIL : 2 * DETAIL] / 255.0
+    flat = grey / np.maximum(low, 0.05)  # about 1 on plain ground
+    flat = np.clip(0.5 + (flat - 1.0) * 0.9, 0, 1)
+    Image.fromarray(np.uint8(flat * 255)).save(target, "JPEG", quality=85, optimize=True, progressive=True)
 
 
 def main():
@@ -60,7 +96,7 @@ def main():
                 print("not used:", path.name)
                 continue
             target = TEX / out / f"{prefix}-{n}.jpg"
-            small_copy(path, target)
+            (detail_copy if out == "detail" else small_copy)(path, target)
             entries.append({"f": f"{out}/{target.name}", "t": tags})
             print(f"{path.name} -> {target.relative_to(ROOT)} ({target.stat().st_size // 1024} KB) {tags}")
         manifest[out] = sorted(entries, key=lambda e: int(re.search(r"(\d+)\.jpg", e["f"]).group(1)))

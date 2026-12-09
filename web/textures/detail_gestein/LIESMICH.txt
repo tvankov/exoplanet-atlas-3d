@@ -1,0 +1,29 @@
+DETAIL TEXTUREN FÜR FELSPLANETEN (Nahaufnahmen vom Boden)
+=========================================================
+
+Allgemeine Regeln stehen in ../LIESMICH_TEXTUREN.txt. Das hier ist ein anderer Typ als die Weltkarten: kleine Bilder vom Boden, die sich über die Weltkarte des Planeten legen, wenn man nah heranzoomt. So sieht man auch in der Mitte der Kugel Krater, Risse und Dünen.
+
+WIE ES FUNKTIONIERT
+- Das Skript nimmt aus jedem Bild nur die feine Struktur. Farbe und das Licht, das schon im Bild steckt, werden entfernt. Die Farbe kommt von der Weltkarte, das Licht vom Stern des Planeten.
+- Das Bild wird quadratisch zugeschnitten (die Mitte) und auf 512 x 512 gebracht, dann nahtlos gemacht. Die Kachel wird in drei Richtungen um die Kugel gelegt.
+- Jeder Felsplanet bekommt über seinen Namen eine Kachel.
+
+WAS DIE BILDER BRAUCHEN
+- Quadratisch ist am besten (1024 x 1024 oder 2048 x 2048). Auch 2:1 geht, dann wird die Mitte genommen.
+- Draufsicht, von oben, kein Horizont, kein Himmel.
+- Flaches, gleichmäßiges Licht, keine langen Schatten und kein Sonnenlicht von einer Seite. Im Prompt hilft: "seamless tileable texture, top-down view, flat even lighting, no shadows".
+- Nahtlos wiederholbar. Das Skript hilft nach, aber ein von Anfang an nahtloses Bild sieht besser aus.
+- Eine Sorte Boden pro Bild: Krater, Risse, Dünen, Eis, Schichtgestein, Geröll.
+
+NAMEN
+- Die erste Zahl im Namen ist die Nummer: "detail 12 kalt.png".
+- kalt: nur für Planeten unter 230 Kelvin (Eis, helle Rissflächen).
+- warm: nicht für Planeten unter 230 Kelvin (Rost, Staub, trockener Schlamm).
+- nicht: wird nicht benutzt.
+
+ABLAUF
+  python src/build_surface_textures.py
+(Gleiches Skript wie für die Weltkarten, es macht kleine Kopien nach web/textures/detail und aktualisiert surfaces.json.)
+
+STAND
+Die 20 Bilder, die jetzt hier liegen, sind aus dem Übersichtsbild geschnitten (je etwa 340 Pixel). Zum Testen reicht das, schärfer wird es mit deinen Originalen. Leg sie einfach mit den gleichen Nummern in diesen Ordner, sie ersetzen die Stücke.

@@ -1415,12 +1415,21 @@ const PLANET_FRAGMENT = `
   uniform float uArt;        // 1 in the artistic look: invented patterns on top of the colour
   uniform sampler2D uRock;   // a painted surface for the rocky worlds (textures/rock), used once it has loaded
   uniform float uRockOn;
+  uniform sampler2D uDetail; // a close-up ground picture (textures/detail) that tiles over the rocky planets, only its fine structure
+  uniform float uDetailOn;
   varying vec3 vPos;
   varying vec3 vNormal;
   varying vec3 vNormalView;
   varying vec3 vView;
   uniform int uForce;       // -1 for none, otherwise the number of the world kind to draw
   ${NOISE_GLSL}
+  // The ground picture laid on in three directions and mixed by where the surface faces, so that it does not stretch at the poles.
+  float detailTri(vec3 n) {
+    vec3 w = pow(abs(n), vec3(4.0));
+    w /= w.x + w.y + w.z;
+    vec3 q = n * 3.2 + seedOffset(uSeed);
+    return texture2D(uDetail, q.yz).r * w.x + texture2D(uDetail, q.xz).r * w.y + texture2D(uDetail, q.xy).r * w.z;
+  }
   // The painted surface read as a sphere; near the seam the slope of the other half is used, so that no line shows.
   vec3 paintedColour(vec3 n) {
     vec2 uvA = vec2(atan(n.z, n.x) * 0.159155 + 0.5, asin(clamp(n.y, -1.0, 1.0)) * 0.31831 + 0.5);
@@ -1556,6 +1565,8 @@ const PLANET_FRAGMENT = `
           emit = vec3(0.0);
           gloss = 0.0;
         }
+        // The close-up ground (craters, cracks, dunes) over the colour: it is only its fine structure, 0.5 is plain ground.
+        if (uDetailOn > 0.5 && arch != 0) base *= clamp(1.0 + 0.9 * (detailTri(n) - 0.5), 0.3, 1.7);
         // The light comes from the front in the middle of the disc, so the relief shows little there; this is colour, not light: grain, and
         // darker and lighter patches of ground of a hand's width, so that the middle shows rock and dust like the edge does.
         if (arch != 0 && !painted) {
@@ -2283,7 +2294,7 @@ const FORCED_LOOK = { "Teegarden's Star b": 5, "Teegarden's Star c": 5 };
 // "warm" in the list). The picture loads late and is shared; until it is there the patterns of the shader show.
 const rockPlaceholder = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
 rockPlaceholder.needsUpdate = true;
-const rockCache = new Map(); // file -> { texture, users }
+const rockCache = new Map(); // file -> { texture, users: [functions that take the texture] }
 let surfaceList = null; // textures/surfaces.json, once it has come
 const surfaceWaiting = [];
 fetch("textures/surfaces.json")
@@ -2294,33 +2305,43 @@ fetch("textures/surfaces.json")
     for (const [material, p] of surfaceWaiting.splice(0)) rockSurface(material, p);
   });
 const SURFACE_KIND = { rocky: "rock", miniNeptune: "mini", neptune: "neptune", gasGiant: "gas", unknown: "rock" };
-function rockSurface(material, p) {
-  if (!surfaceList) return void surfaceWaiting.push([material, p]);
-  const cold = p.temp > 0 && p.temp < 230;
-  const kind = SURFACE_KIND[p.type] ?? "rock";
-  const pool = (surfaceList[kind] ?? []).filter((e) => !e.t.includes(cold ? "warm" : "kalt"));
-  if (!pool.length) return;
-  const hash = [...p.name].reduce((h, c) => (h * 131 + c.charCodeAt(0)) >>> 0, 7);
-  const file = `textures/${pool[hash % pool.length].f}`;
+// One picture, loaded once and given to every planet that uses it: use(texture) is called when it is there (at once when it already is).
+function sharedSurface(file, use) {
   let entry = rockCache.get(file);
   if (!entry) {
     entry = { texture: null, users: [] };
     rockCache.set(file, entry);
+    const both = file.includes("/detail/"); // the ground pictures tile in both directions
     lateTexture(
       file,
       (texture, upload) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.colorSpace = both ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
+        if (both) texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 4;
         upload();
         entry.texture = texture;
-        for (const m of entry.users) (m.uniforms.uRock.value = texture), (m.uniforms.uRockOn.value = 1);
+        for (const fn of entry.users.splice(0)) fn(texture);
       },
       0x808080
     );
   }
-  if (entry.texture) (material.uniforms.uRock.value = entry.texture), (material.uniforms.uRockOn.value = 1);
-  else entry.users.push(material);
+  if (entry.texture) use(entry.texture);
+  else entry.users.push(use);
+}
+function rockSurface(material, p) {
+  if (!surfaceList) return void surfaceWaiting.push([material, p]);
+  const cold = p.temp > 0 && p.temp < 230;
+  const hash = [...p.name].reduce((h, c) => (h * 131 + c.charCodeAt(0)) >>> 0, 7);
+  const pick = (kind, seed) => {
+    const pool = (surfaceList[kind] ?? []).filter((e) => !e.t.includes(cold ? "warm" : "kalt"));
+    return pool.length ? `textures/${pool[(hash * seed) % pool.length].f}` : null;
+  };
+  const kind = SURFACE_KIND[p.type] ?? "rock";
+  const map = pick(kind, 1);
+  if (map) sharedSurface(map, (texture) => ((material.uniforms.uRock.value = texture), (material.uniforms.uRockOn.value = 1)));
+  const ground = kind === "rock" ? pick("detail", 7) : null; // the close-up ground only for the rocky planets
+  if (ground) sharedSurface(ground, (texture) => ((material.uniforms.uDetail.value = texture), (material.uniforms.uDetailOn.value = 1)));
 }
 
 function planetMaterial(p) {
@@ -2338,6 +2359,8 @@ function planetMaterial(p) {
         uForce: { value: FORCED_LOOK[p.name] ?? -1 },
         uRock: { value: rockPlaceholder },
         uRockOn: { value: 0 },
+        uDetail: { value: rockPlaceholder },
+        uDetailOn: { value: 0 },
         uLightDir: { value: new THREE.Vector3(0, 0, 1) }, // updated every frame from the orbit
       },
       vertexShader: PLANET_VERTEX,
