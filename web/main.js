@@ -16,7 +16,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
-import { autoVoice, setAutoVoice, isReading, say } from "./speak.js";
+import { autoVoice, setAutoVoice, isReading, say, readAloud, stopReading } from "./speak.js";
 import { habExtras, createHabCards } from "./habextras.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
@@ -3409,7 +3409,10 @@ function stopSpeaking() {
     narration.pause();
     narration = null;
   }
-  if (playing) window.speechSynthesis?.cancel(); // only its own voice: a discovery being read (speak.js) goes on
+  if (playing) {
+    stopReading();
+    window.speechSynthesis?.cancel(); // only its own voice: a discovery being read (speak.js) goes on
+  }
   playing = false;
   habCards.hide();
   listenButton.textContent = UI[lang].listen;
@@ -3417,15 +3420,10 @@ function stopSpeaking() {
 
 function speakWithBrowser() {
   if (!("speechSynthesis" in window)) return stopSpeaking();
-  // One utterance per paragraph, long texts get cut off by some browsers.
-  storyParagraphs.forEach((text, i) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = UI[lang].speech;
-    // the drawing of a tour extra plays while its sentence is read; the voice sets the time of the drawings from here on
-    utterance.onstart = () => (tourBar.hidden ? habCards.hide() : cueTimeline(i));
-    if (i === storyParagraphs.length - 1) utterance.onend = stopSpeaking;
-    say(utterance);
-  });
+  // The same reading as on the trail of discoveries (speak.js): a voice on the device, one more try when a phone drops the first sentence, and
+  // the drawings of the tour follow the paragraph that begins.
+  const started = readAloud(lang, storyParagraphs, stopSpeaking, true, (i) => (tourBar.hidden ? habCards.hide() : cueTimeline(i)));
+  if (!started) stopSpeaking();
 }
 
 // Under the story: the learning step that fits the place (learn.js), one click away in My Universe. Set once the learning paths are made.

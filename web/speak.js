@@ -105,7 +105,7 @@ for (const type of ["click", "touchend"]) globalThis.document?.addEventListener(
 export const readingTime = (texts) => Math.max(8000, texts.join(" ").length * 65);
 export const hasVoice = (lang) => !!localVoice(lang);
 // asked: the visitor pressed a button for it, so it reads also with the automatic reading switched off
-export function readAloud(lang, texts, onEnd, asked = false) {
+export function readAloud(lang, texts, onEnd, asked = false, onParagraph = null) {
   stopReading();
   const voice = localVoice(lang);
   const list = texts.filter(Boolean);
@@ -132,7 +132,10 @@ export function readAloud(lang, texts, onEnd, asked = false) {
       spoken.push(u);
       u.voice = voice;
       u.lang = voice.lang;
-      u.onstart = () => (started = true);
+      u.onstart = () => {
+        started = true;
+        onParagraph?.(i); // which paragraph begins now (the drawings of the tour follow it)
+      };
       if (i === list.length - 1) u.onend = finish;
       say(u);
     });
