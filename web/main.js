@@ -2296,6 +2296,21 @@ function stepLines(dt) {
   STAR_CALM.value = lineShow.flight;
   if (pathJump && pathList[pathIndex]?.fly.id === "andromeda") skyVeil(0.999, 3); // our own Milky Way's picture goes on the way out
 }
+// A very slight turn to the left at some stops of the trail, three seconds after arriving: the camera goes a little way round what it looks
+// at, softly. A touch, a flight or the way to the next stop ends it.
+const DRIFT_STOPS = new Set(["proxima-cen-b", "titan-huygens", "dart-impact", "halley", "m87-black-hole", "crab-nebula", "betelgeuse-dimming", "io-volcanoes", "pluto-heart"]);
+const DRIFT_ANGLE = 0.2, DRIFT_SECONDS = 8;
+let drift = null; // { from: when it begins, done: the part of the angle already gone }
+function stepDrift(now) {
+  if (!drift || now < drift.from) return;
+  if (flight || pathJump || pathBar.hidden) return void (drift = null);
+  const k = THREE.MathUtils.smootherstep(now - drift.from, 0, DRIFT_SECONDS) * DRIFT_ANGLE;
+  camera.position.sub(controls.target).applyAxisAngle(camera.up, -(k - drift.done)).add(controls.target);
+  camera.lookAt(controls.target);
+  drift.done = k;
+  if (now - drift.from >= DRIFT_SECONDS) drift = null;
+}
+for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (drift = null), { passive: true });
 const orbitLineMaterial = new THREE.ShaderMaterial({
   uniforms: { uFade: SOFT_FADE, uShow: ORBIT_SHOW },
   vertexShader: `
@@ -4524,6 +4539,7 @@ function animate() {
   stepMotionBlur(dt);
   stepSoft(now, dt);
   stepLines(dt);
+  stepDrift(now);
   if (realScale) {
     updateCameraRange();
     followSky();
@@ -15577,6 +15593,7 @@ function pathGo(i) {
     discoveryShow(e.fly);
     showPathStop(false, seconds < 1 ? -1 : seconds);
     library.read(e.id);
+    drift = !REDUCED_MOTION && DRIFT_STOPS.has(e.id) ? { from: performance.now() / 1000 + 5, done: 0 } : null; // after its soft flight
     return;
   }
   const film = Math.min(11, Math.max(7, 7 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
@@ -15603,6 +15620,7 @@ function pathGo(i) {
   pathJump.push(setTimeout(() => {
     pathJump = null;
     showPathStop(false, seconds);
+    drift = !REDUCED_MOTION && DRIFT_STOPS.has(e.id) ? { from: performance.now() / 1000 + 3, done: 0 } : null;
   }, whole));
 }
 // the flight of the trail: a curve from the camera to the view, bent sideways by an eighth of its length, so it does not run straight
