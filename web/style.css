@@ -4869,6 +4869,23 @@ button.speak-button[hidden] {
 #hab-card[hidden] {
   display: none;
 }
+#hab-tag {
+  position: fixed;
+  left: 50%;
+  bottom: 152px;
+  transform: translateX(-50%);
+  z-index: 7;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(12, 40, 28, 0.88);
+  border: 1px solid rgba(124, 255, 178, 0.55);
+  color: #7cffb2;
+  font: 600 13px system-ui, sans-serif;
+  pointer-events: none;
+}
+#hab-tag[hidden] {
+  display: none;
+}
 #hab-card canvas {
   display: block;
   width: 100%;

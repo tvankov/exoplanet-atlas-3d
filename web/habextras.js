@@ -21,9 +21,20 @@ const TEXT = {
     cold: "too cold, like Mars",
     zoneNote: "Temperature worked out with a reflectivity of 0.3",
     sizeNote: "Size to scale, colour not known",
+    light: (y) => `Light: ${y}`,
+    voyager: (y) => `Voyager 1: ${y}`,
+    star: "Star",
+    sunName: "Sun",
+    kelvin: "Surface temperature, catalogue",
+    distNote: "Worked out",
+    badgeReal: "True scale",
+    badgeOurs: "Our drawing again",
     skyNote: "Worked out, no photograph exists",
     sentences: {
       size: (x, calc, same) => `${same ? "Next to the Earth the planet would be about as wide." : `Next to the Earth the planet would be about ${x} times as wide.`}${calc ? " Its radius is worked out from its mass." : ""}`,
+      real: "Now the same system to true scale: the planet is a tiny dot and the distances are huge. In our usual drawing the distances are squeezed and stars and planets are drawn bigger, so that you can see them.",
+      dist: (host, ly, voy) => `The light of ${host} needs about ${ly} years to reach us. A craft at the speed of Voyager 1, about 17 kilometres a second, would need about ${voy} years. Both are worked out.`,
+      type: (host, k) => `${host} is about ${k} kelvin hot at its surface, our Sun about 5,772. Cooler stars shine redder, hotter ones whiter.`,
       sky: (x) => `From there the star would look about ${x} times as wide as our Sun does for us. That is worked out, no photograph from there exists.`,
       year: (p) => `A year there lasts ${p}. On the Earth it lasts 365 days.`,
       zone: (where) =>
@@ -45,9 +56,20 @@ const TEXT = {
     cold: "zu kalt, wie der Mars",
     zoneNote: "Temperatur gerechnet mit Rückstrahlvermögen 0,3",
     sizeNote: "Größe im Maßstab, Farbe nicht bekannt",
+    light: (y) => `Licht: ${y}`,
+    voyager: (y) => `Voyager 1: ${y}`,
+    star: "Stern",
+    sunName: "Sonne",
+    kelvin: "Oberflächentemperatur, Katalog",
+    distNote: "Gerechnet",
+    badgeReal: "Echter Maßstab",
+    badgeOurs: "Wieder unsere Darstellung",
     skyNote: "Gerechnet, ein Foto gibt es nicht",
     sentences: {
       size: (x, calc, same) => `${same ? "Neben der Erde wäre der Planet etwa gleich breit." : `Neben der Erde wäre der Planet etwa ${x}-mal so breit.`}${calc ? " Sein Radius ist aus der Masse berechnet." : ""}`,
+      real: "Jetzt dasselbe System im echten Maßstab: Der Planet ist nur ein winziger Punkt, und die Abstände sind riesig. In unserer üblichen Darstellung sind die Abstände gestaucht, und Sterne und Planeten sind größer gezeichnet, damit man sie sieht.",
+      dist: (host, ly, voy) => `Das Licht von ${host} braucht etwa ${ly} Jahre bis zu uns. Eine Sonde mit dem Tempo von Voyager 1, etwa 17 Kilometer pro Sekunde, bräuchte etwa ${voy} Jahre. Beides ist gerechnet.`,
+      type: (host, k) => `${host} ist an der Oberfläche etwa ${k} Kelvin heiß, unsere Sonne etwa 5.772. Kühlere Sterne leuchten roter, heißere weißer.`,
       sky: (x) => `Von dort sähe der Stern etwa ${x}-mal so breit aus wie unsere Sonne bei uns. Das ist gerechnet, ein Foto von dort gibt es nicht.`,
       year: (p) => `Ein Jahr dauert dort ${p}. Auf der Erde sind es 365 Tage.`,
       zone: (where) =>
@@ -57,6 +79,14 @@ const TEXT = {
       outer: "Dieser Planet liegt etwas weiter von seinem Stern entfernt als die Zone.",
     },
   },
+};
+const LY_KM = 9.4607e12; // one light year in kilometres
+const VOYAGER_KMS = 17; // Voyager 1, about 17 kilometres a second (NASA JPL)
+const YEAR_S = 31557600;
+const SUN_TEFF = 5772; // nominal solar effective temperature (IAU 2015)
+const round2 = (v) => {
+  const m = 10 ** (Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / m) * m;
 };
 const text = (lang) => TEXT[lang] ?? TEXT.en;
 const number = (lang, value, digits = 1) => new Intl.NumberFormat(lang === "de" ? "de-DE" : "en-US", { maximumFractionDigits: digits }).format(value);
@@ -68,13 +98,19 @@ export function habExtras(star, planet, lang, zone) {
   const r = planet.pl_rade;
   if (r != null && r > 0) out.push({ key: "size", text: t.sentences.size(number(lang, r, r < 1 ? 2 : 1), !!planet.radius_calculated, r > 0.95 && r < 1.05), r });
   const a = planet.pl_orbsmax;
+  if (a > 0 && star.st_rad) out.push({ key: "real", text: t.sentences.real, peek: true });
   if (star.st_rad && a > 0) {
     const angle = 2 * Math.atan((star.st_rad * RSUN_AU) / a) * (180 / Math.PI);
     const ratio = angle / SUN_ANGLE;
     out.push({ key: "sky", text: t.sentences.sky(number(lang, ratio, ratio < 10 ? 1 : 0)), angle });
   }
+  if (star.dist_ly > 0) {
+    const voy = (star.dist_ly * LY_KM) / VOYAGER_KMS / YEAR_S;
+    out.push({ key: "dist", text: t.sentences.dist(star.hostname, number(lang, star.dist_ly, star.dist_ly < 10 ? 1 : 0), number(lang, round2(voy), 0)), ly: star.dist_ly, voy });
+  }
   const days = planet.pl_orbper;
   if (days > 0) out.push({ key: "year", text: t.sentences.year(duration(days * 86400, lang === "de" ? "de" : "en")), days });
+  if (star.st_teff > 0) out.push({ key: "type", text: t.sentences.type(star.hostname, number(lang, round2(star.st_teff), 0)), teff: star.st_teff });
   if (zone && a > 0) {
     const where = a < zone.inner ? t.sentences.inner : a > zone.outer ? t.sentences.outer : t.sentences.inside;
     out.push({ key: "zone", text: t.sentences.zone(where), a, zone });
@@ -166,6 +202,69 @@ const DRAW = {
     label(g, ctx.t.from(ctx.star.hostname), 245, 150, 11);
     label(g, ctx.t.skyNote, W / 2, 170, 10.5, "rgba(235,240,250,0.6)");
   },
+  dist(g, t, ctx) {
+    const y = 80;
+    const ex = 36;
+    const sx = 324;
+    g.strokeStyle = "rgba(255,255,255,0.22)";
+    g.setLineDash([3, 4]);
+    g.beginPath();
+    g.moveTo(ex, y);
+    g.lineTo(sx, y);
+    g.stroke();
+    g.setLineDash([]);
+    const earth = g.createRadialGradient(ex - 3, y - 3, 1, ex, y, 10);
+    earth.addColorStop(0, "#9fd0ff");
+    earth.addColorStop(1, "#2a5fa8");
+    g.fillStyle = earth;
+    g.beginPath();
+    g.arc(ex, y, 10, 0, Math.PI * 2);
+    g.fill();
+    disc(g, sx, y, 9, ctx.star.color || "#ffdca8", 0.9);
+    const p = ease((t % 4.5) / 3.2);
+    disc(g, sx - (sx - ex - 14) * p, y, 4, "#ffffff", 2.2);
+    label(g, ctx.t.earth, ex, y + 28, 11);
+    label(g, ctx.star.hostname, sx - 6, y + 28, 11);
+    label(g, ctx.t.light(duration(ctx.extra.ly * YEAR_S, ctx.lang === "de" ? "de" : "en")), W / 2, y - 26, 13, "#7cffb2");
+    label(g, ctx.t.voyager(duration(ctx.extra.voy * YEAR_S, ctx.lang === "de" ? "de" : "en")), W / 2, y + 52, 12, "rgba(235,240,250,0.8)");
+    disc(g, sx - 2, y + 48, 2.5, "#9fb4c8");
+    label(g, ctx.t.distNote, W / 2, 168, 10.5, "rgba(235,240,250,0.6)");
+  },
+  type(g, t, ctx) {
+    const lo = 2300;
+    const hi = 10500;
+    const x = (k) => 24 + ((Math.min(hi, Math.max(lo, k)) - lo) / (hi - lo)) * 312;
+    const bar = g.createLinearGradient(24, 0, 336, 0);
+    bar.addColorStop(0, "#ff7a3a");
+    bar.addColorStop(0.25, "#ffae66");
+    bar.addColorStop(0.45, "#fff1c8");
+    bar.addColorStop(0.7, "#dce6ff");
+    bar.addColorStop(1, "#b8cdff");
+    const draw = ease(t / 1.2);
+    g.fillStyle = bar;
+    g.fillRect(24, 74, 312 * draw, 18);
+    const mark = (k, name, up, color, delay) => {
+      const m = ease((t - delay) / 1.2);
+      const mx = x(k) * m + 24 * (1 - m);
+      g.fillStyle = "#fff";
+      g.beginPath();
+      if (up) {
+        g.moveTo(mx, 70);
+        g.lineTo(mx - 6, 58);
+        g.lineTo(mx + 6, 58);
+      } else {
+        g.moveTo(mx, 96);
+        g.lineTo(mx - 6, 108);
+        g.lineTo(mx + 6, 108);
+      }
+      g.closePath();
+      g.fill();
+      label(g, name, Math.min(W - 40, Math.max(40, mx)), up ? 52 : 124, 11.5, color);
+    };
+    mark(ctx.extra.teff, ctx.star.hostname, true, "#ffffff", 0.8);
+    mark(SUN_TEFF, ctx.t.sunName, false, "rgba(235,240,250,0.85)", 1.6);
+    label(g, ctx.t.kelvin, W / 2, 168, 10.5, "rgba(235,240,250,0.6)");
+  },
   year(g, t, ctx) {
     const cx = 130;
     const cy = 84;
@@ -237,12 +336,18 @@ export function createHabCards() {
   document.body.append(box);
   const g = canvas.getContext("2d");
   let run = null; // { start, key, ctx }
+  const pill = document.createElement("div"); // a small tag, for example while the scene shows the true scale
+  pill.id = "hab-tag";
+  pill.hidden = true;
+  pill.setAttribute("aria-hidden", "true");
+  document.body.append(pill);
   let frame = 0;
   function tick(now) {
     if (!run) return;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, W, H);
     DRAW[run.key](g, (now - run.start) / 1000, run.ctx);
+
     frame = requestAnimationFrame(tick);
   }
   return {
@@ -252,7 +357,13 @@ export function createHabCards() {
       box.hidden = false;
       frame = requestAnimationFrame(tick);
     },
+    // the true-scale look needs no drawing of its own: the scene is the picture, so only this tag shows
+    tag(text) {
+      pill.textContent = text ?? "";
+      pill.hidden = !text;
+    },
     hide() {
+      pill.hidden = true;
       run = null;
       cancelAnimationFrame(frame);
       box.hidden = true;

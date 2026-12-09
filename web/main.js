@@ -2341,6 +2341,27 @@ function stepTourAnim(now) {
   } else if (a.phase === "out" && !flight) tourAnim = null;
 }
 for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (tourAnim = null), { passive: true });
+// While the size and the distances are told, the tour shows the system for a moment to true scale (the planet a tiny dot, the distances huge), and
+// goes back to our usual drawing when the next paragraph begins. It is made quietly: the story and the voice go on.
+function peekStart() {
+  if (peekReal || REDUCED_MOTION || realScale || !tourAnim || tourBar.hidden || !lastStory || trip) return;
+  const { star, planet } = lastStory;
+  peekReal = { star, planet };
+  tourAnim = { phase: "peek" };
+  setRealScale(true);
+  showSystem(star, planet, true);
+  habCards.tag(UI[lang].peekReal ?? (lang === "de" ? "Echter Maßstab" : "True scale"));
+}
+function peekEnd(resume) {
+  if (!peekReal) return;
+  const { star, planet } = peekReal;
+  peekReal = null;
+  habCards.tag(null);
+  if (!realScale) return; // the visitor switched it off by hand
+  setRealScale(false);
+  showSystem(star, planet, true);
+  if (resume && !tourBar.hidden && !REDUCED_MOTION) tourAnim = { phase: "wait", hold: 2 };
+}
 // A very slight turn to the left at some stops of the trail, three seconds after arriving: the camera goes a little way round what it looks
 // at, softly. A touch, a flight or the way to the next stop ends it.
 const DRIFT_STOPS = new Set(["proxima-cen-b", "titan-huygens", "dart-impact", "halley", "m87-black-hole", "crab-nebula", "betelgeuse-dimming", "io-volcanoes", "pluto-heart"]);
@@ -3148,7 +3169,7 @@ function leaveCloseup() {
   if (current?.follow?.userData.label) current.follow.userData.label.visible = true;
 }
 
-function showSystem(star, planet) {
+function showSystem(star, planet, silent = false) {
   leaveCloseup();
   let system;
   let follow;
@@ -3175,7 +3196,7 @@ function showSystem(star, planet) {
   current = { star, system, follow, planet };
   // The first view is always the whole system, the close-up is one button away.
   flyTo(current);
-  showStory(star, planet);
+  if (!silent) showStory(star, planet);
 }
 
 // Story panel. The text always stays visible, the audio is an extra.
@@ -3231,6 +3252,7 @@ infoButton.addEventListener("click", () => {
 const listenButton = document.getElementById("story-listen");
 const closeupButton = document.getElementById("story-closeup");
 let storyParagraphs = [];
+let peekReal = null; // { star, planet } while the tour shows the system to true scale for a moment (see peekStart)
 let storyCues = []; // for each paragraph: the extra of the tour whose drawing plays while it is read, or null
 const habCards = createHabCards();
 
@@ -3353,6 +3375,7 @@ let look = savedLook === "schematic" ? "schematic" : "artistic";
 artUniform.value = look === "artistic" ? 1 : 0;
 
 function stopSpeaking() {
+  peekEnd(false);
   if (narration) {
     narration.onended = narration.onerror = null; // a manual stop must not trigger the fallback
     narration.pause();
@@ -3373,8 +3396,14 @@ function speakWithBrowser() {
     // the drawing of a tour extra plays while its sentence is read
     utterance.onstart = () => {
       const cue = storyCues[i];
-      if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
-      else habCards.hide();
+      if (cue?.peek) {
+        habCards.hide();
+        peekStart();
+      } else {
+        peekEnd(true);
+        if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
+        else habCards.hide();
+      }
     };
     if (i === storyParagraphs.length - 1) utterance.onend = stopSpeaking;
     say(utterance);
@@ -3421,7 +3450,16 @@ function showStory(star, planet, quiet = false) {
   // before the closing caution: what the official sources say, then the extras worked out from the numbers (each with a drawing, see habextras.js)
   const extras = planet.habitable && !star.solarSystem && !planet.solarOther ? habExtras(star, planet, lang, zoneAu(star)) : [];
   const cues = new Map(extras.map((e) => [e.text, e]));
-  if (fact || extras.length) storyParagraphs = [...storyParagraphs.slice(0, -1), ...(fact ? [fact[lang] ?? fact.en] : []), ...extras.map((e) => e.text), storyParagraphs.at(-1)];
+  if (fact || extras.length) {
+    // the extras are mixed in between the paragraphs of the story, so that a drawing comes soon and then every half minute or so
+    const body = [...storyParagraphs.slice(0, -1), ...(fact ? [fact[lang] ?? fact.en] : [])];
+    const mixed = [];
+    for (let k = 0; k < Math.max(body.length, extras.length); k++) {
+      if (k < body.length) mixed.push(body[k]);
+      if (k < extras.length) mixed.push(extras[k].text);
+    }
+    storyParagraphs = [...mixed, storyParagraphs.at(-1)];
+  }
   if (star.planets?.includes(planet) && !planet.pl_orbper && !planet.pl_orbsmax) {
     storyParagraphs = [...storyParagraphs, TRAVEL_UI[lang].orbitUnknown]; // see exoSystem
   }
@@ -16455,6 +16493,7 @@ function showTourStop() {
 }
 let tourAnimStar = null; // the system of the stop before
 function tourGo(i) {
+  peekEnd(false);
   habCards.hide();
   tourIndex = (i + tourList.length) % tourList.length;
   if (tourIndex === tourList.length - 1) trackOnce("tour-complete");
@@ -16473,6 +16512,7 @@ function tourStart() {
   tourGo(0);
 }
 function tourEnd() {
+  peekEnd(false);
   habCards.hide();
   tourAnim = null;
   tourAnimStar = null;
