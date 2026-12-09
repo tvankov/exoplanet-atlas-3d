@@ -4850,6 +4850,30 @@ button.speak-button[hidden] {
 }
 
 /* the learning step that fits a place, under its story (main.js) */
+#hab-card {
+  position: fixed;
+  left: 50%;
+  bottom: 152px;
+  z-index: 7;
+  width: min(360px, calc(100vw - 32px));
+  padding: 6px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: rgba(10, 14, 24, 0.82);
+  border: 1px solid rgba(124, 255, 178, 0.4);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#hab-card[hidden] {
+  display: none;
+}
+#hab-card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 #story-source { display: block; margin: 6px 0 2px; font-size: 12px; opacity: 0.7; color: inherit; }
 #story-learn {
   position: relative;

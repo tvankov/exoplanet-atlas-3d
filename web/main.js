@@ -17,6 +17,7 @@ import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
 import { autoVoice, setAutoVoice, isReading, say } from "./speak.js";
+import { habExtras, createHabCards } from "./habextras.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
 import { initDailyFlight, FLIGHT_TEXT } from "./dailyflight.js";
 import { initZoneGame, ZONE_TEXT } from "./zonegame.js";
@@ -46,7 +47,7 @@ const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
 // for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
-if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get cards() { return habCards; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -2303,7 +2304,7 @@ function stepLines(dt) {
 // arrow or the end of the tour stops it; a visitor who asked for less motion gets the still look over the system only.
 const TOUR_HOLD = 6, TOUR_HOLD_SAME = 3; // seconds of the look over the system (shorter when the stop is in the same system as the one before)
 const TOUR_ZOOM_MS = 12000, TOUR_OUT_MS = 8000;
-const TOUR_ORBIT_MIN = 25, TOUR_ORBIT_MAX = 120, TOUR_ORBIT_RATE = 0.02; // seconds, seconds, radians per second (about 1.1 degrees)
+const TOUR_ORBIT_MIN = 25, TOUR_ORBIT_MAX = 240, TOUR_ORBIT_RATE = 0.02; // seconds, seconds, radians per second (about 1.1 degrees)
 let tourAnim = null; // { phase: wait | hold | zoom | orbit | out, at, last, hold }
 function stepTourAnim(now) {
   const a = tourAnim;
@@ -3230,6 +3231,8 @@ infoButton.addEventListener("click", () => {
 const listenButton = document.getElementById("story-listen");
 const closeupButton = document.getElementById("story-closeup");
 let storyParagraphs = [];
+let storyCues = []; // for each paragraph: the extra of the tour whose drawing plays while it is read, or null
+const habCards = createHabCards();
 
 function updateCloseupButton() {
   closeupButton.hidden = !current?.follow; // a system without a placed planet has nothing to zoom to
@@ -3357,6 +3360,7 @@ function stopSpeaking() {
   }
   if (playing) window.speechSynthesis?.cancel(); // only its own voice: a discovery being read (speak.js) goes on
   playing = false;
+  habCards.hide();
   listenButton.textContent = UI[lang].listen;
 }
 
@@ -3366,6 +3370,12 @@ function speakWithBrowser() {
   storyParagraphs.forEach((text, i) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = UI[lang].speech;
+    // the drawing of a tour extra plays while its sentence is read
+    utterance.onstart = () => {
+      const cue = storyCues[i];
+      if (cue && lastStory && !tourBar.hidden) habCards.show(cue, lang, lastStory.star, lastStory.planet);
+      else habCards.hide();
+    };
     if (i === storyParagraphs.length - 1) utterance.onend = stopSpeaking;
     say(utterance);
   });
@@ -3408,7 +3418,10 @@ function showStory(star, planet, quiet = false) {
   const story = buildStory(star, planet, lang);
   storyParagraphs = story.paragraphs;
   const fact = planet.habitable ? HAB_FACTS[planet.pl_name] : null;
-  if (fact) storyParagraphs = [...storyParagraphs.slice(0, -1), fact[lang] ?? fact.en, storyParagraphs.at(-1)]; // before the closing caution
+  // before the closing caution: what the official sources say, then the extras worked out from the numbers (each with a drawing, see habextras.js)
+  const extras = planet.habitable && !star.solarSystem && !planet.solarOther ? habExtras(star, planet, lang, zoneAu(star)) : [];
+  const cues = new Map(extras.map((e) => [e.text, e]));
+  if (fact || extras.length) storyParagraphs = [...storyParagraphs.slice(0, -1), ...(fact ? [fact[lang] ?? fact.en] : []), ...extras.map((e) => e.text), storyParagraphs.at(-1)];
   if (star.planets?.includes(planet) && !planet.pl_orbper && !planet.pl_orbsmax) {
     storyParagraphs = [...storyParagraphs, TRAVEL_UI[lang].orbitUnknown]; // see exoSystem
   }
@@ -3417,6 +3430,7 @@ function showStory(star, planet, quiet = false) {
     const { stretch } = exoLayout(star);
     if (stretch >= 1.05) storyParagraphs = [...storyParagraphs, TRAVEL_UI[lang].stretched(fmt(stretch, 1))];
   }
+  storyCues = storyParagraphs.map((p) => cues.get(p) ?? null);
   listenButton.hidden = storyParagraphs.length === 0;
   document.getElementById("story-title").textContent = story.title;
   // The type line is shown, not read aloud, so the recorded clips stay valid. Earth is a real
@@ -16441,6 +16455,7 @@ function showTourStop() {
 }
 let tourAnimStar = null; // the system of the stop before
 function tourGo(i) {
+  habCards.hide();
   tourIndex = (i + tourList.length) % tourList.length;
   if (tourIndex === tourList.length - 1) trackOnce("tour-complete");
   const place = resolvePlace(tourList[tourIndex].planet.pl_name);
@@ -16458,6 +16473,7 @@ function tourStart() {
   tourGo(0);
 }
 function tourEnd() {
+  habCards.hide();
   tourAnim = null;
   tourAnimStar = null;
   tourBar.hidden = true;
