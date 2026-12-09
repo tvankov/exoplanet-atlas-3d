@@ -2301,19 +2301,24 @@ function stepLines(dt) {
 const DRIFT_STOPS = new Set(["proxima-cen-b", "titan-huygens", "dart-impact", "halley", "m87-black-hole", "crab-nebula", "betelgeuse-dimming", "io-volcanoes", "pluto-heart"]);
 // and at some a very slight move forward, towards what is looked at (Proxima b has both)
 const CREEP_STOPS = new Set(["pds-70-b", "proxima-cen-b", "trappist-1", "51-peg-b"]);
-const DRIFT_ANGLE = 0.2, CREEP_PART = 0.12, DRIFT_SECONDS = 8; // the part of the way to the target
-const driftFor = (id, wait) => (!REDUCED_MOTION && (DRIFT_STOPS.has(id) || CREEP_STOPS.has(id)) ? { from: performance.now() / 1000 + wait, done: 0, near: 0, turn: DRIFT_STOPS.has(id), creep: CREEP_STOPS.has(id) } : null);
-let drift = null; // { from: when it begins, done: the part of the angle already gone }
+// It goes on slowly until the next touch, scroll, flight or step of the trail. It starts softly (DRIFT_EASE), the turn stays at DRIFT_RATE radians
+// per second and the move forward at CREEP_RATE of the distance per second, but it never gets closer than CREEP_FLOOR of the first distance.
+const DRIFT_RATE = 0.025, CREEP_RATE = 0.012, CREEP_FLOOR = 0.45, DRIFT_EASE = 3;
+const driftFor = (id, wait) => (!REDUCED_MOTION && (DRIFT_STOPS.has(id) || CREEP_STOPS.has(id)) ? { from: performance.now() / 1000 + wait, done: 0, last: 0, far: 0, turn: DRIFT_STOPS.has(id), creep: CREEP_STOPS.has(id) } : null);
+let drift = null; // { from: when it begins, last: the time of the last step, far: the first distance }
 function stepDrift(now) {
   if (!drift || now < drift.from) return;
-  if (flight || pathJump || pathBar.hidden) return void (drift = null);
-  const part = THREE.MathUtils.smootherstep(now - drift.from, 0, DRIFT_SECONDS);
-  const k = drift.turn ? part * DRIFT_ANGLE : 0, near = drift.creep ? part * CREEP_PART : 0;
-  camera.position.sub(controls.target).applyAxisAngle(camera.up, -(k - drift.done)).multiplyScalar((1 - near) / (1 - drift.near)).add(controls.target);
+  if (pathJump || pathBar.hidden) return void (drift = null);
+  if (flight) return void (drift.far = 0, drift.last = 0); // a flight of the stop's own scenes: go on after it, from where it ends
+  const dt = drift.last ? Math.min(now - drift.last, 0.1) : 0;
+  drift.last = now;
+  const ease = THREE.MathUtils.smootherstep(now - drift.from, 0, DRIFT_EASE);
+  const offset = camera.position.clone().sub(controls.target);
+  if (!drift.far) drift.far = offset.length();
+  if (drift.turn) offset.applyAxisAngle(camera.up, -DRIFT_RATE * ease * dt);
+  if (drift.creep) offset.setLength(Math.max(offset.length() * (1 - CREEP_RATE * ease * dt), drift.far * CREEP_FLOOR));
+  camera.position.copy(controls.target).add(offset);
   camera.lookAt(controls.target);
-  drift.done = k;
-  drift.near = near;
-  if (now - drift.from >= DRIFT_SECONDS) drift = null;
 }
 for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (drift = null), { passive: true });
 const orbitLineMaterial = new THREE.ShaderMaterial({
@@ -15961,6 +15966,7 @@ function learnShow(where) {
     hideSgrA(); hideCrab(); clearLearnFigure();
     showExhibit(exhibitName);
     exhibit.model.userData.stage?.(viewName);
+    if (!pathBar.hidden && pathList[pathIndex] && drift) drift.far = 0; // a new scene of the same stop: measure the distance again
     return;
   }
   if (where !== "view:sgrA") hideSgrA();
