@@ -3715,6 +3715,19 @@ function stepFlight() {
     // straight line, which can pass right by the camera and flip the view at once); its length follows
     const want = pathTmpB.copy(flight.view.target).sub(camera.position);
     const len = want.length();
+    if (flight.back !== undefined && move < 1) {
+      // flying backwards: the view stays on the Sun (the Milky Way we leave) and turns round to the target only late in the flight
+      const w = THREE.MathUtils.smoothstep(move, flight.back, Math.min(1, flight.back + 0.3));
+      if (w < 1) {
+        const toSun = pathBackA.set(0, 0, 0).sub(camera.position);
+        if (toSun.lengthSq() < 1e-12) toSun.copy(flight.fromTarget).sub(flight.fromPos);
+        pathBackM.lookAt(pathBackZero, toSun.normalize(), camera.up);
+        pathBackQ1.setFromRotationMatrix(pathBackM);
+        pathBackM.lookAt(pathBackZero, pathBackB.copy(want).normalize(), camera.up);
+        pathBackQ2.setFromRotationMatrix(pathBackM);
+        want.set(0, 0, -1).applyQuaternion(pathBackQ1.slerp(pathBackQ2, w)).multiplyScalar(len);
+      }
+    }
     if (!flight.look0) flight.look0 = flight.fromTarget.clone().sub(flight.fromPos);
     const len0 = flight.look0.length();
     pathTmpA.copy(flight.look0).normalize();
@@ -8096,7 +8109,7 @@ EXHIBITS.andromeda = {
     if (!u.drawn && !flight && !pathJump && t > 0) {
       u.drawn = true;
       const { point, eye } = u.from;
-      if (!REDUCED_MOTION) flyToView({ position: eye.clone().sub(point).multiplyScalar(1.3).add(point), target: point.clone() }, 7000);
+      if (!REDUCED_MOTION) flyToView({ position: eye.clone().sub(point).multiplyScalar(1.3).add(point), target: point.clone() }, 3500);
     }
     u.out = THREE.MathUtils.clamp(u.out + (u.drawn ? 0.004 : -0.05), 0, 1);
     for (const smudge of u.far) smudge.material.opacity = smudge.userData.light * u.out;
@@ -15621,8 +15634,10 @@ function pathGo(i) {
   library.leave();
   tellOwnStory();
   const from = pathIndex >= 0 ? pathWhere(pathList[pathIndex].fly) : pathWhere({ kind: "earth" });
+  const leavingAndromeda = pathList[pathIndex]?.id === "andromeda-collision";
   pathIndex = i;
   const e = pathList[i];
+  const toAndromeda = e.id === "andromeda-collision";
   const seconds = pathWhere(e.fly).distanceTo(from) * SECONDS_PER_YEAR; // a light year is the way light goes in a (Julian) year
   track(`path-step-${e.id}`);
   if (i === pathList.length - 1) trackOnce("path-complete");
@@ -15634,7 +15649,8 @@ function pathGo(i) {
     drift = driftFor(e.id, 5); // after its soft flight
     return;
   }
-  const film = Math.min(11, Math.max(7, 7 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000; // the move; pathFlight adds the turn
+  // the move; pathFlight adds the turn. The long way to and from Andromeda takes half as long.
+  const film = Math.min(11, Math.max(7, 7 + Math.log10(Math.max(1, seconds)) * 0.55)) * 1000 * (toAndromeda || leavingAndromeda ? 0.5 : 1);
   showPathStop(true, seconds);
   const ex = e.fly.kind === "view" ? EXHIBITS[e.fly.id] : null;
   let path;
@@ -15642,10 +15658,15 @@ function pathGo(i) {
     // where the picture will be seen from: known before it is built
     const { point, eye } = ex.place();
     path = pathFlight({ position: eye, target: point }, film);
+    // to Andromeda we fly backwards out of the Solar System and the Milky Way, and turn to the two galaxies at the end
+    if (toAndromeda) {
+      path.back = 0.7;
+      Object.assign(path, { turnMs: 1000, moveAt: 800, ms: film + 800 }); // it already looks back at the Sun: no long turn first
+    }
     pathJump = [setTimeout(() => {
       discoveryShow(e.fly); // the new picture (the old one goes, it is far behind now); its own short flight is replaced by ours
       flight = path;
-    }, path.moveAt + film * 0.35)]; // a third of the way out, after the turn
+    }, path.moveAt + film * (toAndromeda ? 0.52 : 0.35))]; // a third of the way out, after the turn (backwards: shortly before the turn round)
   } else {
     // a place of the map (Sagittarius A*): it decides itself where to look from; its flight is stretched into ours
     discoveryShow(e.fly);
@@ -15667,6 +15688,12 @@ const pathTmpA = new THREE.Vector3();
 const pathTmpB = new THREE.Vector3();
 const pathQ = new THREE.Quaternion();
 const pathQ0 = new THREE.Quaternion();
+const pathBackA = new THREE.Vector3();
+const pathBackB = new THREE.Vector3();
+const pathBackZero = new THREE.Vector3();
+const pathBackM = new THREE.Matrix4();
+const pathBackQ1 = new THREE.Quaternion();
+const pathBackQ2 = new THREE.Quaternion();
 const PATH_TURN = 2500; // the turn towards the next discovery, in ms, for a small turn
 const PATH_TURN_MAX = 5000; // and for a full turn round
 function pathFlight(view, ms) {
