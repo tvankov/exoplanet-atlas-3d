@@ -1136,6 +1136,8 @@ const ROTATION_HOURS = {
 // squeezed one: a distance r in AU is drawn as 0.3 * sqrt(r) in the direction it really has.
 // The ecliptic is the flat plane of the Solar System view, it is not tilted against the star coordinates.
 const ORBITS = await (await fetch("data/orbits.json")).json();
+// What the official sources say about some of the habitable candidates, besides the numbers: { "<planet>": { src, de, en } }. Only what was read there.
+const HAB_FACTS = await (await fetch("data/habfacts.json")).json();
 // a dwarf planet without its orbit (an orbits.json from before them, still in a cache) is left out rather than breaking the page
 const DWARF_ORBITS = ORBITS.dwarfs ?? {};
 const SOLAR_BODIES = [...PLANETS, ...DWARFS.filter((d) => DWARF_ORBITS[d.name])];
@@ -3363,6 +3365,8 @@ function showStory(star, planet, quiet = false) {
   storyId = slug(planet.pl_name);
   const story = buildStory(star, planet, lang);
   storyParagraphs = story.paragraphs;
+  const fact = planet.habitable ? HAB_FACTS[planet.pl_name] : null;
+  if (fact) storyParagraphs = [...storyParagraphs.slice(0, -1), fact[lang] ?? fact.en, storyParagraphs.at(-1)]; // before the closing caution
   if (star.planets?.includes(planet) && !planet.pl_orbper && !planet.pl_orbsmax) {
     storyParagraphs = [...storyParagraphs, TRAVEL_UI[lang].orbitUnknown]; // see exoSystem
   }
@@ -3393,6 +3397,16 @@ function showStory(star, planet, quiet = false) {
     })
   );
   lastStory = { star, planet };
+  document.getElementById("story-source")?.remove();
+  if (fact) {
+    const a = document.createElement("a");
+    a.id = "story-source";
+    a.href = fact.src;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = `${UI[lang].dailySource ?? "Source"}: ${new URL(fact.src).hostname}`;
+    document.getElementById("story-text").after(a);
+  }
   showStoryLearn(star, planet);
   hasStory = true;
   applyStoryVisibility();

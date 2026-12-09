@@ -1,0 +1,117 @@
+{
+ "Proxima Cen b": {
+  "src": "https://www.eso.org/public/news/eso1629/",
+  "de": "Bei der Entdeckung 2016 wurden Messungen weggelassen, die während Ausbrüchen des Sterns entstanden, damit sie das Planetensignal nicht vortäuschen konnten. ESO hält Jahreszeiten auf diesem Planeten für unwahrscheinlich.",
+  "en": "For the discovery in 2016, measurements taken while the star was flaring were left out, so that they could not fake the planet's signal. ESO says it is unlikely that this planet has seasons."
+ },
+ "Proxima Cen d": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/Proxima%20Cen%20b",
+  "de": "Dieser Planet wurde 2025 in einer Studie mit dem Spektrografen NIRPS gemeldet. Ein weiterer Kandidat, Proxima Cen c, ist noch nicht bestätigt.",
+  "en": "This planet was reported in 2025 in a study with the NIRPS spectrograph. A further candidate, Proxima Cen c, is not confirmed yet."
+ },
+ "Ross 128 b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/Ross%20128%20b",
+  "de": "Ross 128 wird in der Entdeckungsstudie als ruhiger roter Zwerg beschrieben. Die angegebene Temperatur nimmt an, dass der Planet kein Licht zurückwirft. Wie viel er wirklich zurückwirft, ist nicht gemessen.",
+  "en": "Ross 128 is described in the discovery study as a quiet red dwarf. The temperature given assumes that the planet reflects no light. How much it really reflects has not been measured."
+ },
+ "GJ 1061 c": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%201061%20c",
+  "de": "Das Team des Projekts RedDots fand 2020 drei Planeten bei diesem Stern.",
+  "en": "The RedDots project team found three planets at this star in 2020."
+ },
+ "GJ 1061 d": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%201061%20c",
+  "de": "Für diesen Planeten haben die Forscher auch eine andere mögliche Bahn berechnet. Seine Daten sind also unsicherer als bei Planet c.",
+  "en": "For this planet the researchers also calculated an alternative orbit, so its data are less certain than those of planet c."
+ },
+ "GJ 273 b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%20273%20b",
+  "de": "Gefunden wurde er mit dem Spektrografen HARPS, in derselben Studie von 2017 wie GJ 3323 b. Der Stern hat noch einen zweiten bestätigten Planeten, GJ 273 c.",
+  "en": "It was found with the HARPS spectrograph, in the same 2017 study as GJ 3323 b. The star has a second confirmed planet, GJ 273 c."
+ },
+ "Teegarden's Star b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden%27s%20Star%20b",
+  "de": "2019 meldete die Suche CARMENES zwei Planeten bei diesem Stern zunächst als Kandidaten. Eine Studie von 2024 fand dort mindestens drei Planeten.",
+  "en": "In 2019 the CARMENES search first reported two planets at this star as candidates. A 2024 study found at least three planets there."
+ },
+ "Teegarden's Star c": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/Teegarden%27s%20Star%20b",
+  "de": "Der Stern ist nach der Datenbank der NASA mehr als acht Milliarden Jahre alt, deutlich älter als unsere Sonne.",
+  "en": "According to NASA's archive the star is more than eight billion years old, much older than our Sun."
+ },
+ "GJ 1002 b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%201002%20b",
+  "de": "Die beiden Planeten dieses Sterns wurden 2023 gemeldet. Ihre Temperatur ist mit einem angenommenen Rückstrahlvermögen von 0,3 gerechnet, nicht gemessen.",
+  "en": "The two planets of this star were reported in 2023. Their temperature is calculated with an assumed reflectivity of 0.3, not measured."
+ },
+ "GJ 1002 c": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%201002%20b",
+  "de": "Die beiden Planeten dieses Sterns wurden 2023 gemeldet. Ihre Temperatur ist mit einem angenommenen Rückstrahlvermögen von 0,3 gerechnet, nicht gemessen.",
+  "en": "The two planets of this star were reported in 2023. Their temperature is calculated with an assumed reflectivity of 0.3, not measured."
+ },
+ "GJ 3323 b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/GJ%20273%20b",
+  "de": "Er stammt aus derselben HARPS-Studie von 2017 wie GJ 273 b: ein Dutzend Planeten bei roten Zwergen.",
+  "en": "It comes from the same HARPS study of 2017 as GJ 273 b: a dozen planets around red dwarfs."
+ },
+ "TRAPPIST-1 d": {
+  "src": "https://www.eso.org/public/news/eso1706/",
+  "de": "Er gehört zu sieben Planeten, die per Transit gefunden wurden. Ihre Bahnen sind alle viel kleiner als die des Merkur um unsere Sonne.",
+  "en": "It is one of seven planets found by transits. All their orbits are much smaller than the orbit of Mercury round our Sun."
+ },
+ "TRAPPIST-1 e": {
+  "src": "https://www.eso.org/public/news/eso1706/",
+  "de": "Er gehört zu sieben Planeten, die per Transit gefunden wurden. Ihre Bahnen sind alle viel kleiner als die des Merkur um unsere Sonne.",
+  "en": "It is one of seven planets found by transits. All their orbits are much smaller than the orbit of Mercury round our Sun."
+ },
+ "TRAPPIST-1 f": {
+  "src": "https://www.eso.org/public/news/eso1706/",
+  "de": "Die Bahnen der sieben Planeten sind laut ESO nicht viel größer als das Mondsystem des Jupiter.",
+  "en": "According to ESO the orbits of the seven planets are not much larger than the system of Jupiter's big moons."
+ },
+ "TRAPPIST-1 g": {
+  "src": "https://www.eso.org/public/news/eso1706/",
+  "de": "Die Bahnen der sieben Planeten sind laut ESO nicht viel größer als das Mondsystem des Jupiter.",
+  "en": "According to ESO the orbits of the seven planets are not much larger than the system of Jupiter's big moons."
+ },
+ "TOI-700 d": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-700",
+  "de": "Das Weltraumteleskop Spitzer bestätigte diesen Planeten 2020. Für ihn und TOI-700 e wurden 2026 mit Webb Obergrenzen für mögliche Exomonde berechnet.",
+  "en": "The Spitzer space telescope confirmed this planet in 2020. For it and TOI-700 e, upper limits for possible exomoons were calculated with Webb in 2026."
+ },
+ "TOI-700 e": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-700",
+  "de": "Dieser zweite erdgroße Planet in der bewohnbaren Zone des Sterns wurde 2023 gemeldet, drei Jahre nach TOI-700 d.",
+  "en": "This second Earth-size planet in the habitable zone of the star was reported in 2023, three years after TOI-700 d."
+ },
+ "LP 890-9 c": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/LP%20890-9",
+  "de": "Der Stern ist ein sehr kleiner roter Zwerg, etwa sieben Milliarden Jahre alt, mit großer Unsicherheit. Die Masse des Planeten ist nicht gemessen, nur eine Obergrenze von 25 Erdmassen ist bekannt.",
+  "en": "The star is a very small red dwarf, about seven billion years old, with a large uncertainty. The mass of the planet is not measured, only an upper limit of 25 Earth masses is known."
+ },
+ "TOI-2095 c": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-2095",
+  "de": "Zwei Teams meldeten die Planeten dieses Sterns 2023 unabhängig voneinander. Die Masse von Planet c ist nur als Obergrenze bekannt.",
+  "en": "Two teams reported the planets of this star independently in 2023. The mass of planet c is known only as an upper limit."
+ },
+ "TOI-715 b": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-715",
+  "de": "Der Stern liegt nahe dem südlichen Pol der Ekliptik, und dieser Planet ist bisher der einzige bestätigte bei ihm. Das Alter des Sterns ist nur grob bekannt, etwa sechs Milliarden Jahre.",
+  "en": "The star lies near the south pole of the ecliptic, and this planet is the only confirmed one so far. The age of the star is known only roughly, about six billion years."
+ },
+ "K2-3 d": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/K2-3",
+  "de": "Er wurde 2015 vom Teleskop Kepler in seiner zweiten Mission K2 gefunden, zusammen mit zwei Nachbarn. Wegen der Aktivität des Sterns ist seine Masse schlecht bestimmt.",
+  "en": "It was found in 2015 by the Kepler telescope in its second mission, K2, together with two neighbours. Because of the activity of the star its mass is poorly determined."
+ },
+ "K2-72 e": {
+  "src": "https://exoplanetarchive.ipac.caltech.edu/overview/K2-72",
+  "de": "Er gehört zu vier bestätigten Planeten von K2-72, gefunden mit dem Teleskop Kepler in seiner Mission K2. Seine Masse ist nicht bekannt.",
+  "en": "It is one of four confirmed planets of K2-72, found with the Kepler telescope in its K2 mission. Its mass is not known."
+ },
+ "Kepler-138 e": {
+  "src": "https://science.nasa.gov/exoplanet-catalog/kepler-138-e/",
+  "de": "Gefunden wurde er über Schwankungen im Zeitpunkt der Transits, nicht über einen eigenen Transit.",
+  "en": "It was found through variations in the timing of transits, not through a transit of its own."
+ }
+}

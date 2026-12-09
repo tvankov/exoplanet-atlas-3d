@@ -4845,6 +4845,7 @@ button.speak-button[hidden] {
 }
 
 /* the learning step that fits a place, under its story (main.js) */
+#story-source { display: block; margin: 6px 0 2px; font-size: 12px; opacity: 0.7; color: inherit; }
 #story-learn {
   position: relative;
   display: grid;
