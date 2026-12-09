@@ -1306,7 +1306,7 @@ function declutterLabels() {
     const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 1.3 * h, y1: y - 0.3 * h }; // the text sits above its point
     const covered = !s.userData.always && taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0); // always: a table of names that never overlap
     s.userData.fade += ((covered ? 0 : 1) - s.userData.fade) * 0.2;
-    s.material.opacity = s.userData.fade * nearOnly(s) * introFade;
+    s.material.opacity = s.userData.fade * nearOnly(s) * introFade * (s.userData.veil ?? 1);
     if (!covered) taken.push(box);
   }
 }
@@ -14757,9 +14757,16 @@ EXHIBITS.oumuamua = {
     d.body.visible = close;
     const arrived = !flight && !pathJump && t > 0;
     if (arrived) skyVeil();
-    d.shown = THREE.MathUtils.clamp(d.shown + (arrived ? 0.025 : -0.1), 0, 1);
-    for (const [sprite] of d.names) sprite.material.opacity = d.shown;
-    for (const [sprite, , inClose] of d.names) sprite.visible = inClose === close;
+    // no words on the way: they come in once we are there, and then stay (the camera's later moves do not take them away)
+    d.there ||= arrived;
+    d.shown = THREE.MathUtils.clamp(d.shown + (d.there ? 0.015 : 0), 0, 1);
+    const words = [...d.names.map((n) => n[0]), ...(exhibit?.model === model ? exhibit.marks.filter((m) => m.isSprite) : [])];
+    for (const sprite of words) {
+      sprite.userData.veil = d.shown;
+      sprite.material.opacity = d.shown; // the ones the map does not manage
+    }
+    for (const sprite of words) sprite.visible = d.shown > 0;
+    for (const [sprite, , inClose] of d.names) sprite.visible = d.shown > 0 && inClose === close;
     // along its path again and again, in its own time: 200 days from 100 before the closest pass, so it races past the Sun
     const days = REDUCED_MOTION ? 20 : ((t % 20) / 20) * 200 - 100;
     oumuamuaAt(oumuamuaAnomaly(days), d.dot.position);
