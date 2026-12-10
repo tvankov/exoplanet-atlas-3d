@@ -97,7 +97,7 @@ function slider(min, max, step, value, text) {
   return s;
 }
 // a small sketch of a spiral galaxy
-function galaxy(ctx, x, y, r, tilt, colour, turn = 0) {
+export function galaxy(ctx, x, y, r, tilt, colour, turn = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1, tilt);

@@ -85,6 +85,11 @@ const PLAY = {
   locAndromeda: ["./locplay.js", "locAndromedaWidget"],
   locApproach: ["./locplay.js", "locApproachWidget"],
   locFuture: ["./locplay.js", "locFutureWidget"],
+  galWhat: ["./galplay.js", "galWhatWidget"],
+  galTypes: ["./galplay.js", "galTypesWidget"],
+  galWhirl: ["./galplay.js", "galWhirlWidget"],
+  galHubble: ["./galplay.js", "galHubbleWidget"],
+  galWebb: ["./galplay.js", "galWebbWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

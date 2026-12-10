@@ -547,6 +547,26 @@ const WHY = {
     en: { q: "Why can a forecast change?", steps: ["A forecast is only as good as the measurements it is built on.", "In 2025 a team led by Till Sawala looked again, with data from Hubble and ESA's Gaia.", "With these measurements the chance of a collision in the next 10 billion years is only 50:50 (ESA/Hubble).", "That is how science works: a forecast holds as long as the data support it."] },
     de: { q: "Warum kann sich eine Vorhersage ändern?", steps: ["Eine Vorhersage ist nur so gut wie die Messungen, auf denen sie beruht.", "2025 sah ein Team um Till Sawala noch einmal hin, mit Daten von Hubble und Gaia der ESA.", "Mit diesen Messungen liegt die Chance auf einen Zusammenstoß in den nächsten 10 Milliarden Jahren nur bei 50 zu 50 (ESA/Hubble).", "So arbeitet die Wissenschaft: Eine Vorhersage gilt, solange die Daten sie tragen."] },
   },
+  galWhat: {
+    en: { q: "What holds a galaxy together?", steps: ["A galaxy is made of stars, planets and huge clouds of gas and dust (NASA).", "Gravity holds all of it together (NASA).", "The Milky Way is one galaxy among many.", "The Sombrero Galaxy, for example, is a spiral galaxy 28 million light years away (NASA)."] },
+    de: { q: "Was hält eine Galaxie zusammen?", steps: ["Eine Galaxie besteht aus Sternen, Planeten und riesigen Wolken aus Gas und Staub (NASA).", "Die Schwerkraft hält all das zusammen (NASA).", "Die Milchstraße ist eine Galaxie unter vielen.", "Die Sombrerogalaxie zum Beispiel ist eine Spiralgalaxie, 28 Millionen Lichtjahre entfernt (NASA)."] },
+  },
+  galTypes: {
+    en: { q: "Why do spirals have younger stars?", steps: ["New stars form from gas, as you saw at the birth of stars.", "Spirals have gas-rich arms: there the youngest stars form (NASA).", "The stars of elliptical galaxies are generally older (NASA).", "So the shape of a galaxy also tells something about the age of its stars."] },
+    de: { q: "Warum haben Spiralen jüngere Sterne?", steps: ["Neue Sterne entstehen aus Gas, wie du bei der Geburt der Sterne gesehen hast.", "Spiralen haben gasreiche Arme: Dort entstehen die jüngsten Sterne (NASA).", "Die Sterne elliptischer Galaxien sind im Allgemeinen älter (NASA).", "So verrät die Form einer Galaxie auch etwas über das Alter ihrer Sterne."] },
+  },
+  galWhirl: {
+    en: { q: "How can one galaxy pull at another?", steps: ["Gravity acts between all masses, also between whole galaxies.", "The Whirlpool Galaxy (M51) has a close encounter with NGC 5195 (NASA).", "The small yellowish galaxy seems to pull at one of its arms (NASA).", "Galaxies can come close to each other, as Andromeda and the Milky Way may one day."] },
+    de: { q: "Wie kann eine Galaxie an einer anderen ziehen?", steps: ["Die Schwerkraft wirkt zwischen allen Massen, auch zwischen ganzen Galaxien.", "Die Whirlpool-Galaxie (M51) hat eine enge Begegnung mit NGC 5195 (NASA).", "Die kleine, gelbliche Galaxie scheint an einem ihrer Arme zu ziehen (NASA).", "Galaxien können einander nahe kommen, wie vielleicht eines Tages Andromeda und die Milchstraße."] },
+  },
+  galHubble: {
+    en: { q: "Why did Hubble look so long at one spot?", steps: ["Very distant galaxies are very faint.", "The longer a telescope collects light, the fainter the things it can see.", "So in 1995 Hubble looked for a long time at a tiny patch of sky in Ursa Major.", "In a patch as big as a pinhead at arm's length it found about 3,000 distant galaxies (NASA)."] },
+    de: { q: "Warum schaute Hubble so lange auf eine Stelle?", steps: ["Sehr ferne Galaxien sind sehr lichtschwach.", "Je länger ein Teleskop Licht sammelt, desto schwächere Dinge kann es sehen.", "Darum schaute Hubble 1995 lange auf ein winziges Stück Himmel im Großen Bären.", "In einem Stück so groß wie ein Stecknadelkopf auf Armeslänge fand es rund 3.000 ferne Galaxien (NASA)."] },
+  },
+  galWebb: {
+    en: { q: "Why is looking far also looking back?", steps: ["Light needs time to travel.", "The light of the cluster SMACS 0723 was on its way for 4.6 billion years.", "So Webb sees the cluster as it was then, at about the time the Sun formed.", "The farther away a galaxy is, the older the light we see from it."] },
+    de: { q: "Warum ist weit schauen auch zurückschauen?", steps: ["Licht braucht Zeit für seinen Weg.", "Das Licht des Haufens SMACS 0723 war 4,6 Milliarden Jahre unterwegs.", "Darum sieht Webb den Haufen, wie er damals war, etwa als die Sonne entstand.", "Je weiter eine Galaxie entfernt ist, desto älter ist das Licht, das wir von ihr sehen."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -950,6 +970,22 @@ SIMS.locAndromeda = {
 SIMS.locApproach = {
   en: [{ view: "sky:And", title: "Andromeda", text: "From this direction our neighbour comes nearer, at about 400,000 km/h (NASA)." }],
   de: [{ view: "sky:And", title: "Andromeda", text: "Aus dieser Richtung kommt unser Nachbar näher, mit etwa 400.000 km/h (NASA)." }],
+};
+SIMS.galWhat = {
+  en: [{ view: "sky:Vir", title: "Virgo", text: "In this direction lies the Sombrero Galaxy, 28 million light years away (NASA)." }],
+  de: [{ view: "sky:Vir", title: "Die Jungfrau", text: "In dieser Richtung liegt die Sombrerogalaxie, 28 Millionen Lichtjahre entfernt (NASA)." }],
+};
+SIMS.galWhirl = {
+  en: [{ view: "sky:CVn", title: "Canes Venatici", text: "In this direction lies the Whirlpool Galaxy, 31 million light years away (NASA)." }],
+  de: [{ view: "sky:CVn", title: "Die Jagdhunde", text: "In dieser Richtung liegt die Whirlpool-Galaxie, 31 Millionen Lichtjahre entfernt (NASA)." }],
+};
+SIMS.galHubble = {
+  en: [{ view: "sky:UMa", title: "Ursa Major", text: "Near the handle of the Big Dipper lies the Hubble Deep Field." }],
+  de: [{ view: "sky:UMa", title: "Der Große Bär", text: "Nahe dem Griff des Großen Wagens liegt das Hubble Deep Field." }],
+};
+SIMS.galWebb = {
+  en: [{ view: "sky:Vol", title: "Volans", text: "Near it lies Webb's first deep field, around the cluster SMACS 0723." }],
+  de: [{ view: "sky:Vol", title: "Der Fliegende Fisch", text: "Nahe dabei liegt Webbs erstes tiefes Feld, um den Haufen SMACS 0723." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
