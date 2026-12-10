@@ -6345,3 +6345,11 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-remember { margin: 18px 0; padding: 12px 14px; background: rgba(124, 255, 178, 0.16); border-left: 3px solid #7cffb2; border-radius: 10px; }
 .learn-remember small { opacity: 1; color: #7cffb2; font-weight: 700; }
 #universe-body p.learn-sources { margin-top: 20px; padding: 8px 12px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; opacity: 0.85; }
+
+/* in the test area every part is a card of its own with a number, so that the parts do not run into one another */
+.learn-test .sun-play { gap: 18px; counter-reset: part; }
+.learn-test .sun-play > * { counter-increment: part; padding: 14px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+.learn-test .sun-play > * > h4:first-child { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; }
+.learn-test .sun-play > * > h4:first-child::before { content: counter(part); flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #5be3a0; color: #062014; font-size: 0.8rem; font-weight: 800; }
+.learn-test .sun-play .sun-card { background: rgba(0, 0, 0, 0.25); }
+.learn-test .sun-play .sun-3d { margin-top: 4px; }
