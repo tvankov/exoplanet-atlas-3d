@@ -45,6 +45,11 @@ const PLAY = {
   zodShift: ["./zodplay.js", "zodShiftWidget"],
   zodScience: ["./zodplay.js", "zodScienceWidget"],
   zodLight: ["./zodplay.js", "zodLightWidget"],
+  nameLetters: ["./nameplay.js", "nameLettersWidget"],
+  nameStars: ["./nameplay.js", "nameStarsWidget"],
+  nameGreek: ["./nameplay.js", "nameGreekWidget"],
+  nameCatalog: ["./nameplay.js", "nameCatalogWidget"],
+  nameStories: ["./nameplay.js", "nameStoriesWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
@@ -2251,12 +2256,12 @@ export const LEARN_TEXT = {
       nameStories: {
         title: "Names with a story", goal: "You know where names in space come from and who gives them.",
         text: [
-          "The planets of our Solar System carry old names. According to NASA every planet except the Earth is named after a Roman god or goddess. Mars, for example, is the Roman god of war.",
+          "The planets of our Solar System carry old names. According to NASA every planet except the Earth is named after a god or goddess: Uranus after the Greek god of the sky, the others after Roman gods. Mars, for example, is the Roman god of war.",
           "Exoplanets can get names of their own too. In a public contest of the IAU, 51 Pegasi b, the first giant planet found round a star like the Sun (1995), got the name Dimidium, its star the name Helvetios. Such names do not replace the scientific designations. And star names cannot be bought: the IAU sells no names and distances itself from such offers.",
         ],
         task: "Look at 51 Pegasi b, the planet called Dimidium.",
         remember: [
-          "According to NASA every planet except the Earth is named after a Roman god or goddess.",
+          "According to NASA every planet except the Earth is named after a god or goddess, all Roman except Uranus (Greek).",
           "51 Pegasi b is also called Dimidium, its star Helvetios.",
           "The IAU sells no star names.",
         ],
@@ -2717,7 +2722,7 @@ export const LEARN_TEXT = {
       toiMeaning: { q: "What does TOI stand for?", o: ["TESS Objects of Interest, candidates of the satellite TESS", "A constellation", "A probe to the Moon"], e: "TESS Objects of Interest: candidates of NASA's satellite TESS." },
       trappistWhat: { q: "What is TRAPPIST?", o: ["A small telescope in Chile", "A star in Centaurus", "A planet of the Solar System"], e: "A small telescope in Chile; it gave TRAPPIST-1 its name." },
       gjMeaning: { q: "What is the GJ catalogue?", o: ["A catalogue of nearby stars by Gliese and Jahreiss", "A catalogue of galaxies", "A list of the moons of Jupiter"], e: "A catalogue of nearby stars by Wilhelm Gliese and Hartmut Jahreiss." },
-      romanGods: { q: "According to NASA, what is every planet except the Earth named after?", o: ["A Roman god or goddess", "The person who found it", "A constellation"], e: "A Roman god or goddess; Mars is the god of war." },
+      romanGods: { q: "According to NASA, what is every planet except the Earth named after?", o: ["A god or goddess of the Romans or Greeks", "The person who found it", "A constellation"], e: "A god or goddess: all Roman except Uranus, the Greek god of the sky. Mars is the Roman god of war." },
       dimidium: { q: "What is the name of its own of 51 Pegasi b?", o: ["Dimidium", "Helvetios", "Proxima"], e: "Dimidium; its star is called Helvetios." },
       buyStar: { q: "Can you buy a star name from the IAU?", o: ["No, the IAU sells no names", "Yes, for any star", "Yes, but only for bright stars"], e: "No: the IAU sells no names and distances itself from such offers." },
       notReplace: { q: "Does a name like Dimidium replace the scientific designation?", o: ["No, both are used side by side", "Yes, the old one is deleted", "Only in Europe"], e: "No: such names do not replace the scientific designations." },
@@ -3985,12 +3990,12 @@ export const LEARN_TEXT = {
       nameStories: {
         title: "Namen mit Geschichte", goal: "Du weißt, woher Eigennamen im All kommen und wer sie vergibt.",
         text: [
-          "Die Planeten unseres Sonnensystems tragen alte Namen. Laut NASA ist jeder Planet außer der Erde nach einem römischen Gott oder einer römischen Göttin benannt. Mars zum Beispiel ist der römische Kriegsgott.",
+          "Die Planeten unseres Sonnensystems tragen alte Namen. Laut NASA ist jeder Planet außer der Erde nach einem Gott oder einer Göttin benannt: Uranus nach dem griechischen Gott des Himmels, die anderen nach römischen. Mars zum Beispiel ist der römische Kriegsgott.",
           "Auch Exoplaneten können eigene Namen bekommen. In einem öffentlichen Wettbewerb der IAU bekam 51 Pegasi b, der erste Riesenplanet um einen sonnenähnlichen Stern (1995), den Namen Dimidium, sein Stern den Namen Helvetios. Solche Namen ersetzen die wissenschaftlichen Bezeichnungen nicht. Und Sternnamen kann man nicht kaufen: Die IAU verkauft keine Namen und distanziert sich von solchen Angeboten.",
         ],
         task: "Sieh dir 51 Pegasi b an, den Planeten mit dem Namen Dimidium.",
         remember: [
-          "Laut NASA ist jeder Planet außer der Erde nach einem römischen Gott oder einer Göttin benannt.",
+          "Laut NASA ist jeder Planet außer der Erde nach einem Gott oder einer Göttin benannt, alle römisch außer Uranus (griechisch).",
           "51 Pegasi b heißt auch Dimidium, sein Stern Helvetios.",
           "Die IAU verkauft keine Sternnamen.",
         ],
@@ -4451,7 +4456,7 @@ export const LEARN_TEXT = {
       toiMeaning: { q: "Wofür steht TOI?", o: ["TESS Objects of Interest, Kandidaten des Satelliten TESS", "Ein Sternbild", "Eine Sonde zum Mond"], e: "TESS Objects of Interest: Kandidaten des NASA-Satelliten TESS." },
       trappistWhat: { q: "Was ist TRAPPIST?", o: ["Ein kleines Teleskop in Chile", "Ein Stern im Zentaur", "Ein Planet des Sonnensystems"], e: "Ein kleines Teleskop in Chile; es gab TRAPPIST-1 seinen Namen." },
       gjMeaning: { q: "Was ist der GJ-Katalog?", o: ["Ein Katalog naher Sterne von Gliese und Jahreiß", "Ein Katalog von Galaxien", "Eine Liste der Jupitermonde"], e: "Ein Katalog naher Sterne von Wilhelm Gliese und Hartmut Jahreiß." },
-      romanGods: { q: "Wonach ist laut NASA jeder Planet außer der Erde benannt?", o: ["Nach einem römischen Gott oder einer Göttin", "Nach seinem Entdecker", "Nach einem Sternbild"], e: "Nach einem römischen Gott oder einer Göttin; Mars ist der Kriegsgott." },
+      romanGods: { q: "Wonach ist laut NASA jeder Planet außer der Erde benannt?", o: ["Nach einem Gott oder einer Göttin der Römer oder Griechen", "Nach seinem Entdecker", "Nach einem Sternbild"], e: "Nach einem Gott oder einer Göttin: alle römisch außer Uranus, dem griechischen Gott des Himmels; Mars ist der Kriegsgott." },
       dimidium: { q: "Welchen eigenen Namen hat 51 Pegasi b?", o: ["Dimidium", "Helvetios", "Proxima"], e: "Dimidium; sein Stern heißt Helvetios." },
       buyStar: { q: "Kann man bei der IAU einen Sternnamen kaufen?", o: ["Nein, die IAU verkauft keine Namen", "Ja, für jeden Stern", "Ja, aber nur für helle Sterne"], e: "Nein: Die IAU verkauft keine Namen und distanziert sich von solchen Angeboten." },
       notReplace: { q: "Ersetzt ein Name wie Dimidium die wissenschaftliche Bezeichnung?", o: ["Nein, beide gelten nebeneinander", "Ja, die alte wird gelöscht", "Nur in Europa"], e: "Nein: Solche Namen ersetzen die wissenschaftlichen Bezeichnungen nicht." },
@@ -5719,12 +5724,12 @@ export const LEARN_TEXT = {
       nameStories: {
         title: "物語のある名前", goal: "宇宙の固有の名前がどこから来て、だれがつけるのかを知っています。",
         text: [
-          "太陽系の惑星には古い名前があります。NASAによると、地球以外のすべての惑星は、ローマの神または女神から名前がつけられました。たとえば火星（マーズ）はローマの戦いの神です。",
+          "太陽系の惑星には古い名前があります。NASAによると、地球以外のすべての惑星は神または女神から名前がつけられました。天王星（ウラヌス）はギリシャの天空の神、ほかはローマの神々です。たとえば火星（マーズ）はローマの戦いの神です。",
           "系外惑星も固有の名前をもらえます。IAUの公開コンテストで、太陽に似た恒星のまわりで最初に見つかった巨大惑星ペガスス座51番星b（1995年）はディミディウム、その恒星はヘルヴェティオスと名づけられました。こうした名前は科学的な符号にとってかわるものではありません。そして星の名前は買えません。IAUは名前を売らず、そうした商売とは関係ないとしています。",
         ],
         task: "ディミディウムと呼ばれる惑星、ペガスス座51番星bを見てみましょう。",
         remember: [
-          "NASAによると、地球以外のすべての惑星はローマの神または女神の名前です。",
+          "NASAによると、地球以外のすべての惑星は神または女神の名前です。天王星だけがギリシャ、ほかはローマの神です。",
           "ペガスス座51番星bはディミディウム、その恒星はヘルヴェティオスとも呼ばれます。",
           "IAUは星の名前を売りません。",
         ],
@@ -6185,7 +6190,7 @@ export const LEARN_TEXT = {
       toiMeaning: { q: "TOIは何を表しますか？", o: ["TESS Objects of Interest、衛星TESSの候補", "星座", "月への探査機"], e: "TESS Objects of Interest、NASAの衛星TESSの候補です。" },
       trappistWhat: { q: "TRAPPISTとは何ですか？", o: ["チリにある小さな望遠鏡", "ケンタウルス座の恒星", "太陽系の惑星"], e: "チリにある小さな望遠鏡で、TRAPPIST-1の名前のもとです。" },
       gjMeaning: { q: "GJカタログとは何ですか？", o: ["グリーゼとヤーライスの近くの星のカタログ", "銀河のカタログ", "木星の衛星のリスト"], e: "ヴィルヘルム・グリーゼとハルトムート・ヤーライスの近くの星のカタログです。" },
-      romanGods: { q: "NASAによると、地球以外のすべての惑星は何から名前がつけられましたか？", o: ["ローマの神または女神", "見つけた人", "星座"], e: "ローマの神または女神です。火星（マーズ）は戦いの神です。" },
+      romanGods: { q: "NASAによると、地球以外のすべての惑星は何から名前がつけられましたか？", o: ["ローマやギリシャの神または女神", "見つけた人", "星座"], e: "神または女神です。天王星だけがギリシャの天空の神で、ほかはローマの神です。火星（マーズ）は戦いの神です。" },
       dimidium: { q: "ペガスス座51番星bの固有の名前は何ですか？", o: ["ディミディウム", "ヘルヴェティオス", "プロキシマ"], e: "ディミディウムです。恒星はヘルヴェティオスです。" },
       buyStar: { q: "IAUから星の名前を買えますか？", o: ["いいえ、IAUは名前を売りません", "はい、どの星でも", "はい、明るい星だけ"], e: "いいえ。IAUは名前を売らず、そうした商売とは関係ないとしています。" },
       notReplace: { q: "ディミディウムのような名前は、科学的な符号にとってかわりますか？", o: ["いいえ、両方がならんで使われます", "はい、古い符号は消されます", "ヨーロッパでだけ"], e: "いいえ。こうした名前は科学的な符号にとってかわりません。" },
@@ -7453,12 +7458,12 @@ export const LEARN_TEXT = {
       nameStories: {
         title: "Имена с история", goal: "Знаеш откъде идват собствените имена в космоса и кой ги дава.",
         text: [
-          "Планетите на Слънчевата система носят стари имена. Според НАСА всяка планета освен Земята е наречена на римски бог или богиня. Марс например е римският бог на войната.",
+          "Планетите на Слънчевата система носят стари имена. Според НАСА всяка планета освен Земята е наречена на бог или богиня: Уран на гръцкия бог на небето, останалите на римски богове. Марс например е римският бог на войната.",
           "И екзопланетите могат да получат собствени имена. В публичен конкурс на МАС 51 Пегас b, първата гигантска планета около звезда като Слънцето (1995 г.), получава името Димидиум, а звездата ѝ името Хелветиос. Такива имена не заменят научните обозначения. А имена на звезди не могат да се купят: МАС не продава имена и се разграничава от такива предложения.",
         ],
         task: "Разгледай 51 Пегас b, планетата с името Димидиум.",
         remember: [
-          "Според НАСА всяка планета освен Земята е наречена на римски бог или богиня.",
+          "Според НАСА всяка планета освен Земята е наречена на бог или богиня, всички римски освен Уран (гръцки).",
           "51 Пегас b се казва и Димидиум, звездата ѝ Хелветиос.",
           "МАС не продава имена на звезди.",
         ],
@@ -7919,7 +7924,7 @@ export const LEARN_TEXT = {
       toiMeaning: { q: "Какво означава TOI?", o: ["TESS Objects of Interest, кандидати на спътника TESS", "Съзвездие", "Сонда до Луната"], e: "TESS Objects of Interest: кандидатите на спътника TESS на НАСА." },
       trappistWhat: { q: "Какво е TRAPPIST?", o: ["Малък телескоп в Чили", "Звезда в Кентавър", "Планета от Слънчевата система"], e: "Малък телескоп в Чили; той е дал името на TRAPPIST-1." },
       gjMeaning: { q: "Какво е каталогът GJ?", o: ["Каталог на близките звезди на Глизе и Ярайс", "Каталог на галактики", "Списък на спътниците на Юпитер"], e: "Каталог на близките звезди на Вилхелм Глизе и Хартмут Ярайс." },
-      romanGods: { q: "Според НАСА на какво е наречена всяка планета освен Земята?", o: ["На римски бог или богиня", "На откривателя си", "На съзвездие"], e: "На римски бог или богиня; Марс е богът на войната." },
+      romanGods: { q: "Според НАСА на какво е наречена всяка планета освен Земята?", o: ["На бог или богиня на римляните или гърците", "На откривателя си", "На съзвездие"], e: "На бог или богиня: всички римски освен Уран, гръцкия бог на небето; Марс е богът на войната." },
       dimidium: { q: "Какво е собственото име на 51 Пегас b?", o: ["Димидиум", "Хелветиос", "Проксима"], e: "Димидиум; звездата ѝ се казва Хелветиос." },
       buyStar: { q: "Може ли да се купи име на звезда от МАС?", o: ["Не, МАС не продава имена", "Да, за всяка звезда", "Да, но само за ярки звезди"], e: "Не: МАС не продава имена и се разграничава от такива предложения." },
       notReplace: { q: "Заменя ли име като Димидиум научното обозначение?", o: ["Не, двете се използват едно до друго", "Да, старото се изтрива", "Само в Европа"], e: "Не: такива имена не заменят научните обозначения." },

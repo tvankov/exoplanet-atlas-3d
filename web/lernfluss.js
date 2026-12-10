@@ -387,6 +387,26 @@ const WHY = {
     en: { q: "Why do flashcards help you remember?", steps: ["First you try to remember, then you check: that strengthens what you know.", "What you do not know yet comes back at the end of the round.", "So you practise most what is still hard.", "After a few rounds you recognise the twelve figures of the zodiac in the sky."] },
     de: { q: "Warum helfen Karteikarten beim Merken?", steps: ["Erst versuchst du dich zu erinnern, dann prüfst du: Das festigt, was du weißt.", "Was du noch nicht kannst, kommt am Ende der Runde noch einmal.", "So übst du am meisten, was noch schwer ist.", "Nach ein paar Runden erkennst du die zwölf Figuren des Tierkreises am Himmel."] },
   },
+  nameLetters: {
+    en: { q: "Why is the first planet called b and not a?", steps: ["A planet system has a star and its planets: they share one name.", "The star itself counts as the unspoken A (NASA).", "So the first planet found gets the next letter: b, then c, d, e.", "The letter tells the order of discovery: 55 Cancri e is the innermost, but was found after b (1996) and d (2002)."] },
+    de: { q: "Warum heißt der erste Planet b und nicht a?", steps: ["Ein Planetensystem hat einen Stern und seine Planeten: Sie teilen sich einen Namen.", "Der Stern selbst zählt als ungenanntes A (NASA).", "Darum bekommt der erste gefundene Planet den nächsten Buchstaben: b, dann c, d, e.", "Der Buchstabe nennt die Reihenfolge der Entdeckung: 55 Cancri e ist der innerste, wurde aber nach b (1996) und d (2002) gefunden."] },
+  },
+  nameStars: {
+    en: { q: "Why do stars and planets get different letters?", steps: ["Many stars have companions: two, three or more stars that belong together.", "Each of them can have its own planets.", "Capital letters name the stars, small letters the planets (NASA).", "So 16 Cyg B b reads: the planet b of the star B of the system 16 Cygni."] },
+    de: { q: "Warum bekommen Sterne und Planeten verschiedene Buchstaben?", steps: ["Viele Sterne haben Begleiter: zwei, drei oder mehr Sterne, die zusammengehören.", "Jeder von ihnen kann eigene Planeten haben.", "Große Buchstaben nennen die Sterne, kleine die Planeten (NASA).", "So liest sich 16 Cyg B b: der Planet b des Sterns B im System 16 Cygni."] },
+  },
+  nameGreek: {
+    en: { q: "Why is alpha not always the brightest star?", steps: ["The Greek letters are old: much older than exact measurements of brightness.", "So they do not always follow the brightness that is measured today.", "Today's measurements (Hipparcos) show: in Orion Rigel (β) is brighter than Betelgeuse (α), in Gemini Pollux (β) brighter than Castor (α).", "The letters stayed anyway: a name is easier to keep than to change."] },
+    de: { q: "Warum ist Alpha nicht immer der hellste Stern?", steps: ["Die griechischen Buchstaben sind alt: viel älter als genaue Messungen der Helligkeit.", "Darum folgen sie nicht immer der Helligkeit, die man heute misst.", "Heutige Messungen (Hipparcos) zeigen: Im Orion ist Rigel (β) heller als Beteigeuze (α), in den Zwillingen Pollux (β) heller als Castor (α).", "Die Buchstaben blieben trotzdem: Ein Name ist leichter zu behalten als zu ändern."] },
+  },
+  nameCatalog: {
+    en: { q: "Why do most stars only have a number?", steps: ["Telescopes see millions of stars, far too many for names.", "Catalogues list them with a number: HD, HIP, GJ and many more.", "Surveys like Kepler or TESS give each star they watch their own number.", "So the name of a planet often tells which telescope found it: Kepler alone 2,743 planets of the table."] },
+    de: { q: "Warum haben die meisten Sterne nur eine Nummer?", steps: ["Teleskope sehen Millionen Sterne, viel zu viele für Namen.", "Kataloge führen sie mit einer Nummer: HD, HIP, GJ und viele mehr.", "Durchmusterungen wie Kepler oder TESS geben jedem Stern, den sie beobachten, eine eigene Nummer.", "Darum verrät der Name eines Planeten oft, welches Teleskop ihn fand: Kepler allein 2.743 Planeten der Tabelle."] },
+  },
+  nameStories: {
+    en: { q: "Why can no one buy the name of a star?", steps: ["Names in astronomy must be the same for everyone, all over the world.", "That is why one body decides on them: the International Astronomical Union (IAU).", "The IAU sells no names and distances itself from such offers.", "Proper names like Dimidium come from public contests of the IAU and stand beside the scientific names."] },
+    de: { q: "Warum kann niemand den Namen eines Sterns kaufen?", steps: ["Namen in der Astronomie müssen für alle gleich sein, auf der ganzen Welt.", "Darum entscheidet eine Stelle darüber: die Internationale Astronomische Union (IAU).", "Die IAU verkauft keine Namen und distanziert sich von solchen Angeboten.", "Eigennamen wie Dimidium kommen aus öffentlichen Wettbewerben der IAU und stehen neben den wissenschaftlichen Namen."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -634,6 +654,26 @@ SIMS.zodLight = {
 SIMS.zodSide = {
   en: [{ view: "sky:Sco", title: "Scorpius", text: "A figure whose stars lie 64 to almost 2,000 light years away (Hipparcos)." }],
   de: [{ view: "sky:Sco", title: "Der Skorpion", text: "Eine Figur, deren Sterne 64 bis fast 2.000 Lichtjahre entfernt liegen (Hipparcos)." }],
+};
+SIMS.nameLetters = {
+  en: [{ view: "55 Cnc", title: "55 Cancri", text: "Five planets: the innermost is called e, because it was found after b and d." }, { view: "Proxima Cen", title: "Proxima Centauri", text: "b and d: d goes round closer, but was found later (2025)." }],
+  de: [{ view: "55 Cnc", title: "55 Cancri", text: "Fünf Planeten: Der innerste heißt e, weil er nach b und d gefunden wurde." }, { view: "Proxima Cen", title: "Proxima Centauri", text: "b und d: d kreist näher, wurde aber später gefunden (2025)." }],
+};
+SIMS.nameStars = {
+  en: [{ view: "Alpha Centauri A", title: "Alpha Centauri A and B", text: "Two stars with capital letters, and Proxima as the third star of the system." }],
+  de: [{ view: "Alpha Centauri A", title: "Alpha Centauri A und B", text: "Zwei Sterne mit großen Buchstaben, und Proxima als dritter Stern des Systems." }],
+};
+SIMS.nameGreek = {
+  en: [{ view: "sky:Ori", title: "Orion", text: "α is Betelgeuse, but β, Rigel, shines brighter (Hipparcos)." }, { view: "sky:Cen", title: "Centaurus", text: "The home of Alpha Centauri, the alpha of the Centaur." }],
+  de: [{ view: "sky:Ori", title: "Orion", text: "α ist Beteigeuze, aber β, Rigel, leuchtet heller (Hipparcos)." }, { view: "sky:Cen", title: "Der Zentaur", text: "Die Heimat von Alpha Centauri, dem Alpha des Zentauren." }],
+};
+SIMS.nameCatalog = {
+  en: [{ view: "TRAPPIST-1", title: "TRAPPIST-1", text: "Named after a small telescope in Chile." }],
+  de: [{ view: "TRAPPIST-1", title: "TRAPPIST-1", text: "Benannt nach einem kleinen Teleskop in Chile." }],
+};
+SIMS.nameStories = {
+  en: [{ view: "51 Peg b", title: "Dimidium", text: "51 Pegasi b, named in a public contest of the IAU; its star is called Helvetios." }],
+  de: [{ view: "51 Peg b", title: "Dimidium", text: "51 Pegasi b, benannt in einem öffentlichen Wettbewerb der IAU; sein Stern heißt Helvetios." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
