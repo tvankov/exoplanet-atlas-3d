@@ -203,6 +203,26 @@ const WHY = {
       ],
     },
   },
+  neighbors: {
+    en: {
+      q: "Why is a light year a distance and not a time?",
+      steps: [
+        "Light is the fastest thing there is: 299,792 km in every second.",
+        "A year has about 31.6 million seconds.",
+        "Light times seconds: in one year light goes about 9.5 trillion kilometres. That distance is one light year.",
+        "So Proxima Centauri, 4.25 light years away, is about 40 trillion km from us. Its light that we see today left it a good four years ago: looking far is looking back in time.",
+      ],
+    },
+    de: {
+      q: "Warum ist ein Lichtjahr eine Strecke und keine Zeit?",
+      steps: [
+        "Licht ist das Schnellste, was es gibt: 299.792 km in jeder Sekunde.",
+        "Ein Jahr hat etwa 31,6 Millionen Sekunden.",
+        "Licht mal Sekunden: In einem Jahr kommt das Licht etwa 9,5 Billionen Kilometer weit. Diese Strecke ist ein Lichtjahr.",
+        "Proxima Centauri, 4,25 Lichtjahre entfernt, ist also etwa 40 Billionen km von uns weg. Ihr Licht, das wir heute sehen, ist vor gut vier Jahren losgeflogen: In die Ferne schauen heißt in die Vergangenheit schauen.",
+      ],
+    },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -335,6 +355,16 @@ SIMS.scale = {
     { view: "view:halley", title: "Der Halleysche Komet aus der Nähe", text: "Der Komet am 14. März 1986, als die Sonde Giotto vorbeiflog: der Kern mit seinen Jets, der Kopf und die Schweife. Ein künstlerisches Bild, der Kern stark vergrößert." },
     { view: "view:dart", title: "DART trifft einen Asteroiden", text: "2022 rammte die NASA-Sonde DART Dimorphos, den kleinen Mond des Asteroiden Didymos, um zu testen, ob man einen Asteroiden zur Seite schieben kann. Die beiden Körper sind zueinander maßstäblich." },
     { view: "view:paleblue", title: "Der blassblaue Punkt", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück: Die Erde ist ein winziger Punkt in einem Strahl aus Sonnenlicht. So leer und groß ist das Sonnensystem." },
+  ],
+};
+SIMS.neighbors = {
+  en: [
+    { view: "view:proxima", title: "Proxima Centauri and its planets", text: "Our nearest star, a red dwarf, with its planets and its flares. An artist's picture: the orbits much closer and the planets far too big." },
+    { view: "view:paleblue", title: "Looking back with Voyager 1", text: "In 1990 Voyager 1 looked back from about 6 billion km. Today it is one light day away: Proxima is more than 1,500 times as far." },
+  ],
+  de: [
+    { view: "view:proxima", title: "Proxima Centauri und ihre Planeten", text: "Unser nächster Stern, ein Roter Zwerg, mit seinen Planeten und seinen Ausbrüchen. Ein künstlerisches Bild: die Bahnen viel enger und die Planeten viel zu groß." },
+    { view: "view:paleblue", title: "Der Blick zurück mit Voyager 1", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück. Heute ist sie einen Lichttag entfernt: Proxima ist mehr als 1.500-mal so weit." },
   ],
 };
 export const hasSimulation = (step) => step in SIMS;
