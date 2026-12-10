@@ -6284,3 +6284,40 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .sun-layer.on { background: rgba(255, 255, 255, 0.2); font-weight: 700; }
 .sun-when { color: #ffd36b; }
 .sun-stage-text { margin: 0; min-height: 4.2em; }
+
+/* "The inner planets": the facts, the sorting puzzle and the weight (innerplay.js) */
+.inner-facts { margin: 8px 0 0; padding-left: 18px; font-size: 0.85rem; }
+.sort-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sort-slot { min-height: 40px; padding: 4px; border-radius: 10px; border: 2px dashed rgba(255, 255, 255, 0.3); background: transparent; color: #b9c4d6; font-size: 0.78rem; cursor: pointer; }
+.sort-slot.full { border-style: solid; border-color: #5be3a0; color: #fff; background: rgba(91, 227, 160, 0.1); }
+.weight-bars { display: grid; gap: 6px; }
+.weight-row { display: grid; grid-template-columns: 8.5em 1fr; gap: 8px; align-items: center; font-size: 0.82rem; }
+.weight-bar { display: block; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.weight-bar i { display: block; height: 100%; max-width: 100%; border-radius: 6px; background: #5be3a0; transition: width 0.2s; }
+.weight-jump { font-size: 0.8rem; }
+
+/* the test area of a step, set apart from the text of the step */
+#universe-body .learn-widget.learn-test {
+  margin: 22px 0 18px;
+  padding: 0 14px 14px;
+  background: rgba(91, 227, 160, 0.06);
+  border: 2px solid rgba(91, 227, 160, 0.55);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.learn-test-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 -14px 12px; padding: 9px 14px; background: rgba(91, 227, 160, 0.2); }
+.learn-test-head strong { font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; color: #5be3a0; }
+.learn-test-head span { font-size: 0.82rem; color: #d6e6dc; }
+/* the way back: a visible button, not a faint link */
+#universe-body button.learn-back {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+#universe-body button.learn-back:hover { background: rgba(255, 255, 255, 0.22); }

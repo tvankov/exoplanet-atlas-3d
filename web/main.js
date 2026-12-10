@@ -8468,6 +8468,134 @@ EXHIBITS.sunend = {
   },
 };
 
+// ---- "The inner planets" step in 3D (innerplay.js): the four worlds side by side, and a flight round the Sun
+const INNER_TEXT = {
+  en: {
+    worlds: "The four rocky planets (artist's pictures)",
+    flyby: "A year on each rocky planet (artist's picture)",
+    worldsLegend: [["#b5a8a0", "Mercury: 4,879 km"], ["#e8c878", "Venus: 12,104 km"], ["#4a8fd0", "Earth: 12,756 km"], ["#d1603d", "Mars: 6,792 km"]],
+    flybyLegend: [["#b5a8a0", "Mercury: a year of 88 days"], ["#e8c878", "Venus: 225 days"], ["#4a8fd0", "Earth: 365 days"], ["#d1603d", "Mars: 687 days"]],
+    names: { mercury: "Mercury", venus: "Venus", earth: "Earth", mars: "Mars" },
+  },
+  de: {
+    worlds: "Die vier Felsenplaneten (künstlerisch)",
+    flyby: "Ein Jahr auf jedem Felsenplaneten (künstlerisch)",
+    worldsLegend: [["#b5a8a0", "Merkur: 4.879 km"], ["#e8c878", "Venus: 12.104 km"], ["#4a8fd0", "Erde: 12.756 km"], ["#d1603d", "Mars: 6.792 km"]],
+    flybyLegend: [["#b5a8a0", "Merkur: ein Jahr von 88 Tagen"], ["#e8c878", "Venus: 225 Tage"], ["#4a8fd0", "Erde: 365 Tage"], ["#d1603d", "Mars: 687 Tage"]],
+    names: { mercury: "Merkur", venus: "Venus", earth: "Erde", mars: "Mars" },
+  },
+};
+const innerText = () => INNER_TEXT[lang] ?? INNER_TEXT.en;
+// radius relative to the Earth (diameters of the NASA fact sheet: 4,879, 12,104, 12,756, 6,792 km), the look, and the orbit
+const INNER_WORLDS = [
+  { id: "mercury", r: 0.383, au: 0.387, days: 88.0, low: 0x3a3733, high: 0x9a958c, seed: 2 },
+  { id: "venus", r: 0.949, au: 0.723, days: 224.7, low: 0x9a6a2a, high: 0xe8c878, seed: 4, air: 0.5 },
+  { id: "earth", r: 1, au: 1, days: 365.2, low: 0x16407a, high: 0x3f8f4f, seed: 6, ice: 0.2, air: 0.6 },
+  { id: "mars", r: 0.532, au: 1.524, days: 687.0, low: 0x6b2d1a, high: 0xd1603d, seed: 8, air: 0.08 },
+];
+EXHIBITS.innerworlds = {
+  note: "innerworldsNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => innerText().worlds,
+  place: () => sunPlace(new THREE.Vector3(0, 0.12, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, IS_MOBILE ? 4.8 : 3.8, 26);
+    group.scale.setScalar(unit);
+    // side by side, the sizes true to each other (the gaps are not the distances)
+    const gap = 0.5;
+    let x = 0;
+    const words = innerText();
+    const marks = [];
+    const planets = INNER_WORLDS.map((w, i) => {
+      x += (i ? INNER_WORLDS[i - 1].r + gap : 0) + w.r;
+      const mesh = rockyPlanet({ low: w.low, high: w.high, seed: w.seed, ice: w.ice ?? 0, air: w.air ?? 0 });
+      mesh.scale.setScalar(w.r);
+      mesh.position.set(x, 0, 0);
+      group.add(mesh);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, i % 2 ? 3.4 : -2.2 / Math.max(w.r, 0.7)); // one above, one below: side by side the names would cover each other
+      label.userData.always = true; // staggered by hand, so the name-clearing must not hide them
+      marks.push(label);
+      return { ...w, mesh, label };
+    });
+    for (const p of planets) p.mesh.position.x -= x / 2;
+    group.userData = { planets, unit, legend: words.worldsLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const world = new THREE.Vector3();
+    for (const [i, p] of d.planets.entries()) {
+      p.mesh.rotation.y = now * (p.id === "venus" ? -0.05 : 0.2); // Venus turns the other way (NASA: retrograde), very slowly
+      p.mesh.material.uniforms.uStar.value.copy(model.position).add(new THREE.Vector3(-9, 4, 7).multiplyScalar(d.unit));
+      model.localToWorld(world.copy(p.mesh.position));
+      p.label.position.copy(world);
+    }
+  },
+};
+
+const INNER_FLYBY_SPEED = 30; // days of the picture in one second
+EXHIBITS.innerflyby = {
+  note: "innerflybyNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => innerText().flyby,
+  place: () => sunPlace(new THREE.Vector3(0, 0.62, 0.78), 0.34),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xfff6d0, mid: 0xffc13d, cool: 0xf0a232, cells: 5.5, spots: 0.2 });
+    star.scale.setScalar(0.5);
+    const glow = corona(2.0, 1, 0xffd27a, 0x6a2c06);
+    glow.scale.setScalar(1);
+    const halo = starGlow(0xffc060, 1);
+    group.add(star, glow, halo);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, IS_MOBILE ? 5.4 : 4.9, 26);
+    group.scale.setScalar(unit);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 1.6;
+    const words = innerText();
+    const K = 3; // the orbits: the real distances (0.387, 0.723, 1, 1.524 au) times 3
+    const marks = [];
+    const planets = INNER_WORLDS.map((w, i) => {
+      const radius = w.au * K;
+      group.add(
+        new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, k) => new THREE.Vector3(Math.cos((k / 96) * Math.PI * 2) * radius, 0, Math.sin((k / 96) * Math.PI * 2) * radius))),
+          new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.3 })
+        )
+      );
+      const mesh = rockyPlanet({ low: w.low, high: w.high, seed: w.seed, ice: w.ice ?? 0, air: w.air ?? 0 });
+      mesh.scale.setScalar(0.1 + 0.16 * w.r); // sizes much too large to be seen: not to scale
+      group.add(mesh);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, -2.3);
+      marks.push(label);
+      return { ...w, radius, mesh, label, phase: i * 1.9 };
+    });
+    group.userData = { star, glow, halo, planets, unit, legend: words.flybyLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    d.star.material.uniforms.uTime.value = now * 0.5;
+    d.glow.material.uniforms.uTime.value = now;
+    setEye(d.glow);
+    const days = REDUCED_MOTION ? 40 : t * INNER_FLYBY_SPEED;
+    const world = new THREE.Vector3();
+    for (const p of d.planets) {
+      const angle = p.phase + (days / p.days) * Math.PI * 2; // the real orbital periods: Mercury goes round 7.8 times while Mars goes round once
+      p.mesh.position.set(Math.cos(angle) * p.radius, 0, Math.sin(angle) * p.radius);
+      p.mesh.rotation.y = now * 0.4;
+      p.mesh.material.uniforms.uStar.value.copy(model.position);
+      model.localToWorld(world.copy(p.mesh.position));
+      p.label.position.copy(world);
+    }
+  },
+};
+
 // ---- The Andromeda Galaxy and the Milky Way (the discovery "andromeda-collision", "view:andromeda")
 // Andromeda's place from SIMBAD (M 31, ICRS, J2000: RA 00h 42m 44.3s, Dec +41 deg 16 min 07.5 s), 2.5 million light years away (NASA). The
 // camera stays near the Earth and looks there, as at the Crab Nebula. A film of two acts, over and over, with the two galaxies of stars:

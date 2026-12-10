@@ -1,0 +1,299 @@
+// "The inner planets" step of the learning path Our Solar System, made to play with (it sits at the top of the step, see widgetOf in learn.js):
+// 1) the four worlds side by side, with a card each (and a button for them in 3D, main.js EXHIBITS.innerworlds; a flight round the Sun with
+//    the real lengths of the years, EXHIBITS.innerflyby); 2) a sorting puzzle (by distance from the Sun, by size); 3) four guesses with a slider
+//    (guess.js); 4) "how heavy are you there": the weight on the four planets and the height of a jump.
+// The numbers are from the NASA Planetary Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet, checked in December 2026): distance from the
+// Sun in million km, orbital period in days, diameter in km, surface gravity in m/s2 and mean temperature in °C. For Venus NASA Science gives
+// about 467 °C at the surface, the fact sheet 464: it says "about 465". The weight is worked out from the gravity (weight on a planet = weight
+// on the Earth times its gravity over the Earth's); the jump from the same force: the height goes with one over the gravity (the same push
+// off the ground). Nothing the visitor enters is stored or sent anywhere. The pure parts are tested in tests/innerplay.test.mjs.
+
+import { guessGame } from "./guess.js";
+
+export const INNER = [
+  { id: "mercury", distance: 57.9, year: 88.0, diameter: 4879, gravity: 3.7, temp: 167, moons: 0 },
+  { id: "venus", distance: 108.2, year: 224.7, diameter: 12104, gravity: 8.9, temp: 465, moons: 0 },
+  { id: "earth", distance: 149.6, year: 365.2, diameter: 12756, gravity: 9.8, temp: 15, moons: 1 },
+  { id: "mars", distance: 228.0, year: 687.0, diameter: 6792, gravity: 3.7, temp: -65, moons: 2 },
+];
+const byId = (id) => INNER.find((p) => p.id === id);
+// the weight on a planet for a weight on the Earth, and the height of a jump for a jump on the Earth
+export const weightOn = (kg, id) => (kg * byId(id).gravity) / byId("earth").gravity;
+export const jumpOn = (cm, id) => (cm * byId("earth").gravity) / byId(id).gravity;
+// the orders asked for in the sorting puzzle
+export const ORDERS = {
+  distance: [...INNER].sort((a, b) => a.distance - b.distance).map((p) => p.id),
+  size: [...INNER].sort((a, b) => a.diameter - b.diameter).map((p) => p.id),
+};
+
+const TEXT = {
+  en: {
+    names: { mercury: "Mercury", venus: "Venus", earth: "Earth", mars: "Mars" },
+    compareTitle: "Four rocky worlds",
+    compareHint: "Tap a planet. The numbers are from the NASA fact sheet.",
+    facts: {
+      mercury: "The closest to the Sun, and one of the smallest planets. It has no moon. A year lasts only 88 Earth days.",
+      venus: "The hottest planet, though Mercury is closer to the Sun: its thick air of carbon dioxide holds the heat. A day on Venus (243 Earth days) is longer than its year.",
+      earth: "The only place where we know of life. One moon, and a day of 24 hours.",
+      mars: "Cold and dusty, with two small moons. It has the largest volcano of the Solar System, Olympus Mons, several times as tall as Mount Everest.",
+    },
+    labels: { distance: "Distance from the Sun", year: "A year", diameter: "Diameter", gravity: "Gravity", temp: "Mean temperature" },
+    value: {
+      distance: (v) => `${v.toLocaleString("en", { maximumFractionDigits: 1 })} million km`,
+      year: (v) => `${v.toLocaleString("en", { maximumFractionDigits: 1 })} Earth days`,
+      diameter: (v) => `${v.toLocaleString("en")} km`,
+      gravity: (v) => `${v.toLocaleString("en", { maximumFractionDigits: 1 })} m/s²`,
+      temp: (v, id) => `${id === "venus" ? "about " : ""}${v} °C`,
+    },
+    in3d: "The four worlds in 3D",
+    flyby: "A flight round the Sun in 3D",
+    sortTitle: "Put them in order",
+    sortHint: "Tap the planets one after the other.",
+    sortAsk: { distance: "From the closest to the Sun to the farthest", size: "From the smallest to the biggest" },
+    sortRight: "Right!",
+    sortWrong: "Not quite. Try again.",
+    sortAgain: "Start again",
+    sortNext: "Next puzzle",
+    sortDone: "Both puzzles solved.",
+    guess: {
+      title: "First guess, then find out",
+      ask: "Guess",
+      next: "Next question",
+      again: "Guess again",
+      verdict: { tight: "Nearly exact!", near: "Close.", far: "Far off." },
+      score: (n, all) => `You were close on ${n} of ${all}.`,
+      q: {
+        venusDay: "How long does one turn of Venus on its axis take, in Earth days?",
+        venusHot: "How hot is it on the surface of Venus, in °C?",
+        mercuryYear: "How many Earth days does a year on Mercury last?",
+        marsFar: "How many times as far from the Sun is Mars as the Earth?",
+      },
+      real: {
+        venusDay: "243 Earth days: longer than its year of 225 days.",
+        venusHot: "About 465 °C: hot enough to melt lead.",
+        mercuryYear: "88 Earth days.",
+        marsFar: "About 1.5 times as far (228 against 149.6 million km).",
+      },
+      units: { venusDay: (v) => `${v} days`, venusHot: (v) => `${v} °C`, mercuryYear: (v) => `${v} days`, marsFar: (v) => `${v} times` },
+    },
+    weightTitle: "How heavy would you be there?",
+    weightHint: "Your weight stays in your browser. Move the slider.",
+    weightLabel: (kg) => `On the Earth you weigh ${kg} kg`,
+    weightRow: (name, kg) => `${name}: ${kg} kg`,
+    jump: (low, venus) => `A jump of 50 cm on the Earth would reach ${low} cm on Mercury and Mars, and ${venus} cm on Venus.`,
+    jumpNote: "Worked out from the gravity, for the same push off the ground.",
+  },
+  de: {
+    names: { mercury: "Merkur", venus: "Venus", earth: "Erde", mars: "Mars" },
+    compareTitle: "Vier Felsenwelten",
+    compareHint: "Tippe einen Planeten an. Die Zahlen sind vom NASA Faktenblatt.",
+    facts: {
+      mercury: "Der Sonne am nächsten und einer der kleinsten Planeten. Er hat keinen Mond. Ein Jahr dauert nur 88 Erdentage.",
+      venus: "Der heißeste Planet, obwohl der Merkur näher an der Sonne liegt: Ihre dicke Luft aus Kohlendioxid hält die Hitze fest. Ein Tag auf der Venus (243 Erdentage) ist länger als ihr Jahr.",
+      earth: "Der einzige Ort, an dem wir Leben kennen. Ein Mond und ein Tag von 24 Stunden.",
+      mars: "Kalt und staubig, mit zwei kleinen Monden. Hier steht der größte Vulkan des Sonnensystems, der Olympus Mons, mehrmals so hoch wie der Mount Everest.",
+    },
+    labels: { distance: "Abstand zur Sonne", year: "Ein Jahr", diameter: "Durchmesser", gravity: "Schwerkraft", temp: "Mittlere Temperatur" },
+    value: {
+      distance: (v) => `${v.toLocaleString("de", { maximumFractionDigits: 1 })} Mio. km`,
+      year: (v) => `${v.toLocaleString("de", { maximumFractionDigits: 1 })} Erdentage`,
+      diameter: (v) => `${v.toLocaleString("de")} km`,
+      gravity: (v) => `${v.toLocaleString("de", { maximumFractionDigits: 1 })} m/s²`,
+      temp: (v, id) => `${id === "venus" ? "etwa " : ""}${v} °C`,
+    },
+    in3d: "Die vier Welten in 3D",
+    flyby: "Ein Flug um die Sonne in 3D",
+    sortTitle: "Bring sie in die richtige Reihenfolge",
+    sortHint: "Tippe die Planeten nacheinander an.",
+    sortAsk: { distance: "Vom nächsten zum fernsten von der Sonne", size: "Vom kleinsten zum größten" },
+    sortRight: "Richtig!",
+    sortWrong: "Nicht ganz. Versuch es nochmal.",
+    sortAgain: "Von vorn",
+    sortNext: "Nächstes Rätsel",
+    sortDone: "Beide Rätsel gelöst.",
+    guess: {
+      title: "Erst raten, dann erfahren",
+      ask: "Raten",
+      next: "Nächste Frage",
+      again: "Nochmal raten",
+      verdict: { tight: "Fast genau!", near: "Nah dran.", far: "Weit daneben." },
+      score: (n, all) => `Du lagst bei ${n} von ${all} nah dran.`,
+      q: {
+        venusDay: "Wie lange dauert eine Drehung der Venus um sich selbst, in Erdentagen?",
+        venusHot: "Wie heiß ist es an der Oberfläche der Venus, in °C?",
+        mercuryYear: "Wie viele Erdentage dauert ein Jahr auf dem Merkur?",
+        marsFar: "Wie viel mal so weit von der Sonne wie die Erde ist der Mars?",
+      },
+      real: {
+        venusDay: "243 Erdentage: länger als ihr Jahr mit 225 Tagen.",
+        venusHot: "Etwa 465 °C: heiß genug, um Blei zu schmelzen.",
+        mercuryYear: "88 Erdentage.",
+        marsFar: "Etwa 1,5 mal so weit (228 gegen 149,6 Millionen km).",
+      },
+      units: { venusDay: (v) => `${v} Tage`, venusHot: (v) => `${v} °C`, mercuryYear: (v) => `${v} Tage`, marsFar: (v) => `${String(v).replace(".", ",")} mal` },
+    },
+    weightTitle: "Wie schwer wärst du dort?",
+    weightHint: "Dein Gewicht bleibt in deinem Browser. Schieb den Regler.",
+    weightLabel: (kg) => `Auf der Erde wiegst du ${kg} kg`,
+    weightRow: (name, kg) => `${name}: ${kg} kg`,
+    jump: (low, venus) => `Ein Sprung von 50 cm auf der Erde ginge auf Merkur und Mars bis ${low} cm und auf der Venus bis ${venus} cm.`,
+    jumpNote: "Aus der Schwerkraft gerechnet, für den gleichen Schub vom Boden.",
+  },
+};
+const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+
+const el = (tag, cls, content) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (content != null) e.textContent = content;
+  return e;
+};
+const round1 = (x) => Math.round(x * 10) / 10;
+
+export function innerWidget(lang, { show } = {}) {
+  const tx = textOf(lang);
+  const root = el("div", "sun-play");
+
+  // 1) the four worlds
+  const compare = el("div", "sun-part");
+  compare.append(el("h4", "", tx.compareTitle), el("p", "hint", tx.compareHint));
+  const chips = el("div", "sun-layers");
+  const card = el("div", "sun-card");
+  const pick = (id) => {
+    const p = byId(id);
+    for (const b of chips.children) b.classList.toggle("on", b.dataset.id === id);
+    card.replaceChildren(el("strong", "", tx.names[id]), el("p", "", tx.facts[id]));
+    const list = el("ul", "inner-facts");
+    for (const key of ["distance", "year", "diameter", "gravity", "temp"]) {
+      const li = el("li");
+      li.append(el("span", "", `${tx.labels[key]}: `), el("b", "", tx.value[key](p[key === "temp" ? "temp" : key], id)));
+      list.append(li);
+    }
+    card.append(list);
+  };
+  for (const p of INNER) {
+    const b = el("button", "sun-layer", tx.names[p.id]);
+    b.type = "button";
+    b.dataset.id = p.id;
+    b.addEventListener("click", () => pick(p.id));
+    chips.append(b);
+  }
+  pick("mercury");
+  compare.append(chips, card);
+  if (show) {
+    const worlds = el("button", "uni-primary sun-3d", tx.in3d);
+    worlds.type = "button";
+    worlds.addEventListener("click", () => show("view:innerworlds"));
+    const flyby = el("button", "uni-primary sun-3d", tx.flyby);
+    flyby.type = "button";
+    flyby.addEventListener("click", () => show("view:innerflyby"));
+    compare.append(worlds, flyby);
+  }
+
+  // 2) the sorting puzzle: two rounds
+  const sort = el("div", "sun-part");
+  sort.append(el("h4", "", tx.sortTitle), el("p", "hint", tx.sortHint));
+  const sortStage = el("div", "sun-stage");
+  sort.append(sortStage);
+  const rounds = ["distance", "size"];
+  let round = 0;
+  let placed = [];
+  const showSort = () => {
+    sortStage.replaceChildren();
+    if (round >= rounds.length) {
+      sortStage.append(el("p", "sun-score", tx.sortDone));
+      const again = el("button", "uni-link", tx.sortAgain);
+      again.type = "button";
+      again.addEventListener("click", () => ((round = 0), (placed = []), showSort()));
+      sortStage.append(again);
+      return;
+    }
+    const key = rounds[round];
+    sortStage.append(el("p", "sun-q", `${round + 1}/${rounds.length} · ${tx.sortAsk[key]}`));
+    const slots = el("div", "sort-slots");
+    for (let i = 0; i < 4; i++) {
+      const s = el("button", `sort-slot${placed[i] ? " full" : ""}`, placed[i] ? `${i + 1}. ${tx.names[placed[i]]}` : String(i + 1));
+      s.type = "button";
+      s.addEventListener("click", () => placed[i] && ((placed = placed.slice(0, i)), showSort()));
+      slots.append(s);
+    }
+    const pool = el("div", "sun-layers");
+    const order = key === "distance" ? ["earth", "mars", "mercury", "venus"] : ["venus", "mercury", "earth", "mars"]; // a fixed mix
+    for (const id of order) {
+      if (placed.includes(id)) continue;
+      const b = el("button", "sun-layer", tx.names[id]);
+      b.type = "button";
+      b.addEventListener("click", () => (placed.push(id), showSort()));
+      pool.append(b);
+    }
+    sortStage.append(slots, pool);
+    if (placed.length === 4) {
+      const right = placed.every((id, i) => id === ORDERS[key][i]);
+      const unit = key === "distance" ? "distance" : "diameter";
+      const answer = el("div", `sun-answer ${right ? "tight" : "far"}`);
+      answer.setAttribute("role", "status");
+      answer.append(el("strong", "", right ? tx.sortRight : tx.sortWrong));
+      if (right) answer.append(` ${ORDERS[key].map((id) => `${tx.names[id]} ${tx.value[unit](byId(id)[unit])}`).join(" · ")}`);
+      const next = el("button", "uni-primary", right ? tx.sortNext : tx.sortAgain);
+      next.type = "button";
+      next.addEventListener("click", () => {
+        if (right) round++;
+        placed = [];
+        showSort();
+      });
+      sortStage.append(answer, next);
+    }
+  };
+  showSort();
+
+  // 3) four guesses
+  const g = tx.guess;
+  const guess = guessGame({
+    text: { title: g.title, ask: g.ask, next: g.next, again: g.again, verdict: g.verdict, score: g.score },
+    items: [
+      { id: "venusDay", question: g.q.venusDay, min: 1, max: 1000, log: true, real: 243, tight: 0.1, near: 0.4, show: g.units.venusDay, realText: g.real.venusDay },
+      { id: "venusHot", question: g.q.venusHot, min: 0, max: 1000, step: 10, real: 465, tight: 0.06, near: 0.25, show: g.units.venusHot, realText: g.real.venusHot },
+      { id: "mercuryYear", question: g.q.mercuryYear, min: 10, max: 1000, log: true, real: 88, tight: 0.1, near: 0.4, show: g.units.mercuryYear, realText: g.real.mercuryYear },
+      { id: "marsFar", question: g.q.marsFar, min: 1, max: 6, step: 0.1, real: 1.5, tight: 0.1, near: 0.4, show: g.units.marsFar, realText: g.real.marsFar },
+    ],
+  });
+
+  // 4) the weight on the four planets
+  const weight = el("div", "sun-part");
+  weight.append(el("h4", "", tx.weightTitle), el("p", "hint", tx.weightHint));
+  const slider = el("input", "sun-slider");
+  slider.type = "range";
+  slider.min = "30";
+  slider.max = "150";
+  slider.value = "70";
+  slider.setAttribute("aria-label", tx.weightTitle);
+  const label = el("strong", "sun-value");
+  const bars = el("div", "weight-bars");
+  const rows = INNER.map((p) => {
+    const row = el("div", "weight-row");
+    const name = el("span", "weight-name");
+    const bar = el("span", "weight-bar");
+    const fill = el("i");
+    bar.append(fill);
+    row.append(name, bar);
+    bars.append(row);
+    return { p, name, fill };
+  });
+  const jumps = el("p", "hint weight-jump");
+  const update = () => {
+    const kg = Number(slider.value);
+    label.textContent = tx.weightLabel(kg);
+    for (const { p, name, fill } of rows) {
+      const w = weightOn(kg, p.id);
+      name.textContent = tx.weightRow(tx.names[p.id], round1(w).toLocaleString(lang === "de" ? "de" : "en", { maximumFractionDigits: 1 }));
+      fill.style.width = `${(w / (kg * 1.0)) * 100}%`;
+    }
+    jumps.textContent = `${tx.jump(Math.round(jumpOn(50, "mars")), Math.round(jumpOn(50, "venus")))} ${tx.jumpNote}`; // Mercury and Mars have the same gravity (3.7)
+  };
+  slider.addEventListener("input", update);
+  update();
+  weight.append(slider, label, bars, jumps);
+
+  root.append(compare, sort, guess, weight);
+  return root;
+}
