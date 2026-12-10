@@ -359,6 +359,34 @@ const WHY = {
     en: { q: "How can a telescope see the air of a planet?", steps: ["When a planet passes in front of its star, a little starlight shines through its air.", "Each gas swallows certain colours of the light.", "The James Webb telescope splits the light into its colours and looks for the missing ones.", "So it can find which gases are there. Oxygen, carbon dioxide and methane together would be a strong hint of possible life."] },
     de: { q: "Wie kann ein Teleskop die Luft eines Planeten sehen?", steps: ["Zieht ein Planet vor seinem Stern vorbei, scheint ein wenig Sternenlicht durch seine Luft.", "Jedes Gas schluckt bestimmte Farben des Lichts.", "Das James-Webb-Teleskop zerlegt das Licht in seine Farben und sucht die fehlenden.", "So kann es herausfinden, welche Gase da sind. Sauerstoff, Kohlendioxid und Methan zusammen wären ein starker Hinweis auf mögliches Leben."] },
   },
+  zodWhat: {
+    en: { q: "Why do stars far apart look like one figure?", steps: ["We see the sky like a dome: every star only as a point in a direction, without its distance.", "Two stars in almost the same direction look close together, even if one is ten times as far away.", "People joined bright stars of similar direction with imagined lines and gave them names.", "In Taurus the stars of the figure are 46 to 484 light years from us (Hipparcos): a figure only from here."] },
+    de: { q: "Warum sehen weit entfernte Sterne aus wie eine Figur?", steps: ["Wir sehen den Himmel wie eine Kuppel: jeden Stern nur als Punkt in einer Richtung, ohne seine Entfernung.", "Zwei Sterne in fast derselben Richtung wirken nah beieinander, auch wenn einer zehnmal so weit weg ist.", "Menschen haben helle Sterne ähnlicher Richtung mit gedachten Linien verbunden und ihnen Namen gegeben.", "Im Stier sind die Sterne der Figur 46 bis 484 Lichtjahre von uns entfernt (Hipparcos): eine Figur nur von hier aus."] },
+  },
+  zodPath: {
+    en: { q: "Why does the Sun seem to move through the constellations?", steps: ["The Earth goes round the Sun once a year.", "From the Earth we see the Sun in front of the far stars, always in a different direction.", "After a year the Earth is back where it started, and so is the Sun in front of the same stars.", "On its way the Sun crosses 13 constellations by the IAU boundaries, Ophiuchus among them."] },
+    de: { q: "Warum scheint die Sonne durch die Sternbilder zu wandern?", steps: ["Die Erde läuft in einem Jahr einmal um die Sonne.", "Von der Erde aus sehen wir die Sonne vor den fernen Sternen, immer in einer anderen Richtung.", "Nach einem Jahr ist die Erde wieder am Anfang, und die Sonne steht wieder vor denselben Sternen.", "Auf ihrem Weg zieht die Sonne nach den IAU-Grenzen durch 13 Sternbilder, darunter der Schlangenträger."] },
+  },
+  zodShift: {
+    en: { q: "Why does your sign not match the constellation?", steps: ["The signs count the Sun's path from the start of spring, in twelve pieces of 30 degrees each.", "The Earth's axis wobbles like a spinning top, once in about 25,800 years (NASA).", "With it the start of spring moves slowly along the stars, and the signs move with it.", "Since the signs were fixed they have moved by about 24 degrees, almost a whole sign. That is why the Sun usually stands in another constellation than your sign is called."] },
+    de: { q: "Warum passt dein Sternzeichen nicht zum Sternbild?", steps: ["Die Sternzeichen zählen den Weg der Sonne vom Frühlingsanfang an, in zwölf Stücken von je 30 Grad.", "Die Erdachse taumelt wie ein Kreisel, einmal in etwa 25.800 Jahren (NASA).", "Mit ihr wandert der Frühlingsanfang langsam an den Sternen entlang, und die Sternzeichen wandern mit.", "Seit die Zeichen festgelegt wurden, haben sie sich um etwa 24 Grad verschoben, fast ein ganzes Zeichen. Darum steht die Sonne meist vor einem anderen Sternbild, als dein Sternzeichen heißt."] },
+  },
+  zodScience: {
+    en: { q: "What makes astronomy a science?", steps: ["A science makes statements that can be checked: with measurements anyone can repeat.", "If the measurements say otherwise, the statement is changed or dropped.", "That the Sun stands in front of Ophiuchus on 1 December anyone can check in the sky.", "The claims of astrology about people, after NASA, do not rest on scientific evidence."] },
+    de: { q: "Was macht die Astronomie zur Wissenschaft?", steps: ["Eine Wissenschaft macht Aussagen, die man prüfen kann: mit Messungen, die jeder wiederholen kann.", "Sagen die Messungen etwas anderes, wird die Aussage geändert oder verworfen.", "Dass die Sonne am 1. Dezember vor dem Schlangenträger steht, kann jeder am Himmel nachprüfen.", "Die Aussagen der Astrologie über Menschen beruhen laut NASA nicht auf wissenschaftlichen Belegen."] },
+  },
+  zodLight: {
+    en: { q: "Why do we look into the past?", steps: ["Light is fast, but it needs time: one year for one light year.", "The light of a star 46 light years away has been on its way for 46 years.", "So we see the star as it was when the light set off, not as it is now.", "In one constellation the stars are at different distances: one look shows many different times."] },
+    de: { q: "Warum schauen wir in die Vergangenheit?", steps: ["Licht ist schnell, aber es braucht Zeit: ein Jahr für ein Lichtjahr.", "Das Licht eines Sterns, der 46 Lichtjahre entfernt ist, war 46 Jahre unterwegs.", "Darum sehen wir den Stern, wie er war, als das Licht losflog, nicht wie er jetzt ist.", "In einem Sternbild sind die Sterne verschieden weit weg: Ein Blick zeigt viele verschiedene Zeiten."] },
+  },
+  zodSide: {
+    en: { q: "Why does the figure fall apart from the side?", steps: ["From the Earth we see only directions: the stars of a figure seem to lie on one plane.", "In truth they are at very different depths, some near, some far (NASA).", "From the side the depth becomes visible: the stars move far apart.", "So a constellation is no group of stars that belong together, but a picture from one place: ours."] },
+    de: { q: "Warum fällt die Figur von der Seite auseinander?", steps: ["Von der Erde aus sehen wir nur Richtungen: Die Sterne einer Figur scheinen auf einer Fläche zu liegen.", "In Wirklichkeit liegen sie verschieden tief, manche nah, manche fern (NASA).", "Von der Seite wird die Tiefe sichtbar: Die Sterne rücken weit auseinander.", "Ein Sternbild ist also keine Gruppe, die zusammengehört, sondern ein Bild von einem Ort aus: unserem."] },
+  },
+  zodCards: {
+    en: { q: "Why do flashcards help you remember?", steps: ["First you try to remember, then you check: that strengthens what you know.", "What you do not know yet comes back at the end of the round.", "So you practise most what is still hard.", "After a few rounds you recognise the twelve figures of the zodiac in the sky."] },
+    de: { q: "Warum helfen Karteikarten beim Merken?", steps: ["Erst versuchst du dich zu erinnern, dann prüfst du: Das festigt, was du weißt.", "Was du noch nicht kannst, kommt am Ende der Runde noch einmal.", "So übst du am meisten, was noch schwer ist.", "Nach ein paar Runden erkennst du die zwölf Figuren des Tierkreises am Himmel."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -586,6 +614,26 @@ SIMS.habExtreme = {
 SIMS.habLife = {
   en: [{ view: "view:proximawater", title: "Water on Proxima b?", text: "Nobody has seen water there. ESO: it cannot be ruled out. Both possibilities in turn; an artist's picture." }],
   de: [{ view: "view:proximawater", title: "Wasser auf Proxima b?", text: "Gesehen hat dort niemand Wasser. Die ESO: nicht auszuschließen. Beide Möglichkeiten abwechselnd; ein künstlerisches Bild." }],
+};
+SIMS.zodWhat = {
+  en: [{ view: "sky:Tau", title: "Taurus in the sky", text: "The figure as we see it, with the real stars of the map." }, { view: "sky:Ori", title: "Orion", text: "One of the best-known figures, with stars 26 to almost 2,000 light years away (Hipparcos)." }],
+  de: [{ view: "sky:Tau", title: "Der Stier am Himmel", text: "Die Figur, wie wir sie sehen, mit den echten Sternen der Karte." }, { view: "sky:Ori", title: "Orion", text: "Eine der bekanntesten Figuren, mit Sternen von 26 bis fast 2.000 Lichtjahren Entfernung (Hipparcos)." }],
+};
+SIMS.zodPath = {
+  en: [{ view: "sky:Oph", title: "Ophiuchus", text: "The thirteenth constellation on the Sun's path, from about 30 November to 17 December." }],
+  de: [{ view: "sky:Oph", title: "Der Schlangenträger", text: "Das dreizehnte Sternbild auf dem Weg der Sonne, etwa vom 30. November bis zum 17. Dezember." }],
+};
+SIMS.zodShift = {
+  en: [{ view: "sky:Ari", title: "Aries", text: "The constellation after which the first sign is named." }],
+  de: [{ view: "sky:Ari", title: "Der Widder", text: "Das Sternbild, nach dem das erste Sternzeichen heißt." }],
+};
+SIMS.zodLight = {
+  en: [{ view: "sky:Sgr", title: "Sagittarius", text: "The constellation with the most stars in its figure on the Sun's path." }],
+  de: [{ view: "sky:Sgr", title: "Der Schütze", text: "Das Sternbild mit den meisten Sternen in seiner Figur auf dem Weg der Sonne." }],
+};
+SIMS.zodSide = {
+  en: [{ view: "sky:Sco", title: "Scorpius", text: "A figure whose stars lie 64 to almost 2,000 light years away (Hipparcos)." }],
+  de: [{ view: "sky:Sco", title: "Der Skorpion", text: "Eine Figur, deren Sterne 64 bis fast 2.000 Lichtjahre entfernt liegen (Hipparcos)." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

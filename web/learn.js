@@ -40,6 +40,11 @@ const PLAY = {
   habIngredients: ["./habplay.js", "habIngredientsWidget"],
   habExtreme: ["./habplay.js", "habExtremeWidget"],
   habLife: ["./habplay.js", "habLifeWidget"],
+  zodWhat: ["./zodplay.js", "zodWhatWidget"],
+  zodPath: ["./zodplay.js", "zodPathWidget"],
+  zodShift: ["./zodplay.js", "zodShiftWidget"],
+  zodScience: ["./zodplay.js", "zodScienceWidget"],
+  zodLight: ["./zodplay.js", "zodLightWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
