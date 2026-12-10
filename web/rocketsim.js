@@ -220,10 +220,13 @@ const fromLog = (x, lo, hi) => lo * (hi / lo) ** (x / 1000);
 const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) : Math.round(v / 5) * 5);
 
 // store: { get() -> { projects, done }, set(mutate) }
-export function rocketWidget(lang, store) {
+// hooks (the 3D island, rocket3d.js): change(design) after every change, launch(analysis, verdict) at a launch, reset() back on the pad;
+// with hooks.flat === false the flat picture is left out, because the island shows the rocket.
+export function rocketWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  if (design.payloadT < challenge.payloadT) design.payloadT = challenge.payloadT; // the challenge that is open needs at least its payload
   let flight = null; // { start, result } while a launch is shown
   const root = el("div", "sun-play rocket-sim");
 
@@ -319,6 +322,7 @@ export function rocketWidget(lang, store) {
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
     add.hidden = design.stages.length >= 3;
     if (!flight) verdictOut.textContent = "";
+    hooks.change?.(design, r, challenge);
   };
 
   // the picture: the rocket on the pad, or in flight
@@ -399,12 +403,14 @@ export function rocketWidget(lang, store) {
       flight = null;
       go.textContent = tx.launch;
       verdictOut.textContent = "";
+      hooks.reset?.();
       return;
     }
     flight = { start: lastT };
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
+    hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v);
     verdictOut.textContent = tx.verdicts[v];
     if (meets(design, challenge))
       store.set((s) => {
@@ -416,6 +422,7 @@ export function rocketWidget(lang, store) {
 
   const why = el("details", "rocket-why");
   why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  if (hooks.flat === false) canvas.style.display = "none";
   buildPart.append(canvas, go, verdictOut, numbers, payloadOut, payload, stagesBox, add, why, el("p", "hint", tx.left), el("p", "hint", tx.compare(num(tx, SATURN_V.liftoffKg / 1000), num(tx, SATURN_V.leoKg / 1000))));
 
   // saving

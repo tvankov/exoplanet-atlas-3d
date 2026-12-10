@@ -5,7 +5,7 @@
 // the others are listed as planned, so that the way ahead is visible, and are not clickable.
 
 export const SIMS = [
-  { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], paths: ["solar"] },
+  { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
   { id: "satellite", kind: "build" },
   { id: "rover", kind: "build" },
   { id: "station", kind: "build" },
@@ -24,6 +24,7 @@ const TEXT = {
     kinds: { build: "Spaceflight and building", research: "Research", universe: "The universe" },
     soon: "planned",
     back: "‹ All simulations",
+    island: "Open in 3D on the island",
     paths: "Fits the learning paths:",
     names: {
       rocket: ["Rocket Engineer", "Build a rocket from real engines and reach orbit."],
@@ -45,6 +46,7 @@ const TEXT = {
     kinds: { build: "Raumfahrt und Bauen", research: "Forschung", universe: "Das Universum" },
     soon: "geplant",
     back: "‹ Alle Simulationen",
+    island: "In 3D auf der Insel öffnen",
     paths: "Passt zu den Lernpfaden:",
     names: {
       rocket: ["Raketen-Werkstatt", "Bau eine Rakete aus echten Triebwerken und erreiche die Erdbahn."],
@@ -99,6 +101,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       for (const p of linked) row.append(button(p.title, "uni-link", () => openPath(p.id)), " ");
       box.append(row);
     }
+    // the 3D version, where there is one: a scene of its own over the page; on closing, the flat one is drawn again with what changed
+    if (sim.island)
+      box.append(button(tx.island, "uni-primary", () => import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender))));
     import(sim.module[0]).then((m) => box.append(m[sim.module[1]](lang, simStore(explorer, sim.id))));
     return [box];
   }
