@@ -90,6 +90,11 @@ const PLAY = {
   galWhirl: ["./galplay.js", "galWhirlWidget"],
   galHubble: ["./galplay.js", "galHubbleWidget"],
   galWebb: ["./galplay.js", "galWebbWidget"],
+  clWhat: ["./clusterplay.js", "clWhatWidget"],
+  clGas: ["./clusterplay.js", "clGasWidget"],
+  clDark: ["./clusterplay.js", "clDarkWidget"],
+  clLens: ["./clusterplay.js", "clLensWidget"],
+  clWeb: ["./clusterplay.js", "clWebWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

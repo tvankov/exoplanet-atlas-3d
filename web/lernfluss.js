@@ -567,6 +567,26 @@ const WHY = {
     en: { q: "Why is looking far also looking back?", steps: ["Light needs time to travel.", "The light of the cluster SMACS 0723 was on its way for 4.6 billion years.", "So Webb sees the cluster as it was then, at about the time the Sun formed.", "The farther away a galaxy is, the older the light we see from it."] },
     de: { q: "Warum ist weit schauen auch zurückschauen?", steps: ["Licht braucht Zeit für seinen Weg.", "Das Licht des Haufens SMACS 0723 war 4,6 Milliarden Jahre unterwegs.", "Darum sieht Webb den Haufen, wie er damals war, etwa als die Sonne entstand.", "Je weiter eine Galaxie entfernt ist, desto älter ist das Licht, das wir von ihr sehen."] },
   },
+  clWhat: {
+    en: { q: "What holds a galaxy cluster together?", steps: ["A galaxy cluster holds hundreds to thousands of galaxies (NASA).", "Gravity holds them together (NASA).", "So clusters are the largest objects in the universe bound by gravity (NASA Chandra).", "Our neighbour, the Virgo Cluster, has about 2,000 galaxies, with the giant galaxy M87 in the middle."] },
+    de: { q: "Was hält einen Galaxienhaufen zusammen?", steps: ["Ein Galaxienhaufen enthält Hunderte bis Tausende Galaxien (NASA).", "Die Schwerkraft hält sie zusammen (NASA).", "Damit sind Haufen die größten durch Schwerkraft gebundenen Objekte im Universum (NASA Chandra).", "Unser Nachbar, der Virgohaufen, hat etwa 2.000 Galaxien, mit der Riesengalaxie M87 in der Mitte."] },
+  },
+  clGas: {
+    en: { q: "Why do we need X-rays to see the gas?", steps: ["The gas between the galaxies of a cluster is very hot and very thin.", "It does not shine in the light our eyes see, only in X-rays.", "X-ray telescopes like NASA's Chandra make it visible.", "They showed: the gas holds more mass than all the galaxies of the cluster (NASA Chandra)."] },
+    de: { q: "Warum brauchen wir Röntgenlicht, um das Gas zu sehen?", steps: ["Das Gas zwischen den Galaxien eines Haufens ist sehr heiß und sehr dünn.", "Es leuchtet nicht in dem Licht, das unsere Augen sehen, sondern nur im Röntgenlicht.", "Röntgenteleskope wie Chandra der NASA machen es sichtbar.", "Sie zeigten: Das Gas hat mehr Masse als alle Galaxien des Haufens (NASA Chandra)."] },
+  },
+  clDark: {
+    en: { q: "How do we know about matter we cannot see?", steps: ["Galaxies in a cluster move; gravity holds them in.", "In 1933 Fritz Zwicky saw that the galaxies of the Coma Cluster moved too fast.", "With only the mass that could be seen, they would fly apart: there had to be much more mass.", "This dark matter gives off no light (NASA) and makes up about 27 % of the universe, normal matter only about 5 %."] },
+    de: { q: "Woher wissen wir von Materie, die wir nicht sehen?", steps: ["Galaxien in einem Haufen bewegen sich; die Schwerkraft hält sie fest.", "1933 sah Fritz Zwicky, dass sich die Galaxien des Coma-Haufens zu schnell bewegten.", "Mit nur der sichtbaren Masse würden sie auseinanderfliegen: Es musste viel mehr Masse geben.", "Diese Dunkle Materie sendet kein Licht aus (NASA) und macht etwa 27 % des Universums aus, gewöhnliche Materie nur etwa 5 %."] },
+  },
+  clLens: {
+    en: { q: "How can mass bend light?", steps: ["According to Einstein's general relativity, mass distorts space and time (NASA).", "Light travelling past a massive cluster follows this distorted space.", "So the light of galaxies behind it is bent, distorted and magnified (NASA).", "In 2006 NASA's Chandra showed at the Bullet Cluster direct evidence that almost all matter in clusters is dark."] },
+    de: { q: "Wie kann Masse Licht ablenken?", steps: ["Nach Einsteins Allgemeiner Relativitätstheorie verzerrt Masse Raum und Zeit (NASA).", "Licht, das an einem massereichen Haufen vorbeifliegt, folgt diesem verzerrten Raum.", "So wird das Licht von Galaxien dahinter abgelenkt, verzerrt und vergrößert (NASA).", "2006 zeigte Chandra der NASA am Bullet-Haufen einen direkten Beleg, dass fast die ganze Materie in den Haufen dunkel ist."] },
+  },
+  clWeb: {
+    en: { q: "What does the universe look like on the largest scale?", steps: ["Stars form galaxies, galaxies form groups and clusters.", "Galaxies and clusters lie in twisted, thread-like structures: the cosmic web (NASA).", "Between the threads lie empty spaces (NASA).", "Groups of superclusters can form walls or sheets of galaxies; superclusters are usually not bound to each other."] },
+    de: { q: "Wie sieht das Universum im größten Maßstab aus?", steps: ["Sterne bilden Galaxien, Galaxien bilden Gruppen und Haufen.", "Galaxien und Haufen liegen in verdrehten, fadenartigen Strukturen: dem kosmischen Netz (NASA).", "Zwischen den Fäden liegen leere Räume (NASA).", "Gruppen von Superhaufen können Wände oder Flächen aus Galaxien bilden; Superhaufen sind in der Regel nicht aneinander gebunden."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -986,6 +1006,14 @@ SIMS.galHubble = {
 SIMS.galWebb = {
   en: [{ view: "sky:Vol", title: "Volans", text: "Near it lies Webb's first deep field, around the cluster SMACS 0723." }],
   de: [{ view: "sky:Vol", title: "Der Fliegende Fisch", text: "Nahe dabei liegt Webbs erstes tiefes Feld, um den Haufen SMACS 0723." }],
+};
+SIMS.clWhat = {
+  en: [{ view: "sky:Vir", title: "Virgo", text: "In this direction lies the Virgo Cluster, with M87 in the middle." }],
+  de: [{ view: "sky:Vir", title: "Die Jungfrau", text: "In dieser Richtung liegt der Virgohaufen, mit M87 in der Mitte." }],
+};
+SIMS.clDark = {
+  en: [{ view: "sky:Com", title: "Coma Berenices", text: "In this direction lies the Coma Cluster, where Zwicky found the puzzle in 1933." }],
+  de: [{ view: "sky:Com", title: "Haar der Berenike", text: "In dieser Richtung liegt der Coma-Haufen, an dem Zwicky 1933 das Rätsel fand." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
