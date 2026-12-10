@@ -13,15 +13,35 @@ import { track } from "./stats.js";
 import { MOONS } from "./moons.js";
 import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
-import { sunWidget } from "./sunplay.js";
-import { innerWidget } from "./innerplay.js";
-import { outerWidget } from "./outerplay.js";
-import { moonWidget } from "./moonplay.js";
-import { scaleWidget } from "./scaleplay.js";
-import { neighborWidget } from "./neighborplay.js";
-import { pairWidget, proximaWidget, proximaBWidget, travelWidget } from "./alphaplay.js";
-import { exoWhatWidget, exoHowWidget, exoRockyWidget, exoGiantsWidget, exoStrangeWidget, exoSystemsWidget, exoFamousWidget } from "./exoplay.js";
-import { habWhatWidget, habZoneWidget, habWaterWidget, habAtmosWidget, habIngredientsWidget, habExtremeWidget, habLifeWidget } from "./habplay.js";
+// The games of the phase "play": each in a module of its own, loaded only when its step is opened, so that the start of the site does not
+// grow with every path. step -> [module, export, does it take the show function]
+const PLAY = {
+  sun: ["./sunplay.js", "sunWidget", true],
+  inner: ["./innerplay.js", "innerWidget", true],
+  outer: ["./outerplay.js", "outerWidget", true],
+  moons: ["./moonplay.js", "moonWidget", true],
+  scale: ["./scaleplay.js", "scaleWidget", true],
+  neighbors: ["./neighborplay.js", "neighborWidget"],
+  pair: ["./alphaplay.js", "pairWidget"],
+  proxima: ["./alphaplay.js", "proximaWidget"],
+  proximaB: ["./alphaplay.js", "proximaBWidget"],
+  travel: ["./alphaplay.js", "travelWidget"],
+  exoWhat: ["./exoplay.js", "exoWhatWidget"],
+  exoHow: ["./exoplay.js", "exoHowWidget"],
+  exoRocky: ["./exoplay.js", "exoRockyWidget"],
+  exoGiants: ["./exoplay.js", "exoGiantsWidget"],
+  exoStrange: ["./exoplay.js", "exoStrangeWidget"],
+  exoSystems: ["./exoplay.js", "exoSystemsWidget"],
+  exoFamous: ["./exoplay.js", "exoFamousWidget"],
+  habWhat: ["./habplay.js", "habWhatWidget"],
+  habZone: ["./habplay.js", "habZoneWidget"],
+  habWater: ["./habplay.js", "habWaterWidget"],
+  habAtmos: ["./habplay.js", "habAtmosWidget"],
+  habIngredients: ["./habplay.js", "habIngredientsWidget"],
+  habExtreme: ["./habplay.js", "habExtremeWidget"],
+  habLife: ["./habplay.js", "habLifeWidget"],
+};
+export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
@@ -8503,7 +8523,17 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
   const pieces = {};
   const widgetOf = (step, n) => {
     const key = `${getLang()}:${step}`;
-    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang(), { show }) : step === "inner" ? innerWidget(getLang(), { show }) : step === "outer" ? outerWidget(getLang(), { show }) : step === "moons" ? moonWidget(getLang(), { show }) : step === "scale" ? scaleWidget(getLang(), { show }) : step === "neighbors" ? neighborWidget(getLang()) : step === "pair" ? pairWidget(getLang()) : step === "proxima" ? proximaWidget(getLang()) : step === "proximaB" ? proximaBWidget(getLang()) : step === "travel" ? travelWidget(getLang()) : step === "exoWhat" ? exoWhatWidget(getLang()) : step === "exoHow" ? exoHowWidget(getLang()) : step === "exoRocky" ? exoRockyWidget(getLang()) : step === "exoGiants" ? exoGiantsWidget(getLang()) : step === "exoStrange" ? exoStrangeWidget(getLang()) : step === "exoSystems" ? exoSystemsWidget(getLang()) : step === "exoFamous" ? exoFamousWidget(getLang()) : step === "habWhat" ? habWhatWidget(getLang()) : step === "habZone" ? habZoneWidget(getLang()) : step === "habWater" ? habWaterWidget(getLang()) : step === "habAtmos" ? habAtmosWidget(getLang()) : step === "habIngredients" ? habIngredientsWidget(getLang()) : step === "habExtreme" ? habExtremeWidget(getLang()) : step === "habLife" ? habLifeWidget(getLang()) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
+    if (key in pieces) return pieces[key];
+    const game = PLAY[step];
+    if (!game) return (pieces[key] = widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null);
+    // a frame at once, the game inside it as soon as its module is there
+    const host = el("div", "learn-play-host");
+    const lang = getLang();
+    host.append(el("p", "hint", lang === "de" ? "Wird geladen …" : "Loading …"));
+    host.ready = import(game[0])
+      .then((mod) => host.replaceChildren(mod[game[1]](lang, game[2] ? { show } : undefined)))
+      .catch(() => host.replaceChildren(el("p", "hint", lang === "de" ? "Konnte nicht geladen werden. Bitte die Seite neu laden." : "Could not be loaded. Please reload the page.")));
+    return (pieces[key] = host);
     return pieces[key];
   };
   const phaseOf = new Map(); // the open phase of each step
@@ -8576,7 +8606,11 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       headBar.append(el("strong", "", tx.testLabel), el("span", "", tx.testHint));
       box.append(headBar, followAnswers(piece));
       foldable(box, headBar, `${step}:play`);
-      for (const h of piece.querySelectorAll(".sun-play > * > h4:first-child")) foldable(h.parentElement, h, `${step}:play:${h.textContent}`);
+      const foldGames = () => {
+        for (const h of piece.querySelectorAll(".sun-play > * > h4:first-child")) foldable(h.parentElement, h, `${step}:play:${h.textContent}`);
+      };
+      foldGames();
+      piece.ready?.then(foldGames);
       bucket.play.push(box);
     }
     // a discovery that tells this step as a story: a part of its own, with the picture and the name of each
