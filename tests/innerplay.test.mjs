@@ -36,3 +36,10 @@ test("the verdict of a guess", () => {
   assert.equal(verdict(g, 20), "far");
   assert.ok(offBy(g, 243) === 0);
 });
+
+import { jumpOf } from "../web/innerplay.js";
+test("the jump: height and time in the air follow from the gravity", () => {
+  assert.equal(Math.round(jumpOf("earth").height * 100), 50);
+  assert.equal(Math.round(jumpOf("mars").height * 100), 132); // the same as jumpOn
+  assert.ok(Math.abs(jumpOf("mars").air / jumpOf("earth").air - 9.8 / 3.7) < 1e-9);
+});

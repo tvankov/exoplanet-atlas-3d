@@ -163,6 +163,26 @@ const WHY = {
       ],
     },
   },
+  moons: {
+    en: {
+      q: "Why does the Moon always show us the same side?",
+      steps: [
+        "Long ago the young Moon turned faster than today.",
+        "The Earth's pull raised two small bulges on it and kneaded it as it turned.",
+        "The kneading turned energy into heat and slowed the Moon's turn down.",
+        "In the end one turn took exactly as long as one orbit: 27.3 days. Since then the same side faces us. Most large moons of the Solar System are locked like this (NASA).",
+      ],
+    },
+    de: {
+      q: "Warum zeigt uns der Mond immer dieselbe Seite?",
+      steps: [
+        "Vor langer Zeit drehte sich der junge Mond schneller als heute.",
+        "Die Anziehung der Erde hob auf ihm zwei kleine Wölbungen an und knetete ihn beim Drehen durch.",
+        "Das Durchkneten machte aus Bewegung Wärme und bremste die Drehung des Mondes.",
+        "Am Ende dauerte eine Drehung genau so lange wie ein Umlauf: 27,3 Tage. Seitdem zeigt immer dieselbe Seite zu uns. Die meisten großen Monde des Sonnensystems sind so gebunden (NASA).",
+      ],
+    },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -280,6 +300,10 @@ SIMS.outer = {
     { view: "view:outerflyby", title: "Ein Jahr der Riesen", text: "Die vier Riesen umkreisen die Sonne mit ihren echten Jahren; eine Sekunde ist ein Erdjahr. Jupiter läuft fast 14-mal herum, während Neptun einmal herumläuft. Die Planeten sind viel zu groß gezeichnet." },
     { view: "view:outerinside", title: "Im Innern der Riesen", text: "Ein Schnitt durch Jupiter, Saturn, Uranus und Neptun: Gas, flüssiger und metallischer Wasserstoff, eine heiße Flüssigkeit aus Wasser, Methan und Ammoniak und die Kerne. Eine Skizze: Die NASA nennt keine Größen der Schichten." },
   ],
+};
+SIMS.moons = {
+  en: [{ view: "view:moonlock", title: "The same side", text: "The Moon goes round the Earth and turns once in the same time; one month is 12 seconds. A button shows it without turning: then the far side comes into view. The distance is not to scale." }],
+  de: [{ view: "view:moonlock", title: "Immer dieselbe Seite", text: "Der Mond umkreist die Erde und dreht sich in derselben Zeit einmal; ein Monat sind 12 Sekunden. Ein Knopf zeigt ihn ohne Drehung: Dann kommt die Rückseite in den Blick. Der Abstand ist nicht maßstabsgetreu." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

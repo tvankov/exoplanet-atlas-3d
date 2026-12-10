@@ -8945,6 +8945,152 @@ EXHIBITS.outerflyby = {
   },
 };
 
+// ---- "Moons and dwarf planets" step in 3D (moonplay.js): moons and Mercury side by side, and the Moon that always shows the Earth one side.
+// Sizes (NASA, read in December 2026): Moon mean radius 1,737.4 km (fact sheet), Europa about 3,100 km, Titan a radius of about 2,575 km,
+// Ganymede about 5,260 km, Mercury 4,879 km. Maps: the same pictures as the moons of the map (textures/).
+const MOON_TEXT = {
+  en: {
+    sizes: "Moons and Mercury side by side (artist's pictures)",
+    lock: "The Moon always shows us the same side (artist's picture)",
+    sizesLegend: [["#e8dcc8", "Europa: 3,100 km"], ["#c8c8c8", "Moon: 3,475 km"], ["#b5a8a0", "Mercury (a planet): 4,879 km"], ["#e0a850", "Titan: 5,150 km"], ["#b8a890", "Ganymede: 5,260 km"]],
+    lockLegend: [["#c8c8c8", "One orbit = one turn: 27.3 days"], ["#ffffff", "Here: one orbit in 12 seconds"]],
+    names: { moon: "Moon", europa: "Europa", mercury: "Mercury", titan: "Titan", ganymede: "Ganymede", earth: "Earth" },
+    free: "▶ Without turning",
+    locked: "▶ As it really is",
+  },
+  de: {
+    sizes: "Monde und Merkur nebeneinander (künstlerisch)",
+    lock: "Der Mond zeigt uns immer dieselbe Seite (künstlerisch)",
+    sizesLegend: [["#e8dcc8", "Europa: 3.100 km"], ["#c8c8c8", "Mond: 3.475 km"], ["#b5a8a0", "Merkur (ein Planet): 4.879 km"], ["#e0a850", "Titan: 5.150 km"], ["#b8a890", "Ganymed: 5.260 km"]],
+    lockLegend: [["#c8c8c8", "Ein Umlauf = eine Drehung: 27,3 Tage"], ["#ffffff", "Hier: ein Umlauf in 12 Sekunden"]],
+    names: { moon: "Mond", europa: "Europa", mercury: "Merkur", titan: "Titan", ganymede: "Ganymed", earth: "Erde" },
+    free: "▶ Ohne Drehung",
+    locked: "▶ Wie in echt",
+  },
+};
+const moonText = () => MOON_TEXT[lang] ?? MOON_TEXT.en;
+// a ball with the map of a moon, lit by the lamps of the scene
+function mapBall(file) {
+  const material = new THREE.MeshLambertMaterial({ color: 0xb4b4b4 });
+  lateTexture(file, (texture, upload) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    material.map = texture;
+    material.color.set(0xffffff);
+    material.needsUpdate = true;
+    upload();
+  });
+  return new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), material);
+}
+const MOON_SIZES = [
+  { id: "europa", r: 1550, file: "textures/europa.jpg" },
+  { id: "moon", r: 1737.4, file: "textures/moon.jpg" },
+  { id: "mercury", r: 2439.5 },
+  { id: "titan", r: 2575, file: "textures/titan.jpg" },
+  { id: "ganymede", r: 2630, file: "textures/ganymede.jpg" },
+];
+EXHIBITS.moonsizes = {
+  note: "moonsizesNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => moonText().sizes,
+  place: () => sunPlace(new THREE.Vector3(0.2, 0.1, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    const words = moonText();
+    const gap = 0.45;
+    let x = 0;
+    const marks = [];
+    const list = MOON_SIZES.map((w) => ({ ...w, r: w.r / 1737.4 })); // in Moon radii
+    const bodies = list.map((w, i) => {
+      x += (i ? list[i - 1].r + gap : 0) + w.r;
+      const world = w.file ? null : realWorld("Mercury");
+      const mesh = world ? world.mesh : mapBall(w.file);
+      mesh.scale.setScalar(w.r);
+      mesh.position.set(x, 0, 0);
+      group.add(mesh);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, i % 2 ? -0.4 : 1.4);
+      label.userData.always = true;
+      marks.push(label);
+      return { ...w, mesh, world, label };
+    });
+    for (const b of bodies) b.mesh.position.x -= x / 2;
+    group.scale.setScalar(modelUnit(point, eye, (x / 2 + 0.5) * (IS_MOBILE ? 1.15 : 1.05), 26));
+    const lamp = new THREE.DirectionalLight(0xffffff, 4.5);
+    lamp.position.set(-6, 3.5, 7);
+    group.add(lamp);
+    group.userData = { bodies, legend: words.sizesLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const world = new THREE.Vector3();
+    for (const [i, b] of model.userData.bodies.entries()) {
+      if (b.world) b.world.spin(now * 0.03);
+      else b.mesh.rotation.y = now * 0.15;
+      model.localToWorld(world.copy(b.mesh.position));
+      b.label.position.copy(world).add(new THREE.Vector3(0, b.r * model.scale.x * (i % 2 ? 1 : -1), 0));
+    }
+  },
+};
+
+// the Moon round the Earth: it turns once per orbit, so the side with longitude 0 (the middle of its map, the near side) always faces the
+// Earth (NASA, tidal locking; facingRotation as in the map). The button shows it without turning: then the far side comes into view.
+// Sizes true to each other (Earth 6,371 km, Moon 1,737.4 km mean radius); the distance is not (really about 60 Earth radii).
+const MOON_MONTH_SECONDS = 12;
+EXHIBITS.moonlock = {
+  note: "moonlockNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => moonText().lock,
+  place: () => sunPlace(new THREE.Vector3(0, 0.5, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    group.scale.setScalar(modelUnit(point, eye, IS_MOBILE ? 5.2 : 4.6, 26));
+    const words = moonText();
+    const earth = realWorld("Earth", new THREE.Vector3(-0.6, 0.35, 0.7));
+    group.add(earth.mesh);
+    const moon = mapBall("textures/moon.jpg");
+    moon.scale.setScalar(1737.4 / 6371);
+    group.add(moon);
+    const R = 4;
+    group.add(
+      new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, k) => new THREE.Vector3(Math.cos((k / 96) * Math.PI * 2) * R, 0, Math.sin((k / 96) * Math.PI * 2) * R))),
+        new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.35 })
+      )
+    );
+    const lamp = new THREE.DirectionalLight(0xffffff, 3.2);
+    lamp.position.set(-6, 5, 7);
+    group.add(lamp, new THREE.AmbientLight(0xffffff, 0.35));
+    const moonLabel = labelSprite(words.names.moon);
+    moonLabel.center.set(0.5, -0.6);
+    moonLabel.userData.always = true;
+    const d = { earth, moon, R, locked: true, moonLabel };
+    const button = {
+      text: words.free,
+      press() {
+        d.locked = !d.locked;
+        const b = document.getElementById("exhibit-button");
+        if (b) b.textContent = d.locked ? words.free : words.locked;
+      },
+    };
+    group.userData = { ...d, d, button, legend: words.lockLegend, extraMarks: [moonLabel] };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData.d;
+    d.earth.spin(now * 0.05);
+    const a = REDUCED_MOTION ? 0.8 : (t / MOON_MONTH_SECONDS) * Math.PI * 2;
+    d.moon.position.set(Math.cos(a) * d.R, 0, Math.sin(a) * d.R);
+    d.moon.rotation.y = d.locked ? facingRotation(a) : facingRotation(0); // without turning it keeps the direction it had at the start
+    const world = new THREE.Vector3();
+    model.localToWorld(world.copy(d.moon.position));
+    d.moonLabel.position.copy(world);
+  },
+};
+
 // ---- The Andromeda Galaxy and the Milky Way (the discovery "andromeda-collision", "view:andromeda")
 // Andromeda's place from SIMBAD (M 31, ICRS, J2000: RA 00h 42m 44.3s, Dec +41 deg 16 min 07.5 s), 2.5 million light years away (NASA). The
 // camera stays near the Earth and looks there, as at the Crab Nebula. A film of two acts, over and over, with the two galaxies of stars:

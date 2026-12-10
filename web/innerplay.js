@@ -83,6 +83,8 @@ const TEXT = {
     weightRow: (name, kg) => `${name}: ${kg} kg`,
     jump: (low, venus) => `A jump of 50 cm on the Earth would reach ${low} cm on Mercury and Mars, and ${venus} cm on Venus.`,
     jumpNote: "Worked out from the gravity, for the same push off the ground.",
+    jumpTitle: "The same jump on four planets",
+    jumpHint: "The same push off the ground, in real time: on Mercury and Mars the figure flies higher and stays in the air longer. A drawing, the figure is not to scale.",
   },
   de: {
     names: { mercury: "Merkur", venus: "Venus", earth: "Erde", mars: "Mars" },
@@ -140,6 +142,8 @@ const TEXT = {
     weightRow: (name, kg) => `${name}: ${kg} kg`,
     jump: (low, venus) => `Ein Sprung von 50 cm auf der Erde ginge auf Merkur und Mars bis ${low} cm und auf der Venus bis ${venus} cm.`,
     jumpNote: "Aus der Schwerkraft gerechnet, für den gleichen Schub vom Boden.",
+    jumpTitle: "Derselbe Sprung auf vier Planeten",
+    jumpHint: "Derselbe Schub vom Boden, in echter Zeit: Auf Merkur und Mars fliegt das Männchen höher und bleibt länger in der Luft. Eine Zeichnung, das Männchen ist nicht maßstabsgetreu.",
   },
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
@@ -151,6 +155,85 @@ const el = (tag, cls, content) => {
   return e;
 };
 const round1 = (x) => Math.round(x * 10) / 10;
+
+// the same jump on the four planets, side by side: the same push off the ground (the speed at take-off of a 50 cm jump on the Earth), the
+// height and the time in the air follow from the gravity (height v²/2g, time in the air 2v/g). Real time; a drawing, the figure not to scale.
+export function jumpOf(id, earthCm = 50) {
+  const v = Math.sqrt(2 * byId("earth").gravity * (earthCm / 100)); // m/s at take-off
+  const g = byId(id).gravity;
+  return { height: (v * v) / (2 * g), air: (2 * v) / g, v, g };
+}
+function jumpPart(lang, tx) {
+  const box = el("div", "jump-box");
+  const W = 320;
+  const H = 210;
+  const SCALE = Math.min(2, window.devicePixelRatio || 1);
+  const canvas = el("canvas", "sun-canvas");
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
+  canvas.style.aspectRatio = `${W} / ${H}`;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", tx.jumpTitle);
+  const ctx = canvas.getContext("2d");
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const lanes = INNER.map((p) => ({ p, ...jumpOf(p.id) }));
+  const top = Math.max(...lanes.map((l) => l.height));
+  const GROUND = H - 28;
+  const PX = (GROUND - 34) / top; // pixels per metre, so that the highest jump fits
+  const COL = { mercury: "#b5a8a0", venus: "#e8c878", earth: "#4a8fd0", mars: "#d1603d" };
+  const t0 = performance.now();
+  const figure = (x, y) => {
+    ctx.strokeStyle = "#e8eef8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y - 22, 4, 0, Math.PI * 2);
+    ctx.moveTo(x, y - 18);
+    ctx.lineTo(x, y - 8);
+    ctx.moveTo(x - 6, y - 15);
+    ctx.lineTo(x + 6, y - 15);
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x - 4, y);
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x + 4, y);
+    ctx.stroke();
+  };
+  const draw = (now) => {
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    ctx.fillStyle = "#05070d";
+    ctx.fillRect(0, 0, W, H);
+    const t = still ? 0 : (now - t0) / 1000;
+    lanes.forEach((l, i) => {
+      const x = (W / 4) * (i + 0.5);
+      const cycle = l.air + 0.6; // a short rest on the ground between the jumps
+      const s = t % cycle;
+      const up = s < l.air ? l.v * s - (l.g * s * s) / 2 : 0; // metres above the ground
+      ctx.fillStyle = COL[l.p.id];
+      ctx.fillRect(x - 30, GROUND, 60, 4);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x - 22, GROUND - l.height * PX);
+      ctx.lineTo(x + 22, GROUND - l.height * PX);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      figure(x, GROUND - up * PX);
+      ctx.fillStyle = "#e8eef8";
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(tx.names[l.p.id], x, H - 10);
+      ctx.fillStyle = "rgba(232, 238, 248, 0.75)";
+      ctx.fillText(`${Math.round(l.height * 100)} cm`, x, GROUND - l.height * PX - 30);
+    });
+  };
+  const frame = (now) => {
+    if (!canvas.isConnected) return void setTimeout(() => requestAnimationFrame(frame), 400);
+    draw(now);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  box.append(el("strong", "", tx.jumpTitle), canvas, el("p", "hint", tx.jumpHint));
+  return box;
+}
 
 export function innerWidget(lang, { show } = {}) {
   const tx = textOf(lang);
@@ -297,7 +380,7 @@ export function innerWidget(lang, { show } = {}) {
   };
   slider.addEventListener("input", update);
   update();
-  weight.append(slider, label, bars, jumps);
+  weight.append(slider, label, bars, jumps, jumpPart(lang, tx));
 
   root.append(compare, sort, guess, weight);
   return root;
