@@ -15978,6 +15978,23 @@ function pathTexts() {
   if (!pathBar.hidden && !pathJump) showPathStop();
 }
 document.getElementById("dock-path").addEventListener("click", pathStart);
+// The card beside it: the step to learn next (learn.js, current), one click to My Universe on it. Hidden when everything is done.
+const LEARN_CARD = { en: "Continue learning", de: "Weiterlernen", ja: "学びの続き", bg: "Продължи да учиш" };
+let learnReady = false; // the learning paths are made further down; the first texts come before
+function learnCardTexts() {
+  const card = document.getElementById("dock-learn");
+  const now = learnReady ? learn.current() : null;
+  card.hidden = !now;
+  if (!now) return;
+  document.getElementById("dock-learn-k").textContent = LEARN_CARD[lang] ?? LEARN_CARD.en;
+  document.getElementById("dock-learn-t").textContent = `${now.title} · ${now.line}`;
+  card.dataset.step = now.step;
+}
+document.getElementById("dock-learn").addEventListener("click", (e) => {
+  track("dock-learn");
+  const step = e.currentTarget.dataset.step;
+  if (step) universe?.openLearnStep(step);
+});
 document.getElementById("dpath-prev").addEventListener("click", () => pathGo(pathIndex - 1));
 document.getElementById("dpath-next").addEventListener("click", () => pathGo(pathIndex + 1));
 document.getElementById("dpath-close").addEventListener("click", pathLeave);
@@ -16400,6 +16417,8 @@ universe = initUniverse({
 });
 auth = initAuth({ getLang: () => lang, explorer, universe });
 learnForPlace = learn.forPlace;
+learnReady = true;
+learnCardTexts();
 if (lastStory) showStoryLearn(lastStory.star, lastStory.planet); // a story shown before the learning paths were ready
 universe.setOnChange(() => auth.render());
 // the level ring on the card of the missions, drawn again when the XP change
@@ -16476,7 +16495,7 @@ for (const id of ["atlas-panel", "zone-panel", "profile-panel"]) {
   new MutationObserver(() => {
     layoutView(); // the picture makes room for the panel, or takes the room back
     syncBodyBar();
-    if (panel.hidden) return panel.id === "profile-panel" && (learn?.stop(), showNeighborhood(false), clearLearnFigure()); // closed: a step read aloud stops too, the lines and the figure go
+    if (panel.hidden) return panel.id === "profile-panel" && (learn?.stop(), learnCardTexts(), showNeighborhood(false), clearLearnFigure()); // closed: a step read aloud stops too, the lines and the figure go
     panel.classList.remove("sheet-down");
     handle.setAttribute("aria-expanded", "true");
   }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
@@ -16544,6 +16563,7 @@ function applyWelcomeTexts() {
   showTourStop();
   set("dock-near-k", t.welcomeNear);
   pathTexts();
+  learnCardTexts();
   set("dock-games-k", t.zodiacKicker);
   set("dock-games-t", t.zodiacCardTitle);
   set("dock-near-t", near ? `${near.planet.pl_name} · ${near.star.dist_ly.toFixed(1)} ${t.lightYears}` : "");

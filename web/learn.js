@@ -8683,6 +8683,17 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const n = PATHS[path].steps.indexOf(step) + 1;
     return { step, path, label: tx.placeLabel, title: tx.steps[step].title, line: `${tx.paths[path].title} · ${tx.stepOf(n, PATHS[path].steps.length)}` };
   };
+  // where to go on learning (the card in the dock): the first step not done yet, in the path open last, else in the first path with one left
+  const current = () => {
+    const order = [PATH, ...PARTS.flatMap((p) => p.paths)].filter((p) => PATHS[p]);
+    for (const path of order) {
+      const step = PATHS[path].steps.find((s) => !has("learnSteps", `${path}/${s}`));
+      if (!step) continue;
+      const tx = t();
+      return { step, path, title: tx.steps[step].title, line: `${tx.paths[path].title} · ${tx.stepOf(PATHS[path].steps.indexOf(step) + 1, PATHS[path].steps.length)}` };
+    }
+    return null;
+  };
   // open a step in the area Learn (from the info of a place): the view stays where it is, the visitor is already there
   const openStep = (step) => {
     const path = pathOf(step);
@@ -8700,5 +8711,5 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     show?.(PATH_VIEWS[path]);
     return true;
   };
-  return { area, paths, open, openStep, forPlace, neighborhoodText: () => t().neighborhood, stop: stopSpeaking, progress: () => ({ done: doneCount(), all: steps.length, passed: pathPassed() }) };
+  return { area, paths, open, openStep, forPlace, current, neighborhoodText: () => t().neighborhood, stop: stopSpeaking, progress: () => ({ done: doneCount(), all: steps.length, passed: pathPassed() }) };
 }
