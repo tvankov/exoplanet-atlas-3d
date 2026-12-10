@@ -15,7 +15,7 @@ import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
 import { sunWidget } from "./sunplay.js";
 import { innerWidget } from "./innerplay.js";
-import { withCounters, whyBox, foldable } from "./lernfluss.js";
+import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
 export const PATHS = {
@@ -8499,12 +8499,15 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang(), { show }) : step === "inner" ? innerWidget(getLang(), { show }) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
     return pieces[key];
   };
+  const phaseOf = new Map(); // the open phase of each step
+  const phasesSeen = new Map(); // the phases opened so far in this visit
   function stepView(step, onChange) {
     const tx = t();
     const s = tx.steps[step];
     const n = nums();
     const questions = buildQuestions(step, n, getLang());
     const parts = [];
+    const bucket = Object.fromEntries(PHASES.map((p) => [p, []]));
     parts.push(button(`‹ ${tx.back}`, "uni-link learn-back", () => ((view = "path"), onChange?.())));
     const head = el("div", "learn-step-head");
     const ht = el("div", "");
@@ -8520,18 +8523,18 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const goalHead = el("small", "learn-goal-head", tx.goalLabel);
     goal.append(goalHead, el("p", "", s.goal));
     foldable(goal, goalHead, `${step}:goal`);
-    parts.push(goal);
+    bucket.understand.push(goal);
     // what it means for the visitor: their own numbers, or an example
     // the real scale can be switched on before reading, so that the text is read with the real distances in view: the task a second time
     // at the top, and here the panel stays open
-    if (TASKS[step] === "realScale") parts.push(taskBlock(step, s, questions, false, onChange));
+    if (TASKS[step] === "realScale") bucket.understand.push(taskBlock(step, s, questions, false, onChange));
     const you = el("div", "learn-you");
     const own = n.you || (step === "scale" && n.star);
     const youHead = el("small", "", own ? tx.forYou : tx.example);
     you.append(youHead, el("p", "", personalLine(step, n, getLang())));
     if (!own) you.append(el("p", "hint", tx.exampleHint));
     foldable(you, youHead, `${step}:you`);
-    parts.push(you);
+    bucket.understand.push(you);
     // a step that has its own piece of the 3D view (the figures, the flashcards): it comes right here, in a frame of its own; the piece is
     // kept, so that it keeps its state while the step is drawn again
     const piece = widgetOf(step, n);
@@ -8548,8 +8551,8 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
         const link = button(piece.text, "learn-place", () => (show?.(piece.place), track("learn-place-click")));
         p.append(link);
       }
-      parts.push(p);
-      if (why && index === Math.min(1, s.text.length - 1)) (foldable(why, why.querySelector(".learn-why-head"), `${step}:why`), parts.push(why));
+      bucket.understand.push(p);
+      if (why && index === Math.min(1, s.text.length - 1)) (foldable(why, why.querySelector(".learn-why-head"), `${step}:why`), bucket.understand.push(why));
     }
     // the facts to remember
     const remember = el("div", "learn-remember");
@@ -8558,7 +8561,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const rememberHead = el("small", "", tx.rememberLabel);
     remember.append(rememberHead, facts);
     foldable(remember, rememberHead, `${step}:remember`);
-    parts.push(remember);
+    bucket.understand.push(remember);
     // the test area: apart from the text of the step, after it (read first, then try), with a head of its own
     if (piece) {
       const box = el("div", "learn-widget learn-test");
@@ -8567,7 +8570,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       box.append(headBar, piece);
       foldable(box, headBar, `${step}:play`);
       for (const h of piece.querySelectorAll(".sun-play > * > h4:first-child")) foldable(h.parentElement, h, `${step}:play:${h.textContent}`);
-      parts.push(box);
+      bucket.play.push(box);
     }
     // a discovery that tells this step as a story: a part of its own, with the picture and the name of each
     const stories = discoveriesFor?.(step, onChange) ?? [];
@@ -8585,10 +8588,12 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
         card.addEventListener("click", () => (track("learn-discovery-click"), openDiscovery?.(d.id)));
         box.append(card);
       }
-      parts.push(box);
+      bucket.discover.push(box);
     }
     // the task in the 3D view (a step without one says so)
-    if (!TASKS[step] && !piece) parts.push(el("p", "hint", s.task));
+    if (!TASKS[step] && !piece) bucket.understand.push(el("p", "hint", s.task));
+    const sim = hasSimulation(step) ? simulateBox(step, getLang(), show) : null;
+    if (sim) bucket.simulate.push(sim);
     // the real scale step keeps the panel open: its bar of planets belongs to the open step (main.js, buildBodyBar)
     // the other tasks of the 3D view are no longer shown (the step needs only the questions): only the real scale keeps its task
     // the questions: a part of its own, an answer can be changed until it is right; the explanation comes with every answer
@@ -8597,7 +8602,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     quizHead.append(el("span", "learn-quiz-tag", tx.quizTag), el("h3", "learn-check", tx.check));
     quiz.append(quizHead);
     foldable(quiz, quizHead, `${step}:quiz`);
-    parts.push(quiz);
+    bucket.test.push(quiz);
     for (const q of questions)
       quiz.append(
         questionBlock(q, answers[step]?.[q.id], (label) => {
@@ -8618,8 +8623,8 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
           ? button(tx.nextStep, "uni-primary", () => ((view = next), show?.(viewOf(next)), onChange?.()))
           : button(tx.toTest, "uni-primary", () => ((view = doneCount() === steps.length ? "test" : "path"), onChange?.()))
       );
-      parts.push(done);
-    } else if (allRight && TASKS[step] === "realScale" && !taskDone(step)) parts.push(el("p", "hint learn-missing", tx.needTask));
+      bucket.test.push(done);
+    } else if (allRight && TASKS[step] === "realScale" && !taskDone(step)) bucket.test.push(el("p", "hint learn-missing", tx.needTask));
     // where the facts come from
     const sources = el("div", "learn-sources");
     const sourcesHead = el("small", "", tx.sourcesLabel);
@@ -8633,7 +8638,28 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     });
     sources.append(sourcesHead, sourcesBody);
     foldable(sources, sourcesHead, `${step}:sources`, false); // the sources are folded at first
-    parts.push(sources);
+    bucket.understand.push(sources);
+    // the stepper and the phase that is open; a phase without content in this lesson is left out
+    const available = PHASES.filter((p) => bucket[p].length);
+    let active = phaseOf.get(step);
+    if (!available.includes(active)) active = "understand";
+    const seenPhases = phasesSeen.get(step) ?? new Set();
+    phasesSeen.set(step, seenPhases);
+    seenPhases.add(active);
+    if (stepDone(step)) seenPhases.add("test");
+    const choose = (phase) => {
+      phaseOf.set(step, phase);
+      onChange?.();
+      setTimeout(() => {
+        const bar = document.querySelector("#universe-body .learn-phases");
+        const panel = document.getElementById("profile-panel");
+        if (bar && panel) panel.scrollTop += bar.getBoundingClientRect().top - panel.getBoundingClientRect().top - 74;
+      }, 30);
+    };
+    parts.push(phaseStepper(getLang(), available, active, seenPhases, choose));
+    parts.push(...bucket[active]);
+    const after = available[available.indexOf(active) + 1];
+    if (after) parts.push(button(`${phaseUi(getLang()).next}: ${phaseUi(getLang())[after]} ›`, "uni-primary learn-phase-next", () => choose(after)));
     return parts;
   }
 

@@ -207,3 +207,63 @@ export function foldable(container, head, key, open = true) {
   });
   apply(foldState.get(key) ?? open);
 }
+
+// ---- 4) the five phases of a lesson: Understand, Play, Discover, Simulate, Test. The stepper shows where the visitor is and what is done; a
+// phase that has nothing in this lesson is left out.
+export const PHASES = ["understand", "play", "discover", "simulate", "test"];
+const PHASE_UI = {
+  en: { understand: "Understand", play: "Play", discover: "Discover", simulate: "Simulate", test: "Test", next: "Next", phases: "Phases of the lesson", start: "Start in 3D" },
+  de: { understand: "Verstehen", play: "Spielen", discover: "Entdecken", simulate: "Simulieren", test: "Testen", next: "Weiter", phases: "Phasen der Lektion", start: "In 3D starten" },
+  ja: { understand: "理解", play: "遊ぶ", discover: "発見", simulate: "シミュレーション", test: "テスト", next: "次へ", phases: "レッスンの段階", start: "3Dで始める" },
+  bg: { understand: "Разбери", play: "Играй", discover: "Открий", simulate: "Симулирай", test: "Тест", next: "Напред", phases: "Етапи на урока", start: "Старт в 3D" },
+};
+export const phaseUi = (lang) => PHASE_UI[lang] ?? PHASE_UI.en;
+// the stepper: buttons for the phases of this lesson; done: the phases that were opened (and the test once it is passed)
+export function phaseStepper(lang, available, active, done, choose) {
+  const ui = phaseUi(lang);
+  const nav = el("nav", "learn-phases");
+  nav.setAttribute("aria-label", ui.phases);
+  available.forEach((phase, i) => {
+    const b = el("button", `learn-phase${phase === active ? " on" : ""}${done.has(phase) && phase !== active ? " done" : ""}`);
+    b.type = "button";
+    if (phase === active) b.setAttribute("aria-current", "step");
+    b.append(el("span", "learn-phase-dot", done.has(phase) && phase !== active ? "✓" : String(i + 1)), el("span", "learn-phase-name", ui[phase]));
+    b.addEventListener("click", () => choose(phase));
+    nav.append(b);
+  });
+  return nav;
+}
+// the simulations (the films and models in 3D) that belong to a lesson
+const SIMS = {
+  sun: {
+    en: [
+      { view: "view:sunend", title: "The end of the Sun", text: "A film in 3D: the Sun swells to a red giant, sheds its outer layers and ends as a white dwarf. Much sped up, an artist's picture." },
+      { view: "view:sunflare", title: "A solar eruption", text: "A loop of hot gas rises, a flash follows, and a cloud of particles is thrown out. Much sped up, an artist's picture." },
+    ],
+    de: [
+      { view: "view:sunend", title: "Das Ende der Sonne", text: "Ein Film in 3D: Die Sonne bläht sich zum Roten Riesen auf, stößt ihre Hüllen ab und endet als Weißer Zwerg. Stark beschleunigt, ein künstlerisches Bild." },
+      { view: "view:sunflare", title: "Eine Sonneneruption", text: "Ein Bogen aus heißem Gas steigt auf, ein Lichtblitz folgt, und eine Wolke aus Teilchen wird hinausgeschleudert. Stark beschleunigt, ein künstlerisches Bild." },
+    ],
+  },
+  inner: {
+    en: [{ view: "view:innerflyby", title: "A year on each rocky planet", text: "The four planets go round the Sun with their real years; one second is 30 days. The planets are drawn much too large." }],
+    de: [{ view: "view:innerflyby", title: "Ein Jahr auf jedem Felsenplaneten", text: "Die vier Planeten umkreisen die Sonne mit ihren echten Jahren; eine Sekunde sind 30 Tage. Die Planeten sind viel zu groß gezeichnet." }],
+  },
+};
+export const hasSimulation = (step) => step in SIMS;
+export function simulateBox(step, lang, show) {
+  const items = SIMS[step]?.[lang] ?? SIMS[step]?.en;
+  if (!items) return null;
+  const ui = phaseUi(lang);
+  const box = el("div", "learn-sim");
+  for (const item of items) {
+    const card = el("div", "learn-sim-card");
+    card.append(el("strong", "", item.title), el("p", "", item.text));
+    const go = el("button", "uni-primary", ui.start);
+    go.type = "button";
+    go.addEventListener("click", () => show?.(item.view));
+    card.append(go);
+    box.append(card);
+  }
+  return box;
+}
