@@ -4154,7 +4154,7 @@ body:has(#day-flight:not([hidden])) #tour {
   text-transform: none;
   color: #fff;
 }
-#universe-body p.learn-goal {
+#universe-body .learn-goal {
   margin: 0 0 12px;
   font-size: 14px;
   line-height: 1.45;
@@ -6332,19 +6332,19 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-why-step.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .learn-why-step { transition: none; opacity: 1; transform: none; }  }
 /* the blocks of a step apart by a quiet background of their own: goal blue, example yellow, text plain, remember green, sources grey */
-#universe-body p.learn-goal {
+#universe-body .learn-goal {
   margin: 0 0 14px;
   padding: 11px 14px;
   background: rgba(120, 170, 255, 0.14);
   border-left: 3px solid #78aaff;
   border-radius: 10px;
 }
-#universe-body p.learn-goal strong { color: #a9c8ff; }
+#universe-body .learn-goal-head { color: #a9c8ff; }
 .learn-you { background: rgba(255, 210, 122, 0.12); }
 #universe-body p.learn-text { margin: 0 0 14px; line-height: 1.65; }
 .learn-remember { margin: 18px 0; padding: 12px 14px; background: rgba(124, 255, 178, 0.16); border-left: 3px solid #7cffb2; border-radius: 10px; }
 .learn-remember small { opacity: 1; color: #7cffb2; font-weight: 700; }
-#universe-body p.learn-sources { margin-top: 20px; padding: 8px 12px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; opacity: 0.85; }
+#universe-body .learn-sources { margin-top: 20px; padding: 8px 12px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; opacity: 0.85; }
 
 /* in the test area every part is a card of its own with a number, so that the parts do not run into one another */
 .learn-test .sun-play { gap: 18px; counter-reset: part; }
@@ -6367,3 +6367,14 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-quiz-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #universe-body .learn-quiz-head h3 { margin: 0; font-size: 1rem; }
 .learn-quiz-tag { padding: 3px 10px; border-radius: 999px; background: #ffaa5a; color: #2a1400; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* areas that fold (lernfluss.js, foldable): the head is a button with a small arrow, the rest is hidden while folded */
+.fold-head { position: relative; cursor: pointer; padding-right: 30px !important; user-select: none; }
+.fold-head::after { content: ""; position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.2s; opacity: 0.8; }
+.is-folded > .fold-head::after { transform: rotate(-45deg); margin-top: -4px; }
+.fold-head:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.is-folded > :not(.fold-head) { display: none !important; }
+#universe-body .learn-goal p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+#universe-body .learn-sources small { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; display: block; }
+.learn-test .sun-play > * > h4.fold-head { margin-bottom: 10px; }
+.learn-test .sun-play > .is-folded > h4 { margin-bottom: 0; }

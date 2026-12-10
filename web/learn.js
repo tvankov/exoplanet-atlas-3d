@@ -15,7 +15,7 @@ import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
 import { sunWidget } from "./sunplay.js";
 import { innerWidget } from "./innerplay.js";
-import { withCounters, whyBox } from "./lernfluss.js";
+import { withCounters, whyBox, foldable } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
 export const PATHS = {
@@ -8516,8 +8516,10 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     ht.append(el("small", "", tx.stepOf(steps.indexOf(step) + 1, steps.length)), titleRow);
     head.append(pictureOf(step), ht);
     parts.push(head);
-    const goal = el("p", "learn-goal");
-    goal.append(el("strong", "", `${tx.goalLabel}: `), s.goal);
+    const goal = el("div", "learn-goal");
+    const goalHead = el("small", "learn-goal-head", tx.goalLabel);
+    goal.append(goalHead, el("p", "", s.goal));
+    foldable(goal, goalHead, `${step}:goal`);
     parts.push(goal);
     // what it means for the visitor: their own numbers, or an example
     // the real scale can be switched on before reading, so that the text is read with the real distances in view: the task a second time
@@ -8525,8 +8527,10 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     if (TASKS[step] === "realScale") parts.push(taskBlock(step, s, questions, false, onChange));
     const you = el("div", "learn-you");
     const own = n.you || (step === "scale" && n.star);
-    you.append(el("small", "", own ? tx.forYou : tx.example), el("p", "", personalLine(step, n, getLang())));
+    const youHead = el("small", "", own ? tx.forYou : tx.example);
+    you.append(youHead, el("p", "", personalLine(step, n, getLang())));
     if (!own) you.append(el("p", "hint", tx.exampleHint));
+    foldable(you, youHead, `${step}:you`);
     parts.push(you);
     // a step that has its own piece of the 3D view (the figures, the flashcards): it comes right here, in a frame of its own; the piece is
     // kept, so that it keeps its state while the step is drawn again
@@ -8545,13 +8549,15 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
         p.append(link);
       }
       parts.push(p);
-      if (why && index === Math.min(1, s.text.length - 1)) parts.push(why);
+      if (why && index === Math.min(1, s.text.length - 1)) (foldable(why, why.querySelector(".learn-why-head"), `${step}:why`), parts.push(why));
     }
     // the facts to remember
     const remember = el("div", "learn-remember");
     const facts = el("ul", "");
     for (const f of s.remember) facts.append(el("li", "", f));
-    remember.append(el("small", "", tx.rememberLabel), facts);
+    const rememberHead = el("small", "", tx.rememberLabel);
+    remember.append(rememberHead, facts);
+    foldable(remember, rememberHead, `${step}:remember`);
     parts.push(remember);
     // the test area: apart from the text of the step, after it (read first, then try), with a head of its own
     if (piece) {
@@ -8559,13 +8565,17 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       const headBar = el("div", "learn-test-head");
       headBar.append(el("strong", "", tx.testLabel), el("span", "", tx.testHint));
       box.append(headBar, piece);
+      foldable(box, headBar, `${step}:play`);
+      for (const h of piece.querySelectorAll(".sun-play > * > h4:first-child")) foldable(h.parentElement, h, `${step}:play:${h.textContent}`);
       parts.push(box);
     }
     // a discovery that tells this step as a story: a part of its own, with the picture and the name of each
     const stories = discoveriesFor?.(step, onChange) ?? [];
     if (stories.length) {
       const box = el("div", "learn-discover");
-      box.append(el("h3", "learn-discover-head", tx.discoverLabel));
+      const discoverHead = el("h3", "learn-discover-head", tx.discoverLabel);
+      box.append(discoverHead);
+      foldable(box, discoverHead, `${step}:discover`);
       for (const d of stories) {
         const card = el("button", "learn-discover-card");
         card.type = "button";
@@ -8586,6 +8596,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const quizHead = el("div", "learn-quiz-head");
     quizHead.append(el("span", "learn-quiz-tag", tx.quizTag), el("h3", "learn-check", tx.check));
     quiz.append(quizHead);
+    foldable(quiz, quizHead, `${step}:quiz`);
     parts.push(quiz);
     for (const q of questions)
       quiz.append(
@@ -8610,15 +8621,18 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       parts.push(done);
     } else if (allRight && TASKS[step] === "realScale" && !taskDone(step)) parts.push(el("p", "hint learn-missing", tx.needTask));
     // where the facts come from
-    const sources = el("p", "hint learn-sources");
-    sources.append(`${tx.sourcesLabel}: `);
+    const sources = el("div", "learn-sources");
+    const sourcesHead = el("small", "", tx.sourcesLabel);
+    const sourcesBody = el("p", "hint");
     SOURCES[step].forEach((src, i) => {
       const a = el("a", "", src.label);
       a.href = src.url;
       a.target = "_blank";
       a.rel = "noopener";
-      sources.append(...(i ? [" · ", a] : [a]));
+      sourcesBody.append(...(i ? [" · ", a] : [a]));
     });
+    sources.append(sourcesHead, sourcesBody);
+    foldable(sources, sourcesHead, `${step}:sources`, false); // the sources are folded at first
     parts.push(sources);
     return parts;
   }

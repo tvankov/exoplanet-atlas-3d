@@ -180,3 +180,30 @@ export function whyBox(step, lang) {
   whyCache.set(key, root);
   return root;
 }
+
+// ---- 3) areas that fold: the head of an area is a button; the rest of the area is hidden while it is folded. The state is kept per area while
+// the step is drawn again.
+const foldState = new Map();
+export function foldable(container, head, key, open = true) {
+  if (!container || !head || head.dataset.fold) return;
+  head.dataset.fold = "1";
+  head.classList.add("fold-head");
+  head.setAttribute("role", "button");
+  head.tabIndex = 0;
+  const apply = (isOpen) => {
+    container.classList.toggle("is-folded", !isOpen);
+    head.setAttribute("aria-expanded", String(isOpen));
+  };
+  const toggle = () => {
+    const next = container.classList.contains("is-folded");
+    foldState.set(key, next);
+    apply(next);
+  };
+  head.addEventListener("click", toggle);
+  head.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    toggle();
+  });
+  apply(foldState.get(key) ?? open);
+}
