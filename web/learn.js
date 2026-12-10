@@ -65,6 +65,11 @@ const PLAY = {
   lifeGiant: ["./lifeplay.js", "lifeGiantWidget"],
   lifeWhite: ["./lifeplay.js", "lifeWhiteWidget"],
   lifeNova: ["./lifeplay.js", "lifeNovaWidget"],
+  nsWhat: ["./compactplay.js", "nsWhatWidget"],
+  nsPulsar: ["./compactplay.js", "nsPulsarWidget"],
+  bhWhat: ["./compactplay.js", "bhWhatWidget"],
+  bhCenter: ["./compactplay.js", "bhCenterWidget"],
+  bhImage: ["./compactplay.js", "bhImageWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

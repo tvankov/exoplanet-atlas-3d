@@ -467,6 +467,26 @@ const WHY = {
     en: { q: "Why are we made of stardust?", steps: ["Many elements, like the oxygen we breathe, are made in stars.", "Stars fuse light elements into heavier ones in their core: carbon into oxygen, neon and magnesium.", "Heavy stars explode at the end as supernovae and scatter these elements into space.", "From such material new stars and planets form, the Earth too: so we are made of elements from stars (NASA)."] },
     de: { q: "Warum bestehen wir aus Sternenstaub?", steps: ["Viele Elemente, wie der Sauerstoff, den wir atmen, entstehen in Sternen.", "Sterne verschmelzen in ihrem Kern leichte Elemente zu schwereren: Kohlenstoff zu Sauerstoff, Neon und Magnesium.", "Schwere Sterne explodieren am Ende als Supernova und verstreuen diese Elemente im All.", "Aus solchem Material entstehen neue Sterne und Planeten, auch die Erde: Darum bestehen wir aus Elementen aus Sternen (NASA)."] },
   },
+  nsWhat: {
+    en: { q: "Why is a neutron star so dense?", steps: ["When a massive star runs out of fuel, nothing holds its core up any more (NASA).", "The core collapses under its own gravity.", "More mass than the Sun ends up in a ball only about 20 km across (NASA).", "So much mass in so little space: a sugar cube of it would weigh about 1 trillion kg (NASA)."] },
+    de: { q: "Warum ist ein Neutronenstern so dicht?", steps: ["Geht einem massereichen Stern der Brennstoff aus, hält nichts mehr seinen Kern (NASA).", "Der Kern stürzt unter seiner eigenen Schwerkraft zusammen.", "Mehr Masse als die Sonne landet in einer Kugel von nur etwa 20 km (NASA).", "So viel Masse auf so wenig Raum: Ein Würfelzucker davon wöge etwa 1 Billion Kilogramm (NASA)."] },
+  },
+  nsPulsar: {
+    en: { q: "Why does a pulsar blink?", steps: ["A pulsar is a turning neutron star that sends out beams of radiation (NASA).", "The beams turn with the star, like the light of a lighthouse.", "Each time a beam sweeps past the Earth, we see a pulse.", "So the pulses come very regularly, every few milliseconds to seconds (NASA)."] },
+    de: { q: "Warum blinkt ein Pulsar?", steps: ["Ein Pulsar ist ein sich drehender Neutronenstern, der Strahlung aussendet (NASA).", "Die Strahlen drehen sich mit dem Stern, wie das Licht eines Leuchtturms.", "Jedes Mal, wenn ein Strahl an der Erde vorbeistreicht, sehen wir einen Puls.", "Darum kommen die Pulse sehr regelmäßig, alle paar Millisekunden bis Sekunden (NASA)."] },
+  },
+  bhWhat: {
+    en: { q: "Why does nothing escape from a black hole?", steps: ["To escape from a body, you must be fast enough: from the Sun's surface about 620 km/s (worked out).", "The smaller a body is for its mass, the faster you must be.", "If the Sun were pressed to about 3 km, you would have to be faster than light: impossible (worked out).", "That is a black hole: its gravity is so strong that not even light escapes (NASA). Further away it pulls no harder than any other body of the same mass."] },
+    de: { q: "Warum entkommt einem Schwarzen Loch nichts?", steps: ["Um einem Körper zu entkommen, muss man schnell genug sein: von der Oberfläche der Sonne etwa 620 km/s (berechnet).", "Je kleiner ein Körper für seine Masse ist, desto schneller muss man sein.", "Wäre die Sonne auf etwa 3 km zusammengepresst, müsste man schneller als das Licht sein: unmöglich (berechnet).", "Das ist ein Schwarzes Loch: Seine Schwerkraft ist so stark, dass nicht einmal Licht entkommt (NASA). Weiter weg zieht es nicht stärker als jeder andere Körper gleicher Masse."] },
+  },
+  bhCenter: {
+    en: { q: "How do we know that Sagittarius A* is there?", steps: ["We cannot see a black hole itself: no light comes out of it.", "But astronomers measured for 30 years how stars near the centre go round something invisible, compact and very massive (ESO).", "From their paths its mass follows: about 4 million Sun masses (ESO).", "In 2022 the image of the Event Horizon Telescope showed it directly: the shadow of a black hole (ESO)."] },
+    de: { q: "Woher wissen wir, dass Sagittarius A* da ist?", steps: ["Ein Schwarzes Loch selbst kann man nicht sehen: Kein Licht kommt heraus.", "Aber Astronomen maßen 30 Jahre lang, wie Sterne nahe dem Zentrum um etwas Unsichtbares, Kompaktes und sehr Massereiches kreisen (ESO).", "Aus ihren Bahnen folgt seine Masse: etwa 4 Millionen Sonnenmassen (ESO).", "2022 zeigte das Bild des Event Horizon Telescope es direkt: den Schatten eines Schwarzen Lochs (ESO)."] },
+  },
+  bhImage: {
+    en: { q: "Why does the image show a ring?", steps: ["The black hole itself is dark: no light comes out.", "Around it, gas glows.", "Its light is bent by the powerful gravity of the black hole, and some is captured (ESO).", "So we see a ring round a dark centre, the shadow, as in the images of M87* (2019) and Sagittarius A* (2022)."] },
+    de: { q: "Warum zeigt das Bild einen Ring?", steps: ["Das Schwarze Loch selbst ist dunkel: Kein Licht kommt heraus.", "Um es herum leuchtet Gas.", "Sein Licht wird von der starken Schwerkraft des Schwarzen Lochs gebogen und zum Teil eingefangen (ESO).", "Darum sehen wir einen Ring um eine dunkle Mitte, den Schatten, wie auf den Bildern von M87* (2019) und Sagittarius A* (2022)."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -794,6 +814,26 @@ SIMS.lifeWhite = {
 SIMS.lifeNova = {
   en: [{ view: "sky:Tau", title: "Taurus", text: "In Taurus lies the Crab Nebula, the remains of a supernova; more in the path about nebulae." }],
   de: [{ view: "sky:Tau", title: "Der Stier", text: "Im Stier liegt der Krebsnebel, der Rest einer Supernova; mehr im Pfad über Nebel." }],
+};
+SIMS.nsWhat = {
+  en: [{ view: "PSR B0329+54", title: "PSR B0329+54", text: "A neutron star with a planet, about 1,650 light years away (NASA table)." }],
+  de: [{ view: "PSR B0329+54", title: "PSR B0329+54", text: "Ein Neutronenstern mit einem Planeten, etwa 1.650 Lichtjahre entfernt (NASA-Tabelle)." }],
+};
+SIMS.nsPulsar = {
+  en: [{ view: "PSR B1257+12", title: "PSR B1257+12", text: "A pulsar with three planets, among the first ever found (NASA)." }],
+  de: [{ view: "PSR B1257+12", title: "PSR B1257+12", text: "Ein Pulsar mit drei Planeten, unter den ersten, die je gefunden wurden (NASA)." }],
+};
+SIMS.bhWhat = {
+  en: [{ view: "view:solar", title: "The Solar System", text: "With a black hole of the same mass in place of the Sun, the planets would keep their paths (NASA)." }],
+  de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Mit einem Schwarzen Loch gleicher Masse statt der Sonne blieben die Planeten auf ihren Bahnen (NASA)." }],
+};
+SIMS.bhCenter = {
+  en: [{ view: "view:sgrA", title: "Sagittarius A*", text: "The black hole at the centre of the Milky Way, about 27,000 light years away (ESO)." }],
+  de: [{ view: "view:sgrA", title: "Sagittarius A*", text: "Das Schwarze Loch im Zentrum der Milchstraße, etwa 27.000 Lichtjahre entfernt (ESO)." }],
+};
+SIMS.bhImage = {
+  en: [{ view: "sky:Vir", title: "Virgo", text: "In this direction lies the galaxy M87, 55 million light years away (ESO)." }],
+  de: [{ view: "sky:Vir", title: "Die Jungfrau", text: "In dieser Richtung liegt die Galaxie M87, 55 Millionen Lichtjahre entfernt (ESO)." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
