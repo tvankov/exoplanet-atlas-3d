@@ -6322,13 +6322,7 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 }
 #universe-body button.learn-back:hover { background: rgba(255, 255, 255, 0.22); }
 
-/* movement in the text of a step (lernfluss.js): the journey, the counting numbers, the "why" question */
-.learn-journey { position: sticky; top: 0; z-index: 5; height: 30px; margin: 4px 0 10px; background: rgba(10, 14, 26, 0.88); backdrop-filter: blur(6px); }
-.learn-journey-line { position: absolute; left: 10px; right: 10px; top: 14px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); }
-.learn-journey-fill { height: 100%; width: 0; border-radius: 2px; background: #5be3a0; }
-.learn-journey-stop { position: absolute; top: 9px; width: 12px; height: 12px; margin-left: 4px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); background: #0a0e1a; transition: background 0.3s, border-color 0.3s; }
-.learn-journey-stop.passed { background: #5be3a0; border-color: #5be3a0; }
-.learn-journey-ship { position: absolute; top: 6px; width: 0; height: 0; margin-left: 4px; border-left: 16px solid #fff; border-top: 9px solid transparent; border-bottom: 9px solid transparent; filter: drop-shadow(0 0 6px rgba(91, 227, 160, 0.9)); transition: left 0.15s linear; }
+/* movement in the text of a step (lernfluss.js): the counting numbers, the "why" question */
 .learn-num { font-variant-numeric: tabular-nums; font-weight: 700; color: #ffd36b; }
 .learn-why { margin: 14px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 211, 107, 0.5); background: rgba(255, 211, 107, 0.07); display: grid; gap: 10px; }
 .learn-why-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-weight: 600; }
@@ -6336,4 +6330,4 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-why-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
 .learn-why-step { opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; }
 .learn-why-step.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .learn-why-step { transition: none; opacity: 1; transform: none; } .learn-journey-ship { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .learn-why-step { transition: none; opacity: 1; transform: none; } 

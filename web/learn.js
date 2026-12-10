@@ -15,7 +15,7 @@ import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
 import { sunWidget } from "./sunplay.js";
 import { innerWidget } from "./innerplay.js";
-import { withCounters, journeyTrack, attachJourney, whyBox } from "./lernfluss.js";
+import { withCounters, whyBox } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
 export const PATHS = {
@@ -8519,8 +8519,6 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const goal = el("p", "learn-goal");
     goal.append(el("strong", "", `${tx.goalLabel}: `), s.goal);
     parts.push(goal);
-    const journey = journeyTrack(s.remember);
-    parts.push(journey.track);
     // what it means for the visitor: their own numbers, or an example
     // the real scale can be switched on before reading, so that the text is read with the real distances in view: the task a second time
     // at the top, and here the panel stays open
@@ -8535,11 +8533,9 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const piece = widgetOf(step, n);
     // the text, with the places of the map in it as links: a click flies there, the step stays open
     const seen = new Set();
-    const textParas = [];
     const why = whyBox(step, getLang()); // a "why" question inside the text, after the second paragraph (at the end of a short text)
     for (const [index, text] of s.text.entries()) {
       const p = el("p", "learn-text");
-      textParas.push(p);
       for (const piece of placePieces(text, getLang(), seen)) {
         if (!piece.place) {
           p.append(...withCounters(piece.text, getLang())); // numbers with a unit count up when they come into view
@@ -8557,7 +8553,6 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     for (const f of s.remember) facts.append(el("li", "", f));
     remember.append(el("small", "", tx.rememberLabel), facts);
     parts.push(remember);
-    attachJourney(journey, { panel: document.getElementById("profile-panel"), from: textParas[0] ?? remember, to: remember, marks: [...facts.children] });
     // the test area: apart from the text of the step, after it (read first, then try), with a head of its own
     if (piece) {
       const box = el("div", "learn-widget learn-test");

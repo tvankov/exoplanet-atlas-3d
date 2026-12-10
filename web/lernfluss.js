@@ -1,6 +1,5 @@
-// Movement in the text of a learning step (used by stepView in learn.js): 1) the journey: a thin track at the top of the step with a small ship that
-// goes along while the visitor scrolls, and a stop for each fact to remember; 2) numbers with a unit that count up from zero when they come
-// into view (the text always ends on the exact number of the source); 3) a "why" question that builds its answer in steps. Nothing is stored or
+// Movement in the text of a learning step (used by stepView in learn.js): 1) numbers with a unit that count up from zero when they come
+// into view (the text always ends on the exact number of the source); 2) a "why" question that builds its answer in steps. Nothing is stored or
 // sent. The pure parts (reading a number, writing it again) are tested in tests/lernfluss.test.mjs.
 
 const el = (tag, cls, content) => {
@@ -11,7 +10,7 @@ const el = (tag, cls, content) => {
 };
 const REDUCED = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---- 2) numbers that count up
+// ---- 1) numbers that count up
 // the number formats: German writes 4.879 and 57,9, English 4,879 and 57.9; other languages are left as they are
 const FORMATS = { de: { group: ".", decimal: "," }, en: { group: ",", decimal: "." }, ja: { group: ",", decimal: "." } };
 const UNITS = {
@@ -100,48 +99,7 @@ export function withCounters(text, lang) {
   });
 }
 
-// ---- 1) the journey
-// track: the element to fill; panel: the one that scrolls; from/to: the first paragraph and the end of the text; marks: the facts to remember
-export function journeyTrack(labels) {
-  const track = el("div", "learn-journey");
-  track.setAttribute("role", "presentation");
-  const line = el("div", "learn-journey-line");
-  const fill = el("div", "learn-journey-fill");
-  const ship = el("div", "learn-journey-ship");
-  line.append(fill);
-  track.append(line);
-  const stops = labels.map(() => el("span", "learn-journey-stop"));
-  track.append(...stops, ship);
-  return { track, line, fill, ship, stops };
-}
-export function attachJourney(parts, { panel, from, to, marks }) {
-  const { track, fill, ship, stops } = parts;
-  const place = (node) => node.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
-  let top = 0;
-  let span = 1;
-  let at = [];
-  const measure = () => {
-    if (!from.isConnected || !to.isConnected) return;
-    const tabs = panel.querySelector(".uni-tabs"); // the tabs of My Universe stay on top while scrolling: the journey sticks right below them
-    if (tabs) track.style.top = `${Math.max(0, tabs.offsetHeight - 16)}px`;
-    top = place(from);
-    span = Math.max(1, place(to) - top);
-    at = marks.map((m) => Math.min(1, Math.max(0, (place(m) - top) / span)));
-    stops.forEach((s, i) => (s.style.left = `${at[i] * 100}%`));
-  };
-  const update = () => {
-    if (!from.isConnected) return panel.removeEventListener("scroll", update);
-    const p = Math.min(1, Math.max(0, (panel.scrollTop + panel.clientHeight * 0.55 - top) / span));
-    fill.style.width = `${p * 100}%`;
-    ship.style.left = `${p * 100}%`;
-    stops.forEach((s, i) => s.classList.toggle("passed", p >= at[i]));
-  };
-  panel.addEventListener("scroll", update, { passive: true });
-  requestAnimationFrame(() => (measure(), update()));
-  setTimeout(() => (measure(), update()), 400); // the pictures and fonts of the step change the heights a little
-}
-
-// ---- 3) the "why" question
+// ---- 2) the "why" question
 const WHY = {
   sun: {
     en: {
