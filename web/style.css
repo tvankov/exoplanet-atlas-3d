@@ -6353,3 +6353,17 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-test .sun-play > * > h4:first-child::before { content: counter(part); flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #5be3a0; color: #062014; font-size: 0.8rem; font-weight: 800; }
 .learn-test .sun-play .sun-card { background: rgba(0, 0, 0, 0.25); }
 .learn-test .sun-play .sun-3d { margin-top: 4px; }
+
+/* the discovery of a step and the questions: parts of their own */
+.learn-discover { margin: 22px 0 18px; padding: 12px 14px 14px; border-radius: 16px; background: rgba(170, 130, 255, 0.12); border: 1px solid rgba(170, 130, 255, 0.5); display: grid; gap: 10px; }
+#universe-body .learn-discover-head { margin: 0; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; color: #cdb4ff; }
+.learn-discover-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.25); }
+.learn-discover-card:hover { background: rgba(255, 255, 255, 0.12); }
+.learn-discover-card .disc-pic { border-radius: 10px; }
+.learn-discover-text { display: grid; gap: 2px; }
+.learn-discover-text small { opacity: 0.75; }
+.learn-discover-go { font-size: 1.6rem; color: #cdb4ff; }
+.learn-quiz { margin: 22px 0 18px; padding: 12px 14px 14px; border-radius: 16px; background: rgba(255, 170, 90, 0.1); border: 2px solid rgba(255, 170, 90, 0.55); display: grid; gap: 12px; }
+.learn-quiz-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#universe-body .learn-quiz-head h3 { margin: 0; font-size: 1rem; }
+.learn-quiz-tag { padding: 3px 10px; border-radius: 999px; background: #ffaa5a; color: #2a1400; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }

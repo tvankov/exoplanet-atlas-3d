@@ -459,7 +459,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     forStep(step, onChange) {
       if (!index) return (loadIndex().then(() => onChange?.()), []);
       if (index === "failed") return [];
-      return index.entries.filter((e) => e.learn?.includes(step)).map((e) => ({ id: e.id, hook: e.hook[getLang()] ?? e.hook.en }));
+      return index.entries.filter((e) => e.learn?.includes(step)).map((e) => ({ id: e.id, hook: e.hook[getLang()] ?? e.hook.en, title: local(e.title), picture: () => picture(e.picture, "disc-pic", 64) }));
     },
     // on the arrival of the discovery trail (main.js): the story stage by stage, the camera going to the view of each one (from the whole
     // disc to the planet being born). With the voice the next stage follows when this one was read, without it after a while to read.

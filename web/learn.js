@@ -1010,7 +1010,7 @@ export const LEARN_TEXT = {
     },
     allPaths: "Choose a learning path",
     status: { done: "Done", next: "Next", open: "To do", locked: "All steps first" },
-    back: "All steps", testLabel: "Try it out", testHint: "Play with what you have just read.", placeLabel: "Learn about it", stepOf: (n, all) => `Step ${n} of ${all}`, goalLabel: "Learning goal", speak: "Read aloud", speakStop: "Stop", speakTitle: "Read with a voice on your device; nothing is sent.", rememberLabel: "Remember", sourcesLabel: "Sources", forYou: "For you", example: "An example", exampleHint: "With your date of birth (in the overview of My Universe) this becomes your own number.",
+    back: "All steps", testLabel: "Try it out", discoverLabel: "Discovery", quizTag: "Test", testHint: "Play with what you have just read.", placeLabel: "Learn about it", stepOf: (n, all) => `Step ${n} of ${all}`, goalLabel: "Learning goal", speak: "Read aloud", speakStop: "Stop", speakTitle: "Read with a voice on your device; nothing is sent.", rememberLabel: "Remember", sourcesLabel: "Sources", forYou: "For you", example: "An example", exampleHint: "With your date of birth (in the overview of My Universe) this becomes your own number.",
     taskLabel: "In the 3D view", taskGo: "Show in 3D", scaleBack: "Back to the explanation scale", taskDone: "Done", check: "Check your understanding", right: "Right.", wrong: "Not quite.",
     stepDone: (xp) => `Step done · +${xp} XP`, nextStep: "Next step", toTest: "To the final test",
     needTask: "Do the task in the 3D view too, then the step is done.", progress: (d, all) => `${d} of ${all} steps`,
@@ -2744,7 +2744,7 @@ export const LEARN_TEXT = {
     },
     allPaths: "Lernpfad wählen",
     status: { done: "Erledigt", next: "Als Nächstes", open: "Offen", locked: "Erst alle Schritte" },
-    back: "Alle Schritte", testLabel: "Zum Ausprobieren", testHint: "Spiel mit dem, was du gerade gelesen hast.", placeLabel: "Dazu lernen", stepOf: (n, all) => `Schritt ${n} von ${all}`, goalLabel: "Lernziel", speak: "Vorlesen", speakStop: "Stopp", speakTitle: "Mit einer Stimme auf deinem Gerät vorlesen; es wird nichts gesendet.", rememberLabel: "Merke", sourcesLabel: "Quellen", forYou: "Für dich", example: "Ein Beispiel", exampleHint: "Mit deinem Geburtsdatum (in der Übersicht von Mein Universum) wird das deine eigene Zahl.",
+    back: "Alle Schritte", testLabel: "Zum Ausprobieren", discoverLabel: "Entdeckung", quizTag: "Test", testHint: "Spiel mit dem, was du gerade gelesen hast.", placeLabel: "Dazu lernen", stepOf: (n, all) => `Schritt ${n} von ${all}`, goalLabel: "Lernziel", speak: "Vorlesen", speakStop: "Stopp", speakTitle: "Mit einer Stimme auf deinem Gerät vorlesen; es wird nichts gesendet.", rememberLabel: "Merke", sourcesLabel: "Quellen", forYou: "Für dich", example: "Ein Beispiel", exampleHint: "Mit deinem Geburtsdatum (in der Übersicht von Mein Universum) wird das deine eigene Zahl.",
     taskLabel: "In der 3D-Ansicht", taskGo: "In 3D zeigen", scaleBack: "Zurück zum Erklär-Maßstab", taskDone: "Erledigt", check: "Hast du es verstanden?", right: "Richtig.", wrong: "Nicht ganz.",
     stepDone: (xp) => `Schritt geschafft · +${xp} XP`, nextStep: "Nächster Schritt", toTest: "Zum Abschlusstest",
     needTask: "Mach noch die Aufgabe in der 3D-Ansicht, dann ist der Schritt geschafft.", progress: (d, all) => `${d} von ${all} Schritten`,
@@ -4478,7 +4478,7 @@ export const LEARN_TEXT = {
     },
     allPaths: "学習パスを選ぶ",
     status: { done: "完了", next: "次はこれ", open: "未完了", locked: "先に全ステップを" },
-    back: "すべてのステップ", testLabel: "試してみよう", testHint: "読んだことで遊んでみよう。", placeLabel: "これについて学ぶ", stepOf: (n, all) => `ステップ ${n} / ${all}`, goalLabel: "学習目標", speak: "読み上げ", speakStop: "停止", speakTitle: "端末内の音声で読み上げます。何も送信されません。", rememberLabel: "覚えておこう", sourcesLabel: "出典", forYou: "あなたへ", example: "例", exampleHint: "生年月日を入れると（マイ・ユニバースの概要で）、これがあなた自身の数字になります。",
+    back: "すべてのステップ", testLabel: "試してみよう", discoverLabel: "発見", quizTag: "テスト", testHint: "読んだことで遊んでみよう。", placeLabel: "これについて学ぶ", stepOf: (n, all) => `ステップ ${n} / ${all}`, goalLabel: "学習目標", speak: "読み上げ", speakStop: "停止", speakTitle: "端末内の音声で読み上げます。何も送信されません。", rememberLabel: "覚えておこう", sourcesLabel: "出典", forYou: "あなたへ", example: "例", exampleHint: "生年月日を入れると（マイ・ユニバースの概要で）、これがあなた自身の数字になります。",
     taskLabel: "3D表示で", taskGo: "3Dで見る", scaleBack: "説明用の縮尺に戻す", taskDone: "完了", check: "理解できたか確かめよう", right: "正解です。", wrong: "ちょっと違います。",
     stepDone: (xp) => `ステップ完了 · +${xp} XP`, nextStep: "次のステップ", toTest: "最終テストへ",
     needTask: "3D表示での課題もやってみましょう。それでステップ完了です。", progress: (d, all) => `${all}ステップ中${d}完了`,
@@ -6212,7 +6212,7 @@ export const LEARN_TEXT = {
     },
     allPaths: "Избери учебна пътека",
     status: { done: "Готово", next: "Следва", open: "Предстои", locked: "Първо всички стъпки" },
-    back: "Всички стъпки", testLabel: "Опитай сам", testHint: "Поиграй с онова, което току-що прочете.", placeLabel: "Научи повече", stepOf: (n, all) => `Стъпка ${n} от ${all}`, goalLabel: "Цел", speak: "Прочети на глас", speakStop: "Спри", speakTitle: "Чете се с глас на устройството ти; нищо не се изпраща.", rememberLabel: "Запомни", sourcesLabel: "Източници", forYou: "За теб", example: "Пример", exampleHint: "С датата ти на раждане (в прегледа на „Моята вселена“) това става твоето собствено число.",
+    back: "Всички стъпки", testLabel: "Опитай сам", discoverLabel: "Откритие", quizTag: "Тест", testHint: "Поиграй с онова, което току-що прочете.", placeLabel: "Научи повече", stepOf: (n, all) => `Стъпка ${n} от ${all}`, goalLabel: "Цел", speak: "Прочети на глас", speakStop: "Спри", speakTitle: "Чете се с глас на устройството ти; нищо не се изпраща.", rememberLabel: "Запомни", sourcesLabel: "Източници", forYou: "За теб", example: "Пример", exampleHint: "С датата ти на раждане (в прегледа на „Моята вселена“) това става твоето собствено число.",
     taskLabel: "В 3D изгледа", taskGo: "Покажи в 3D", scaleBack: "Обратно към обяснителния мащаб", taskDone: "Готово", check: "Провери какво разбра", right: "Вярно.", wrong: "Не съвсем.",
     stepDone: (xp) => `Стъпката е готова · +${xp} XP`, nextStep: "Следваща стъпка", toTest: "Към финалния тест",
     needTask: "Направи и задачата в 3D изгледа и стъпката е готова.", progress: (d, all) => `${d} от ${all} стъпки`,
@@ -8220,7 +8220,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
   };
   // a step counts as done once: its task done and every question answered right
   function maybeFinish(step, questions) {
-    if (stepDone(step) || (TASKS[step] && !taskDone(step))) return;
+    if (stepDone(step) || (TASKS[step] === "realScale" && !taskDone(step))) return;
     if (!questions.every((q) => answers[step]?.[q.id] === q.answer)) return;
     explorer.emit("learnStep", `${PATH}/${step}`);
     track(`learn-step-${step}`);
@@ -8561,23 +8561,34 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       box.append(headBar, piece);
       parts.push(box);
     }
-    // a discovery that tells this step as a story with pictures
+    // a discovery that tells this step as a story: a part of its own, with the picture and the name of each
     const stories = discoveriesFor?.(step, onChange) ?? [];
     if (stories.length) {
-      const box = el("div", "disc-links");
-      box.append(el("small", "", ({ de: "Dazu als Entdeckung", ja: "関連する発見", bg: "Свързано откритие" })[getLang()] ?? "As a discovery"));
-      for (const d of stories) box.append(button(`${d.hook} ›`, "uni-link", () => (track("learn-discovery-click"), openDiscovery?.(d.id))));
+      const box = el("div", "learn-discover");
+      box.append(el("h3", "learn-discover-head", tx.discoverLabel));
+      for (const d of stories) {
+        const card = el("button", "learn-discover-card");
+        card.type = "button";
+        const text = el("span", "learn-discover-text");
+        text.append(el("strong", "", d.hook), el("small", "", d.title ?? ""));
+        card.append(d.picture?.() ?? "", text, el("span", "learn-discover-go", "›"));
+        card.addEventListener("click", () => (track("learn-discovery-click"), openDiscovery?.(d.id)));
+        box.append(card);
+      }
       parts.push(box);
     }
     // the task in the 3D view (a step without one says so)
     if (!TASKS[step] && !piece) parts.push(el("p", "hint", s.task));
     // the real scale step keeps the panel open: its bar of planets belongs to the open step (main.js, buildBodyBar)
-    const task = taskBlock(step, s, questions, TASKS[step] !== "realScale", onChange);
-    if (TASKS[step]) parts.push(task);
-    // the questions: an answer can be changed until it is right; the explanation comes with every answer
-    parts.push(el("h3", "learn-check", tx.check));
+    // the other tasks of the 3D view are no longer shown (the step needs only the questions): only the real scale keeps its task
+    // the questions: a part of its own, an answer can be changed until it is right; the explanation comes with every answer
+    const quiz = el("div", "learn-quiz");
+    const quizHead = el("div", "learn-quiz-head");
+    quizHead.append(el("span", "learn-quiz-tag", tx.quizTag), el("h3", "learn-check", tx.check));
+    quiz.append(quizHead);
+    parts.push(quiz);
     for (const q of questions)
-      parts.push(
+      quiz.append(
         questionBlock(q, answers[step]?.[q.id], (label) => {
           if (answers[step]?.[q.id] === q.answer) return; // a right answer stays
           (answers[step] ??= {})[q.id] = label;
@@ -8597,7 +8608,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
           : button(tx.toTest, "uni-primary", () => ((view = doneCount() === steps.length ? "test" : "path"), onChange?.()))
       );
       parts.push(done);
-    } else if (allRight && TASKS[step] && !taskDone(step)) parts.push(el("p", "hint learn-missing", tx.needTask));
+    } else if (allRight && TASKS[step] === "realScale" && !taskDone(step)) parts.push(el("p", "hint learn-missing", tx.needTask));
     // where the facts come from
     const sources = el("p", "hint learn-sources");
     sources.append(`${tx.sourcesLabel}: `);
