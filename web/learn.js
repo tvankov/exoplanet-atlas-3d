@@ -15,6 +15,7 @@ import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
 import { sunWidget } from "./sunplay.js";
 import { innerWidget } from "./innerplay.js";
+import { outerWidget } from "./outerplay.js";
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
@@ -8496,7 +8497,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
   const pieces = {};
   const widgetOf = (step, n) => {
     const key = `${getLang()}:${step}`;
-    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang(), { show }) : step === "inner" ? innerWidget(getLang(), { show }) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
+    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang(), { show }) : step === "inner" ? innerWidget(getLang(), { show }) : step === "outer" ? outerWidget(getLang(), { show }) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
     return pieces[key];
   };
   const phaseOf = new Map(); // the open phase of each step

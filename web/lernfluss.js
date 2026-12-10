@@ -143,6 +143,26 @@ const WHY = {
       ],
     },
   },
+  outer: {
+    en: {
+      q: "Why would Saturn float?",
+      steps: [
+        "Saturn is mostly hydrogen and helium, the two lightest elements there are.",
+        "Only deep inside is it dense: a core of metal and rock, small for such a big planet.",
+        "On average a litre of Saturn weighs only about 0.69 kg. A litre of water weighs 1 kg.",
+        "Whatever is lighter than water floats. There is no tub that big, but NASA says Saturn would float in it.",
+      ],
+    },
+    de: {
+      q: "Warum würde Saturn schwimmen?",
+      steps: [
+        "Saturn besteht vor allem aus Wasserstoff und Helium, den beiden leichtesten Stoffen, die es gibt.",
+        "Nur ganz innen ist er dicht: ein Kern aus Metall und Gestein, klein für so einen großen Planeten.",
+        "Im Mittel wiegt ein Liter Saturn nur etwa 0,69 kg. Ein Liter Wasser wiegt 1 kg.",
+        "Was leichter ist als Wasser, schwimmt. So eine Wanne gibt es nicht, aber laut NASA würde Saturn darin schwimmen.",
+      ],
+    },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -250,6 +270,16 @@ const SIMS = {
     en: [{ view: "view:innerflyby", title: "A year on each rocky planet", text: "The four planets go round the Sun with their real years; one second is 30 days. The planets are drawn much too large." }],
     de: [{ view: "view:innerflyby", title: "Ein Jahr auf jedem Felsenplaneten", text: "Die vier Planeten umkreisen die Sonne mit ihren echten Jahren; eine Sekunde sind 30 Tage. Die Planeten sind viel zu groß gezeichnet." }],
   },
+};
+SIMS.outer = {
+  en: [
+    { view: "view:outerflyby", title: "A year of the giants", text: "The four giants go round the Sun with their real years; one second is one Earth year. Jupiter goes round almost 14 times while Neptune goes round once. The planets are drawn much too large." },
+    { view: "view:outerinside", title: "Inside the giants", text: "A cut through Jupiter, Saturn, Uranus and Neptune: gas, liquid and metallic hydrogen, a hot fluid of water, methane and ammonia, and the cores. A sketch: NASA gives no sizes for the layers." },
+  ],
+  de: [
+    { view: "view:outerflyby", title: "Ein Jahr der Riesen", text: "Die vier Riesen umkreisen die Sonne mit ihren echten Jahren; eine Sekunde ist ein Erdjahr. Jupiter läuft fast 14-mal herum, während Neptun einmal herumläuft. Die Planeten sind viel zu groß gezeichnet." },
+    { view: "view:outerinside", title: "Im Innern der Riesen", text: "Ein Schnitt durch Jupiter, Saturn, Uranus und Neptun: Gas, flüssiger und metallischer Wasserstoff, eine heiße Flüssigkeit aus Wasser, Methan und Ammoniak und die Kerne. Eine Skizze: Die NASA nennt keine Größen der Schichten." },
+  ],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

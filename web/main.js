@@ -8634,7 +8634,7 @@ EXHIBITS.innerflyby = {
 // crust, like the Earth; no sizes are given, so the cut is a sketch with the proportions of the Earth. Earth: inner core of iron and nickel (radius
 // 1,221 km, solid), outer core (2,300 km thick, liquid), mantle (2,900 km thick), crust (5 km under the sea, 30 km on land). Mars: a core of
 // 1,500 to 2,100 km radius (the picture shows the middle), mantle 1,240 to 1,880 km thick, crust 10 to 50 km. The crust is drawn thicker than it is.
-const INSIDE_COLOURS = { crust: 0x8a7a6a, mantle: 0xc4552a, core: 0xf0a030, inner: 0xfff0b0 };
+const INSIDE_COLOURS = { crust: 0x8a7a6a, mantle: 0xc4552a, core: 0xf0a030, inner: 0xfff0b0, gas: 0xe8d8b8, liquidH: 0x5f86d0, metalH: 0xa8b4cc, fuzzy: 0xc08a50, rock: 0x8a6a4a, ice: 0x3fc8d2 }; // the last six: the giants
 const INSIDE_LAYERS = {
   mercury: [{ r: 0.85, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
   venus: [{ r: 0.553, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
@@ -8653,6 +8653,7 @@ function cutPlanet(name, layers) {
   const body = realWorld(name, undefined, { air: false });
   const group = new THREE.Group();
   const material = body.mesh.material;
+  if (material.uniforms?.uFlatten) material.uniforms.uFlatten.value = 1; // the giants are drawn round here, so that the cut faces fit the shell
   group.add(
     new THREE.Mesh(spherePart(0, Math.PI * 2, Math.PI / 2, Math.PI / 2), material), // the lower half
     new THREE.Mesh(spherePart(Math.PI, Math.PI * 1.5, 0, Math.PI / 2), material) // the upper half without the quarter
@@ -8724,6 +8725,221 @@ EXHIBITS.innerinside = {
     for (const p of d.planets) {
       p.body.spin(now * (p.id === "venus" ? -0.01 : 0.04)); // the ground turns under the cut; Venus the other way, very slowly
       model.localToWorld(world.copy(p.cut.position));
+      p.label.position.copy(world);
+    }
+  },
+};
+
+// ---- "The outer planets" step in 3D (outerplay.js): the four giants side by side with the Earth, a cut through each, and a year of the giants.
+// NASA Planetary Fact Sheet (last updated 13 November 2026): diameters 142,984 (Jupiter), 120,536 (Saturn), 51,118 (Uranus), 49,528 km
+// (Neptune) against 12,756 km (Earth); orbital periods 4,331, 10,747, 30,589 and 59,800 days; distances 778.5, 1,432, 2,867 and 4,515 million
+// km (149.6 for the Earth). The rings are the same as in the map of the Solar System (saturnRings, thinRings).
+const OUTER_TEXT = {
+  en: {
+    worlds: "The four giants and the Earth (artist's pictures)",
+    flyby: "A year of the giants (artist's picture)",
+    inside: "Inside the giants (artist's sketch, cut open)",
+    worldsLegend: [["#d9b38c", "Jupiter: 142,984 km"], ["#e6d3a3", "Saturn: 120,536 km"], ["#9fe3e8", "Uranus: 51,118 km"], ["#4b70dd", "Neptune: 49,528 km"], ["#4a8fd0", "Earth: 12,756 km (in the circle)"]],
+    flybyLegend: [["#ffffff", "1 second = 1 Earth year"], ["#d9b38c", "Jupiter: 1 year = 12 Earth years"], ["#e6d3a3", "Saturn: 29"], ["#9fe3e8", "Uranus: 84"], ["#4b70dd", "Neptune: 164"]],
+    insideLegend: [["#e8d8b8", "Gas: hydrogen, helium"], ["#5f86d0", "Liquid hydrogen"], ["#a8b4cc", "Metallic hydrogen"], ["#c08a50", "Fuzzy core (Jupiter)"], ["#8a6a4a", "Core of rock and metal"], ["#3fc8d2", "Hot fluid: water, methane, ammonia"]],
+    names: { jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune", earth: "Earth" },
+  },
+  de: {
+    worlds: "Die vier Riesen und die Erde (künstlerisch)",
+    flyby: "Ein Jahr der Riesen (künstlerisch)",
+    inside: "Im Innern der Riesen (Skizze, aufgeschnitten)",
+    worldsLegend: [["#d9b38c", "Jupiter: 142.984 km"], ["#e6d3a3", "Saturn: 120.536 km"], ["#9fe3e8", "Uranus: 51.118 km"], ["#4b70dd", "Neptun: 49.528 km"], ["#4a8fd0", "Erde: 12.756 km (im Kreis)"]],
+    flybyLegend: [["#ffffff", "1 Sekunde = 1 Erdjahr"], ["#d9b38c", "Jupiter: 1 Jahr = 12 Erdjahre"], ["#e6d3a3", "Saturn: 29"], ["#9fe3e8", "Uranus: 84"], ["#4b70dd", "Neptun: 164"]],
+    insideLegend: [["#e8d8b8", "Gas: Wasserstoff, Helium"], ["#5f86d0", "Flüssiger Wasserstoff"], ["#a8b4cc", "Metallischer Wasserstoff"], ["#c08a50", "Verschwommener Kern (Jupiter)"], ["#8a6a4a", "Kern aus Gestein und Metall"], ["#3fc8d2", "Heiße Flüssigkeit: Wasser, Methan, Ammoniak"]],
+    names: { jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptun", earth: "Erde" },
+  },
+};
+const outerText = () => OUTER_TEXT[lang] ?? OUTER_TEXT.en;
+const OUTER_NAME = { jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune", earth: "Earth" };
+// radius relative to the Earth, the orbit (au = distance over 149.6 million km) and the year in days; reach: how far the rings stand out sideways
+const OUTER_WORLDS = [
+  { id: "jupiter", r: 142984 / 12756, au: 778.5 / 149.6, days: 4331, reach: 1 },
+  { id: "saturn", r: 120536 / 12756, au: 1432 / 149.6, days: 10747, reach: 2.1, rings: true },
+  { id: "uranus", r: 51118 / 12756, au: 2867 / 149.6, days: 30589, reach: 1.9, rings: "uranus" },
+  { id: "neptune", r: 49528 / 12756, au: 4515 / 149.6, days: 59800, reach: 2.4, rings: "neptune" },
+];
+// a giant with its rings (the same as in the map), lit from lightAt
+function giant(id, lightAt) {
+  const body = realWorld(OUTER_NAME[id], lightAt);
+  const w = OUTER_WORLDS.find((x) => x.id === id);
+  if (w?.rings) {
+    const thin = { uranus: URANUS_RINGS, neptune: NEPTUNE_RINGS }[w.rings];
+    const rings = thin ? thinRings(1, thin) : saturnRings(1);
+    rings.userData.material?.uniforms.uLightDir.value.copy(lightAt ?? new THREE.Vector3(-0.6, 0.35, 0.7)).normalize();
+    body.mesh.add(rings);
+    body.rings = rings;
+  }
+  return body;
+}
+EXHIBITS.outerworlds = {
+  note: "outerworldsNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => outerText().worlds,
+  place: () => sunPlace(new THREE.Vector3(-0.25, -0.05, 1), 0.3), // not quite the view of the rocky planets: there a red star stands right behind the Earth
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    const words = outerText();
+    const gap = 1.6;
+    const list = [...OUTER_WORLDS, { id: "earth", r: 1, reach: 1 }];
+    let x = 0;
+    const marks = [];
+    const planets = list.map((w, i) => {
+      x += (i ? list[i - 1].r * list[i - 1].reach + gap : 0) + w.r * w.reach;
+      const body = w.id === "earth" ? realWorld("Earth", undefined, { air: false }) : giant(w.id); // without its air: so small, the glow of the air would hide it
+      body.mesh.scale.setScalar(w.r);
+      body.mesh.position.set(x, 0, 0);
+      group.add(body.mesh);
+      if (w.id === "earth") {
+        // a thin circle round the Earth: true to scale it is only a few pixels wide and would be lost
+        const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.85, 48), new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+        body.mesh.add(ring);
+        body.marker = ring;
+      }
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, i % 2 ? -0.4 : 1.4); // above the planet or below it, set off by its radius in step()
+      label.userData.always = true; // staggered by hand, so the name-clearing must not hide them
+      marks.push(label);
+      return { ...w, body, label };
+    });
+    for (const p of planets) p.body.mesh.position.x -= x / 2;
+    const half = x / 2 + 1;
+    group.scale.setScalar(modelUnit(point, eye, half * (IS_MOBILE ? 1.15 : 1.05), 26));
+    const lamp = new THREE.DirectionalLight(0xffffff, 4.5); // the Earth's maps are lit by the lights of the scene
+    lamp.position.set(-6, 3.5, 7);
+    group.add(lamp);
+    group.userData = { planets, legend: words.worldsLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const world = new THREE.Vector3();
+    for (const p of model.userData.planets) {
+      p.body.spin(now * (p.id === "uranus" ? -0.03 : 0.05)); // Uranus turns the other way (NASA: retrograde)
+      p.body.marker?.quaternion.copy(p.body.mesh.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(camera.quaternion)); // the circle faces the camera
+      model.localToWorld(world.copy(p.body.mesh.position));
+      p.label.position.copy(world).add(new THREE.Vector3(0, (p.r * model.scale.x) * (model.userData.planets.indexOf(p) % 2 ? 1 : -1), 0));
+    }
+  },
+};
+
+// the inside of the giants: a sketch. NASA Science (facts of each planet, read in December 2026): Jupiter and Saturn are mostly hydrogen and
+// helium; deeper down the hydrogen is pressed into a liquid, and further in (for Jupiter "perhaps halfway to the center") into liquid
+// metallic hydrogen. Jupiter's core: Juno's data suggest a large core that is not solid but partly dissolved ("dilute" or "fuzzy"), with
+// no clear edge. Saturn: a dense core of metals such as iron and nickel with rock around it, much smaller than Jupiter's. Uranus and Neptune:
+// an air of hydrogen and helium with some methane over a hot dense fluid of water, methane and ammonia (80 % of the mass or more) over a
+// small rocky core. NASA gives no sizes for the layers (apart from "perhaps halfway" for Jupiter), so the radii here are a sketch.
+const OUTER_LAYERS = {
+  jupiter: [{ r: 0.3, c: "fuzzy" }, { r: 0.5, c: "metalH" }, { r: 0.95, c: "liquidH" }, { r: 1, c: "gas" }],
+  saturn: [{ r: 0.18, c: "rock" }, { r: 0.45, c: "metalH" }, { r: 0.95, c: "liquidH" }, { r: 1, c: "gas" }],
+  uranus: [{ r: 0.25, c: "rock" }, { r: 0.8, c: "ice" }, { r: 1, c: "gas" }],
+  neptune: [{ r: 0.25, c: "rock" }, { r: 0.8, c: "ice" }, { r: 1, c: "gas" }],
+};
+EXHIBITS.outerinside = {
+  note: "outerinsideNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => outerText().inside,
+  place: () => sunPlace(new THREE.Vector3(0.38, 0.3, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    const words = outerText();
+    const gap = 1.6;
+    let x = 0;
+    const marks = [];
+    const planets = OUTER_WORLDS.map((w, i) => {
+      x += (i ? OUTER_WORLDS[i - 1].r + gap : 0) + w.r;
+      const { group: cut, body } = cutPlanet(OUTER_NAME[w.id], OUTER_LAYERS[w.id]);
+      cut.scale.setScalar(w.r);
+      cut.position.set(x, 0, 0);
+      group.add(cut);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, i % 2 ? -0.4 : 1.4); // above the planet or below it, set off by its radius in step()
+      label.userData.always = true;
+      marks.push(label);
+      return { ...w, cut, body, label };
+    });
+    for (const p of planets) p.cut.position.x -= x / 2;
+    group.scale.setScalar(modelUnit(point, eye, (x / 2 + 1) * (IS_MOBILE ? 1.15 : 1.05), 26));
+    const lamp = new THREE.DirectionalLight(0xffffff, 4.5);
+    lamp.position.set(-6, 3.5, 7);
+    group.add(lamp);
+    group.userData = { planets, legend: words.insideLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const world = new THREE.Vector3();
+    for (const [i, p] of model.userData.planets.entries()) {
+      p.body.spin(now * (p.id === "uranus" ? -0.03 : 0.05));
+      model.localToWorld(world.copy(p.cut.position));
+      p.label.position.copy(world).add(new THREE.Vector3(0, p.r * model.scale.x * (i % 2 ? 1 : -1), 0));
+    }
+  },
+};
+
+const OUTER_FLYBY_SPEED = 365.25; // days of the picture in one second: one Earth year
+EXHIBITS.outerflyby = {
+  note: "outerflybyNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => outerText().flyby,
+  place: () => sunPlace(new THREE.Vector3(0, 0.62, 0.78), 0.34),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xfff6d0, mid: 0xffc13d, cool: 0xf0a232, cells: 5.5, spots: 0.2 });
+    star.scale.setScalar(0.14);
+    const glow = corona(2.0, 1, 0xffd27a, 0x6a2c06);
+    glow.scale.setScalar(0.28);
+    const halo = starGlow(0xffc060, 1);
+    group.add(star, glow, halo);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, IS_MOBILE ? 5.6 : 5.1, 26);
+    group.scale.setScalar(unit);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 0.6;
+    const words = outerText();
+    const K = 0.15; // the orbits: the real distances (5.2, 9.6, 19.2 and 30.2 au) times 0.15
+    const marks = [];
+    const planets = OUTER_WORLDS.map((w, i) => {
+      const radius = w.au * K;
+      group.add(
+        new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, k) => new THREE.Vector3(Math.cos((k / 128) * Math.PI * 2) * radius, 0, Math.sin((k / 128) * Math.PI * 2) * radius))),
+          new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.3 })
+        )
+      );
+      const body = giant(w.id);
+      body.mesh.scale.setScalar(0.07 + 0.012 * w.r); // sizes much too large to be seen: not to scale
+      group.add(body.mesh);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, -2.3);
+      label.userData.always = true;
+      marks.push(label);
+      return { ...w, radius, body, label, phase: i * 1.9 };
+    });
+    group.userData = { star, glow, halo, planets, unit, legend: words.flybyLegend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    d.star.material.uniforms.uTime.value = now * 0.5;
+    d.glow.material.uniforms.uTime.value = now;
+    setEye(d.glow);
+    const days = REDUCED_MOTION ? 800 : t * OUTER_FLYBY_SPEED;
+    const world = new THREE.Vector3();
+    for (const p of d.planets) {
+      const angle = p.phase - (days / p.days) * Math.PI * 2; // the real orbital periods: Jupiter goes round almost 14 times while Neptune goes round once
+      p.body.mesh.position.set(Math.cos(angle) * p.radius, 0, Math.sin(angle) * p.radius);
+      p.body.spin(now * 0.15);
+      const sun = p.body.mesh.position.clone().negate();
+      p.body.light(sun);
+      p.body.rings?.userData.material?.uniforms.uLightDir.value.copy(sun).normalize();
+      model.localToWorld(world.copy(p.body.mesh.position));
       p.label.position.copy(world);
     }
   },
