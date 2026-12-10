@@ -607,6 +607,26 @@ const WHY = {
     en: { q: "How do we know how far away a galaxy is?", steps: ["The light of a distant galaxy is stretched on its long way to us.", "How much it is stretched is called the redshift.", "The larger the redshift, the longer the light was on its way.", "MoM-z14 has a redshift of 14.44: we see it as it was about 280 million years after the Big Bang (NASA)."] },
     de: { q: "Woher wissen wir, wie weit eine Galaxie entfernt ist?", steps: ["Das Licht einer fernen Galaxie wird auf seinem langen Weg zu uns gedehnt.", "Wie stark es gedehnt ist, heißt Rotverschiebung.", "Je größer die Rotverschiebung, desto länger war das Licht unterwegs.", "MoM-z14 hat eine Rotverschiebung von 14,44: Wir sehen es, wie es etwa 280 Millionen Jahre nach dem Urknall war (NASA)."] },
   },
+  bbStart: {
+    en: { q: "What was the Big Bang?", steps: ["The universe began about 13.8 billion years ago (NASA).", "It began with a rapid expansion: we call it the Big Bang (NASA).", "One second later the universe was an extremely hot soup of light and particles.", "Since then it has kept expanding and cooling; cosmology thinks it likely that it expands forever (NASA)."] },
+    de: { q: "Was war der Urknall?", steps: ["Das Universum begann vor etwa 13,8 Milliarden Jahren (NASA).", "Es begann mit einer schnellen Ausdehnung: Wir nennen sie Urknall (NASA).", "Eine Sekunde danach war das Universum eine extrem heiße Suppe aus Licht und Teilchen.", "Seitdem dehnt es sich aus und kühlt ab; die Kosmologie hält es für wahrscheinlich, dass es sich für immer ausdehnt (NASA)."] },
+  },
+  bbElements: {
+    en: { q: "Why did only the lightest elements form in the Big Bang?", steps: ["In the Big Bang the first elements formed: hydrogen, helium and traces of lithium and beryllium (NASA).", "After five minutes most of today's helium had formed.", "Then the universe had expanded and cooled so much that no more elements formed.", "The heavier elements came later, from the stars, as in the path about the life of stars."] },
+    de: { q: "Warum entstanden im Urknall nur die leichtesten Elemente?", steps: ["Im Urknall entstanden die ersten Elemente: Wasserstoff, Helium und Spuren von Lithium und Beryllium (NASA).", "Nach fünf Minuten war das meiste heutige Helium entstanden.", "Dann hatte sich das Universum so weit ausgedehnt und abgekühlt, dass keine weiteren Elemente mehr entstanden.", "Die schwereren Elemente kamen später aus den Sternen, wie im Pfad über das Leben der Sterne."] },
+  },
+  bbDark: {
+    en: { q: "Why was the universe dark?", steps: ["After the oldest light there were no stars yet that could shine.", "So the universe stayed dark for the next 200 million years (NASA).", "Over several hundred million years the first stars gathered into the first galaxies.", "Webb looks for exactly their light."] },
+    de: { q: "Warum war das Universum dunkel?", steps: ["Nach dem ältesten Licht gab es noch keine Sterne, die leuchten konnten.", "Darum blieb das Universum die nächsten 200 Millionen Jahre dunkel (NASA).", "Über mehrere hundert Millionen Jahre sammelten sich die ersten Sterne zu den ersten Galaxien.", "Genau nach ihrem Licht sucht Webb."] },
+  },
+  bbEnergy: {
+    en: { q: "Why was the faster expansion a surprise?", steps: ["Gravity pulls all matter together, so one would expect the expansion to slow down.", "But in 1998 two teams found with distant supernovae that it is getting faster.", "Riess, Perlmutter and Schmidt received the Nobel Prize in Physics for it in 2011.", "The cause is called dark energy: about 68 % of the universe (NASA)."] },
+    de: { q: "Warum war die schnellere Ausdehnung eine Überraschung?", steps: ["Die Schwerkraft zieht alle Materie zusammen, also würde man erwarten, dass die Ausdehnung langsamer wird.", "Doch 1998 fanden zwei Teams mit fernen Supernovae, dass sie schneller wird.", "Riess, Perlmutter und Schmidt bekamen dafür 2011 den Nobelpreis für Physik.", "Die Ursache heißt Dunkle Energie: etwa 68 % des Universums (NASA)."] },
+  },
+  bbFuture: {
+    en: { q: "How sure can we be about the future?", steps: ["The future is a forecast, built on today's data.", "Cosmology thinks it likely that the universe keeps expanding forever (NASA).", "The Sun becomes a red giant in about 5 billion years.", "For Milky Way and Andromeda the study of 2025 gives only 50:50: a forecast holds as long as the data support it."] },
+    de: { q: "Wie sicher können wir über die Zukunft sein?", steps: ["Die Zukunft ist eine Vorhersage, gebaut auf den Daten von heute.", "Die Kosmologie hält es für wahrscheinlich, dass sich das Universum für immer ausdehnt (NASA).", "Die Sonne wird in etwa 5 Milliarden Jahren ein Roter Riese.", "Für Milchstraße und Andromeda gibt die Studie von 2025 nur 50 zu 50: Eine Vorhersage gilt, solange die Daten sie tragen."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -1042,6 +1062,10 @@ SIMS.obsBack = {
 SIMS.obsAge = {
   en: [{ view: "view:solar", title: "The Solar System", text: "About 4.6 billion years old: it came only in the last third of the time of the universe." }],
   de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Etwa 4,6 Milliarden Jahre alt: Es kam erst im letzten Drittel der Zeit des Universums." }],
+};
+SIMS.bbFuture = {
+  en: [{ view: "view:sunend", title: "The end of the Sun", text: "A film in 3D: the Sun swells to a red giant, in about 5 billion years. Much sped up, an artist's picture." }],
+  de: [{ view: "view:sunend", title: "Das Ende der Sonne", text: "Ein Film in 3D: Die Sonne bläht sich zum Roten Riesen auf, in etwa 5 Milliarden Jahren. Stark beschleunigt, ein künstlerisches Bild." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

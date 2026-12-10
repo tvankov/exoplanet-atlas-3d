@@ -100,6 +100,11 @@ const PLAY = {
   obsCmb: ["./obsplay.js", "obsCmbWidget"],
   obsAge: ["./obsplay.js", "obsAgeWidget"],
   obsFar: ["./obsplay.js", "obsFarWidget"],
+  bbStart: ["./bbplay.js", "bbStartWidget"],
+  bbElements: ["./bbplay.js", "bbElementsWidget"],
+  bbDark: ["./bbplay.js", "bbDarkWidget"],
+  bbEnergy: ["./bbplay.js", "bbEnergyWidget"],
+  bbFuture: ["./bbplay.js", "bbFutureWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
