@@ -6,6 +6,8 @@
 // 20 seconds to the Earth, 99.8 % of the mass. The distances of Mercury and Venus are in astronomical units (the Earth is 1), the times
 // follow from them (500 seconds for 1 au). Nothing is sent anywhere. The pure parts are tested in tests/sunplay.test.mjs.
 
+import { sunExplore, sunInside, sunEnd } from "./sunworld.js";
+
 export const LIGHT_SECONDS = 500; // 8 minutes and 20 seconds from the Sun to the Earth (NASA Science, Sun Facts)
 export const PLANETS = [
   { id: "mercury", au: 0.387 },
@@ -207,6 +209,6 @@ export function sunWidget(lang) {
   });
   run.append(track, time, go, note);
 
-  root.append(guessBox, run);
+  root.append(sunExplore(lang), sunInside(lang), sunEnd(lang), guessBox, run);
   return root;
 }

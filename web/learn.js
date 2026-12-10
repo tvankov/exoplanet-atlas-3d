@@ -198,6 +198,7 @@ export function stepsForPlace({ name, host, solar, moon, habitable, radius }) {
 export const SOURCES = {
   sun: [
     { label: "NASA Science: Sun, Facts", url: "https://science.nasa.gov/sun/facts/" },
+    { label: "NASA Science: Sunspots", url: "https://science.nasa.gov/sun/sunspots/" },
     { label: "NASA NSSDCA: Sun Fact Sheet", url: "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html" },
   ],
   inner: [
