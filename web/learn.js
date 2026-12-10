@@ -50,6 +50,11 @@ const PLAY = {
   nameGreek: ["./nameplay.js", "nameGreekWidget"],
   nameCatalog: ["./nameplay.js", "nameCatalogWidget"],
   nameStories: ["./nameplay.js", "nameStoriesWidget"],
+  starWhat: ["./starplay.js", "starWhatWidget"],
+  starColor: ["./starplay.js", "starColorWidget"],
+  starClass: ["./starplay.js", "starClassWidget"],
+  starSize: ["./starplay.js", "starSizeWidget"],
+  starHosts: ["./starplay.js", "starHostsWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

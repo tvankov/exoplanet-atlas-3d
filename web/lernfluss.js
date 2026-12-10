@@ -407,6 +407,26 @@ const WHY = {
     en: { q: "Why can no one buy the name of a star?", steps: ["Names in astronomy must be the same for everyone, all over the world.", "That is why one body decides on them: the International Astronomical Union (IAU).", "The IAU sells no names and distances itself from such offers.", "Proper names like Dimidium come from public contests of the IAU and stand beside the scientific names."] },
     de: { q: "Warum kann niemand den Namen eines Sterns kaufen?", steps: ["Namen in der Astronomie müssen für alle gleich sein, auf der ganzen Welt.", "Darum entscheidet eine Stelle darüber: die Internationale Astronomische Union (IAU).", "Die IAU verkauft keine Namen und distanziert sich von solchen Angeboten.", "Eigennamen wie Dimidium kommen aus öffentlichen Wettbewerben der IAU und stehen neben den wissenschaftlichen Namen."] },
   },
+  starWhat: {
+    en: { q: "Why does a star not collapse?", steps: ["A star is a huge ball of gas: its own gravity pulls everything inwards (NASA).", "In the core the gas is pressed so hard and gets so hot that hydrogen nuclei fuse to helium.", "This fusion releases energy: it heats the gas, and hot gas presses outwards.", "Gravity inwards, pressure outwards: as long as both are equal, the star stays the same size and shines, like the Sun for about 4.6 billion years."] },
+    de: { q: "Warum fällt ein Stern nicht in sich zusammen?", steps: ["Ein Stern ist eine riesige Kugel aus Gas: Seine eigene Schwerkraft zieht alles nach innen (NASA).", "Im Kern wird das Gas so stark gepresst und so heiß, dass Wasserstoffkerne zu Helium verschmelzen.", "Diese Fusion setzt Energie frei: Sie heizt das Gas, und heißes Gas drückt nach außen.", "Schwerkraft nach innen, Druck nach außen: Solange beide gleich sind, bleibt der Stern gleich groß und leuchtet, wie die Sonne seit etwa 4,6 Milliarden Jahren."] },
+  },
+  starColor: {
+    en: { q: "Why are hot stars blue and cool stars red?", steps: ["Everything hot glows, like the wire of a toaster or iron in a forge.", "The hotter it is, the shorter the wavelength at which it glows most (Wien's law).", "Short waves look blue to us, long waves red.", "So the Sun, at about 5,800 K, shines most at about 500 nm; TRAPPIST-1, at 2,566 K, most in the infrared, and we see it red."] },
+    de: { q: "Warum sind heiße Sterne blau und kühle rot?", steps: ["Alles Heiße glüht, wie der Draht eines Toasters oder Eisen in der Schmiede.", "Je heißer es ist, desto kürzer die Wellenlänge, bei der es am stärksten glüht (Wiensches Gesetz).", "Kurze Wellen sehen für uns blau aus, lange rot.", "Darum leuchtet die Sonne mit etwa 5.800 K am stärksten bei etwa 500 nm; TRAPPIST-1 mit 2.566 K am stärksten im Infrarot, und wir sehen ihn rot."] },
+  },
+  starClass: {
+    en: { q: "How do you know a star's class?", steps: ["The class depends on the temperature of the star's surface.", "The letters go from hot to cool: O, B, A, F, G, K, M.", "The colour fits: O and B stars look blue, M stars red.", "In the table of this map most stars with planets are G, K or M: 585, 453 and 364; there is no O star."] },
+    de: { q: "Woran erkennt man die Klasse eines Sterns?", steps: ["Die Klasse hängt an der Temperatur der Oberfläche des Sterns.", "Die Buchstaben gehen von heiß nach kühl: O, B, A, F, G, K, M.", "Die Farbe passt dazu: O- und B-Sterne sehen blau aus, M-Sterne rot.", "In der Tabelle dieser Karte sind die meisten Sterne mit Planeten G, K oder M: 585, 453 und 364; ein O-Stern ist nicht dabei."] },
+  },
+  starSize: {
+    en: { q: "Why are red dwarfs the most common stars?", steps: ["Red dwarfs are born in much greater numbers than more massive stars (NASA).", "They use their fuel very slowly: lower-mass stars burn longer and dimmer (NASA).", "So almost all red dwarfs ever born are still shining today.", "Both together: about three quarters of the stars of the Milky Way are red dwarfs (NASA: 73 % on one page, 75 % on another)."] },
+    de: { q: "Warum sind rote Zwerge die häufigsten Sterne?", steps: ["Rote Zwerge entstehen viel häufiger als massereichere Sterne (NASA).", "Sie verbrauchen ihren Brennstoff sehr langsam: Sterne mit wenig Masse leuchten länger und schwächer (NASA).", "Darum leuchten fast alle roten Zwerge, die je entstanden sind, noch heute.", "Beides zusammen: Etwa drei Viertel der Sterne der Milchstraße sind rote Zwerge (NASA: 73 % auf einer Seite, 75 % auf einer anderen)."] },
+  },
+  starHosts: {
+    en: { q: "Why does the kind of star matter for life?", steps: ["A planet needs a star that shines for a long time, so that life has time.", "Massive stars use their fuel faster; some live only a few million years (NASA).", "Red dwarfs live longest, but their zone is very close: planets there can dry out (NASA).", "Orange dwarfs (class K) lie in between: NASA counts them as better for higher life."] },
+    de: { q: "Warum ist die Art des Sterns wichtig für Leben?", steps: ["Ein Planet braucht einen Stern, der lange leuchtet, damit Leben Zeit hat.", "Massereiche Sterne verbrauchen ihren Brennstoff schneller; manche leben nur wenige Millionen Jahre (NASA).", "Rote Zwerge leben am längsten, aber ihre Zone liegt sehr nah: Planeten dort können austrocknen (NASA).", "Orange Zwerge (Klasse K) liegen dazwischen: Die NASA zählt sie zu den besseren für höheres Leben."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -674,6 +694,26 @@ SIMS.nameCatalog = {
 SIMS.nameStories = {
   en: [{ view: "51 Peg b", title: "Dimidium", text: "51 Pegasi b, named in a public contest of the IAU; its star is called Helvetios." }],
   de: [{ view: "51 Peg b", title: "Dimidium", text: "51 Pegasi b, benannt in einem öffentlichen Wettbewerb der IAU; sein Stern heißt Helvetios." }],
+};
+SIMS.starWhat = {
+  en: [{ view: "view:sun", title: "The Sun", text: "Our star: a ball of hot gas that has been shining for about 4.6 billion years." }],
+  de: [{ view: "view:sun", title: "Die Sonne", text: "Unser Stern: eine Kugel aus heißem Gas, die seit etwa 4,6 Milliarden Jahren leuchtet." }],
+};
+SIMS.starColor = {
+  en: [{ view: "TRAPPIST-1", title: "TRAPPIST-1", text: "A cool red dwarf: 2,566 K." }, { view: "KELT-9", title: "KELT-9", text: "A hot blue-white star: 9,270 K." }],
+  de: [{ view: "TRAPPIST-1", title: "TRAPPIST-1", text: "Ein kühler roter Zwerg: 2.566 K." }, { view: "KELT-9", title: "KELT-9", text: "Ein heißer blauweißer Stern: 9.270 K." }],
+};
+SIMS.starClass = {
+  en: [{ view: "51 Peg", title: "51 Pegasi", text: "A G star like the Sun." }],
+  de: [{ view: "51 Peg", title: "51 Pegasi", text: "Ein G-Stern wie die Sonne." }],
+};
+SIMS.starSize = {
+  en: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "A red dwarf, about a seventh of the Sun's radius." }, { view: "HD 18438", title: "HD 18438", text: "The biggest star of the map with a planet: about 88 times the Sun." }],
+  de: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "Ein roter Zwerg, etwa ein Siebtel des Sonnenradius." }, { view: "HD 18438", title: "HD 18438", text: "Der größte Stern der Karte mit einem Planeten: etwa 88-mal die Sonne." }],
+};
+SIMS.starHosts = {
+  en: [{ view: "TOI-700", title: "TOI-700", text: "A red dwarf with a planet in its habitable zone." }, { view: "eps Eri", title: "Epsilon Eridani", text: "An orange dwarf of class K, one of the nearest stars with a planet." }],
+  de: [{ view: "TOI-700", title: "TOI-700", text: "Ein roter Zwerg mit einem Planeten in seiner bewohnbaren Zone." }, { view: "eps Eri", title: "Epsilon Eridani", text: "Ein oranger Zwerg der Klasse K, einer der nächsten Sterne mit einem Planeten." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
