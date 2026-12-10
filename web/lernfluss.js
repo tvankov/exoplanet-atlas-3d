@@ -331,6 +331,34 @@ const WHY = {
     en: { q: "How can a planet go round two stars?", steps: ["The two stars of Kepler-16 go round each other closely, once every 41 days.", "The planet is much farther out: a lap round both takes 229 days.", "From so far out the two stars pull at it almost like one single star in the middle.", "So it can go round both on a steady orbit, with two suns in its sky."] },
     de: { q: "Wie kann ein Planet um zwei Sterne kreisen?", steps: ["Die beiden Sterne von Kepler-16 laufen eng umeinander, alle 41 Tage einmal.", "Der Planet ist viel weiter draußen: Eine Runde um beide dauert 229 Tage.", "Aus dieser Entfernung ziehen die beiden Sterne an ihm fast wie ein einziger Stern in der Mitte.", "So kann er auf einer festen Bahn um beide kreisen, mit zwei Sonnen am Himmel."] },
   },
+  habWhat: {
+    en: { q: "Why is the Earth warmer than calculated?", steps: ["From its distance to the Sun alone, the Earth would be about -19 °C: all water frozen.", "But its air lets the sunlight in and holds back part of the warmth the ground gives off.", "So the Earth is about 15 °C on average (NASA), and its water is liquid.", "That is why the habitable zone is only a first choice: what a planet's air does, we usually do not know."] },
+    de: { q: "Warum ist die Erde wärmer als berechnet?", steps: ["Nur nach ihrem Abstand zur Sonne hätte die Erde etwa -19 °C: alles Wasser gefroren.", "Aber ihre Luft lässt das Sonnenlicht herein und hält einen Teil der Wärme zurück, die der Boden abgibt.", "Darum hat die Erde im Mittel etwa 15 °C (NASA), und ihr Wasser ist flüssig.", "Deshalb ist die bewohnbare Zone nur eine erste Auswahl: Was die Luft eines Planeten tut, wissen wir meist nicht."] },
+  },
+  habZone: {
+    en: { q: "Why is the zone of a red dwarf so close?", steps: ["A red dwarf is small and cool: TRAPPIST-1 has 12 % of the Sun's radius and about 2,570 K instead of 5,772 K.", "So it gives off far less light and warmth.", "A planet has to be much closer to get as warm as the Earth.", "Round TRAPPIST-1 the zone ends at about 0.05 AU, round the Sun only at about 2 AU (calculated as in the map)."] },
+    de: { q: "Warum liegt die Zone eines Roten Zwergs so nah?", steps: ["Ein Roter Zwerg ist klein und kühl: TRAPPIST-1 hat 12 % des Sonnenradius und etwa 2.570 K statt 5.772 K.", "Darum gibt er viel weniger Licht und Wärme ab.", "Ein Planet muss viel näher heran, um so warm zu werden wie die Erde.", "Um TRAPPIST-1 endet die Zone bei etwa 0,05 AE, um die Sonne erst bei etwa 2 AE (berechnet wie in der Karte)."] },
+  },
+  habWater: {
+    en: { q: "Why liquid water of all things?", steps: ["In liquid water many substances dissolve and can meet and react.", "So it is the place where the chemistry of life happens.", "Ice holds everything tight, steam lets it fly apart.", "That is why the search for life is first a search for liquid water, on the surface or under ice as on Europa and Enceladus."] },
+    de: { q: "Warum gerade flüssiges Wasser?", steps: ["In flüssigem Wasser lösen sich viele Stoffe, sie können sich treffen und miteinander reagieren.", "Darum ist es der Ort, an dem die Chemie des Lebens abläuft.", "Eis hält alles fest, Dampf lässt es auseinanderfliegen.", "Deshalb ist die Suche nach Leben zuerst eine Suche nach flüssigem Wasser, an der Oberfläche oder unter Eis wie auf Europa und Enceladus."] },
+  },
+  habAtmos: {
+    en: { q: "Why is Venus hotter than Mercury?", steps: ["Venus is almost twice as far from the Sun as Mercury.", "Without air it would be only about 26 °C (calculated as in the map).", "But its thick air of carbon dioxide, 92 times the pressure on Earth, traps the heat: the more it warms, the more it holds.", "So its surface is about 464 °C (NASA), hotter than any other planet."] },
+    de: { q: "Warum ist die Venus heißer als Merkur?", steps: ["Die Venus ist fast doppelt so weit von der Sonne entfernt wie Merkur.", "Ohne Luft hätte sie nur etwa 26 °C (berechnet wie in der Karte).", "Aber ihre dichte Luft aus Kohlendioxid, mit dem 92-fachen Druck der Erde, hält die Wärme fest: Je wärmer sie wird, desto mehr hält sie zurück.", "Darum ist ihre Oberfläche etwa 464 °C heiß (NASA), heißer als jeder andere Planet."] },
+  },
+  habIngredients: {
+    en: { q: "Why are organic molecules no proof of life?", steps: ["Organic molecules are compounds of carbon, the building blocks of all life we know.", "But they can also form without life, through chemistry alone.", "So finding them only says: the building blocks were there.", "Curiosity's find shows that the old lake in Gale Crater had what life needs (NASA). Whether there was life is open."] },
+    de: { q: "Warum sind organische Moleküle kein Beweis für Leben?", steps: ["Organische Moleküle sind Verbindungen des Kohlenstoffs, die Bausteine allen Lebens, das wir kennen.", "Aber sie können auch ohne Leben entstehen, durch Chemie allein.", "Ihr Fund sagt also nur: Die Bausteine waren da.", "Der Fund von Curiosity zeigt, dass der alte See im Gale-Krater alles hatte, was Leben braucht (NASA). Ob es dort Leben gab, ist offen."] },
+  },
+  habExtreme: {
+    en: { q: "How can life live without sunlight?", steps: ["Plants get their energy from sunlight. But at the deep-sea vents it is dark.", "There, hot water brings chemicals out of the ground.", "Bacteria get their energy from chemical reactions with them: chemosynthesis (NOAA).", "Whole communities live from these bacteria. That gives hope that life could also exist in dark oceans under ice, as on Europa."] },
+    de: { q: "Wie kann Leben ohne Sonnenlicht leben?", steps: ["Pflanzen gewinnen ihre Energie aus Sonnenlicht. Aber an den Tiefseequellen ist es dunkel.", "Dort bringt heißes Wasser chemische Stoffe aus dem Boden.", "Bakterien gewinnen Energie aus chemischen Reaktionen mit ihnen: Chemosynthese (NOAA).", "Ganze Lebensgemeinschaften leben von diesen Bakterien. Das macht Hoffnung, dass es Leben auch in dunklen Ozeanen unter Eis geben könnte, wie auf Europa."] },
+  },
+  habLife: {
+    en: { q: "How can a telescope see the air of a planet?", steps: ["When a planet passes in front of its star, a little starlight shines through its air.", "Each gas swallows certain colours of the light.", "The James Webb telescope splits the light into its colours and looks for the missing ones.", "So it can find which gases are there. Oxygen, carbon dioxide and methane together would be a strong hint of possible life."] },
+    de: { q: "Wie kann ein Teleskop die Luft eines Planeten sehen?", steps: ["Zieht ein Planet vor seinem Stern vorbei, scheint ein wenig Sternenlicht durch seine Luft.", "Jedes Gas schluckt bestimmte Farben des Lichts.", "Das James-Webb-Teleskop zerlegt das Licht in seine Farben und sucht die fehlenden.", "So kann es herausfinden, welche Gase da sind. Sauerstoff, Kohlendioxid und Methan zusammen wären ein starker Hinweis auf mögliches Leben."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -530,6 +558,34 @@ SIMS.exoSystems = {
 SIMS.exoFamous = {
   en: [{ view: "HD 189733 b", title: "To HD 189733 b", text: "The cobalt blue gas giant with clouds containing glass (NASA)." }, { view: "Kepler-16 b", title: "To Kepler-16 b", text: "The planet with two suns." }],
   de: [{ view: "HD 189733 b", title: "Zu HD 189733 b", text: "Der kobaltblaue Gasriese mit Wolken, die Glas enthalten (NASA)." }, { view: "Kepler-16 b", title: "Zu Kepler-16 b", text: "Der Planet mit zwei Sonnen." }],
+};
+SIMS.habWhat = {
+  en: [{ view: "Earth", title: "The Earth", text: "The only planet we know with life." }],
+  de: [{ view: "Earth", title: "Die Erde", text: "Der einzige Planet, den wir mit Leben kennen." }],
+};
+SIMS.habZone = {
+  en: [{ view: "view:trappist", title: "The zone of TRAPPIST-1", text: "The green ring is the habitable zone with e, f and g (ESO). An artist's picture." }, { view: "TOI-700 d", title: "To TOI-700 d", text: "A planet in the zone of a small M star, with the green ring." }],
+  de: [{ view: "view:trappist", title: "Die Zone von TRAPPIST-1", text: "Der grüne Ring ist die bewohnbare Zone mit e, f und g (ESO). Ein künstlerisches Bild." }, { view: "TOI-700 d", title: "Zu TOI-700 d", text: "Ein Planet in der Zone eines kleinen M-Sterns, mit dem grünen Ring." }],
+};
+SIMS.habWater = {
+  en: [{ view: "view:europa", title: "Europa", text: "The moon of Jupiter with strong signs of a salty ocean under its ice. An artist's picture." }, { view: "view:enceladus", title: "The fountains of Enceladus", text: "Water vapour and ice grains shoot into space from its south pole. An artist's picture." }],
+  de: [{ view: "view:europa", title: "Europa", text: "Der Jupitermond mit starken Hinweisen auf einen Salzwasserozean unter dem Eis. Ein künstlerisches Bild." }, { view: "view:enceladus", title: "Die Fontänen von Enceladus", text: "Wasserdampf und Eisteilchen schießen an seinem Südpol ins All. Ein künstlerisches Bild." }],
+};
+SIMS.habAtmos = {
+  en: [{ view: "Venus", title: "To Venus", text: "The planet with too much air." }, { view: "Mars", title: "To Mars", text: "The planet with too little air." }],
+  de: [{ view: "Venus", title: "Zur Venus", text: "Der Planet mit zu viel Luft." }, { view: "Mars", title: "Zum Mars", text: "Der Planet mit zu wenig Luft." }],
+};
+SIMS.habIngredients = {
+  en: [{ view: "view:olympus", title: "Olympus Mons on Mars", text: "The biggest volcano in the Solar System. An artist's picture." }],
+  de: [{ view: "view:olympus", title: "Olympus Mons auf dem Mars", text: "Der größte Vulkan im Sonnensystem. Ein künstlerisches Bild." }],
+};
+SIMS.habExtreme = {
+  en: [{ view: "view:europaclipper", title: "Europa Clipper", text: "NASA's probe on its way to Europa, to find out whether its ocean could be habitable." }],
+  de: [{ view: "view:europaclipper", title: "Europa Clipper", text: "Die NASA-Sonde auf dem Weg zu Europa, um herauszufinden, ob ihr Ozean bewohnbar sein könnte." }],
+};
+SIMS.habLife = {
+  en: [{ view: "view:proximawater", title: "Water on Proxima b?", text: "Nobody has seen water there. ESO: it cannot be ruled out. Both possibilities in turn; an artist's picture." }],
+  de: [{ view: "view:proximawater", title: "Wasser auf Proxima b?", text: "Gesehen hat dort niemand Wasser. Die ESO: nicht auszuschließen. Beide Möglichkeiten abwechselnd; ein künstlerisches Bild." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
