@@ -8490,11 +8490,11 @@ const innerText = () => INNER_TEXT[lang] ?? INNER_TEXT.en;
 // A world of our own system for a picture of the story, made with the same maps and materials as the Solar System of the map (Mercury: the
 // MESSENGER mosaic, Mars: the Viking mosaic, Earth: the NASA maps with clouds and air, Venus: painted by the program, as there is no usable
 // map). lightAt: where the light comes from (from the planet towards the Sun); spin(turns): turns the ground (and the clouds).
-function realWorld(name, lightAt = new THREE.Vector3(-0.6, 0.35, 0.7)) {
+function realWorld(name, lightAt = new THREE.Vector3(-0.6, 0.35, 0.7), { air = true } = {}) {
   const p = PLANETS.find((x) => x.name === name);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), planetMaterial(p));
-  const clouds = p.earth ? addClouds(mesh, 1) : null;
-  if (p.earth) addAtmosphere(mesh, 1);
+  const clouds = p.earth && air ? addClouds(mesh, 1) : null;
+  if (p.earth && air) addAtmosphere(mesh, 1);
   const world = {
     mesh,
     clouds,
@@ -8622,6 +8622,108 @@ EXHIBITS.innerflyby = {
       p.body.spin(now * 0.15);
       p.body.light(p.mesh.position.clone().negate()); // the Sun is in the middle
       model.localToWorld(world.copy(p.mesh.position));
+      p.label.position.copy(world);
+    }
+  },
+};
+
+
+// ---- the inside of the rocky planets: a cut through each one (a piece of the eighth part is taken away), the layers to the scale of the radius.
+// NASA Science (science.nasa.gov, facts of each planet, read in December 2026): Mercury: a core with a radius of about 2,074 km (85 % of the
+// planet's radius), partly molten; the outer shell (mantle and crust) only about 400 km. Venus: an iron core, a hot rock mantle and a thin
+// crust, like the Earth; no sizes are given, so the cut is a sketch with the proportions of the Earth. Earth: inner core of iron and nickel (radius
+// 1,221 km, solid), outer core (2,300 km thick, liquid), mantle (2,900 km thick), crust (5 km under the sea, 30 km on land). Mars: a core of
+// 1,500 to 2,100 km radius (the picture shows the middle), mantle 1,240 to 1,880 km thick, crust 10 to 50 km. The crust is drawn thicker than it is.
+const INSIDE_COLOURS = { crust: 0x8a7a6a, mantle: 0xc4552a, core: 0xf0a030, inner: 0xfff0b0 };
+const INSIDE_LAYERS = {
+  mercury: [{ r: 0.85, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
+  venus: [{ r: 0.553, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
+  earth: [{ r: 0.192, c: "inner" }, { r: 0.553, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
+  mars: [{ r: 0.53, c: "core" }, { r: 0.98, c: "mantle" }, { r: 1, c: "crust" }],
+};
+// a part of a sphere that keeps the map of the whole one (SphereGeometry stretches the map over the part, so the uv are set again)
+function spherePart(phiStart, phiLength, thetaStart, thetaLength) {
+  const geometry = new THREE.SphereGeometry(1, 64, 48, phiStart, phiLength, thetaStart, thetaLength);
+  const uv = geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (phiStart + uv.getX(i) * phiLength) / (Math.PI * 2), 1 - (thetaStart + (1 - uv.getY(i)) * thetaLength) / Math.PI);
+  return geometry;
+}
+// the cut: the surface of the planet (with its real map) with the octant x, y, z > 0 missing, and in the three cut faces the layers
+function cutPlanet(name, layers) {
+  const body = realWorld(name, undefined, { air: false });
+  const group = new THREE.Group();
+  const material = body.mesh.material;
+  group.add(
+    new THREE.Mesh(spherePart(0, Math.PI * 2, Math.PI / 2, Math.PI / 2), material), // the lower half
+    new THREE.Mesh(spherePart(Math.PI, Math.PI * 1.5, 0, Math.PI / 2), material) // the upper half without the quarter
+  );
+  const faces = new THREE.Group();
+  let inner = 0;
+  for (const layer of layers) {
+    const geometry = inner ? new THREE.RingGeometry(inner, layer.r, 40, 1, 0, Math.PI / 2) : new THREE.CircleGeometry(layer.r, 40, 0, Math.PI / 2);
+    const face = new THREE.MeshLambertMaterial({ color: INSIDE_COLOURS[layer.c], side: THREE.DoubleSide, emissive: INSIDE_COLOURS[layer.c], emissiveIntensity: 0.18 });
+    const z = new THREE.Mesh(geometry, face); // z = 0: x, y > 0
+    const y = new THREE.Mesh(geometry, face);
+    y.rotation.x = Math.PI / 2; // y = 0: x, z > 0
+    const x = new THREE.Mesh(geometry, face);
+    x.rotation.y = -Math.PI / 2; // x = 0: y, z > 0
+    faces.add(x, y, z);
+    inner = layer.r;
+  }
+  group.add(faces);
+  return { group, body };
+}
+const INSIDE_TEXT = {
+  en: {
+    title: "Inside the rocky planets (artist's pictures, cut open)",
+    legend: [["#8a7a6a", "Crust (drawn thicker than it is)"], ["#c4552a", "Mantle"], ["#f0a030", "Core"], ["#fff0b0", "Inner core, solid (Earth)"]],
+  },
+  de: {
+    title: "Im Innern der Felsenplaneten (künstlerisch, aufgeschnitten)",
+    legend: [["#8a7a6a", "Kruste (dicker gezeichnet, als sie ist)"], ["#c4552a", "Mantel"], ["#f0a030", "Kern"], ["#fff0b0", "Innerer Kern, fest (Erde)"]],
+  },
+};
+const insideText = () => INSIDE_TEXT[lang] ?? INSIDE_TEXT.en;
+EXHIBITS.innerinside = {
+  note: "innerinsideNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => insideText().title,
+  place: () => sunPlace(new THREE.Vector3(0.38, 0.3, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, IS_MOBILE ? 4.1 : 3.3, 26);
+    group.scale.setScalar(unit);
+    const gap = 0.5;
+    let x = 0;
+    const words = innerText();
+    const marks = [];
+    const planets = INNER_WORLDS.map((w, i) => {
+      x += (i ? INNER_WORLDS[i - 1].r + gap : 0) + w.r;
+      const { group: cut, body } = cutPlanet(INNER_NAME[w.id], INSIDE_LAYERS[w.id]);
+      cut.scale.setScalar(w.r);
+      cut.position.set(x, 0, 0);
+      group.add(cut);
+      const label = labelSprite(words.names[w.id]);
+      label.center.set(0.5, i % 2 ? 3.4 : -2.2 / Math.max(w.r, 0.7));
+      label.userData.always = true;
+      marks.push(label);
+      return { ...w, cut, body, label };
+    });
+    for (const p of planets) p.cut.position.x -= x / 2;
+    const lamp = new THREE.DirectionalLight(0xffffff, 4.5);
+    lamp.position.set(-6, 3.5, 7);
+    group.add(lamp);
+    group.userData = { planets, unit, legend: insideText().legend, extraMarks: [...marks] };
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const world = new THREE.Vector3();
+    for (const p of d.planets) {
+      p.body.spin(now * (p.id === "venus" ? -0.01 : 0.04)); // the ground turns under the cut; Venus the other way, very slowly
+      model.localToWorld(world.copy(p.cut.position));
       p.label.position.copy(world);
     }
   },

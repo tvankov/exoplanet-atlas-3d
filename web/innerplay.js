@@ -47,6 +47,7 @@ const TEXT = {
     },
     in3d: "The four worlds in 3D",
     flyby: "A flight round the Sun in 3D",
+    inside: "Cut open: the inside in 3D",
     sortTitle: "Put them in order",
     sortHint: "Tap the planets one after the other.",
     sortAsk: { distance: "From the closest to the Sun to the farthest", size: "From the smallest to the biggest" },
@@ -103,6 +104,7 @@ const TEXT = {
     },
     in3d: "Die vier Welten in 3D",
     flyby: "Ein Flug um die Sonne in 3D",
+    inside: "Aufgeschnitten: das Innere in 3D",
     sortTitle: "Bring sie in die richtige Reihenfolge",
     sortHint: "Tippe die Planeten nacheinander an.",
     sortAsk: { distance: "Vom nächsten zum fernsten von der Sonne", size: "Vom kleinsten zum größten" },
@@ -187,7 +189,10 @@ export function innerWidget(lang, { show } = {}) {
     const flyby = el("button", "uni-primary sun-3d", tx.flyby);
     flyby.type = "button";
     flyby.addEventListener("click", () => show("view:innerflyby"));
-    compare.append(worlds, flyby);
+    const inside = el("button", "uni-primary sun-3d", tx.inside);
+    inside.type = "button";
+    inside.addEventListener("click", () => show("view:innerinside"));
+    compare.append(worlds, inside, flyby);
   }
 
   // 2) the sorting puzzle: two rounds
