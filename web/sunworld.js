@@ -59,8 +59,8 @@ const pointOf = (canvas, e) => {
   const r = canvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * (canvas.height / SCALE) };
 };
-// the picture with its answer: on a phone the answer lies as a bar on the lower edge of the picture (style.css), so that the eye stays
-// where the finger tapped; on a wide screen it stands below the picture as before
+// the picture with its answer right below it, so that the eye stays near
+// where the finger tapped
 function stagebox(canvas, info) {
   const box = document.createElement("div");
   box.className = "sun-stagebox";
@@ -370,21 +370,21 @@ const TEXT = {
     found: (n) => `${n} of 4 found`,
     all: "All four found. The Sun is more than a bright ball: it is restless.",
     things: {
-      spot: { name: "Sunspot", text: "Sunspots look like dark holes, but they are only slightly cooler than their surroundings. They form where the Sun's magnetic field pokes out of the inside. They last from days to months and measure from 1,600 to 160,900 kilometres: some are larger than the Earth." },
-      spicules: { name: "Spicules", text: "At any moment up to 10 million jets of hot gas burst up from the surface, like blades of grass. They shoot up as fast as 100 kilometres per second and reach up to about 9,700 kilometres before they fall back." },
-      flare: { name: "Solar flare", text: "A flare is a gigantic burst of light and particles when magnetic energy is released. Flares are the most powerful explosions in the Solar System, with energy comparable to billions of hydrogen bombs." },
-      corona: { name: "The corona", text: "The corona is the Sun's thin outer atmosphere. It is much hotter than the layers just below it, as if it got warmer when you walk away from a bonfire. Why is still one of the big unsolved puzzles of solar research." },
+      spot: { name: "Sunspot", text: "Looks dark, but is only slightly cooler than its surroundings. Here the magnetic field pokes out. 1,600 to 160,900 km across: some larger than the Earth." },
+      spicules: { name: "Spicules", text: "Up to 10 million jets of hot gas, like blades of grass. Up to 100 km per second fast and about 9,700 km high." },
+      flare: { name: "Solar flare", text: "A burst of light and particles when magnetic energy is released. The most powerful explosions in the Solar System." },
+      corona: { name: "The corona", text: "The thin outer atmosphere. Much hotter than the layers below it. Why is still unsolved." },
     },
     insideTitle: "A journey into the Sun",
     insideHint: "A drawing, not to scale. Tap a layer or dive in.",
     dive: "Dive in",
     layers: {
-      corona: { name: "Corona", text: "The outer atmosphere. Prominences, flares and eruptions can be seen here. It is much hotter than the surface below: a puzzle that is not solved." },
-      chromosphere: { name: "Chromosphere", text: "A thin layer above the surface. Above it comes a transition zone to the corona." },
-      photosphere: { name: "Photosphere", text: "The visible surface: about 5,500 °C. That is much cooler than the core, but hot enough to make carbon, like diamond and graphite, not just melt but boil. Most of the light leaves the Sun from here." },
-      convection: { name: "Convection zone", text: "The outermost of the three inner layers, just below the visible surface." },
-      radiation: { name: "Radiative zone", text: "The layer between the core and the convection zone." },
-      core: { name: "Core", text: "The hottest part: about 15 million °C, about 138,000 kilometres thick. Here hydrogen fuses into helium and powers the heat and light of the Sun. The pressure keeps the Sun from collapsing under its own mass." },
+      corona: { name: "Corona", text: "The outer atmosphere. Much hotter than the surface: an unsolved puzzle." },
+      chromosphere: { name: "Chromosphere", text: "A thin layer above the surface." },
+      photosphere: { name: "Photosphere", text: "The visible surface, about 5,500 °C. Most of the light leaves from here." },
+      convection: { name: "Convection zone", text: "Just below the surface. Hot gas rises here and sinks again." },
+      radiation: { name: "Radiative zone", text: "Between the core and the convection zone." },
+      core: { name: "Core", text: "About 15 million °C. Here hydrogen fuses into helium: the power of the Sun." },
     },
     flare3d: "See an eruption in 3D",
     end3d: "See the end of the Sun in 3D",
@@ -408,21 +408,21 @@ const TEXT = {
     found: (n) => `${n} von 4 gefunden`,
     all: "Alle vier gefunden. Die Sonne ist mehr als eine helle Kugel: Sie ist unruhig.",
     things: {
-      spot: { name: "Sonnenfleck", text: "Sonnenflecken sehen aus wie dunkle Löcher, sind aber nur etwas kühler als ihre Umgebung. Sie entstehen, wo das Magnetfeld der Sonne aus dem Inneren nach außen drückt. Sie halten Tage bis Monate und sind 1.600 bis 160.900 Kilometer groß: manche größer als die Erde." },
-      spicules: { name: "Spikulen", text: "In jedem Moment schießen bis zu 10 Millionen Strahlen aus heißem Gas aus der Oberfläche, wie Grashalme. Sie fliegen bis zu 100 Kilometer pro Sekunde schnell und werden bis etwa 9.700 Kilometer lang, bevor sie zurückfallen." },
-      flare: { name: "Sonneneruption (Flare)", text: "Ein Flare ist ein gewaltiger Ausbruch von Licht und Teilchen, wenn magnetische Energie frei wird. Flares sind die stärksten Explosionen im Sonnensystem, mit einer Energie, die Milliarden Wasserstoffbomben vergleichbar ist." },
-      corona: { name: "Die Korona", text: "Die Korona ist die dünne äußere Atmosphäre der Sonne. Sie ist viel heißer als die Schichten direkt darunter, so als würde es wärmer, wenn man sich von einem Lagerfeuer entfernt. Warum, ist bis heute eines der großen ungelösten Rätsel der Sonnenforschung." },
+      spot: { name: "Sonnenfleck", text: "Sieht dunkel aus, ist aber nur etwas kühler als die Umgebung. Hier drückt das Magnetfeld nach außen. 1.600 bis 160.900 km groß: manche größer als die Erde." },
+      spicules: { name: "Spikulen", text: "Bis zu 10 Millionen Strahlen aus heißem Gas, wie Grashalme. Bis zu 100 km pro Sekunde schnell und etwa 9.700 km hoch." },
+      flare: { name: "Sonneneruption (Flare)", text: "Ein Ausbruch von Licht und Teilchen, wenn magnetische Energie frei wird. Die stärksten Explosionen im Sonnensystem." },
+      corona: { name: "Die Korona", text: "Die dünne äußere Atmosphäre. Viel heißer als die Schichten darunter. Warum, ist bis heute ungelöst." },
     },
     insideTitle: "Eine Reise ins Innere der Sonne",
     insideHint: "Eine Zeichnung, nicht maßstabsgetreu. Tippe eine Schicht an oder tauche ein.",
     dive: "Eintauchen",
     layers: {
-      corona: { name: "Korona", text: "Die äußere Atmosphäre. Hier sieht man Protuberanzen, Flares und Ausbrüche. Sie ist viel heißer als die Oberfläche darunter: ein ungelöstes Rätsel." },
-      chromosphere: { name: "Chromosphäre", text: "Eine dünne Schicht über der Oberfläche. Darüber folgt eine Übergangszone zur Korona." },
-      photosphere: { name: "Photosphäre", text: "Die sichtbare Oberfläche: etwa 5.500 °C. Das ist viel kühler als der Kern, aber heiß genug, dass Kohlenstoff, wie Diamant und Graphit, nicht nur schmilzt, sondern siedet. Das meiste Licht verlässt die Sonne von hier." },
-      convection: { name: "Konvektionszone", text: "Die äußerste der drei inneren Schichten, direkt unter der sichtbaren Oberfläche." },
-      radiation: { name: "Strahlungszone", text: "Die Schicht zwischen dem Kern und der Konvektionszone." },
-      core: { name: "Kern", text: "Der heißeste Teil: etwa 15 Millionen °C, etwa 138.000 Kilometer dick. Hier verschmilzt Wasserstoff zu Helium und liefert Wärme und Licht der Sonne. Der Druck verhindert, dass die Sonne unter ihrer eigenen Masse zusammenfällt." },
+      corona: { name: "Korona", text: "Die äußere Atmosphäre. Viel heißer als die Oberfläche: ein ungelöstes Rätsel." },
+      chromosphere: { name: "Chromosphäre", text: "Eine dünne Schicht über der Oberfläche." },
+      photosphere: { name: "Photosphäre", text: "Die sichtbare Oberfläche, etwa 5.500 °C. Von hier kommt das meiste Licht." },
+      convection: { name: "Konvektionszone", text: "Direkt unter der Oberfläche. Hier steigt heißes Gas auf und sinkt wieder ab." },
+      radiation: { name: "Strahlungszone", text: "Zwischen dem Kern und der Konvektionszone." },
+      core: { name: "Kern", text: "Etwa 15 Millionen °C. Hier verschmilzt Wasserstoff zu Helium: die Kraft der Sonne." },
     },
     flare3d: "Eine Eruption in 3D ansehen",
     end3d: "Das Ende der Sonne in 3D ansehen",
