@@ -15986,8 +15986,9 @@ function learnCardTexts() {
   const now = learnReady ? learn.current() : null;
   card.hidden = !now;
   if (!now) return;
-  document.getElementById("dock-learn-k").textContent = LEARN_CARD[lang] ?? LEARN_CARD.en;
-  document.getElementById("dock-learn-t").textContent = `${now.title} · ${now.line}`;
+  document.getElementById("dock-learn-k").textContent = `${LEARN_CARD[lang] ?? LEARN_CARD.en} · ${now.pos}`;
+  document.getElementById("dock-learn-t").textContent = now.title;
+  card.title = now.line;
   card.dataset.step = now.step;
 }
 document.getElementById("dock-learn").addEventListener("click", (e) => {

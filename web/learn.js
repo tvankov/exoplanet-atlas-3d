@@ -8690,7 +8690,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       const step = PATHS[path].steps.find((s) => !has("learnSteps", `${path}/${s}`));
       if (!step) continue;
       const tx = t();
-      return { step, path, title: tx.steps[step].title, line: `${tx.paths[path].title} · ${tx.stepOf(PATHS[path].steps.indexOf(step) + 1, PATHS[path].steps.length)}` };
+      return { step, path, title: tx.steps[step].title, pos: `${PATHS[path].steps.indexOf(step) + 1}/${PATHS[path].steps.length}`, line: `${tx.paths[path].title} · ${tx.stepOf(PATHS[path].steps.indexOf(step) + 1, PATHS[path].steps.length)}` };
     }
     return null;
   };
