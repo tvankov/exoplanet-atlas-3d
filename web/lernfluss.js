@@ -223,6 +223,86 @@ const WHY = {
       ],
     },
   },
+  pair: {
+    en: {
+      q: "Why do A and B go round a point between them?",
+      steps: [
+        "A pulls at B, and B pulls just as hard at A. Neither stays still.",
+        "Both go round their common centre of gravity, a point on the line between them.",
+        "The heavier star, A, is nearer that point and goes round the smaller circle; B, the lighter one, the bigger circle.",
+        "One lap takes almost exactly 80 years (ESO). The Earth and the Sun do the same, only the Sun is so much heavier that the point lies inside it.",
+      ],
+    },
+    de: {
+      q: "Warum kreisen A und B um einen Punkt zwischen sich?",
+      steps: [
+        "A zieht an B, und B zieht genauso stark an A. Keiner von beiden bleibt stehen.",
+        "Beide kreisen um ihren gemeinsamen Schwerpunkt, einen Punkt auf der Linie zwischen ihnen.",
+        "Der schwerere Stern A liegt näher an diesem Punkt und läuft den kleineren Kreis; B, der leichtere, den größeren.",
+        "Eine Runde dauert fast genau 80 Jahre (ESO). Erde und Sonne machen es genauso, nur ist die Sonne so viel schwerer, dass der Punkt in ihr liegt.",
+      ],
+    },
+  },
+  proxima: {
+    en: {
+      q: "Why can't we see our nearest star?",
+      steps: [
+        "Whether we see a star depends not only on how near it is, but on how much light it sends out.",
+        "Proxima is a red dwarf: small and cool. It sends out far less light than the Sun (ESO).",
+        "Of that little light, only a tiny part reaches us across 40 trillion km.",
+        "So it is too faint for the naked eye (ESO). Brighter stars much farther away we see easily.",
+      ],
+    },
+    de: {
+      q: "Warum sehen wir unseren nächsten Stern nicht?",
+      steps: [
+        "Ob wir einen Stern sehen, hängt nicht nur davon ab, wie nah er ist, sondern wie viel Licht er aussendet.",
+        "Proxima ist ein Roter Zwerg: klein und kühl. Er sendet viel weniger Licht aus als die Sonne (ESO).",
+        "Von dem wenigen Licht kommt über 40 Billionen km nur ein winziger Teil bei uns an.",
+        "Darum ist er zu schwach für das bloße Auge (ESO). Hellere Sterne, die viel weiter weg sind, sehen wir dagegen gut.",
+      ],
+    },
+  },
+  proximaB: {
+    en: {
+      q: "How can you find a planet nobody can see?",
+      steps: [
+        "The planet pulls at its star, so the star also goes round a small circle: it moves to and fro.",
+        "When the star comes towards us, its light is squeezed a little: the dark lines in its spectrum shift towards blue. When it goes away, towards red.",
+        "With an instrument called HARPS at La Silla in Chile, astronomers measured this shift for Proxima (ESO).",
+        "The star moves at only about 5 km/h, a walking pace, and repeats this every 11.2 days. That rhythm gave away the planet.",
+      ],
+    },
+    de: {
+      q: "Wie findet man einen Planeten, den niemand sehen kann?",
+      steps: [
+        "Der Planet zieht an seinem Stern, darum läuft auch der Stern einen kleinen Kreis: Er wackelt hin und her.",
+        "Kommt der Stern auf uns zu, wird sein Licht ein wenig gestaucht: Die dunklen Linien in seinem Spektrum wandern ins Blaue. Entfernt er sich, ins Rote.",
+        "Mit einem Instrument namens HARPS auf La Silla in Chile haben Astronomen dieses Wandern bei Proxima gemessen (ESO).",
+        "Der Stern bewegt sich nur mit etwa 5 km/h, Schritttempo, und das alle 11,2 Tage aufs Neue. Dieser Takt verriet den Planeten.",
+      ],
+    },
+  },
+  travel: {
+    en: {
+      q: "Why would the journey take so long?",
+      steps: [
+        "Proxima is about 40 trillion km away: 4.25 light years.",
+        "Voyager 1 flies about 17 km in every second. A year has about 31.6 million seconds, so it covers about 540 million km a year.",
+        "40 trillion divided by 540 million: about 75,000 years.",
+        "The light needs 4.25 years. To be there within a human life you would need a good share of the speed of light, which no craft comes close to today.",
+      ],
+    },
+    de: {
+      q: "Warum würde die Reise so lange dauern?",
+      steps: [
+        "Proxima ist etwa 40 Billionen km entfernt: 4,25 Lichtjahre.",
+        "Voyager 1 fliegt etwa 17 km in jeder Sekunde. Ein Jahr hat etwa 31,6 Millionen Sekunden, also schafft sie etwa 540 Millionen km im Jahr.",
+        "40 Billionen geteilt durch 540 Millionen: etwa 75.000 Jahre.",
+        "Das Licht braucht 4,25 Jahre. Um in einem Menschenleben dort zu sein, bräuchte man einen guten Teil der Lichtgeschwindigkeit, und davon ist heute jedes Fahrzeug weit entfernt.",
+      ],
+    },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -366,6 +446,34 @@ SIMS.neighbors = {
     { view: "view:proxima", title: "Proxima Centauri und ihre Planeten", text: "Unser nächster Stern, ein Roter Zwerg, mit seinen Planeten und seinen Ausbrüchen. Ein künstlerisches Bild: die Bahnen viel enger und die Planeten viel zu groß." },
     { view: "view:paleblue", title: "Der Blick zurück mit Voyager 1", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück. Heute ist sie einen Lichttag entfernt: Proxima ist mehr als 1.500-mal so weit." },
   ],
+};
+SIMS.pair = {
+  en: [
+    { view: "Alpha Centauri A", title: "To Alpha Centauri A and B", text: "A flight to the two bright stars of Alpha Centauri. The distance between them is drawn smaller than it is." },
+    { view: "view:neighborhood", title: "Our neighbourhood", text: "The map of our nearest stars, with their distances." },
+  ],
+  de: [
+    { view: "Alpha Centauri A", title: "Zu Alpha Centauri A und B", text: "Ein Flug zu den beiden hellen Sternen von Alpha Centauri. Der Abstand zwischen ihnen ist kleiner gezeichnet, als er ist." },
+    { view: "view:neighborhood", title: "Unsere Nachbarschaft", text: "Die Karte unserer nächsten Sterne, mit ihren Entfernungen." },
+  ],
+};
+SIMS.proxima = {
+  en: [{ view: "view:proxima", title: "Proxima Centauri up close", text: "The red dwarf with its planets and its flares. An artist's picture: the orbits much closer and the planets far too big." }],
+  de: [{ view: "view:proxima", title: "Proxima Centauri aus der Nähe", text: "Der Rote Zwerg mit seinen Planeten und seinen Ausbrüchen. Ein künstlerisches Bild: die Bahnen viel enger und die Planeten viel zu groß." }],
+};
+SIMS.proximaB = {
+  en: [
+    { view: "view:proximawater", title: "Water on Proxima b?", text: "Nobody has seen water there. ESO: it cannot be ruled out, only in the sunniest regions. Both possibilities in turn; an artist's picture." },
+    { view: "view:peg51", title: "The wobble of a star", text: "51 Pegasi, the first planet found round a Sun-like star in this way: the star moves to and fro and the lines in its light shift. Much exaggerated." },
+  ],
+  de: [
+    { view: "view:proximawater", title: "Wasser auf Proxima b?", text: "Gesehen hat dort niemand Wasser. Die ESO: nicht auszuschließen, nur in den sonnigsten Gegenden. Beide Möglichkeiten abwechselnd; ein künstlerisches Bild." },
+    { view: "view:peg51", title: "Das Wackeln eines Sterns", text: "51 Pegasi, der erste so gefundene Planet um einen sonnenähnlichen Stern: Der Stern wackelt, und die Linien in seinem Licht wandern. Stark übertrieben." },
+  ],
+};
+SIMS.travel = {
+  en: [{ view: "view:paleblue", title: "Voyager 1 looks back", text: "In 1990 Voyager 1 looked back from about 6 billion km. Today it is one light day away, and Proxima more than 1,500 times as far." }],
+  de: [{ view: "view:paleblue", title: "Voyager 1 blickt zurück", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück. Heute ist sie einen Lichttag entfernt, und Proxima mehr als 1.500-mal so weit." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
