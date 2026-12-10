@@ -587,6 +587,26 @@ const WHY = {
     en: { q: "What does the universe look like on the largest scale?", steps: ["Stars form galaxies, galaxies form groups and clusters.", "Galaxies and clusters lie in twisted, thread-like structures: the cosmic web (NASA).", "Between the threads lie empty spaces (NASA).", "Groups of superclusters can form walls or sheets of galaxies; superclusters are usually not bound to each other."] },
     de: { q: "Wie sieht das Universum im größten Maßstab aus?", steps: ["Sterne bilden Galaxien, Galaxien bilden Gruppen und Haufen.", "Galaxien und Haufen liegen in verdrehten, fadenartigen Strukturen: dem kosmischen Netz (NASA).", "Zwischen den Fäden liegen leere Räume (NASA).", "Gruppen von Superhaufen können Wände oder Flächen aus Galaxien bilden; Superhaufen sind in der Regel nicht aneinander gebunden."] },
   },
+  obsBack: {
+    en: { q: "Why is looking far looking back?", steps: ["Light needs time to reach us.", "The light of the Sun needs about 8 minutes, that of Proxima Centauri 4.24 years.", "So we always see things as they were when their light set off.", "The farther away something is, the older its light: looking out is looking back in time (NASA)."] },
+    de: { q: "Warum ist ein Blick in die Ferne ein Blick zurück?", steps: ["Licht braucht Zeit, um zu uns zu kommen.", "Das Licht der Sonne braucht etwa 8 Minuten, das von Proxima Centauri 4,24 Jahre.", "Darum sehen wir alles so, wie es war, als sein Licht losflog.", "Je weiter etwas entfernt ist, desto älter ist sein Licht: Ein Blick ins All ist ein Blick zurück in der Zeit (NASA)."] },
+  },
+  obsExpand: {
+    en: { q: "Why is the light of far galaxies redder?", steps: ["The universe expands, and the expansion is getting faster (NASA).", "Light travelling through space is stretched along with it.", "Longer waves are redder: blue light becomes red, red light becomes infrared.", "That is why Webb looks at the earliest galaxies in infrared light."] },
+    de: { q: "Warum ist das Licht ferner Galaxien röter?", steps: ["Das Universum dehnt sich aus, und die Ausdehnung wird schneller (NASA).", "Licht, das durch den Raum reist, wird mitgedehnt.", "Längere Wellen sind röter: Blaues Licht wird rot, rotes wird zu Infrarot.", "Darum blickt Webb im Infrarotlicht auf die frühesten Galaxien."] },
+  },
+  obsCmb: {
+    en: { q: "What is the oldest light we can see?", steps: ["Light that set off long ago comes from far away.", "The oldest light we can see comes from about 380,000 years after the Big Bang (NASA, ESA); NASA's WMAP page says about 375,000.", "It is called the cosmic microwave background.", "In 1992 NASA's COBE found tiny patterns in it; WMAP and ESA's Planck mapped them later."] },
+    de: { q: "Was ist das älteste Licht, das wir sehen können?", steps: ["Licht, das vor langer Zeit losflog, kommt von weit her.", "Das älteste Licht, das wir sehen können, stammt aus etwa 380.000 Jahren nach dem Urknall (NASA, ESA); die WMAP-Seite der NASA sagt etwa 375.000.", "Es heißt kosmische Hintergrundstrahlung.", "1992 fand COBE der NASA winzige Muster darin; WMAP und Planck der ESA haben sie später kartiert."] },
+  },
+  obsAge: {
+    en: { q: "How old is the universe, and how young is the Sun?", steps: ["The universe is about 13.8 billion years old (NASA); WMAP measured 13.77 billion.", "The Sun is about 4.6 billion years old.", "If the whole life of the universe were one year, the Sun would have formed at the beginning of September (worked out).", "A life of 30 years would be only the last 0.07 seconds before midnight (worked out)."] },
+    de: { q: "Wie alt ist das Universum, und wie jung ist die Sonne?", steps: ["Das Universum ist etwa 13,8 Milliarden Jahre alt (NASA); WMAP hat 13,77 Milliarden gemessen.", "Die Sonne ist etwa 4,6 Milliarden Jahre alt.", "Wäre das ganze Leben des Universums ein Jahr, wäre die Sonne Anfang September entstanden (gerechnet).", "Ein Leben von 30 Jahren wäre nur die letzten 0,07 Sekunden vor Mitternacht (gerechnet)."] },
+  },
+  obsFar: {
+    en: { q: "How do we know how far away a galaxy is?", steps: ["The light of a distant galaxy is stretched on its long way to us.", "How much it is stretched is called the redshift.", "The larger the redshift, the longer the light was on its way.", "MoM-z14 has a redshift of 14.44: we see it as it was about 280 million years after the Big Bang (NASA)."] },
+    de: { q: "Woher wissen wir, wie weit eine Galaxie entfernt ist?", steps: ["Das Licht einer fernen Galaxie wird auf seinem langen Weg zu uns gedehnt.", "Wie stark es gedehnt ist, heißt Rotverschiebung.", "Je größer die Rotverschiebung, desto länger war das Licht unterwegs.", "MoM-z14 hat eine Rotverschiebung von 14,44: Wir sehen es, wie es etwa 280 Millionen Jahre nach dem Urknall war (NASA)."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -1014,6 +1034,14 @@ SIMS.clWhat = {
 SIMS.clDark = {
   en: [{ view: "sky:Com", title: "Coma Berenices", text: "In this direction lies the Coma Cluster, where Zwicky found the puzzle in 1933." }],
   de: [{ view: "sky:Com", title: "Haar der Berenike", text: "In dieser Richtung liegt der Coma-Haufen, an dem Zwicky 1933 das Rätsel fand." }],
+};
+SIMS.obsBack = {
+  en: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "4.24 light years away (NASA table): we see it as it was 4.24 years ago." }],
+  de: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "4,24 Lichtjahre entfernt (NASA-Tabelle): Wir sehen sie, wie sie vor 4,24 Jahren war." }],
+};
+SIMS.obsAge = {
+  en: [{ view: "view:solar", title: "The Solar System", text: "About 4.6 billion years old: it came only in the last third of the time of the universe." }],
+  de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Etwa 4,6 Milliarden Jahre alt: Es kam erst im letzten Drittel der Zeit des Universums." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

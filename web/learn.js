@@ -95,6 +95,11 @@ const PLAY = {
   clDark: ["./clusterplay.js", "clDarkWidget"],
   clLens: ["./clusterplay.js", "clLensWidget"],
   clWeb: ["./clusterplay.js", "clWebWidget"],
+  obsBack: ["./obsplay.js", "obsBackWidget"],
+  obsExpand: ["./obsplay.js", "obsExpandWidget"],
+  obsCmb: ["./obsplay.js", "obsCmbWidget"],
+  obsAge: ["./obsplay.js", "obsAgeWidget"],
+  obsFar: ["./obsplay.js", "obsFarWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
