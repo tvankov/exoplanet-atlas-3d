@@ -75,6 +75,11 @@ const PLAY = {
   nebDark: ["./nebplay.js", "nebDarkWidget"],
   nebRing: ["./nebplay.js", "nebRingWidget"],
   nebCrab: ["./nebplay.js", "nebCrabWidget"],
+  mwWhat: ["./milkyplay.js", "mwWhatWidget"],
+  mwArm: ["./milkyplay.js", "mwArmWidget"],
+  mwOrbit: ["./milkyplay.js", "mwOrbitWidget"],
+  mwBand: ["./milkyplay.js", "mwBandWidget"],
+  mwGaia: ["./milkyplay.js", "mwGaiaWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

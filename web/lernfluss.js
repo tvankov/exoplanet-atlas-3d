@@ -507,6 +507,26 @@ const WHY = {
     en: { q: "Why did the star explode long before 1054?", steps: ["The Crab Nebula is 6,500 light years away (NASA).", "The light of the explosion needed 6,500 years to reach the Earth.", "In 1054 it arrived, and Chinese astronomers saw a new “guest star”.", "So the star really exploded around 5,450 BC; we only saw it 6,500 years later."] },
     de: { q: "Warum explodierte der Stern lange vor 1054?", steps: ["Der Krebsnebel ist 6.500 Lichtjahre entfernt (NASA).", "Das Licht der Explosion brauchte 6.500 Jahre bis zur Erde.", "1054 kam es an, und chinesische Astronomen sahen einen neuen „Gaststern“.", "Der Stern explodierte also wirklich um 5.450 v. Chr.; wir sahen es erst 6.500 Jahre später."] },
   },
+  mwWhat: {
+    en: { q: "What does the Milky Way look like?", steps: ["The Milky Way is our galaxy: a huge group of stars, gas and dust.", "It is a barred spiral: a disk with spiral arms and a bar of stars in the middle (NASA).", "It is more than 100,000 light years across (NASA) and holds more than a hundred billion stars (ESA).", "The Sun is one of them and travels round the centre with all its planets (NASA)."] },
+    de: { q: "Wie sieht die Milchstraße aus?", steps: ["Die Milchstraße ist unsere Galaxie: eine riesige Ansammlung aus Sternen, Gas und Staub.", "Sie ist eine Balkenspirale: eine Scheibe mit Spiralarmen und einem Balken aus Sternen in der Mitte (NASA).", "Sie ist mehr als 100.000 Lichtjahre groß (NASA) und enthält mehr als hundert Milliarden Sterne (ESA).", "Die Sonne ist einer davon und reist mit allen Planeten um die Mitte (NASA)."] },
+  },
+  mwArm: {
+    en: { q: "How can we know where we are when we sit inside?", steps: ["We cannot fly out of the Milky Way to take a photo.", "But telescopes like Gaia measure the positions and distances of very many stars (ESA).", "From them a three-dimensional map of the Milky Way can be made (ESA).", "On it the Sun lies near the small Orion arm, about 26,000 light years from the centre (NASA)."] },
+    de: { q: "Woher wissen wir, wo wir sind, wenn wir mittendrin sitzen?", steps: ["Wir können nicht aus der Milchstraße herausfliegen, um ein Foto zu machen.", "Aber Teleskope wie Gaia messen Orte und Entfernungen sehr vieler Sterne (ESA).", "Daraus lässt sich eine dreidimensionale Karte der Milchstraße erstellen (ESA).", "Auf ihr liegt die Sonne nahe dem kleinen Orionarm, etwa 26.000 Lichtjahre von der Mitte (NASA)."] },
+  },
+  mwOrbit: {
+    en: { q: "Why does one lap take so long although the Sun is so fast?", steps: ["The Sun moves at 720,000 km/h on average (NASA).", "But its path round the centre is huge: about 2 × π × 26,000 light years.", "Worked out, one lap takes about 245 million years; NASA and ESA say 230 or 240 million.", "So since its birth the Sun has gone round only about 19 or 20 times."] },
+    de: { q: "Warum dauert eine Runde so lange, obwohl die Sonne so schnell ist?", steps: ["Die Sonne bewegt sich im Mittel mit 720.000 km/h (NASA).", "Aber ihr Weg um die Mitte ist riesig: etwa 2 × π × 26.000 Lichtjahre.", "Berechnet dauert eine Runde etwa 245 Millionen Jahre; NASA und ESA nennen 230 oder 240 Millionen.", "Darum ist die Sonne seit ihrer Geburt erst etwa 19- oder 20-mal herumgekommen."] },
+  },
+  mwBand: {
+    en: { q: "Why do we see the Milky Way as a band?", steps: ["The Sun lies inside the flat disk of the Milky Way.", "Looking along the disk, we look through very many stars: they melt into a pale band.", "Looking out of the disk, there are few stars in the way: the sky is darker there.", "So the band is the disk of our own galaxy, seen edge-on from inside (NASA)."] },
+    de: { q: "Warum sehen wir die Milchstraße als Band?", steps: ["Die Sonne liegt in der flachen Scheibe der Milchstraße.", "Blicken wir entlang der Scheibe, schauen wir durch sehr viele Sterne: Sie verschmelzen zu einem blassen Band.", "Blicken wir aus der Scheibe heraus, liegen nur wenige Sterne im Weg: Dort ist der Himmel dunkler.", "Darum ist das Band die Scheibe unserer eigenen Galaxie, von innen von der Kante gesehen (NASA)."] },
+  },
+  mwGaia: {
+    en: { q: "How does Gaia measure distances?", steps: ["Hold up a finger and look at it with one eye, then the other: it jumps against the background.", "Gaia does the same with the Earth's orbit: it looks at a star from different places of the orbit.", "Near stars shift a little against far ones; the smaller the shift, the farther the star.", "This shift is called parallax; Gaia measured the positions, parallaxes and motions of stars (ESA) and from them made its 3D map."] },
+    de: { q: "Wie misst Gaia Entfernungen?", steps: ["Halt einen Finger hoch und schau ihn mit einem Auge an, dann mit dem anderen: Er springt vor dem Hintergrund.", "Gaia macht dasselbe mit der Erdbahn: Es schaut einen Stern von verschiedenen Orten der Bahn aus an.", "Nahe Sterne verschieben sich ein wenig gegen ferne; je kleiner die Verschiebung, desto weiter der Stern.", "Diese Verschiebung heißt Parallaxe; Gaia maß Orte, Parallaxen und Bewegungen von Sternen (ESA) und erstellte daraus seine 3D-Karte."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -874,6 +894,26 @@ SIMS.nebRing = {
 SIMS.nebCrab = {
   en: [{ view: "sky:Tau", title: "Taurus", text: "In Taurus lies the Crab Nebula, 6,500 light years away (NASA)." }],
   de: [{ view: "sky:Tau", title: "Der Stier", text: "Im Stier liegt der Krebsnebel, 6.500 Lichtjahre entfernt (NASA)." }],
+};
+SIMS.mwWhat = {
+  en: [{ view: "sky:Sgr", title: "Sagittarius", text: "In this direction lies the centre of the Milky Way." }],
+  de: [{ view: "sky:Sgr", title: "Der Schütze", text: "In dieser Richtung liegt das Zentrum der Milchstraße." }],
+};
+SIMS.mwArm = {
+  en: [{ view: "view:solar", title: "The Sun", text: "Near the Orion arm, about 26,000 light years from the centre." }],
+  de: [{ view: "view:solar", title: "Die Sonne", text: "Nahe dem Orionarm, etwa 26.000 Lichtjahre von der Mitte." }],
+};
+SIMS.mwOrbit = {
+  en: [{ view: "view:solar", title: "The Solar System", text: "With all its planets the Sun travels round the centre, at 720,000 km/h (NASA)." }],
+  de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Mit allen Planeten reist die Sonne um die Mitte, mit 720.000 km/h (NASA)." }],
+};
+SIMS.mwBand = {
+  en: [{ view: "sky:Sgr", title: "Sagittarius", text: "There the band points to the centre." }],
+  de: [{ view: "sky:Sgr", title: "Der Schütze", text: "Dort zeigt das Band zur Mitte." }],
+};
+SIMS.mwGaia = {
+  en: [{ view: "view:solar", title: "The map", text: "Most stars of this map come from Gaia DR3." }],
+  de: [{ view: "view:solar", title: "Die Karte", text: "Die meisten Sterne dieser Karte stammen aus Gaia DR3." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
