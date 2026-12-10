@@ -6330,4 +6330,18 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-why-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
 .learn-why-step { opacity: 0; transform: translateY(8px); transition: opacity 0.5s, transform 0.5s; }
 .learn-why-step.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .learn-why-step { transition: none; opacity: 1; transform: none; } 
+@media (prefers-reduced-motion: reduce) { .learn-why-step { transition: none; opacity: 1; transform: none; }  }
+/* the blocks of a step apart by a quiet background of their own: goal blue, example yellow, text plain, remember green, sources grey */
+#universe-body p.learn-goal {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  background: rgba(120, 170, 255, 0.14);
+  border-left: 3px solid #78aaff;
+  border-radius: 10px;
+}
+#universe-body p.learn-goal strong { color: #a9c8ff; }
+.learn-you { background: rgba(255, 210, 122, 0.12); }
+#universe-body p.learn-text { margin: 0 0 14px; line-height: 1.65; }
+.learn-remember { margin: 18px 0; padding: 12px 14px; background: rgba(124, 255, 178, 0.16); border-left: 3px solid #7cffb2; border-radius: 10px; }
+.learn-remember small { opacity: 1; color: #7cffb2; font-weight: 700; }
+#universe-body p.learn-sources { margin-top: 20px; padding: 8px 12px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; opacity: 0.85; }
