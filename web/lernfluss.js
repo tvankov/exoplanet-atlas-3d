@@ -223,6 +223,7 @@ export function phaseStepper(lang, available, active, done, choose) {
   const ui = phaseUi(lang);
   const nav = el("nav", "learn-phases");
   nav.setAttribute("aria-label", ui.phases);
+  nav.dataset.active = active; // on a phone the panel takes the whole height while "play" is open (style.css)
   available.forEach((phase, i) => {
     const b = el("button", `learn-phase${phase === active ? " on" : ""}${done.has(phase) && phase !== active ? " done" : ""}`);
     b.type = "button";
@@ -266,4 +267,23 @@ export function simulateBox(step, lang, show) {
     box.append(card);
   }
   return box;
+}
+
+// On a phone the play area is long and the answer to a tap appears below the picture, out of sight. An answer, a score or a fact card
+// that appears is therefore scrolled into view (only as far as needed). Once per play area: the area is kept and shown again.
+const FOLLOW = ".sun-answer, .sun-score, .sun-card, .sun-info > *";
+export function followAnswers(root) {
+  if (!root || root.dataset.follow) return root;
+  root.dataset.follow = "1";
+  new MutationObserver((changes) => {
+    if (innerWidth > 640) return;
+    for (const c of changes)
+      for (const n of c.addedNodes)
+        if (n.nodeType === 1 && n.matches(FOLLOW)) {
+          const target = n.closest(".sun-stagebox") ?? n;
+          requestAnimationFrame(() => target.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+          return;
+        }
+  }).observe(root, { childList: true, subtree: true });
+  return root;
 }

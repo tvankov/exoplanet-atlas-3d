@@ -15,7 +15,7 @@ import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
 import { sunWidget } from "./sunplay.js";
 import { innerWidget } from "./innerplay.js";
-import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox } from "./lernfluss.js";
+import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
 export const PATHS = {
@@ -8567,7 +8567,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
       const box = el("div", "learn-widget learn-test");
       const headBar = el("div", "learn-test-head");
       headBar.append(el("strong", "", tx.testLabel), el("span", "", tx.testHint));
-      box.append(headBar, piece);
+      box.append(headBar, followAnswers(piece));
       foldable(box, headBar, `${step}:play`);
       for (const h of piece.querySelectorAll(".sun-play > * > h4:first-child")) foldable(h.parentElement, h, `${step}:play:${h.textContent}`);
       bucket.play.push(box);

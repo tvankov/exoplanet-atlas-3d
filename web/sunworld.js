@@ -59,6 +59,14 @@ const pointOf = (canvas, e) => {
   const r = canvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * (canvas.height / SCALE) };
 };
+// the picture with its answer: on a phone the answer lies as a bar on the lower edge of the picture (style.css), so that the eye stays
+// where the finger tapped; on a wide screen it stands below the picture as before
+function stagebox(canvas, info) {
+  const box = document.createElement("div");
+  box.className = "sun-stagebox";
+  box.append(canvas, info);
+  return box;
+}
 function makeCanvas(h) {
   const c = document.createElement("canvas");
   c.width = W * SCALE;
@@ -477,7 +485,7 @@ export function sunExplore(lang, show) {
     count.textContent = found.size === 4 ? tx.all : tx.found(found.size);
     count.classList.toggle("done", found.size === 4);
   });
-  root.append(canvas, count, info);
+  root.append(stagebox(canvas, info), count);
   if (show) root.append(threeD(tx.flare3d, () => show("view:sunflare")));
   return root;
 }
@@ -523,7 +531,7 @@ export function sunInside(lang) {
   });
   pick(0);
   animate(canvas, (ctx, t) => drawInside(ctx, t, at));
-  root.append(canvas, row, dive, info);
+  root.append(stagebox(canvas, info), row, dive);
   return root;
 }
 
