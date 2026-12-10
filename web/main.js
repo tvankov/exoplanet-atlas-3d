@@ -8357,13 +8357,14 @@ EXHIBITS.sunend = {
         new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.28 })
       );
       group.add(ring);
-      const mesh = rockyPlanet({ low: o.low, high: o.high, seed: o.seed, ice: o.ice ?? 0, air: o.air ?? 0 });
+      const body = realWorld(INNER_NAME[o.id]);
+      const mesh = body.mesh;
       mesh.scale.setScalar(o.size);
       group.add(mesh);
       const label = labelSprite(words.planets[o.id]);
       label.center.set(0.5, -1.7);
       marks.push(label);
-      return { ...o, radius, mesh, label, phase: o.seed * 1.7 };
+      return { ...o, radius, mesh, label, body, phase: o.seed * 1.7 };
     });
     // the "perhaps" at the Earth, and the name of the white dwarf
     const maybe = labelSprite("?");
@@ -8431,8 +8432,8 @@ EXHIBITS.sunend = {
     for (const p of d.planets) {
       const angle = p.phase + p.speed * (f + 1);
       p.mesh.position.set(Math.cos(angle) * p.radius, 0, Math.sin(angle) * p.radius);
-      p.mesh.rotation.y = now * 0.4;
-      p.mesh.material.uniforms.uStar.value.copy(model.position);
+      p.body.spin(now * 0.15);
+      p.body.light(p.mesh.position.clone().negate());
       let sc = 1;
       if (p.id !== "earth") sc = f < 24 ? 1 - S(r, p.radius - p.size - 0.3, p.radius - p.size + 0.05) : f < 42 ? 0 : S(f, 42, 43.5);
       p.mesh.scale.setScalar(Math.max(p.size * sc, 1e-4));
@@ -8486,7 +8487,33 @@ const INNER_TEXT = {
   },
 };
 const innerText = () => INNER_TEXT[lang] ?? INNER_TEXT.en;
+// A world of our own system for a picture of the story, made with the same maps and materials as the Solar System of the map (Mercury: the
+// MESSENGER mosaic, Mars: the Viking mosaic, Earth: the NASA maps with clouds and air, Venus: painted by the program, as there is no usable
+// map). lightAt: where the light comes from (from the planet towards the Sun); spin(turns): turns the ground (and the clouds).
+function realWorld(name, lightAt = new THREE.Vector3(-0.6, 0.35, 0.7)) {
+  const p = PLANETS.find((x) => x.name === name);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), planetMaterial(p));
+  const clouds = p.earth ? addClouds(mesh, 1) : null;
+  if (p.earth) addAtmosphere(mesh, 1);
+  const world = {
+    mesh,
+    clouds,
+    light(dir) {
+      mesh.material.uniforms?.uLightDir?.value.copy(dir).normalize();
+    },
+    spin(turns) {
+      const angle = (turns - Math.floor(turns)) * Math.PI * 2;
+      const u = mesh.material.uniforms;
+      if (u?.uSpin) u.uSpin.value = angle;
+      else if (mesh.material.map) mesh.material.map.offset.x = -angle / (Math.PI * 2);
+      if (clouds) clouds.rotation.y = angle * 1.04;
+    },
+  };
+  world.light(lightAt);
+  return world;
+}
 // radius relative to the Earth (diameters of the NASA fact sheet: 4,879, 12,104, 12,756, 6,792 km), the look, and the orbit
+const INNER_NAME = { mercury: "Mercury", venus: "Venus", earth: "Earth", mars: "Mars" };
 const INNER_WORLDS = [
   { id: "mercury", r: 0.383, au: 0.387, days: 88.0, low: 0x3a3733, high: 0x9a958c, seed: 2 },
   { id: "venus", r: 0.949, au: 0.723, days: 224.7, low: 0x9a6a2a, high: 0xe8c878, seed: 4, air: 0.5 },
@@ -8511,7 +8538,8 @@ EXHIBITS.innerworlds = {
     const marks = [];
     const planets = INNER_WORLDS.map((w, i) => {
       x += (i ? INNER_WORLDS[i - 1].r + gap : 0) + w.r;
-      const mesh = rockyPlanet({ low: w.low, high: w.high, seed: w.seed, ice: w.ice ?? 0, air: w.air ?? 0 });
+      const body = realWorld(INNER_NAME[w.id]);
+      const mesh = body.mesh;
       mesh.scale.setScalar(w.r);
       mesh.position.set(x, 0, 0);
       group.add(mesh);
@@ -8519,9 +8547,12 @@ EXHIBITS.innerworlds = {
       label.center.set(0.5, i % 2 ? 3.4 : -2.2 / Math.max(w.r, 0.7)); // one above, one below: side by side the names would cover each other
       label.userData.always = true; // staggered by hand, so the name-clearing must not hide them
       marks.push(label);
-      return { ...w, mesh, label };
+      return { ...w, mesh, label, body };
     });
     for (const p of planets) p.mesh.position.x -= x / 2;
+    const lamp = new THREE.DirectionalLight(0xffffff, 4.5); // the maps of Mercury and Mars are lit by the lights of the scene: one from the same side as the others
+    lamp.position.set(-6, 3.5, 7);
+    group.add(lamp);
     group.userData = { planets, unit, legend: words.worldsLegend, extraMarks: [...marks] };
     return group;
   },
@@ -8529,8 +8560,7 @@ EXHIBITS.innerworlds = {
     const d = model.userData;
     const world = new THREE.Vector3();
     for (const [i, p] of d.planets.entries()) {
-      p.mesh.rotation.y = now * (p.id === "venus" ? -0.05 : 0.2); // Venus turns the other way (NASA: retrograde), very slowly
-      p.mesh.material.uniforms.uStar.value.copy(model.position).add(new THREE.Vector3(-9, 4, 7).multiplyScalar(d.unit));
+      p.body.spin(now * (p.id === "venus" ? -0.01 : 0.04)); // Venus turns the other way (NASA: retrograde), very slowly
       model.localToWorld(world.copy(p.mesh.position));
       p.label.position.copy(world);
     }
@@ -8567,13 +8597,14 @@ EXHIBITS.innerflyby = {
           new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.3 })
         )
       );
-      const mesh = rockyPlanet({ low: w.low, high: w.high, seed: w.seed, ice: w.ice ?? 0, air: w.air ?? 0 });
+      const body = realWorld(INNER_NAME[w.id]);
+      const mesh = body.mesh;
       mesh.scale.setScalar(0.1 + 0.16 * w.r); // sizes much too large to be seen: not to scale
       group.add(mesh);
       const label = labelSprite(words.names[w.id]);
       label.center.set(0.5, -2.3);
       marks.push(label);
-      return { ...w, radius, mesh, label, phase: i * 1.9 };
+      return { ...w, radius, mesh, label, body, phase: i * 1.9 };
     });
     group.userData = { star, glow, halo, planets, unit, legend: words.flybyLegend, extraMarks: [...marks] };
     return group;
@@ -8588,8 +8619,8 @@ EXHIBITS.innerflyby = {
     for (const p of d.planets) {
       const angle = p.phase + (days / p.days) * Math.PI * 2; // the real orbital periods: Mercury goes round 7.8 times while Mars goes round once
       p.mesh.position.set(Math.cos(angle) * p.radius, 0, Math.sin(angle) * p.radius);
-      p.mesh.rotation.y = now * 0.4;
-      p.mesh.material.uniforms.uStar.value.copy(model.position);
+      p.body.spin(now * 0.15);
+      p.body.light(p.mesh.position.clone().negate()); // the Sun is in the middle
       model.localToWorld(world.copy(p.mesh.position));
       p.label.position.copy(world);
     }
