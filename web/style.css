@@ -6226,3 +6226,21 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 #dpath #dpath-photo:not([hidden]) { height: auto; min-height: 0; }
 #titan-peek { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); z-index: 20; padding: 7px 14px; border-radius: 999px; border: 1px solid #ffa24a; background: rgba(8, 11, 20, 0.85); color: #ffd7b0; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 #titan-peek[hidden] { display: none; }
+
+/* The map of a learning path: a winding trail with a stop for each step and the final test */
+.learn-map { display: block; width: 100%; max-width: 360px; margin: 10px auto 14px; overflow: visible; }
+.learn-map-road { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 9; }
+.learn-map-done { fill: none; stroke: #5be3a0; stroke-width: 5; stroke-linecap: round; opacity: 0.85; }
+.learn-map-stop { cursor: pointer; outline: none; }
+.learn-map-stop .dot { fill: #131c2b; stroke: rgba(255, 255, 255, 0.45); stroke-width: 2.5; }
+.learn-map-stop .num { fill: #e8eef8; font: 700 14px system-ui, sans-serif; }
+.learn-map-stop .name { fill: #cfd8e6; font: 600 12px system-ui, sans-serif; }
+.learn-map-stop.done .dot { fill: #2f9e6b; stroke: #5be3a0; }
+.learn-map-stop.done .num { fill: #fff; }
+.learn-map-stop.next .dot { stroke: #5be3a0; stroke-width: 3.5; }
+.learn-map-stop.next .name { fill: #fff; }
+.learn-map-stop .pulse { fill: none; stroke: #5be3a0; stroke-width: 2; opacity: 0.6; animation: learn-map-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.learn-map-stop.locked { cursor: default; opacity: 0.45; }
+.learn-map-stop:focus-visible .dot { stroke: #fff; stroke-width: 4; }
+@keyframes learn-map-pulse { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .learn-map-stop .pulse { animation: none; } }

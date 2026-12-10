@@ -8295,6 +8295,100 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     return list;
   }
 
+  // The map of a path: its steps as stops on a winding trail (like the discovery trail), the final test at the end. Done stops are filled,
+  // the next one glows, the others are pale; a click opens the step as in the list below (the view behind flies to its place).
+  function trailMap(onChange) {
+    const tx = t();
+    const NS = "http://www.w3.org/2000/svg";
+    const W = 320;
+    const GAP = 76;
+    const open = doneCount() === steps.length;
+    const firstOpen = steps.find((s) => !stepDone(s));
+    const stops = [...steps, "test"];
+    const at = (i) => ({ x: W / 2 + Math.sin(i * 1.25) * 62, y: 40 + i * GAP });
+    const H = 40 + (stops.length - 1) * GAP + 50;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("class", "learn-map");
+    svg.setAttribute("role", "list");
+    const make = (name, attrs) => {
+      const n = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    };
+    // the trail itself: smooth curves from stop to stop; the part up to the next stop is drawn in the colour of progress
+    let d = "";
+    stops.forEach((_, i) => {
+      const p = at(i);
+      if (!i) d = `M ${p.x} ${p.y}`;
+      else {
+        const q = at(i - 1);
+        d += ` C ${q.x} ${q.y + GAP * 0.55}, ${p.x} ${p.y - GAP * 0.55}, ${p.x} ${p.y}`;
+      }
+    });
+    svg.append(make("path", { d, class: "learn-map-road" }));
+    const reached = Math.min(doneCount(), steps.length);
+    if (reached) {
+      let dd = "";
+      for (let i = 0; i <= reached; i++) {
+        const p = at(i);
+        if (!i) dd = `M ${p.x} ${p.y}`;
+        else {
+          const q = at(i - 1);
+          dd += ` C ${q.x} ${q.y + GAP * 0.55}, ${p.x} ${p.y - GAP * 0.55}, ${p.x} ${p.y}`;
+        }
+      }
+      svg.append(make("path", { d: dd, class: "learn-map-done" }));
+    }
+    stops.forEach((id, i) => {
+      const p = at(i);
+      const isTest = id === "test";
+      const done = isTest ? pathPassed() : stepDone(id);
+      const next = isTest ? open && !pathPassed() : id === firstOpen;
+      const locked = isTest && !open;
+      const title = isTest ? tx.test.title : tx.steps[id].title;
+      const g = make("g", { class: `learn-map-stop${done ? " done" : ""}${next ? " next" : ""}${locked ? " locked" : ""}`, role: "listitem" });
+      g.setAttribute("tabindex", locked ? "-1" : "0");
+      g.setAttribute("aria-label", `${i + 1}. ${title}${done ? ` (${tx.status.done})` : ""}`);
+      if (next) g.append(make("circle", { cx: p.x, cy: p.y, r: 22, class: "pulse" }));
+      g.append(make("circle", { cx: p.x, cy: p.y, r: 17, class: "dot" }));
+      const mark = make("text", { x: p.x, y: p.y + 5, class: "num", "text-anchor": "middle" });
+      mark.textContent = done ? "✓" : isTest ? "★" : String(i + 1);
+      g.append(mark);
+      // the name on the side where there is room
+      const right = p.x < W / 2;
+      const label = make("text", { x: right ? p.x + 28 : p.x - 28, y: p.y + 4, class: "name", "text-anchor": right ? "start" : "end" });
+      const words = title.split(" ");
+      const lines = [];
+      for (const w of words) {
+        const last = lines[lines.length - 1];
+        if (last && (last + " " + w).length <= 16) lines[lines.length - 1] = `${last} ${w}`;
+        else lines.push(w);
+      }
+      lines.slice(0, 3).forEach((line, k, all) => {
+        const span = make("tspan", { x: right ? p.x + 28 : p.x - 28, dy: k ? 13 : -((all.length - 1) * 6.5) });
+        span.textContent = line;
+        label.append(span);
+      });
+      g.append(label);
+      if (!locked) {
+        const go = () => {
+          if (isTest) view = "test";
+          else {
+            view = id;
+            show?.(viewOf(id));
+            track(`learn-open-${id}`);
+          }
+          onChange?.();
+        };
+        g.addEventListener("click", go);
+        g.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go()));
+      }
+      svg.append(g);
+    });
+    return svg;
+  }
+
   function pathView(onChange) {
     const tx = t();
     const back = button(`‹ ${tx.allPaths}`, "uni-link learn-back", () => ((view = "list"), onChange?.()));
@@ -8312,7 +8406,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     const fill = el("i", "");
     fill.style.width = `${Math.max(2, (doneCount() / steps.length) * 100)}%`;
     bar.append(fill);
-    card.append(head, bar, el("p", "hint", tx.path.rule(steps.length)));
+    card.append(head, bar, el("p", "hint", tx.path.rule(steps.length)), trailMap(onChange));
     const list = el("div", "uni-list");
     const firstOpen = steps.find((s) => !stepDone(s));
     steps.forEach((step, i) => {

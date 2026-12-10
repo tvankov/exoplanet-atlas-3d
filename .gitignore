@@ -31,3 +31,6 @@ web/textures/mini_neptun/*.webp
 web/textures/detail_gestein/*.jp*g
 web/textures/detail_gestein/*.png
 web/textures/detail_gestein/*.webp
+
+# Examples from outside (NASA) for the owner to look at; not part of the page
+web/textures/beispiel datein/
