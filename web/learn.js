@@ -80,6 +80,11 @@ const PLAY = {
   mwOrbit: ["./milkyplay.js", "mwOrbitWidget"],
   mwBand: ["./milkyplay.js", "mwBandWidget"],
   mwGaia: ["./milkyplay.js", "mwGaiaWidget"],
+  locGroup: ["./locplay.js", "locGroupWidget"],
+  locMagellan: ["./locplay.js", "locMagellanWidget"],
+  locAndromeda: ["./locplay.js", "locAndromedaWidget"],
+  locApproach: ["./locplay.js", "locApproachWidget"],
+  locFuture: ["./locplay.js", "locFutureWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

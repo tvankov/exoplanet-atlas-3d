@@ -527,6 +527,26 @@ const WHY = {
     en: { q: "How does Gaia measure distances?", steps: ["Hold up a finger and look at it with one eye, then the other: it jumps against the background.", "Gaia does the same with the Earth's orbit: it looks at a star from different places of the orbit.", "Near stars shift a little against far ones; the smaller the shift, the farther the star.", "This shift is called parallax; Gaia measured the positions, parallaxes and motions of stars (ESA) and from them made its 3D map."] },
     de: { q: "Wie misst Gaia Entfernungen?", steps: ["Halt einen Finger hoch und schau ihn mit einem Auge an, dann mit dem anderen: Er springt vor dem Hintergrund.", "Gaia macht dasselbe mit der Erdbahn: Es schaut einen Stern von verschiedenen Orten der Bahn aus an.", "Nahe Sterne verschieben sich ein wenig gegen ferne; je kleiner die Verschiebung, desto weiter der Stern.", "Diese Verschiebung heißt Parallaxe; Gaia maß Orte, Parallaxen und Bewegungen von Sternen (ESA) und erstellte daraus seine 3D-Karte."] },
   },
+  locGroup: {
+    en: { q: "Why is the Milky Way not alone?", steps: ["The Milky Way is not alone in space: it has neighbours.", "The Milky Way belongs to a group of over 50 galaxies, the Local Group (NASA).", "Its biggest members are Andromeda, the Milky Way and the Triangulum Galaxy.", "The Triangulum Galaxy is about 3 million light years away, and sharp-eyed observers can still see it (NASA)."] },
+    de: { q: "Warum ist die Milchstraße nicht allein?", steps: ["Die Milchstraße ist nicht allein im All: Sie hat Nachbarn.", "Die Milchstraße gehört zu einer Gruppe von über 50 Galaxien, der Lokalen Gruppe (NASA).", "Ihre größten Mitglieder sind Andromeda, die Milchstraße und die Dreiecksgalaxie.", "Die Dreiecksgalaxie ist etwa 3 Millionen Lichtjahre entfernt, und scharfäugige Beobachter sehen sie trotzdem (NASA)."] },
+  },
+  locMagellan: {
+    en: { q: "What is a satellite galaxy?", steps: ["A moon travels round a planet; a small galaxy can belong to a big one in a similar way.", "The Large Magellanic Cloud is such a satellite galaxy of the Milky Way (ESA/Hubble).", "The Small Magellanic Cloud lies 200,000 light years away, in the constellation Tucana.", "In the 3D view you can look at Tucana and see where it lies."] },
+    de: { q: "Was ist eine Satellitengalaxie?", steps: ["Ein Mond reist um einen Planeten; ähnlich kann eine kleine Galaxie zu einer großen gehören.", "Die Große Magellansche Wolke ist so eine Satellitengalaxie der Milchstraße (ESA/Hubble).", "Die Kleine Magellansche Wolke liegt 200.000 Lichtjahre entfernt im Sternbild Tukan.", "In der 3D-Ansicht kannst du dir den Tukan ansehen und sehen, wo sie liegt."] },
+  },
+  locAndromeda: {
+    en: { q: "Why do we see Andromeda as it was long ago?", steps: ["Light needs time: one light year is the way light travels in one year.", "Andromeda is 2.5 million light years away (NASA).", "So the light we see today set off 2.5 million years ago.", "The farther we look into space, the farther we look into the past."] },
+    de: { q: "Warum sehen wir Andromeda, wie sie vor langer Zeit war?", steps: ["Licht braucht Zeit: Ein Lichtjahr ist der Weg, den Licht in einem Jahr zurücklegt.", "Andromeda ist 2,5 Millionen Lichtjahre entfernt (NASA).", "Das Licht, das wir heute sehen, flog also vor 2,5 Millionen Jahren los.", "Je weiter wir ins All schauen, desto weiter schauen wir in die Vergangenheit."] },
+  },
+  locApproach: {
+    en: { q: "Why do two galaxies come nearer at all?", steps: ["Gravity pulls masses towards each other, also whole galaxies.", "Andromeda moves towards the Milky Way at about 400,000 km/h (NASA).", "In 2012 NASA used Hubble data to forecast a head-on collision in about 4 billion years.", "After about 6 billion years the two would have merged into one galaxy (forecast 2012)."] },
+    de: { q: "Warum kommen sich zwei Galaxien überhaupt näher?", steps: ["Die Schwerkraft zieht Massen zueinander, auch ganze Galaxien.", "Andromeda bewegt sich mit etwa 400.000 km/h auf die Milchstraße zu (NASA).", "2012 sagte die NASA mit Hubble-Daten einen Frontalzusammenstoß in etwa 4 Milliarden Jahren voraus.", "Nach etwa 6 Milliarden Jahren wären die beiden zu einer Galaxie verschmolzen (Vorhersage 2012)."] },
+  },
+  locFuture: {
+    en: { q: "Why can a forecast change?", steps: ["A forecast is only as good as the measurements it is built on.", "In 2025 a team led by Till Sawala looked again, with data from Hubble and ESA's Gaia.", "With these measurements the chance of a collision in the next 10 billion years is only 50:50 (ESA/Hubble).", "That is how science works: a forecast holds as long as the data support it."] },
+    de: { q: "Warum kann sich eine Vorhersage ändern?", steps: ["Eine Vorhersage ist nur so gut wie die Messungen, auf denen sie beruht.", "2025 sah ein Team um Till Sawala noch einmal hin, mit Daten von Hubble und Gaia der ESA.", "Mit diesen Messungen liegt die Chance auf einen Zusammenstoß in den nächsten 10 Milliarden Jahren nur bei 50 zu 50 (ESA/Hubble).", "So arbeitet die Wissenschaft: Eine Vorhersage gilt, solange die Daten sie tragen."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -914,6 +934,22 @@ SIMS.mwBand = {
 SIMS.mwGaia = {
   en: [{ view: "view:solar", title: "The map", text: "Most stars of this map come from Gaia DR3." }],
   de: [{ view: "view:solar", title: "Die Karte", text: "Die meisten Sterne dieser Karte stammen aus Gaia DR3." }],
+};
+SIMS.locGroup = {
+  en: [{ view: "sky:Tri", title: "Triangulum", text: "In it lies the Triangulum Galaxy, about 3 million light years away." }],
+  de: [{ view: "sky:Tri", title: "Das Dreieck", text: "Darin liegt die Dreiecksgalaxie, etwa 3 Millionen Lichtjahre entfernt." }],
+};
+SIMS.locMagellan = {
+  en: [{ view: "sky:Tuc", title: "Tucana", text: "In it lies the Small Magellanic Cloud, 200,000 light years away." }],
+  de: [{ view: "sky:Tuc", title: "Der Tukan", text: "Darin liegt die Kleine Magellansche Wolke, 200.000 Lichtjahre entfernt." }],
+};
+SIMS.locAndromeda = {
+  en: [{ view: "sky:And", title: "Andromeda", text: "In it lies the Andromeda Galaxy, 2.5 million light years away (NASA)." }],
+  de: [{ view: "sky:And", title: "Andromeda", text: "Darin liegt die Andromedagalaxie, 2,5 Millionen Lichtjahre entfernt (NASA)." }],
+};
+SIMS.locApproach = {
+  en: [{ view: "sky:And", title: "Andromeda", text: "From this direction our neighbour comes nearer, at about 400,000 km/h (NASA)." }],
+  de: [{ view: "sky:And", title: "Andromeda", text: "Aus dieser Richtung kommt unser Nachbar näher, mit etwa 400.000 km/h (NASA)." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
