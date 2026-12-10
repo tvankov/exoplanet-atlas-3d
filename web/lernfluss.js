@@ -183,6 +183,26 @@ const WHY = {
       ],
     },
   },
+  scale: {
+    en: {
+      q: "Why does a comet's tail point away from the Sun?",
+      steps: [
+        "A comet is a lump of frozen gases, rock and dust (NASA).",
+        "When it comes close to the Sun it warms up. Gas and dust escape and form a glowing head, larger than most planets (NASA).",
+        "Sunlight and the solar wind push the gas and the dust away from the Sun.",
+        "So the tail always points away from the Sun, millions of kilometres long, even when the comet moves away from the Sun: then the tail flies ahead.",
+      ],
+    },
+    de: {
+      q: "Warum zeigt der Schweif eines Kometen von der Sonne weg?",
+      steps: [
+        "Ein Komet ist ein Brocken aus gefrorenen Gasen, Gestein und Staub (NASA).",
+        "Kommt er der Sonne nahe, erwärmt er sich. Gas und Staub entweichen und bilden einen leuchtenden Kopf, größer als die meisten Planeten (NASA).",
+        "Sonnenlicht und Sonnenwind drücken Gas und Staub von der Sonne weg.",
+        "Darum zeigt der Schweif immer von der Sonne weg, Millionen Kilometer lang, auch wenn sich der Komet von der Sonne entfernt: Dann fliegt der Schweif voraus.",
+      ],
+    },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -304,6 +324,18 @@ SIMS.outer = {
 SIMS.moons = {
   en: [{ view: "view:moonlock", title: "The same side", text: "The Moon goes round the Earth and turns once in the same time; one month is 12 seconds. A button shows it without turning: then the far side comes into view. The distance is not to scale." }],
   de: [{ view: "view:moonlock", title: "Immer dieselbe Seite", text: "Der Mond umkreist die Erde und dreht sich in derselben Zeit einmal; ein Monat sind 12 Sekunden. Ein Knopf zeigt ihn ohne Drehung: Dann kommt die Rückseite in den Blick. Der Abstand ist nicht maßstabsgetreu." }],
+};
+SIMS.scale = {
+  en: [
+    { view: "view:halley", title: "Halley's Comet up close", text: "The comet on 14 March 1986, when the probe Giotto flew past: the nucleus with its jets, the head and the tails. An artist's picture, the nucleus much enlarged." },
+    { view: "view:dart", title: "DART hits an asteroid", text: "In 2022 NASA's probe DART struck Dimorphos, the small moon of the asteroid Didymos, to test whether an asteroid can be pushed aside. The two bodies are to scale with each other." },
+    { view: "view:paleblue", title: "The pale blue dot", text: "In 1990 Voyager 1 looked back from about 6 billion km: the Earth is a tiny dot in a ray of sunlight. How empty and big the Solar System is." },
+  ],
+  de: [
+    { view: "view:halley", title: "Der Halleysche Komet aus der Nähe", text: "Der Komet am 14. März 1986, als die Sonde Giotto vorbeiflog: der Kern mit seinen Jets, der Kopf und die Schweife. Ein künstlerisches Bild, der Kern stark vergrößert." },
+    { view: "view:dart", title: "DART trifft einen Asteroiden", text: "2022 rammte die NASA-Sonde DART Dimorphos, den kleinen Mond des Asteroiden Didymos, um zu testen, ob man einen Asteroiden zur Seite schieben kann. Die beiden Körper sind zueinander maßstäblich." },
+    { view: "view:paleblue", title: "Der blassblaue Punkt", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück: Die Erde ist ein winziger Punkt in einem Strahl aus Sonnenlicht. So leer und groß ist das Sonnensystem." },
+  ],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
