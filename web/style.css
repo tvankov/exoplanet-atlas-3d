@@ -5577,11 +5577,16 @@ button.speak-button[hidden] {
   text-overflow: ellipsis;
 }
 
-/* The legend of a 3D picture of a discovery (colour and name of what is seen): small, in the corner below the time chip */
+/* The legend of a 3D picture of a discovery (colour and name of what is seen): small, at the bottom in the middle above the orange
+   button, so that it does not cover the picture and its title */
 #exhibit-legend {
   position: fixed;
-  top: 92px;
-  left: 12px;
+  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
   z-index: 8;
   display: grid;
   gap: 4px;
@@ -5603,9 +5608,17 @@ button.speak-button[hidden] {
   border-radius: 50%;
   box-shadow: 0 0 6px currentColor;
 }
-@media (max-width: 699px) {
-  #exhibit-legend {
-    top: 150px; /* below the short caption at the top */
+/* on a phone with the panel open the legend stands just above the panel */
+@media (max-width: 640px) {
+  body:has(#profile-panel:not([hidden]):not(.sheet-down)) #exhibit-legend {
+    bottom: calc(50dvh + 24px);
+  }
+}
+/* on a wide screen with the panel open at the right, in the middle of the free part of the screen */
+@media (min-width: 641px) {
+  body:has(#profile-panel:not([hidden])) #exhibit-legend {
+    left: calc((100vw - min(460px, 100vw - 32px) - 16px) / 2);
+    max-width: calc(100vw - min(460px, 100vw - 32px) - 40px);
   }
 }
 @media (min-width: 700px) {

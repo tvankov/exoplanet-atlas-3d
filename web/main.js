@@ -8149,18 +8149,18 @@ const SUN_TEXT = {
   en: {
     flare: "Solar eruption (artist's picture)",
     end: "The end of the Sun (artist's picture)",
-    legend: ["Prominence: a loop of hot gas", "Flare: a flash of light", "Coronal mass ejection"],
+    legend: ["Prominence: loop of hot gas", "Flare: flash of light", "Coronal mass ejection"],
     again: "▶ Again from the start",
-    stage: ["Today: the Sun fuses hydrogen into helium", "Red giant: it engulfs Mercury and Venus, the Earth perhaps", "It sheds its outer layers: a planetary nebula", "A white dwarf is what remains"],
+    stage: ["Today: hydrogen becomes helium", "Red giant: swallows Mercury, Venus, maybe Earth", "Outer layers drift off: a planetary nebula", "Left over: a white dwarf"],
     planets: { mercury: "Mercury", venus: "Venus", earth: "Earth" },
     dwarf: "White dwarf",
   },
   de: {
     flare: "Sonneneruption (künstlerisch)",
     end: "Das Ende der Sonne (künstlerisch)",
-    legend: ["Protuberanz: ein Bogen aus heißem Gas", "Flare: ein Lichtblitz", "Koronaler Massenauswurf"],
+    legend: ["Protuberanz: Bogen aus Gas", "Flare: Lichtblitz", "Koronaler Massenauswurf"],
     again: "▶ Nochmal von vorn",
-    stage: ["Heute: die Sonne verschmilzt Wasserstoff zu Helium", "Roter Riese: er verschluckt Merkur und Venus, die Erde vielleicht", "Sie stößt ihre äußeren Schichten ab: ein planetarischer Nebel", "Übrig bleibt ein Weißer Zwerg"],
+    stage: ["Heute: Wasserstoff wird zu Helium", "Roter Riese: schluckt Merkur, Venus, vielleicht die Erde", "Die Hülle treibt fort: planetarischer Nebel", "Übrig bleibt ein Weißer Zwerg"],
     planets: { mercury: "Merkur", venus: "Venus", earth: "Erde" },
     dwarf: "Weißer Zwerg",
   },
@@ -8475,14 +8475,14 @@ const INNER_TEXT = {
     worlds: "The four rocky planets (artist's pictures)",
     flyby: "A year on each rocky planet (artist's picture)",
     worldsLegend: [["#b5a8a0", "Mercury: 4,879 km"], ["#e8c878", "Venus: 12,104 km"], ["#4a8fd0", "Earth: 12,756 km"], ["#d1603d", "Mars: 6,792 km"]],
-    flybyLegend: [["#b5a8a0", "Mercury: a year of 88 days"], ["#e8c878", "Venus: 225 days"], ["#4a8fd0", "Earth: 365 days"], ["#d1603d", "Mars: 687 days"]],
+    flybyLegend: [["#b5a8a0", "Mercury: 1 year = 88 days"], ["#e8c878", "Venus: 225 days"], ["#4a8fd0", "Earth: 365 days"], ["#d1603d", "Mars: 687 days"]],
     names: { mercury: "Mercury", venus: "Venus", earth: "Earth", mars: "Mars" },
   },
   de: {
     worlds: "Die vier Felsenplaneten (künstlerisch)",
     flyby: "Ein Jahr auf jedem Felsenplaneten (künstlerisch)",
     worldsLegend: [["#b5a8a0", "Merkur: 4.879 km"], ["#e8c878", "Venus: 12.104 km"], ["#4a8fd0", "Erde: 12.756 km"], ["#d1603d", "Mars: 6.792 km"]],
-    flybyLegend: [["#b5a8a0", "Merkur: ein Jahr von 88 Tagen"], ["#e8c878", "Venus: 225 Tage"], ["#4a8fd0", "Erde: 365 Tage"], ["#d1603d", "Mars: 687 Tage"]],
+    flybyLegend: [["#b5a8a0", "Merkur: 1 Jahr = 88 Tage"], ["#e8c878", "Venus: 225 Tage"], ["#4a8fd0", "Erde: 365 Tage"], ["#d1603d", "Mars: 687 Tage"]],
     names: { mercury: "Merkur", venus: "Venus", earth: "Erde", mars: "Mars" },
   },
 };
@@ -8676,11 +8676,11 @@ function cutPlanet(name, layers) {
 const INSIDE_TEXT = {
   en: {
     title: "Inside the rocky planets (artist's pictures, cut open)",
-    legend: [["#8a7a6a", "Crust (drawn thicker than it is)"], ["#c4552a", "Mantle"], ["#f0a030", "Core"], ["#fff0b0", "Inner core, solid (Earth)"]],
+    legend: [["#8a7a6a", "Crust (drawn thicker)"], ["#c4552a", "Mantle"], ["#f0a030", "Core"], ["#fff0b0", "Inner core, solid (Earth)"]],
   },
   de: {
     title: "Im Innern der Felsenplaneten (künstlerisch, aufgeschnitten)",
-    legend: [["#8a7a6a", "Kruste (dicker gezeichnet, als sie ist)"], ["#c4552a", "Mantel"], ["#f0a030", "Kern"], ["#fff0b0", "Innerer Kern, fest (Erde)"]],
+    legend: [["#8a7a6a", "Kruste (dicker gezeichnet)"], ["#c4552a", "Mantel"], ["#f0a030", "Kern"], ["#fff0b0", "Innerer Kern, fest (Erde)"]],
   },
 };
 const insideText = () => INSIDE_TEXT[lang] ?? INSIDE_TEXT.en;
