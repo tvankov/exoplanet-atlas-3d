@@ -8191,83 +8191,124 @@ EXHIBITS.sunflare = {
     const halo = starGlow(0xffc060, 1);
     group.add(star, glow, halo);
     group.position.copy(point);
-    const unit = modelUnit(point, eye, 2.0, 26);
+    const unit = modelUnit(point, eye, 2.7, 26);
     group.scale.setScalar(unit);
     for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3.2;
     // where it happens: on the right edge of the disc, a little up
     const dir = new THREE.Vector3(0.95, 0.3, 0.1).normalize();
     const along = new THREE.Vector3(-0.3, 0.95, 0).normalize();
     star.material.uniforms.uFlareDir.value.copy(dir);
-    // the loop of hot gas: a tube over the surface; it grows by scaling it from the middle of the Sun (its feet sink under the surface)
-    const height = 0.55;
-    const points = Array.from({ length: 28 }, (_, i) => {
-      const u = i / 27;
-      const foot = dir.clone().addScaledVector(along, 0.34 * (u - 0.5) * 2).normalize().multiplyScalar(0.985);
-      return foot.multiplyScalar(1 + height * Math.sin(Math.PI * u) ** 0.85);
-    });
-    const curve = new THREE.CatmullRomCurve3(points);
+    // three loops of hot gas over the surface (the biggest breaks): a tube each; it grows by scaling it from the middle of the Sun, its feet
+    // sink under the surface
     const tubeMaterial = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
-    const loop = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.11, 10), tubeMaterial(0xff4a14, 0.7));
-    const inner = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.045, 8), tubeMaterial(0xffd9a0, 0.9));
-    loop.add(outer, inner);
-    group.add(loop);
-    // the cloud of the ejection: particles in a cone round the direction of the eruption
-    const random = mulberry(41);
-    const count = IS_MOBILE ? 700 : 1800;
-    const parts = Array.from({ length: count }, () => {
-      const jitter = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.95);
-      return { dir: dir.clone().add(jitter).normalize(), speed: 0.5 + random() ** 1.5 * 1.1 };
+    const loops = [
+      { shift: 0, span: 0.34, height: 0.6, start: 1, thick: 1 },
+      { shift: 0.36, span: 0.2, height: 0.34, start: 0.4, thick: 0.7 },
+      { shift: -0.33, span: 0.22, height: 0.4, start: 2, thick: 0.75 },
+    ].map((l) => {
+      const points = Array.from({ length: 28 }, (_, i) => {
+        const u = i / 27;
+        const foot = dir.clone().addScaledVector(along, l.shift + l.span * (u - 0.5) * 2).normalize().multiplyScalar(0.985);
+        return foot.multiplyScalar(1 + l.height * Math.sin(Math.PI * u) ** 0.85);
+      });
+      const curve = new THREE.CatmullRomCurve3(points);
+      const holder = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.11 * l.thick, 10), tubeMaterial(0xff4a14, 0.7));
+      const inner = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.045 * l.thick, 8), tubeMaterial(0xffd9a0, 0.9));
+      holder.add(outer, inner);
+      group.add(holder);
+      return { ...l, holder, outer, inner };
     });
+    const main = loops[0];
+    // the cloud of the ejection: many particles in a cone round the direction of the eruption, white hot at the front and red behind
+    const random = mulberry(41);
+    const count = IS_MOBILE ? 1400 : 3800;
+    const parts = Array.from({ length: count }, () => {
+      const jitter = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.05);
+      return { dir: dir.clone().add(jitter).normalize(), speed: 0.45 + random() ** 1.4 * 1.4, delay: random() * 0.9 };
+    });
+    const colours = new Float32Array(count * 3);
+    const hot = new THREE.Color(0xffffff);
+    const warm = new THREE.Color(0xffa24a);
+    const cold = new THREE.Color(0xc83a12);
+    const tmp = new THREE.Color();
+    for (const [i, p] of parts.entries()) {
+      const k = (p.speed - 0.45) / 1.4;
+      (k > 0.6 ? tmp.copy(warm).lerp(hot, (k - 0.6) / 0.4) : tmp.copy(cold).lerp(warm, k / 0.6)).toArray(colours, i * 3);
+    }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    const cloud = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffc080, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    const cloud = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     cloud.frustumCulled = false;
+    // the bloom of the flash, the front of the cloud, and a ring that runs over the surface from the place of the flash
+    const bloom = starGlow(0xffffff, 1);
+    for (const layer of bloom.children) layer.material.uniforms.uSize.value *= unit * 5;
+    bloom.position.copy(dir).multiplyScalar(1.02);
+    bloom.visible = false;
     const front = starGlow(0xffb060, 1);
-    for (const layer of front.children) layer.material.uniforms.uSize.value *= unit * 1.6;
+    for (const layer of front.children) layer.material.uniforms.uSize.value *= unit * 2.4;
     front.visible = false;
-    group.add(cloud, front);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.position.copy(dir).multiplyScalar(1.015);
+    ring.lookAt(dir.clone().multiplyScalar(3));
+    ring.visible = false;
+    group.add(cloud, bloom, front, ring);
     const words = sunText();
-    const model = group;
-    group.userData = { star, glow, halo, loop, outer, inner, cloud, front, parts, dir, height, unit, legend: [["#ff5a1f", words.legend[0]], ["#ffffff", words.legend[1]], ["#ffc080", words.legend[2]]] };
-    group.userData.button = restartButton(model);
+    group.userData = { star, glow, halo, loops, main, cloud, bloom, front, ring, parts, dir, unit, legend: [["#ff5a1f", words.legend[0]], ["#ffffff", words.legend[1]], ["#ffc080", words.legend[2]]] };
+    group.userData.button = restartButton(group);
     return group;
   },
-  // 1 to 7 s the loop rises, at 6.5 s the flash, at 7 s the loop breaks and the cloud goes out, until about 26 s it thins out
+  // 0.4 to 7 s the loops rise, at 6 s the flash builds, 6.8 s it breaks: a white bloom, a ring over the surface, the loops tear and the
+  // cloud rushes out, until about 26 s it thins out
   step(model, t, now) {
     const d = model.userData;
     const S = THREE.MathUtils.smoothstep;
     d.lastT = t;
     d.star.material.uniforms.uTime.value = now * 0.5;
     d.glow.material.uniforms.uTime.value = now;
+    const f = filmTime(model, t, SUN_FLARE_FILM) ?? 9;
+    const flash = S(f, 5.6, 6.8) * (1 - S(f, 7.1, 12.5));
+    const burst = S(f, 6.7, 7.0) * (1 - S(f, 7.0, 9.5));
+    d.glow.scale.setScalar(2.0 * (1 + 0.14 * flash));
     setEye(d.glow);
-    const f = filmTime(model, t, SUN_FLARE_FILM) ?? 8;
-    const rise = S(f, 1, 7);
-    const gone = S(f, 7.5, 11);
-    const k = (0.98 / (1 + d.height)) * (1 - rise) + rise * (1 - 0.25 * gone); // from under the surface to its full height
-    d.loop.scale.setScalar(k + 1e-4);
-    const fade = S(f, 1, 3) * (1 - gone);
-    d.outer.material.opacity = 0.8 * fade * (0.85 + 0.15 * Math.sin(now * 3));
-    d.inner.material.opacity = 0.9 * fade;
-    d.loop.visible = fade > 0.01;
-    const flash = S(f, 5.8, 7) * (1 - S(f, 7.2, 12));
-    d.star.material.uniforms.uFlare.value = flash * 0.6;
-    for (const [i, layer] of d.halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * (1 + flash * 1.2);
+    for (const l of d.loops) {
+      const rise = S(f, l.start, l.start + 6);
+      const gone = S(f, 6.9 + (l === d.main ? 0.4 : 0), 10.5);
+      const k = (0.98 / (1 + l.height)) * (1 - rise) + rise * (1 + 0.1 * Math.sin(now * 2 + l.shift * 9) * (1 - gone)) * (1 - 0.3 * gone);
+      l.holder.scale.setScalar(k + 1e-4);
+      const fade = S(f, l.start, l.start + 2) * (1 - gone);
+      l.outer.material.opacity = 0.8 * fade * (0.85 + 0.15 * Math.sin(now * 3 + l.shift * 7));
+      l.inner.material.opacity = 0.9 * fade;
+      l.holder.visible = fade > 0.01;
+    }
+    d.star.material.uniforms.uFlare.value = flash * 1.0;
+    for (const [i, layer] of d.halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * (1 + flash * 1.6);
+    // the bloom and the ring
+    d.bloom.visible = burst > 0.01 || flash > 0.2;
+    for (const [i, layer] of d.bloom.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 1 : 0.6) * Math.max(burst, flash * 0.6);
+    const ringAge = f - 6.9;
+    d.ring.visible = ringAge > 0 && ringAge < 4;
+    if (d.ring.visible) {
+      d.ring.scale.setScalar(0.12 + 1.5 * (1 - Math.exp(-ringAge * 0.9)));
+      d.ring.material.opacity = 0.9 * (1 - S(ringAge, 0.2, 4));
+    }
     // the cloud
-    const age = f - 7;
+    const age = f - 6.9;
     const on = age > 0;
     d.cloud.visible = on;
     d.front.visible = on && age < 16;
     if (!on) return;
     const array = d.cloud.geometry.attributes.position.array;
     for (const [i, p] of d.parts.entries()) {
-      const r = 1.02 + p.speed * 0.26 * age;
+      const a = Math.max(0, age - p.delay);
+      const r = 1.02 + p.speed * 0.34 * a;
       array.set([p.dir.x * r, p.dir.y * r, p.dir.z * r], i * 3);
     }
     d.cloud.geometry.attributes.position.needsUpdate = true;
-    d.cloud.material.opacity = S(age, 0, 0.8) * (1 - S(age, 12, 19));
-    d.front.position.copy(d.dir).multiplyScalar(1.02 + 0.26 * 0.95 * age);
-    for (const [i, layer] of d.front.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.55 : 0.25) * (1 - S(age, 4, 12));
+    d.cloud.material.opacity = S(age, 0, 0.5) * (1 - S(age, 13, 20));
+    d.front.position.copy(d.dir).multiplyScalar(1.02 + 0.34 * 1.2 * age);
+    for (const [i, layer] of d.front.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.6 : 0.3) * (1 - S(age, 5, 13));
   },
 };
 
