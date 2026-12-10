@@ -13,6 +13,7 @@ import { track } from "./stats.js";
 import { MOONS } from "./moons.js";
 import { XP_LEARN } from "./explorer.js";
 import { planetCanvas, starCanvas } from "./sharecard.js";
+import { sunWidget } from "./sunplay.js";
 import { sunLongitude, tropicalSign, sunConstellation } from "./birthsky.js";
 
 export const PATHS = {
@@ -8492,7 +8493,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
   const pieces = {};
   const widgetOf = (step, n) => {
     const key = `${getLang()}:${step}`;
-    if (!(key in pieces)) pieces[key] = widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
+    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang()) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
     return pieces[key];
   };
   function stepView(step, onChange) {

@@ -6244,3 +6244,27 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .learn-map-stop:focus-visible .dot { stroke: #fff; stroke-width: 4; }
 @keyframes learn-map-pulse { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.35); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .learn-map-stop .pulse { animation: none; } }
+
+/* "The Sun": the guesses with a slider and the run of the light (sunplay.js) */
+.sun-play { display: grid; gap: 16px; }
+.sun-play h4 { margin: 0 0 6px; font-size: 0.95rem; }
+.sun-stage { display: grid; gap: 10px; }
+.sun-q { margin: 0; font-weight: 600; }
+.sun-slider { width: 100%; accent-color: #5be3a0; }
+.sun-value { font-size: 1.2rem; color: #5be3a0; }
+.sun-answer { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.05); }
+.sun-answer.tight { border-color: #5be3a0; background: rgba(91, 227, 160, 0.12); }
+.sun-answer.near { border-color: #ffd36b; background: rgba(255, 211, 107, 0.1); }
+.sun-answer.far { border-color: #ff9a8a; background: rgba(255, 154, 138, 0.1); }
+.sun-score { margin: 0; font-weight: 700; }
+.sun-run { display: grid; gap: 8px; }
+.sun-track { position: relative; height: 74px; margin: 8px 18px 0; border-bottom: 2px dashed rgba(255, 255, 255, 0.25); }
+.sun-body { position: absolute; bottom: -9px; transform: translateX(-50%); font-size: 0.7rem; padding-top: 18px; white-space: nowrap; color: #b9c4d6; }
+.sun-body::before { content: ""; position: absolute; top: 0; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #8aa2c8; }
+.sun-body.sun { left: 0; color: #ffd36b; }
+.sun-body.sun::before { background: #ffcf4a; box-shadow: 0 0 14px 4px rgba(255, 200, 70, 0.7); width: 15px; height: 15px; margin-left: -7.5px; }
+.sun-body.earth::before { background: #4fa3ff; }
+.sun-body.passed { color: #fff; }
+.sun-body.passed::before { box-shadow: 0 0 10px 3px rgba(255, 240, 160, 0.8); }
+.sun-light { position: absolute; left: 0; bottom: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 5px rgba(255, 245, 190, 0.9); }
+.sun-clock { margin: 16px 0 0; font: 700 1.3rem ui-monospace, monospace; text-align: center; }
