@@ -6294,7 +6294,9 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .sun-card p { margin: 0; }
 .sun-layers { display: flex; flex-wrap: wrap; gap: 6px; }
 .sun-layer { padding: 5px 9px; border-radius: 999px; border: 2px solid; background: rgba(255, 255, 255, 0.04); color: #e8eef8; font-size: 0.78rem; cursor: pointer; }
-.sun-layer.on { background: rgba(255, 255, 255, 0.2); font-weight: 700; }
+/* the button that is on is filled with its colour, with dark text and a tick, so that it stands out clearly from the others */
+.sun-layer.on { background: var(--c, #5be3a0); border-color: var(--c, #5be3a0) !important; color: #10131a !important; font-weight: 700; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 12px var(--c, #5be3a0); }
+.sun-layer.on::before { content: "✓ "; }
 .sun-when { color: #ffd36b; }
 .sun-stage-text { margin: 0; min-height: 4.2em; }
 

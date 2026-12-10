@@ -504,6 +504,7 @@ export function sunInside(lang) {
     const b = el("button", "sun-layer", tx.layers[layer.id].name);
     b.type = "button";
     b.style.borderColor = layer.colour;
+    b.style.setProperty("--c", layer.colour); // the colour of the layer fills the button that is on
     b.addEventListener("click", () => (stopDive(), pick(i)));
     row.append(b);
     return b;
