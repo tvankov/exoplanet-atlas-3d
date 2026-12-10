@@ -17,7 +17,7 @@ import { simsArea } from "./sims.js";
 export const UNIVERSE_TEXT = {
   en: {
     title: "My Universe",
-    areas: { home: "Overview", sims: "Simulations", explore: "Explore", learn: "Learn", self: "You in the cosmos", collection: "Collection", certs: "Certificates" },
+    areas: { home: "Overview", sims: "Simulations", explore: "Explore", learn: "Learn", self: "You in the cosmos", selfShort: "You", collection: "Collection", certs: "Certificates" },
     tileSub: { sims: "Build a rocket, and more to come", explore: "Discoveries to fly to, and the sky events", learn: "Learning paths and quizzes", self: "Your star, your age on the planets, the sky at your birth", collection: "Progress, badges, certificates, favourites and journal", certs: "Your learning certificates" },
     yourStar: (name) => `Your star: ${name}`,
     paths: "Learning paths", learnSoon: "The first learning path, Our Solar System, is being built: short steps with a goal, a task in the 3D view and a test.",
@@ -76,7 +76,7 @@ export const UNIVERSE_TEXT = {
   },
   de: {
     title: "Mein Universum",
-    areas: { home: "Übersicht", sims: "Simulationen", explore: "Entdecken", learn: "Lernen", self: "Du im Kosmos", collection: "Sammlung", certs: "Zertifikate" },
+    areas: { home: "Übersicht", sims: "Simulationen", explore: "Entdecken", learn: "Lernen", self: "Du im Kosmos", selfShort: "Du", collection: "Sammlung", certs: "Zertifikate" },
     tileSub: { sims: "Bau eine Rakete, weitere folgen", explore: "Entdeckungen zum Hinfliegen und Himmelsereignisse", learn: "Lernpfade und Quiz", self: "Dein Stern, dein Alter auf den Planeten, dein Himmel bei der Geburt", collection: "Fortschritt, Abzeichen, Zertifikate, Favoriten und Journal", certs: "Deine Lernzertifikate" },
     yourStar: (name) => `Dein Stern: ${name}`,
     paths: "Lernpfade", learnSoon: "Der erste Lernpfad, „Unser Sonnensystem“, ist in Arbeit: kurze Schritte mit einem Ziel, einer Aufgabe in der 3D-Ansicht und einem Test.",
@@ -135,7 +135,7 @@ export const UNIVERSE_TEXT = {
   },
   ja: {
     title: "マイ・ユニバース",
-    areas: { home: "概要", sims: "シミュレーション", explore: "探検", learn: "学ぶ", self: "宇宙の中のあなた", collection: "コレクション", certs: "修了証" },
+    areas: { home: "概要", sims: "シミュレーション", explore: "探検", learn: "学ぶ", self: "宇宙の中のあなた", selfShort: "あなた", collection: "コレクション", certs: "修了証" },
     tileSub: { sims: "ロケットを作ろう。ほかも準備中です", explore: "飛んで行ける発見と天文現象", learn: "学習コースとクイズ", self: "あなたの星、惑星での年齢、生まれた日の空", collection: "進み具合、バッジ、修了証、お気に入り、ジャーナル", certs: "あなたの修了証" },
     yourStar: (name) => `あなたの星：${name}`,
     paths: "学習コース", learnSoon: "最初の学習コース「私たちの太陽系」を準備中です。目標のある短いステップ、3D表示での課題、テストで構成されます。",
@@ -194,7 +194,7 @@ export const UNIVERSE_TEXT = {
   },
   bg: {
     title: "Моята вселена",
-    areas: { home: "Преглед", sims: "Симулации", explore: "Откривай", learn: "Учи", self: "Ти в космоса", collection: "Колекция", certs: "Сертификати" },
+    areas: { home: "Преглед", sims: "Симулации", explore: "Откривай", learn: "Учи", self: "Ти в космоса", selfShort: "Ти", collection: "Колекция", certs: "Сертификати" },
     tileSub: { sims: "Построй ракета, предстоят още", explore: "Открития, до които да полетиш, и небесни събития", learn: "Учебни пътеки и викторини", self: "Твоята звезда, възрастта ти на планетите, небето при раждането ти", collection: "Напредък, значки, сертификати, любими и дневник", certs: "Твоите учебни сертификати" },
     yourStar: (name) => `Твоята звезда: ${name}`,
     paths: "Учебни пътеки", learnSoon: "Първата учебна пътека, „Нашата Слънчева система“, се подготвя: кратки стъпки с цел, задача в 3D изгледа и тест.",
@@ -484,7 +484,8 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       const i = el("span", "uni-tab-icon");
       i.setAttribute("aria-hidden", "true");
       i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${AREA_ICONS[a]}</svg>`;
-      b.append(i, el("span", "uni-tab-label", tx.areas[a]));
+      b.append(i, el("span", "uni-tab-label", a === "self" ? tx.areas.selfShort : tx.areas[a])); // the tab is short, so that the six fit in one row
+      b.setAttribute("aria-label", tx.areas[a]);
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(a === area));
       row.append(b);
