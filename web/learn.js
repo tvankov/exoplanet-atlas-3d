@@ -55,6 +55,11 @@ const PLAY = {
   starClass: ["./starplay.js", "starClassWidget"],
   starSize: ["./starplay.js", "starSizeWidget"],
   starHosts: ["./starplay.js", "starHostsWidget"],
+  birthCloud: ["./birthplay.js", "birthCloudWidget"],
+  birthProto: ["./birthplay.js", "birthProtoWidget"],
+  birthDisk: ["./birthplay.js", "birthDiskWidget"],
+  birthCluster: ["./birthplay.js", "birthClusterWidget"],
+  birthSun: ["./birthplay.js", "birthSunWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

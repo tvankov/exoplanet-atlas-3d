@@ -427,6 +427,26 @@ const WHY = {
     en: { q: "Why does the kind of star matter for life?", steps: ["A planet needs a star that shines for a long time, so that life has time.", "Massive stars use their fuel faster; some live only a few million years (NASA).", "Red dwarfs live longest, but their zone is very close: planets there can dry out (NASA).", "Orange dwarfs (class K) lie in between: NASA counts them as better for higher life."] },
     de: { q: "Warum ist die Art des Sterns wichtig für Leben?", steps: ["Ein Planet braucht einen Stern, der lange leuchtet, damit Leben Zeit hat.", "Massereiche Sterne verbrauchen ihren Brennstoff schneller; manche leben nur wenige Millionen Jahre (NASA).", "Rote Zwerge leben am längsten, aber ihre Zone liegt sehr nah: Planeten dort können austrocknen (NASA).", "Orange Zwerge (Klasse K) liegen dazwischen: Die NASA zählt sie zu den besseren für höheres Leben."] },
   },
+  birthCloud: {
+    en: { q: "Why are stars born in cold clouds?", steps: ["Gas particles are always moving: the warmer, the faster.", "Gravity pulls them together, the movement drives them apart.", "In cold clouds the particles are slow, so gravity wins and the gas clumps (NASA).", "At some point gravity makes some clumps collapse: that is the start of a star."] },
+    de: { q: "Warum entstehen Sterne in kalten Wolken?", steps: ["Gasteilchen bewegen sich ständig: je wärmer, desto schneller.", "Die Schwerkraft zieht sie zusammen, die Bewegung treibt sie auseinander.", "In kalten Wolken sind die Teilchen langsam: Die Schwerkraft gewinnt, das Gas ballt sich (NASA).", "Irgendwann bringt die Schwerkraft manche Klumpen zum Einstürzen: der Anfang eines Sterns."] },
+  },
+  birthProto: {
+    en: { q: "Why does a collapsing clump get hot?", steps: ["When the clump collapses, its material falls inwards.", "The friction heats the material (NASA).", "The hotter and denser the core gets, the harder hydrogen nuclei are pressed together.", "After millions of years fusion starts: the protostar becomes a shining star."] },
+    de: { q: "Warum wird ein einstürzender Klumpen heiß?", steps: ["Stürzt der Klumpen ein, fällt sein Material nach innen.", "Die Reibung heizt das Material auf (NASA).", "Je heißer und dichter der Kern wird, desto stärker werden Wasserstoffkerne zusammengepresst.", "Nach Millionen Jahren beginnt die Kernfusion: Aus dem Protostern wird ein leuchtender Stern."] },
+  },
+  birthDisk: {
+    en: { q: "How do grains become planets?", steps: ["A young star is surrounded by a disk of gas and dust, left over from its birth.", "Solid grains of rock and ice in the disk collide and stick together (NASA).", "The bigger a body grows, the more it gathers.", "So planets grow: PDS 70 b and c are two planets that are still forming (ESO)."] },
+    de: { q: "Wie werden aus Körnchen Planeten?", steps: ["Ein junger Stern ist von einer Scheibe aus Gas und Staub umgeben, übrig von seiner Geburt.", "Feste Körnchen aus Gestein und Eis stoßen in der Scheibe zusammen und verschmelzen (NASA).", "Je größer ein Körper wird, desto mehr sammelt er ein.", "So wachsen Planeten: PDS 70 b und c sind zwei Planeten, die noch entstehen (ESO)."] },
+  },
+  birthCluster: {
+    en: { q: "Why are stars born in groups?", steps: ["A molecular cloud is huge: it holds enough gas for many stars.", "Not one clump forms in it, but many.", "Each clump that collapses can become a star, all at about the same time.", "So stars are often born together, as a star cluster, like the Pleiades in Taurus (NASA)."] },
+    de: { q: "Warum entstehen Sterne in Gruppen?", steps: ["Eine Molekülwolke ist riesig: Sie enthält Gas für viele Sterne.", "In ihr bildet sich nicht ein Klumpen, sondern viele.", "Jeder Klumpen, der einstürzt, kann ein Stern werden, alle etwa zur selben Zeit.", "Darum entstehen Sterne oft zusammen, als Sternhaufen, wie die Plejaden im Stier (NASA)."] },
+  },
+  birthSun: {
+    en: { q: "Why do the Sun and the Earth have the same age, roughly?", steps: ["About 4.6 billion years ago a huge turning cloud of gas and dust collapsed: the solar nebula (NASA).", "Most of it went into the middle: the Sun.", "From much of the rest the planets formed, the Earth too (NASA).", "So the Sun and its planets come from the same cloud and were born at nearly the same time."] },
+    de: { q: "Warum sind Sonne und Erde ungefähr gleich alt?", steps: ["Vor etwa 4,6 Milliarden Jahren stürzte eine riesige, sich drehende Wolke aus Gas und Staub ein: der Sonnennebel (NASA).", "Das meiste davon kam in die Mitte: die Sonne.", "Aus einem Großteil des Rests entstanden die Planeten, auch die Erde (NASA).", "Darum stammen Sonne und Planeten aus derselben Wolke und entstanden fast zur selben Zeit."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -714,6 +734,26 @@ SIMS.starSize = {
 SIMS.starHosts = {
   en: [{ view: "TOI-700", title: "TOI-700", text: "A red dwarf with a planet in its habitable zone." }, { view: "eps Eri", title: "Epsilon Eridani", text: "An orange dwarf of class K, one of the nearest stars with a planet." }],
   de: [{ view: "TOI-700", title: "TOI-700", text: "Ein roter Zwerg mit einem Planeten in seiner bewohnbaren Zone." }, { view: "eps Eri", title: "Epsilon Eridani", text: "Ein oranger Zwerg der Klasse K, einer der nächsten Sterne mit einem Planeten." }],
+};
+SIMS.birthCloud = {
+  en: [{ view: "sky:Ori", title: "Orion", text: "The Orion Nebula lies just below the belt: about 1,500 light years away (NASA)." }],
+  de: [{ view: "sky:Ori", title: "Orion", text: "Der Orionnebel liegt knapp unter dem Gürtel: etwa 1.500 Lichtjahre entfernt (NASA)." }],
+};
+SIMS.birthProto = {
+  en: [{ view: "AU Mic", title: "AU Mic", text: "A young star, 20 to 30 million years old, with planets (NASA)." }],
+  de: [{ view: "AU Mic", title: "AU Mic", text: "Ein junger Stern, 20 bis 30 Millionen Jahre alt, mit Planeten (NASA)." }],
+};
+SIMS.birthDisk = {
+  en: [{ view: "PDS 70", title: "PDS 70", text: "Two planets that are still forming, b and c (ESO)." }],
+  de: [{ view: "PDS 70", title: "PDS 70", text: "Zwei Planeten, die noch entstehen, b und c (ESO)." }],
+};
+SIMS.birthCluster = {
+  en: [{ view: "sky:Tau", title: "Taurus", text: "The Pleiades lie in Taurus, about 445 light years away (NASA; not agreed by all)." }],
+  de: [{ view: "sky:Tau", title: "Der Stier", text: "Die Plejaden liegen im Stier, rund 445 Lichtjahre entfernt (NASA; nicht allgemein anerkannt)." }],
+};
+SIMS.birthSun = {
+  en: [{ view: "view:solar", title: "The Solar System", text: "The Sun and its planets: born from one cloud about 4.6 billion years ago." }],
+  de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Die Sonne und ihre Planeten: aus einer Wolke entstanden vor etwa 4,6 Milliarden Jahren." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
