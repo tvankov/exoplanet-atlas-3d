@@ -6422,3 +6422,12 @@ body:has(#dpath:not([hidden])) #exhibit-button {
     margin-inline: auto;
   }
 }
+
+/* on a phone the layer and planet buttons stand in three equal columns, a little smaller */
+@media (max-width: 640px) {
+  .sun-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .sun-layers:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* the four planets in one row */
+  /* long names break at a soft hyphen (sunworld.js); the id is needed against "#universe-body button { font: inherit }" */
+  #universe-body .sun-layer { position: relative; padding: 5px 2px; font-size: 0.75rem; letter-spacing: -0.2px; text-align: center; hyphens: manual; }
+  .sun-layer.on::before { content: "✓"; position: absolute; right: -4px; top: -7px; width: 16px; height: 16px; line-height: 16px; border-radius: 50%; background: #fff; color: #10131a; font-size: 10px; }
+}
