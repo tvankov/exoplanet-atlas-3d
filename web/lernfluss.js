@@ -303,6 +303,34 @@ const WHY = {
       ],
     },
   },
+  exoWhat: {
+    en: { q: "Why did it take until 1992 to find the first exoplanet?", steps: ["A planet does not shine by itself: it only reflects the light of its star.", "Its star is many times brighter and right next to it, from far away almost at the same point.", "So you cannot simply photograph most exoplanets. You need very fine measurements of the star itself: its wobble or the tiny dimming when a planet passes.", "These measurements only became possible in the 1990s. Since then the number has grown to 6,423 in the table of this map."] },
+    de: { q: "Warum dauerte es bis 1992, bis man den ersten Exoplaneten fand?", steps: ["Ein Planet leuchtet nicht selbst: Er wirft nur das Licht seines Sterns zurück.", "Sein Stern ist viel heller und direkt daneben, aus großer Ferne fast am selben Punkt.", "Darum kann man die meisten Exoplaneten nicht einfach fotografieren. Man braucht sehr feine Messungen am Stern selbst: sein Wackeln oder das winzige Dunklerwerden, wenn ein Planet vorbeizieht.", "Solche Messungen wurden erst in den 1990er-Jahren möglich. Seitdem ist die Zahl in der Tabelle dieser Karte auf 6.423 gewachsen."] },
+  },
+  exoHow: {
+    en: { q: "Why does the transit method find so many planets?", steps: ["A telescope in space like Kepler can watch the brightness of very many stars at the same time.", "Whenever a planet passes in front of its star, the star gets a little darker, and this repeats every orbit.", "Only planets whose orbit we see edge-on pass in front of their star, but among so many stars there are many such.", "That is why about three quarters of the planets in the table were found this way."] },
+    de: { q: "Warum findet die Transitmethode so viele Planeten?", steps: ["Ein Weltraumteleskop wie Kepler kann die Helligkeit sehr vieler Sterne gleichzeitig beobachten.", "Jedes Mal, wenn ein Planet vor seinem Stern vorbeizieht, wird der Stern ein wenig dunkler, und das wiederholt sich bei jeder Runde.", "Nur Planeten, deren Bahn wir von der Kante sehen, ziehen vor ihrem Stern vorbei, aber bei so vielen Sternen sind das viele.", "Darum wurden etwa drei Viertel der Planeten in der Tabelle so gefunden."] },
+  },
+  exoRocky: {
+    en: { q: "Why are there seven planets so close to TRAPPIST-1?", steps: ["TRAPPIST-1 is a small red dwarf: its radius is only about 12 % of the Sun's.", "Such a star gives far less light and warmth than the Sun.", "So its planets can be much closer to it without being burnt: all seven would fit inside the orbit of Mercury (NASA).", "That is why a year there lasts only 1.5 to 19 days."] },
+    de: { q: "Warum gibt es so nah an TRAPPIST-1 sieben Planeten?", steps: ["TRAPPIST-1 ist ein kleiner Roter Zwerg: Sein Radius ist nur etwa 12 % des Sonnenradius.", "So ein Stern gibt viel weniger Licht und Wärme als die Sonne.", "Darum können seine Planeten viel näher an ihm sein, ohne zu verglühen: Alle sieben hätten innerhalb der Merkurbahn Platz (NASA).", "Deshalb dauert ein Jahr dort nur 1,5 bis 19 Tage."] },
+  },
+  exoGiants: {
+    en: { q: "Why were hot Jupiters found first?", steps: ["A heavy planet pulls hard at its star, so the star wobbles more.", "A planet close to its star goes round fast, so the wobble repeats within days.", "A big wobble that repeats quickly is the easiest to measure.", "So 51 Pegasi b, heavy and with a year of 4.2 days, was the first found round a star like the Sun (1995)."] },
+    de: { q: "Warum fand man heiße Jupiter zuerst?", steps: ["Ein schwerer Planet zieht stark an seinem Stern, darum wackelt der Stern mehr.", "Ein Planet nah an seinem Stern läuft schnell herum, darum wiederholt sich das Wackeln innerhalb von Tagen.", "Ein großes Wackeln, das sich schnell wiederholt, ist am leichtesten zu messen.", "Darum war 51 Pegasi b, schwer und mit einem Jahr von 4,2 Tagen, der erste, den man um einen Stern wie die Sonne fand (1995)."] },
+  },
+  exoStrange: {
+    en: { q: "Why can there be an ocean of lava on 55 Cancri e?", steps: ["55 Cancri e goes round its star at only 0.015 AU, about 2.3 million km.", "Its star is almost as big as the Sun (0.98 of its radius).", "So close, the planet would be about 1,700 °C hot even without air (the table's calculation).", "That is hot enough to melt rock: NASA describes a world covered by an ocean of lava."] },
+    de: { q: "Warum kann es auf 55 Cancri e einen Ozean aus Lava geben?", steps: ["55 Cancri e kreist in nur 0,015 AE um seinen Stern, etwa 2,3 Millionen km.", "Sein Stern ist fast so groß wie die Sonne (0,98 ihres Radius).", "So nah wäre der Planet schon ohne Luft etwa 1.700 °C heiß (die Berechnung der Tabelle).", "Das ist heiß genug, um Gestein zu schmelzen: Die NASA beschreibt eine Welt, bedeckt von einem Ozean aus Lava."] },
+  },
+  exoSystems: {
+    en: { q: "Why do the planets of one system all lie in about one plane?", steps: ["Planets form in a flat disc of gas and dust round a young star.", "The disc turns, and so everything that forms in it goes round in the same direction and in about the same plane.", "Our eight planets do that too.", "That is why with the transit method several planets of one star can be seen passing in front of it, as at TRAPPIST-1 and Kepler-90."] },
+    de: { q: "Warum liegen die Planeten eines Systems ungefähr in einer Ebene?", steps: ["Planeten entstehen in einer flachen Scheibe aus Gas und Staub um einen jungen Stern.", "Die Scheibe dreht sich, darum läuft alles, was in ihr entsteht, in dieselbe Richtung und ungefähr in derselben Ebene.", "Unsere acht Planeten machen es genauso.", "Darum sieht man mit der Transitmethode bei manchen Sternen mehrere Planeten vorbeiziehen, wie bei TRAPPIST-1 und Kepler-90."] },
+  },
+  exoFamous: {
+    en: { q: "How can a planet go round two stars?", steps: ["The two stars of Kepler-16 go round each other closely, once every 41 days.", "The planet is much farther out: a lap round both takes 229 days.", "From so far out the two stars pull at it almost like one single star in the middle.", "So it can go round both on a steady orbit, with two suns in its sky."] },
+    de: { q: "Wie kann ein Planet um zwei Sterne kreisen?", steps: ["Die beiden Sterne von Kepler-16 laufen eng umeinander, alle 41 Tage einmal.", "Der Planet ist viel weiter draußen: Eine Runde um beide dauert 229 Tage.", "Aus dieser Entfernung ziehen die beiden Sterne an ihm fast wie ein einziger Stern in der Mitte.", "So kann er auf einer festen Bahn um beide kreisen, mit zwei Sonnen am Himmel."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -474,6 +502,34 @@ SIMS.proximaB = {
 SIMS.travel = {
   en: [{ view: "view:paleblue", title: "Voyager 1 looks back", text: "In 1990 Voyager 1 looked back from about 6 billion km. Today it is one light day away, and Proxima more than 1,500 times as far." }],
   de: [{ view: "view:paleblue", title: "Voyager 1 blickt zurück", text: "1990 blickte Voyager 1 aus etwa 6 Milliarden km zurück. Heute ist sie einen Lichttag entfernt, und Proxima mehr als 1.500-mal so weit." }],
+};
+SIMS.exoWhat = {
+  en: [{ view: "view:peg51", title: "51 Pegasi b", text: "The first planet round a star like the Sun, with the wobble of its star. An artist's picture." }],
+  de: [{ view: "view:peg51", title: "51 Pegasi b", text: "Der erste Planet um einen Stern wie die Sonne, mit dem Wackeln seines Sterns. Ein künstlerisches Bild." }],
+};
+SIMS.exoHow = {
+  en: [{ view: "view:peg51", title: "The wobble method", text: "The star moves to and fro and the lines in its light shift. Much exaggerated." }, { view: "Kepler-22 b", title: "To Kepler-22 b", text: "A planet found by the Kepler telescope with the transit method." }],
+  de: [{ view: "view:peg51", title: "Die Wackelmethode", text: "Der Stern wackelt, und die Linien in seinem Licht wandern. Stark übertrieben." }, { view: "Kepler-22 b", title: "Zu Kepler-22 b", text: "Ein Planet, den das Kepler-Teleskop mit der Transitmethode fand." }],
+};
+SIMS.exoRocky = {
+  en: [{ view: "view:trappist", title: "The TRAPPIST-1 system", text: "Seven Earth-sized planets with their real rhythm, much sped up. An artist's picture, the planets drawn too big." }],
+  de: [{ view: "view:trappist", title: "Das System TRAPPIST-1", text: "Sieben erdgroße Planeten in ihrem echten Takt, stark beschleunigt. Ein künstlerisches Bild, die Planeten zu groß gezeichnet." }],
+};
+SIMS.exoGiants = {
+  en: [{ view: "view:peg51", title: "A hot Jupiter", text: "51 Pegasi b goes round its star in 4.2 days; star and distance in the real ratio. An artist's picture." }, { view: "HD 209458 b", title: "To HD 209458 b", text: "A gas giant whose year lasts 3.5 days." }],
+  de: [{ view: "view:peg51", title: "Ein heißer Jupiter", text: "51 Pegasi b läuft in 4,2 Tagen um seinen Stern; Stern und Abstand im echten Verhältnis. Ein künstlerisches Bild." }, { view: "HD 209458 b", title: "Zu HD 209458 b", text: "Ein Gasriese, dessen Jahr 3,5 Tage dauert." }],
+};
+SIMS.exoStrange = {
+  en: [{ view: "55 Cnc e", title: "To 55 Cancri e", text: "The super-Earth with the ocean of lava and a year of less than 18 hours." }],
+  de: [{ view: "55 Cnc e", title: "Zu 55 Cancri e", text: "Die Supererde mit dem Lavaozean und einem Jahr von weniger als 18 Stunden." }],
+};
+SIMS.exoSystems = {
+  en: [{ view: "view:trappist", title: "Seven planets in step", text: "TRAPPIST-1 with its seven planets, much sped up. An artist's picture." }, { view: "KOI-351", title: "To Kepler-90", text: "The star with eight known planets, in the map under its second name KOI-351." }],
+  de: [{ view: "view:trappist", title: "Sieben Planeten im Takt", text: "TRAPPIST-1 mit seinen sieben Planeten, stark beschleunigt. Ein künstlerisches Bild." }, { view: "KOI-351", title: "Zu Kepler-90", text: "Der Stern mit acht bekannten Planeten, in der Karte unter seinem zweiten Namen KOI-351." }],
+};
+SIMS.exoFamous = {
+  en: [{ view: "HD 189733 b", title: "To HD 189733 b", text: "The cobalt blue gas giant with clouds containing glass (NASA)." }, { view: "Kepler-16 b", title: "To Kepler-16 b", text: "The planet with two suns." }],
+  de: [{ view: "HD 189733 b", title: "Zu HD 189733 b", text: "Der kobaltblaue Gasriese mit Wolken, die Glas enthalten (NASA)." }, { view: "Kepler-16 b", title: "Zu Kepler-16 b", text: "Der Planet mit zwei Sonnen." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

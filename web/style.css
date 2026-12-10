@@ -6291,6 +6291,13 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .sun-info { display: grid; gap: 8px; }
 .sun-card { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(91, 227, 160, 0.5); background: rgba(91, 227, 160, 0.08); }
 .sun-card strong { display: block; margin-bottom: 4px; }
+/* bars of the exoplanet games (exoplay.js): name, bar, number */
+.exo-bars { display: grid; gap: 6px; margin: 6px 0; }
+.exo-bar { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr auto; align-items: center; gap: 8px; font-size: 0.85rem; }
+.exo-bar-name { overflow-wrap: anywhere; }
+.exo-bar-fill { height: 12px; border-radius: 6px; justify-self: start; }
+.exo-bar-n { font-variant-numeric: tabular-nums; opacity: 0.85; }
+@media (max-width: 640px) { .sun-layers.seven { grid-template-columns: repeat(4, 1fr); } }
 .sun-card p { margin: 0; }
 .sun-layers { display: flex; flex-wrap: wrap; gap: 6px; }
 .sun-layer { padding: 5px 9px; border-radius: 999px; border: 2px solid; background: rgba(255, 255, 255, 0.04); color: #e8eef8; font-size: 0.78rem; cursor: pointer; }

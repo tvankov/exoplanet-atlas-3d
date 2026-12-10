@@ -205,21 +205,21 @@ const TRUTHS = {
 };
 
 // ---- helpers
-const el = (tag, cls, content) => {
+export const el = (tag, cls, content) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (content != null) e.textContent = content;
   return e;
 };
-const button = (cls, text, go) => {
+export const button = (cls, text, go) => {
   const b = el("button", cls, text);
   b.type = "button";
   b.addEventListener("click", go);
   return b;
 };
-const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+export const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 // a canvas that draws itself every frame while it is on the page; draw(ctx, seconds since start)
-function stage(W, H, label, draw) {
+export function stage(W, H, label, draw) {
   const SCALE = Math.min(2, window.devicePixelRatio || 1);
   const canvas = el("canvas", "sun-canvas");
   canvas.width = W * SCALE;
@@ -240,7 +240,7 @@ function stage(W, H, label, draw) {
   requestAnimationFrame(frame);
   return canvas;
 }
-const disc = (ctx, x, y, r, colour, glow = 0) => {
+export const disc = (ctx, x, y, r, colour, glow = 0) => {
   if (glow) {
     const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, r + glow);
     g.addColorStop(0, colour);
@@ -255,19 +255,19 @@ const disc = (ctx, x, y, r, colour, glow = 0) => {
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
 };
-const label = (ctx, text, x, y, align = "center", colour = "#e8eef8") => {
+export const label = (ctx, text, x, y, align = "center", colour = "#e8eef8") => {
   ctx.fillStyle = colour;
   ctx.font = "10px system-ui, sans-serif";
   ctx.textAlign = align;
   ctx.fillText(text, x, y);
 };
-function part(title, hint) {
+export function part(title, hint) {
   const p = el("div", "sun-part");
   p.append(el("h4", "", title));
   if (hint) p.append(el("p", "hint", hint));
   return p;
 }
-function chips(ids, names, colours, pick) {
+export function chips(ids, names, colours, pick) {
   const row = el("div", `sun-layers${ids.length === 2 ? " two" : ""}`);
   const set = (id) => {
     for (const b of row.children) {
@@ -286,7 +286,7 @@ function chips(ids, names, colours, pick) {
   }
   return { row, set };
 }
-function truthGame(items, tx) {
+export function truthGame(items, tx) {
   const p = part(tx.title);
   const box = el("div", "sun-stage");
   p.append(box);
