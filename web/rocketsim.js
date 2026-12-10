@@ -1,0 +1,478 @@
+// Simulation "Rocket Engineer": build a rocket of up to three stages from real engines, choose the propellant and the payload, and see whether
+// it lifts off and how much speed it can gain. The physics is the ideal rocket equation as NASA Glenn gives it,
+// Δv = Isp · g0 · ln(m_full / m_empty), stage by stage, and the thrust against the weight at liftoff. What the model leaves out is said on the
+// page: the drag of the air, the lower thrust and Isp in the air, and the turn of the flight. An estimate of the loss to gravity follows the
+// same NASA Glenn page (Δu = Veq · ln(MR) − g0 · tb, if the stage climbed straight up for its whole burn), used in the hardest challenge.
+//
+// Engines, from NASA (checked 11 December 2026):
+// - F-1 (Saturn V, first stage): 1,522,000 lbf at sea level, 1,748,200 lbf in vacuum, Isp 265.4 s at sea level and 304.1 s in vacuum (NASA
+//   Marshall, ntrs.nasa.gov/api/citations/20140011656); "over nine tons" (NASA J-2X blog), taken as 9 short tons = 18,000 lb.
+// - RS-25 (SLS core stage): about 491,000 lbf at 104.5 % (nasa.gov, SLS RS-25 core stage engine); vacuum Isp 450.2 to 451.3 s (NASA,
+//   ntrs.nasa.gov 20170008946 and 20180006349), taken as 450 s; 7,775 lb (NASA RS-25 fact sheet).
+// - RL10 (ICPS): 24,750 lbf (nasa.gov, SLS); Isp about 465.5 s for the RL10B-2 (NASA Glenn, ntrs.nasa.gov 20200000446); 664 lb (NASA SLS RL10
+//   fact sheet, ICPS version).
+// The tanks and the structure are a model assumption: 10 % of the propellant. For comparison, the third stage of the Saturn V weighed 26,500 lb
+// empty with 230,000 lb of propellant (NASA press kit 1967, ntrs.nasa.gov 19670031260), about 11.5 % with its engine.
+// The orbit: the ISS moves at "five miles per second" (nasa.gov, space station facts), about 8 km/s; NASA Glenn gives about 17,000 mph for a
+// 200 mile high orbit, about 7.6 km/s. The target here is 7.6 km/s.
+// The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
+// Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
+
+import { el, button, still, stage, disc, label, part, chips } from "./alphaplay.js";
+
+export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
+export const LBF_N = 4.4482216152605; // one pound force in newtons (exact by definition)
+export const LB_KG = 0.45359237; // one pound in kilograms (exact by definition)
+export const TANK_SHARE = 0.1;
+export const ORBIT_MS = 7600;
+export const ENGINES = {
+  F1: { thrustSl: 1522000 * LBF_N, thrustVac: 1748200 * LBF_N, ispSl: 265.4, ispVac: 304.1, kg: 18000 * LB_KG, colour: "#ff9a4a" },
+  RS25: { thrustSl: 491000 * LBF_N, thrustVac: 491000 * LBF_N, ispSl: 450, ispVac: 450, kg: 7775 * LB_KG, colour: "#9fd0ff" },
+  RL10: { thrustSl: 24750 * LBF_N, thrustVac: 24750 * LBF_N, ispSl: 465.5, ispVac: 465.5, kg: 664 * LB_KG, colour: "#c8a6ff" },
+};
+export const SATURN_V = { liftoffKg: 6.2e6 * LB_KG, leoKg: 260000 * LB_KG };
+
+// a design: { payloadT, stages: [{ engine, count, propT }] } (the first stage at the bottom); tonnes in the design, kg in the results
+export const DEFAULT_DESIGN = { payloadT: 1, stages: [{ engine: "F1", count: 1, propT: 200 }] };
+
+export function stageDry(stage) {
+  const e = ENGINES[stage.engine];
+  return stage.propT * 1000 * TANK_SHARE + e.kg * stage.count;
+}
+// the whole flight, stage by stage: mass at ignition and at burnout, Δv, burn time, and the thrust to weight at ignition
+export function analyse(design, { gravityLoss = false } = {}) {
+  const stages = design.stages;
+  const above = (i) => design.payloadT * 1000 + stages.slice(i + 1).reduce((s, st) => s + stageDry(st) + st.propT * 1000, 0);
+  const out = stages.map((st, i) => {
+    const e = ENGINES[st.engine];
+    const m0 = above(i) + stageDry(st) + st.propT * 1000;
+    const m1 = m0 - st.propT * 1000;
+    const isp = i === 0 ? (e.ispSl + e.ispVac) / 2 : e.ispVac; // the first stage starts in the air and ends nearly in vacuum
+    const thrust = (i === 0 ? e.thrustSl : e.thrustVac) * st.count;
+    const mdot = thrust / (isp * G0);
+    const burn = (st.propT * 1000) / mdot;
+    let dv = isp * G0 * Math.log(m0 / m1);
+    const loss = i === 0 && gravityLoss ? G0 * burn : 0;
+    dv -= loss;
+    return { m0, m1, isp, thrust, burn, dv, loss, twr: thrust / (m0 * G0) };
+  });
+  const total = out.reduce((s, x) => s + x.dv, 0);
+  return { stages: out, liftoffKg: out[0]?.m0 ?? 0, twr: out[0]?.twr ?? 0, dv: total, lifts: (out[0]?.twr ?? 0) > 1 };
+}
+
+export const CHALLENGES = [
+  { id: "liftoff", payloadT: 1, need: (r) => r.lifts },
+  { id: "orbit", payloadT: 1, need: (r) => r.lifts && r.dv >= ORBIT_MS },
+  { id: "heavy", payloadT: 50, need: (r) => r.lifts && r.dv >= ORBIT_MS },
+  { id: "gravity", payloadT: 5, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
+  { id: "saturn", payloadT: 118, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
+];
+// the challenge counts only with at least its payload
+export function meets(design, ch) {
+  if (design.payloadT < ch.payloadT) return false;
+  return ch.need(analyse(design, { gravityLoss: !!ch.gravityLoss }));
+}
+// why a design fails, as a key of the explanations
+export function verdict(design, ch) {
+  const r = analyse(design, { gravityLoss: !!ch?.gravityLoss });
+  if (ch && design.payloadT < ch.payloadT) return "payload";
+  if (!r.lifts) return "heavy";
+  if (ch?.id === "liftoff") return "lifted";
+  if (r.dv < ORBIT_MS) return "slow";
+  return "ok";
+}
+export function clean(design) {
+  const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
+  const stages = (Array.isArray(design?.stages) ? design.stages : []).slice(0, 3).map((s) => ({
+    engine: ENGINES[s?.engine] ? s.engine : "F1",
+    count: Math.round(n(s?.count, 1, 9, 1)),
+    propT: n(s?.propT, 1, 3000, 100),
+  }));
+  return { payloadT: n(design?.payloadT, 0.1, 150, 1), stages: stages.length ? stages : structuredClone(DEFAULT_DESIGN.stages) };
+}
+
+// ---------------------------------------------------------------- the workshop (the page)
+
+const TEXT = {
+  en: {
+    nf: "en",
+    title: "Rocket Engineer",
+    intro: "Build a rocket from real engines. Will it lift off, and is it fast enough for an orbit around the Earth?",
+    challenges: "Challenges",
+    ch: {
+      liftoff: ["Lift off", "1 t payload: the thrust must be larger than the weight."],
+      orbit: ["Into orbit", "1 t payload to 7.6 km/s (ideal, without losses)."],
+      heavy: ["Heavy load", "50 t payload to 7.6 km/s (ideal)."],
+      gravity: ["Against gravity", "5 t to 7.6 km/s, with the loss to gravity of the first stage."],
+      saturn: ["Like the Saturn V", "118 t, about what the Saturn V took to low Earth orbit, with the loss to gravity."],
+    },
+    done: "done",
+    payload: (t) => `Payload: ${t} t`,
+    stageN: (i) => `Stage ${i}`,
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    count: (n) => `Engines: ${n}`,
+    prop: (t) => `Propellant: ${t} t`,
+    addStage: "Add a stage on top",
+    remove: "Remove",
+    launch: "Launch",
+    again: "Back to the pad",
+    mass: (t) => `Mass at liftoff: ${t} t`,
+    twr: (x) => `Thrust ÷ weight at liftoff: ${x}`,
+    dvStage: (i, v, s) => `Stage ${i}: ${v} m/s in ${s} s`,
+    dv: (v) => `Speed gained: ${v} m/s of 7,600 m/s`,
+    loss: (v) => `of it lost to gravity in stage 1: ${v} m/s`,
+    verdicts: {
+      ok: "Made it! The rocket reaches the speed for an orbit.",
+      lifted: "It lifts off! The thrust is larger than the weight. Next challenge: into orbit.",
+      heavy: "It does not lift off: the thrust is smaller than the weight. Use more or stronger engines, or less propellant and payload.",
+      slow: "It flies, but too slowly for an orbit. More propellant helps less and less, because it has to be lifted too. Try another stage on top: it leaves the empty tanks behind.",
+      payload: "This challenge needs more payload.",
+    },
+    why: "Why?",
+    whyText: [
+      "A rocket pushes gas backwards, and the gas pushes the rocket forwards (Newton's third law).",
+      "How much speed it gains is given by the rocket equation (NASA Glenn): Δv = Isp · g0 · ln(full mass ÷ empty mass).",
+      "Isp, the specific impulse, says how well an engine uses its propellant: the RL10 with hydrogen reaches about 465 s, the F-1 with kerosene about 265 to 304 s.",
+      "The logarithm is the catch: twice the propellant does not give twice the speed. That is why rockets drop empty stages.",
+    ],
+    left: "What the model leaves out: the drag of the air, the turn of the flight, and the lower thrust of the RS-25 and RL10 at the ground (only the F-1 has both values). The first stage uses the mean of its Isp at the ground and in vacuum. Tanks and structure: assumed 10 % of the propellant. The speed is the ideal one; real rockets need more.",
+    compare: (t, p) => `For comparison, the Saturn V: about ${t} t at liftoff, about ${p} t to low Earth orbit (NASA).`,
+    saveTitle: "Your rockets",
+    saveName: "Name",
+    save: "Save",
+    load: "Load",
+    del: "Delete",
+    none: "No rocket saved yet.",
+    saved: "Saved in this browser (and in your account, if you have one).",
+    sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
+  },
+  de: {
+    nf: "de",
+    title: "Raketen-Werkstatt",
+    intro: "Bau eine Rakete aus echten Triebwerken. Hebt sie ab, und ist sie schnell genug für eine Bahn um die Erde?",
+    challenges: "Aufgaben",
+    ch: {
+      liftoff: ["Abheben", "1 t Nutzlast: Der Schub muss größer sein als das Gewicht."],
+      orbit: ["In den Orbit", "1 t Nutzlast auf 7,6 km/s (ideal, ohne Verluste)."],
+      heavy: ["Schwere Last", "50 t Nutzlast auf 7,6 km/s (ideal)."],
+      gravity: ["Gegen die Schwerkraft", "5 t auf 7,6 km/s, mit dem Verlust an die Schwerkraft in der ersten Stufe."],
+      saturn: ["Wie die Saturn V", "118 t, etwa so viel, wie die Saturn V in eine niedrige Erdbahn brachte, mit dem Verlust an die Schwerkraft."],
+    },
+    done: "geschafft",
+    payload: (t) => `Nutzlast: ${t} t`,
+    stageN: (i) => `Stufe ${i}`,
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    count: (n) => `Triebwerke: ${n}`,
+    prop: (t) => `Treibstoff: ${t} t`,
+    addStage: "Stufe obendrauf",
+    remove: "Entfernen",
+    launch: "Starten",
+    again: "Zurück zur Startrampe",
+    mass: (t) => `Masse beim Start: ${t} t`,
+    twr: (x) => `Schub ÷ Gewicht beim Start: ${x}`,
+    dvStage: (i, v, s) => `Stufe ${i}: ${v} m/s in ${s} s`,
+    dv: (v) => `Gewonnene Geschwindigkeit: ${v} m/s von 7.600 m/s`,
+    loss: (v) => `davon an die Schwerkraft verloren in Stufe 1: ${v} m/s`,
+    verdicts: {
+      ok: "Geschafft! Die Rakete erreicht die Geschwindigkeit für eine Erdbahn.",
+      lifted: "Sie hebt ab! Der Schub ist größer als das Gewicht. Nächste Aufgabe: in den Orbit.",
+      heavy: "Sie hebt nicht ab: Der Schub ist kleiner als das Gewicht. Nimm mehr oder stärkere Triebwerke, oder weniger Treibstoff und Nutzlast.",
+      slow: "Sie fliegt, aber zu langsam für eine Erdbahn. Mehr Treibstoff hilft immer weniger, weil er selbst mitgehoben werden muss. Versuch eine Stufe obendrauf: Sie lässt die leeren Tanks zurück.",
+      payload: "Für diese Aufgabe braucht es mehr Nutzlast.",
+    },
+    why: "Warum?",
+    whyText: [
+      "Eine Rakete stößt Gas nach hinten, und das Gas stößt die Rakete nach vorn (Newtons drittes Gesetz).",
+      "Wie viel Geschwindigkeit sie gewinnt, sagt die Raketengleichung (NASA Glenn): Δv = Isp · g0 · ln(volle Masse ÷ leere Masse).",
+      "Isp, der spezifische Impuls, sagt, wie gut ein Triebwerk seinen Treibstoff nutzt: Das RL10 mit Wasserstoff erreicht etwa 465 s, das F-1 mit Kerosin etwa 265 bis 304 s.",
+      "Der Logarithmus ist der Haken: Doppelt so viel Treibstoff gibt nicht doppelt so viel Geschwindigkeit. Darum werfen Raketen leere Stufen ab.",
+    ],
+    left: "Was das Modell weglässt: den Luftwiderstand, das Kippen der Flugbahn und den kleineren Schub von RS-25 und RL10 am Boden (nur beim F-1 sind beide Werte bekannt). Die erste Stufe rechnet mit dem Mittel ihres Isp am Boden und im Vakuum. Tanks und Struktur: angenommen 10 % des Treibstoffs. Die Geschwindigkeit ist die ideale; echte Raketen brauchen mehr.",
+    compare: (t, p) => `Zum Vergleich die Saturn V: etwa ${t} t beim Start, etwa ${p} t in eine niedrige Erdbahn (NASA).`,
+    saveTitle: "Deine Raketen",
+    saveName: "Name",
+    save: "Speichern",
+    load: "Laden",
+    del: "Löschen",
+    none: "Noch keine Rakete gespeichert.",
+    saved: "Gespeichert in diesem Browser (und im Konto, falls du eins hast).",
+    sources: "Quellen: NASA (Triebwerke, Saturn V, ISS), NASA Glenn (Raketengleichung, Isp). Einzelheiten im Code, rocketsim.js.",
+  },
+};
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
+const W = 320;
+const MAX_PROJECTS = 20;
+function slider(min, max, step, value, text) {
+  const s = el("input");
+  s.type = "range";
+  s.min = String(min);
+  s.max = String(max);
+  s.step = String(step);
+  s.value = String(value);
+  s.className = "sun-slider";
+  s.setAttribute("aria-label", text);
+  return s;
+}
+// a log slider: 0..1000 on the slider is lo..hi
+const toLog = (v, lo, hi) => Math.round((Math.log(v / lo) / Math.log(hi / lo)) * 1000);
+const fromLog = (x, lo, hi) => lo * (hi / lo) ** (x / 1000);
+const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) : Math.round(v / 5) * 5);
+
+// store: { get() -> { projects, done }, set(mutate) }
+export function rocketWidget(lang, store) {
+  const tx = textOf(lang);
+  let design = clean(store.get().last ?? DEFAULT_DESIGN);
+  let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  let flight = null; // { start, result } while a launch is shown
+  const root = el("div", "sun-play rocket-sim");
+
+  // the challenges
+  const chPart = part(tx.challenges);
+  const chRow = el("div", "rocket-challenges");
+  const goal = el("p", "hint");
+  const drawChallenges = () => {
+    chRow.replaceChildren(
+      ...CHALLENGES.map((c) => {
+        const done = store.get().done?.[c.id];
+        const b = button(`sun-layer${c === challenge ? " on" : ""}`, `${done ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
+          challenge = c;
+          if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
+          flight = null;
+          drawAll();
+        });
+        b.setAttribute("aria-pressed", String(c === challenge));
+        return b;
+      })
+    );
+    goal.textContent = tx.ch[challenge.id][1];
+  };
+  chPart.append(chRow, goal);
+
+  // the builder
+  const buildPart = part(tx.title, tx.intro);
+  const payloadOut = el("p", "sun-count");
+  const payload = slider(0, 1000, 1, toLog(design.payloadT, 0.1, 150), tx.payload(""));
+  payload.addEventListener("input", () => {
+    design.payloadT = nice(fromLog(+payload.value, 0.1, 150));
+    flight = null;
+    readout();
+  });
+  const stagesBox = el("div", "rocket-stages");
+  const drawStages = () => {
+    stagesBox.replaceChildren(
+      ...design.stages
+        .map((st, i) => {
+          const card = el("div", "rocket-stage");
+          const head = el("strong", "", tx.stageN(i + 1));
+          const { row, set } = chips(Object.keys(ENGINES), tx.engines, Object.fromEntries(Object.entries(ENGINES).map(([k, e]) => [k, e.colour])), (id) => {
+            st.engine = id;
+            flight = null;
+            readout();
+          });
+          set(st.engine);
+          const countOut = el("p", "", tx.count(st.count));
+          const count = slider(1, 9, 1, st.count, tx.count(""));
+          count.addEventListener("input", () => {
+            st.count = +count.value;
+            countOut.textContent = tx.count(st.count);
+            flight = null;
+            readout();
+          });
+          const propOut = el("p", "", tx.prop(num(tx, st.propT)));
+          const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
+          prop.addEventListener("input", () => {
+            st.propT = nice(fromLog(+prop.value, 1, 3000));
+            propOut.textContent = tx.prop(num(tx, st.propT, 1));
+            flight = null;
+            readout();
+          });
+          card.append(head, row, countOut, count, propOut, prop);
+          if (design.stages.length > 1)
+            card.append(
+              button("uni-link", tx.remove, () => {
+                design.stages.splice(i, 1);
+                flight = null;
+                drawAll();
+              })
+            );
+          return card;
+        })
+        .reverse() // the top stage first, as on a rocket
+    );
+  };
+  const add = button("uni-link", tx.addStage, () => {
+    if (design.stages.length >= 3) return;
+    design.stages.push({ engine: "RL10", count: 1, propT: 20 });
+    flight = null;
+    drawAll();
+  });
+
+  // the numbers
+  const numbers = el("div", "rocket-numbers");
+  const verdictOut = el("strong", "");
+  const readout = () => {
+    payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
+    const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
+    const lines = [tx.mass(num(tx, r.liftoffKg / 1000)), tx.twr(num(tx, r.twr, 2)), ...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn))), tx.dv(num(tx, Math.max(0, r.dv)))];
+    if (challenge.gravityLoss) lines.push(tx.loss(num(tx, r.stages[0].loss)));
+    numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
+    add.hidden = design.stages.length >= 3;
+    if (!flight) verdictOut.textContent = "";
+  };
+
+  // the picture: the rocket on the pad, or in flight
+  const H = 260;
+  let lastT = 0; // the clock of the picture, so that a flight starts at the right moment of the animation
+  const canvas = stage(W, H, tx.title, (ctx, t) => {
+    lastT = t;
+    const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
+    const heights = design.stages.map((s) => 14 + Math.log10(1 + s.propT) * 16);
+    let y0 = H - 30;
+    let lift = 0;
+    let dropped = 0;
+    let speedShare = 0;
+    if (flight) {
+      const ft = still() ? 6 : t - flight.start;
+      if (r.lifts) {
+        lift = Math.min(1, ft / 6) ** 2 * 110; // the rocket rises a little, the ground falls away below it
+        const share = Math.min(1, ft / 6);
+        // stages drop one after the other, each when its share of the speed is reached
+        let acc = 0;
+        for (const s of r.stages) {
+          acc += Math.max(0, s.dv);
+          if (acc / Math.max(1, r.dv) <= share && share > 0) dropped++;
+        }
+        dropped = Math.min(dropped, design.stages.length - 1);
+        speedShare = (Math.max(0, r.dv) / ORBIT_MS) * share;
+      } else {
+        y0 += Math.sin(t * 40) * 1.5; // it shakes on the pad
+      }
+    }
+    // the ground
+    ctx.fillStyle = "#1a2232";
+    ctx.fillRect(0, H - 22 + lift * 2, W, 22);
+    // the rocket, bottom stage first
+    let y = y0 - lift;
+    design.stages.forEach((s, i) => {
+      const h = heights[i];
+      const w = 10 + Math.min(14, s.count * 2.5);
+      const fall = i < dropped ? (t - (flight?.start ?? t)) * 30 : 0;
+      ctx.globalAlpha = i < dropped ? 0.35 : 1;
+      ctx.fillStyle = "#e9edf7";
+      ctx.fillRect(110 - w / 2, y - h + fall, w, h);
+      ctx.fillStyle = ENGINES[s.engine].colour;
+      ctx.fillRect(110 - w / 2, y - 3 + fall, w, 3);
+      if (flight && r.lifts && i === dropped) {
+        const flame = 10 + Math.random() * 8;
+        disc(ctx, 110, y + 4, 3, "#ffd25a", flame);
+      }
+      ctx.globalAlpha = 1;
+      y -= h + 1;
+    });
+    // the payload, a cone
+    ctx.fillStyle = "#ffd25a";
+    ctx.beginPath();
+    ctx.moveTo(104, y);
+    ctx.lineTo(116, y);
+    ctx.lineTo(110, y - 12);
+    ctx.fill();
+    // the speed bar against the orbital speed
+    const bx = 200;
+    const bh = H - 60;
+    ctx.strokeStyle = "#8aa2c8";
+    ctx.strokeRect(bx, 20, 22, bh);
+    const full = flight ? speedShare : Math.max(0, r.dv) / ORBIT_MS;
+    ctx.fillStyle = full >= 1 ? "#6fe3a1" : "#ffb35c";
+    const fh = Math.min(1.3, full) * bh;
+    ctx.fillRect(bx + 2, 20 + bh - Math.min(bh, fh), 18, Math.min(bh, fh));
+    ctx.strokeStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(bx - 6, 20);
+    ctx.lineTo(bx + 28, 20);
+    ctx.stroke();
+    label(ctx, "7.6 km/s".replace(".", tx.nf === "de" ? "," : "."), bx + 30, 24, "left", "#ffffff");
+    label(ctx, `${num(tx, Math.max(0, r.dv) / 1000, 1)} km/s`, bx + 11, 20 + bh + 16, "center", full >= 1 ? "#6fe3a1" : "#ffb35c");
+  });
+  const go = button("uni-primary", tx.launch, () => {
+    if (flight) {
+      flight = null;
+      go.textContent = tx.launch;
+      verdictOut.textContent = "";
+      return;
+    }
+    flight = { start: lastT };
+    store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
+    go.textContent = tx.again;
+    const v = verdict(design, challenge);
+    verdictOut.textContent = tx.verdicts[v];
+    if (meets(design, challenge))
+      store.set((s) => {
+        s.done ??= {};
+        s.done[challenge.id] ??= Date.now();
+      }, challenge.id);
+    drawChallenges();
+  });
+
+  const why = el("details", "rocket-why");
+  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  buildPart.append(canvas, go, verdictOut, numbers, payloadOut, payload, stagesBox, add, why, el("p", "hint", tx.left), el("p", "hint", tx.compare(num(tx, SATURN_V.liftoffKg / 1000), num(tx, SATURN_V.leoKg / 1000))));
+
+  // saving
+  const savePart = part(tx.saveTitle);
+  const list = el("div", "rocket-list");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = tx.saveName;
+  name.setAttribute("aria-label", tx.saveName);
+  const drawList = () => {
+    const projects = store.get().projects ?? [];
+    list.replaceChildren(
+      ...(projects.length
+        ? projects.map((p) => {
+            const row = el("div", "rocket-row");
+            const r = analyse(clean(p.design));
+            row.append(
+              el("span", "", `${p.name} · ${num(tx, r.dv / 1000, 1)} km/s · ${num(tx, p.design.payloadT, 1)} t`),
+              button("uni-link", tx.load, () => {
+                design = clean(p.design);
+                flight = null;
+                drawAll();
+              }),
+              button("uni-link", tx.del, () => {
+                store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
+                drawList();
+              })
+            );
+            return row;
+          })
+        : [el("p", "hint", tx.none)])
+    );
+  };
+  const saveRow = el("div", "uni-actions");
+  saveRow.append(
+    name,
+    button("uni-primary", tx.save, () => {
+      const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      store.set((s) => {
+        s.projects = [{ id: `r${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+      });
+      name.value = "";
+      drawList();
+    })
+  );
+  savePart.append(saveRow, list, el("p", "hint", tx.saved));
+
+  const drawAll = () => {
+    drawChallenges();
+    drawStages();
+    payload.value = String(toLog(design.payloadT, 0.1, 150));
+    go.textContent = tx.launch;
+    readout();
+  };
+  drawAll();
+  drawList();
+  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  return root;
+}

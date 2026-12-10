@@ -6445,3 +6445,85 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 @media (max-width: 640px) {
   .sun-layers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* two long choices side by side (moonplay.js) */
 }
+
+/* ---------------------------------------------------------------- the simulations (sims.js, rocketsim.js) */
+.sims-kind {
+  margin: 18px 0 8px;
+  font-size: 0.95em;
+  color: #c8d4ea;
+}
+.sims-list {
+  display: grid;
+  gap: 8px;
+}
+#universe-body button.sims-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 162, 200, 0.35);
+  background: rgba(30, 40, 64, 0.55);
+  color: inherit;
+  cursor: pointer;
+}
+#universe-body button.sims-card:hover {
+  border-color: #9fd0ff;
+}
+#universe-body button.sims-card.soon {
+  opacity: 0.5;
+  cursor: default;
+}
+.sims-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sims-card-count {
+  color: #6fe3a1;
+}
+.sims-card-tag {
+  font-size: 0.8em;
+  color: #8aa2c8;
+  white-space: nowrap;
+}
+.rocket-challenges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rocket-stages {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.rocket-stage {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(138, 162, 200, 0.3);
+  background: rgba(20, 28, 46, 0.6);
+}
+.rocket-stage p {
+  margin: 6px 0 2px;
+}
+.rocket-numbers p {
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+.rocket-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.rocket-row span {
+  flex: 1 1 160px;
+}
+.rocket-why summary {
+  cursor: pointer;
+  color: #9fd0ff;
+}

@@ -50,6 +50,36 @@ function mergeTotals(a = {}, b = {}) {
   return out;
 }
 
+// The simulations (sims.js): per simulation, the saved projects joined by their id (the newer one wins), the challenges done (the earlier
+// time wins), and the last design of the side that was changed last.
+const PROJECTS_MAX = 20;
+export function mergeSims(a = {}, b = {}) {
+  const out = {};
+  for (const id of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
+    const x = a?.[id] ?? {};
+    const y = b?.[id] ?? {};
+    const byId = new Map();
+    for (const p of [...list(x.projects), ...list(y.projects)]) {
+      if (!p || !text(p.id)) continue;
+      const old = byId.get(p.id);
+      if (!old || number(p.t) > number(old.t)) byId.set(p.id, p);
+    }
+    const done = {};
+    for (const k of new Set([...Object.keys(x.done ?? {}), ...Object.keys(y.done ?? {})])) {
+      const v = [x.done?.[k], y.done?.[k]].map(number).filter((n) => n > 0);
+      done[k] = v.length ? Math.min(...v) : 0;
+    }
+    const newer = number(x.t) >= number(y.t) ? x : y;
+    out[id] = {
+      projects: [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, PROJECTS_MAX),
+      done,
+      ...(newer.last ? { last: newer.last } : {}),
+      t: Math.max(number(x.t), number(y.t)),
+    };
+  }
+  return out;
+}
+
 export function mergeState(local = {}, remote = {}) {
   const done = {};
   for (const id of new Set([...Object.keys(local.done ?? {}), ...Object.keys(remote.done ?? {})])) {
@@ -65,7 +95,9 @@ export function mergeState(local = {}, remote = {}) {
   const last = mergeLast(local.last, remote.last);
   const notes = mergeNotes(local.notes, remote.notes);
   const collections = mergeCollections(local.collections, remote.collections);
+  const sims = mergeSims(local.sims, remote.sims);
   return {
+    ...(Object.keys(sims).length ? { sims } : {}),
     ...(Object.keys(notes).length ? { notes } : {}),
     ...(collections.length ? { collections } : {}),
     ...(profile ? { profile } : {}),

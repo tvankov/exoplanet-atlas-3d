@@ -1,0 +1,128 @@
+// The simulations (the area "Simulations" of My Universe): a list of them as data, and the one that is open. A simulation is a module of its
+// own, loaded only when it is opened (like the games of the learning paths). What a visitor builds is kept in the explorer's log under
+// "sims" (explorer.js, localStorage "explorer"), so it goes to the account with the rest and is merged by state-merge.js (mergeSims).
+// The plan behind it: docs/simulationen-konzept.md and docs/simulationen-phase1-bestandsaufnahme.md. Only Rocket Engineer exists so far;
+// the others are listed as planned, so that the way ahead is visible, and are not clickable.
+
+export const SIMS = [
+  { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], paths: ["solar"] },
+  { id: "satellite", kind: "build" },
+  { id: "rover", kind: "build" },
+  { id: "station", kind: "build" },
+  { id: "moonbase", kind: "build" },
+  { id: "exohunter", kind: "research" },
+  { id: "starlab", kind: "research" },
+  { id: "blackhole", kind: "research" },
+  { id: "system", kind: "universe" },
+  { id: "defense", kind: "universe" },
+  { id: "interstellar", kind: "universe" },
+];
+
+const TEXT = {
+  en: {
+    intro: "Build, test and improve: what you build is kept, and you can go on later.",
+    kinds: { build: "Spaceflight and building", research: "Research", universe: "The universe" },
+    soon: "planned",
+    back: "‹ All simulations",
+    paths: "Fits the learning paths:",
+    names: {
+      rocket: ["Rocket Engineer", "Build a rocket from real engines and reach orbit."],
+      satellite: ["Satellite Designer", "A satellite for a mission of your own."],
+      rover: ["Mars Rover Engineer", "A rover for the terrain of Mars."],
+      station: ["Space Station Builder", "A station in orbit around the Earth."],
+      moonbase: ["Lunar Base Builder", "A research station on the Moon."],
+      exohunter: ["Exoplanet Hunter", "Find planets in the light of stars."],
+      starlab: ["Star Laboratory", "How stars live and end."],
+      blackhole: ["Black Hole Research", "Gravity, light and the event horizon."],
+      system: ["Planetary System Creator", "A star with planets of your own."],
+      defense: ["Planetary Defense", "Track asteroids and protect the Earth."],
+      interstellar: ["Interstellar Mission", "A journey to another star."],
+    },
+    done: (n, all) => `${n} of ${all} challenges`,
+  },
+  de: {
+    intro: "Bauen, testen, verbessern: Was du baust, bleibt gespeichert, und du kannst später weitermachen.",
+    kinds: { build: "Raumfahrt und Bauen", research: "Forschung", universe: "Das Universum" },
+    soon: "geplant",
+    back: "‹ Alle Simulationen",
+    paths: "Passt zu den Lernpfaden:",
+    names: {
+      rocket: ["Raketen-Werkstatt", "Bau eine Rakete aus echten Triebwerken und erreiche die Erdbahn."],
+      satellite: ["Satelliten-Werkstatt", "Ein Satellit für eine eigene Mission."],
+      rover: ["Mars-Rover", "Ein Rover für das Gelände des Mars."],
+      station: ["Raumstation", "Eine Station in der Erdbahn."],
+      moonbase: ["Mondbasis", "Eine Forschungsstation auf dem Mond."],
+      exohunter: ["Planetenjäger", "Finde Planeten im Licht von Sternen."],
+      starlab: ["Sternlabor", "Wie Sterne leben und enden."],
+      blackhole: ["Schwarze Löcher", "Schwerkraft, Licht und der Ereignishorizont."],
+      system: ["Planetensystem", "Ein Stern mit eigenen Planeten."],
+      defense: ["Erdschutz", "Asteroiden verfolgen und die Erde schützen."],
+      interstellar: ["Reise zu den Sternen", "Eine Reise zu einem anderen Stern."],
+    },
+    done: (n, all) => `${n} von ${all} Aufgaben`,
+  },
+};
+export const simsText = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+
+// the part of the explorer's log for one simulation, read and changed through the log (so that it is saved and goes to the account)
+export function simStore(explorer, id) {
+  return {
+    get: () => explorer.getState().sims?.[id] ?? {},
+    set: (mutate) =>
+      explorer.update((state) => {
+        state.sims ??= {};
+        state.sims[id] ??= {};
+        mutate(state.sims[id]);
+        state.sims[id].t = Date.now();
+      }),
+  };
+}
+
+let open = null; // the id of the simulation that is open, or null for the list
+const CHALLENGE_COUNT = { rocket: 5 };
+
+// the area: the list, or the open simulation. el and button are the helpers of universe.js; rerender draws the area again.
+export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
+  const tx = simsText(lang);
+  if (open) {
+    const sim = SIMS.find((s) => s.id === open);
+    const box = el("div", "sims-open");
+    const back = button(tx.back, "uni-link", () => {
+      open = null;
+      rerender();
+    });
+    box.append(back);
+    // the learning paths that explain what the simulation shows
+    const linked = (sim.paths ?? []).map((id) => paths.find((p) => p.id === id)).filter(Boolean);
+    if (linked.length && openPath) {
+      const row = el("p", "hint", tx.paths + " ");
+      for (const p of linked) row.append(button(p.title, "uni-link", () => openPath(p.id)), " ");
+      box.append(row);
+    }
+    import(sim.module[0]).then((m) => box.append(m[sim.module[1]](lang, simStore(explorer, sim.id))));
+    return [box];
+  }
+  const nodes = [el("p", "hint", tx.intro)];
+  for (const kind of Object.keys(tx.kinds)) {
+    const list = el("div", "sims-list");
+    for (const sim of SIMS.filter((s) => s.kind === kind)) {
+      const [name, sub] = tx.names[sim.id];
+      const card = el("button", `sims-card${sim.ready ? "" : " soon"}`);
+      card.type = "button";
+      card.disabled = !sim.ready;
+      const text = el("span", "sims-card-text");
+      text.append(el("strong", "", name), el("small", "", sub));
+      const done = Object.keys(explorer.getState().sims?.[sim.id]?.done ?? {}).length;
+      if (sim.ready && CHALLENGE_COUNT[sim.id]) text.append(el("small", "sims-card-count", tx.done(done, CHALLENGE_COUNT[sim.id])));
+      card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
+      if (sim.ready)
+        card.addEventListener("click", () => {
+          open = sim.id;
+          rerender();
+        });
+      list.append(card);
+    }
+    nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);
+  }
+  return nodes;
+}

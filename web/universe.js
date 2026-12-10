@@ -12,12 +12,13 @@ import { planetCanvas, starCanvas, medalCanvas, roundRect, drawCertificate, shar
 import { dockPicture } from "./dockart.js";
 import { storeBirthDate, storedBirthDate, KEY as BIRTH_KEY } from "./birthsky.js";
 import { dayNumber } from "./daily.js";
+import { simsArea } from "./sims.js";
 
 export const UNIVERSE_TEXT = {
   en: {
     title: "My Universe",
-    areas: { home: "Overview", explore: "Explore", learn: "Learn", self: "You in the cosmos", collection: "Collection", certs: "Certificates" },
-    tileSub: { explore: "Discoveries to fly to, and the sky events", learn: "Learning paths and quizzes", self: "Your star, your age on the planets, the sky at your birth", collection: "Progress, badges, certificates, favourites and journal", certs: "Your learning certificates" },
+    areas: { home: "Overview", sims: "Simulations", explore: "Explore", learn: "Learn", self: "You in the cosmos", collection: "Collection", certs: "Certificates" },
+    tileSub: { sims: "Build a rocket, and more to come", explore: "Discoveries to fly to, and the sky events", learn: "Learning paths and quizzes", self: "Your star, your age on the planets, the sky at your birth", collection: "Progress, badges, certificates, favourites and journal", certs: "Your learning certificates" },
     yourStar: (name) => `Your star: ${name}`,
     paths: "Learning paths", learnSoon: "The first learning path, Our Solar System, is being built: short steps with a goal, a task in the 3D view and a test.",
     practice: "Quizzes and practice", qZone: "Habitable zone quiz", qZoneSub: "Which planet lies in the green zone of its star?", qDaily: "Question of the day", qDailySub: "One question every day, with the answer explained",
@@ -75,8 +76,8 @@ export const UNIVERSE_TEXT = {
   },
   de: {
     title: "Mein Universum",
-    areas: { home: "Übersicht", explore: "Entdecken", learn: "Lernen", self: "Du im Kosmos", collection: "Sammlung", certs: "Zertifikate" },
-    tileSub: { explore: "Entdeckungen zum Hinfliegen und Himmelsereignisse", learn: "Lernpfade und Quiz", self: "Dein Stern, dein Alter auf den Planeten, dein Himmel bei der Geburt", collection: "Fortschritt, Abzeichen, Zertifikate, Favoriten und Journal", certs: "Deine Lernzertifikate" },
+    areas: { home: "Übersicht", sims: "Simulationen", explore: "Entdecken", learn: "Lernen", self: "Du im Kosmos", collection: "Sammlung", certs: "Zertifikate" },
+    tileSub: { sims: "Bau eine Rakete, weitere folgen", explore: "Entdeckungen zum Hinfliegen und Himmelsereignisse", learn: "Lernpfade und Quiz", self: "Dein Stern, dein Alter auf den Planeten, dein Himmel bei der Geburt", collection: "Fortschritt, Abzeichen, Zertifikate, Favoriten und Journal", certs: "Deine Lernzertifikate" },
     yourStar: (name) => `Dein Stern: ${name}`,
     paths: "Lernpfade", learnSoon: "Der erste Lernpfad, „Unser Sonnensystem“, ist in Arbeit: kurze Schritte mit einem Ziel, einer Aufgabe in der 3D-Ansicht und einem Test.",
     practice: "Quiz und Übungen", qZone: "Quiz zur bewohnbaren Zone", qZoneSub: "Welcher Planet liegt in der grünen Zone seines Sterns?", qDaily: "Frage des Tages", qDailySub: "Jeden Tag eine Frage, mit erklärter Antwort",
@@ -134,8 +135,8 @@ export const UNIVERSE_TEXT = {
   },
   ja: {
     title: "マイ・ユニバース",
-    areas: { home: "概要", explore: "探検", learn: "学ぶ", self: "宇宙の中のあなた", collection: "コレクション", certs: "修了証" },
-    tileSub: { explore: "飛んで行ける発見と天文現象", learn: "学習コースとクイズ", self: "あなたの星、惑星での年齢、生まれた日の空", collection: "進み具合、バッジ、修了証、お気に入り、ジャーナル", certs: "あなたの修了証" },
+    areas: { home: "概要", sims: "シミュレーション", explore: "探検", learn: "学ぶ", self: "宇宙の中のあなた", collection: "コレクション", certs: "修了証" },
+    tileSub: { sims: "ロケットを作ろう。ほかも準備中です", explore: "飛んで行ける発見と天文現象", learn: "学習コースとクイズ", self: "あなたの星、惑星での年齢、生まれた日の空", collection: "進み具合、バッジ、修了証、お気に入り、ジャーナル", certs: "あなたの修了証" },
     yourStar: (name) => `あなたの星：${name}`,
     paths: "学習コース", learnSoon: "最初の学習コース「私たちの太陽系」を準備中です。目標のある短いステップ、3D表示での課題、テストで構成されます。",
     practice: "クイズと練習", qZone: "ハビタブルゾーン・クイズ", qZoneSub: "恒星のグリーンゾーンにある惑星はどれ？", qDaily: "今日の質問", qDailySub: "毎日ひとつの質問と、答えの解説",
@@ -193,8 +194,8 @@ export const UNIVERSE_TEXT = {
   },
   bg: {
     title: "Моята вселена",
-    areas: { home: "Преглед", explore: "Откривай", learn: "Учи", self: "Ти в космоса", collection: "Колекция", certs: "Сертификати" },
-    tileSub: { explore: "Открития, до които да полетиш, и небесни събития", learn: "Учебни пътеки и викторини", self: "Твоята звезда, възрастта ти на планетите, небето при раждането ти", collection: "Напредък, значки, сертификати, любими и дневник", certs: "Твоите учебни сертификати" },
+    areas: { home: "Преглед", sims: "Симулации", explore: "Откривай", learn: "Учи", self: "Ти в космоса", collection: "Колекция", certs: "Сертификати" },
+    tileSub: { sims: "Построй ракета, предстоят още", explore: "Открития, до които да полетиш, и небесни събития", learn: "Учебни пътеки и викторини", self: "Твоята звезда, възрастта ти на планетите, небето при раждането ти", collection: "Напредък, значки, сертификати, любими и дневник", certs: "Твоите учебни сертификати" },
     yourStar: (name) => `Твоята звезда: ${name}`,
     paths: "Учебни пътеки", learnSoon: "Първата учебна пътека, „Нашата Слънчева система“, се подготвя: кратки стъпки с цел, задача в 3D изгледа и тест.",
     practice: "Викторини и упражнения", qZone: "Викторина за обитаемата зона", qZoneSub: "Коя планета е в зелената зона на звездата си?", qDaily: "Въпрос на деня", qDailySub: "Всеки ден по един въпрос, с обяснен отговор",
@@ -445,12 +446,12 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
   }
 
   // ---------------------------------------------------------------- the five areas
-  // My Universe has five areas: an overview (the greeting, a tile for each of the others, the profile, the settings and the account), Explore
+  // My Universe has six areas (Simulations since December 2026, sims.js): an overview (the greeting, a tile for each of the others, the profile, the settings and the account), Explore
   // (what to look at next), Learn (the learning paths and the quizzes), You in the cosmos (your star, your age on the planets, the sky at your
   // birth; later the topics about identity, perception and meaning) and the Collection (progress, badges and certificates, favourites,
   // journal; the certificates had an area of their own until November 2026). A row of tabs on top switches between them; the chosen area
   // stays for the rest of the visit.
-  const AREAS = ["home", "explore", "learn", "self", "collection"];
+  const AREAS = ["home", "explore", "learn", "sims", "self", "collection"];
   let area = "home";
   function show(next) {
     // "certs": the certificates, in the collection
@@ -469,6 +470,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     explore: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     learn: '<path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v4.5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3V11"/><path d="M21.5 9v5"/>',
     self: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M19 3.5v3M17.5 5h3"/>',
+    sims: '<path d="M12 2.5c3 2 4.5 5.5 4.5 9.5v4h-9v-4c0-4 1.5-7.5 4.5-9.5z"/><path d="M7.5 13.5 5 17h2.5M16.5 13.5 19 17h-2.5"/><path d="M10.5 19.5 12 22l1.5-2.5"/><circle cx="12" cy="9.5" r="1.6"/>',
     collection: '<path d="M12 3.5 14.5 9l6 .6-4.5 4 1.3 5.9L12 16.5l-5.3 3 1.3-5.9-4.5-4 6-.6z"/>',
     certs: '<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>',
   };
@@ -660,6 +662,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     tiles.append(
       tile("explore", dockPicture("dock-daily") ?? icon("✦"), tx.tileSub.explore, explorePr),
       tile("learn", dockPicture("dock-games") ?? icon("✦"), tx.tileSub.learn, learnPr),
+      tile("sims", icon("🚀"), tx.tileSub.sims),
       tile("self", starCanvas(null, "uni-tile-star", 56), mine ? tx.yourStar(mine.name) : tx.tileSub.self),
       tile("collection", medalCanvas("collector", "uni-tile-medal", 48), tx.tileSub.collection)
     );
@@ -972,6 +975,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     const content =
       area === "explore" ? exploreArea(tx, last)
       : area === "learn" ? learnArea(tx)
+      : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id) })
       : area === "self" ? selfArea(tx)
       : area === "collection" ? collectionArea(tx, p, state)
       : homeArea(tx, p, last);
