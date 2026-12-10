@@ -60,6 +60,11 @@ const PLAY = {
   birthDisk: ["./birthplay.js", "birthDiskWidget"],
   birthCluster: ["./birthplay.js", "birthClusterWidget"],
   birthSun: ["./birthplay.js", "birthSunWidget"],
+  lifeMain: ["./lifeplay.js", "lifeMainWidget"],
+  lifeMass: ["./lifeplay.js", "lifeMassWidget"],
+  lifeGiant: ["./lifeplay.js", "lifeGiantWidget"],
+  lifeWhite: ["./lifeplay.js", "lifeWhiteWidget"],
+  lifeNova: ["./lifeplay.js", "lifeNovaWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";

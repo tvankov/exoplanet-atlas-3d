@@ -447,6 +447,26 @@ const WHY = {
     en: { q: "Why do the Sun and the Earth have the same age, roughly?", steps: ["About 4.6 billion years ago a huge turning cloud of gas and dust collapsed: the solar nebula (NASA).", "Most of it went into the middle: the Sun.", "From much of the rest the planets formed, the Earth too (NASA).", "So the Sun and its planets come from the same cloud and were born at nearly the same time."] },
     de: { q: "Warum sind Sonne und Erde ungefähr gleich alt?", steps: ["Vor etwa 4,6 Milliarden Jahren stürzte eine riesige, sich drehende Wolke aus Gas und Staub ein: der Sonnennebel (NASA).", "Das meiste davon kam in die Mitte: die Sonne.", "Aus einem Großteil des Rests entstanden die Planeten, auch die Erde (NASA).", "Darum stammen Sonne und Planeten aus derselben Wolke und entstanden fast zur selben Zeit."] },
   },
+  lifeMain: {
+    en: { q: "Why do most stars sit on one band?", steps: ["On the main sequence a star fuses hydrogen to helium evenly in its core (NASA).", "In the diagram of the table the main sequence runs from hot, bright stars to cool, faint ones.", "This is the longest phase of a star's life, so we catch most stars in it: about 90 % (NASA).", "In the diagram they form the band; giants and white dwarfs are stars before or after their main sequence time is over."] },
+    de: { q: "Warum liegen die meisten Sterne auf einem Band?", steps: ["Auf der Hauptreihe verschmilzt ein Stern in seinem Kern gleichmäßig Wasserstoff zu Helium (NASA).", "Im Bild der Tabelle zieht sich die Hauptreihe von heißen, hellen Sternen zu kühlen, schwachen.", "Es ist die längste Phase im Leben eines Sterns, darum treffen wir die meisten Sterne in ihr an: rund 90 % (NASA).", "Im Bild bilden sie das Band; Riesen und Weiße Zwerge sind Sterne, deren Hauptreihenzeit vorbei ist."] },
+  },
+  lifeMass: {
+    en: { q: "Why do heavy stars live shorter?", steps: ["A heavier star has more fuel, but it uses it much faster (NASA).", "Lower-mass stars burn longer, dimmer and cooler than very massive ones (NASA).", "So the heaviest stars live only a few million years.", "Light stars like Proxima Centauri are thrifty: some will shine for trillions of years (NASA)."] },
+    de: { q: "Warum leben schwere Sterne kürzer?", steps: ["Ein schwererer Stern hat mehr Brennstoff, aber er verbraucht ihn viel schneller (NASA).", "Sterne mit wenig Masse brennen länger, schwächer und kühler als sehr massereiche (NASA).", "Darum leben die schwersten Sterne nur wenige Millionen Jahre.", "Leichte Sterne wie Proxima Centauri sind sparsam: Manche werden Billionen Jahre leuchten (NASA)."] },
+  },
+  lifeGiant: {
+    en: { q: "Why does a star swell when its fuel runs out?", steps: ["Fusion in the core produces the pressure that holds the star against gravity.", "When the hydrogen in the core runs out, this pressure fails: the core begins to collapse (NASA).", "The star swells slowly: the result is a red giant (NASA).", "It glows red: so its surface is cooler than the Sun's, as you learned in the path about stars."] },
+    de: { q: "Warum bläht sich ein Stern auf, wenn sein Brennstoff ausgeht?", steps: ["Die Fusion im Kern erzeugt den Druck, der den Stern gegen die Schwerkraft hält.", "Geht im Kern der Wasserstoff aus, fehlt dieser Druck: Der Kern beginnt einzustürzen (NASA).", "Der Stern bläht sich langsam auf: Das Ergebnis ist ein Roter Riese (NASA).", "Er leuchtet rot: Seine Oberfläche ist also kühler als die der Sonne, wie im Pfad über Sterne."] },
+  },
+  lifeWhite: {
+    en: { q: "Why is a white dwarf so heavy and so small?", steps: ["A red giant pushes off its whole outer layer; it becomes a planetary nebula (NASA).", "Only the core is left; WD 1856+534, for example, has about half the mass of the Sun (NASA table).", "All that mass is pressed together to about the size of the Earth (NASA).", "So its matter is extremely dense: a teaspoon would weigh more than a pickup truck (NASA)."] },
+    de: { q: "Warum ist ein Weißer Zwerg so schwer und so klein?", steps: ["Ein Roter Riese stößt seine ganze äußere Hülle ab; sie wird zu einem planetarischen Nebel (NASA).", "Übrig bleibt nur der Kern; WD 1856+534 zum Beispiel hat etwa eine halbe Sonnenmasse (NASA-Tabelle).", "All diese Masse ist auf etwa die Größe der Erde zusammengepresst (NASA).", "Darum ist sein Material extrem dicht: Ein Teelöffel wöge mehr als ein Pick-up (NASA)."] },
+  },
+  lifeNova: {
+    en: { q: "Why are we made of stardust?", steps: ["Many elements, like the oxygen we breathe, are made in stars.", "Stars fuse light elements into heavier ones in their core: carbon into oxygen, neon and magnesium.", "Heavy stars explode at the end as supernovae and scatter these elements into space.", "From such material new stars and planets form, the Earth too: so we are made of elements from stars (NASA)."] },
+    de: { q: "Warum bestehen wir aus Sternenstaub?", steps: ["Viele Elemente, wie der Sauerstoff, den wir atmen, entstehen in Sternen.", "Sterne verschmelzen in ihrem Kern leichte Elemente zu schwereren: Kohlenstoff zu Sauerstoff, Neon und Magnesium.", "Schwere Sterne explodieren am Ende als Supernova und verstreuen diese Elemente im All.", "Aus solchem Material entstehen neue Sterne und Planeten, auch die Erde: Darum bestehen wir aus Elementen aus Sternen (NASA)."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -754,6 +774,26 @@ SIMS.birthCluster = {
 SIMS.birthSun = {
   en: [{ view: "view:solar", title: "The Solar System", text: "The Sun and its planets: born from one cloud about 4.6 billion years ago." }],
   de: [{ view: "view:solar", title: "Das Sonnensystem", text: "Die Sonne und ihre Planeten: aus einer Wolke entstanden vor etwa 4,6 Milliarden Jahren." }],
+};
+SIMS.lifeMain = {
+  en: [{ view: "view:sun", title: "The Sun", text: "About halfway through its 10 billion years on the main sequence (NASA)." }],
+  de: [{ view: "view:sun", title: "Die Sonne", text: "Etwa in der Mitte ihrer 10 Milliarden Jahre auf der Hauptreihe (NASA)." }],
+};
+SIMS.lifeMass = {
+  en: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "A light red dwarf, about an eighth of the Sun's mass, with a very long life ahead." }],
+  de: [{ view: "Proxima Cen", title: "Proxima Centauri", text: "Ein leichter roter Zwerg, etwa ein Achtel der Sonnenmasse, mit einem sehr langen Leben vor sich." }],
+};
+SIMS.lifeGiant = {
+  en: [{ view: "HD 18438", title: "HD 18438", text: "A giant of the table: about 88 times the radius of the Sun." }],
+  de: [{ view: "HD 18438", title: "HD 18438", text: "Ein Riese der Tabelle: etwa 88-mal der Radius der Sonne." }],
+};
+SIMS.lifeWhite = {
+  en: [{ view: "WD 1856+534", title: "WD 1856+534", text: "A white dwarf with a planet that is bigger than the star itself." }],
+  de: [{ view: "WD 1856+534", title: "WD 1856+534", text: "Ein Weißer Zwerg mit einem Planeten, der größer ist als der Stern selbst." }],
+};
+SIMS.lifeNova = {
+  en: [{ view: "sky:Tau", title: "Taurus", text: "In Taurus lies the Crab Nebula, the remains of a supernova; more in the path about nebulae." }],
+  de: [{ view: "sky:Tau", title: "Der Stier", text: "Im Stier liegt der Krebsnebel, der Rest einer Supernova; mehr im Pfad über Nebel." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
