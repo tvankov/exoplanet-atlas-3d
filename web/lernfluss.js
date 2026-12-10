@@ -487,6 +487,26 @@ const WHY = {
     en: { q: "Why does the image show a ring?", steps: ["The black hole itself is dark: no light comes out.", "Around it, gas glows.", "Its light is bent by the powerful gravity of the black hole, and some is captured (ESO).", "So we see a ring round a dark centre, the shadow, as in the images of M87* (2019) and Sagittarius A* (2022)."] },
     de: { q: "Warum zeigt das Bild einen Ring?", steps: ["Das Schwarze Loch selbst ist dunkel: Kein Licht kommt heraus.", "Um es herum leuchtet Gas.", "Sein Licht wird von der starken Schwerkraft des Schwarzen Lochs gebogen und zum Teil eingefangen (ESO).", "Darum sehen wir einen Ring um eine dunkle Mitte, den Schatten, wie auf den Bildern von M87* (2019) und Sagittarius A* (2022)."] },
   },
+  nebWhat: {
+    en: { q: "Why are there two kinds of nebulae?", steps: ["A nebula is a huge cloud of dust and gas in space (NASA).", "Stars are born from such clouds: where they clump, new stars form, as in the Orion Nebula.", "At their end stars give gas and dust back: as a planetary nebula or after a supernova.", "So nebulae stand at both ends of a star's life: at its birth and at its end."] },
+    de: { q: "Warum gibt es zwei Arten von Nebeln?", steps: ["Ein Nebel ist eine riesige Wolke aus Staub und Gas im All (NASA).", "Aus solchen Wolken entstehen Sterne: Wo sie sich ballen, bilden sich neue Sterne, wie im Orionnebel.", "Am Ende geben Sterne Gas und Staub zurück: als planetarischer Nebel oder nach einer Supernova.", "Darum stehen Nebel an beiden Enden eines Sternlebens: bei der Geburt und am Ende."] },
+  },
+  nebPillars: {
+    en: { q: "Why do we see the Pillars as they were long ago?", steps: ["Light needs one year for one light year.", "The Eagle Nebula is 6,500 (ESA) or 7,000 (NASA) light years away.", "So the light in Webb's image set off about 6,500 to 7,000 years ago.", "We see the Pillars as they were then, not as they are today."] },
+    de: { q: "Warum sehen wir die Säulen, wie sie vor langer Zeit waren?", steps: ["Licht braucht ein Jahr für ein Lichtjahr.", "Der Adlernebel ist 6.500 (ESA) oder 7.000 (NASA) Lichtjahre entfernt.", "Das Licht in Webbs Bild flog also vor etwa 6.500 bis 7.000 Jahren los.", "Wir sehen die Säulen so, wie sie damals waren, nicht wie heute."] },
+  },
+  nebDark: {
+    en: { q: "Why are some nebulae dark?", steps: ["Not every cloud of gas and dust glows.", "Dust blocks the light of what lies behind it.", "If a dense cloud stands in front of glowing gas or stars, we see its dark shape.", "The Horsehead in Orion is such a dark nebula, about 1,300 light years away (ESA/Hubble)."] },
+    de: { q: "Warum sind manche Nebel dunkel?", steps: ["Nicht jede Wolke aus Gas und Staub leuchtet.", "Staub verdeckt das Licht von dem, was dahinter liegt.", "Steht eine dichte Wolke vor leuchtendem Gas oder Sternen, sehen wir ihre dunkle Form.", "Der Pferdekopf im Orion ist so ein Dunkelnebel, etwa 1.300 Lichtjahre entfernt (ESA/Hubble)."] },
+  },
+  nebRing: {
+    en: { q: "Where does a planetary nebula come from?", steps: ["At its end a star like the Sun throws off its outer layers (NASA).", "They drift away on all sides and form a growing cloud: a planetary nebula.", "The core is left in the middle, a white dwarf.", "The best known is the Ring Nebula in Lyra, about 2,000 light years away (NASA); the Sun will end like this too."] },
+    de: { q: "Woher kommt ein planetarischer Nebel?", steps: ["Am Ende stößt ein Stern wie die Sonne seine äußeren Schichten ab (NASA).", "Sie treiben nach allen Seiten davon und bilden eine wachsende Wolke: einen planetarischen Nebel.", "In der Mitte bleibt der Kern, ein Weißer Zwerg.", "Der bekannteste ist der Ringnebel in der Leier, etwa 2.000 Lichtjahre entfernt (NASA); so wird auch die Sonne enden."] },
+  },
+  nebCrab: {
+    en: { q: "Why did the star explode long before 1054?", steps: ["The Crab Nebula is 6,500 light years away (NASA).", "The light of the explosion needed 6,500 years to reach the Earth.", "In 1054 it arrived, and Chinese astronomers saw a new “guest star”.", "So the star really exploded around 5,450 BC; we only saw it 6,500 years later."] },
+    de: { q: "Warum explodierte der Stern lange vor 1054?", steps: ["Der Krebsnebel ist 6.500 Lichtjahre entfernt (NASA).", "Das Licht der Explosion brauchte 6.500 Jahre bis zur Erde.", "1054 kam es an, und chinesische Astronomen sahen einen neuen „Gaststern“.", "Der Stern explodierte also wirklich um 5.450 v. Chr.; wir sahen es erst 6.500 Jahre später."] },
+  },
 };
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
@@ -834,6 +854,26 @@ SIMS.bhCenter = {
 SIMS.bhImage = {
   en: [{ view: "sky:Vir", title: "Virgo", text: "In this direction lies the galaxy M87, 55 million light years away (ESO)." }],
   de: [{ view: "sky:Vir", title: "Die Jungfrau", text: "In dieser Richtung liegt die Galaxie M87, 55 Millionen Lichtjahre entfernt (ESO)." }],
+};
+SIMS.nebWhat = {
+  en: [{ view: "sky:Ori", title: "Orion", text: "Below the belt lies the Orion Nebula, where stars are born." }],
+  de: [{ view: "sky:Ori", title: "Orion", text: "Unter dem Gürtel liegt der Orionnebel, in dem Sterne entstehen." }],
+};
+SIMS.nebPillars = {
+  en: [{ view: "sky:Ser", title: "Serpens", text: "In this direction lies the Eagle Nebula with the Pillars of Creation." }],
+  de: [{ view: "sky:Ser", title: "Die Schlange", text: "In dieser Richtung liegt der Adlernebel mit den Säulen der Schöpfung." }],
+};
+SIMS.nebDark = {
+  en: [{ view: "sky:Ori", title: "Orion", text: "The Horsehead lies in Orion too, a little nearer than the Orion Nebula." }],
+  de: [{ view: "sky:Ori", title: "Orion", text: "Auch der Pferdekopf liegt im Orion, etwas näher als der Orionnebel." }],
+};
+SIMS.nebRing = {
+  en: [{ view: "sky:Lyr", title: "Lyra", text: "In this direction lies the Ring Nebula, about 2,000 light years away (NASA)." }],
+  de: [{ view: "sky:Lyr", title: "Die Leier", text: "In dieser Richtung liegt der Ringnebel, etwa 2.000 Lichtjahre entfernt (NASA)." }],
+};
+SIMS.nebCrab = {
+  en: [{ view: "sky:Tau", title: "Taurus", text: "In Taurus lies the Crab Nebula, 6,500 light years away (NASA)." }],
+  de: [{ view: "sky:Tau", title: "Der Stier", text: "Im Stier liegt der Krebsnebel, 6.500 Lichtjahre entfernt (NASA)." }],
 };
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {

@@ -70,6 +70,11 @@ const PLAY = {
   bhWhat: ["./compactplay.js", "bhWhatWidget"],
   bhCenter: ["./compactplay.js", "bhCenterWidget"],
   bhImage: ["./compactplay.js", "bhImageWidget"],
+  nebWhat: ["./nebplay.js", "nebWhatWidget"],
+  nebPillars: ["./nebplay.js", "nebPillarsWidget"],
+  nebDark: ["./nebplay.js", "nebDarkWidget"],
+  nebRing: ["./nebplay.js", "nebRingWidget"],
+  nebCrab: ["./nebplay.js", "nebCrabWidget"],
 };
 export const hasPlay = (step) => step in PLAY;
 import { withCounters, whyBox, foldable, PHASES, phaseUi, phaseStepper, hasSimulation, simulateBox, followAnswers } from "./lernfluss.js";
