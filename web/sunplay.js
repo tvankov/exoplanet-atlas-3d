@@ -104,7 +104,7 @@ const TEXT = {
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
 
-export function sunWidget(lang) {
+export function sunWidget(lang, { show } = {}) {
   const tx = textOf(lang);
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -209,6 +209,6 @@ export function sunWidget(lang) {
   });
   run.append(track, time, go, note);
 
-  root.append(sunExplore(lang), sunInside(lang), sunEnd(lang), guessBox, run);
+  root.append(sunExplore(lang, show), sunInside(lang), sunEnd(lang, show), guessBox, run);
   return root;
 }

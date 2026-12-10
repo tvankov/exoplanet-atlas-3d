@@ -8494,7 +8494,7 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
   const pieces = {};
   const widgetOf = (step, n) => {
     const key = `${getLang()}:${step}`;
-    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang()) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
+    if (!(key in pieces)) pieces[key] = step === "sun" ? sunWidget(getLang(), { show }) : widget?.(step, { first: [n.zodReal, n.zodSign] }) ?? null;
     return pieces[key];
   };
   function stepView(step, onChange) {

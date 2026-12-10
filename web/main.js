@@ -1050,7 +1050,8 @@ return rays;
 }
 const sunRays = makeStarRays(SUN_COLOR, SUN_RADIUS * 16);
 scene.add(sunRays);
-scene.add(starGlow(SUN_COLOR, SUN_RADIUS * 7));
+const sunGlow = starGlow(SUN_COLOR, SUN_RADIUS * 7);
+scene.add(sunGlow);
 
 // Sizes inside a system view: the star has a fixed size, a planet has its real size
 // relative to its star (the Sun is about 109 Earth radii wide). That would make most planets
@@ -4811,8 +4812,9 @@ function animate() {
   milkyWay.position.copy(camera.position);
   sunRays.quaternion.copy(camera.quaternion); // the sheet faces the camera
   sunRays.material.uniforms.uTime.value = now;
-  sun.visible = sunReady && !(realScale && realHome); // in the home system of another star the Sun is just a star of the sky
+  sun.visible = sunReady && !(realScale && realHome) && !(exhibit && EXHIBITS[exhibit.name].hideSun); // some pictures of the Sun stand in its place // in the home system of another star the Sun is just a star of the sky
   sunRays.visible = sun.visible && camera.position.length() > SUN_RADIUS * 2.5;
+  sunGlow.visible = sun.visible;
   if (activeExo?.rays) {
     // The streamers of the star of the system that is open, the same sheet as the Sun's
     activeExo.rays.quaternion.copy(camera.quaternion);
@@ -8134,6 +8136,294 @@ EXHIBITS.betelgeuse = {
     debris.geometry.attributes.position.needsUpdate = true;
     debris.material.opacity = fade * Math.max(0.25, 1 - age / 14);
     for (const [i, layer] of rest.children.entries()) layer.material.uniforms.uOpacity.value = S(age, 3, 7) * fade * (i === 0 ? 1 : 0.4);
+  },
+};
+
+// ---- The Sun: an eruption and its end (the learning step "The Sun": "view:sunflare" and "view:sunend")
+// Two artist's pictures of our own Sun, drawn at its place (the Sun of the map is hidden behind them: hideSun). What they show is from NASA
+// Science (Sun Facts, Sunspots): flares are the most powerful explosions in the Solar System and can come with coronal mass ejections,
+// clouds of particles that can reach the Earth; in about 5 billion years the Sun becomes a red giant that engulfs Mercury and Venus and
+// possibly the Earth, then sheds its outer layers (a planetary nebula) and ends as a white dwarf, usually about as big as the Earth. Much
+// sped up; the sizes are not to scale (the caption says so); the Earth stays open, as NASA says "possibly".
+const SUN_TEXT = {
+  en: {
+    flare: "Solar eruption (artist's picture)",
+    end: "The end of the Sun (artist's picture)",
+    legend: ["Prominence: a loop of hot gas", "Flare: a flash of light", "Coronal mass ejection"],
+    again: "▶ Again from the start",
+    stage: ["Today: the Sun fuses hydrogen into helium", "Red giant: it engulfs Mercury and Venus, the Earth perhaps", "It sheds its outer layers: a planetary nebula", "A white dwarf is what remains"],
+    planets: { mercury: "Mercury", venus: "Venus", earth: "Earth" },
+    dwarf: "White dwarf",
+  },
+  de: {
+    flare: "Sonneneruption (künstlerisch)",
+    end: "Das Ende der Sonne (künstlerisch)",
+    legend: ["Protuberanz: ein Bogen aus heißem Gas", "Flare: ein Lichtblitz", "Koronaler Massenauswurf"],
+    again: "▶ Nochmal von vorn",
+    stage: ["Heute: die Sonne verschmilzt Wasserstoff zu Helium", "Roter Riese: er verschluckt Merkur und Venus, die Erde vielleicht", "Sie stößt ihre äußeren Schichten ab: ein planetarischer Nebel", "Übrig bleibt ein Weißer Zwerg"],
+    planets: { mercury: "Merkur", venus: "Venus", earth: "Erde" },
+    dwarf: "Weißer Zwerg",
+  },
+};
+const sunText = () => SUN_TEXT[lang] ?? SUN_TEXT.en;
+const sunPlace = (towards, away) => {
+  const point = solar.group.getWorldPosition(new THREE.Vector3());
+  return { point, eye: point.clone().addScaledVector(towards.clone().normalize(), away) };
+};
+// a button that starts the film again (the film runs by itself, over and over)
+const restartButton = (model) => ({
+  text: sunText().again,
+  press: () => (model.userData.restart = model.userData.lastT ?? 0),
+});
+const filmTime = (model, t, length) => (REDUCED_MOTION ? null : Math.max(0, t - (model.userData.restart ?? 0)) % length);
+
+const SUN_FLARE_FILM = 28; // seconds
+EXHIBITS.sunflare = {
+  note: "sunflareNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => sunText().flare,
+  place: () => sunPlace(new THREE.Vector3(0, 0.1, 1), 0.3),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xfff6d0, mid: 0xffc13d, cool: 0xf0a232, cells: 5.5, spots: 0.25 });
+    const glow = corona(2.0, 1, 0xffd27a, 0x6a2c06);
+    const halo = starGlow(0xffc060, 1);
+    group.add(star, glow, halo);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 2.0, 26);
+    group.scale.setScalar(unit);
+    for (const layer of halo.children) layer.material.uniforms.uSize.value *= unit * 3.2;
+    // where it happens: on the right edge of the disc, a little up
+    const dir = new THREE.Vector3(0.95, 0.3, 0.1).normalize();
+    const along = new THREE.Vector3(-0.3, 0.95, 0).normalize();
+    star.material.uniforms.uFlareDir.value.copy(dir);
+    // the loop of hot gas: a tube over the surface; it grows by scaling it from the middle of the Sun (its feet sink under the surface)
+    const height = 0.55;
+    const points = Array.from({ length: 28 }, (_, i) => {
+      const u = i / 27;
+      const foot = dir.clone().addScaledVector(along, 0.34 * (u - 0.5) * 2).normalize().multiplyScalar(0.985);
+      return foot.multiplyScalar(1 + height * Math.sin(Math.PI * u) ** 0.85);
+    });
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeMaterial = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const loop = new THREE.Group();
+    const outer = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.11, 10), tubeMaterial(0xff4a14, 0.7));
+    const inner = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.045, 8), tubeMaterial(0xffd9a0, 0.9));
+    loop.add(outer, inner);
+    group.add(loop);
+    // the cloud of the ejection: particles in a cone round the direction of the eruption
+    const random = mulberry(41);
+    const count = IS_MOBILE ? 700 : 1800;
+    const parts = Array.from({ length: count }, () => {
+      const jitter = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.95);
+      return { dir: dir.clone().add(jitter).normalize(), speed: 0.5 + random() ** 1.5 * 1.1 };
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const cloud = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffc080, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    cloud.frustumCulled = false;
+    const front = starGlow(0xffb060, 1);
+    for (const layer of front.children) layer.material.uniforms.uSize.value *= unit * 1.6;
+    front.visible = false;
+    group.add(cloud, front);
+    const words = sunText();
+    const model = group;
+    group.userData = { star, glow, halo, loop, outer, inner, cloud, front, parts, dir, height, unit, legend: [["#ff5a1f", words.legend[0]], ["#ffffff", words.legend[1]], ["#ffc080", words.legend[2]]] };
+    group.userData.button = restartButton(model);
+    return group;
+  },
+  // 1 to 7 s the loop rises, at 6.5 s the flash, at 7 s the loop breaks and the cloud goes out, until about 26 s it thins out
+  step(model, t, now) {
+    const d = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    d.lastT = t;
+    d.star.material.uniforms.uTime.value = now * 0.5;
+    d.glow.material.uniforms.uTime.value = now;
+    setEye(d.glow);
+    const f = filmTime(model, t, SUN_FLARE_FILM) ?? 8;
+    const rise = S(f, 1, 7);
+    const gone = S(f, 7.5, 11);
+    const k = (0.98 / (1 + d.height)) * (1 - rise) + rise * (1 - 0.25 * gone); // from under the surface to its full height
+    d.loop.scale.setScalar(k + 1e-4);
+    const fade = S(f, 1, 3) * (1 - gone);
+    d.outer.material.opacity = 0.8 * fade * (0.85 + 0.15 * Math.sin(now * 3));
+    d.inner.material.opacity = 0.9 * fade;
+    d.loop.visible = fade > 0.01;
+    const flash = S(f, 5.8, 7) * (1 - S(f, 7.2, 12));
+    d.star.material.uniforms.uFlare.value = flash * 0.6;
+    for (const [i, layer] of d.halo.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * (1 + flash * 1.2);
+    // the cloud
+    const age = f - 7;
+    const on = age > 0;
+    d.cloud.visible = on;
+    d.front.visible = on && age < 16;
+    if (!on) return;
+    const array = d.cloud.geometry.attributes.position.array;
+    for (const [i, p] of d.parts.entries()) {
+      const r = 1.02 + p.speed * 0.26 * age;
+      array.set([p.dir.x * r, p.dir.y * r, p.dir.z * r], i * 3);
+    }
+    d.cloud.geometry.attributes.position.needsUpdate = true;
+    d.cloud.material.opacity = S(age, 0, 0.8) * (1 - S(age, 12, 19));
+    d.front.position.copy(d.dir).multiplyScalar(1.02 + 0.26 * 0.95 * age);
+    for (const [i, layer] of d.front.children.entries()) layer.material.uniforms.uOpacity.value = (i === 0 ? 0.55 : 0.25) * (1 - S(age, 4, 12));
+  },
+};
+
+// the orbits of the end of the Sun, in units of the Sun's radius of the picture: the real distances (Mercury 0.387, Venus 0.723, Earth 1 au)
+// times 7.75, so that the swollen Sun just stops short of the Earth's orbit
+const SUN_END_FILM = 46;
+const SUN_END_ORBITS = [
+  { id: "mercury", au: 0.387, size: 0.3, low: 0x3a3733, high: 0x9a958c, seed: 2, speed: 1.4 },
+  { id: "venus", au: 0.723, size: 0.42, low: 0x9a6a2a, high: 0xe8c878, seed: 4, speed: 0.55, air: 0.5 },
+  { id: "earth", au: 1, size: 0.46, low: 0x16407a, high: 0x3f8f4f, seed: 6, speed: 0.34, ice: 0.2, air: 0.6 },
+];
+const SUN_END_K = 7.75;
+const WHITE_DWARF = { hot: new THREE.Color(0xffffff), mid: new THREE.Color(0xdfeaff), cool: new THREE.Color(0xbcd0ff) }; // blue white
+// the radius of the Sun in the film (seconds f): small, swelling to a red giant (just short of the Earth's orbit), shrinking to a white dwarf, gone, back
+function sunEndRadius(f) {
+  const S = THREE.MathUtils.smoothstep;
+  if (f < 24) return 1 + 6.3 * S(f, 4, 22);
+  if (f < 33) return 7.3 - 6.7 * S(f, 24, 32);
+  if (f < 41) return 0.6;
+  if (f < 43) return 0.6 * (1 - S(f, 41, 43));
+  return S(f, 43, 45);
+}
+const sunEndStage = (f) => (f < 4 ? 0 : f < 23 ? 1 : f < 33 ? 2 : f < 41 ? 3 : 0);
+EXHIBITS.sunend = {
+  note: "sunendNote",
+  hideSolar: true,
+  hideSun: true,
+  label: () => sunText().end,
+  place: () => sunPlace(new THREE.Vector3(0, 0.62, 0.78), 0.34),
+  build(point, eye) {
+    const group = new THREE.Group();
+    const star = starSurface({ hot: 0xfff6d0, mid: 0xffc13d, cool: 0xf0a232, cells: 5.5, spots: 0.2 });
+    const glow = corona(2.0, 1, 0xffd27a, 0x6a2c06);
+    const halo = starGlow(0xffc060, 1);
+    group.add(star, glow, halo);
+    group.position.copy(point);
+    const unit = modelUnit(point, eye, 9.4, 26);
+    group.scale.setScalar(unit);
+    const words = sunText();
+    // orbits and planets
+    const marks = [];
+    const planets = SUN_END_ORBITS.map((o) => {
+      const radius = o.au * SUN_END_K;
+      const ring = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, (_, i) => new THREE.Vector3(Math.cos((i / 96) * Math.PI * 2) * radius, 0, Math.sin((i / 96) * Math.PI * 2) * radius))),
+        new THREE.LineBasicMaterial({ color: 0x8aa2c8, transparent: true, opacity: 0.28 })
+      );
+      group.add(ring);
+      const mesh = rockyPlanet({ low: o.low, high: o.high, seed: o.seed, ice: o.ice ?? 0, air: o.air ?? 0 });
+      mesh.scale.setScalar(o.size);
+      group.add(mesh);
+      const label = labelSprite(words.planets[o.id]);
+      label.center.set(0.5, -1.7);
+      marks.push(label);
+      return { ...o, radius, mesh, label, phase: o.seed * 1.7 };
+    });
+    // the "perhaps" at the Earth, and the name of the white dwarf
+    const maybe = labelSprite("?");
+    maybe.center.set(0.5, -3);
+    const dwarfLabel = labelSprite(words.dwarf);
+    dwarfLabel.center.set(0.5, 2.4);
+    marks.push(maybe, dwarfLabel);
+    // the shed layers: points in a thick shell, teal, red and blue, as the glowing gas of a planetary nebula looks in pictures
+    const random = mulberry(97);
+    const count = IS_MOBILE ? 900 : 2600;
+    const shell = Array.from({ length: count }, () => {
+      const dir = new THREE.Vector3(random() * 2 - 1, (random() * 2 - 1) * 0.75, random() * 2 - 1).normalize();
+      return { dir, j: 0.8 + random() * 0.4, c: random() };
+    });
+    const colours = new Float32Array(count * 3);
+    for (const [i, p] of shell.entries()) {
+      const c = p.c < 0.5 ? [0.3, 0.85, 0.8] : p.c < 0.8 ? [1, 0.4, 0.35] : [0.5, 0.65, 1];
+      colours.set(c, i * 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    const nebula = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    nebula.frustumCulled = false;
+    group.add(nebula);
+    const legend = [["#ffb53c", words.stage[0]]];
+    group.userData = { star, glow, halo, planets, nebula, shell, maybe, dwarfLabel, unit, legend, extraMarks: [...marks], stageNow: -1 };
+    group.userData.button = restartButton(group);
+    return group;
+  },
+  step(model, t, now) {
+    const d = model.userData;
+    const S = THREE.MathUtils.smoothstep;
+    d.lastT = t;
+    const f = filmTime(model, t, SUN_END_FILM) ?? 20;
+    const r = sunEndRadius(f);
+    const giant = Math.min(1, Math.max(0, (r - 1) / 6.3));
+    const dwarf = f >= 24 ? S(f, 24, 31) : 0;
+    const u = d.star.material.uniforms;
+    u.uTime.value = now * 0.5;
+    u.uCells.value = 5.5 - 3.4 * giant;
+    // yellow, red as it swells, blue white as a dwarf
+    const rgb = [1 - 0.1 * giant, 1 - 0.66 * giant, 1 - 0.9 * giant];
+    u.uTint.value.setRGB(rgb[0] + dwarf * (0.9 - rgb[0]), rgb[1] + dwarf * (1.05 - rgb[1]), rgb[2] + dwarf * (1.7 - rgb[2]));
+    u.uHot.value.set(0xfff6d0).lerp(WHITE_DWARF.hot, dwarf);
+    u.uMid.value.set(0xffc13d).lerp(WHITE_DWARF.mid, dwarf);
+    u.uCool.value.set(0xf0a232).lerp(WHITE_DWARF.cool, dwarf);
+    d.star.scale.setScalar(Math.max(r, 0.001));
+    d.star.visible = r > 0.01;
+    // the gas round it and its glow follow its size; a dwarf has no corona of that kind
+    d.glow.visible = r > 0.9 && f < 24 || (f >= 43);
+    d.glow.scale.setScalar(Math.max(r, 0.01) * 2.0);
+    d.glow.material.uniforms.uTime.value = now;
+    const glowColour = giant > 0 ? [0xff6a38, 0x5a1006] : [0xffd27a, 0x6a2c06];
+    d.glow.material.uniforms.uColor.value.set(glowColour[0]);
+    d.glow.material.uniforms.uEdge.value.set(glowColour[1]);
+    setEye(d.glow);
+    for (const [i, layer] of d.halo.children.entries()) {
+      layer.material.uniforms.uSize.value = d.unit * Math.max(r * 3.2, 1.5) * (i === 0 ? 1 : 2.4);
+      layer.material.uniforms.uColor.value.setRGB(1 - 0.2 * giant + dwarf * -0.1, 0.78 - 0.4 * giant + dwarf * 0.2, 0.38 - 0.2 * giant + dwarf * 0.6);
+      layer.material.uniforms.uOpacity.value = (i === 0 ? 0.5 : 0.2) * (1 + dwarf * 0.6);
+    }
+    // the planets go round; a planet inside the swollen Sun is gone, the Earth stays (open)
+    const world = new THREE.Vector3();
+    for (const p of d.planets) {
+      const angle = p.phase + p.speed * (f + 1);
+      p.mesh.position.set(Math.cos(angle) * p.radius, 0, Math.sin(angle) * p.radius);
+      p.mesh.rotation.y = now * 0.4;
+      p.mesh.material.uniforms.uStar.value.copy(model.position);
+      let sc = 1;
+      if (p.id !== "earth") sc = f < 24 ? 1 - S(r, p.radius - p.size - 0.3, p.radius - p.size + 0.05) : f < 42 ? 0 : S(f, 42, 43.5);
+      p.mesh.scale.setScalar(Math.max(p.size * sc, 1e-4));
+      p.mesh.visible = sc > 0.02;
+      model.localToWorld(world.copy(p.mesh.position));
+      p.label.position.copy(world);
+      p.label.visible = sc > 0.5;
+      if (p.id === "earth") d.maybe.position.copy(world);
+    }
+    const earthMaybe = f >= 19 && f < 42;
+    d.maybe.visible = earthMaybe;
+    d.dwarfLabel.position.copy(model.position);
+    d.dwarfLabel.visible = f >= 33 && f < 41;
+    // the shed layers
+    const age = f - 23;
+    d.nebula.visible = age > 0 && age < 20;
+    if (d.nebula.visible) {
+      const array = d.nebula.geometry.attributes.position.array;
+      for (const [i, p] of d.shell.entries()) {
+        const rr = (7.2 + 0.2 * age) * p.j;
+        array.set([p.dir.x * rr, p.dir.y * rr, p.dir.z * rr], i * 3);
+      }
+      d.nebula.geometry.attributes.position.needsUpdate = true;
+      d.nebula.material.opacity = S(age, 0, 1.5) * (1 - S(age, 10, 19));
+    }
+    // the caption of the stage
+    const stage = sunEndStage(f);
+    if (stage !== d.stageNow) {
+      d.stageNow = stage;
+      const row = document.querySelector("#exhibit-legend span");
+      if (row?.lastChild) row.lastChild.nodeValue = sunText().stage[stage];
+    }
   },
 };
 

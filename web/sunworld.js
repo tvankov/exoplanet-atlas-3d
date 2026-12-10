@@ -378,6 +378,8 @@ const TEXT = {
       radiation: { name: "Radiative zone", text: "The layer between the core and the convection zone." },
       core: { name: "Core", text: "The hottest part: about 15 million °C, about 138,000 kilometres thick. Here hydrogen fuses into helium and powers the heat and light of the Sun. The pressure keeps the Sun from collapsing under its own mass." },
     },
+    flare3d: "See an eruption in 3D",
+    end3d: "See the end of the Sun in 3D",
     endTitle: "How does the Sun end?",
     endHint: "Move the slider or play the film. Not to scale: the Sun is drawn larger than it is.",
     play: "Play",
@@ -414,6 +416,8 @@ const TEXT = {
       radiation: { name: "Strahlungszone", text: "Die Schicht zwischen dem Kern und der Konvektionszone." },
       core: { name: "Kern", text: "Der heißeste Teil: etwa 15 Millionen °C, etwa 138.000 Kilometer dick. Hier verschmilzt Wasserstoff zu Helium und liefert Wärme und Licht der Sonne. Der Druck verhindert, dass die Sonne unter ihrer eigenen Masse zusammenfällt." },
     },
+    flare3d: "Eine Eruption in 3D ansehen",
+    end3d: "Das Ende der Sonne in 3D ansehen",
     endTitle: "Wie endet die Sonne?",
     endHint: "Zieh den Regler oder spiel den Film ab. Nicht maßstabsgetreu: Die Sonne ist größer gezeichnet, als sie ist.",
     play: "Abspielen",
@@ -445,7 +449,15 @@ const card = (name, text) => {
   return box;
 };
 
-export function sunExplore(lang) {
+// a button that shows the same thing in the 3D view behind the panel (main.js, EXHIBITS.sunflare and EXHIBITS.sunend)
+const threeD = (label, go) => {
+  const b = el("button", "uni-primary sun-3d", label);
+  b.type = "button";
+  b.addEventListener("click", go);
+  return b;
+};
+
+export function sunExplore(lang, show) {
   const tx = textOf(lang);
   const root = el("div", "sun-part");
   root.append(el("h4", "", tx.findTitle), el("p", "hint", tx.findHint));
@@ -466,6 +478,7 @@ export function sunExplore(lang) {
     count.classList.toggle("done", found.size === 4);
   });
   root.append(canvas, count, info);
+  if (show) root.append(threeD(tx.flare3d, () => show("view:sunflare")));
   return root;
 }
 
@@ -514,7 +527,7 @@ export function sunInside(lang) {
   return root;
 }
 
-export function sunEnd(lang) {
+export function sunEnd(lang, show) {
   const tx = textOf(lang);
   const root = el("div", "sun-part");
   root.append(el("h4", "", tx.endTitle), el("p", "hint", tx.endHint));
@@ -555,5 +568,6 @@ export function sunEnd(lang) {
   label();
   animate(canvas, (ctx, t) => drawEnd(ctx, t, Number(slider.value) / 1000));
   root.append(canvas, slider, when, stage, play);
+  if (show) root.append(threeD(tx.end3d, () => show("view:sunend")));
   return root;
 }
