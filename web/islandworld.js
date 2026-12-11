@@ -582,17 +582,40 @@ function box(w, h, d, mat, unit = mat.userData?.unit ?? 4) {
   }
   return new THREE.Mesh(g, mat);
 }
-// a gabled roof of tiles, as a prism along x
-function gableRoof(w, d, h, mat) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-d / 2 - 0.8, 0);
-  shape.lineTo(0, h);
-  shape.lineTo(d / 2 + 0.8, 0);
-  shape.closePath();
-  const g = new THREE.ExtrudeGeometry(shape, { depth: w + 1.6, bevelEnabled: false });
-  g.translate(0, 0, -(w + 1.6) / 2);
-  g.rotateY(Math.PI / 2);
-  return new THREE.Mesh(g, mat);
+// a gabled roof along x: two sloping planes of tiles, laid so that the rows of tiles run down the slope, a ridge on top and the
+// two gable ends in the wall's plaster. The eaves hang 0.8 m over the walls and sit at y = 0.
+function gableRoof(w, d, h, mat, wallMat) {
+  const group = new THREE.Group();
+  const over = 0.8;
+  const k = h / (d / 2 + over); // the rise per metre
+  const len = Math.hypot(d / 2 + over, h) + 0.3; // along the slope, a little past the ridge
+  for (const s of [-1, 1]) {
+    const plane = box(w + over * 2, 0.3, len, mat); // its top face is textured with u along the eave and v down the slope
+    plane.rotation.x = s * Math.atan(k);
+    plane.position.set(0, h / 2, (s * (d / 2 + over)) / 2);
+    group.add(plane);
+  }
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, w + over * 2, 10), mat);
+  ridge.rotation.z = Math.PI / 2;
+  ridge.position.y = h + 0.1;
+  group.add(ridge);
+  if (wallMat) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-d / 2, 0);
+    shape.lineTo(-d / 2, over * k);
+    shape.lineTo(0, h);
+    shape.lineTo(d / 2, over * k);
+    shape.lineTo(d / 2, 0);
+    shape.closePath();
+    const g = new THREE.ExtrudeGeometry(shape, { depth: w - 0.02, bevelEnabled: false });
+    g.translate(0, 0, -(w - 0.02) / 2);
+    g.rotateY(Math.PI / 2);
+    const uv = g.attributes.uv;
+    const unit = wallMat.userData?.unit ?? 4;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / unit, uv.getY(i) / unit); // the extrusion's coordinates are in metres
+    group.add(new THREE.Mesh(g, wallMat));
+  }
+  return group;
 }
 // a row of windows on one side of a building: a frame, the glass with a cross bar, a white sill below and a lintel above
 const trimMat = new THREE.MeshStandardMaterial({ color: "#f6f3ec", roughness: 0.7 });
@@ -655,10 +678,8 @@ export function buildings(tx) {
   // the big hall is clad in ribbed metal sheet
   const sheet = untile(new THREE.MeshStandardMaterial({ color: "#f4f8fb", map: photo("corrugated"), roughness: 0.55, metalness: 0 }), 16); // 16 ribs a repeat
   const woodDoor = new THREE.MeshStandardMaterial({ color: "#5a3a26", roughness: 0.7 });
-  const roofTiles = photo("roof_tiles").clone();
-  roofTiles.repeat.set(1 / 6, 1 / 6); // the roof's own coordinates are in metres; the photo shows about 6 m of tiles
-  roofTiles.needsUpdate = true;
-  const tiles = untile(new THREE.MeshStandardMaterial({ color: "#ffffff", map: roofTiles, roughness: 0.8 }), 25); // about 25 columns of tiles a repeat
+  const tiles = untile(new THREE.MeshStandardMaterial({ color: "#ffffff", map: photo("roof_tiles"), roughness: 0.8 }), 25); // about 25 columns of tiles a repeat
+  tiles.userData.unit = 6; // the photo shows about 6 m of tiles
   const blue = new THREE.MeshStandardMaterial({ color: "#3a5f8a", roughness: 0.6 });
   const frame = new THREE.MeshStandardMaterial({ color: "#6b4a32", roughness: 0.8 });
   const glass = new THREE.MeshStandardMaterial({ color: "#2b3a48", roughness: 0.15, metalness: 0.3 });
@@ -703,7 +724,7 @@ export function buildings(tx) {
     const { b } = byId.engines;
     const hall = box(34, 11, 20, wall);
     hall.position.y = 5.5;
-    const roof = gableRoof(34, 20, 6, tiles);
+    const roof = gableRoof(34, 20, 6, tiles, wall);
     roof.position.y = 11;
     b.add(hall, roof);
     plinth(b, 34, 20);
@@ -720,7 +741,7 @@ export function buildings(tx) {
     const { b } = byId.tanks;
     const hall = box(24, 10, 18, wall);
     hall.position.set(-9, 5, -5);
-    const roof = gableRoof(24, 18, 5, tiles);
+    const roof = gableRoof(24, 18, 5, tiles, wall);
     roof.position.set(-9, 10, -5);
     b.add(hall, roof);
     plinth(b, 24, 18, -9, -5);
@@ -751,7 +772,7 @@ export function buildings(tx) {
     const { b } = byId.control;
     const hall = box(22, 7, 14, wall);
     hall.position.y = 3.5;
-    const roof = gableRoof(22, 14, 4, tiles);
+    const roof = gableRoof(22, 14, 4, tiles, wall);
     roof.position.y = 7;
     const deck = box(22, 0.5, 5, frame);
     deck.position.set(0, 0.8, 9.5);
