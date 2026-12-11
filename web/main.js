@@ -2452,6 +2452,34 @@ function planetMaterial(p) {
   // Relief for Mercury: the brightness of the map is used as a height guess, so craters and ridges
   // catch the light. It is not a measured height map (the map has enhanced colours), see README.
   const material = new THREE.MeshLambertMaterial(p.bump ? { map, bumpMap: map, bumpScale: p.bump } : { map });
+  if (p.dwarf) {
+    // Ceres and Pluto as the Dawn and New Horizons pictures show them: more contrast in the craters, ridges and the bright patches, the disc
+    // a little darker towards its edge. Pluto has a thin blue haze of nitrogen and soot particles above its limb (NASA, New Horizons); Ceres
+    // has no air. The grey maps keep their colours.
+    const haze = p.name === "Pluto" ? "vec3(0.35, 0.55, 0.95) * pow(1.0 - mu, 5.0) * 0.28" : "vec3(0.0)";
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          {
+            float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 c = mix(vec3(lum), diffuseColor.rgb, 1.0);
+            diffuseColor.rgb = max((c - 0.1) * 1.25 + 0.1, 0.0);
+          }`
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `{
+            float mu = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+            float lit = clamp(dot(outgoingLight, vec3(0.3333)) * 1.4, 0.0, 1.0);
+            outgoingLight *= mix(0.72, 1.0, pow(mu, 0.35));
+            outgoingLight += ${haze} * lit;
+          }
+          #include <opaque_fragment>`
+        );
+    };
+  }
   if (p.name === "Mercury") {
     // Mercury as the MESSENGER pictures show it: grey with a brown tint, more contrast in the craters and rays, the disc darker towards its
     // edge; no air, so no haze and a sharp line between day and night (NASA)
