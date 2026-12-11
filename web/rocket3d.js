@@ -388,6 +388,7 @@ export function openIsland(lang, store, onClose = null) {
 
   // the camera: first the way down from space, then turning around the pad
   const controls = new OrbitControls(camera, renderer.domElement);
+  if (/[?&]dev(&|$)/.test(location.search)) window.__island = { camera, controls, scene, renderer }; // only for checking the view while developing
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 30;

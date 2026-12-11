@@ -447,6 +447,10 @@ third party source calls its licence ODbL, which CDS has not confirmed.
   maps, is generally not subject to copyright and may be used if NASA is acknowledged as the source and no endorsement is
   implied. The mountain relief is an approximation made from the shaded topography map, not a height map. Exoplanets have no
   such pictures, their looks are invented and labelled as such.
+- Island textures of the rocket workshop (`web/textures/island/`): Poly Haven, licensed CC0 (public domain, no credit
+  required, given anyway): "Grass Ground" (`grass.jpg`), "Coast Sand 01" (`sand.jpg`), "Plastered Wall" (`plaster.jpg`) and
+  "Clay Roof Tiles" (`roof_tiles.jpg`), the last two by Amal Kumar. Shrunk from 1024 to 512 pixels; the plaster was made lighter
+  and its contrast raised, the roof tiles made lighter.
 - Moon texture: NASA Scientific Visualization Studio, "CGI Moon Kit" by Ernie Wright, built from Lunar Reconnaissance
   Orbiter data (`web/textures/moon.jpg`, `lroc_color_2k.jpg`). Same NASA terms as the Earth texture: acknowledge NASA as the
   source, imply no endorsement. The Moon's distance from Earth is not to scale (see the code comment).

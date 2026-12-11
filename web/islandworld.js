@@ -222,11 +222,22 @@ function roadDistance(x, z) {
   return best;
 }
 const shadows = (o, cast = true, receive = true) => (o.traverse((m) => m.isMesh && ((m.castShadow = cast), (m.receiveShadow = receive))), o);
+// photo textures (Poly Haven, CC0, see the README), 512 pixels, repeated; loaded only when the island is opened
+const photoCache = {};
+function photo(name) {
+  if (photoCache[name]) return photoCache[name];
+  const t = new THREE.TextureLoader().load(`textures/island/${name}.jpg`);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return (photoCache[name] = t);
+}
 function islandMesh() {
   const g = new THREE.PlaneGeometry(ISLAND_R * 3, ISLAND_R * 3, 260, 260);
   g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position;
   const colours = [];
+  const kinds = []; // how much of the place is sand, grass and hard ground (road, concrete): it picks the photo for the detail
   const wet = new THREE.Color("#b49c72");
   const sand = new THREE.Color("#eadbb8");
   const dune = new THREE.Color("#d9c49a");
@@ -250,10 +261,36 @@ function islandMesh() {
     if (Math.hypot(x, z) < PAD_R * 1.02) c.copy(concrete).multiplyScalar(0.92 + grain * 0.12);
     for (const s of SITES) if (Math.hypot(x - s.x, z - s.z) < s.r * 0.92) c.copy(concrete).multiplyScalar(0.94 + grain * 0.1);
     colours.push(c.r, c.g, c.b);
+    let k = h < 4.2 ? [1, 0, 0] : [0, 1, 0];
+    if (h >= 4.2 && h < 5.5) k = [smooth(5.5, 4.2, h), 1 - smooth(5.5, 4.2, h), 0];
+    if ((h > 4 && roadDistance(x, z) < 3.2) || Math.hypot(x, z) < PAD_R * 1.02 || SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r * 0.92)) k = [0, 0, 1];
+    kinds.push(...k);
   }
   g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  g.setAttribute("kind", new THREE.Float32BufferAttribute(kinds, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  // the colour of a place stays as it is; the photo adds its detail (blades, grains), as the photo divided by its own average colour, in two
+  // sizes mixed so that the repeat does not show
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.tGrass = { value: photo("grass") };
+    sh.uniforms.tSand = { value: photo("sand") };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 kind;\nvarying vec3 vKind;\nvarying vec2 vXZ;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvKind = kind;\nvXZ = (modelMatrix * vec4(position, 1.0)).xz;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D tGrass;\nuniform sampler2D tSand;\nvarying vec3 vKind;\nvarying vec2 vXZ;\n" +
+        "vec3 detail(sampler2D t, vec2 uv){ vec3 a = texture2D(t, uv).rgb * 0.6 + texture2D(t, uv * 0.21 + 0.37).rgb * 0.4; vec3 m = textureLod(t, vec2(0.5), 12.0).rgb; return a / max(m, vec3(0.05)); }")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        // grass in three sizes: blades, tufts, and big patches of drier and greener grass seen from far
+        vec3 dg = pow(detail(tGrass, vXZ / 7.0), vec3(1.7)) * pow(detail(tGrass, vXZ / 38.0 + 0.5), vec3(2.6)) * pow(detail(tGrass, vXZ / 160.0 + 0.2), vec3(2.0));
+        vec3 ds = detail(tSand, vXZ / 5.0);
+        float lum = dot(ds, vec3(0.333));
+        vec3 dh = vec3(mix(1.0, lum, 0.6));
+        vec3 d = ds * vKind.x + dg * vKind.y + dh * vKind.z;
+        diffuseColor.rgb *= mix(vec3(1.0), d, 0.85);`);
+  };
+  const m = new THREE.Mesh(g, mat);
   m.receiveShadow = true;
   return m;
 }
@@ -467,7 +504,17 @@ function sign(text) {
   s.renderOrder = 10;
   return s;
 }
-const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+// a box whose texture is measured in metres (one repeat every 4 m on every side), so that walls of all sizes show the same plaster
+function box(w, h, d, mat) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  const faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x, -x, +y, -y, +z, -z
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+    const i = f * 4 + k;
+    uv.setXY(i, (uv.getX(i) * faces[f][0]) / 4, (uv.getY(i) * faces[f][1]) / 4);
+  }
+  return new THREE.Mesh(g, mat);
+}
 // a gabled roof of tiles, as a prism along x
 function gableRoof(w, d, h, mat) {
   const shape = new THREE.Shape();
@@ -494,8 +541,11 @@ function windows(group, w, y, z, count, mat, frame) {
 // the buildings, one for each part of the rocket; each one shows what is built in it, and its sign lights up when that part changes
 export function buildings(tx) {
   const group = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: "#f3eee4", roughness: 0.9 });
-  const tiles = new THREE.MeshStandardMaterial({ color: "#b4532e", roughness: 0.8 });
+  const wall = new THREE.MeshStandardMaterial({ color: "#fffaf0", map: photo("plaster"), roughness: 0.92 });
+  const roofTiles = photo("roof_tiles").clone();
+  roofTiles.repeat.set(1 / 6, 1 / 6); // the roof's own coordinates are in metres; the photo shows about 6 m of tiles
+  roofTiles.needsUpdate = true;
+  const tiles = new THREE.MeshStandardMaterial({ color: "#ffffff", map: roofTiles, roughness: 0.8 });
   const blue = new THREE.MeshStandardMaterial({ color: "#3a5f8a", roughness: 0.6 });
   const frame = new THREE.MeshStandardMaterial({ color: "#6b4a32", roughness: 0.8 });
   const glass = new THREE.MeshStandardMaterial({ color: "#2b3a48", roughness: 0.15, metalness: 0.3 });
