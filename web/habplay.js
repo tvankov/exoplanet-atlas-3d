@@ -122,8 +122,96 @@ const TEXT = {
     gasNames: { o2: "Sauerstoff", co2: "Kohlendioxid", ch4: "Methan" },
     gas: { none: "Noch nichts gefunden.", one: "Ein Gas allein ist ein schwacher Hinweis: Es kann auch ohne Leben entstehen.", all: "Alle drei zusammen wären ein starker Hinweis auf mögliches Leben. Trotzdem kein Beweis: Die Frage ist offen." },
   },
+  ja: {
+    nf: "ja",
+    loading: "NASAの表を読み込んでいます …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    calc: "地図と同じ計算です。大気なし、地球と同じような反射率30 %。",
+    au: (v) => `${v} au`,
+    goldTitle: "熱すぎ、寒すぎ、ちょうどいい",
+    goldHint: "太陽のような恒星から惑星を離してみよう。上に大気なしの温度が出ます。",
+    gold: { hot: "熱すぎる：水は蒸発してしまいます。", fit: "ゾーンの中：液体の水がありうるかもしれません。", cold: "寒すぎる：水は凍ってしまいます。" },
+    goldAt: (au, c) => `恒星から${au} au：大気なしで約${c} °C。`,
+    earthNote: "地球（1 au）は大気がなければ約-19 °Cです。大気が地球を暖かく保っています。",
+    zoneTitle: "どの恒星にも自分のゾーンがある",
+    zoneHint: "緑の帯は、惑星が大気なしで37から-93 °Cになる場所です（この地図の決まり）。恒星を選ぼう。縮尺も一緒に変わります。",
+    zoneCard: (name, t, r, inner, outer) => [`${name}：${t} K、半径は太陽の${r}倍。`, `ゾーンは${inner}から${outer} au。`],
+    sunName: "太陽",
+    waterTitle: "氷、水、水蒸気",
+    waterHint: "海面の気圧での水です。温度を動かそう。",
+    water: { ice: "氷：固体。", liquid: "液体の水：私たちの知る生命に必要なもの。", steam: "水蒸気：気体。" },
+    atmosTitle: "大気のはたらき",
+    atmosHint: "灰色：大気なしで計算した値。色つき：平均の測定値（NASA）。その差が大気のはたらきです。",
+    without: "大気なし",
+    measured: "測定値",
+    atmosCard: { venus: "金星：主に二酸化炭素の92気圧の大気が熱を閉じ込めます。NASAは平均464 °Cとしています（NASAの別のページでは467 °C）。", earth: "地球：1気圧。大気が地球を約-19 °Cから15 °Cに暖めます。水にちょうどいい温度です。", mars: "火星：わずか0.01気圧。薄すぎて、暖めることも水を長く液体に保つこともできません。" },
+    names3: { venus: "金星", earth: "地球", mars: "火星" },
+    pickTitle: "生命には何が必要？",
+    pickHint: "私たちの知る生命に必要な3つのものを選ぼう。",
+    pickNames: { water: "液体の水", blocks: "化学的な材料", energy: "エネルギー源", gold: "金", moon: "大きな衛星", oxygen: "大気中の酸素" },
+    pickRight: "正解：液体の水、化学的な材料、エネルギー源です（NASA）。",
+    pickWrong: (n) => `3つ中${n}つ正解。もう一度。`,
+    pickOxygen: "大気中の酸素はNASAのリストにはありません。水、材料、エネルギーです。",
+    pickAgain: "もう一度",
+    lifeTitle: "生命はどこまで熱さに耐えられる？",
+    lifeHint: "0から450 °Cまでの温度計です。印をタップしよう。",
+    marks: { ice: "0 °C：水が凍る", amoeba: "63 °C：アメーバがまだ分裂する（NASA 2026）。細胞核を持つ生物の記録", boil: "100 °C：海面で水が沸騰する", vent: "400 °C以上：深海の熱水噴出孔の水（NOAA）。大きな圧力で液体のまま", venus: "464 °C：金星の表面" },
+    candTitle: "最も近い候補",
+    candHint: "大気なしで180から310 Kになり、大きさが地球の1.6倍までの、この地図の惑星です。最初の選別であって、何かの証拠ではありません。",
+    ly: (v) => `${v}光年`,
+    gasTitle: "ガス探偵",
+    gasHint: "望遠鏡が惑星の大気にあるガスを見つけます。どれか選ぼう。",
+    gasNames: { o2: "酸素", co2: "二酸化炭素", ch4: "メタン" },
+    gas: { none: "まだ何も見つかっていません。", one: "1つのガスだけでは弱い手がかりです。生命がなくてもできることがあります。", all: "3つそろえば、生命がいるかもしれない強い手がかりになります。それでも証拠ではありません。問いはまだ開かれています。" },
+  },
+  bg: {
+    nf: "bg",
+    loading: "Таблицата на НАСА се зарежда …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    calc: "Изчислено както в картата: без въздух, с отражение като на Земята от 30 %.",
+    au: (v) => `${v} AU`,
+    goldTitle: "Твърде горещо, твърде студено, точно както трябва",
+    goldHint: "Отдалечи планетата от звезда като Слънцето. Над нея е температурата ѝ без въздух.",
+    gold: { hot: "Твърде горещо: водата би се изпарила.", fit: "В зоната: течна вода би могла да е възможна.", cold: "Твърде студено: водата би замръзнала." },
+    goldAt: (au, c) => `${au} AU от звездата: около ${c} °C без въздух.`,
+    earthNote: "Земята (1 AU) би имала около -19 °C без въздух; въздухът ѝ я държи по-топла.",
+    zoneTitle: "Всяка звезда има своя зона",
+    zoneHint: "Зелената ивица е там, където планета би имала от 37 до -93 °C без въздух (правилото на картата). Избери звезда; мащабът се променя с нея.",
+    zoneCard: (name, t, r, inner, outer) => [`${name}: ${t} K, радиус ${r} × Слънцето.`, `Зона от ${inner} до ${outer} AU.`],
+    sunName: "Слънцето",
+    waterTitle: "Лед, вода, пара",
+    waterHint: "Вода при налягането на въздуха на морското равнище. Промени температурата.",
+    water: { ice: "Лед: твърд.", liquid: "Течна вода: това, от което се нуждае животът, какъвто го познаваме.", steam: "Пара: газ." },
+    atmosTitle: "Какво прави въздухът",
+    atmosHint: "Сиво: изчислено без въздух. Цветно: средно измерено (НАСА). Разликата е това, което прави въздухът.",
+    without: "без въздух",
+    measured: "измерено",
+    atmosCard: { venus: "Венера: 92 bar, предимно въглероден диоксид, задържат топлината. НАСА дава средно 464 °C (друга страница на НАСА: 467 °C).", earth: "Земя: 1 bar. Въздухът я затопля от около -19 до 15 °C: точно както трябва за водата.", mars: "Марс: само 0,01 bar. Твърде рядък, за да го затопли или да държи водата течна дълго." },
+    names3: { venus: "Венера", earth: "Земя", mars: "Марс" },
+    pickTitle: "От какво се нуждае животът?",
+    pickHint: "Избери трите неща, от които се нуждае животът, какъвто го познаваме.",
+    pickNames: { water: "Течна вода", blocks: "Химични градивни елементи", energy: "Източник на енергия", gold: "Злато", moon: "Голяма луна", oxygen: "Кислород във въздуха" },
+    pickRight: "Правилно: течна вода, химични градивни елементи и източник на енергия (НАСА).",
+    pickWrong: (n) => `${n} от 3 правилни. Опитай пак.`,
+    pickOxygen: "Кислородът във въздуха не е в списъка на НАСА: вода, градивни елементи и енергия.",
+    pickAgain: "Отново",
+    lifeTitle: "Колко горещо може да понесе животът?",
+    lifeHint: "Термометър от 0 до 450 °C. Докосни знак.",
+    marks: { ice: "0 °C: водата замръзва", amoeba: "63 °C: една амеба още се дели (НАСА 2026), рекорд за живот с клетъчно ядро", boil: "100 °C: водата кипи на морското равнище", vent: "над 400 °C: вода при дълбоководни извори (NOAA); остава течна под голямото налягане", venus: "464 °C: повърхността на Венера" },
+    candTitle: "Най-близките кандидати",
+    candHint: "Планети от картата, които без въздух биха имали 180 до 310 K и са най-много 1,6 пъти по-големи от Земята. Първи подбор, а не доказателство за нещо.",
+    ly: (v) => `${v} св. г.`,
+    gasTitle: "Газов детектив",
+    gasHint: "Телескоп открива газове във въздуха на планета. Избери кои.",
+    gasNames: { o2: "Кислород", co2: "Въглероден диоксид", ch4: "Метан" },
+    gas: { none: "Още нищо не е открито.", one: "Само един газ е слаб намек: може да се образува и без живот.", all: "И трите заедно биха били силен намек за възможен живот. Пак не е доказателство: въпросът е отворен." },
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -152,6 +240,16 @@ const TRUTHS = {
       ["Flüssiges Wasser ist für Leben, wie wir es kennen, unverzichtbar.", true, "Ja, nach der NASA."],
       ["Auch Größe, Luft und ein ruhiger Stern zählen.", true, "Ja: Die Zone ist nur eine erste Auswahl (NASA)."],
     ],
+    ja: [
+      ["ハビタブルゾーンにある惑星には必ず生命がいる。", false, "いいえ：ゾーンが示すのは、表面に液体の水がありうるかもしれないということだけです。"],
+      ["液体の水は、私たちの知る生命に欠かせない。", true, "はい、NASAによれば。"],
+      ["大きさ、大気、穏やかな恒星も大切だ。", true, "はい：ゾーンは最初の選別にすぎません（NASA）。"],
+    ],
+    bg: [
+      ["Планета в обитаемата зона със сигурност има живот.", false, "Не: зоната казва само, че на повърхността ѝ би могла да има течна вода."],
+      ["Течната вода е необходима за живота, какъвто го познаваме.", true, "Да, според НАСА."],
+      ["Размерът, въздухът и спокойната звезда също имат значение.", true, "Да: зоната е само първи подбор (НАСА)."],
+    ],
   },
   habWater: {
     en: [
@@ -164,6 +262,16 @@ const TRUTHS = {
       ["Enceladus schleudert Wasserdampf und Eisteilchen ins All.", true, "Ja: aus Fontänen über seinem inneren Ozean."],
       ["Bis zu 60 % des Körpers eines Erwachsenen sind Wasser.", true, "Ja."],
     ],
+    ja: [
+      ["海は表面にしか存在できない。", false, "いいえ：エウロパとエンケラドゥスはおそらく氷の下に海を隠しています。"],
+      ["エンケラドゥスは水蒸気と氷の粒を宇宙に噴き出している。", true, "はい：内部の海の上にある噴出口からです。"],
+      ["大人の体の最大60 %は水だ。", true, "はい。"],
+    ],
+    bg: [
+      ["Океани може да има само на повърхността.", false, "Не: Европа и Енцелад вероятно крият океани под леда."],
+      ["Енцелад изхвърля водна пара и ледени зрънца в космоса.", true, "Да: от фонтани над вътрешния си океан."],
+      ["До 60 % от тялото на възрастен човек е вода.", true, "Да."],
+    ],
   },
   habIngredients: {
     en: [
@@ -173,6 +281,14 @@ const TRUTHS = {
     de: [
       ["Curiosity hat Leben auf dem Mars gefunden.", false, "Nein: Er fand organische Moleküle. Die können auch ohne Leben entstehen."],
       ["Das Gestein mit den Molekülen ist etwa drei Milliarden Jahre alt.", true, "Ja: der Boden eines früheren Sees im Gale-Krater."],
+    ],
+    ja: [
+      ["キュリオシティは火星で生命を見つけた。", false, "いいえ：見つけたのは有機分子です。有機分子は生命がなくてもできることがあります。"],
+      ["その分子が見つかった岩は約30億年前のものだ。", true, "はい：ゲール・クレーターにあったかつての湖の底です。"],
+    ],
+    bg: [
+      ["Кюриосити откри живот на Марс.", false, "Не: откри органични молекули. Те могат да се образуват и без живот."],
+      ["Скалата с молекулите е на около три милиарда години.", true, "Да: дъното на някогашно езеро в кратера Гейл."],
     ],
   },
   habExtreme: {
@@ -186,9 +302,19 @@ const TRUTHS = {
       ["Lebewesen an den Grenzen des Bewohnbaren heißen Extremophile.", true, "Ja: bei extremer Hitze, Säure oder Strahlung."],
       ["Riesenröhrenwürmer an den Quellen wachsen sehr langsam.", false, "Nein: schneller als alle anderen wirbellosen Meerestiere (NOAA)."],
     ],
+    ja: [
+      ["すべての生命には日光が必要だ。", false, "いいえ：深海の熱水噴出孔では、細菌がほとんど日光なしに化学反応からエネルギーを得ています（NOAA）。"],
+      ["限界の環境で生きる生物は極限環境生物と呼ばれる。", true, "はい：極端な熱、酸、放射線の中で。"],
+      ["噴出孔のジャイアントチューブワームはとてもゆっくり育つ。", false, "いいえ：海のほかのどの無脊椎動物よりも速く育ちます（NOAA）。"],
+    ],
+    bg: [
+      ["Целият живот се нуждае от слънчева светлина.", false, "Не: при дълбоководните извори бактериите получават енергия от химични реакции, предимно без слънчева светлина (NOAA)."],
+      ["Живот, който живее на границите, се нарича екстремофилен.", true, "Да: при силна топлина, киселина или радиация."],
+      ["Гигантските тръбести червеи при изворите растат много бавно.", false, "Не: по-бързо от всички други безгръбначни в морето (NOAA)."],
+    ],
   },
 };
-const truth = (step, lang, tx) => truthGame(TRUTHS[step][isDe(lang) ? "de" : "en"], tx.truth);
+const truth = (step, lang, tx) => truthGame(TRUTHS[step][lang] ?? TRUTHS[step].en, tx.truth);
 
 // ---- 1. what does habitable mean?
 function goldPart(tx) {
@@ -230,13 +356,14 @@ function goldPart(tx) {
 export function habWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     goldPart(tx),
     truth("habWhat", lang, tx),
     guesses(tx, [
-      { id: "earthBare", question: de ? "Wie kalt wäre die Erde ohne ihre Luft, in °C (berechnet)?" : "How cold would the Earth be without its air, in °C (calculated)?", min: -100, max: 50, real: -19, tight: 0.2, near: 0.6, show: (v) => `${v} °C`, realText: de ? "Etwa -19 °C. Gemessen sind es im Mittel 15 °C (NASA): Die Luft macht den Unterschied." : "About -19 °C. Measured on average: 15 °C (NASA). The air makes the difference." },
-      { id: "candidates", question: de ? "Wie viele Planeten der Karte erfüllen die Regel für Kandidaten?" : "How many planets of the map meet the rule for candidates?", min: 1, max: 1000, log: true, real: 36, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: de ? "36 von 6.423: Kandidaten, keine bewohnten Welten." : "36 of 6,423: candidates, not inhabited worlds." },
+      { id: "earthBare", question: L4({ de: "Wie kalt wäre die Erde ohne ihre Luft, in °C (berechnet)?", en: "How cold would the Earth be without its air, in °C (calculated)?", ja: "大気がなければ地球はどれくらい寒い？（計算値、°C）", bg: "Колко студена би била Земята без въздуха си, в °C (изчислено)?" }), min: -100, max: 50, real: -19, tight: 0.2, near: 0.6, show: (v) => `${v} °C`, realText: L4({ de: "Etwa -19 °C. Gemessen sind es im Mittel 15 °C (NASA): Die Luft macht den Unterschied.", en: "About -19 °C. Measured on average: 15 °C (NASA). The air makes the difference.", ja: "約-19 °C。平均の測定値は15 °C（NASA）。その差は大気によるものです。", bg: "Около -19 °C. Средно измерено: 15 °C (НАСА). Въздухът прави разликата." }) },
+      { id: "candidates", question: L4({ de: "Wie viele Planeten der Karte erfüllen die Regel für Kandidaten?", en: "How many planets of the map meet the rule for candidates?", ja: "この地図の惑星のうち、候補の条件を満たすのはいくつ？", bg: "Колко планети от картата отговарят на правилото за кандидати?" }), min: 1, max: 1000, log: true, real: 36, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: L4({ de: "36 von 6.423: Kandidaten, keine bewohnten Welten.", en: "36 of 6,423: candidates, not inhabited worlds.", ja: "6,423個中36個：候補であって、生命のいる世界ではありません。", bg: "36 от 6423: кандидати, а не обитавани светове." }) },
     ])
   );
   return root;
@@ -290,12 +417,13 @@ function zonePart(tx) {
 export function habZoneWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     zonePart(tx),
     guesses(tx, [
-      { id: "toi700d", question: de ? "Wie viele Tage dauert ein Jahr auf TOI-700 d?" : "How many days does a year on TOI-700 d last?", min: 1, max: 1000, log: true, step: 0.1, real: 37.4, tight: 0.08, near: 0.35, show: (v) => (de ? `${num(tx, v, 1)} Tage` : `${num(tx, v, 1)} days`), realText: de ? "37,4 Tage: Um einen kleinen Stern liegt die Zone nah." : "37.4 days: round a small star the zone lies close." },
-      { id: "trappistZone", question: de ? "Wie viel Prozent des Abstands Erde–Sonne ist der äußere Rand der Zone von TRAPPIST-1?" : "What share of the Earth–Sun distance, in per cent, is the outer edge of TRAPPIST-1's zone?", min: 1, max: 100, real: 5, tight: 0.15, near: 0.5, show: (v) => `${v} %`, realText: de ? "Nur etwa 5 % (0,05 AE, berechnet wie in der Karte)." : "Only about 5 % (0.05 AU, calculated as in the map)." },
+      { id: "toi700d", question: L4({ de: "Wie viele Tage dauert ein Jahr auf TOI-700 d?", en: "How many days does a year on TOI-700 d last?", ja: "TOI-700 dの1年は何日？", bg: "Колко дни трае една година на TOI-700 d?" }), min: 1, max: 1000, log: true, step: 0.1, real: 37.4, tight: 0.08, near: 0.35, show: (v) => (L4({ de: `${num(tx, v, 1)} Tage`, en: `${num(tx, v, 1)} days`, ja: `${num(tx, v, 1)}日`, bg: `${num(tx, v, 1)} дни` })), realText: L4({ de: "37,4 Tage: Um einen kleinen Stern liegt die Zone nah.", en: "37.4 days: round a small star the zone lies close.", ja: "37.4日：小さな恒星のまわりでは、ゾーンは近くにあります。", bg: "37,4 дни: около малка звезда зоната е близо." }) },
+      { id: "trappistZone", question: L4({ de: "Wie viel Prozent des Abstands Erde–Sonne ist der äußere Rand der Zone von TRAPPIST-1?", en: "What share of the Earth–Sun distance, in per cent, is the outer edge of TRAPPIST-1's zone?", ja: "TRAPPIST-1のゾーンの外側の端は、地球と太陽の距離の何パーセント？", bg: "Колко процента от разстоянието Земя–Слънце е външният край на зоната на TRAPPIST-1?" }), min: 1, max: 100, real: 5, tight: 0.15, near: 0.5, show: (v) => `${v} %`, realText: L4({ de: "Nur etwa 5 % (0,05 AE, berechnet wie in der Karte).", en: "Only about 5 % (0.05 AU, calculated as in the map).", ja: "わずか約5 %（0.05 au、地図と同じ計算）。", bg: "Само около 5 % (0,05 AU, изчислено както в картата)." }) },
     ])
   );
   return root;
@@ -342,12 +470,13 @@ function waterPart(tx) {
 export function habWaterWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     waterPart(tx),
     truth("habWater", lang, tx),
     guesses(tx, [
-      { id: "bodyWater", question: de ? "Wie viel Prozent des Körpers eines Erwachsenen sind höchstens Wasser?" : "Up to what share of an adult's body, in per cent, is water?", min: 1, max: 100, real: 60, tight: 0.08, near: 0.25, show: (v) => `${v} %`, realText: de ? "Bis zu 60 %." : "Up to 60 %." },
+      { id: "bodyWater", question: L4({ de: "Wie viel Prozent des Körpers eines Erwachsenen sind höchstens Wasser?", en: "Up to what share of an adult's body, in per cent, is water?", ja: "大人の体の最大何パーセントが水？", bg: "До колко процента от тялото на възрастен човек е вода?" }), min: 1, max: 100, real: 60, tight: 0.08, near: 0.25, show: (v) => `${v} %`, realText: L4({ de: "Bis zu 60 %.", en: "Up to 60 %.", ja: "最大60 %。", bg: "До 60 %." }) },
     ])
   );
   return root;
@@ -393,13 +522,14 @@ function atmosPart(tx) {
 export function habAtmosWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     atmosPart(tx),
     guesses(tx, [
-      { id: "venusHot", question: de ? "Wie heiß ist die Oberfläche der Venus im Mittel, in °C?" : "How hot is the surface of Venus on average, in °C?", min: 0, max: 1000, step: 1, real: 464, tight: 0.06, near: 0.25, show: (v) => `${v} °C`, realText: de ? "Etwa 464 °C (NASA-Faktenblatt; die Venus-Seite der NASA nennt 467 °C): heiß genug, um Blei zu schmelzen." : "About 464 °C (NASA fact sheet; NASA's Venus page says 467 °C): hot enough to melt lead." },
-      { id: "venusBar", question: de ? "Wie viel stärker als auf der Erde drückt die Luft auf der Venus?" : "How many times as strongly as on Earth does the air press on Venus?", min: 1, max: 1000, log: true, real: 92, tight: 0.1, near: 0.4, show: (v) => `${num(tx, v)} ×`, realText: de ? "92-mal (NASA)." : "92 times (NASA)." },
-      { id: "marsBar", question: de ? "Wie viel Prozent des Luftdrucks der Erde hat der Mars?" : "What share of the Earth's air pressure, in per cent, does Mars have?", min: 0.01, max: 100, log: true, step: 0.01, real: 1, tight: 0.15, near: 0.5, show: (v) => `${num(tx, v, 2)} %`, realText: de ? "Etwa 1 % (0,01 bar, NASA)." : "About 1 % (0.01 bar, NASA)." },
+      { id: "venusHot", question: L4({ de: "Wie heiß ist die Oberfläche der Venus im Mittel, in °C?", en: "How hot is the surface of Venus on average, in °C?", ja: "金星の表面は平均何°C？", bg: "Колко е гореща повърхността на Венера средно, в °C?" }), min: 0, max: 1000, step: 1, real: 464, tight: 0.06, near: 0.25, show: (v) => `${v} °C`, realText: L4({ de: "Etwa 464 °C (NASA-Faktenblatt; die Venus-Seite der NASA nennt 467 °C): heiß genug, um Blei zu schmelzen.", en: "About 464 °C (NASA fact sheet; NASA's Venus page says 467 °C): hot enough to melt lead.", ja: "約464 °C（NASAファクトシート。NASAの金星のページでは467 °C）：鉛が溶けるほどの熱さです。", bg: "Около 464 °C (справочник на НАСА; страницата на НАСА за Венера казва 467 °C): достатъчно горещо, за да се стопи олово." }) },
+      { id: "venusBar", question: L4({ de: "Wie viel stärker als auf der Erde drückt die Luft auf der Venus?", en: "How many times as strongly as on Earth does the air press on Venus?", ja: "金星の大気は地球の何倍の強さで押している？", bg: "Колко пъти по-силно от Земята натиска въздухът на Венера?" }), min: 1, max: 1000, log: true, real: 92, tight: 0.1, near: 0.4, show: (v) => `${num(tx, v)} ×`, realText: L4({ de: "92-mal (NASA).", en: "92 times (NASA).", ja: "92倍（NASA）。", bg: "92 пъти (НАСА)." }) },
+      { id: "marsBar", question: L4({ de: "Wie viel Prozent des Luftdrucks der Erde hat der Mars?", en: "What share of the Earth's air pressure, in per cent, does Mars have?", ja: "火星の気圧は地球の何パーセント？", bg: "Колко процента от налягането на въздуха на Земята има Марс?" }), min: 0.01, max: 100, log: true, step: 0.01, real: 1, tight: 0.15, near: 0.5, show: (v) => `${num(tx, v, 2)} %`, realText: L4({ de: "Etwa 1 % (0,01 bar, NASA).", en: "About 1 % (0.01 bar, NASA).", ja: "約1 %（0.01気圧、NASA）。", bg: "Около 1 % (0,01 bar, НАСА)." }) },
     ])
   );
   return root;
@@ -448,12 +578,13 @@ function pickPart(tx) {
 export function habIngredientsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     pickPart(tx),
     truth("habIngredients", lang, tx),
     guesses(tx, [
-      { id: "galeAge", question: de ? "Wie viele Milliarden Jahre alt ist das Gestein, in dem Curiosity organische Moleküle fand?" : "How many billion years old is the rock in which Curiosity found organic molecules?", min: 0.1, max: 4.5, step: 0.1, real: 3, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v, 1)} Mrd. Jahre` : `${num(tx, v, 1)} billion years`), realText: de ? "Etwa drei Milliarden Jahre: der Boden eines früheren Sees." : "About three billion years: the bed of a former lake." },
+      { id: "galeAge", question: L4({ de: "Wie viele Milliarden Jahre alt ist das Gestein, in dem Curiosity organische Moleküle fand?", en: "How many billion years old is the rock in which Curiosity found organic molecules?", ja: "キュリオシティが有機分子を見つけた岩は何十億年前のもの？", bg: "На колко милиарда години е скалата, в която Кюриосити откри органични молекули?" }), min: 0.1, max: 4.5, step: 0.1, real: 3, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v, 1)} Mrd. Jahre`, en: `${num(tx, v, 1)} billion years`, ja: `${num(tx, v * 10, 0)}億年`, bg: `${num(tx, v, 1)} млрд. години` })), realText: L4({ de: "Etwa drei Milliarden Jahre: der Boden eines früheren Sees.", en: "About three billion years: the bed of a former lake.", ja: "約30億年：かつての湖の底です。", bg: "Около три милиарда години: дъното на някогашно езеро." }) },
     ])
   );
   return root;
@@ -505,12 +636,13 @@ function lifePart(tx) {
 export function habExtremeWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     lifePart(tx),
     truth("habExtreme", lang, tx),
     guesses(tx, [
-      { id: "amoeba", question: de ? "Bei wie viel °C teilt sich die Amöbe aus den heißen Quellen noch?" : "At how many °C does the amoeba from the hot springs still divide?", min: 0, max: 150, real: 63, tight: 0.05, near: 0.2, show: (v) => `${v} °C`, realText: de ? "Bei 63 °C (NASA 2026)." : "At 63 °C (NASA 2026)." },
+      { id: "amoeba", question: L4({ de: "Bei wie viel °C teilt sich die Amöbe aus den heißen Quellen noch?", en: "At how many °C does the amoeba from the hot springs still divide?", ja: "温泉のアメーバは何°Cでもまだ分裂する？", bg: "При колко °C амебата от горещите извори още се дели?" }), min: 0, max: 150, real: 63, tight: 0.05, near: 0.2, show: (v) => `${v} °C`, realText: L4({ de: "Bei 63 °C (NASA 2026).", en: "At 63 °C (NASA 2026).", ja: "63 °Cで（NASA 2026）。", bg: "При 63 °C (НАСА 2026)." }) },
     ])
   );
   return root;
@@ -568,13 +700,14 @@ function gasPart(tx) {
 export function habLifeWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     candPart(tx),
     gasPart(tx),
     guesses(tx, [
-      { id: "nearestCand", question: de ? "Wie viele Lichtjahre ist der nächste Kandidat der Karte entfernt, Proxima b?" : "How many light years away is the nearest candidate of the map, Proxima b?", min: 0.1, max: 1000, log: true, step: 0.01, real: 4.24, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v, 2)} Lichtjahre` : `${num(tx, v, 2)} light years`), realText: de ? "4,24 Lichtjahre laut NASA-Tabelle." : "4.24 light years by the NASA table." },
-      { id: "lifeKnown", question: de ? "Auf wie vielen Planeten kennen wir bisher Leben?" : "On how many planets do we know life so far?", min: 0, max: 20, real: 1, tight: 0.01, near: 0.01, show: (v) => String(v), realText: de ? "Nur auf einem: der Erde." : "Only one: the Earth." },
+      { id: "nearestCand", question: L4({ de: "Wie viele Lichtjahre ist der nächste Kandidat der Karte entfernt, Proxima b?", en: "How many light years away is the nearest candidate of the map, Proxima b?", ja: "この地図で最も近い候補、プロキシマbまでは何光年？", bg: "На колко светлинни години е най-близкият кандидат от картата, Проксима b?" }), min: 0.1, max: 1000, log: true, step: 0.01, real: 4.24, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v, 2)} Lichtjahre`, en: `${num(tx, v, 2)} light years`, ja: `${num(tx, v, 2)}光年`, bg: `${num(tx, v, 2)} светлинни години` })), realText: L4({ de: "4,24 Lichtjahre laut NASA-Tabelle.", en: "4.24 light years by the NASA table.", ja: "NASAの表によれば4.24光年。", bg: "4,24 светлинни години според таблицата на НАСА." }) },
+      { id: "lifeKnown", question: L4({ de: "Auf wie vielen Planeten kennen wir bisher Leben?", en: "On how many planets do we know life so far?", ja: "生命が知られている惑星は今いくつ？", bg: "На колко планети познаваме живот досега?" }), min: 0, max: 20, real: 1, tight: 0.01, near: 0.01, show: (v) => String(v), realText: L4({ de: "Nur auf einem: der Erde.", en: "Only one: the Earth.", ja: "1つだけ：地球です。", bg: "Само на една: Земята." }) },
     ])
   );
   return root;

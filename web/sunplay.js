@@ -187,7 +187,7 @@ export function sunWidget(lang, { show } = {}) {
       return;
     }
     const g = GUESSES[index];
-    const text = (v) => (lang === "de" ? tx.units[g.id](v).replace(".", ",") : tx.units[g.id](v));
+    const text = (v) => (lang === "de" || lang === "bg" ? tx.units[g.id](v).replace(".", ",") : tx.units[g.id](v));
     stage.append(el("p", "sun-q", `${index + 1}/${GUESSES.length} · ${tx.q[g.id]}`));
     const slider = el("input", "sun-slider");
     slider.type = "range";
