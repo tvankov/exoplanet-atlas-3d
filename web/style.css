@@ -6670,3 +6670,14 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   color: #ff9c85;
   font-weight: 600;
 }
+
+/* a discovery explored to the end */
+#universe-body .disc-card-text .disc-done {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(110, 200, 140, 0.2);
+  color: #8fe0a8;
+  font-weight: 600;
+  white-space: nowrap;
+}

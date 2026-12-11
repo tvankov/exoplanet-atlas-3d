@@ -56,7 +56,7 @@ export const DISCOVERY_TEXT = {
   en: {
     title: "Discoveries", intro: "Fly to a discovery and see it for yourself. Each one tells its story on the way.",
     search: "Search discoveries", all: "All", none: "No discovery matches.", back: "All discoveries", loading: "Loading ...", failed: "The library could not be loaded.",
-    fly: "Fly there", flyAgain: "Fly there again", stage: (n, all) => `Stage ${n} of ${all}`, next: "Next", prev: "Back",
+    fly: "Fly there", doneMark: "✓ Explored", flyAgain: "Fly there again", stage: (n, all) => `Stage ${n} of ${all}`, next: "Next", prev: "Back",
     sure: "How sure is this?", takeaways: "In short", facts: "Facts", sources: "Sources", dates: "Dates", discovered: "Discovered",
     published: "In the library since", updated: "Last scientific update", unknownDate: "not given", learnStep: (title) => `Learning step: ${title}`, suggest: (title) => `Want to understand what is behind it? The learning step “${title}” fits.`,
     onlyEnglish: "This entry is in English only for now.", source: "Source", openQuestions: "Still open",
@@ -64,7 +64,7 @@ export const DISCOVERY_TEXT = {
   de: {
     title: "Entdeckungen", intro: "Flieg zu einer Entdeckung und sieh sie dir selbst an. Jede erzählt unterwegs ihre Geschichte.",
     search: "Entdeckungen suchen", all: "Alle", none: "Keine Entdeckung passt.", back: "Alle Entdeckungen", loading: "Wird geladen ...", failed: "Die Bibliothek konnte nicht geladen werden.",
-    fly: "Hinfliegen", flyAgain: "Noch einmal hinfliegen", stage: (n, all) => `Etappe ${n} von ${all}`, next: "Weiter", prev: "Zurück",
+    fly: "Hinfliegen", doneMark: "✓ Entdeckt", flyAgain: "Noch einmal hinfliegen", stage: (n, all) => `Etappe ${n} von ${all}`, next: "Weiter", prev: "Zurück",
     sure: "Wie sicher ist das?", takeaways: "Kurz gesagt", facts: "Fakten", sources: "Quellen", dates: "Daten", discovered: "Entdeckt",
     published: "In der Bibliothek seit", updated: "Letzte wissenschaftliche Änderung", unknownDate: "nicht angegeben", learnStep: (title) => `Lernschritt: ${title}`, suggest: (title) => `Willst du verstehen, was dahintersteckt? Dazu passt der Lernschritt „${title}“.`,
     onlyEnglish: "Diesen Eintrag gibt es vorerst nur auf Englisch.", source: "Quelle", openQuestions: "Noch offen",
@@ -72,7 +72,7 @@ export const DISCOVERY_TEXT = {
   ja: {
     title: "発見", intro: "発見の場所へ飛んで、自分の目で見てみましょう。どの発見も、旅のとちゅうで物語を語ります。",
     search: "発見をさがす", all: "すべて", none: "合う発見がありません。", back: "すべての発見", loading: "読みこみ中...", failed: "ライブラリーを読みこめませんでした。",
-    fly: "飛んでいく", flyAgain: "もう一度飛んでいく", stage: (n, all) => `${all}つのうち${n}つめ`, next: "次へ", prev: "もどる",
+    fly: "飛んでいく", doneMark: "✓ 探検ずみ", flyAgain: "もう一度飛んでいく", stage: (n, all) => `${all}つのうち${n}つめ`, next: "次へ", prev: "もどる",
     sure: "どれくらい確か？", takeaways: "まとめ", facts: "データ", sources: "出典", dates: "日付", discovered: "発見",
     published: "ライブラリーに追加", updated: "最新の科学的な更新", unknownDate: "記載なし", learnStep: (title) => `学習ステップ：${title}`, suggest: (title) => `仕組みを知りたいですか？学習ステップ「${title}」がおすすめです。`,
     onlyEnglish: "この項目は、いまは英語だけです。", source: "出典", openQuestions: "まだわからないこと",
@@ -80,7 +80,7 @@ export const DISCOVERY_TEXT = {
   bg: {
     title: "Открития", intro: "Полети до откритие и го виж сам. Всяко разказва историята си по пътя.",
     search: "Търси открития", all: "Всички", none: "Няма подходящо откритие.", back: "Всички открития", loading: "Зарежда се ...", failed: "Библиотеката не можа да се зареди.",
-    fly: "Полети натам", flyAgain: "Полети отново", stage: (n, all) => `Етап ${n} от ${all}`, next: "Напред", prev: "Назад",
+    fly: "Полети натам", doneMark: "✓ Разгледано", flyAgain: "Полети отново", stage: (n, all) => `Етап ${n} от ${all}`, next: "Напред", prev: "Назад",
     sure: "Колко сигурно е това?", takeaways: "Накратко", facts: "Факти", sources: "Източници", dates: "Дати", discovered: "Открито",
     published: "В библиотеката от", updated: "Последна научна промяна", unknownDate: "не е посочено", learnStep: (title) => `Учебна стъпка: ${title}`, suggest: (title) => `Искаш ли да разбереш какво стои зад това? Подходяща е учебната стъпка „${title}“.`,
     onlyEnglish: "Засега този запис е само на английски.", source: "Източник", openQuestions: "Още открито",
@@ -323,8 +323,11 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
       for (const item of found) {
         const card = el("div", "disc-card");
         const text = el("div", "disc-card-text");
+        const kinds = el("small", "", item.categories.map((c) => labelOf(CATEGORIES, c, lang)).join(" · "));
+        // explored to the end (the last stage was shown): a mark, so the visitor sees what is still new
+        if (done.has(item.id)) (card.classList.add("done"), kinds.append(" ", el("b", "disc-done", tx.doneMark)));
         text.append(
-          el("small", "", item.categories.map((c) => labelOf(CATEGORIES, c, lang)).join(" · ")),
+          kinds,
           el("strong", "", local(item.hook)),
           el("span", "", local(item.title))
         );
