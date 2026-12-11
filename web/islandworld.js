@@ -1117,7 +1117,7 @@ export function islandWorld(tx) {
   sc.far = 1500;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.6;
-  const fill = new THREE.HemisphereLight("#c6dcf2", "#b59a6e", 1.0);
+  const fill = new THREE.HemisphereLight("#c6dcf2", "#b59a6e", 1.7); // strong enough that the walls in shadow stay light
   world.add(sun, sun.target, fill);
   return {
     world,
@@ -1163,18 +1163,6 @@ export function islandWorld(tx) {
 
 export function fillBuildings(byId, design, metal) {
   for (const k of Object.keys(byId)) byId[k].show.clear();
-  const bellMat = new THREE.MeshStandardMaterial({ color: "#555", roughness: 0.4, metalness: 0.7 });
-  // engines: one of each kind in use, its size as on the rocket, with the number built written by the count of copies (up to 9)
-  const kinds = design.stages.map((s) => s.engine);
-  kinds.forEach((e, i) => {
-    const n = design.stages[i].count;
-    for (let k = 0; k < Math.min(9, n); k++) {
-      const size = ENGINE_SIZE[e] * 1.6;
-      const bell = new THREE.Mesh(new THREE.ConeGeometry(size, size * 2.2, 16, 1, true), bellMat);
-      bell.position.set(-12 + k * 3, size * 1.1, -i * 5);
-      byId.engines.show.add(bell);
-    }
-  });
   // tanks: one tank per 250 t of propellant of all stages, at least one, at most 12
   const prop = design.stages.reduce((s, x) => s + x.propT, 0);
   const tanks = Math.max(1, Math.min(12, Math.round(prop / 250)));
@@ -1186,12 +1174,6 @@ export function fillBuildings(byId, design, metal) {
     byId.tanks.show.add(t, leg);
   }
   byId.tanks.show.position.z = 0;
-  // payload: the fairing, its size as on the rocket
-  const fh = 3 + Math.cbrt(design.payloadT) * 2.2;
-  const fr = 1 + Math.cbrt(design.payloadT) * 0.9;
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(fr, fh, 24), new THREE.MeshStandardMaterial({ color: "#ffd25a", roughness: 0.5 }));
-  cone.position.y = fh / 2;
-  byId.payload.show.add(cone);
   // assembly: a short drum for each stage, stacked
   let y = 0;
   for (const s of design.stages) {
