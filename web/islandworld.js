@@ -232,6 +232,43 @@ function photo(name) {
   t.anisotropy = 8;
   return (photoCache[name] = t);
 }
+// against visible tiling: every repeat of a photo gets its own random shift (and for loose textures a mirror), and the repeats
+// blend softly into each other (after Inigo Quilez, "texture repetition", technique 1). Textures in rows (ribs, roof tiles) are
+// only shifted along their rows, by whole steps, so that the rows stay straight.
+const NO_TILE = `
+vec4 ntHash4(vec2 p) {
+  return fract(sin(vec4(1.0 + dot(p, vec2(37.0, 17.0)), 2.0 + dot(p, vec2(11.0, 47.0)), 3.0 + dot(p, vec2(41.0, 29.0)), 4.0 + dot(p, vec2(23.0, 31.0)))) * 103.0);
+}
+vec4 ntCell(vec2 cell, float mode, float stepU) {
+  vec4 o = ntHash4(cell);
+  if (mode > 0.5) return vec4(floor(o.x * stepU) / stepU, 0.0, 1.0, 1.0); // rows: shift along u by whole steps, no mirror
+  return vec4(o.xy, sign(o.zw - 0.5));
+}
+vec4 textureNoTile(sampler2D t, vec2 uv, float mode, float stepU) {
+  vec2 i = floor(uv), f = fract(uv);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec4 a = ntCell(i, mode, stepU), b = ntCell(i + vec2(1.0, 0.0), mode, stepU);
+  vec4 c = ntCell(i + vec2(0.0, 1.0), mode, stepU), d = ntCell(i + vec2(1.0, 1.0), mode, stepU);
+  vec2 w = smoothstep(0.25, 0.75, f);
+  vec4 ta = textureGrad(t, uv * a.zw + a.xy, dx * a.zw, dy * a.zw);
+  vec4 tb = textureGrad(t, uv * b.zw + b.xy, dx * b.zw, dy * b.zw);
+  vec4 tc = textureGrad(t, uv * c.zw + c.xy, dx * c.zw, dy * c.zw);
+  vec4 td = textureGrad(t, uv * d.zw + d.xy, dx * d.zw, dy * d.zw);
+  return mix(mix(ta, tb, w.x), mix(tc, td, w.x), w.y);
+}
+`;
+// a material whose map is drawn without tiling; rows = steps across one repeat for row textures, 0 for loose ones
+function untile(mat, rows = 0) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>" + NO_TILE)
+      .replace("#include <map_fragment>", `#ifdef USE_MAP
+        diffuseColor *= textureNoTile(map, vMapUv, ${rows > 0 ? "1.0" : "0.0"}, ${Math.max(1, rows).toFixed(1)});
+      #endif`);
+  };
+  mat.customProgramCacheKey = () => "untile" + rows;
+  return mat;
+}
 function islandMesh() {
   const g = new THREE.PlaneGeometry(ISLAND_R * 3, ISLAND_R * 3, 260, 260);
   g.rotateX(-Math.PI / 2);
@@ -280,7 +317,8 @@ function islandMesh() {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvKind = kind;\nvXZ = (modelMatrix * vec4(position, 1.0)).xz;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D tGrass;\nuniform sampler2D tSand;\nvarying vec3 vKind;\nvarying vec2 vXZ;\n" +
-        "vec3 detail(sampler2D t, vec2 uv){ vec3 a = texture2D(t, uv).rgb * 0.6 + texture2D(t, uv * 0.21 + 0.37).rgb * 0.4; vec3 m = textureLod(t, vec2(0.5), 12.0).rgb; return a / max(m, vec3(0.05)); }")
+        NO_TILE +
+        "vec3 detail(sampler2D t, vec2 uv){ vec3 a = textureNoTile(t, uv, 0.0, 1.0).rgb * 0.6 + textureNoTile(t, uv * 0.21 + 0.37, 0.0, 1.0).rgb * 0.4; vec3 m = textureLod(t, vec2(0.5), 12.0).rgb; return a / max(m, vec3(0.05)); }")
       .replace("#include <color_fragment>", `#include <color_fragment>
         // grass in three sizes: blades, tufts, and big patches of drier and greener grass seen from far
         vec3 dg = pow(detail(tGrass, vXZ / 7.0), vec3(1.7)) * pow(detail(tGrass, vXZ / 38.0 + 0.5), vec3(2.6)) * pow(detail(tGrass, vXZ / 160.0 + 0.2), vec3(2.0));
@@ -577,7 +615,7 @@ function windows(group, w, y, z, count, mat, frame) {
   }
 }
 // a base of rough stone round the foot of a house, a little wider than its walls
-const stoneMat = new THREE.MeshStandardMaterial({ map: null, roughness: 0.95 });
+const stoneMat = untile(new THREE.MeshStandardMaterial({ map: null, roughness: 0.95 }));
 function plinth(group, w, d, x = 0, z = 0) {
   if (!stoneMat.map) stoneMat.map = photo("stone_base");
   const p = box(w + 0.6, 1.4, d + 0.6, stoneMat, 1.6);
@@ -612,15 +650,15 @@ function gutters(group, w, d, y, x = 0, z = 0) {
 // the buildings, one for each part of the rocket; each one shows what is built in it, and its sign lights up when that part changes
 export function buildings(tx) {
   const group = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: "#ffffff", map: photo("wall_painted"), roughness: 0.92 });
+  const wall = untile(new THREE.MeshStandardMaterial({ color: "#ffffff", map: photo("wall_painted"), roughness: 0.92 }));
   wall.userData.unit = 9; // spread the weathered plaster wide, so that its stains do not repeat like a wallpaper
-  // the big hall is clad in corrugated metal (the photo shows 1.12 m of it)
-  const sheet = new THREE.MeshStandardMaterial({ color: "#f4f8fb", map: photo("corrugated"), roughness: 0.55, metalness: 0 });
+  // the big hall is clad in ribbed metal sheet
+  const sheet = untile(new THREE.MeshStandardMaterial({ color: "#f4f8fb", map: photo("corrugated"), roughness: 0.55, metalness: 0 }), 16); // 16 ribs a repeat
   const woodDoor = new THREE.MeshStandardMaterial({ color: "#5a3a26", roughness: 0.7 });
   const roofTiles = photo("roof_tiles").clone();
   roofTiles.repeat.set(1 / 6, 1 / 6); // the roof's own coordinates are in metres; the photo shows about 6 m of tiles
   roofTiles.needsUpdate = true;
-  const tiles = new THREE.MeshStandardMaterial({ color: "#ffffff", map: roofTiles, roughness: 0.8 });
+  const tiles = untile(new THREE.MeshStandardMaterial({ color: "#ffffff", map: roofTiles, roughness: 0.8 }), 25); // about 25 columns of tiles a repeat
   const blue = new THREE.MeshStandardMaterial({ color: "#3a5f8a", roughness: 0.6 });
   const frame = new THREE.MeshStandardMaterial({ color: "#6b4a32", roughness: 0.8 });
   const glass = new THREE.MeshStandardMaterial({ color: "#2b3a48", roughness: 0.15, metalness: 0.3 });
@@ -642,7 +680,7 @@ export function buildings(tx) {
   // the assembly hall: tall, with a high door towards the pad (where the stages are put together)
   {
     const { b } = byId.assembly;
-    const hall = box(40, 54, 34, sheet, 1.12);
+    const hall = box(40, 54, 34, sheet, 3.4); // ribs about 21 cm apart, like the trapezoid sheet of a hall (finer ones flicker)
     hall.position.y = 27;
     plinth(b, 40, 34);
     // a band of painted wall at the foot and a dark line under the cornice
@@ -768,7 +806,7 @@ function hazard() {
 }
 export function padAndTower() {
   const group = new THREE.Group();
-  const concrete = new THREE.MeshStandardMaterial({ color: "#d2cfc6", map: photo("plaster"), roughness: 0.95 });
+  const concrete = untile(new THREE.MeshStandardMaterial({ color: "#d2cfc6", map: photo("plaster"), roughness: 0.95 }));
   const steel = new THREE.MeshStandardMaterial({ color: "#c2463a", roughness: 0.6, metalness: 0.3 });
   const grey = new THREE.MeshStandardMaterial({ color: "#8d9297", roughness: 0.5, metalness: 0.6 });
   const dark = new THREE.MeshStandardMaterial({ color: "#2e2e2c", roughness: 1 });
@@ -963,7 +1001,7 @@ function harbour() {
   let shore = 150;
   while (shore < 420 && heightAt(dx * shore, dz * shore) > 0.3) shore += 2;
   const wood = new THREE.MeshStandardMaterial({ color: "#8b6b4a", roughness: 0.9 });
-  const concrete = new THREE.MeshStandardMaterial({ color: "#bdb9ae", map: photo("plaster"), roughness: 0.95 });
+  const concrete = untile(new THREE.MeshStandardMaterial({ color: "#bdb9ae", map: photo("plaster"), roughness: 0.95 }));
   const steel = new THREE.MeshStandardMaterial({ color: "#d9a21e", roughness: 0.6, metalness: 0.3 });
   const pier = new THREE.Group();
   pier.position.set(dx * (shore - 6), 0, dz * (shore - 6));
