@@ -126,8 +126,76 @@ const TEXT = {
     nebulaTitle: "Von der Wolke zur Scheibe",
     nebulaHint: "Eine sich drehende Wolke stürzt ein und wird zu einer flachen Scheibe: in der Mitte die Sonne, rundherum das Material, aus dem die Planeten wachsen.",
   },
+  ja: {
+    nf: "ja",
+    loading: "読み込み中 …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    model: "かんたんな遊びのモデルです。考え方を示すもので、本当の大きさや時間ではありません。",
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    cloudTitle: "冷たい雲？暖かい雲？",
+    cloudHint: "雲の中のガス。重力はガスを引き寄せ、熱はゆさぶって引き離します。雲を冷たくしたり暖かくしたりして、かたまりができるか見てみよう。",
+    cold: "冷たい",
+    warm: "暖かい",
+    restart: "新しい雲",
+    clumps: (p) => `ガスの${p} %がかたまりの中にあります`,
+    ageTitle: "若い星と年をとった星",
+    ageHint: "太陽の年齢を1日とすると、AU Micが生きてきたのはどれくらい？",
+    sun: "太陽",
+    ageSun: "太陽：約46億年＝24時間",
+    ageMic: (a, b) => `AU Mic：2000万から3000万年＝${a}から${b}分`,
+    stagesTitle: "かたまりから恒星へ",
+    stages: ["雲の中の冷たいかたまり", "つぶれて熱くなる", "原始星：赤ちゃんの星", "核融合が始まる：恒星が輝く"],
+    stageNext: "次の段階",
+    diskTitle: "粒が育って惑星になる",
+    diskHint: "岩と氷の粒が若い恒星のまわりを回ります。2つが触れるとくっつきます。いちばん大きな天体が育つのを見よう。",
+    bodies: (n, m) => `残りは${n}個の天体、最大のものは${m}個の粒でできています`,
+    pdsTitle: "PDS 70：生まれつつある惑星",
+    pdsHint: "PDS 70の2つの若い惑星を、NASAの表のとおりに。",
+    pdsCard: (name, au, year, rade) => `${name}：恒星から${au} au（地球と太陽の距離の${au}倍）、地球の半径の約${rade}倍、${year}年に直接撮像で発見。`,
+    pdsDist: (ly) => `表ではPDS 70までの距離は${ly}光年です。ESOでは400光年近くとしています。`,
+    clusterTitle: "1つの雲から、たくさんの星",
+    clusterHint: "大きな雲がたくさんのかたまりに分かれます。星の集団がいっしょに生まれるのです。星団です。",
+    clusterAgain: "もう一度",
+    nebulaTitle: "雲から円盤へ",
+    nebulaHint: "回転する雲がつぶれて平たい円盤になります。まん中には太陽、そのまわりには惑星のもとになる材料があります。",
+  },
+  bg: {
+    nf: "bg",
+    loading: "Зареждане …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    model: "Прост игрови модел: показва идеята, а не истински размери или времена.",
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    cloudTitle: "Студен или топъл облак?",
+    cloudHint: "Газ в облак. Гравитацията го събира; топлината го разтърсва и раздалечава. Направи облака студен или топъл и гледай дали се образуват бучки.",
+    cold: "студен",
+    warm: "топъл",
+    restart: "Нов облак",
+    clumps: (p) => `${p} % от газа е в бучки`,
+    ageTitle: "Млади и стари",
+    ageHint: "Ако възрастта на Слънцето беше един ден, колко дълго би живяла AU Mic?",
+    sun: "Слънце",
+    ageSun: "Слънцето: около 4600 милиона години = 24 часа",
+    ageMic: (a, b) => `AU Mic: от 20 до 30 милиона години = от ${a} до ${b} минути`,
+    stagesTitle: "От бучка до звезда",
+    stages: ["Студена бучка в облак", "Колапсира и се нагрява", "Протозвезда: бебе звезда", "Започва синтезът: звездата свети"],
+    stageNext: "Следващ етап",
+    diskTitle: "Зрънца растат в планети",
+    diskHint: "Зрънца от скали и лед обикалят около млада звезда. Когато две се докоснат, се слепват. Гледай как расте най-голямото тяло.",
+    bodies: (n, m) => `Остават ${n} тела, най-голямото е от ${m} зрънца`,
+    pdsTitle: "PDS 70: раждащи се планети",
+    pdsHint: "Двете млади планети на PDS 70, както в таблицата на НАСА.",
+    pdsCard: (name, au, year, rade) => `${name}: на ${au} AU от звездата си (${au} пъти разстоянието Земя–Слънце), около ${rade} земни радиуса, открита ${year} г. чрез пряко изображение.`,
+    pdsDist: (ly) => `Таблицата поставя PDS 70 на ${ly} светлинни години; ESO казва почти 400.`,
+    clusterTitle: "Един облак, много звезди",
+    clusterHint: "Голям облак се разпада на много бучки: цяла група звезди се ражда заедно, звезден куп.",
+    clusterAgain: "Още веднъж",
+    nebulaTitle: "От облак до диск",
+    nebulaHint: "Въртящ се облак колапсира и става плосък диск: в средата Слънцето, около него материалът, от който растат планетите.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -178,16 +246,27 @@ const CLOUD_TRUTH = {
     ["Warmes Gas ballt sich leichter zusammen als kaltes.", false, "Nein: Die Wolken sind kalt, darum ballt sich das Gas (NASA)."],
     ["Der Orionnebel ist das nächste große Sternentstehungsgebiet.", true, "Ja, etwa 1.500 Lichtjahre entfernt (NASA)."],
   ],
+  ja: [
+    ["恒星はガスとちりの冷たい雲の中で生まれる。", true, "はい：分子雲の中で（NASA）。"],
+    ["暖かいガスは冷たいガスよりかたまりやすい。", false, "いいえ：雲が冷たいから、ガスはかたまるのです（NASA）。"],
+    ["オリオン大星雲は、恒星が生まれる最も近い大きな領域だ。", true, "はい、約1,500光年先にあります（NASA）。"],
+  ],
+  bg: [
+    ["Звездите се раждат в студени облаци от газ и прах.", true, "Да: в молекулярни облаци (НАСА)."],
+    ["Топлият газ се събира в бучки по-лесно от студения.", false, "Не: облаците са студени, затова газът се събира в бучки (НАСА)."],
+    ["Мъглявината Орион е най-близката голяма област, в която се раждат звезди.", true, "Да, на около 1500 светлинни години (НАСА)."],
+  ],
 };
 export function birthCloudWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     cloudPart(tx),
-    truthGame(CLOUD_TRUTH[de ? "de" : "en"], tx.truth),
+    truthGame((CLOUD_TRUTH[lang] ?? CLOUD_TRUTH.en), tx.truth),
     guesses(tx, [
-      { id: "orionNeb", question: de ? "Wie viele Lichtjahre ist der Orionnebel entfernt?" : "How many light years away is the Orion Nebula?", min: 10, max: 100000, log: true, real: 1500, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Etwa 1.500 Lichtjahre (NASA): Sein Licht, das wir heute sehen, flog um das Jahr 500 los." : "About 1,500 light years (NASA): the light we see today set off around the year 500." },
+      { id: "orionNeb", question: L4({ de: "Wie viele Lichtjahre ist der Orionnebel entfernt?", en: "How many light years away is the Orion Nebula?", ja: "オリオン大星雲までは何光年？", bg: "На колко светлинни години е мъглявината Орион?" }), min: 10, max: 100000, log: true, real: 1500, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Etwa 1.500 Lichtjahre (NASA): Sein Licht, das wir heute sehen, flog um das Jahr 500 los.", en: "About 1,500 light years (NASA): the light we see today set off around the year 500.", ja: "約1,500光年（NASA）：今日見える光は西暦500年ごろに出発しました。", bg: "Около 1500 светлинни години (НАСА): светлината, която виждаме днес, е тръгнала около 500 г." }) },
     ])
   );
   return root;
@@ -253,13 +332,14 @@ function agePart(tx) {
 export function birthProtoWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     stagesPart(tx),
     agePart(tx),
     guesses(tx, [
-      { id: "micAge", question: de ? "Wie viele Millionen Jahre ist AU Mic alt?" : "How many million years old is AU Mic?", min: 1, max: 10000, log: true, real: 25, tight: 0.2, near: 0.6, show: (v) => (de ? `${num(tx, v)} Millionen Jahre` : `${num(tx, v)} million years`), realText: de ? "20 bis 30 Millionen Jahre (NASA)." : "20 to 30 million years (NASA)." },
-      { id: "older", question: de ? "Wie viel Mal älter ist die Sonne mindestens als AU Mic?" : "At least how many times older is the Sun than AU Mic?", min: 2, max: 10000, log: true, real: 150, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)}-mal` : `${num(tx, v)} times`), realText: de ? "Mindestens 150-mal: 4.600 geteilt durch 30." : "At least 150 times: 4,600 divided by 30." },
+      { id: "micAge", question: L4({ de: "Wie viele Millionen Jahre ist AU Mic alt?", en: "How many million years old is AU Mic?", ja: "AU Micは何百万歳？", bg: "На колко милиона години е AU Mic?" }), min: 1, max: 10000, log: true, real: 25, tight: 0.2, near: 0.6, show: (v) => (L4({ de: `${num(tx, v)} Millionen Jahre`, en: `${num(tx, v)} million years`, ja: `${num(tx, v * 100)}万年`, bg: `${num(tx, v)} милиона години` })), realText: L4({ de: "20 bis 30 Millionen Jahre (NASA).", en: "20 to 30 million years (NASA).", ja: "2000万から3000万歳（NASA）。", bg: "От 20 до 30 милиона години (НАСА)." }) },
+      { id: "older", question: L4({ de: "Wie viel Mal älter ist die Sonne mindestens als AU Mic?", en: "At least how many times older is the Sun than AU Mic?", ja: "太陽はAU Micの少なくとも何倍年をとっている？", bg: "Поне колко пъти по-старо е Слънцето от AU Mic?" }), min: 2, max: 10000, log: true, real: 150, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)}-mal`, en: `${num(tx, v)} times`, ja: `${num(tx, v)}倍`, bg: `${num(tx, v)} пъти` })), realText: L4({ de: "Mindestens 150-mal: 4.600 geteilt durch 30.", en: "At least 150 times: 4,600 divided by 30.", ja: "少なくとも150倍：4,600を30で割った値です。", bg: "Поне 150 пъти: 4600, разделено на 30." }) },
     ])
   );
   return root;
@@ -353,12 +433,13 @@ function pdsPart(tx) {
 export function birthDiskWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     diskPart(tx),
     pdsPart(tx),
     guesses(tx, [
-      { id: "pds2018", question: de ? "In welchem Jahr zeigte die ESO das erste bestätigte Bild eines Planeten im Entstehen?" : "In which year did ESO show the first confirmed image of a planet being born?", min: 1950, max: 2026, real: 2018, tight: 0.001, near: 0.003, show: (v) => String(v), realText: de ? "2018: PDS 70 b." : "2018: PDS 70 b." },
+      { id: "pds2018", question: L4({ de: "In welchem Jahr zeigte die ESO das erste bestätigte Bild eines Planeten im Entstehen?", en: "In which year did ESO show the first confirmed image of a planet being born?", ja: "生まれつつある惑星の最初の確かな画像をESOが公開したのは何年？", bg: "През коя година ESO показа първото потвърдено изображение на раждаща се планета?" }), min: 1950, max: 2026, real: 2018, tight: 0.001, near: 0.003, show: (v) => String(v), realText: L4({ de: "2018: PDS 70 b.", en: "2018: PDS 70 b.", ja: "2018年：PDS 70 b。", bg: "През 2018 г.: PDS 70 b." }) },
     ])
   );
   return root;
@@ -398,16 +479,27 @@ const CLUSTER_TRUTH = {
     ["Die Plejaden liegen im Sternbild Stier.", true, "Ja: ein offener Sternhaufen im Stier."],
     ["Alle sind sich einig, dass die Plejaden genau 445 Lichtjahre entfernt sind.", false, "Nein: Die NASA nennt rund 445 und fügt hinzu, dass diese Zahl nicht allgemein anerkannt ist."],
   ],
+  ja: [
+    ["恒星はよく集団で生まれる。", true, "はい：そのような集団を星団と呼びます（NASA）。"],
+    ["プレアデス星団はおうし座にある。", true, "はい：おうし座の散開星団です。"],
+    ["プレアデス星団までがちょうど445光年であることに、全員が同意している。", false, "いいえ：NASAは約445光年としつつ、この数字には全員が同意しているわけではないと付け加えています。"],
+  ],
+  bg: [
+    ["Звездите често се раждат на групи.", true, "Да: такива групи се наричат звездни купове (НАСА)."],
+    ["Плеядите са в съзвездието Телец.", true, "Да: разсеян звезден куп в Телец."],
+    ["Всички са съгласни, че Плеядите са точно на 445 светлинни години.", false, "Не: НАСА дава около 445 и добавя, че не всички са съгласни с това число."],
+  ],
 };
 export function birthClusterWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     clusterPart(tx),
-    truthGame(CLUSTER_TRUTH[de ? "de" : "en"], tx.truth),
+    truthGame((CLUSTER_TRUTH[lang] ?? CLUSTER_TRUTH.en), tx.truth),
     guesses(tx, [
-      { id: "pleiades", question: de ? "Wie viele Lichtjahre sind die Plejaden entfernt?" : "How many light years away are the Pleiades?", min: 10, max: 10000, log: true, real: 445, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Rund 445 Lichtjahre (NASA); die Zahl ist nicht allgemein anerkannt." : "About 445 light years (NASA); the number is not agreed by all." },
+      { id: "pleiades", question: L4({ de: "Wie viele Lichtjahre sind die Plejaden entfernt?", en: "How many light years away are the Pleiades?", ja: "プレアデス星団までは何光年？", bg: "На колко светлинни години са Плеядите?" }), min: 10, max: 10000, log: true, real: 445, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Rund 445 Lichtjahre (NASA); die Zahl ist nicht allgemein anerkannt.", en: "About 445 light years (NASA); the number is not agreed by all.", ja: "約445光年（NASA）。この数字には全員が同意しているわけではありません。", bg: "Около 445 светлинни години (НАСА); не всички са съгласни с това число." }) },
     ])
   );
   return root;
@@ -447,16 +539,27 @@ const SUN_TRUTH = {
     ["Die Sonne ist älter als 10 Milliarden Jahre.", false, "Nein: etwa 4,6 Milliarden Jahre (NASA; dieselbe Seite rundet auch auf 4,5)."],
     ["Die Wolke, aus der die Sonne entstand, drehte sich.", true, "Ja: eine riesige, sich drehende Wolke aus Gas und Staub, der Sonnennebel (NASA)."],
   ],
+  ja: [
+    ["太陽と地球は同じ雲から生まれた。", true, "はい：太陽系星雲の残りの多くから惑星ができ、地球もそうです（NASA）。"],
+    ["太陽は100億歳より年をとっている。", false, "いいえ：約46億歳です（NASA。同じページでは45億歳と丸めてもいます）。"],
+    ["太陽が生まれた雲は回転していた。", true, "はい：ガスとちりの巨大な回転する雲、太陽系星雲です（NASA）。"],
+  ],
+  bg: [
+    ["Слънцето и Земята са родени от един и същ облак.", true, "Да: от голяма част от останалата слънчева мъглявина са станали планетите, и Земята (НАСА)."],
+    ["Слънцето е по-старо от 10 милиарда години.", false, "Не: около 4,6 милиарда години (НАСА; същата страница закръгля и до 4,5)."],
+    ["Облакът, от който се е родило Слънцето, се е въртял.", true, "Да: огромен въртящ се облак от газ и прах, слънчевата мъглявина (НАСА)."],
+  ],
 };
 export function birthSunWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     nebulaPart(tx),
-    truthGame(SUN_TRUTH[de ? "de" : "en"], tx.truth),
+    truthGame((SUN_TRUTH[lang] ?? SUN_TRUTH.en), tx.truth),
     guesses(tx, [
-      { id: "sunBirth", question: de ? "Vor wie vielen Milliarden Jahren entstand die Sonne?" : "How many billion years ago was the Sun born?", min: 0.1, max: 100, log: true, step: 0.1, real: 4.6, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 1)} Milliarden Jahre` : `${num(tx, v, 1)} billion years`), realText: de ? "Vor etwa 4,6 Milliarden Jahren (NASA)." : "About 4.6 billion years ago (NASA)." },
+      { id: "sunBirth", question: L4({ de: "Vor wie vielen Milliarden Jahren entstand die Sonne?", en: "How many billion years ago was the Sun born?", ja: "太陽が生まれたのは何十億年前？", bg: "Преди колко милиарда години се е родило Слънцето?" }), min: 0.1, max: 100, log: true, step: 0.1, real: 4.6, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 1)} Milliarden Jahre`, en: `${num(tx, v, 1)} billion years`, ja: `${num(tx, v * 10, 0)}億年`, bg: `${num(tx, v, 1)} милиарда години` })), realText: L4({ de: "Vor etwa 4,6 Milliarden Jahren (NASA).", en: "About 4.6 billion years ago (NASA).", ja: "約46億年前（NASA）。", bg: "Преди около 4,6 милиарда години (НАСА)." }) },
     ])
   );
   return root;

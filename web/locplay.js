@@ -78,8 +78,68 @@ const TEXT = {
     then: "2012: „ein Frontalzusammenstoß in etwa vier Milliarden Jahren“",
     now: "2025: „eine Chance von 50 zu 50 in den nächsten 10 Milliarden Jahren“",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。写真ではなく、形も正確な縮尺ではありません。",
+    names: { mw: "天の川銀河", smc: "小マゼラン雲", m31: "アンドロメダ", m33: "さんかく座銀河" },
+    plateTitle: "お皿の大きさの天の川銀河",
+    plateHint: "天の川銀河を直径30 cmのお皿にしよう。同じ縮尺で、となりの銀河はどれくらい遠くなる？",
+    plateRow: (name, m) => `${name}：${m} m`,
+    plateNote: "天の川銀河の直径は10万光年以上です。だからこのモデルでは、距離はせいぜいこのくらいです。",
+    smcTitle: "小マゼラン雲からの光",
+    smcCard: (y) => `20万光年先にあります。天の川銀河そのものの直径は10万光年以上です。その光は${y}年前に出発しました。`,
+    lightTitle: "その光はどれくらい古い？",
+    lightHint: "それぞれの場所から見える光は、これだけ前に出発しました。目盛りが1つ進むごとに10倍長くなります。",
+    rows: { sun: "太陽：8分", proxima: "プロキシマ・ケンタウリ：4.25年", centre: "天の川銀河の中心：約26,000年", m31: "アンドロメダ：250万年" },
+    approachTitle: "アンドロメダが近づいてくる",
+    approachHint: "未来へ進もう。2012年のNASAの予測をスケッチにしました。",
+    future: (y) => `${y}十億年後`,
+    today: "今",
+    stages: { now: "今：250万光年離れている", hit: "約40億年後：正面衝突（2012年の予測）", one: "約60億年後：1つの銀河に（2012年の予測）", between: "移動中" },
+    straight: (y) => `今の時速40万kmで、ほかに何もなければ、その道のりには約${y}十億年かかります（計算値）。NASAの予測は約40億年です。今の速さ以外のことも考えに入れているからです。`,
+    coinTitle: "50対50",
+    coinHint: "2025年の研究：今後100億年で衝突する確率は50対50です（ESA/ハッブル）。コインと同じです。投げてみよう。",
+    toss: "投げる",
+    heads: "衝突",
+    tails: "衝突なし",
+    tossed: (h, t) => `衝突${h}回、衝突なし${t}回。`,
+    then: "2012年：「約40億年後に正面衝突」",
+    now: "2025年：「今後100億年で50対50の確率」",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: не е снимка, формите не са в мащаб.",
+    names: { mw: "Млечният път", smc: "Малкият Магеланов облак", m31: "Андромеда", m33: "Триъгълник" },
+    plateTitle: "Млечният път като чиния",
+    plateHint: "Направи Млечния път чиния с диаметър 30 cm. Колко далеч биха били съседите му в същия мащаб?",
+    plateRow: (name, m) => `${name}: ${m} m`,
+    plateNote: "Млечният път е над 100 000 светлинни години в диаметър: затова в този модел разстоянията са най-много толкова.",
+    smcTitle: "Светлина от Малкия Магеланов облак",
+    smcCard: (y) => `Той е на 200 000 светлинни години; самият Млечен път е над 100 000 в диаметър. Светлината му е тръгнала преди ${y} години.`,
+    lightTitle: "Колко стара е светлината?",
+    lightHint: "Светлината, която виждаме от всяко място, е тръгнала толкова отдавна. Всяка стъпка на скалата е десет пъти по-дълга.",
+    rows: { sun: "Слънцето: 8 минути", proxima: "Проксима Кентавър: 4,25 години", centre: "центърът на Млечния път: около 26 000 години", m31: "Андромеда: 2,5 милиона години" },
+    approachTitle: "Андромеда се приближава",
+    approachHint: "Придвижи се в бъдещето: прогнозата на НАСА от 2012 г., като скица.",
+    future: (y) => `След ${y} милиарда години`,
+    today: "Днес",
+    stages: { now: "Днес: на 2,5 милиона светлинни години една от друга", hit: "След около 4 милиарда години: челен сблъсък (прогноза 2012 г.)", one: "След около 6 милиарда години: една галактика (прогноза 2012 г.)", between: "По пътя" },
+    straight: (y) => `При днешните 400 000 km/h, без нищо друго, пътят би отнел около ${y} милиарда години (изчислено). Прогнозата на НАСА казва около 4: тя отчита повече от днешната скорост.`,
+    coinTitle: "50 на 50",
+    coinHint: "Изследването от 2025 г.: шансът за сблъсък в следващите 10 милиарда години е 50:50 (ЕКА/Хъбъл). Това е като монета. Хвърли я.",
+    toss: "Хвърли",
+    heads: "сблъсък",
+    tails: "без сблъсък",
+    tossed: (h, t) => `Сблъсък ${h} пъти, без сблъсък ${t} пъти.`,
+    then: "2012 г.: „челен сблъсък след около 4 милиарда години“",
+    now: "2025 г.: „шанс 50:50 в следващите 10 милиарда години“",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -163,16 +223,27 @@ const GROUP = {
     ["Die Milchstraße ist die größte Galaxie der Lokalen Gruppe.", false, "Nein: Andromeda ist die größte."],
     ["Scharfäugige Beobachter können die Dreiecksgalaxie ohne Teleskop sehen.", true, "Ja: eines der fernsten Objekte, die sie sehen können (NASA), etwa 3 Millionen Lichtjahre entfernt."],
   ],
+  ja: [
+    ["天の川銀河は50を超える銀河の集団に属している。", true, "はい：局所銀河群です（NASA）。"],
+    ["天の川銀河は局所銀河群で最も大きな銀河だ。", false, "いいえ：最も大きいのはアンドロメダです。"],
+    ["目のいい人は、望遠鏡なしでさんかく座銀河を見られる。", true, "はい：肉眼で見える最も遠い天体の1つで（NASA）、約300万光年先にあります。"],
+  ],
+  bg: [
+    ["Млечният път принадлежи към група от над 50 галактики.", true, "Да: Местната група (НАСА)."],
+    ["Млечният път е най-голямата галактика в Местната група.", false, "Не: най-голямата е Андромеда."],
+    ["Хора с остро зрение могат да видят галактиката Триъгълник без телескоп.", true, "Да: един от най-далечните обекти, които могат да видят (НАСА), на около 3 милиона светлинни години."],
+  ],
 };
 export function locGroupWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     platePart(tx),
-    truthGame(GROUP[de ? "de" : "en"], tx.truth),
+    truthGame((GROUP[lang] ?? GROUP.en), tx.truth),
     guesses(tx, [
-      { id: "group50", question: de ? "Aus wie vielen Galaxien besteht die Lokale Gruppe mindestens?" : "At least how many galaxies make up the Local Group?", min: 2, max: 1000, log: true, real: 50, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "Über 50 (NASA)." : "Over 50 (NASA)." },
+      { id: "group50", question: L4({ de: "Aus wie vielen Galaxien besteht die Lokale Gruppe mindestens?", en: "At least how many galaxies make up the Local Group?", ja: "局所銀河群は少なくともいくつの銀河でできている？", bg: "Поне колко галактики съставят Местната група?" }), min: 2, max: 1000, log: true, real: 50, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "Über 50 (NASA).", en: "Over 50 (NASA).", ja: "50以上（NASA）。", bg: "Над 50 (НАСА)." }) },
     ])
   );
   return root;
@@ -206,11 +277,12 @@ function smcPart(tx) {
 export function locMagellanWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     smcPart(tx),
     guesses(tx, [
-      { id: "smc", question: de ? "Wie viele Lichtjahre ist die Kleine Magellansche Wolke entfernt?" : "How many light years away is the Small Magellanic Cloud?", min: 1000, max: 100000000, log: true, real: 200000, tight: 0.08, near: 0.3, show: (v) => lyText(tx, v), realText: de ? "200.000 Lichtjahre, im Sternbild Tukan." : "200,000 light years, in the constellation Tucana." },
+      { id: "smc", question: L4({ de: "Wie viele Lichtjahre ist die Kleine Magellansche Wolke entfernt?", en: "How many light years away is the Small Magellanic Cloud?", ja: "小マゼラン雲までは何光年？", bg: "На колко светлинни години е Малкият Магеланов облак?" }), min: 1000, max: 100000000, log: true, real: 200000, tight: 0.08, near: 0.3, show: (v) => lyText(tx, v), realText: L4({ de: "200.000 Lichtjahre, im Sternbild Tukan.", en: "200,000 light years, in the constellation Tucana.", ja: "20万光年、きょしちょう座の方向です。", bg: "200 000 светлинни години, в съзвездието Тукан." }) },
     ])
   );
   return root;
@@ -244,11 +316,12 @@ function lightPart(tx) {
 export function locAndromedaWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     lightPart(tx),
     guesses(tx, [
-      { id: "m31", question: de ? "Wie viele Millionen Lichtjahre ist die Andromedagalaxie entfernt?" : "How many million light years away is the Andromeda Galaxy?", min: 0.01, max: 1000, log: true, step: 0.01, real: 2.5, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 2)} Millionen` : `${num(tx, v, 2)} million`), realText: de ? "2,5 Millionen Lichtjahre (NASA), und doch mit bloßem Auge zu sehen." : "2.5 million light years (NASA), and still visible to the naked eye." },
+      { id: "m31", question: L4({ de: "Wie viele Millionen Lichtjahre ist die Andromedagalaxie entfernt?", en: "How many million light years away is the Andromeda Galaxy?", ja: "アンドロメダ銀河までは何百万光年？", bg: "На колко милиона светлинни години е галактиката Андромеда?" }), min: 0.01, max: 1000, log: true, step: 0.01, real: 2.5, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 2)} Millionen`, en: `${num(tx, v, 2)} million`, ja: `${num(tx, v * 100)}万`, bg: `${num(tx, v, 2)} милиона` })), realText: L4({ de: "2,5 Millionen Lichtjahre (NASA), und doch mit bloßem Auge zu sehen.", en: "2.5 million light years (NASA), and still visible to the naked eye.", ja: "250万光年（NASA）。それでも肉眼で見えます。", bg: "2,5 милиона светлинни години (НАСА), и все пак се вижда с просто око." }) },
     ])
   );
   return root;
@@ -302,12 +375,13 @@ function approachPart(tx) {
 export function locApproachWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     approachPart(tx),
     guesses(tx, [
-      { id: "m31speed", question: de ? "Mit wie vielen km/h kommt Andromeda näher?" : "At how many km/h is Andromeda coming nearer?", min: 100, max: 100000000, log: true, real: 400000, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} km/h`, realText: de ? "Etwa 400.000 km/h, rund 250.000 Meilen pro Stunde (NASA)." : "About 400,000 km/h, about 250,000 miles per hour (NASA)." },
-      { id: "m31hit", question: de ? "In wie vielen Milliarden Jahren sagte die NASA 2012 den Zusammenstoß voraus?" : "In how many billion years did NASA forecast the collision in 2012?", min: 0.1, max: 100, log: true, step: 0.1, real: 4, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 1)} Milliarden` : `${num(tx, v, 1)} billion`), realText: de ? "In etwa vier Milliarden Jahren." : "In about four billion years." },
+      { id: "m31speed", question: L4({ de: "Mit wie vielen km/h kommt Andromeda näher?", en: "At how many km/h is Andromeda coming nearer?", ja: "アンドロメダは時速何kmで近づいている？", bg: "С колко km/h се приближава Андромеда?" }), min: 100, max: 100000000, log: true, real: 400000, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} km/h`, realText: L4({ de: "Etwa 400.000 km/h, rund 250.000 Meilen pro Stunde (NASA).", en: "About 400,000 km/h, about 250,000 miles per hour (NASA).", ja: "時速約40万km、時速約25万マイルです（NASA）。", bg: "Около 400 000 km/h, около 250 000 мили в час (НАСА)." }) },
+      { id: "m31hit", question: L4({ de: "In wie vielen Milliarden Jahren sagte die NASA 2012 den Zusammenstoß voraus?", en: "In how many billion years did NASA forecast the collision in 2012?", ja: "2012年、NASAは何十億年後に衝突すると予測した？", bg: "След колко милиарда години НАСА прогнозира сблъсъка през 2012 г.?" }), min: 0.1, max: 100, log: true, step: 0.1, real: 4, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 1)} Milliarden`, en: `${num(tx, v, 1)} billion`, ja: `${num(tx, v * 10, 0)}億`, bg: `${num(tx, v, 1)} милиарда` })), realText: L4({ de: "In etwa vier Milliarden Jahren.", en: "In about four billion years.", ja: "約40億年後。", bg: "След около четири милиарда години." }) },
     ])
   );
   return root;
@@ -362,10 +436,20 @@ const SCIENCE = {
     ["Die Studie von 2025 nutzte Daten von Hubble und Gaia.", true, "Ja (ESA/Hubble)."],
     ["Ändert sich eine Vorhersage, hat die Wissenschaft versagt.", false, "Nein: Eine Vorhersage mit besseren Daten zu ändern ist genau, wie Wissenschaft arbeitet."],
   ],
+  ja: [
+    ["科学の予測は、データが支えるかぎり成り立つ。", true, "はい：よりよい測定によって、2012年の衝突は「ありうること」になりました。"],
+    ["2025年の研究はハッブルとガイアのデータを使った。", true, "はい（ESA/ハッブル）。"],
+    ["予測が変わったら、科学は失敗したということだ。", false, "いいえ：よりよいデータで予測を変えることこそ、科学のやり方です。"],
+  ],
+  bg: [
+    ["Прогнозата в науката важи, докато данните я подкрепят.", true, "Да: с по-добри измервания сблъсъкът от 2012 г. стана възможност."],
+    ["Изследването от 2025 г. използва данни от Хъбъл и Гая.", true, "Да (ЕКА/Хъбъл)."],
+    ["Ако една прогноза се промени, науката се е провалила.", false, "Не: да промениш прогноза с по-добри данни е начинът, по който работи науката."],
+  ],
 };
 export function locFutureWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(coinPart(tx), truthGame(SCIENCE[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(coinPart(tx), truthGame((SCIENCE[lang] ?? SCIENCE.en), tx.truth));
   return root;
 }

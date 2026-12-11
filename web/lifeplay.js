@@ -108,8 +108,90 @@ const TEXT = {
     ends: { white: "Er endet als Weißer Zwerg, wie die Sonne.", nova: "Er explodiert als Supernova; sein Kern kann zu einem Schwarzen Loch werden.", unsure: "Hier sind sich die NASA-Seiten nicht einig: Eine setzt die Grenze bei 7, die andere bei 8 Sonnenmassen." },
     massNow: (m) => `${m} Sonnenmassen`,
   },
+  ja: {
+    nf: "ja",
+    loading: "読み込み中 …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    hrTitle: "明るさと温度",
+    hrHint: "点の1つ1つが表の恒星です。左は熱く、右は冷たく、上は明るく、下は暗い。ほとんどは1本の帯、主系列に並びます。巨星はその上に、白色矮星はその下にあります。",
+    hrAxisHot: "熱い",
+    hrAxisCool: "冷たい",
+    hrAxisBright: "明るい",
+    hrCounts: (m, g, d) => `主系列：${m}・太陽の10倍より大きい：${g}・白色矮星など：${d}`,
+    sunLifeTitle: "太陽の一生",
+    sunLifeHint: "太陽の主系列の時期、約100億年の棒です（NASA）。矢印が今を示します。約46億年です。",
+    birth: "誕生",
+    today: "今",
+    giant: "赤色巨星",
+    tankTitle: "どれくらい生きる？",
+    tankHint: "重い恒星ほど燃料を速く使います（NASA）。棒の1本1本が寿命です。目盛りが1つ進むごとに10倍になります。",
+    lives: { heavy: "最も重い恒星：数百万年", sun: "太陽：主系列で約100億年", light: "軽い恒星の一部：数兆年" },
+    massTitle: "表の恒星はどれくらい重い？",
+    massHint: "恒星の質量を太陽の質量を単位にして。プロキシマ・ケンタウリは約8分の1です。",
+    futureTitle: "未来の太陽",
+    futureHint: "スライダーを未来へ動かそう。約50億年後、中心核の水素がなくなり、中心核がつぶれて、太陽はふくらんで赤色巨星になります（NASA）。ここでは大きさをおおまかに示すだけです。",
+    future: (y) => `${y}十億年後`,
+    futureNow: "今",
+    giantsTitle: "表の中の巨星",
+    giantsHint: "表で最も大きな恒星と太陽（左の小さな点）を同じ縮尺で。",
+    giantsCount: (n) => `表の恒星のうち${n}個が太陽の10倍より大きいのです。`,
+    wdTitle: "地球ほどの小ささ",
+    wdHint: "表の白色矮星WD 1856+534と地球を同じ縮尺で。その惑星は恒星そのものより大きいのです。",
+    wdCard: (km, e) => `WD 1856+534：半径${km} km、地球の${e}倍。`,
+    wdPlanet: (r) => `その惑星b：地球の半径の${r}倍。`,
+    spoonTitle: "ティースプーン1杯の白色矮星",
+    spoonCard: (t) => `表の質量と大きさから計算すると、ティースプーン1杯で平均${t}トンです。`,
+    spoonNasa: "NASAによれば、ピックアップトラックより重いのです。ここでの平均がそれより小さいのは、恒星の内部が平均より密度が高いからです。",
+    endTitle: "恒星はどう終わる？",
+    endHint: "生まれたときの恒星の質量を、太陽の質量を単位にして選ぼう。",
+    ends: { white: "太陽と同じく白色矮星として終わります。", nova: "超新星として爆発します。その中心核はブラックホールになることがあります。", unsure: "ここはNASAのページで違います。一方は太陽の7倍、もう一方は8倍を境としています。" },
+    massNow: (m) => `太陽の${m}倍の質量`,
+  },
+  bg: {
+    nf: "bg",
+    loading: "Зареждане …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    hrTitle: "Яркост срещу температура",
+    hrHint: "Всяка точка е звезда от таблицата: вляво горещи, вдясно хладни; горе ярки, долу бледи. Повечето лежат на една ивица: главната последователност. Гигантите са над нея, белите джуджета под нея.",
+    hrAxisHot: "горещо",
+    hrAxisCool: "хладно",
+    hrAxisBright: "ярко",
+    hrCounts: (m, g, d) => `Главна последователност: ${m} · по-големи от 10 Слънца: ${g} · бели джуджета и подобни: ${d}`,
+    sunLifeTitle: "Животът на Слънцето",
+    sunLifeHint: "Стълб на главната последователност на Слънцето, около 10 милиарда години (НАСА). Стрелката показва днес: около 4,6 милиарда години.",
+    birth: "раждане",
+    today: "днес",
+    giant: "червен гигант",
+    tankTitle: "Кой колко живее?",
+    tankHint: "Тежките звезди изразходват горивото си по-бързо (НАСА). Всеки стълб е един живот; скалата нараства десет пъти с всяка стъпка.",
+    lives: { heavy: "Най-тежките звезди: няколко милиона години", sun: "Слънцето: около 10 милиарда години на главната последователност", light: "Някои леки звезди: трилиони години" },
+    massTitle: "Колко тежат звездите от таблицата?",
+    massHint: "Масите на звездите, в слънчеви маси. Проксима Кентавър има около една осма.",
+    futureTitle: "Слънцето в бъдещето",
+    futureHint: "Премести плъзгача в бъдещето. След около 5 милиарда години водородът в ядрото свършва, ядрото колапсира и Слънцето се раздува в червен гигант (НАСА). Размерът му тук е само загатнат.",
+    future: (y) => `След ${y} милиарда години`,
+    futureNow: "Днес",
+    giantsTitle: "Гиганти в таблицата",
+    giantsHint: "Най-голямата звезда от таблицата до Слънцето (малката точка вляво), в същия мащаб.",
+    giantsCount: (n) => `${n} звезди от таблицата са над 10 пъти по-големи от Слънцето.`,
+    wdTitle: "Малко колкото Земята",
+    wdHint: "WD 1856+534, бяло джудже от таблицата, до Земята, в същия мащаб. Планетата му е по-голяма от самата звезда.",
+    wdCard: (km, e) => `WD 1856+534: радиус ${km} km, ${e} пъти Земята.`,
+    wdPlanet: (r) => `Планетата му b: ${r} земни радиуса.`,
+    spoonTitle: "Чаена лъжичка бяло джудже",
+    spoonCard: (t) => `Изчислено от масата и размера в таблицата: средно ${t} тона на чаена лъжичка.`,
+    spoonNasa: "НАСА казва: повече от пикап. Средното тук е по-малко, защото звездата е по-плътна навътре, отколкото средно.",
+    endTitle: "Как свършва една звезда?",
+    endHint: "Избери масата на звезда при раждането ѝ, в слънчеви маси.",
+    ends: { white: "Свършва като бяло джудже, като Слънцето.", nova: "Избухва като свръхнова; ядрото ѝ може да стане черна дупка.", unsure: "Тук страниците на НАСА се различават: едната поставя границата при 7, другата при 8 слънчеви маси." },
+    massNow: (m) => `${m} слънчеви маси`,
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const sig = (tx, v) => v.toLocaleString(tx.nf, { maximumSignificantDigits: 2 });
@@ -162,7 +244,7 @@ function hrPart(tx, lang) {
       }
       ctx.globalAlpha = 1;
       disc(ctx, X(5772), Y(1), 4, "#ffd25a", 6);
-      label(ctx, isDe(lang) ? "Sonne" : "Sun", X(5772) + 7, Y(1) + 4, "left", "#ffd25a");
+      label(ctx, { de: "Sonne", ja: "太陽", bg: "Слънце" }[lang] ?? "Sun", X(5772) + 7, Y(1) + 4, "left", "#ffd25a");
       const s = list.find((x) => x.hostname === mark);
       if (s) {
         const x = X(s.st_teff);
@@ -213,13 +295,14 @@ function sunLifePart(tx) {
 export function lifeMainWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     hrPart(tx, lang),
     sunLifePart(tx),
     guesses(tx, [
-      { id: "main90", question: de ? "Wie viel Prozent der Sterne sind auf der Hauptreihe?" : "What per cent of stars are on the main sequence?", min: 1, max: 100, real: 90, tight: 0.03, near: 0.12, show: (v) => `${v} %`, realText: de ? "Rund 90 % (NASA)." : "About 90 % (NASA)." },
-      { id: "sunMain", question: de ? "Wie viele Milliarden Jahre verbringt die Sonne auf der Hauptreihe?" : "How many billion years does the Sun spend on the main sequence?", min: 0.1, max: 1000, log: true, step: 0.1, real: 10, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 1)} Milliarden Jahre` : `${num(tx, v, 1)} billion years`), realText: de ? "Etwa 10 Milliarden Jahre (NASA): Sie ist etwa in der Mitte." : "About 10 billion years (NASA): it is about halfway." },
+      { id: "main90", question: L4({ de: "Wie viel Prozent der Sterne sind auf der Hauptreihe?", en: "What per cent of stars are on the main sequence?", ja: "恒星の何パーセントが主系列にある？", bg: "Колко процента от звездите са на главната последователност?" }), min: 1, max: 100, real: 90, tight: 0.03, near: 0.12, show: (v) => `${v} %`, realText: L4({ de: "Rund 90 % (NASA).", en: "About 90 % (NASA).", ja: "約90 %（NASA）。", bg: "Около 90 % (НАСА)." }) },
+      { id: "sunMain", question: L4({ de: "Wie viele Milliarden Jahre verbringt die Sonne auf der Hauptreihe?", en: "How many billion years does the Sun spend on the main sequence?", ja: "太陽は主系列で何十億年過ごす？", bg: "Колко милиарда години прекарва Слънцето на главната последователност?" }), min: 0.1, max: 1000, log: true, step: 0.1, real: 10, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 1)} Milliarden Jahre`, en: `${num(tx, v, 1)} billion years`, ja: `${num(tx, v * 10, 0)}億年`, bg: `${num(tx, v, 1)} милиарда години` })), realText: L4({ de: "Etwa 10 Milliarden Jahre (NASA): Sie ist etwa in der Mitte.", en: "About 10 billion years (NASA): it is about halfway.", ja: "約100億年（NASA）：今はほぼ半分のところです。", bg: "Около 10 милиарда години (НАСА): то е около средата." }) },
     ])
   );
   return root;
@@ -269,12 +352,13 @@ function massPart(tx) {
 export function lifeMassWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     tankPart(tx),
     massPart(tx),
     guesses(tx, [
-      { id: "proximaMass", question: de ? "Welchen Bruchteil der Sonnenmasse hat Proxima Centauri? (in Prozent)" : "What part of the Sun's mass does Proxima Centauri have? (in per cent)", min: 1, max: 100, step: 0.1, real: 12.2, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v, 1)} %`, realText: de ? "12,2 %, etwa ein Achtel (NASA-Tabelle)." : "12.2 %, about an eighth (NASA table)." },
+      { id: "proximaMass", question: L4({ de: "Welchen Bruchteil der Sonnenmasse hat Proxima Centauri? (in Prozent)", en: "What part of the Sun's mass does Proxima Centauri have? (in per cent)", ja: "プロキシマ・ケンタウリの質量は太陽の何パーセント？", bg: "Каква част от масата на Слънцето има Проксима Кентавър? (в проценти)" }), min: 1, max: 100, step: 0.1, real: 12.2, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v, 1)} %`, realText: L4({ de: "12,2 %, etwa ein Achtel (NASA-Tabelle).", en: "12.2 %, about an eighth (NASA table).", ja: "12.2 %、約8分の1です（NASAの表）。", bg: "12,2 %, около една осма (таблица на НАСА)." }) },
     ])
   );
   return root;
@@ -320,12 +404,13 @@ function giantsPart(tx) {
 export function lifeGiantWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     futurePart(tx),
     giantsPart(tx),
     guesses(tx, [
-      { id: "giant5", question: de ? "In wie vielen Milliarden Jahren wird die Sonne ein Roter Riese?" : "In how many billion years will the Sun become a red giant?", min: 0.1, max: 100, log: true, step: 0.1, real: 5, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 1)} Milliarden Jahren` : `${num(tx, v, 1)} billion years`), realText: de ? "In etwa 5 Milliarden Jahren (NASA)." : "In about 5 billion years (NASA)." },
+      { id: "giant5", question: L4({ de: "In wie vielen Milliarden Jahren wird die Sonne ein Roter Riese?", en: "In how many billion years will the Sun become a red giant?", ja: "太陽が赤色巨星になるのは何十億年後？", bg: "След колко милиарда години Слънцето ще стане червен гигант?" }), min: 0.1, max: 100, log: true, step: 0.1, real: 5, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 1)} Milliarden Jahren`, en: `${num(tx, v, 1)} billion years`, ja: `${num(tx, v * 10, 0)}億年`, bg: `${num(tx, v, 1)} милиарда години` })), realText: L4({ de: "In etwa 5 Milliarden Jahren (NASA).", en: "In about 5 billion years (NASA).", ja: "約50億年後（NASA）。", bg: "След около 5 милиарда години (НАСА)." }) },
     ])
   );
   return root;
@@ -368,11 +453,21 @@ const WD_TRUTH = {
     ["Ein Weißer Zwerg ist meist so groß wie die Sonne.", false, "Nein: meist so groß wie die Erde (NASA)."],
     ["Ein Weißer Zwerg kühlt über Milliarden Jahre ab.", true, "Ja, langsam (NASA)."],
   ],
+  ja: [
+    ["太陽は白色矮星として一生を終える。", true, "はい：太陽の約7倍までの恒星は白色矮星として終わります（NASA）。"],
+    ["白色矮星はふつう太陽くらいの大きさだ。", false, "いいえ：ふつうは地球くらいの大きさです（NASA）。"],
+    ["白色矮星は何十億年もかけて冷えていく。", true, "はい、ゆっくりと（NASA）。"],
+  ],
+  bg: [
+    ["Слънцето ще свърши като бяло джудже.", true, "Да: звездите до около 7 слънчеви маси свършват като бели джуджета (НАСА)."],
+    ["Бялото джудже обикновено е голямо колкото Слънцето.", false, "Не: обикновено е голямо колкото Земята (НАСА)."],
+    ["Бялото джудже изстива за милиарди години.", true, "Да, бавно (НАСА)."],
+  ],
 };
 export function lifeWhiteWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(wdPart(tx), truthGame(WD_TRUTH[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(wdPart(tx), truthGame((WD_TRUTH[lang] ?? WD_TRUTH.en), tx.truth));
   return root;
 }
 
@@ -430,16 +525,27 @@ const NOVA_TRUTH = {
     ["Sterne verschmelzen Kohlenstoff zu schwereren Elementen wie Sauerstoff, Neon und Magnesium.", true, "Ja, in ihrem Kern."],
     ["Die Sonne wird als Supernova explodieren.", false, "Nein: Sie ist zu leicht; sie endet als Weißer Zwerg."],
   ],
+  ja: [
+    ["地球の上のすべてのもの、私たちの体も、恒星の中心核でできた元素でできている。", true, "はい（NASA）。"],
+    ["恒星は炭素を融合して、酸素、ネオン、マグネシウムのような重い元素をつくる。", true, "はい、中心核の中で。"],
+    ["太陽は超新星として爆発する。", false, "いいえ：軽すぎます。白色矮星として終わります。"],
+  ],
+  bg: [
+    ["Всичко на Земята, и телата ни, е от елементи, образувани в ядрата на звездите.", true, "Да (НАСА)."],
+    ["Звездите сливат въглерод в по-тежки елементи като кислород, неон и магнезий.", true, "Да, в ядрото си."],
+    ["Слънцето ще избухне като свръхнова.", false, "Не: твърде леко е; ще свърши като бяло джудже."],
+  ],
 };
 export function lifeNovaWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     endPart(tx),
-    truthGame(NOVA_TRUTH[de ? "de" : "en"], tx.truth),
+    truthGame((NOVA_TRUTH[lang] ?? NOVA_TRUTH.en), tx.truth),
     guesses(tx, [
-      { id: "nova8", question: de ? "Ab wie vielen Sonnenmassen endet ein Stern als Supernova?" : "From how many Sun masses does a star end as a supernova?", min: 1, max: 100, log: true, step: 0.5, real: 8, tight: 0.13, near: 0.4, show: (v) => (de ? `${num(tx, v, 1)} Sonnenmassen` : `${num(tx, v, 1)} Sun masses`), realText: de ? "Mehr als etwa 8 (NASA); eine andere NASA-Seite nennt 7." : "More than about 8 (NASA); another NASA page says 7." },
+      { id: "nova8", question: L4({ de: "Ab wie vielen Sonnenmassen endet ein Stern als Supernova?", en: "From how many Sun masses does a star end as a supernova?", ja: "太陽の何倍の質量から、恒星は超新星として終わる？", bg: "От колко слънчеви маси нагоре звездата свършва като свръхнова?" }), min: 1, max: 100, log: true, step: 0.5, real: 8, tight: 0.13, near: 0.4, show: (v) => (L4({ de: `${num(tx, v, 1)} Sonnenmassen`, en: `${num(tx, v, 1)} Sun masses`, ja: `太陽の${num(tx, v, 1)}倍`, bg: `${num(tx, v, 1)} слънчеви маси` })), realText: L4({ de: "Mehr als etwa 8 (NASA); eine andere NASA-Seite nennt 7.", en: "More than about 8 (NASA); another NASA page says 7.", ja: "約8倍より重い恒星（NASA）。NASAの別のページでは7倍です。", bg: "Повече от около 8 (НАСА); друга страница на НАСА казва 7." }) },
     ])
   );
   return root;

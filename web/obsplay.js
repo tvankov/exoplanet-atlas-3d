@@ -78,8 +78,62 @@ const TEXT = {
     zNow: (z, f) => `z = ${z}: jede Welle ${f}-mal so lang`,
     farCard: "So kommt Licht, das als sichtbares Licht losflog, als Infrarot an: Darum schaut Webb im Infrarot.",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。写真ではなく、本物の地図でもありません。",
+    model: "遊びのモデルです。考え方を示すもので、本当の距離ではありません。",
+    ageTitle: "あなたが生まれた年の光",
+    ageHint: "スライダーを年齢に合わせよう。その年数だけ前に出発した光を私たちに送っているのは、地図のどの恒星？",
+    age: (n) => `${n}年前`,
+    ageStar: (name, ly) => `${name}、${ly}光年先：私たちはそれを当時の姿で見ています。`,
+    loading: "恒星を読み込んでいます…",
+    expandTitle: "空間が伸びる",
+    expandHint: "空間を伸ばしてみよう。銀河どうしが離れ、その間を進む光の波も、より長く赤い波へと引き伸ばされます。",
+    stretchBy: (f) => `空間が${f}倍に伸びました`,
+    cmbTitle: "最も古い光",
+    cmbHint: "宇宙の年齢全体を1日とすると、最も古い光が出発したのはいつ？",
+    cmbCard: (s) => `24時間のうち約${s}秒後です（138億年のうちの38万年から計算）。`,
+    cmbSketch: "模様はスケッチで、COBE、WMAP、プランクの本物の地図ではありません。",
+    calTitle: "宇宙カレンダー",
+    calHint: "宇宙の138億年を1年にしました。1年を進んでみよう。",
+    events: { bang: "ビッグバン", cmb: "最も古い光", mom: "私たちに見えるMoM-z14", sun: "太陽ができる", now: "今" },
+    onDay: (d) => `${d}`,
+    farTitle: "引き伸ばされた光",
+    farHint: "赤方偏移zは、光の波をすべて1 + z倍に引き伸ばします。MoM-z14まで動かそう。",
+    zNow: (z, f) => `z = ${z}：どの波も${f}倍の長さ`,
+    farCard: "だから可視光として出発した光は、赤外線として届きます。ウェッブが赤外線で見るのはそのためです。",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: не е снимка и не е истинска карта.",
+    model: "Игрови модел: показва идеята, а не истински разстояния.",
+    ageTitle: "Светлина от годината, в която си роден",
+    ageHint: "Премести плъзгача на определена възраст. Коя звезда от картата ни изпраща светлина, тръгнала преди толкова години?",
+    age: (n) => `преди ${n} години`,
+    ageStar: (name, ly) => `${name}, на ${ly} светлинни години: виждаме я такава, каквато е била тогава.`,
+    loading: "Звездите се зареждат…",
+    expandTitle: "Пространството се разтяга",
+    expandHint: "Разтегни пространството: галактиките се раздалечават, а светлинната вълна, която пътува между тях, също се разтяга до по-дълги, по-червени вълни.",
+    stretchBy: (f) => `Пространството се разтегна ${f} пъти`,
+    cmbTitle: "Най-старата светлина",
+    cmbHint: "Ако цялата възраст на вселената беше един ден, кога би тръгнала най-старата светлина?",
+    cmbCard: (s) => `След около ${s} секунди от 24-те часа (изчислено от 380 000 от 13,8 милиарда години).`,
+    cmbSketch: "Петната са скица, а не истинската карта на COBE, WMAP или Планк.",
+    calTitle: "Космическата година",
+    calHint: "13,8-те милиарда години на вселената като една година. Придвижи се през годината.",
+    events: { bang: "Големия взрив", cmb: "най-старата светлина", mom: "MoM-z14, както го виждаме", sun: "образува се Слънцето", now: "днес" },
+    onDay: (d) => `${d}`,
+    farTitle: "Разтегната светлина",
+    farHint: "Червеното отместване z разтяга всяка светлинна вълна 1 + z пъти. Придвижи се до MoM-z14.",
+    zNow: (z, f) => `z = ${z}: всяка вълна е ${f} пъти по-дълга`,
+    farCard: "Затова светлина, тръгнала като видима, пристига като инфрачервена: ето защо Уеб гледа в инфрачервено.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -154,12 +208,13 @@ function agePart(tx) {
 export function obsBackWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     agePart(tx),
     guesses(tx, [
-      { id: "sunLight", question: de ? "Vor wie vielen Minuten flog das Sonnenlicht los, das du gerade siehst?" : "How many minutes ago did the sunlight you see right now set off?", min: 0, max: 120, real: 8, tight: 0.02, near: 0.15, show: (v) => `${v} min`, realText: de ? "Vor etwa 8 Minuten." : "About 8 minutes ago." },
-      { id: "proximaLight", question: de ? "Vor wie vielen Jahren flog das Licht von Proxima Centauri los?" : "How many years ago did the light of Proxima Centauri set off?", min: 0.1, max: 1000, log: true, step: 0.01, real: 4.24, tight: 0.05, near: 0.25, show: (v) => num(tx, v, 2), realText: de ? "Vor 4,24 Jahren." : "4.24 years ago." },
+      { id: "sunLight", question: L4({ de: "Vor wie vielen Minuten flog das Sonnenlicht los, das du gerade siehst?", en: "How many minutes ago did the sunlight you see right now set off?", ja: "今見えている太陽の光は何分前に出発した？", bg: "Преди колко минути е тръгнала слънчевата светлина, която виждаш точно сега?" }), min: 0, max: 120, real: 8, tight: 0.02, near: 0.15, show: (v) => `${v} min`, realText: L4({ de: "Vor etwa 8 Minuten.", en: "About 8 minutes ago.", ja: "約8分前。", bg: "Преди около 8 минути." }) },
+      { id: "proximaLight", question: L4({ de: "Vor wie vielen Jahren flog das Licht von Proxima Centauri los?", en: "How many years ago did the light of Proxima Centauri set off?", ja: "プロキシマ・ケンタウリの光は何年前に出発した？", bg: "Преди колко години е тръгнала светлината на Проксима Кентавър?" }), min: 0.1, max: 1000, log: true, step: 0.01, real: 4.24, tight: 0.05, near: 0.25, show: (v) => num(tx, v, 2), realText: L4({ de: "Vor 4,24 Jahren.", en: "4.24 years ago.", ja: "4.24年前。", bg: "Преди 4,24 години." }) },
     ])
   );
   return root;
@@ -202,11 +257,21 @@ const EXPAND = {
     ["Die Ausdehnung wird langsamer.", false, "Nein: Sie wird schneller (NASA)."],
     ["Licht, das durch sich dehnenden Raum reist, wird zu längeren, röteren Wellen.", true, "Ja: Darum blickt Webb im Infrarot auf die frühesten Galaxien."],
   ],
+  ja: [
+    ["宇宙は膨張している。", true, "はい（NASA）。"],
+    ["膨張はゆっくりになってきている。", false, "いいえ：速くなっています（NASA）。"],
+    ["伸びていく空間を進む光は、より長く赤い波になる。", true, "はい：だからウェッブは最初期の銀河を赤外線で見るのです。"],
+  ],
+  bg: [
+    ["Вселената се разширява.", true, "Да (НАСА)."],
+    ["Разширението се забавя.", false, "Не: ускорява се (НАСА)."],
+    ["Светлината, която пътува през разтягащо се пространство, става на по-дълги, по-червени вълни.", true, "Да: затова Уеб гледа най-ранните галактики в инфрачервено."],
+  ],
 };
 export function obsExpandWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(expandPart(tx), truthGame(EXPAND[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(expandPart(tx), truthGame((EXPAND[lang] ?? EXPAND.en), tx.truth));
   return root;
 }
 
@@ -239,12 +304,13 @@ function cmbPart(tx) {
 export function obsCmbWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     cmbPart(tx),
     guesses(tx, [
-      { id: "cmbYears", question: de ? "Wie viele Jahre nach dem Urknall stammt das älteste Licht?" : "How many years after the Big Bang is the oldest light from?", min: 1, max: 1e9, log: true, real: 380000, tight: 0.05, near: 0.25, show: (v) => num(tx, v), realText: de ? "Etwa 380.000 Jahre (NASA, ESA); die WMAP-Seite der NASA sagt etwa 375.000." : "About 380,000 years (NASA, ESA); NASA's WMAP page says about 375,000." },
-      { id: "cobe", question: de ? "In welchem Jahr fand COBE die winzigen Muster?" : "In which year did COBE find the tiny patterns?", min: 1900, max: 2025, real: 1992, tight: 0.0003, near: 0.003, show: (v) => String(v), realText: de ? "1992." : "1992." },
+      { id: "cmbYears", question: L4({ de: "Wie viele Jahre nach dem Urknall stammt das älteste Licht?", en: "How many years after the Big Bang is the oldest light from?", ja: "最も古い光は、ビッグバンから何年後のもの？", bg: "Колко години след Големия взрив е най-старата светлина?" }), min: 1, max: 1e9, log: true, real: 380000, tight: 0.05, near: 0.25, show: (v) => num(tx, v), realText: L4({ de: "Etwa 380.000 Jahre (NASA, ESA); die WMAP-Seite der NASA sagt etwa 375.000.", en: "About 380,000 years (NASA, ESA); NASA's WMAP page says about 375,000.", ja: "約38万年（NASA、ESA）。NASAのWMAPのページでは約37万5000年です。", bg: "Около 380 000 години (НАСА, ЕКА); страницата на НАСА за WMAP казва около 375 000." }) },
+      { id: "cobe", question: L4({ de: "In welchem Jahr fand COBE die winzigen Muster?", en: "In which year did COBE find the tiny patterns?", ja: "COBEが小さな模様を見つけたのは何年？", bg: "През коя година COBE откри мъничките шарки?" }), min: 1900, max: 2025, real: 1992, tight: 0.0003, near: 0.003, show: (v) => String(v), realText: L4({ de: "1992.", en: "1992.", ja: "1992年。", bg: "През 1992 г." }) },
     ])
   );
   return root;
@@ -311,11 +377,12 @@ function calendarPart(tx) {
 export function obsAgeWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     calendarPart(tx),
     guesses(tx, [
-      { id: "age", question: de ? "Wie viele Milliarden Jahre ist das Universum alt?" : "How many billion years old is the universe?", min: 0.1, max: 1000, log: true, step: 0.1, real: AGE_GYR, tight: 0.03, near: 0.15, show: (v) => num(tx, v, 1), realText: de ? "Etwa 13,8 Milliarden Jahre (NASA); WMAP: 13,77." : "About 13.8 billion years (NASA); WMAP: 13.77." },
+      { id: "age", question: L4({ de: "Wie viele Milliarden Jahre ist das Universum alt?", en: "How many billion years old is the universe?", ja: "宇宙の年齢は何十億年？（単位：10億年）", bg: "На колко милиарда години е вселената?" }), min: 0.1, max: 1000, log: true, step: 0.1, real: AGE_GYR, tight: 0.03, near: 0.15, show: (v) => num(tx, v, 1), realText: L4({ de: "Etwa 13,8 Milliarden Jahre (NASA); WMAP: 13,77.", en: "About 13.8 billion years (NASA); WMAP: 13.77.", ja: "約138億歳（NASA）。WMAP：137.7億歳。", bg: "Около 13,8 милиарда години (НАСА); WMAP: 13,77." }) },
     ])
   );
   return root;
@@ -354,16 +421,27 @@ const FAR = {
     ["Wir sehen MoM-z14, wie es heute ist.", false, "Nein: wie es etwa 280 Millionen Jahre nach dem Urknall war."],
     ["Das Licht von MoM-z14 ist älter als die Sonne und die Erde.", true, "Ja: Es flog los, lange bevor sie entstanden."],
   ],
+  ja: [
+    ["2025年6月、MoM-z14はJADES-GS-z14-0から記録を奪った。", true, "はい：赤方偏移14.32に対して14.44です。"],
+    ["私たちはMoM-z14を今の姿で見ている。", false, "いいえ：ビッグバンから約2億8000万年後の姿です。"],
+    ["MoM-z14の光は太陽や地球より古い。", true, "はい：それらができるずっと前に出発しました。"],
+  ],
+  bg: [
+    ["През юни 2025 г. MoM-z14 отне рекорда от JADES-GS-z14-0.", true, "Да: с червено отместване 14,44 вместо 14,32."],
+    ["Виждаме MoM-z14 такава, каквато е днес.", false, "Не: такава, каквато е била около 280 милиона години след Големия взрив."],
+    ["Светлината на MoM-z14 е по-стара от Слънцето и Земята.", true, "Да: тръгнала е много преди те да се образуват."],
+  ],
 };
 export function obsFarWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     farPart(tx),
-    truthGame(FAR[de ? "de" : "en"], tx.truth),
+    truthGame((FAR[lang] ?? FAR.en), tx.truth),
     guesses(tx, [
-      { id: "momz", question: de ? "Welche Rotverschiebung hat MoM-z14?" : "What redshift does MoM-z14 have?", min: 0, max: 30, step: 0.01, real: MOM_Z, tight: 0.01, near: 0.08, show: (v) => num(tx, v, 2), realText: de ? "14,44 (NASA)." : "14.44 (NASA)." },
+      { id: "momz", question: L4({ de: "Welche Rotverschiebung hat MoM-z14?", en: "What redshift does MoM-z14 have?", ja: "MoM-z14の赤方偏移はいくつ？", bg: "Какво е червеното отместване на MoM-z14?" }), min: 0, max: 30, step: 0.01, real: MOM_Z, tight: 0.01, near: 0.08, show: (v) => num(tx, v, 2), realText: L4({ de: "14,44 (NASA).", en: "14.44 (NASA).", ja: "14.44（NASA）。", bg: "14,44 (НАСА)." }) },
     ])
   );
   return root;

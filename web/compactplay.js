@@ -99,8 +99,80 @@ const TEXT = {
     sizeTitle: "M87* und Sagittarius A*",
     sizeCard: (m87, sgr, nep) => `Rand von M87*: etwa ${m87} AE groß · von Sagittarius A*: etwa ${sgr} AE · Bahn des Neptun: ${nep} AE groß.`,
   },
+  ja: {
+    nf: "ja",
+    loading: "読み込み中 …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    squeezeTitle: "太陽をぎゅっと縮めよう",
+    squeezeHint: "太陽の質量をそのままにして、小さくしてみよう。どれほど密度が高くなるか、そこから逃げ出すにはどれほど速く進まなければならないかを見てみよう。物理学で計算しています。",
+    radius: (km) => `半径：${km} km`,
+    cube: (kg) => `角砂糖1個（1 cm³）の重さは${kg} kg`,
+    escape: (v) => `逃げ出すには秒速${v} kmが必要`,
+    escapeLight: "光より速い：何も逃げ出せません。ブラックホールです。",
+    stage: { sun: "今の太陽と同じ大きさ", earth: "ほぼ地球の大きさ：白色矮星のよう", ns: "直径約20 km：中性子星のよう", bh: "約3 kmより小さい：ブラックホール" },
+    pulsarTitle: "宇宙の灯台",
+    pulsarHint: "パルサーは回転し、そのビームが私たちの前を通りすぎるたびに光ります。回転の速さを決めよう。",
+    turns: (n) => `1秒に${n}回転`,
+    pulsarPlanetsTitle: "パルサーを回る惑星",
+    pulsarPlanetsHint: "PSR B1257+12の3つの惑星を、NASAの表のとおり内側から外側へ。",
+    pulsarPlanet: (name, days, earths, year) => `${name}：${days}日で1周、地球の${earths}倍の質量、${year}年に発見。`,
+    swapTitle: "太陽をブラックホールに取りかえよう",
+    swapHint: "太陽と同じ質量のブラックホール：惑星は同じ軌道を同じ時間で回り続けます。足りないのは光だけです。",
+    sunBtn: "太陽",
+    holeBtn: "ブラックホール",
+    swapNote: (km) => `太陽の質量のブラックホールは、直径わずか約${km} kmです（計算値）。`,
+    sgrTitle: "いて座A*はどれくらい大きい？",
+    sgrHint: "天の川銀河の中心にある、太陽の400万倍の質量のブラックホール（ESO）と、水星の軌道を同じ縮尺で。",
+    sgrCard: (au, mer) => `何も逃げ出せない境界の半径は約${au} auです（質量から計算）。水星は${mer} auで太陽を回っています。`,
+    sgrLight: (y) => `その光（まわりの物質の光）が私たちに届くまで${y}年かかります。`,
+    massTitle: "3つの質量",
+    massHint: "太陽の質量を単位にしています。目盛りが1つ進むごとに10倍になります。",
+    massRows: { sun: "太陽", sgr: "いて座A*", m87: "M87*" },
+    ringTitle: "暗い中心を持つ輪",
+    ringHint: "イベント・ホライズン・テレスコープが見たもののスケッチ：暗い中心、シャドウを囲む輪のような構造です（ESO）。写真ではありません。",
+    sizeTitle: "M87*といて座A*",
+    sizeCard: (m87, sgr, nep) => `M87*の境界：直径約${m87} au・いて座A*：約${sgr} au・海王星の軌道：直径${nep} au。`,
+  },
+  bg: {
+    nf: "bg",
+    loading: "Зареждане …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    squeezeTitle: "Смачкай Слънцето",
+    squeezeHint: "Запази цялата маса на Слънцето и го направи по-малко. Гледай колко плътно става и колко бърз трябва да си, за да избягаш от него. Изчислено с физика.",
+    radius: (km) => `Радиус: ${km} km`,
+    cube: (kg) => `Бучка захар (1 cm³) би тежала ${kg} kg`,
+    escape: (v) => `За да избягаш, ти трябват ${v} km/s`,
+    escapeLight: "По-бързо от светлината: нищо не избягва. Черна дупка.",
+    stage: { sun: "голямо колкото Слънцето днес", earth: "горе-долу колкото Земята: като бяло джудже", ns: "около 20 km в диаметър: като неутронна звезда", bh: "по-малко от около 3 km: черна дупка" },
+    pulsarTitle: "Фар в космоса",
+    pulsarHint: "Пулсарът се върти и лъчът му минава покрай нас: всеки път проблясва. Задай колко често се върти.",
+    turns: (n) => `${n} завъртания в секунда`,
+    pulsarPlanetsTitle: "Планети около пулсар",
+    pulsarPlanetsHint: "Трите планети на PSR B1257+12, както в таблицата на НАСА, отвътре навън.",
+    pulsarPlanet: (name, days, earths, year) => `${name}: една обиколка за ${days} дни, ${earths} земни маси, открита ${year} г.`,
+    swapTitle: "Смени Слънцето с черна дупка",
+    swapHint: "Черна дупка със същата маса като Слънцето: планетите продължават да обикалят по същите пътища, за същото време. Липсва само светлината.",
+    sunBtn: "Слънце",
+    holeBtn: "Черна дупка",
+    swapNote: (km) => `Черна дупка с масата на Слънцето би била само около ${km} km в диаметър (изчислено).`,
+    sgrTitle: "Колко голям е Стрелец A*?",
+    sgrHint: "Черната дупка в центъра на Млечния път, 4 милиона пъти масата на Слънцето (ESO), срещу орбитата на Меркурий, в същия мащаб.",
+    sgrCard: (au, mer) => `Нейният край, от който нищо не избягва, има радиус около ${au} AU (изчислено от масата ѝ). Меркурий обикаля Слънцето на ${mer} AU.`,
+    sgrLight: (y) => `Светлината ѝ (тази на материята около нея) пътува ${y} години, за да стигне до нас.`,
+    massTitle: "Три маси",
+    massHint: "В слънчеви маси; скалата нараства десет пъти с всяка стъпка.",
+    massRows: { sun: "Слънце", sgr: "Стрелец A*", m87: "M87*" },
+    ringTitle: "Пръстен с тъмен център",
+    ringHint: "Скица на това, което видя Телескопът на хоризонта на събитията: подобна на пръстен структура около тъмен център, сянката (ESO). Не е снимка.",
+    sizeTitle: "M87* и Стрелец A*",
+    sizeCard: (m87, sgr, nep) => `Край на M87*: около ${m87} AU в диаметър · на Стрелец A*: около ${sgr} AU · орбита на Нептун: ${nep} AU в диаметър.`,
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const sig = (tx, v, n = 2) => v.toLocaleString(tx.nf, { maximumSignificantDigits: n });
@@ -120,6 +192,7 @@ function slider(min, max, step, value, text) {
 // big numbers in words: 1.2 trillion, 4.8 billion …
 function big(tx, v) {
   const de = tx.nf === "de";
+  const L4 = (o) => o[tx.nf] ?? o.en;
   const steps = de
     ? [[1e24, "Quadrillionen"], [1e21, "Trilliarden"], [1e18, "Trillionen"], [1e15, "Billiarden"], [1e12, "Billionen"], [1e9, "Milliarden"], [1e6, "Millionen"]]
     : [[1e24, "septillion"], [1e21, "sextillion"], [1e18, "quintillion"], [1e15, "quadrillion"], [1e12, "trillion"], [1e9, "billion"], [1e6, "million"]];
@@ -165,12 +238,13 @@ function squeezePart(tx) {
 export function nsWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     squeezePart(tx),
     guesses(tx, [
-      { id: "nsSize", question: de ? "Wie viele Kilometer misst ein Neutronenstern im Durchmesser?" : "How many kilometres across is a neutron star?", min: 1, max: 100000, log: true, real: 20, tight: 0.1, near: 0.4, show: (v) => `${num(tx, v)} km`, realText: de ? "Etwa 20 km, mit mehr Masse als die Sonne (NASA)." : "About 20 km, with more mass than the Sun (NASA)." },
-      { id: "sugar", question: de ? "Wie viele Milliarden Kilogramm wöge ein Würfelzucker aus Neutronenstern?" : "How many billion kilograms would a sugar cube of neutron star weigh?", min: 0.001, max: 1000000, log: true, real: 1000, tight: 0.15, near: 0.5, show: (v) => (de ? `${sig(tx, v)} Milliarden kg` : `${sig(tx, v)} billion kg`), realText: de ? "Etwa 1.000 Milliarden, also 1 Billion Kilogramm (NASA)." : "About 1,000 billion, that is 1 trillion kilograms (NASA)." },
+      { id: "nsSize", question: L4({ de: "Wie viele Kilometer misst ein Neutronenstern im Durchmesser?", en: "How many kilometres across is a neutron star?", ja: "中性子星の直径は何km？", bg: "Колко километра в диаметър е неутронната звезда?" }), min: 1, max: 100000, log: true, real: 20, tight: 0.1, near: 0.4, show: (v) => `${num(tx, v)} km`, realText: L4({ de: "Etwa 20 km, mit mehr Masse als die Sonne (NASA).", en: "About 20 km, with more mass than the Sun (NASA).", ja: "約20 kmで、太陽より多くの質量があります（NASA）。", bg: "Около 20 km, с повече маса от Слънцето (НАСА)." }) },
+      { id: "sugar", question: L4({ de: "Wie viele Milliarden Kilogramm wöge ein Würfelzucker aus Neutronenstern?", en: "How many billion kilograms would a sugar cube of neutron star weigh?", ja: "中性子星でできた角砂糖1個は何十億kgの重さ？", bg: "Колко милиарда килограма би тежала бучка захар от неутронна звезда?" }), min: 0.001, max: 1000000, log: true, real: 1000, tight: 0.15, near: 0.5, show: (v) => (L4({ de: `${sig(tx, v)} Milliarden kg`, en: `${sig(tx, v)} billion kg`, ja: `${sig(tx, v * 10)}億kg`, bg: `${sig(tx, v)} милиарда kg` })), realText: L4({ de: "Etwa 1.000 Milliarden, also 1 Billion Kilogramm (NASA).", en: "About 1,000 billion, that is 1 trillion kilograms (NASA).", ja: "約1兆kg、つまり10億kgの1,000倍です（NASA）。", bg: "Около 1000 милиарда, тоест 1 трилион килограма (НАСА)." }) },
     ])
   );
   return root;
@@ -230,12 +304,13 @@ function pulsarPlanetsPart(tx) {
 export function nsPulsarWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     pulsarPart(tx),
     pulsarPlanetsPart(tx),
     guesses(tx, [
-      { id: "pulsar1992", question: de ? "In welchem Jahr wurden die ersten Planeten um den Pulsar PSR B1257+12 gefunden?" : "In which year were the first planets round the pulsar PSR B1257+12 found?", min: 1950, max: 2026, real: 1992, tight: 0.001, near: 0.003, show: (v) => String(v), realText: de ? "1992: zwei Planeten, der dritte 1994 (NASA-Tabelle)." : "1992: two planets, the third in 1994 (NASA table)." },
+      { id: "pulsar1992", question: L4({ de: "In welchem Jahr wurden die ersten Planeten um den Pulsar PSR B1257+12 gefunden?", en: "In which year were the first planets round the pulsar PSR B1257+12 found?", ja: "パルサーPSR B1257+12を回る最初の惑星が見つかったのは何年？", bg: "През коя година са открити първите планети около пулсара PSR B1257+12?" }), min: 1950, max: 2026, real: 1992, tight: 0.001, near: 0.003, show: (v) => String(v), realText: L4({ de: "1992: zwei Planeten, der dritte 1994 (NASA-Tabelle).", en: "1992: two planets, the third in 1994 (NASA table).", ja: "1992年：2つの惑星、3つ目は1994年（NASAの表）。", bg: "През 1992 г.: две планети, третата през 1994 г. (таблица на НАСА)." }) },
     ])
   );
   return root;
@@ -282,11 +357,21 @@ const BH_TRUTH = {
     ["Schwarze Löcher saugen alles um sich herum an wie ein Staubsauger.", false, "Nein: Sie saugen keine andere Materie an (NASA). Die Planeten blieben auf ihren Bahnen."],
     ["Der Kern eines sehr schweren Sterns kann zu einem Schwarzen Loch zusammenstürzen.", true, "Ja: Ein Stern mit mehr als etwa 8 Sonnenmassen kann eines hinterlassen (NASA)."],
   ],
+  ja: [
+    ["ブラックホールからは何も逃げ出せない。光さえも。", true, "はい（NASA）。"],
+    ["ブラックホールは掃除機のようにまわりのものを何でも吸いこむ。", false, "いいえ：ほかの物質を吸いこむわけではありません（NASA）。惑星は軌道を保ちます。"],
+    ["とても重い恒星の中心核はつぶれてブラックホールになることがある。", true, "はい：太陽の約8倍より重い恒星は、ブラックホールを残すことがあります（NASA）。"],
+  ],
+  bg: [
+    ["От черната дупка нищо не избягва, дори светлината.", true, "Да (НАСА)."],
+    ["Черните дупки засмукват всичко около себе си като прахосмукачка.", false, "Не: не засмукват друга материя (НАСА). Планетите биха запазили пътищата си."],
+    ["Ядрото на много тежка звезда може да колапсира в черна дупка.", true, "Да: звезда с повече от около 8 слънчеви маси може да остави такава (НАСА)."],
+  ],
 };
 export function bhWhatWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(swapPart(tx), truthGame(BH_TRUTH[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(swapPart(tx), truthGame((BH_TRUTH[lang] ?? BH_TRUTH.en), tx.truth));
   return root;
 }
 
@@ -337,13 +422,14 @@ function massPart(tx) {
 export function bhCenterWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     sgrPart(tx),
     massPart(tx),
     guesses(tx, [
-      { id: "sgrMass", question: de ? "Wie viele Millionen Sonnenmassen hat Sagittarius A*?" : "How many million Sun masses does Sagittarius A* have?", min: 0.01, max: 10000, log: true, step: 0.01, real: 4, tight: 0.1, near: 0.4, show: (v) => (de ? `${sig(tx, v)} Millionen` : `${sig(tx, v)} million`), realText: de ? "4 Millionen (ESO)." : "4 million (ESO)." },
-      { id: "sgrDist", question: de ? "Wie viele Lichtjahre ist das Zentrum der Milchstraße entfernt?" : "How many light years away is the centre of the Milky Way?", min: 100, max: 10000000, log: true, real: 27000, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Etwa 27.000 Lichtjahre, in Richtung Schütze (ESO)." : "About 27,000 light years, towards Sagittarius (ESO)." },
+      { id: "sgrMass", question: L4({ de: "Wie viele Millionen Sonnenmassen hat Sagittarius A*?", en: "How many million Sun masses does Sagittarius A* have?", ja: "いて座A*の質量は太陽の何百万倍？", bg: "Колко милиона слънчеви маси има Стрелец A*?" }), min: 0.01, max: 10000, log: true, step: 0.01, real: 4, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${sig(tx, v)} Millionen`, en: `${sig(tx, v)} million`, ja: `${sig(tx, v * 100)}万`, bg: `${sig(tx, v)} милиона` })), realText: L4({ de: "4 Millionen (ESO).", en: "4 million (ESO).", ja: "400万倍（ESO）。", bg: "4 милиона (ESO)." }) },
+      { id: "sgrDist", question: L4({ de: "Wie viele Lichtjahre ist das Zentrum der Milchstraße entfernt?", en: "How many light years away is the centre of the Milky Way?", ja: "天の川銀河の中心までは何光年？", bg: "На колко светлинни години е центърът на Млечния път?" }), min: 100, max: 10000000, log: true, real: 27000, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Etwa 27.000 Lichtjahre, in Richtung Schütze (ESO).", en: "About 27,000 light years, towards Sagittarius (ESO).", ja: "約27,000光年、いて座の方向です（ESO）。", bg: "Около 27 000 светлинни години, към Стрелец (ESO)." }) },
     ])
   );
   return root;
@@ -401,13 +487,14 @@ function sizePart(tx) {
 export function bhImageWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     ringPart(tx),
     sizePart(tx),
     guesses(tx, [
-      { id: "m87Dist", question: de ? "Wie viele Millionen Lichtjahre ist M87 entfernt?" : "How many million light years away is M87?", min: 0.1, max: 10000, log: true, step: 0.1, real: 55, tight: 0.08, near: 0.3, show: (v) => (de ? `${sig(tx, v)} Millionen Lichtjahre` : `${sig(tx, v)} million light years`), realText: de ? "55 Millionen Lichtjahre (ESO)." : "55 million light years (ESO)." },
-      { id: "eht2019", question: de ? "In welchem Jahr wurde das erste Bild eines Schwarzen Lochs gezeigt?" : "In which year was the first image of a black hole shown?", min: 1950, max: 2026, real: 2019, tight: 0.001, near: 0.003, show: (v) => String(v), realText: de ? "Am 10. April 2019; Sagittarius A* folgte am 12. Mai 2022." : "On 10 April 2019; Sagittarius A* followed on 12 May 2022." },
+      { id: "m87Dist", question: L4({ de: "Wie viele Millionen Lichtjahre ist M87 entfernt?", en: "How many million light years away is M87?", ja: "M87までは何百万光年？", bg: "На колко милиона светлинни години е M87?" }), min: 0.1, max: 10000, log: true, step: 0.1, real: 55, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${sig(tx, v)} Millionen Lichtjahre`, en: `${sig(tx, v)} million light years`, ja: `${sig(tx, v * 100)}万光年`, bg: `${sig(tx, v)} милиона светлинни години` })), realText: L4({ de: "55 Millionen Lichtjahre (ESO).", en: "55 million light years (ESO).", ja: "5500万光年（ESO）。", bg: "55 милиона светлинни години (ESO)." }) },
+      { id: "eht2019", question: L4({ de: "In welchem Jahr wurde das erste Bild eines Schwarzen Lochs gezeigt?", en: "In which year was the first image of a black hole shown?", ja: "ブラックホールの最初の画像が公開されたのは何年？", bg: "През коя година беше показано първото изображение на черна дупка?" }), min: 1950, max: 2026, real: 2019, tight: 0.001, near: 0.003, show: (v) => String(v), realText: L4({ de: "Am 10. April 2019; Sagittarius A* folgte am 12. Mai 2022.", en: "On 10 April 2019; Sagittarius A* followed on 12 May 2022.", ja: "2019年4月10日。いて座A*は2022年5月12日に続きました。", bg: "На 10 април 2019 г.; Стрелец A* последва на 12 май 2022 г." }) },
     ])
   );
   return root;
