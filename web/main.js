@@ -3319,6 +3319,8 @@ const storyPanel = document.getElementById("story");
 // The story panel (the "info" of a planet) is closed until the Info button at the top right is pressed. The button
 // shows up as soon as there is a story. While a trip flies (quiet) both are hidden.
 const infoButton = document.getElementById("info-button");
+// the word on the Info button and on the empty story window, in the language of the page
+const INFO_LABEL = { en: "Info", de: "Info", ja: "情報", bg: "Инфо" };
 let storyOpen = false;
 let hasStory = false;
 function applyStoryVisibility() {
@@ -3327,7 +3329,7 @@ function applyStoryVisibility() {
   document.getElementById("info-story").hidden = quiet;
   if (!hasStory) {
     // No planet chosen yet: the window says so instead of staying empty.
-    document.getElementById("story-title").textContent = "Info";
+    document.getElementById("story-title").textContent = INFO_LABEL[lang] ?? INFO_LABEL.en;
     document.getElementById("story-type").hidden = true;
     const p = document.createElement("p");
     p.textContent = TRAVEL_UI[lang].infoEmpty;
@@ -17507,6 +17509,7 @@ function applyWelcomeTexts() {
   set("welcome-text", t.welcomeText);
   // The dock at the bottom of the map holds the same three cards in a smaller form.
   const near = nearestCandidate();
+  set("info-button", INFO_LABEL[lang] ?? INFO_LABEL.en);
   set("dock-daily-k", t.welcomeDailyKicker);
   set("dock-daily-t", daily ? (daily.entry[lang] ?? daily.entry.en).title : "");
   set("tour-k", t.tourKicker);
