@@ -4788,6 +4788,7 @@ function stepHoleZones() {
 }
 function animate() {
   requestAnimationFrame(animate);
+  if (window.__hero?.open) return; // the first screen (hero.js) covers the map: nothing to draw behind it
   const now = performance.now() / 1000;
   const dt = Math.min(0.1, now - lastFrame); // capped so a background tab does not make a big jump
   lastFrame = now;
@@ -17687,13 +17688,25 @@ if (flight) flight.ms = 3200;
       started = true;
       document.getElementById("loading")?.classList.add("done");
       trackLoadTime(performance.now());
-      if (intro) {
-        intro.hold = false;
-        intro.start = performance.now();
-      }
-      welcome.hidden = false;
-      welcome.addEventListener("animationend", closeWelcome);
-      setTimeout(closeWelcome, 12000);
+      const go = (choice) => {
+        if (intro) {
+          intro.hold = false;
+          intro.start = performance.now();
+        }
+        if (choice === "learn") {
+          // "Start my learning journey": the panel of the universe, open at Learn
+          document.getElementById("account-button")?.click();
+          setTimeout(() => document.querySelector('.uni-tab[data-area="learn"]')?.click(), 300);
+          return;
+        }
+        if (choice) return; // the first screen already said the slogan
+        welcome.hidden = false;
+        welcome.addEventListener("animationend", closeWelcome);
+        setTimeout(closeWelcome, 12000);
+      };
+      // the first screen (hero.js), if it is shown: the first flight waits until the visitor chooses
+      if (window.__hero) window.__hero.closed.then(go); // (also when the visitor chose before the map was ready)
+      else go(null);
     };
     requestAnimationFrame(() => requestAnimationFrame(start)); // after two frames with the pictures
     setTimeout(start, 600); // a page in the background draws no frames

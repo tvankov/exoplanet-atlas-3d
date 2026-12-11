@@ -486,6 +486,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${AREA_ICONS[a]}</svg>`;
       b.append(i, el("span", "uni-tab-label", a === "self" ? tx.areas.selfShort : tx.areas[a])); // the tab is short, so that the six fit in one row
       b.setAttribute("aria-label", tx.areas[a]);
+      b.dataset.area = a;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(a === area));
       row.append(b);
