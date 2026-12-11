@@ -153,11 +153,13 @@ function earthMaterial(sun) {
         float sea = smoothstep(0.05, 0.0, day.r - day.b * 0.85);
         vec3 h = normalize(uSun + v);
         float glint = pow(max(dot(n, h), 0.0), 90.0) * sea * lit * 1.6;
-        vec3 col = day * (0.04 + 1.15 * max(d, 0.0)) + vec3(1.0, 0.92, 0.8) * glint;
+        // a soft edge between day and night (the air scatters the light past the line of dusk), as in photos from space
+        float soft = smoothstep(-0.02, 0.34, d) * clamp(d * 0.6 + 0.62, 0.0, 1.0);
+        vec3 col = day * (0.04 + 1.15 * soft) + vec3(1.0, 0.92, 0.8) * glint;
         // a warm band along the line of dusk
         col *= mix(vec3(1.0), vec3(1.25, 0.82, 0.62), smoothstep(0.3, 0.0, d) * lit);
         // the clouds, white in the Sun, dark at night, and a faint shadow of them on the ground
-        col = mix(col, vec3(1.0) * (0.03 + 1.1 * max(d, 0.0)), cloud * 0.92);
+        col = mix(col, vec3(1.0) * (0.03 + 1.1 * soft), cloud * 0.92);
         // the lights of the cities, only on the night side and not under the clouds
         col += vec3(1.0, 0.78, 0.45) * pow(night.r, 1.4) * 1.6 * (1.0 - lit) * (1.0 - cloud * 0.8);
         // the air seen edge on: a blue haze at the rim, on the side towards the Sun
