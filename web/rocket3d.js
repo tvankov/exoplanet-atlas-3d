@@ -285,7 +285,12 @@ export function openIsland(lang, store, onClose = null) {
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent = `${tx.drag} ${tx.model}`;
-  view.append(fade, bar);
+  // what the launch came to, over the picture (the same words as in the panel, which may be scrolled away)
+  const message = document.createElement("div");
+  message.className = "island-msg";
+  message.hidden = true;
+  message.setAttribute("role", "status");
+  view.append(fade, bar, message);
   root.append(view, panel);
   document.body.append(root);
 
@@ -365,6 +370,7 @@ export function openIsland(lang, store, onClose = null) {
   let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
   const HOME = new THREE.Vector3(120, 80, 150); // where the camera stands over the pad
   const reset = () => {
+    message.hidden = true;
     for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
     smoke.clear();
@@ -454,6 +460,7 @@ export function openIsland(lang, store, onClose = null) {
       } else {
         const FLY = 14; // seconds of the shortened flight
         const share = Math.min(1, flight.t / FLY);
+        if (share >= 1 && message.textContent) message.hidden = false;
         // the stage that burns: by the share of the speed each one adds
         let acc = 0;
         let burning = stagesData.length - 1;
@@ -533,7 +540,10 @@ export function openIsland(lang, store, onClose = null) {
       lastDesign = structuredClone(design);
       if (!flight) placeRocket(lastDesign);
     },
-    launch(analysis) {
+    launch(analysis, verdict, words) {
+      message.textContent = words ?? "";
+      message.hidden = !words || analysis.lifts; // a rocket that flies shows its result at the end of the flight
+      message.classList.toggle("bad", verdict !== "ok" && verdict !== "lifted");
       if (!intro.done) finishIntro();
       if (lastDesign) placeRocket(lastDesign);
       flight = { t: 0, analysis, lifts: analysis.lifts, fallers: [] };

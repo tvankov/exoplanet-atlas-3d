@@ -320,6 +320,8 @@ export function rocketWidget(lang, store, hooks = {}) {
     const lines = [tx.mass(num(tx, r.liftoffKg / 1000)), tx.twr(num(tx, r.twr, 2)), ...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn))), tx.dv(num(tx, Math.max(0, r.dv)))];
     if (challenge.gravityLoss) lines.push(tx.loss(num(tx, r.stages[0].loss)));
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
+    // thrust smaller than weight: that line in red, it is the reason the rocket stays on the pad
+    if (!r.lifts) numbers.children[1].classList.add("rocket-warn");
     add.hidden = design.stages.length >= 3;
     if (!flight) verdictOut.textContent = "";
     hooks.change?.(design, r, challenge);
@@ -410,7 +412,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
-    hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v);
+    hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, tx.verdicts[v]);
     verdictOut.textContent = tx.verdicts[v];
     if (meets(design, challenge))
       store.set((s) => {
