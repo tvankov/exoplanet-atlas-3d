@@ -151,18 +151,22 @@ function oceanMaterial() {
         float d = length(vW - uCam);
         // the slope of the surface, summed over sizes; the small ones fade with distance, so that the far sea does not flicker
         vec2 slope = vec2(0.0);
-        float amp = 0.5, freq = 0.02;
+        float lost = 0.0, total = 0.0; // how much of the waves is too small to draw here: far away it becomes a broader sheen instead
+        // the long swell first (hundreds of metres, it stays visible far out), then ever smaller waves
+        float amp = 0.55, freq = 0.0035;
         float pixel = d * 0.0016 + 0.001; // about the size of a pixel on the sea, in metres
         mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
         vec2 q = p;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 10; i++) {
           float lod = smoothstep(1.5, 5.0, 1.0 / (freq * pixel)); // a wave shorter than a few pixels would only flicker
           vec2 drift = vec2(cos(float(i) * 1.7), sin(float(i) * 1.7)) * uTime * (0.6 + float(i) * 0.35);
           vec3 n = gnoise(q * freq + drift * freq * 8.0);
           slope += n.yz * amp * lod;
+          lost += amp * (1.0 - lod);
+          total += amp;
           q = turn * q;
-          freq *= 2.1;
-          amp *= 0.7;
+          freq *= 2.0;
+          amp *= i < 2 ? 0.9 : 0.72;
         }
         vec3 n = normalize(vec3(-slope.x, 1.5, -slope.y));
         vec3 v = normalize(uCam - vW);
@@ -189,7 +193,10 @@ function oceanMaterial() {
         // the glitter: a sharp mirror image of the Sun in every little wave, and a broad sheen around it
         vec3 h = normalize(uSun + v);
         float nh = max(dot(n, h), 0.0);
-        c += vec3(1.0, 0.92, 0.78) * (pow(nh, 900.0) * 9.0 + pow(nh, 120.0) * 0.6) * (1.0 - uDark);
+        // near: sharp sparkles; far, where the small waves are below a pixel: a wider, softer path of light, as their many tiny mirrors blur
+        float rough = clamp(lost / total, 0.0, 1.0);
+        float sharp = mix(900.0, 60.0, rough);
+        c += vec3(1.0, 0.92, 0.78) * (pow(nh, sharp) * mix(9.0, 1.6, rough) + pow(nh, 120.0) * 0.6) * (1.0 - uDark);
         // foam where the waves break on the beach, moving in and out
         float edge = 1.0 - smoothstep(0.0, 1.8, depth);
         float lines = 0.5 + 0.5 * sin(depth * 6.0 - uTime * 1.4 + vnoise(p * 0.07) * 7.0);
