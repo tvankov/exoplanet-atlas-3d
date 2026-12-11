@@ -260,7 +260,6 @@ function scene3d(canvas) {
     const t = (performance.now() - t0) / 1000;
     if (!REDUCED) {
       globe.rotation.y = -2.1 + t * 0.012; // much faster than the real Earth, but still calm
-      globe.material.uniforms.uDrift.value = t * 0.0012;
       camera.position.x = Math.sin(t * 0.05) * 0.06;
       camera.position.y = Math.sin(t * 0.037) * 0.04;
       camera.lookAt(0, 0, 0);
