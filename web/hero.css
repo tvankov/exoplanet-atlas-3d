@@ -356,6 +356,32 @@
   }
 }
 
+/* a tall screen (a phone): the first screen fills the whole window, nothing of the next part cut at its bottom; instead the hint is a
+   clear button */
+@media (max-aspect-ratio: 1/1) {
+  .hero-screen {
+    height: 100vh;
+    height: 100svh;
+  }
+  .hero-worlds {
+    padding-top: 48px;
+  }
+  .hero-more {
+    bottom: 18px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 10px 14px 10px 20px;
+    border: 1px solid rgba(220, 232, 250, 0.35);
+    background: rgba(6, 12, 24, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 0.8rem;
+  }
+  .hero-more svg {
+    width: 20px;
+    height: 20px;
+  }
+}
 /* on a narrow screen the credit goes above the hint, so that the two do not overlap */
 @media (max-width: 760px) {
   .hero-credit {
