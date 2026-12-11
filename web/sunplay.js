@@ -101,8 +101,62 @@ const TEXT = {
     arrived: "Angekommen nach etwa 8 Minuten und 20 Sekunden. Voyager 1 (17 km/s) bräuchte für denselben Weg rund 100 Tage, gerechnet aus 149,6 Millionen km.",
     clockLabel: "echte Zeit",
   },
+  ja: {
+    guessTitle: "まず予想して、それから確かめよう",
+    q: {
+      earths: "太陽の直径には地球がいくつ横に並ぶ？",
+      light: "太陽の光が地球に届くまでどれくらいかかる？",
+      mass: "太陽系の全質量のうち、どれだけが太陽にある？",
+    },
+    units: { earths: (v) => `地球${v}個`, light: (v) => `${v}分`, mass: (v) => `${v} %` },
+    real: {
+      earths: "地球約109個分。",
+      light: "約8分20秒。",
+      mass: "99.8 %：ほかのすべてを合わせても0.2 %だけです。",
+    },
+    ask: "予想する",
+    next: "次の質問",
+    again: "もう一度予想する",
+    verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" },
+    score: (n) => `3問中${n}問で近い答えでした。`,
+    runTitle: "光が太陽から地球へ進む",
+    runHint: "早送りです。時計は本当の時間を示します。",
+    start: "光を送る",
+    restart: "もう一度送る",
+    planets: { mercury: "水星", venus: "金星", earth: "地球" },
+    sun: "太陽",
+    arrived: "約8分20秒で到着。ボイジャー1号（秒速17 km）なら同じ道のりに約100日かかります。1億4960万kmから計算しました。",
+    clockLabel: "本当の時間",
+  },
+  bg: {
+    guessTitle: "Първо познай, после разбери",
+    q: {
+      earths: "Колко Земи биха се наредили една до друга през Слънцето?",
+      light: "Колко време е нужно на светлината на Слънцето, за да стигне до Земята?",
+      mass: "Каква част от цялата маса на Слънчевата система е в Слънцето?",
+    },
+    units: { earths: (v) => `${v} Земи`, light: (v) => `${v} минути`, mass: (v) => `${v} %` },
+    real: {
+      earths: "Около 109 Земи.",
+      light: "Около 8 минути и 20 секунди.",
+      mass: "99,8 %: всичко останало заедно е само 0,2 %.",
+    },
+    ask: "Познай",
+    next: "Следващ въпрос",
+    again: "Познай отново",
+    verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." },
+    score: (n) => `Беше близо при ${n} от 3.`,
+    runTitle: "Светлината тече от Слънцето до Земята",
+    runHint: "На бързи обороти. Часовникът показва истинското време.",
+    start: "Изпрати светлината",
+    restart: "Изпрати я отново",
+    planets: { mercury: "Меркурий", venus: "Венера", earth: "Земя" },
+    sun: "Слънце",
+    arrived: "Пристигна след около 8 минути и 20 секунди. Вояджър 1 (17 km/s) би имал нужда от около 100 дни за същия път, изчислено от 149,6 милиона km.",
+    clockLabel: "истинско време",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 export function sunWidget(lang, { show } = {}) {
   const tx = textOf(lang);

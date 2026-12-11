@@ -145,8 +145,126 @@ const TEXT = {
     jumpTitle: "Derselbe Sprung auf vier Planeten",
     jumpHint: "Derselbe Schub vom Boden, in echter Zeit: Auf Merkur und Mars fliegt das Männchen höher und bleibt länger in der Luft. Eine Zeichnung, das Männchen ist nicht maßstabsgetreu.",
   },
+  ja: {
+    names: { mercury: "水星", venus: "金星", earth: "地球", mars: "火星" },
+    compareTitle: "4つの岩石の世界",
+    compareHint: "惑星をタップしよう。数値はNASAのファクトシートによります。",
+    facts: {
+      mercury: "太陽に最も近く、最も小さい惑星の1つ。衛星はありません。1年はわずか88地球日です。",
+      venus: "最も熱い惑星です。水星のほうが太陽に近いのに、二酸化炭素の厚い大気が熱を閉じ込めます。金星の1日（243地球日）は1年より長いのです。",
+      earth: "生命が知られている唯一の場所。衛星が1つあり、1日は24時間です。",
+      mars: "寒くてほこりっぽく、小さな衛星が2つあります。太陽系最大の火山オリンポス山があり、エベレストの数倍の高さです。",
+    },
+    labels: { distance: "太陽からの距離", year: "1年", diameter: "直径", gravity: "重力", temp: "平均気温" },
+    value: {
+      distance: (v) => `${v.toLocaleString("ja", { maximumFractionDigits: 1 })}百万km`,
+      year: (v) => `${v.toLocaleString("ja", { maximumFractionDigits: 1 })}地球日`,
+      diameter: (v) => `${v.toLocaleString("ja")} km`,
+      gravity: (v) => `${v.toLocaleString("ja", { maximumFractionDigits: 1 })} m/s²`,
+      temp: (v, id) => `${id === "venus" ? "約" : ""}${v} °C`,
+    },
+    in3d: "4つの世界を3Dで",
+    flyby: "太陽のまわりを3Dで飛ぶ",
+    inside: "切ってみる：内部を3Dで",
+    sortTitle: "順番に並べよう",
+    sortHint: "惑星を順番にタップしよう。",
+    sortAsk: { distance: "太陽に近いものから遠いものへ", size: "小さいものから大きいものへ" },
+    sortRight: "正解！",
+    sortWrong: "少し違います。もう一度。",
+    sortAgain: "やり直す",
+    sortNext: "次のパズル",
+    sortDone: "2つのパズルを解きました。",
+    guess: {
+      title: "まず予想して、それから確かめよう",
+      ask: "予想する",
+      next: "次の質問",
+      again: "もう一度予想する",
+      verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" },
+      score: (n, all) => `${all}問中${n}問で近い答えでした。`,
+      q: {
+        venusDay: "金星が1回自転するのに何地球日かかる？",
+        venusHot: "金星の地表は何℃？",
+        mercuryYear: "水星の1年は何地球日？",
+        marsFar: "火星は地球の何倍、太陽から遠い？",
+      },
+      real: {
+        venusDay: "243地球日：225日の1年より長いのです。",
+        venusHot: "約465 °C：鉛が溶けるほどの熱さです。",
+        mercuryYear: "88地球日。",
+        marsFar: "約1.5倍（2億2800万kmに対して1億4960万km）。",
+      },
+      units: { venusDay: (v) => `${v}日`, venusHot: (v) => `${v} °C`, mercuryYear: (v) => `${v}日`, marsFar: (v) => `${v}倍` },
+    },
+    weightTitle: "そこではどれくらいの重さ？",
+    weightHint: "体重はブラウザの中だけに残ります。スライダーを動かそう。",
+    weightLabel: (kg) => `地球でのあなたの体重：${kg} kg`,
+    weightRow: (name, kg) => `${name}：${kg} kg`,
+    jump: (low, venus) => `地球で50 cmのジャンプは、水星と火星では${low} cm、金星では${venus} cmに届きます。`,
+    jumpNote: "同じ力で地面をけった場合を、重力から計算しました。",
+    jumpTitle: "4つの惑星で同じジャンプ",
+    jumpHint: "同じ力で地面をけり、本当の時間で動きます。水星と火星では人形がより高く飛び、長く空中にいます。絵なので、人形の大きさは縮尺どおりではありません。",
+  },
+  bg: {
+    names: { mercury: "Меркурий", venus: "Венера", earth: "Земя", mars: "Марс" },
+    compareTitle: "Четири скалисти свята",
+    compareHint: "Докосни планета. Числата са от справочника на НАСА.",
+    facts: {
+      mercury: "Най-близката до Слънцето и една от най-малките планети. Няма луна. Годината трае само 88 земни дни.",
+      venus: "Най-горещата планета, макар че Меркурий е по-близо до Слънцето: гъстият ѝ въздух от въглероден диоксид задържа топлината. Денят на Венера (243 земни дни) е по-дълъг от годината ѝ.",
+      earth: "Единственото място, където знаем за живот. Една луна и денонощие от 24 часа.",
+      mars: "Студен и прашен, с две малки луни. На него е най-големият вулкан в Слънчевата система, Олимп, няколко пъти по-висок от Еверест.",
+    },
+    labels: { distance: "Разстояние от Слънцето", year: "Една година", diameter: "Диаметър", gravity: "Гравитация", temp: "Средна температура" },
+    value: {
+      distance: (v) => `${v.toLocaleString("bg", { maximumFractionDigits: 1 })} млн. km`,
+      year: (v) => `${v.toLocaleString("bg", { maximumFractionDigits: 1 })} земни дни`,
+      diameter: (v) => `${v.toLocaleString("bg")} km`,
+      gravity: (v) => `${v.toLocaleString("bg", { maximumFractionDigits: 1 })} m/s²`,
+      temp: (v, id) => `${id === "venus" ? "около " : ""}${v} °C`,
+    },
+    in3d: "Четирите свята в 3D",
+    flyby: "Полет около Слънцето в 3D",
+    inside: "Разрязани: вътрешността в 3D",
+    sortTitle: "Подреди ги",
+    sortHint: "Докосни планетите една след друга.",
+    sortAsk: { distance: "От най-близката до Слънцето до най-далечната", size: "От най-малката до най-голямата" },
+    sortRight: "Вярно!",
+    sortWrong: "Не съвсем. Опитай пак.",
+    sortAgain: "Започни отначало",
+    sortNext: "Следващ пъзел",
+    sortDone: "И двата пъзела са решени.",
+    guess: {
+      title: "Първо познай, после разбери",
+      ask: "Познай",
+      next: "Следващ въпрос",
+      again: "Познай отново",
+      verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." },
+      score: (n, all) => `Беше близо при ${n} от ${all}.`,
+      q: {
+        venusDay: "Колко земни дни трае едно завъртане на Венера около оста ѝ?",
+        venusHot: "Колко е горещо на повърхността на Венера, в °C?",
+        mercuryYear: "Колко земни дни трае една година на Меркурий?",
+        marsFar: "Колко пъти по-далеч от Слънцето е Марс в сравнение със Земята?",
+      },
+      real: {
+        venusDay: "243 земни дни: по-дълго от годината ѝ от 225 дни.",
+        venusHot: "Около 465 °C: достатъчно горещо, за да се стопи олово.",
+        mercuryYear: "88 земни дни.",
+        marsFar: "Около 1,5 пъти по-далеч (228 срещу 149,6 милиона km).",
+      },
+      units: { venusDay: (v) => `${v} дни`, venusHot: (v) => `${v} °C`, mercuryYear: (v) => `${v} дни`, marsFar: (v) => `${String(v).replace(".", ",")} пъти` },
+    },
+    weightTitle: "Колко би тежал там?",
+    weightHint: "Теглото ти остава в браузъра. Премести плъзгача.",
+    weightLabel: (kg) => `На Земята тежиш ${kg} kg`,
+    weightRow: (name, kg) => `${name}: ${kg} kg`,
+    jump: (low, venus) => `Скок от 50 cm на Земята би стигнал ${low} cm на Меркурий и Марс и ${venus} cm на Венера.`,
+    jumpNote: "Изчислено от гравитацията, при същия отскок от земята.",
+    jumpTitle: "Един и същ скок на четири планети",
+    jumpHint: "Същият отскок от земята, в истинско време: на Меркурий и Марс фигурката лети по-високо и остава по-дълго във въздуха. Рисунка, фигурката не е в мащаб.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 const el = (tag, cls, content) => {
   const e = document.createElement(tag);
@@ -373,7 +491,7 @@ export function innerWidget(lang, { show } = {}) {
     label.textContent = tx.weightLabel(kg);
     for (const { p, name, fill } of rows) {
       const w = weightOn(kg, p.id);
-      name.textContent = tx.weightRow(tx.names[p.id], round1(w).toLocaleString(lang === "de" ? "de" : "en", { maximumFractionDigits: 1 }));
+      name.textContent = tx.weightRow(tx.names[p.id], round1(w).toLocaleString(lang, { maximumFractionDigits: 1 }));
       fill.style.width = `${(w / (kg * 1.0)) * 100}%`;
     }
     jumps.textContent = `${tx.jump(Math.round(jumpOn(50, "mars")), Math.round(jumpOn(50, "venus")))} ${tx.jumpNote}`; // Mercury and Mars have the same gravity (3.7)

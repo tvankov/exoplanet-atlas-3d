@@ -116,8 +116,90 @@ const TEXT = {
       units: { lightYear: (v) => `${v.toLocaleString("de")} km`, voyagerSpeed: (v) => `${String(v).replace(".", ",")} km/s`, voyagerSignal: (v) => `${v} Std.`, voyagerProxima: (v) => `${v.toLocaleString("de")} Jahre` },
     },
   },
+  ja: {
+    names: { light: "光", voyager: "ボイジャー1号", car: "自動車（時速100 km）", moon: "月", sun: "太陽", neptune: "海王星", proxima: "プロキシマ・ケンタウリ" },
+    tripTitle: "プロキシマ・ケンタウリへの旅",
+    tripHint: "3つが同時に出発します。ここでは1秒が1年です。自動車は思考実験です。時速100 kmで一度も止まりません。",
+    tripGo: "もう一度スタート",
+    tripClock: (y) => `${y}年が過ぎました`,
+    arrived: (name, y) => `${name}は${y}年後に到着します。`,
+    onWay: (name, share) => `${name}は道のりの${share}を進みました。`,
+    total: (name, y) => `${name}は約${y}年かかるでしょう。`,
+    millions: (n) => `${n}百万`,
+    sortTitle: "光はどれくらいかかる？",
+    sortHint: "光の時間が短いものから長いものへ、順番にタップしよう。月は月から私たちまで、ほかは太陽からです。",
+    sortAsk: { a: "近くと遠く", b: "ボイジャー1号と一緒に" },
+    sortRight: "正解！",
+    sortWrong: "少し違います。もう一度。",
+    sortAgain: "やり直す",
+    sortNext: "次のパズル",
+    sortDone: "2つのパズルを解きました。最も遠い探査機ボイジャー1号まではわずか1光日、プロキシマまでは4光年以上です。",
+    time: (s) => (s < 60 ? `${s.toFixed(1)}秒` : s < 3600 ? `${Math.round(s / 60)}分` : s < 2 * 86400 ? `${(s / 3600).toFixed(1)}時間` : `${(s / YEAR_S).toFixed(2)}年`),
+    guess: {
+      title: "まず予想して、それから確かめよう",
+      ask: "予想する",
+      next: "次の質問",
+      again: "もう一度予想する",
+      verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" },
+      score: (n, all) => `${all}問中${n}問で近い答えでした。`,
+      q: {
+        lightYear: "1光年は何km？",
+        voyagerSpeed: "ボイジャー1号は秒速何kmで飛んでいる？",
+        voyagerSignal: "ボイジャー1号からの電波が今、地球に届くまで何時間かかる？",
+        voyagerProxima: "ボイジャー1号がプロキシマ・ケンタウリに着くまで何年かかる？",
+      },
+      real: {
+        lightYear: "約9兆5000億km（9,460,730,472,581 km）。",
+        voyagerSpeed: "秒速約17 km（NASA、2024年）：時速61,000 km以上です。",
+        voyagerSignal: "約24時間：2026年11月に1光日に達しました（NASA）。",
+        voyagerProxima: "まっすぐ向かえば約75,000年。実際は別の方向に飛んでいます。",
+      },
+      units: { lightYear: (v) => `${v.toLocaleString("ja")} km`, voyagerSpeed: (v) => `${v} km/s`, voyagerSignal: (v) => `${v}時間`, voyagerProxima: (v) => `${v.toLocaleString("ja")}年` },
+    },
+  },
+  bg: {
+    names: { light: "Светлината", voyager: "Вояджър 1", car: "Кола (100 km/h)", moon: "Луната", sun: "Слънцето", neptune: "Нептун", proxima: "Проксима Кентавър" },
+    tripTitle: "Пътуване до Проксима Кентавър",
+    tripHint: "И трите тръгват едновременно. Тук една секунда е една година. Колата е мисловен експеримент: 100 km/h, без нито една спирка.",
+    tripGo: "Започни отново",
+    tripClock: (y) => `Минаха ${y} години`,
+    arrived: (name, y) => `${name} пристига след ${y} години.`,
+    onWay: (name, share) => `${name} е изминал ${share} от пътя.`,
+    total: (name, y) => `${name} би имал нужда от около ${y} години.`,
+    millions: (n) => `${n} милиона`,
+    sortTitle: "Колко време пътува светлината?",
+    sortHint: "Докосни ги едно след друго, от най-краткото време на светлината до най-дългото. За Луната: от Луната до нас; за останалите: от Слънцето.",
+    sortAsk: { a: "Близо и далеч", b: "С Вояджър 1" },
+    sortRight: "Вярно!",
+    sortWrong: "Не съвсем. Опитай пак.",
+    sortAgain: "Започни отначало",
+    sortNext: "Следващ пъзел",
+    sortDone: "И двата пъзела са решени. Вояджър 1, най-далечната сонда, е само на един светлинен ден; Проксима е на повече от четири светлинни години.",
+    time: (s) => (s < 60 ? `${s.toFixed(1).replace(".", ",")} с` : s < 3600 ? `${Math.round(s / 60)} мин` : s < 2 * 86400 ? `${(s / 3600).toFixed(1).replace(".", ",")} ч` : `${(s / YEAR_S).toFixed(2).replace(".", ",")} години`),
+    guess: {
+      title: "Първо познай, после разбери",
+      ask: "Познай",
+      next: "Следващ въпрос",
+      again: "Познай отново",
+      verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." },
+      score: (n, all) => `Беше близо при ${n} от ${all}.`,
+      q: {
+        lightYear: "Колко километра е една светлинна година?",
+        voyagerSpeed: "С колко километра в секунда лети Вояджър 1?",
+        voyagerSignal: "За колко часа днес радиосигнал от Вояджър 1 стига до Земята?",
+        voyagerProxima: "Колко години би имал нужда Вояджър 1, за да стигне до Проксима Кентавър?",
+      },
+      real: {
+        lightYear: "Около 9,5 трилиона km (9 460 730 472 581 km).",
+        voyagerSpeed: "Около 17 km/s (НАСА, 2024 г.): над 61 000 km/h.",
+        voyagerSignal: "Около 24 часа: през ноември 2026 г. достигна един светлинен ден (НАСА).",
+        voyagerProxima: "Около 75 000 години, ако летеше право натам. Не лети натам: лети в друга посока.",
+      },
+      units: { lightYear: (v) => `${v.toLocaleString("bg")} km`, voyagerSpeed: (v) => `${v} km/s`, voyagerSignal: (v) => `${v} ч`, voyagerProxima: (v) => `${v.toLocaleString("bg")} години` },
+    },
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 const el = (tag, cls, content) => {
   const e = document.createElement(tag);
@@ -149,8 +231,8 @@ function tripPart(lang, tx) {
   const clock = el("p", "sun-count");
   const log = el("ul", "inner-facts");
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const nf = (v, d = 0) => v.toLocaleString(lang === "de" ? "de" : "en", { maximumFractionDigits: d });
-  const pct = (share) => `${(share * 100).toLocaleString(lang === "de" ? "de" : "en", share < 0.001 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 1 })} %`;
+  const nf = (v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d });
+  const pct = (share) => `${(share * 100).toLocaleString(lang, share < 0.001 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 1 })} %`;
   let t0 = performance.now();
   let shown = "";
   const END = 8; // the clock stops after 8 years
@@ -172,7 +254,7 @@ function tripPart(lang, tx) {
     ctx.fillStyle = "#e8eef8";
     ctx.font = "10px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(lang === "de" ? "Sonne" : "Sun", X0 - 12, H / 2 + 18);
+    ctx.fillText({ de: "Sonne", ja: "太陽", bg: "Слънце" }[lang] ?? "Sun", X0 - 12, H / 2 + 18);
     ctx.fillText("Proxima", X1 + 6, H / 2 + 18);
     TRAVELLERS.forEach((tr, i) => {
       const y = 30 + i * 40;

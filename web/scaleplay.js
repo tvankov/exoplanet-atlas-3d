@@ -41,7 +41,7 @@ export function lightTime(seconds, lang) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.round(seconds % 60);
-  const u = lang === "de" ? { h: "Std.", m: "Min.", s: "Sek." } : { h: "h", m: "min", s: "s" };
+  const u = { de: { h: "Std.", m: "Min.", s: "Sek." }, ja: { h: "時間", m: "分", s: "秒" }, bg: { h: "ч", m: "мин", s: "с" } }[lang] ?? { h: "h", m: "min", s: "s" };
   if (h) return `${h} ${u.h} ${m} ${u.m}`;
   if (m) return `${m} ${u.m} ${s} ${u.s}`;
   return `${s} ${u.s}`;
@@ -140,8 +140,100 @@ const TEXT = {
       units: { sunLight: (v) => `${String(v).replace(".", ",")} Min.`, neptuneLight: (v) => `${String(v).replace(".", ",")} Std.`, earthsToMoon: (v) => `${v}`, asteroids: (v) => v.toLocaleString("de") },
     },
   },
+  ja: {
+    names: { mercury: "水星", venus: "金星", earth: "地球", mars: "火星", ceres: "ケレス", jupiter: "木星", saturn: "土星", uranus: "天王星", neptune: "海王星", pluto: "冥王星" },
+    lightTitle: "光と一緒に旅をする",
+    lightHint: "光の閃きが太陽を出発します。距離どうしの比率は正確です。内側の4つの惑星は太陽のすぐ近くに集まっています。ここでは1秒が20分です。",
+    lightGo: "もう一度光を送る",
+    lightClock: (t) => `光が進んでいる時間：${t}`,
+    arrived: (name, t) => `${name}：${t}`,
+    modelTitle: "太陽系の模型",
+    modelHint: "太陽の大きさを選ぼう。ほかは同じ縮尺で決まります。",
+    modelSun: (cm) => `太陽：直径${cm} cmの球`,
+    model: {
+      earth: (size, far) => `地球：${size}、${far}先`,
+      jupiter: (size, far) => `木星：${size}、${far}先`,
+      neptune: (far) => `海王星：${far}先`,
+      proxima: (far) => `次の恒星、プロキシマ・ケンタウリ：${far}先`,
+    },
+    sortTitle: "近い？遠い？",
+    sortHint: "太陽に近いものから遠いものへ、順番にタップしよう。",
+    sortAsk: { near: "地球と木星の間", far: "ずっと外側" },
+    sortRight: "正解！",
+    sortWrong: "少し違います。もう一度。",
+    sortAgain: "やり直す",
+    sortNext: "次のパズル",
+    sortDone: "2つのパズルを解きました。",
+    guess: {
+      title: "まず予想して、それから確かめよう",
+      ask: "予想する",
+      next: "次の質問",
+      again: "もう一度予想する",
+      verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" },
+      score: (n, all) => `${all}問中${n}問で近い答えでした。`,
+      q: {
+        sunLight: "太陽の光が地球に届くまで何分かかる？",
+        neptuneLight: "太陽の光が海王星に届くまで何時間かかる？",
+        earthsToMoon: "地球と月の間に地球はいくつ並ぶ？",
+        asteroids: "火星と木星の間の小惑星帯に、1 kmより大きい小惑星はいくつある？",
+      },
+      real: {
+        sunLight: "8分ちょっと（平均8分19秒）。",
+        neptuneLight: "約4時間（平均4時間11分）。",
+        earthsToMoon: "約30個（384,400 kmに対して12,756 km）。",
+        asteroids: "NASAの推定では110万から190万個、さらに小さなものが何百万個もあります。",
+      },
+      units: { sunLight: (v) => `${v}分`, neptuneLight: (v) => `${v}時間`, earthsToMoon: (v) => `${v}`, asteroids: (v) => v.toLocaleString("ja") },
+    },
+  },
+  bg: {
+    names: { mercury: "Меркурий", venus: "Венера", earth: "Земя", mars: "Марс", ceres: "Церера", jupiter: "Юпитер", saturn: "Сатурн", uranus: "Уран", neptune: "Нептун", pluto: "Плутон" },
+    lightTitle: "Пътуване със светлината",
+    lightHint: "Светкавица напуска Слънцето. Разстоянията са верни едно спрямо друго: четирите вътрешни планети се тълпят близо до Слънцето. Тук 1 секунда е 20 минути.",
+    lightGo: "Изпрати светлината отново",
+    lightClock: (t) => `Светлината е на път от ${t}`,
+    arrived: (name, t) => `${name}: ${t}`,
+    modelTitle: "Слънчевата система като модел",
+    modelHint: "Избери размера на Слънцето. Останалото следва в същия мащаб.",
+    modelSun: (cm) => `Слънцето: топка с диаметър ${cm} cm`,
+    model: {
+      earth: (size, far) => `Земята: ${size}, на ${far}`,
+      jupiter: (size, far) => `Юпитер: ${size}, на ${far}`,
+      neptune: (far) => `Нептун: на ${far}`,
+      proxima: (far) => `Следващата звезда, Проксима Кентавър: на ${far}`,
+    },
+    sortTitle: "Близо или далеч?",
+    sortHint: "Докосни ги едно след друго, от най-близкото до Слънцето до най-далечното.",
+    sortAsk: { near: "Между Земята и Юпитер", far: "Далеч навън" },
+    sortRight: "Вярно!",
+    sortWrong: "Не съвсем. Опитай пак.",
+    sortAgain: "Започни отначало",
+    sortNext: "Следващ пъзел",
+    sortDone: "И двата пъзела са решени.",
+    guess: {
+      title: "Първо познай, после разбери",
+      ask: "Познай",
+      next: "Следващ въпрос",
+      again: "Познай отново",
+      verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." },
+      score: (n, all) => `Беше близо при ${n} от ${all}.`,
+      q: {
+        sunLight: "За колко минути слънчевата светлина стига до Земята?",
+        neptuneLight: "За колко часа слънчевата светлина стига до Нептун?",
+        earthsToMoon: "Колко Земи биха се наредили между Земята и Луната?",
+        asteroids: "Колко астероида, по-големи от 1 km, има в пояса между Марс и Юпитер?",
+      },
+      real: {
+        sunLight: "Малко над 8 минути (средно 8 мин 19 с).",
+        neptuneLight: "Около 4 часа (средно 4 ч 11 мин).",
+        earthsToMoon: "Около 30 (384 400 km срещу 12 756 km).",
+        asteroids: "НАСА изчислява от 1,1 до 1,9 милиона, плюс милиони по-малки.",
+      },
+      units: { sunLight: (v) => `${String(v).replace(".", ",")} мин`, neptuneLight: (v) => `${String(v).replace(".", ",")} ч`, earthsToMoon: (v) => `${v}`, asteroids: (v) => v.toLocaleString("bg") },
+    },
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 const el = (tag, cls, content) => {
   const e = document.createElement(tag);
@@ -160,7 +252,7 @@ const SECONDS_PER_SECOND = 20 * 60; // light seconds shown in one second
 
 // a length in metres, in the most readable unit
 export function niceLength(m, lang) {
-  const n = (v, d) => v.toLocaleString(lang === "de" ? "de" : "en", { maximumFractionDigits: d });
+  const n = (v, d) => v.toLocaleString(lang, { maximumFractionDigits: d });
   if (m < 0.01) return `${n(m * 1000, 1)} mm`;
   if (m < 1) return `${n(m * 100, 1)} cm`;
   if (m < 1000) return `${n(m, m < 10 ? 1 : 0)} m`;
@@ -303,7 +395,8 @@ export function scaleWidget(lang, { show } = {}) {
       const answer = el("div", `sun-answer ${ok ? "tight" : "far"}`);
       answer.setAttribute("role", "status");
       answer.append(el("strong", "", ok ? tx.sortRight : tx.sortWrong));
-      const mio = (v) => `${v.toLocaleString(lang === "de" ? "de" : "en", { maximumFractionDigits: 1 })} ${lang === "de" ? "Mio. km" : "million km"}`;
+      const MIO = { de: "Mio. km", ja: "百万km", bg: "млн. km" };
+      const mio = (v) => `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} ${MIO[lang] ?? "million km"}`;
       if (ok) answer.append(` ${right.map((id) => `${tx.names[id]} ${mio(byId(id).distance)}`).join(" · ")}`);
       sortStage.append(
         answer,
