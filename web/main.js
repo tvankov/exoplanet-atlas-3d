@@ -1646,7 +1646,8 @@ const PLANET_FRAGMENT = `
     // The colours in this shader are written as ordinary screen colours (sRGB). The renderer turns
     // the result into screen colours once more in the last line, so here it is first turned into
     // linear light. Without this step every colour came out too pale and washed towards white.
-    vec3 colour = base * light + nightGlow + atmosphere + emit * (0.7 + 0.5 * light);
+    float limbDark = mix(0.8, 1.0, pow(max(dot(normalize(vNormalView), normalize(vView)), 0.0), 0.35)); // the disc a little darker towards its edge, as in photos
+    vec3 colour = base * light * limbDark + nightGlow + atmosphere + emit * (0.7 + 0.5 * light);
     // Soft highlight where the star is mirrored, only on the shiny surfaces.
     vec3 halfway = normalize(normalize(uLightDir) + normalize(vView));
     colour += vec3(0.7, 0.8, 0.95) * pow(max(dot(nrm, halfway), 0.0), 40.0) * gloss * 0.45 * smoothstep(0.0, 0.2, facing);
@@ -7644,8 +7645,9 @@ const WATER_WORLD_FRAGMENT = `
     float wave = noise(s * 24.0 + vec3(uTime * 0.35, 0.0, uTime * 0.22));
     vec3 sea = mix(vec3(0.0, 0.1, 0.35), vec3(0.02, 0.45, 0.85), wave) + vec3(0.25, 0.7, 0.9) * pow(wave, 7.0);
     vec3 col = mix(ground, sea, water);
-    float light = max(sun, 0.0);
-    vec3 lit = col * (0.16 + 1.15 * light) * mix(vec3(1.0, 0.82, 0.7), vec3(1.0), water);
+    // a soft edge between day and night and the disc a little darker towards its edge, as in photos from space
+    float light = mix(smoothstep(-0.06, 0.35, sun) * 0.25, pow(max(sun, 0.0), 0.9), smoothstep(0.0, 0.3, sun));
+    vec3 lit = col * (0.16 + 1.15 * light) * mix(vec3(1.0, 0.82, 0.7), vec3(1.0), water) * mix(0.8, 1.0, pow(max(dot(n, normalize(cameraPosition - vWorld)), 0.0), 0.35));
     vec3 h = normalize(L + normalize(cameraPosition - vWorld));
     lit += vec3(1.0, 0.75, 0.55) * pow(max(dot(n, h), 0.0), 60.0) * water * 1.2;   // the star glints on the water
     lit += vec3(0.25, 0.95, 1.0) * shore * 0.75;                                    // the glowing coast marks where the water is
