@@ -648,7 +648,10 @@ export function openIsland(lang, store, onClose = null) {
     flat: false,
     change(design) {
       // the building of the part that changed lights up
-      for (const id of changedParts(lastDesign, design)) town.byId[id].glow = 1;
+      for (const id of changedParts(lastDesign, design)) {
+        town.byId[id].glow = 1;
+        isle.send(id); // a truck carries the new part where it is needed
+      }
       fillBuildings(town.byId, design, town.metal);
       lastDesign = structuredClone(design);
       if (!flight) placeRocket(lastDesign);

@@ -710,6 +710,11 @@ export function buildings(tx) {
     b.add(foot);
     const door = box(14, 44, 0.6, blue);
     door.position.set(0, 22, 17.1);
+    byId.assembly.door = door;
+    // the inside, seen when the door rolls up
+    const inside = box(13.6, 43.5, 0.3, new THREE.MeshStandardMaterial({ color: "#1a1c1e", roughness: 1 }));
+    inside.position.set(0, 21.9, 16.95);
+    b.add(inside);
     const cornice = box(41, 2.2, 35, tiles);
     cornice.position.y = 55;
     b.add(hall, door, cornice);
@@ -734,6 +739,7 @@ export function buildings(tx) {
     const chimney = box(2, 6, 2, wall);
     chimney.position.set(11, 15, -3);
     b.add(chimney);
+    byId.engines.chimney = chimney;
     byId.engines.h = 18;
   }
   // the tank factory: a house, and round tanks beside it (more of them for more propellant)
@@ -778,9 +784,12 @@ export function buildings(tx) {
     deck.position.set(0, 0.8, 9.5);
     const mast = box(0.6, 7, 0.6, grey);
     mast.position.set(7, 12, -4);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 10, 0, Math.PI * 2, 0, Math.PI / 3), metal);
+    const bowl = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 10, 0, Math.PI * 2, 0, Math.PI / 3), metal);
+    bowl.rotation.x = -0.9;
+    const dish = new THREE.Group(); // turns round the mast
     dish.position.set(7, 15.5, -4);
-    dish.rotation.x = -0.9;
+    dish.add(bowl);
+    byId.control.dish = dish;
     b.add(hall, roof, deck, mast, dish);
     plinth(b, 22, 14);
     gutters(b, 22, 14, 7);
@@ -1114,6 +1123,142 @@ function gulls() {
   return { group, birds };
 }
 
+// ---------------------------------------------------------------- trucks that carry what was changed to where it is needed
+const RING = 40; // the trucks drive round the pad on this circle, outside the masts and lights
+function siteStop(id) {
+  const s = SITES.find((x) => x.id === id);
+  const d = Math.hypot(s.x, s.z);
+  const k = (d - s.r - 5) / d; // on the road, just in front of the building
+  return new THREE.Vector3(s.x * k, 0, s.z * k);
+}
+// the way from one building to another (or to the pad): out along its road to the ring, round it, in along the other road
+function route(from, to) {
+  const a = siteStop(from);
+  const pts = [a];
+  const aF = Math.atan2(a.z, a.x);
+  pts.push(new THREE.Vector3(Math.cos(aF) * RING, 0, Math.sin(aF) * RING));
+  if (to === "pad") return pts.map(onGround);
+  const b = siteStop(to);
+  const aT = Math.atan2(b.z, b.x);
+  let da = aT - aF;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  const n = Math.max(1, Math.ceil(Math.abs(da) / 0.15));
+  for (let i = 1; i <= n; i++) {
+    const t = aF + (da * i) / n;
+    pts.push(new THREE.Vector3(Math.cos(t) * RING, 0, Math.sin(t) * RING));
+  }
+  pts.push(b);
+  return pts.map(onGround);
+}
+const onGround = (p) => p.setY(heightAt(p.x, p.z) + 0.15);
+function truck(kind) {
+  const t = new THREE.Group();
+  const paint = { engines: "#d8642a", tanks: "#f2f2ee", payload: "#2f6fb0", assembly: "#e3b51c" }[kind];
+  const body = new THREE.MeshStandardMaterial({ color: paint, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: "#232527", roughness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: "#1d2a35", roughness: 0.1, metalness: 0.4 });
+  const steel = new THREE.MeshStandardMaterial({ color: "#a9adb2", roughness: 0.35, metalness: 0.7 });
+  // the truck points along +x: the cab in front, the load behind
+  const long = kind === "assembly" ? 16 : 9;
+  const cab = box(2.6, 2.6, 2.5, body);
+  cab.position.set(long / 2 - 1.3, 2.1, 0);
+  const screen = box(0.1, 1.0, 2.2, glass);
+  screen.position.set(long / 2 + 0.01, 2.6, 0);
+  const chassis = box(long, 0.5, 2.3, dark);
+  chassis.position.y = 1.0;
+  t.add(cab, screen, chassis);
+  for (let x = -long / 2 + 1.2; x < long / 2; x += long > 10 ? 3.2 : 3.6) {
+    for (const z of [-1.15, 1.15]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.45, 14), dark);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(x, 0.55, z);
+      t.add(w);
+    }
+  }
+  const back = -1.5;
+  if (kind === "tanks") {
+    const tank = new THREE.Mesh(new THREE.CapsuleGeometry(1.15, long - 5.4, 6, 16), steel);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.set(back, 2.45, 0);
+    t.add(tank);
+  } else if (kind === "engines") {
+    const crate = box(4.6, 2.2, 2.2, new THREE.MeshStandardMaterial({ color: "#9b7a52", roughness: 0.9 }));
+    crate.position.set(back, 2.35, 0);
+    t.add(crate);
+  } else if (kind === "payload") {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 18), new THREE.MeshStandardMaterial({ color: "#f4f4f0", roughness: 0.4 }));
+    drum.position.set(back, 2.8, 0);
+    t.add(drum);
+  } else {
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, long - 3.6, 20), new THREE.MeshStandardMaterial({ color: "#f4f4f0", roughness: 0.45 }));
+    stage.rotation.z = Math.PI / 2;
+    stage.position.set(-1.6, 2.5, 0);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.6, 20), dark);
+    ring.rotation.z = Math.PI / 2;
+    ring.position.set(-4, 2.5, 0);
+    t.add(stage, ring);
+  }
+  return shadows(t, true, false);
+}
+// where the trucks go for each part that changed
+const TRIPS = { engines: ["engines", "assembly"], tanks: ["tanks", "pad"], payload: ["payload", "assembly"], assembly: ["assembly", "pad"] };
+function traffic() {
+  const group = new THREE.Group();
+  const trips = [];
+  const SPEED = 14; // metres a second; quick, so that a trip is over in about half a minute
+  return {
+    group,
+    // send a truck for a part; at most two on the road for the same part
+    send(kind) {
+      if (trips.filter((x) => x.kind === kind).length >= 2) return;
+      const [from, to] = TRIPS[kind];
+      const pts = route(from, to);
+      const lens = [0];
+      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
+      const m = truck(kind);
+      m.position.copy(pts[0]);
+      group.add(m);
+      trips.push({ kind, pts, lens, total: lens[lens.length - 1], s: 0, phase: "go", wait: 0, m, to });
+    },
+    // the trucks near a building (for its door)
+    near(id, r) {
+      const c = siteStop(id);
+      return trips.some((x) => Math.hypot(x.m.position.x - c.x, x.m.position.z - c.z) < r);
+    },
+    update(dt) {
+      for (const x of [...trips]) {
+        if (x.phase === "wait") {
+          x.wait -= dt;
+          if (x.wait <= 0) x.phase = "back";
+          continue;
+        }
+        x.s += (x.phase === "go" ? 1 : -1) * SPEED * dt;
+        if (x.phase === "go" && x.s >= x.total) {
+          x.s = x.total;
+          x.phase = "wait";
+          x.wait = 4; // unloading
+        }
+        if (x.phase === "back" && x.s <= 0) {
+          group.remove(x.m);
+          trips.splice(trips.indexOf(x), 1);
+          continue;
+        }
+        let i = 1;
+        while (i < x.lens.length - 1 && x.lens[i] < x.s) i++;
+        const a = x.pts[i - 1], b = x.pts[i];
+        const f = (x.s - x.lens[i - 1]) / Math.max(0.001, x.lens[i] - x.lens[i - 1]);
+        x.m.position.lerpVectors(a, b, Math.min(1, Math.max(0, f)));
+        // keep to the right side of the road, and face the way it drives
+        const dir = new THREE.Vector3().subVectors(b, a).normalize();
+        if (x.phase === "back") dir.negate();
+        x.m.position.addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), 1.8);
+        x.m.rotation.y = Math.atan2(-dir.z, dir.x);
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------- the whole island world, with its light
 export function islandWorld(tx) {
   const world = new THREE.Group();
@@ -1125,7 +1270,35 @@ export function islandWorld(tx) {
   const palmGroup = palms();
   const port = harbour();
   const birds = gulls();
-  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, port.group, birds.group);
+  const cars = traffic();
+  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, port.group, birds.group, cars.group);
+  // smoke from the chimney of the engine works, and a quiet truck now and then even when nothing changes
+  const chimney = new THREE.Vector3();
+  world.updateMatrixWorld(true);
+  town.byId.engines.chimney.getWorldPosition(chimney);
+  chimney.y += 3.2;
+  const puffTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    grad.addColorStop(0, "rgba(255,255,255,0.8)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const puffs = [];
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: "#c9c6c0", transparent: true, depthWrite: false, opacity: 0 }));
+    world.add(m);
+    puffs.push({ m, age: (i / 24) * 6 });
+  }
+  let last = null;
+  let idle = 6;
+  const kinds = Object.keys(TRIPS);
   // the Sun of a late afternoon: warm, low enough for long shadows
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
   sun.position.copy(SUN_DIR).multiplyScalar(600);
@@ -1146,12 +1319,39 @@ export function islandWorld(tx) {
     ocean,
     town,
     pad,
+    send: (kind) => cars.send(kind),
     setDark(v) {
       sky.material.uniforms.uDark.value = ocean.material.uniforms.uDark.value = v;
       sun.intensity = 3.2 * (1 - v * 0.5);
     },
     update(now, camera) {
+      const dt = last === null ? 0 : Math.min(0.1, now - last);
+      last = now;
       ocean.material.uniforms.uTime.value = now;
+      cars.update(dt);
+      idle -= dt;
+      if (idle <= 0) {
+        cars.send(kinds[Math.floor(Math.random() * kinds.length)]);
+        idle = 14 + Math.random() * 14;
+      }
+      // the dish of the launch control turns slowly
+      town.byId.control.dish.rotation.y = now * 0.25;
+      // the door of the assembly hall rolls up while a truck is in front of it
+      const door = town.byId.assembly.door;
+      const want = cars.near("assembly", 30) ? 1 : 0;
+      door.userData.open = (door.userData.open ?? 0) + Math.sign(want - (door.userData.open ?? 0)) * Math.min(Math.abs(want - (door.userData.open ?? 0)), dt * 0.35);
+      const o = door.userData.open * 0.8;
+      door.scale.y = 1 - o;
+      door.position.y = 22 + 22 * o;
+      // chimney smoke: soft puffs that rise, drift with the wind and fade
+      for (const p of puffs) {
+        p.age += dt;
+        if (p.age > 6) p.age -= 6;
+        const t = p.age / 6;
+        p.m.position.set(chimney.x + t * 9, chimney.y + t * 14, chimney.z + t * 3);
+        p.m.scale.setScalar(1.5 + t * 7);
+        p.m.material.opacity = 0.55 * Math.sin(Math.PI * t) * (1 - sky.material.uniforms.uDark.value * 0.5);
+      }
       // palms sway in the wind: the whole tree a little, the crown more
       for (const p of palmGroup.children) {
         const ph = p.userData.phase;
