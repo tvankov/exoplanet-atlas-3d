@@ -8167,6 +8167,24 @@ const SUN_TEXT = {
     planets: { mercury: "Merkur", venus: "Venus", earth: "Erde" },
     dwarf: "Weißer Zwerg",
   },
+  ja: {
+    flare: "太陽の噴出（想像図）",
+    end: "太陽の最期（想像図）",
+    legend: ["プロミネンス：熱いガスのループ", "フレア：光の爆発", "コロナ質量放出"],
+    again: "▶ もう一度はじめから",
+    stage: ["今：水素がヘリウムになる", "赤色巨星：水星、金星、もしかすると地球ものみこむ", "外側の層が流れ去る：惑星状星雲", "残るのは白色矮星"],
+    planets: { mercury: "水星", venus: "金星", earth: "地球" },
+    dwarf: "白色矮星",
+  },
+  bg: {
+    flare: "Слънчево изригване (художествено)",
+    end: "Краят на Слънцето (художествено)",
+    legend: ["Протуберанс: дъга от горещ газ", "Слънчево избухване: проблясък светлина", "Коронално изхвърляне на маса"],
+    again: "▶ Отново от началото",
+    stage: ["Днес: водородът става хелий", "Червен гигант: поглъща Меркурий, Венера, може би Земята", "Външните слоеве се отнасят: планетарна мъглявина", "Остава бяло джудже"],
+    planets: { mercury: "Меркурий", venus: "Венера", earth: "Земята" },
+    dwarf: "Бяло джудже",
+  },
 };
 const sunText = () => SUN_TEXT[lang] ?? SUN_TEXT.en;
 const sunPlace = (towards, away) => {
@@ -8488,6 +8506,20 @@ const INNER_TEXT = {
     flybyLegend: [["#b5a8a0", "Merkur: 1 Jahr = 88 Tage"], ["#e8c878", "Venus: 225 Tage"], ["#4a8fd0", "Erde: 365 Tage"], ["#d1603d", "Mars: 687 Tage"]],
     names: { mercury: "Merkur", venus: "Venus", earth: "Erde", mars: "Mars" },
   },
+  ja: {
+    worlds: "4つの岩石惑星（想像図）",
+    flyby: "それぞれの岩石惑星の1年（想像図）",
+    worldsLegend: [["#b5a8a0", "水星：4,879 km"], ["#e8c878", "金星：12,104 km"], ["#4a8fd0", "地球：12,756 km"], ["#d1603d", "火星：6,792 km"]],
+    flybyLegend: [["#b5a8a0", "水星：1年 = 88日"], ["#e8c878", "金星：225日"], ["#4a8fd0", "地球：365日"], ["#d1603d", "火星：687日"]],
+    names: { mercury: "水星", venus: "金星", earth: "地球", mars: "火星" },
+  },
+  bg: {
+    worlds: "Четирите скалисти планети (художествено)",
+    flyby: "Една година на всяка скалиста планета (художествено)",
+    worldsLegend: [["#b5a8a0", "Меркурий: 4879 km"], ["#e8c878", "Венера: 12 104 km"], ["#4a8fd0", "Земята: 12 756 km"], ["#d1603d", "Марс: 6792 km"]],
+    flybyLegend: [["#b5a8a0", "Меркурий: 1 година = 88 дни"], ["#e8c878", "Венера: 225 дни"], ["#4a8fd0", "Земята: 365 дни"], ["#d1603d", "Марс: 687 дни"]],
+    names: { mercury: "Меркурий", venus: "Венера", earth: "Земята", mars: "Марс" },
+  },
 };
 const innerText = () => INNER_TEXT[lang] ?? INNER_TEXT.en;
 // A world of our own system for a picture of the story, made with the same maps and materials as the Solar System of the map (Mercury: the
@@ -8686,6 +8718,14 @@ const INSIDE_TEXT = {
     title: "Im Innern der Felsenplaneten (künstlerisch, aufgeschnitten)",
     legend: [["#8a7a6a", "Kruste (dicker gezeichnet)"], ["#c4552a", "Mantel"], ["#f0a030", "Kern"], ["#fff0b0", "Innerer Kern, fest (Erde)"]],
   },
+  ja: {
+    title: "岩石惑星の内部（想像図、断面）",
+    legend: [["#8a7a6a", "地殻（厚めに描いています）"], ["#c4552a", "マントル"], ["#f0a030", "核"], ["#fff0b0", "内核、固体（地球）"]],
+  },
+  bg: {
+    title: "Вътре в скалистите планети (художествено, в разрез)",
+    legend: [["#8a7a6a", "Кора (нарисувана по-дебела)"], ["#c4552a", "Мантия"], ["#f0a030", "Ядро"], ["#fff0b0", "Вътрешно ядро, твърдо (Земята)"]],
+  },
 };
 const insideText = () => INSIDE_TEXT[lang] ?? INSIDE_TEXT.en;
 EXHIBITS.innerinside = {
@@ -8755,6 +8795,24 @@ const OUTER_TEXT = {
     flybyLegend: [["#ffffff", "1 Sekunde = 1 Erdjahr"], ["#d9b38c", "Jupiter: 1 Jahr = 12 Erdjahre"], ["#e6d3a3", "Saturn: 29"], ["#9fe3e8", "Uranus: 84"], ["#4b70dd", "Neptun: 164"]],
     insideLegend: [["#e8d8b8", "Gas: Wasserstoff, Helium"], ["#5f86d0", "Flüssiger Wasserstoff"], ["#a8b4cc", "Metallischer Wasserstoff"], ["#c08a50", "Verschwommener Kern (Jupiter)"], ["#8a6a4a", "Kern aus Gestein und Metall"], ["#3fc8d2", "Heiße Flüssigkeit: Wasser, Methan, Ammoniak"]],
     names: { jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptun", earth: "Erde" },
+  },
+  ja: {
+    worlds: "4つの巨大惑星と地球（想像図）",
+    flyby: "巨大惑星の1年（想像図）",
+    inside: "巨大惑星の内部（スケッチ、断面）",
+    worldsLegend: [["#d9b38c", "木星：142,984 km"], ["#e6d3a3", "土星：120,536 km"], ["#9fe3e8", "天王星：51,118 km"], ["#4b70dd", "海王星：49,528 km"], ["#4a8fd0", "地球：12,756 km（円の中）"]],
+    flybyLegend: [["#ffffff", "1秒 = 地球の1年"], ["#d9b38c", "木星：1年 = 地球の12年"], ["#e6d3a3", "土星：29"], ["#9fe3e8", "天王星：84"], ["#4b70dd", "海王星：164"]],
+    insideLegend: [["#e8d8b8", "ガス：水素、ヘリウム"], ["#5f86d0", "液体水素"], ["#a8b4cc", "金属水素"], ["#c08a50", "境界のぼやけた核（木星）"], ["#8a6a4a", "岩と金属の核"], ["#3fc8d2", "熱い流体：水、メタン、アンモニア"]],
+    names: { jupiter: "木星", saturn: "土星", uranus: "天王星", neptune: "海王星", earth: "地球" },
+  },
+  bg: {
+    worlds: "Четирите гиганта и Земята (художествено)",
+    flyby: "Една година на гигантите (художествено)",
+    inside: "Вътре в гигантите (скица, в разрез)",
+    worldsLegend: [["#d9b38c", "Юпитер: 142 984 km"], ["#e6d3a3", "Сатурн: 120 536 km"], ["#9fe3e8", "Уран: 51 118 km"], ["#4b70dd", "Нептун: 49 528 km"], ["#4a8fd0", "Земята: 12 756 km (в кръга)"]],
+    flybyLegend: [["#ffffff", "1 секунда = 1 земна година"], ["#d9b38c", "Юпитер: 1 година = 12 земни години"], ["#e6d3a3", "Сатурн: 29"], ["#9fe3e8", "Уран: 84"], ["#4b70dd", "Нептун: 164"]],
+    insideLegend: [["#e8d8b8", "Газ: водород, хелий"], ["#5f86d0", "Течен водород"], ["#a8b4cc", "Металичен водород"], ["#c08a50", "Размито ядро (Юпитер)"], ["#8a6a4a", "Ядро от скали и метал"], ["#3fc8d2", "Гореща течност: вода, метан, амоняк"]],
+    names: { jupiter: "Юпитер", saturn: "Сатурн", uranus: "Уран", neptune: "Нептун", earth: "Земята" },
   },
 };
 const outerText = () => OUTER_TEXT[lang] ?? OUTER_TEXT.en;
@@ -8969,6 +9027,24 @@ const MOON_TEXT = {
     names: { moon: "Mond", europa: "Europa", mercury: "Merkur", titan: "Titan", ganymede: "Ganymed", earth: "Erde" },
     free: "▶ Ohne Drehung",
     locked: "▶ Wie in echt",
+  },
+  ja: {
+    sizes: "衛星と水星を並べて（想像図）",
+    lock: "月はいつも同じ面を見せる（想像図）",
+    sizesLegend: [["#e8dcc8", "エウロパ：3,100 km"], ["#c8c8c8", "月：3,475 km"], ["#b5a8a0", "水星（惑星）：4,879 km"], ["#e0a850", "タイタン：5,150 km"], ["#b8a890", "ガニメデ：5,260 km"]],
+    lockLegend: [["#c8c8c8", "公転1回 = 自転1回：27.3日"], ["#ffffff", "ここでは公転1回が12秒"]],
+    names: { moon: "月", europa: "エウロパ", mercury: "水星", titan: "タイタン", ganymede: "ガニメデ", earth: "地球" },
+    free: "▶ 自転なしの場合",
+    locked: "▶ 本当の動き",
+  },
+  bg: {
+    sizes: "Луни и Меркурий една до друга (художествено)",
+    lock: "Луната винаги ни показва една и съща страна (художествено)",
+    sizesLegend: [["#e8dcc8", "Европа: 3100 km"], ["#c8c8c8", "Луната: 3475 km"], ["#b5a8a0", "Меркурий (планета): 4879 km"], ["#e0a850", "Титан: 5150 km"], ["#b8a890", "Ганимед: 5260 km"]],
+    lockLegend: [["#c8c8c8", "Една обиколка = едно завъртане: 27,3 дни"], ["#ffffff", "Тук: една обиколка за 12 секунди"]],
+    names: { moon: "Луната", europa: "Европа", mercury: "Меркурий", titan: "Титан", ganymede: "Ганимед", earth: "Земята" },
+    free: "▶ Без въртене",
+    locked: "▶ Както е наистина",
   },
 };
 const moonText = () => MOON_TEXT[lang] ?? MOON_TEXT.en;
