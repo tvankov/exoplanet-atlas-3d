@@ -1885,7 +1885,8 @@ const EARTH_FRAGMENT = `
     vec3 V = normalize(cameraPosition - vWorld);
     float sunUp = dot(N, L); // 1 when the Sun is overhead, 0 on the terminator, negative at night
 
-    float diffuse = clamp(dot(relief, L), 0.0, 1.0);
+    // a soft edge between day and night (the air scatters the light past the terminator), as in photos from space
+    float diffuse = smoothstep(-0.02, 0.34, dot(relief, L)) * clamp(dot(relief, L) * 0.6 + 0.62, 0.0, 1.0);
 
     // Cloud shadows. A cloud shades the ground a little way away from the Sun, so the clouds are
     // looked up a small step towards the Sun. The cloud sphere has turned by uCloudRot, the map
@@ -1896,6 +1897,8 @@ const EARTH_FRAGMENT = `
 
     vec3 colour = day * (0.03 + 1.15 * diffuse);
     colour *= 1.0 - 0.42 * shadow * smoothstep(0.0, 0.3, sunUp);
+    // the warm twilight band along the terminator (sunlight through a long stretch of air)
+    colour += vec3(0.95, 0.45, 0.18) * exp(-pow((sunUp - 0.03) / 0.08, 2.0)) * dot(day, lum) * 0.55;
 
     // Glint of the Sun on the sea. The smooth sea uses the plain normal, not the relief.
     vec3 H = normalize(L + V);
