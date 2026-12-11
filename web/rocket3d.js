@@ -16,6 +16,7 @@ const TEXT = {
     skip: "Skip",
     buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control" },
     drag: "Drag to turn, pinch or scroll to zoom.",
+    orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
   },
   de: {
     title: "Raketen-Werkstatt auf der Insel",
@@ -24,6 +25,7 @@ const TEXT = {
     skip: "Überspringen",
     buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle" },
     drag: "Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen.",
+    orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
   },
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en;
@@ -358,7 +360,7 @@ export function openIsland(lang, store, onClose = null) {
 
   let rocket = null;
   const placeRocket = (design) => {
-    if (rocket) world.remove(rocket);
+    rocket?.removeFromParent();
     rocket = rocketModel(design);
     rocket.position.y = PAD_H + 3;
     rocket.traverse((m) => m.isMesh && m.material.type !== "MeshBasicMaterial" && (m.castShadow = m.receiveShadow = true));
@@ -371,6 +373,7 @@ export function openIsland(lang, store, onClose = null) {
   const HOME = new THREE.Vector3(120, 80, 150); // where the camera stands over the pad
   const reset = () => {
     message.hidden = true;
+    if (orbit) leaveOrbit();
     for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
     smoke.clear();
@@ -406,6 +409,61 @@ export function openIsland(lang, store, onClose = null) {
   scene.add(space);
   scene.background = new THREE.Color("#000");
   skip.addEventListener("click", finishIntro);
+
+  // ---- after a flight fast enough for an orbit: the rocket goes on into space and circles the Earth (the Earth of the way down)
+  let orbit = null; // { theta, fade }
+  const ORBIT_R = 1060; // the Earth has a radius of 1,000 here; the path is shown close above it
+  const TILT = 0.5;
+  const orbitPoint = (theta) => new THREE.Vector3(ORBIT_R * Math.cos(theta), ORBIT_R * Math.sin(theta) * Math.sin(TILT), ORBIT_R * Math.sin(theta) * Math.cos(TILT));
+  const orbitTangent = (theta) => new THREE.Vector3(-Math.sin(theta), Math.cos(theta) * Math.sin(TILT), Math.cos(theta) * Math.cos(TILT)).normalize();
+  const UP = new THREE.Vector3(0, 1, 0);
+  function placeInOrbit(theta) {
+    const p = orbitPoint(theta);
+    rocket.position.copy(p);
+    rocket.quaternion.setFromUnitVectors(UP, orbitTangent(theta)); // the nose points the way it flies
+    return p;
+  }
+  function enterOrbit() {
+    orbit = { theta: Math.PI / 2, fade: 1 };
+    scene.remove(world);
+    scene.add(space);
+    scene.background = new THREE.Color("#000");
+    for (const s of rocket.userData.stages) s.userData.flame.visible = false;
+    rocket.userData.light.visible = false;
+    rocket.removeFromParent();
+    space.add(rocket);
+    // what is left of the rocket, about 2.5 units long next to an Earth of 1,000 (much larger than it would be)
+    rocket.scale.setScalar(1);
+    rocket.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    rocket.traverseVisible((m) => m.isMesh && box.expandByObject(m)); // the hidden flames do not count
+    const size = box.getSize(new THREE.Vector3()).length();
+    rocket.scale.setScalar(2.5 / Math.max(1, size));
+    const p = placeInOrbit(orbit.theta);
+    // the camera a little behind, beside and above the rocket, with the Earth below
+    const out = p.clone().normalize();
+    const back = orbitTangent(orbit.theta).multiplyScalar(-6);
+    camera.position.copy(p).add(back).addScaledVector(out, 2.5).add(new THREE.Vector3(1.5, 0, 0));
+    controls.target.copy(p);
+    controls.minDistance = 1;
+    controls.maxDistance = 400;
+    controls.maxPolarAngle = Math.PI;
+    message.textContent = tx.orbit;
+    message.classList.remove("bad");
+    message.hidden = false;
+  }
+  function leaveOrbit() {
+    orbit = null;
+    scene.remove(space);
+    scene.add(world);
+    scene.background = null;
+    rocket?.scale.setScalar(1);
+    rocket?.quaternion.identity();
+    controls.minDistance = 30;
+    controls.maxDistance = 1800;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    fade.style.opacity = "0";
+  }
   // someone who asked the system for less motion skips the way down
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) finishIntro();
 
@@ -447,7 +505,18 @@ export function openIsland(lang, store, onClose = null) {
       b.label.material.color.setRGB(1 - b.glow * 0.5, 1, 1 - b.glow * 0.3);
     }
 
-    if (flight && rocket) {
+    if (orbit) {
+      // around the Earth: the rocket moves on, the camera goes along, the Earth turns slowly below
+      const before = rocket.position.clone();
+      orbit.theta += dt * 0.025;
+      const p = placeInOrbit(orbit.theta);
+      camera.position.add(p.clone().sub(before));
+      controls.target.copy(p);
+      earth.rotation.y += dt * 0.004;
+      clouds.rotation.y += dt * 0.005;
+      orbit.fade = Math.max(0, orbit.fade - dt / 1.2);
+      fade.style.opacity = String(orbit.fade);
+    } else if (flight && rocket) {
       flight.t += dt;
       const a = flight.analysis;
       const stagesData = rocket.userData.stages;
@@ -508,6 +577,12 @@ export function openIsland(lang, store, onClose = null) {
         const shift = target.clone().sub(controls.target);
         controls.target.add(shift);
         camera.position.add(shift);
+        // fast enough for an orbit: a moment after the flight, on into space
+        if (share >= 1 && a.dv >= ORBIT_MS) {
+          flight.after = (flight.after ?? 0) + dt;
+          fade.style.opacity = String(Math.min(1, Math.max(0, (flight.after - 1.5) / 0.8)));
+          if (flight.after >= 2.3) enterOrbit();
+        }
       }
     }
     // the flames flicker, and while one burns, its light falls on the pad and the smoke

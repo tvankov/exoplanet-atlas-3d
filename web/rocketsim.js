@@ -318,7 +318,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
     const lines = [tx.mass(num(tx, r.liftoffKg / 1000)), tx.twr(num(tx, r.twr, 2)), ...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn))), tx.dv(num(tx, Math.max(0, r.dv)))];
-    if (challenge.gravityLoss) lines.push(tx.loss(num(tx, r.stages[0].loss)));
+    if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
     // thrust smaller than weight: that line in red, it is the reason the rocket stays on the pad
     if (!r.lifts) numbers.children[1].classList.add("rocket-warn");
