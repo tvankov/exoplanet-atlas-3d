@@ -12635,8 +12635,11 @@ const MOON_SURFACE_FRAGMENT = `
       }
     }
     vec3 L = normalize(uSun - vWorld);
-    float diff = max(dot(n, L), 0.0);
-    vec3 lit = col * (diff * 1.2 + 0.025) + col * uFill * max(dot(n, uFillDir), 0.0);
+    // lit like a spacecraft photo: a soft edge between day and night, the disc a little darker towards its edge
+    float cs = dot(n, L);
+    float diff = mix(smoothstep(-0.06, 0.35, cs) * 0.25, pow(max(cs, 0.0), 0.9), smoothstep(0.0, 0.3, cs));
+    float mu = clamp(dot(normalize(vNormalW), normalize(cameraPosition - vWorld)), 0.0, 1.0);
+    vec3 lit = col * (diff * 1.2 + 0.025) * mix(0.78, 1.0, pow(mu, 0.35)) + col * uFill * max(dot(n, uFillDir), 0.0);
     vec3 mirror = reflect(-L, n);
     lit += vec3(1.0, 0.95, 0.85) * gloss * pow(max(dot(mirror, normalize(cameraPosition - vWorld)), 0.0), 18.0) * 0.5 + fire;
     for (int i = 0; i < 6; i++) {
