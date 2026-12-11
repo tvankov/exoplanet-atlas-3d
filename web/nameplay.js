@@ -113,8 +113,84 @@ const TEXT = {
     godNext: "Weiter",
     godAgain: "Von vorn",
   },
+  ja: {
+    nf: "ja",
+    loading: "読み込み中 …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    starOrPlanet: { title: "恒星？それとも惑星？", yes: "恒星", no: "惑星", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    systemTitle: "本物の惑星系の文字",
+    systemHint: "恒星から外側へ並べた惑星（等しい間隔が等しい倍数を表す目盛りでの距離）と、その文字、発見された年。",
+    order: (list) => `内側から外側へ：${list}`,
+    lettersTitle: "それぞれの文字の数",
+    lettersHint: "表のすべての惑星を文字ごとに。ほとんどの恒星では、知られている惑星は1つだけ、bです。",
+    greekTitle: "ギリシャ文字",
+    greekHint: "星座の名前のある恒星とそのギリシャ文字（IAU）。等級が小さいほど明るい恒星です。",
+    greekCard: (g, name, mag) => `${g} = ${name}、${mag}等級`,
+    alphaYes: "ここではαがいちばん明るい星でもあります。",
+    alphaNo: "ここではαはいちばん明るい星ではありません。文字は古く、いつも明るさの順になっているわけではないのです。",
+    greekSource: "文字：IAU恒星名カタログ。明るさ：ヒッパルコス、地図と同じ値です。",
+    prefixTitle: "名前の由来",
+    prefixHint: "表のすべての惑星について、恒星の名前の最初の部分。",
+    prefixMeaning: { Kepler: "ケプラー宇宙望遠鏡", TOI: "TESS衛星の候補", HD: "ヘンリー・ドレイパー・カタログ", GJ: "グリーゼとヤーライスによる近くの恒星のカタログ", HIP: "ヒッパルコス衛星のカタログ", TRAPPIST: "チリにある望遠鏡" },
+    decodeTitle: "名前の解読機",
+    decodeHint: "表からランダムに選んだ惑星。",
+    decodeGo: "別の惑星",
+    decode: (name, star, letter) => [`${name}：恒星${star}の惑星${letter}。`],
+    decodePrefix: (p, m) => `${p}：${m}。`,
+    decodeOther: (p) => `${p}：ほかのカタログ、観測計画、または名前。`,
+    decodeYear: (y, m) => `${y}年に${m}で発見。`,
+    godTitle: "名前をつけたのはだれ？",
+    godHint: "地球をのぞく太陽系の惑星には、それぞれ神または女神の名前がついています。正しいものを選ぼう（NASA）。",
+    gods: { Mercury: "ローマの神々でいちばん足の速い神", Venus: "ローマの愛と美の女神", Mars: "ローマの戦いの神", Jupiter: "ローマの神々の王", Saturn: "ローマの農業と富の神", Uranus: "ギリシャの空の神", Neptune: "ローマの海の神" },
+    planetNames: { Mercury: "水星（マーキュリー）", Venus: "金星（ヴィーナス）", Mars: "火星（マーズ）", Jupiter: "木星（ジュピター）", Saturn: "土星（サターン）", Uranus: "天王星（ウラヌス）", Neptune: "海王星（ネプチューン）" },
+    godRight: "正解！",
+    godWrong: (g) => `少し違います：${g}。`,
+    godDone: (n, all) => `${all}問中${n}問正解。`,
+    godNext: "次へ",
+    godAgain: "最初から",
+  },
+  bg: {
+    nf: "bg",
+    loading: "Зареждане …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    starOrPlanet: { title: "Звезда или планета?", yes: "Звезда", no: "Планета", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    systemTitle: "Буквите в истински системи",
+    systemHint: "Планетите от звездата навън (разстоянието е на скала, където равни интервали означават равни кратни), с буквата им и годината на откриване.",
+    order: (list) => `Отвътре навън: ${list}`,
+    lettersTitle: "Колко често е всяка буква",
+    lettersHint: "Всички планети от таблицата по буквата им. Повечето звезди имат само една известна планета: b.",
+    greekTitle: "Гръцки букви",
+    greekHint: "Звездите с имена от едно съзвездие с гръцката им буква (МАС). Колкото по-малка е звездната величина, толкова по-ярка е звездата.",
+    greekCard: (g, name, mag) => `${g} = ${name}, звездна величина ${mag}`,
+    alphaYes: "Тук α е и най-ярката.",
+    alphaNo: "Тук α не е най-ярката: буквите са стари и не винаги следват яркостта.",
+    greekSource: "Букви: каталогът на МАС за имена на звезди; яркост: Хипаркос, както в картата.",
+    prefixTitle: "Откъде идват имената",
+    prefixHint: "Първата част от името на звездата за всички планети от таблицата.",
+    prefixMeaning: { Kepler: "космическият телескоп Кеплер", TOI: "кандидатите на спътника TESS", HD: "каталогът на Хенри Дрейпър", GJ: "каталогът на близките звезди на Глизе и Ярайс", HIP: "каталогът на спътника Хипаркос", TRAPPIST: "телескоп в Чили" },
+    decodeTitle: "Декодер на имена",
+    decodeHint: "Планета от таблицата, избрана на случаен принцип.",
+    decodeGo: "Друга планета",
+    decode: (name, star, letter) => [`${name}: планетата ${letter} на звездата ${star}.`],
+    decodePrefix: (p, m) => `${p}: ${m}.`,
+    decodeOther: (p) => `${p}: друг каталог, преглед или име.`,
+    decodeYear: (y, m) => `Открита през ${y} г. чрез ${m}.`,
+    godTitle: "Кой е дал името?",
+    godHint: "Всяка планета от Слънчевата система освен Земята е кръстена на бог или богиня. Избери правилния (НАСА).",
+    gods: { Mercury: "най-бързият от римските богове", Venus: "римската богиня на любовта и красотата", Mars: "римският бог на войната", Jupiter: "царят на римските богове", Saturn: "римският бог на земеделието и богатството", Uranus: "гръцкият бог на небето", Neptune: "римският бог на морето" },
+    planetNames: { Mercury: "Меркурий", Venus: "Венера", Mars: "Марс", Jupiter: "Юпитер", Saturn: "Сатурн", Uranus: "Уран", Neptune: "Нептун" },
+    godRight: "Правилно!",
+    godWrong: (g) => `Не съвсем: ${g}.`,
+    godDone: (n, all) => `${n} от ${all} правилни.`,
+    godNext: "Напред",
+    godAgain: "Отначало",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -189,13 +265,14 @@ function lettersPart(tx) {
 export function nameLettersWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     systemPart(tx),
     lettersPart(tx),
     guesses(tx, [
-      { id: "letterB", question: de ? "Wie viele der 6.423 Planeten der Tabelle heißen b?" : "How many of the 6,423 planets of the table are called b?", min: 10, max: 6423, log: true, real: 4757, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "4.757: Um die meisten Sterne kennt man nur einen Planeten." : "4,757: round most stars only one planet is known." },
-      { id: "cnc55", question: de ? "In welchem Jahr wurde 55 Cancri e gefunden, der innerste Planet seines Sterns?" : "In which year was 55 Cancri e found, the innermost planet of its star?", min: 1990, max: 2026, real: 2004, tight: 0.001, near: 0.002, show: (v) => String(v), realText: de ? "2004: nach b (1996) und d (2002). Darum heißt der innerste e." : "2004: after b (1996) and d (2002). That is why the innermost is called e." },
+      { id: "letterB", question: L4({ de: "Wie viele der 6.423 Planeten der Tabelle heißen b?", en: "How many of the 6,423 planets of the table are called b?", ja: "表の6,423個の惑星のうち、bという名前はいくつ？", bg: "Колко от 6423-те планети в таблицата се казват b?" }), min: 10, max: 6423, log: true, real: 4757, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "4.757: Um die meisten Sterne kennt man nur einen Planeten.", en: "4,757: round most stars only one planet is known.", ja: "4,757個：ほとんどの恒星では、惑星は1つしか知られていません。", bg: "4757: около повечето звезди се знае само една планета." }) },
+      { id: "cnc55", question: L4({ de: "In welchem Jahr wurde 55 Cancri e gefunden, der innerste Planet seines Sterns?", en: "In which year was 55 Cancri e found, the innermost planet of its star?", ja: "恒星の最も内側の惑星、かに座55番星eが見つかったのは何年？", bg: "През коя година е открита 55 Рак e, най-вътрешната планета на звездата си?" }), min: 1990, max: 2026, real: 2004, tight: 0.001, near: 0.002, show: (v) => String(v), realText: L4({ de: "2004: nach b (1996) und d (2002). Darum heißt der innerste e.", en: "2004: after b (1996) and d (2002). That is why the innermost is called e.", ja: "2004年：b（1996年）とd（2002年）のあとです。だから最も内側の惑星がeと呼ばれるのです。", bg: "През 2004 г.: след b (1996 г.) и d (2002 г.). Затова най-вътрешната се казва e." }) },
     ])
   );
   return root;
@@ -219,15 +296,32 @@ const STAR_OR_PLANET = {
     ["TRAPPIST-1 h", false, "Ein Planet: der siebte von TRAPPIST-1."],
     ["55 Cnc B", true, "Ein Stern: der Begleiter von 55 Cancri."],
   ],
+  ja: [
+    ["Alpha Centauri B", true, "恒星：大文字です。"],
+    ["Proxima Cen b", false, "惑星：小文字です。"],
+    ["16 Cyg B b", false, "惑星：恒星16 Cyg Bの惑星bです。"],
+    ["GJ 667 C", true, "恒星：GJ 667系の3番目の恒星です。表の5つの惑星がそのまわりを回っています。"],
+    ["TRAPPIST-1 h", false, "惑星：TRAPPIST-1の7番目の惑星です。"],
+    ["55 Cnc B", true, "恒星：かに座55番星の伴星です。"],
+  ],
+  bg: [
+    ["Alpha Centauri B", true, "Звезда: главна буква."],
+    ["Proxima Cen b", false, "Планета: малка буква."],
+    ["16 Cyg B b", false, "Планета: планетата b на звездата 16 Cyg B."],
+    ["GJ 667 C", true, "Звезда: третата звезда на системата GJ 667. Пет планети от таблицата обикалят около нея."],
+    ["TRAPPIST-1 h", false, "Планета: седмата на TRAPPIST-1."],
+    ["55 Cnc B", true, "Звезда: спътникът на 55 Рак."],
+  ],
 };
 export function nameStarsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
-    truthGame(STAR_OR_PLANET[de ? "de" : "en"], tx.starOrPlanet),
+    truthGame((STAR_OR_PLANET[lang] ?? STAR_OR_PLANET.en), tx.starOrPlanet),
     guesses(tx, [
-      { id: "capital", question: de ? "Wie viele der 4.819 Sterne der Tabelle tragen einen großen Buchstaben (A, B oder C) am Ende?" : "How many of the 4,819 stars of the table carry a capital letter (A, B or C) at the end?", min: 1, max: 4819, log: true, real: 112, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: de ? "112: Sterne in Systemen mit mehreren Sternen." : "112: stars in systems with several stars." },
+      { id: "capital", question: L4({ de: "Wie viele der 4.819 Sterne der Tabelle tragen einen großen Buchstaben (A, B oder C) am Ende?", en: "How many of the 4,819 stars of the table carry a capital letter (A, B or C) at the end?", ja: "表の4,819個の恒星のうち、最後に大文字（A、B、C）がつくのはいくつ？", bg: "Колко от 4819-те звезди в таблицата носят главна буква (A, B или C) в края?" }), min: 1, max: 4819, log: true, real: 112, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: L4({ de: "112: Sterne in Systemen mit mehreren Sternen.", en: "112: stars in systems with several stars.", ja: "112個：複数の恒星がある系の恒星です。", bg: "112: звезди в системи с няколко звезди." }) },
     ])
   );
   return root;
@@ -282,7 +376,7 @@ function greekPart(tx, lang) {
         el("p", "hint", tx.greekSource)
       );
     };
-    const names = Object.fromEntries(ids.map((id) => [id, data.constellations.find((c) => c.id === id)[isDe(lang) ? "de" : "en"]]));
+    const names = Object.fromEntries(ids.map((id) => [id, ((c) => (lang === "bg" ? { Ori: "Орион", Gem: "Близнаци", Tau: "Телец", Leo: "Лъв" }[id] : c[lang]) ?? c.en)(data.constellations.find((c) => c.id === id))]));
     const { row, set } = chips(ids, names, { Ori: "#9fd0ff", Gem: "#ffd25a", Tau: "#ffb35c", Leo: "#ffe6a0" }, show);
     set(chosen);
     p.append(row, canvas, card);
@@ -291,12 +385,13 @@ function greekPart(tx, lang) {
 export function nameGreekWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     greekPart(tx, lang),
     guesses(tx, [
-      { id: "greek24", question: de ? "Wie viele Buchstaben hat das griechische Alphabet?" : "How many letters does the Greek alphabet have?", min: 5, max: 50, real: 24, tight: 0.01, near: 0.1, show: (v) => String(v), realText: de ? "24, von Alpha bis Omega." : "24, from alpha to omega." },
-      { id: "iau1922", question: de ? "In welchem Jahr einigte sich die IAU auf die 88 Sternbilder?" : "In which year did the IAU agree on the 88 constellations?", min: 1800, max: 2026, real: 1922, tight: 0.002, near: 0.01, show: (v) => String(v), realText: de ? "1922; auf ihre Grenzen 1928." : "1922; on their boundaries in 1928." },
+      { id: "greek24", question: L4({ de: "Wie viele Buchstaben hat das griechische Alphabet?", en: "How many letters does the Greek alphabet have?", ja: "ギリシャ文字はいくつある？", bg: "Колко букви има гръцката азбука?" }), min: 5, max: 50, real: 24, tight: 0.01, near: 0.1, show: (v) => String(v), realText: L4({ de: "24, von Alpha bis Omega.", en: "24, from alpha to omega.", ja: "24個、アルファからオメガまで。", bg: "24, от алфа до омега." }) },
+      { id: "iau1922", question: L4({ de: "In welchem Jahr einigte sich die IAU auf die 88 Sternbilder?", en: "In which year did the IAU agree on the 88 constellations?", ja: "IAUが88星座を決めたのは何年？", bg: "През коя година МАС се договори за 88-те съзвездия?" }), min: 1800, max: 2026, real: 1922, tight: 0.002, near: 0.01, show: (v) => String(v), realText: L4({ de: "1922; auf ihre Grenzen 1928.", en: "1922; on their boundaries in 1928.", ja: "1922年。境界は1928年に決まりました。", bg: "През 1922 г.; за границите им през 1928 г." }) },
     ])
   );
   return root;
@@ -315,13 +410,15 @@ function prefixPart(tx) {
 }
 const METHOD_NAMES = {
   en: { Transit: "transit", "Radial Velocity": "the wobble of its star", Microlensing: "microlensing", Imaging: "a photo" },
+  ja: { Transit: "トランジット法", "Radial Velocity": "恒星のふらつき", Microlensing: "マイクロレンズ法", Imaging: "写真" },
+  bg: { Transit: "транзит", "Radial Velocity": "клатенето на звездата си", Microlensing: "микролинзиране", Imaging: "снимка" },
   de: { Transit: "Transit", "Radial Velocity": "Wackeln des Sterns", Microlensing: "Mikrolinse", Imaging: "Foto" },
 };
 function decodePart(tx, lang) {
   return loaded(tx, tx.decodeTitle, tx.decodeHint, loadTable, (p, stars) => {
     const planets = planetsOf(stars).filter((q) => /^[b-z]$/.test(letterOf(q.pl_name)));
     const card = el("div", "sun-card");
-    const methods = METHOD_NAMES[isDe(lang) ? "de" : "en"];
+    const methods = (METHOD_NAMES[lang] ?? METHOD_NAMES.en);
     const pick = () => {
       const q = planets[Math.floor(Math.random() * planets.length)];
       const pre = prefixOf(q.star.hostname);
@@ -340,12 +437,13 @@ function decodePart(tx, lang) {
 export function nameCatalogWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     prefixPart(tx),
     decodePart(tx, lang),
     guesses(tx, [
-      { id: "keplerN", question: de ? "Wie viele Planeten der Tabelle haben einen Stern, der mit „Kepler“ beginnt?" : "How many planets of the table have a star whose name begins with “Kepler”?", min: 10, max: 6423, log: true, real: 2743, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "2.743: mehr als von jedem anderen Namen." : "2,743: more than for any other name." },
+      { id: "keplerN", question: L4({ de: "Wie viele Planeten der Tabelle haben einen Stern, der mit „Kepler“ beginnt?", en: "How many planets of the table have a star whose name begins with “Kepler”?", ja: "表の惑星のうち、恒星の名前が「Kepler」で始まるのはいくつ？", bg: "Колко планети от таблицата имат звезда, чието име започва с „Kepler“?" }), min: 10, max: 6423, log: true, real: 2743, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "2.743: mehr als von jedem anderen Namen.", en: "2,743: more than for any other name.", ja: "2,743個：ほかのどの名前よりも多いのです。", bg: "2743: повече, отколкото за всяко друго име." }) },
     ])
   );
   return root;
@@ -406,11 +504,24 @@ const STORIES = {
     ["Uranus ist nach einem griechischen Gott benannt.", true, "Ja: nach dem griechischen Gott des Himmels (NASA). Die anderen Planeten tragen römische Namen."],
     ["Ein Name wie Dimidium ersetzt die wissenschaftliche Bezeichnung.", false, "Nein: Beide bleiben nebeneinander bestehen."],
   ],
+  ja: [
+    ["恒星の名前は買うことができる。", false, "いいえ：IAUは名前を売っておらず、そのような話とは関係ないとしています。"],
+    ["ペガスス座51番星bはディミディウムとも呼ばれる。", true, "はい、IAUの一般公募から生まれた名前です。その恒星はヘルヴェティオスと呼ばれます。"],
+    ["天王星はギリシャの神にちなんで名づけられた。", true, "はい：ギリシャの空の神です（NASA）。ほかの惑星はローマの名前です。"],
+    ["ディミディウムのような名前は、科学的な名前にとってかわる。", false, "いいえ：両方が並んで使われます。"],
+  ],
+  bg: [
+    ["Можеш да купиш името на звезда.", false, "Не: МАС не продава имена и се разграничава от такива предложения."],
+    ["51 Пегас b се нарича също Димидиум.", true, "Да, от публичен конкурс на МАС; звездата му се нарича Хелветиос."],
+    ["Уран е кръстен на гръцки бог.", true, "Да: на гръцкия бог на небето (НАСА). Другите планети носят римски имена."],
+    ["Име като Димидиум заменя научното име.", false, "Не: двете остават едно до друго."],
+  ],
 };
 export function nameStoriesWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
-  root.append(godPart(tx), truthGame(STORIES[de ? "de" : "en"], tx.truth));
+  root.append(godPart(tx), truthGame((STORIES[lang] ?? STORIES.en), tx.truth));
   return root;
 }

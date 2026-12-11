@@ -165,10 +165,136 @@ const TEXT = {
     },
     guess: { title: "Erst raten, dann erfahren", ask: "Raten", next: "Nächste Frage", again: "Nochmal raten", verdict: { tight: "Fast genau!", near: "Nah dran.", far: "Weit daneben." }, score: (n, all) => `Du lagst bei ${n} von ${all} nah dran.` },
   },
+  ja: {
+    years: (y) => `${y}年`,
+    pair: {
+      danceTitle: "AとBのダンス",
+      danceHint: "AとBは共通の重心（+）のまわりを回ります。ここでは1秒が5年です。破線の円は、同じ縮尺で描いた、太陽を回る天王星の軌道です。恒星はとても大きく描いていて、軌道も円にしています。本当の軌道は引き伸ばされた形です。",
+      clock: (y) => `80年中${y}年`,
+      sizeTitle: "A、B、そして太陽",
+      sizeHint: "3つの恒星を互いに正しい縮尺で。1つをタップしよう。",
+      names: { sun: "太陽", a: "ケンタウルス座α星A", b: "ケンタウルス座α星B" },
+      card: (s) => [
+        `スペクトル型${s.type}、半径${s.km} km（太陽の${s.radius}倍）。`,
+        `質量は太陽の${s.mass}倍。表面は約${s.temp} °C。`,
+        `明るさは太陽の${s.light}倍。`,
+      ],
+      source: "数値：ESO（2003年）とNASA。",
+    },
+    proxima: {
+      flareTitle: "プロキシマのフレア",
+      flareHint: "スケッチで、縮尺どおりではありません。ESO：プロキシマbには紫外線とX線のフレアが届きます。地球が太陽から受けるものよりずっと強いのです。",
+      flareGo: "フレアを起こす",
+      planet: "プロキシマb",
+      hit: "閃光がプロキシマbに届きます。その大気がこのようなフレアに耐えられるかは、だれにもわかりません。",
+    },
+    proximaB: {
+      wobbleTitle: "プロキシマbはどうやって見つかった？",
+      wobbleHint: "惑星を見た人はいません。惑星は恒星を引っぱり、恒星は行ったり来たりします。すると恒星の光の暗い線がずれます。こちらへ来るときは青い方へ、遠ざかるときは赤い方へ。1秒が1日で、行ったり来たりの動きはとても大きくしています。",
+      toUs: (v) => `恒星は時速${v} kmでこちらへ近づいています`,
+      away: (v) => `恒星は時速${v} kmで遠ざかっています`,
+      walk: "最大でも時速約5 km：歩く速さです（ESO）。",
+      day: (d) => `11.2日中${d}日目`,
+      earth: "地球へ",
+      nearTitle: "恒星にどれくらい近い？",
+      nearHint: "距離は縮尺どおりです。プロキシマbは、水星が太陽を回るよりずっと恒星の近くを回っています。",
+      bodies: { b: "プロキシマb：700万km", mercury: "水星：5790万km", earth: "地球：1億4960万km" },
+    },
+    travel: {
+      shipTitle: "乗りものを選ぼう",
+      shipHint: "4.25光年先のプロキシマまでの旅は、どれくらいかかる？止まらずに、加速と減速の時間も入れずに。",
+      names: { car: "自動車、時速100 km", voyager: "ボイジャー1号", parker: "パーカー・ソーラー・プローブ", light: "光" },
+      card: {
+        car: "思考実験です。時速100 kmで一度も止まらずに。",
+        voyager: "最も遠い探査機で、秒速約17 km、時速61,000 km以上で飛んでいます（NASA）。",
+        parker: "最も速い探査機：時速約70万kmですが、それは太陽の近くだけで、太陽の引力で速くなるのです（NASA）。太陽から遠く離れると、ずっと遅くなります。",
+        light: "これより速いものはありません：1秒に299,792 km。",
+      },
+      time: (y) => `旅：${y}`,
+      ownTitle: "好きな速さで",
+      ownHint: "光の速さの何パーセントかを選ぼう。時間は地球で測ったものです。",
+      share: (p) => `光の速さの${p} %`,
+      need: (y) => `旅には${y}かかります。`,
+    },
+    truth: {
+      title: "正しい？まちがい？",
+      yes: "正しい",
+      no: "まちがい",
+      right: "正解！",
+      wrong: "不正解。",
+      next: "次へ",
+      done: (n, all) => `${all}問中${n}問正解。`,
+      again: "最初から",
+    },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+  },
+  bg: {
+    years: (y) => `${y} години`,
+    pair: {
+      danceTitle: "Танцът на A и B",
+      danceHint: "A и B обикалят около общ център на тежестта (+). Тук една секунда е пет години. Пунктирният кръг е орбитата на Уран около Слънцето, в същия мащаб. Звездите са нарисувани много по-големи, а орбитата като кръг: истинската е разтеглена.",
+      clock: (y) => `${y} от 80 години`,
+      sizeTitle: "A, B и Слънцето",
+      sizeHint: "Трите звезди в мащаб една спрямо друга. Докосни една.",
+      names: { sun: "Слънцето", a: "Алфа Кентавър A", b: "Алфа Кентавър B" },
+      card: (s) => [
+        `Тип ${s.type}, радиус ${s.km} km (${s.radius} × Слънцето).`,
+        `Маса ${s.mass} × Слънцето; повърхност около ${s.temp} °C.`,
+        `Яркост ${s.light} × Слънцето.`,
+      ],
+      source: "Числа: ESO (2003) и НАСА.",
+    },
+    proxima: {
+      flareTitle: "Избухване на Проксима",
+      flareHint: "Скица, не в мащаб. ESO: Проксима b получава избухвания от ултравиолетова светлина и рентгенови лъчи, много по-силни от тези, които Земята получава от Слънцето.",
+      flareGo: "Предизвикай избухване",
+      planet: "Проксима b",
+      hit: "Проблясъкът стига до Проксима b. Дали въздухът ѝ оцелява при такива избухвания, никой не знае.",
+    },
+    proximaB: {
+      wobbleTitle: "Как е открита Проксима b",
+      wobbleHint: "Никой не е виждал планетата. Тя дърпа звездата си и звездата се движи насам-натам. Тогава тъмните линии в светлината на звездата се отместват: към синьото, когато идва към нас, към червеното, когато се отдалечава. Една секунда е един ден; движението насам-натам е силно увеличено.",
+      toUs: (v) => `Звездата идва към нас с ${v} km/h`,
+      away: (v) => `Звездата се отдалечава от нас с ${v} km/h`,
+      walk: "Най-много около 5 km/h: скоростта на ходене (ESO).",
+      day: (d) => `Ден ${d} от 11,2`,
+      earth: "към Земята",
+      nearTitle: "Колко близо до звездата си?",
+      nearHint: "Разстоянията са в мащаб. Проксима b обикаля звездата си много по-близо, отколкото Меркурий обикаля Слънцето.",
+      bodies: { b: "Проксима b: 7 милиона km", mercury: "Меркурий: 57,9 милиона km", earth: "Земя: 149,6 милиона km" },
+    },
+    travel: {
+      shipTitle: "Избери превозното си средство",
+      shipHint: "Колко би траело пътуването до Проксима, 4,25 светлинни години? Без спиране и без времето за ускоряване и забавяне.",
+      names: { car: "Кола, 100 km/h", voyager: "Вояджър 1", parker: "Паркър Соларна Сонда", light: "Светлина" },
+      card: {
+        car: "Мисловен експеримент: 100 km/h без спиране.",
+        voyager: "Най-далечната сонда лети с около 17 km/s, над 61 000 km/h (НАСА).",
+        parker: "Най-бързата сонда: около 700 000 km/h, но само близо до Слънцето, където притеглянето на Слънцето я ускорява (НАСА). Далеч от Слънцето би била много по-бавна.",
+        light: "Нищо не е по-бързо: 299 792 km всяка секунда.",
+      },
+      time: (y) => `Пътуване: ${y}`,
+      ownTitle: "Толкова бързо, колкото искаш",
+      ownHint: "Избери част от скоростта на светлината. Времето е измерено на Земята.",
+      share: (p) => `${p} % от скоростта на светлината`,
+      need: (y) => `Пътуването би траело ${y}.`,
+    },
+    truth: {
+      title: "Вярно или невярно?",
+      yes: "Вярно",
+      no: "Невярно",
+      right: "Правилно!",
+      wrong: "Не е правилно.",
+      next: "Напред",
+      done: (n, all) => `${n} от ${all} правилни.`,
+      again: "Отначало",
+    },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const de = (lang) => lang === "de";
-const nf = (lang, v, d = 0) => v.toLocaleString(de(lang) ? "de" : "en", { maximumFractionDigits: d });
+const nf = (lang, v, d = 0) => v.toLocaleString(lang, { maximumFractionDigits: d });
 
 // the facts for the true-or-false games: [statement, true?, explanation]
 const TRUTHS = {
@@ -187,6 +313,20 @@ const TRUTHS = {
       ["Proxima gehört zum System Alpha Centauri.", true, "Ja: Er ist sein dritter und schwächster Stern."],
       ["Die Ausbrüche von Proxima sind schwächer als die der Sonne.", false, "Nein: Sein Planet bekommt viel stärkere Ausbrüche ab als die Erde (ESO)."],
     ],
+    ja: [
+      ["太陽の次に近い恒星はプロキシマ・ケンタウリだ。", true, "はい：約4.25光年先です。"],
+      ["プロキシマは肉眼で見える。", false, "いいえ：とても近いのに、暗すぎるのです（ESO）。"],
+      ["プロキシマは太陽より大きくて熱い。", false, "いいえ：赤色矮星は小さくて温度が低いのです。"],
+      ["プロキシマはケンタウルス座α星系に属している。", true, "はい：3番目の、最も暗い恒星です。"],
+      ["プロキシマのフレアは太陽のフレアより弱い。", false, "いいえ：その惑星には、地球が受けるよりずっと強いフレアが届きます（ESO）。"],
+    ],
+    bg: [
+      ["След Слънцето Проксима Кентавър е най-близката звезда.", true, "Да: на около 4,25 светлинни години."],
+      ["Можеш да видиш Проксима с просто око.", false, "Не: твърде бледа е (ESO), макар да е толкова близо."],
+      ["Проксима е по-голяма и по-гореща от Слънцето.", false, "Не: червеното джудже е малко и хладно."],
+      ["Проксима принадлежи към системата Алфа Кентавър.", true, "Да: тя е третата и най-бледата ѝ звезда."],
+      ["Избухванията на Проксима са по-слаби от тези на Слънцето.", false, "Не: планетата ѝ получава избухвания, много по-силни от тези, които получава Земята (ESO)."],
+    ],
   },
   proximaB: {
     en: [
@@ -200,6 +340,18 @@ const TRUTHS = {
       ["Ein Jahr auf Proxima b dauert 11,2 Tage.", true, "Ja, nach der ESO."],
       ["Proxima b liegt in der bewohnbaren Zone, also gibt es dort Leben.", false, "Nein: Die bewohnbare Zone sagt nur, dass flüssiges Wasser möglich sein könnte. Ob er Luft oder Wasser hat, weiß niemand."],
       ["Proxima b ist mindestens etwa so schwer wie die Erde.", true, "Ja: mindestens etwa 1,3 Erden (ESO)."],
+    ],
+    ja: [
+      ["プロキシマbは写真で見つかった。", false, "いいえ：恒星の行ったり来たりの動きから見つかりました。"],
+      ["プロキシマbの1年は11.2日だ。", true, "はい、ESOによれば。"],
+      ["プロキシマbはハビタブルゾーンにあるので、生命がいる。", false, "いいえ：ハビタブルゾーンが示すのは、液体の水がありうるかもしれないということだけです。大気や水があるかはだれにもわかりません。"],
+      ["プロキシマbは少なくとも地球と同じくらいの重さがある。", true, "はい：少なくとも地球の約1.3倍です（ESO）。"],
+    ],
+    bg: [
+      ["Проксима b е открита на снимка.", false, "Не: открита е от движението насам-натам на звездата си."],
+      ["Една година на Проксима b трае 11,2 дни.", true, "Да, според ESO."],
+      ["Проксима b е в обитаемата зона, значи на нея има живот.", false, "Не: обитаемата зона казва само, че течна вода би могла да е възможна. Никой не знае дали има въздух или вода."],
+      ["Проксима b е поне горе-долу толкова тежка, колкото Земята.", true, "Да: поне около 1,3 Земи (ESO)."],
     ],
   },
 };
@@ -418,13 +570,14 @@ export function pairWidget(lang) {
   const dance = part(tx.pair.danceTitle, tx.pair.danceHint);
   dance.append(...danceCanvas(lang, tx));
   const d = de(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   root.append(
     dance,
     sizePart(lang, tx),
     guesses(tx, [
-      { id: "pairYears", question: d ? "Wie viele Jahre brauchen A und B für eine Runde umeinander?" : "How many years do A and B take to go round each other once?", min: 1, max: 1000, log: true, real: 80, tight: 0.1, near: 0.4, show: (v) => tx.years(nf(lang, v)), realText: d ? "Fast genau 80 Jahre (ESO)." : "Almost exactly 80 years (ESO)." },
-      { id: "pairKm", question: d ? "Wie viele Millionen km liegen A und B auseinander?" : "How many million km apart are A and B?", min: 10, max: 100000, log: true, step: 10, real: 3600, tight: 0.15, near: 0.5, show: (v) => (d ? `${nf(lang, v)} Mio. km` : `${nf(lang, v)} million km`), realText: d ? "Etwa 3.600 Millionen km, etwas mehr als von der Sonne zum Uranus (ESO)." : "About 3,600 million km, somewhat more than from the Sun to Uranus (ESO)." },
-      { id: "pairLight", question: d ? "Wie viel heller als die Sonne leuchtet A?" : "How many times as bright as the Sun does A shine?", min: 0.1, max: 10, log: true, step: 0.1, real: 1.5, tight: 0.1, near: 0.35, show: (v) => `${nf(lang, v, 1)} ×`, realText: d ? "Etwa 1,5-mal so hell (ESO: 1,519)." : "About 1.5 times as bright (ESO: 1.519)." },
+      { id: "pairYears", question: L4({ de: "Wie viele Jahre brauchen A und B für eine Runde umeinander?", en: "How many years do A and B take to go round each other once?", ja: "AとBが互いのまわりを1周するのに何年かかる？", bg: "За колко години A и B се обикалят веднъж една друга?" }), min: 1, max: 1000, log: true, real: 80, tight: 0.1, near: 0.4, show: (v) => tx.years(nf(lang, v)), realText: L4({ de: "Fast genau 80 Jahre (ESO).", en: "Almost exactly 80 years (ESO).", ja: "ほぼちょうど80年（ESO）。", bg: "Почти точно 80 години (ESO)." }) },
+      { id: "pairKm", question: L4({ de: "Wie viele Millionen km liegen A und B auseinander?", en: "How many million km apart are A and B?", ja: "AとBは何百万km離れている？", bg: "На колко милиона km са A и B една от друга?" }), min: 10, max: 100000, log: true, step: 10, real: 3600, tight: 0.15, near: 0.5, show: (v) => (L4({ de: `${nf(lang, v)} Mio. km`, en: `${nf(lang, v)} million km`, ja: `${nf(lang, v)}百万km`, bg: `${nf(lang, v)} милиона km` })), realText: L4({ de: "Etwa 3.600 Millionen km, etwas mehr als von der Sonne zum Uranus (ESO).", en: "About 3,600 million km, somewhat more than from the Sun to Uranus (ESO).", ja: "約36億km、太陽から天王星までより少し遠いのです（ESO）。", bg: "Около 3600 милиона km, малко повече, отколкото от Слънцето до Уран (ESO)." }) },
+      { id: "pairLight", question: L4({ de: "Wie viel heller als die Sonne leuchtet A?", en: "How many times as bright as the Sun does A shine?", ja: "Aは太陽の何倍明るく輝いている？", bg: "Колко пъти по-ярко от Слънцето свети A?" }), min: 0.1, max: 10, log: true, step: 0.1, real: 1.5, tight: 0.1, near: 0.35, show: (v) => `${nf(lang, v, 1)} ×`, realText: L4({ de: "Etwa 1,5-mal so hell (ESO: 1,519).", en: "About 1.5 times as bright (ESO: 1.519).", ja: "約1.5倍（ESO：1.519）。", bg: "Около 1,5 пъти (ESO: 1,519)." }) },
     ])
   );
   return root;
@@ -490,14 +643,15 @@ function flarePart(lang, tx) {
 export function proximaWidget(lang) {
   const tx = textOf(lang);
   const d = de(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     flarePart(lang, tx),
-    truthGame(TRUTHS.proxima[d ? "de" : "en"], tx.truth),
+    truthGame((TRUTHS.proxima[lang] ?? TRUTHS.proxima.en), tx.truth),
     guesses(tx, [
-      { id: "proximaLy", question: d ? "Wie viele Lichtjahre ist Proxima Centauri entfernt?" : "How many light years away is Proxima Centauri?", min: 0.1, max: 100, log: true, step: 0.05, real: 4.25, tight: 0.08, near: 0.3, show: (v) => (d ? `${nf(lang, v, 2)} Lichtjahre` : `${nf(lang, v, 2)} light years`), realText: d ? "Etwa 4,25 Lichtjahre (SIMBAD; die NASA-Tabelle sagt 4,24)." : "About 4.25 light years (SIMBAD; the NASA table says 4.24)." },
-      { id: "proximaKm", question: d ? "Wie viele Billionen km sind das?" : "How many trillion km is that?", min: 1, max: 1000, log: true, real: 40, tight: 0.1, near: 0.4, show: (v) => (d ? `${nf(lang, v)} Billionen km` : `${nf(lang, v)} trillion km`), realText: d ? "Etwa 40 Billionen km: 4,25 mal fast 9,5 Billionen." : "About 40 trillion km: 4.25 times almost 9.5 trillion." },
-      { id: "alphaStars", question: d ? "Wie viele Sterne hat das System Alpha Centauri?" : "How many stars does the system Alpha Centauri have?", min: 1, max: 10, real: 3, tight: 0.01, near: 0.34, show: (v) => String(v), realText: d ? "Drei: A, B und Proxima." : "Three: A, B and Proxima." },
+      { id: "proximaLy", question: L4({ de: "Wie viele Lichtjahre ist Proxima Centauri entfernt?", en: "How many light years away is Proxima Centauri?", ja: "プロキシマ・ケンタウリまでは何光年？", bg: "На колко светлинни години е Проксима Кентавър?" }), min: 0.1, max: 100, log: true, step: 0.05, real: 4.25, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${nf(lang, v, 2)} Lichtjahre`, en: `${nf(lang, v, 2)} light years`, ja: `${nf(lang, v, 2)}光年`, bg: `${nf(lang, v, 2)} светлинни години` })), realText: L4({ de: "Etwa 4,25 Lichtjahre (SIMBAD; die NASA-Tabelle sagt 4,24).", en: "About 4.25 light years (SIMBAD; the NASA table says 4.24).", ja: "約4.25光年（SIMBAD。NASAの表では4.24）。", bg: "Около 4,25 светлинни години (SIMBAD; таблицата на НАСА казва 4,24)." }) },
+      { id: "proximaKm", question: L4({ de: "Wie viele Billionen km sind das?", en: "How many trillion km is that?", ja: "それは何兆km？", bg: "Колко трилиона km е това?" }), min: 1, max: 1000, log: true, real: 40, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${nf(lang, v)} Billionen km`, en: `${nf(lang, v)} trillion km`, ja: `${nf(lang, v)}兆km`, bg: `${nf(lang, v)} трилиона km` })), realText: L4({ de: "Etwa 40 Billionen km: 4,25 mal fast 9,5 Billionen.", en: "About 40 trillion km: 4.25 times almost 9.5 trillion.", ja: "約40兆km：4.25かける約9.5兆です。", bg: "Около 40 трилиона km: 4,25 по почти 9,5 трилиона." }) },
+      { id: "alphaStars", question: L4({ de: "Wie viele Sterne hat das System Alpha Centauri?", en: "How many stars does the system Alpha Centauri have?", ja: "ケンタウルス座α星系にはいくつの恒星がある？", bg: "Колко звезди има системата Алфа Кентавър?" }), min: 1, max: 10, real: 3, tight: 0.01, near: 0.34, show: (v) => String(v), realText: L4({ de: "Drei: A, B und Proxima.", en: "Three: A, B and Proxima.", ja: "3つ：A、B、プロキシマです。", bg: "Три: A, B и Проксима." }) },
     ])
   );
   return root;
@@ -579,22 +733,23 @@ function nearPart(lang, tx) {
 export function proximaBWidget(lang) {
   const tx = textOf(lang);
   const d = de(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     wobblePart(lang, tx),
     nearPart(lang, tx),
-    truthGame(TRUTHS.proximaB[d ? "de" : "en"], tx.truth),
+    truthGame((TRUTHS.proximaB[lang] ?? TRUTHS.proximaB.en), tx.truth),
     guesses(tx, [
-      { id: "bDays", question: d ? "Wie viele Tage dauert ein Jahr auf Proxima b?" : "How many days does a year on Proxima b last?", min: 1, max: 1000, log: true, step: 0.1, real: 11.2, tight: 0.08, near: 0.35, show: (v) => (d ? `${nf(lang, v, 1)} Tage` : `${nf(lang, v, 1)} days`), realText: d ? "11,2 Tage (ESO)." : "11.2 days (ESO)." },
-      { id: "bKm", question: d ? "Wie viele Millionen km ist Proxima b von seinem Stern entfernt?" : "How many million km is Proxima b from its star?", min: 0.5, max: 500, log: true, step: 0.5, real: 7, tight: 0.1, near: 0.4, show: (v) => (d ? `${nf(lang, v, 1)} Mio. km` : `${nf(lang, v, 1)} million km`), realText: d ? "Etwa 7 Millionen km, nur 5 % des Abstands Erde–Sonne (ESO)." : "About 7 million km, only 5 % of the distance from the Earth to the Sun (ESO)." },
-      { id: "bWobble", question: d ? "Wie schnell wackelt Proxima hin und her, in km/h?" : "How fast does Proxima move to and fro, in km/h?", min: 0.1, max: 10000, log: true, step: 0.1, real: 5, tight: 0.15, near: 0.5, show: (v) => `${nf(lang, v, 1)} km/h`, realText: d ? "Etwa 5 km/h, Schritttempo (ESO). Und doch ließ es sich messen." : "About 5 km/h, a walking pace (ESO). And yet it could be measured." },
+      { id: "bDays", question: L4({ de: "Wie viele Tage dauert ein Jahr auf Proxima b?", en: "How many days does a year on Proxima b last?", ja: "プロキシマbの1年は何日？", bg: "Колко дни трае една година на Проксима b?" }), min: 1, max: 1000, log: true, step: 0.1, real: 11.2, tight: 0.08, near: 0.35, show: (v) => (L4({ de: `${nf(lang, v, 1)} Tage`, en: `${nf(lang, v, 1)} days`, ja: `${nf(lang, v, 1)}日`, bg: `${nf(lang, v, 1)} дни` })), realText: L4({ de: "11,2 Tage (ESO).", en: "11.2 days (ESO).", ja: "11.2日（ESO）。", bg: "11,2 дни (ESO)." }) },
+      { id: "bKm", question: L4({ de: "Wie viele Millionen km ist Proxima b von seinem Stern entfernt?", en: "How many million km is Proxima b from its star?", ja: "プロキシマbは恒星から何百万km？", bg: "На колко милиона km е Проксима b от звездата си?" }), min: 0.5, max: 500, log: true, step: 0.5, real: 7, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${nf(lang, v, 1)} Mio. km`, en: `${nf(lang, v, 1)} million km`, ja: `${nf(lang, v, 1)}百万km`, bg: `${nf(lang, v, 1)} милиона km` })), realText: L4({ de: "Etwa 7 Millionen km, nur 5 % des Abstands Erde–Sonne (ESO).", en: "About 7 million km, only 5 % of the distance from the Earth to the Sun (ESO).", ja: "約700万km、地球から太陽までの距離のわずか5 %です（ESO）。", bg: "Около 7 милиона km, само 5 % от разстоянието от Земята до Слънцето (ESO)." }) },
+      { id: "bWobble", question: L4({ de: "Wie schnell wackelt Proxima hin und her, in km/h?", en: "How fast does Proxima move to and fro, in km/h?", ja: "プロキシマは時速何kmで行ったり来たりしている？", bg: "Колко бързо се движи Проксима насам-натам, в km/h?" }), min: 0.1, max: 10000, log: true, step: 0.1, real: 5, tight: 0.15, near: 0.5, show: (v) => `${nf(lang, v, 1)} km/h`, realText: L4({ de: "Etwa 5 km/h, Schritttempo (ESO). Und doch ließ es sich messen.", en: "About 5 km/h, a walking pace (ESO). And yet it could be measured.", ja: "時速約5 km、歩く速さです（ESO）。それでも測定できたのです。", bg: "Около 5 km/h, скоростта на ходене (ESO). И все пак това можа да се измери." }) },
     ])
   );
   return root;
 }
 
 // ---- step 5: could we ever go there?
-const timeText = (lang, tx, y) => (y < 100 ? tx.years(nf(lang, y, y < 10 ? 2 : 1)) : y < 1e6 ? tx.years(nf(lang, Number(y.toPrecision(2)))) : de(lang) ? `${nf(lang, Math.round(y / 1e6))} Millionen Jahre` : `${nf(lang, Math.round(y / 1e6))} million years`);
+const timeText = (lang, tx, y) => (y < 100 ? tx.years(nf(lang, y, y < 10 ? 2 : 1)) : y < 1e6 ? tx.years(nf(lang, Number(y.toPrecision(2)))) : ({ de: `${nf(lang, Math.round(y / 1e6))} Millionen Jahre`, ja: `${nf(lang, Math.round(y / 1e4))}万年`, bg: `${nf(lang, Math.round(y / 1e6))} милиона години` }[lang] ?? `${nf(lang, Math.round(y / 1e6))} million years`));
 function shipPart(lang, tx) {
   const p = part(tx.travel.shipTitle, tx.travel.shipHint);
   const colours = { car: "#ff9a3c", voyager: "#9fd0ff", parker: "#ff6ad5", light: "#ffe27a" };
@@ -634,14 +789,15 @@ function ownPart(lang, tx) {
 export function travelWidget(lang) {
   const tx = textOf(lang);
   const d = de(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     shipPart(lang, tx),
     ownPart(lang, tx),
     guesses(tx, [
-      { id: "voyagerYears", question: d ? "Wie viele Jahre bräuchte Voyager 1 bis Proxima?" : "How many years would Voyager 1 need to reach Proxima?", min: 10, max: 10000000, log: true, step: 10, real: 75000, tight: 0.15, near: 0.5, show: (v) => tx.years(nf(lang, v)), realText: d ? "Etwa 75.000 Jahre, mit 17 km/s." : "About 75,000 years, at 17 km/s." },
-      { id: "parkerYears", question: d ? "Und die Parker Solar Probe, wenn sie immer 700.000 km/h schnell bliebe?" : "And Parker Solar Probe, if it kept 700,000 km/h all the way?", min: 10, max: 1000000, log: true, step: 10, real: 6600, tight: 0.15, near: 0.5, show: (v) => tx.years(nf(lang, v)), realText: d ? "Etwa 6.600 Jahre. Doch so schnell ist sie nur nah an der Sonne." : "About 6,600 years. But it is that fast only close to the Sun." },
-      { id: "shareFor20", question: d ? "Wie viel Prozent der Lichtgeschwindigkeit bräuchte man für 20 Jahre Reise?" : "What share of the speed of light, in per cent, would make it a 20-year journey?", min: 1, max: 100, real: 21, tight: 0.1, near: 0.35, show: (v) => `${v} %`, realText: d ? "Etwa 21 %: 4,25 Lichtjahre in 20 Jahren. Kein Raumschiff kommt dem heute auch nur nahe." : "About 21 %: 4.25 light years in 20 years. No craft today comes anywhere close." },
+      { id: "voyagerYears", question: L4({ de: "Wie viele Jahre bräuchte Voyager 1 bis Proxima?", en: "How many years would Voyager 1 need to reach Proxima?", ja: "ボイジャー1号がプロキシマに着くまで何年かかる？", bg: "Колко години би имал нужда Вояджър 1, за да стигне до Проксима?" }), min: 10, max: 10000000, log: true, step: 10, real: 75000, tight: 0.15, near: 0.5, show: (v) => tx.years(nf(lang, v)), realText: L4({ de: "Etwa 75.000 Jahre, mit 17 km/s.", en: "About 75,000 years, at 17 km/s.", ja: "約75,000年、秒速17 kmで。", bg: "Около 75 000 години, при 17 km/s." }) },
+      { id: "parkerYears", question: L4({ de: "Und die Parker Solar Probe, wenn sie immer 700.000 km/h schnell bliebe?", en: "And Parker Solar Probe, if it kept 700,000 km/h all the way?", ja: "では、パーカー・ソーラー・プローブがずっと時速70万kmを保ったら？", bg: "А Паркър Соларна Сонда, ако запази 700 000 km/h през целия път?" }), min: 10, max: 1000000, log: true, step: 10, real: 6600, tight: 0.15, near: 0.5, show: (v) => tx.years(nf(lang, v)), realText: L4({ de: "Etwa 6.600 Jahre. Doch so schnell ist sie nur nah an der Sonne.", en: "About 6,600 years. But it is that fast only close to the Sun.", ja: "約6,600年。でもその速さが出るのは太陽の近くだけです。", bg: "Около 6600 години. Но толкова бърза е само близо до Слънцето." }) },
+      { id: "shareFor20", question: L4({ de: "Wie viel Prozent der Lichtgeschwindigkeit bräuchte man für 20 Jahre Reise?", en: "What share of the speed of light, in per cent, would make it a 20-year journey?", ja: "20年の旅にするには、光の速さの何パーセントが必要？", bg: "Каква част от скоростта на светлината, в проценти, би направила пътуването 20 години?" }), min: 1, max: 100, real: 21, tight: 0.1, near: 0.35, show: (v) => `${v} %`, realText: L4({ de: "Etwa 21 %: 4,25 Lichtjahre in 20 Jahren. Kein Raumschiff kommt dem heute auch nur nahe.", en: "About 21 %: 4.25 light years in 20 years. No craft today comes anywhere close.", ja: "約21 %：4.25光年を20年で。今の乗りものではとても届きません。", bg: "Около 21 %: 4,25 светлинни години за 20 години. Никое превозно средство днес не се доближава до това." }) },
     ])
   );
   return root;
