@@ -11283,9 +11283,17 @@ const MARS_SURFACE_FRAGMENT = `
     float band = 0.5 + 0.5 * sin(length(vLocal) * 2600.0 + fbm(s * 300.0) * 5.0);
     vec3 rock = col * vec3(0.88, 0.78, 0.72) * (0.88 + 0.18 * band) * (0.9 + 0.2 * noise(s * 4000.0));
     col = mix(col, rock, steep * 0.8);
+    // the colours as the spacecraft photos show Mars (as the globe in the map): butterscotch and orange, a little more contrast
+    {
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(lum), col, 1.1) * vec3(1.05, 1.0, 0.92);
+      col = max((col - 0.1) * 1.15 + 0.1, 0.0);
+    }
     vec3 L = normalize(uSun - vWorld);
     vec3 V = normalize(cameraPosition - vWorld);
-    float diff = max(dot(n, L), 0.0);
+    // a soft edge between day and night
+    float cs = dot(n, L);
+    float diff = mix(smoothstep(-0.05, 0.3, cs) * 0.2, pow(max(cs, 0.0), 0.95), smoothstep(0.0, 0.25, cs));
     // the shadows are not black: the dusty sky of Mars lights them a little, warm (a soft fill from above)
     float sky = 0.5 + 0.5 * dot(n, up);
     vec3 lit = col * (diff * 1.05 + 0.04) + col * vec3(0.16, 0.12, 0.1) * sky;
