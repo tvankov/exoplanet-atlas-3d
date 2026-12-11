@@ -100,17 +100,6 @@
   background: #ffffff;
   box-shadow: 0 0 34px rgba(150, 200, 255, 0.45);
 }
-.hero-learn {
-  border: 1px solid rgba(220, 232, 250, 0.38);
-  background: rgba(6, 12, 24, 0.35);
-  color: #e3ecf8;
-  font-size: 0.98rem;
-}
-.hero-learn:hover,
-.hero-learn:focus-visible {
-  border-color: rgba(220, 232, 250, 0.8);
-  background: rgba(20, 34, 60, 0.5);
-}
 .hero-actions button:focus-visible {
   outline: 2px solid #9cc8ff;
   outline-offset: 3px;

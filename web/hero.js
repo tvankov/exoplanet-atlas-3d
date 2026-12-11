@@ -12,7 +12,6 @@ const TEXT = {
     title: "The universe is waiting to be discovered.",
     sub: "Discover alien worlds. Understand the secrets of the cosmos. Build, experiment and explore the universe yourself.",
     explore: "Explore the universe",
-    learn: "Start my learning journey",
     credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "More below",
     moreLabel: "Four ways to explore",
@@ -31,7 +30,6 @@ const TEXT = {
     title: "Das Universum wartet darauf, entdeckt zu werden.",
     sub: "Entdecke fremde Welten. Verstehe die Geheimnisse des Kosmos. Baue, experimentiere und erforsche das Universum selbst.",
     explore: "Universum erkunden",
-    learn: "Meine Lernreise starten",
     credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Weiter unten",
     moreLabel: "Vier Wege entdecken",
@@ -50,7 +48,6 @@ const TEXT = {
     title: "宇宙は、発見されるのを待っている。",
     sub: "未知の世界を見つけよう。宇宙の謎を理解しよう。自分で作り、実験し、宇宙を探検しよう。",
     explore: "宇宙を探検する",
-    learn: "学びの旅を始める",
     credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
     more: "下へ続く",
     moreLabel: "4つの楽しみ方",
@@ -69,7 +66,6 @@ const TEXT = {
     title: "Вселената чака да бъде открита.",
     sub: "Открий непознати светове. Разбери тайните на космоса. Строй, експериментирай и изследвай Вселената сам.",
     explore: "Изследвай Вселената",
-    learn: "Започни учебното си пътешествие",
     credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Още по-долу",
     moreLabel: "Четири пътя",
@@ -337,9 +333,7 @@ function showHero() {
   const actions = el("div", "hero-actions");
   const go = el("button", "hero-go", tx.explore);
   go.type = "button";
-  const learn = el("button", "hero-learn", tx.learn);
-  learn.type = "button";
-  actions.append(go, learn);
+  actions.append(go);
   box.append(h, p, actions);
   const credit = el("small", "hero-credit", tx.credit);
   const more = el("button", "hero-more");
@@ -481,7 +475,6 @@ function showHero() {
   const onKey = (e) => e.key === "Escape" && close("explore");
   document.addEventListener("keydown", onKey);
   go.addEventListener("click", () => close("explore"));
-  learn.addEventListener("click", () => close("tab:learn"));
   requestAnimationFrame(() => go.focus({ preventScroll: true }));
 }
 
