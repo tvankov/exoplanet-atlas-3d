@@ -7775,8 +7775,11 @@ const EUROPA_SURFACE_FRAGMENT = `
     vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), n) + 1e-5);
     vec3 north = cross(n, east);
     n = normalize(n - (east * gx + north * gy) * 2.2);
-    float diff = max(dot(n, normalize(uSun - vWorld)), 0.0);
-    vec3 lit = col * (diff * 1.25 + 0.04);
+    // lit like a spacecraft photo: a soft edge between day and night, the disc a little darker towards its edge
+    float cs = dot(n, normalize(uSun - vWorld));
+    float diff = mix(smoothstep(-0.06, 0.35, cs) * 0.25, pow(max(cs, 0.0), 0.9), smoothstep(0.0, 0.3, cs));
+    float mu = clamp(dot(normalize(vNormalW), normalize(cameraPosition - vWorld)), 0.0, 1.0);
+    vec3 lit = col * (diff * 1.25 + 0.04) * mix(0.78, 1.0, pow(mu, 0.35));
     // the window: it opens and closes slowly, with a ragged, glowing rim; round it the cracks of the ice shimmer blue
     float open = 0.5 - 0.5 * cos(uTime * 0.35);
     float radius = 0.38 + 0.62 * open;
