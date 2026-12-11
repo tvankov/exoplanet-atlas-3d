@@ -1125,6 +1125,7 @@ function gulls() {
 
 // ---------------------------------------------------------------- trucks that carry what was changed to where it is needed
 const RING = 40; // the trucks drive round the pad on this circle, outside the masts and lights
+const TRUCK_SCALE = 2.2; // shown larger than real, so that they can be seen from the usual view (like the rest, a play model)
 function siteStop(id) {
   const s = SITES.find((x) => x.id === id);
   const d = Math.hypot(s.x, s.z);
@@ -1206,7 +1207,7 @@ const TRIPS = { engines: ["engines", "assembly"], tanks: ["tanks", "pad"], paylo
 function traffic() {
   const group = new THREE.Group();
   const trips = [];
-  const SPEED = 14; // metres a second; quick, so that a trip is over in about half a minute
+  const SPEED = 20; // metres a second; quick, so that a trip is over in about half a minute
   return {
     group,
     // send a truck for a part; at most two on the road for the same part
@@ -1217,6 +1218,7 @@ function traffic() {
       const lens = [0];
       for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const m = truck(kind);
+      m.scale.setScalar(TRUCK_SCALE);
       m.position.copy(pts[0]);
       group.add(m);
       trips.push({ kind, pts, lens, total: lens[lens.length - 1], s: 0, phase: "go", wait: 0, m, to });
@@ -1252,7 +1254,7 @@ function traffic() {
         // keep to the right side of the road, and face the way it drives
         const dir = new THREE.Vector3().subVectors(b, a).normalize();
         if (x.phase === "back") dir.negate();
-        x.m.position.addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), 1.8);
+        x.m.position.addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), 1.8 * TRUCK_SCALE);
         x.m.rotation.y = Math.atan2(-dir.z, dir.x);
       }
     },
