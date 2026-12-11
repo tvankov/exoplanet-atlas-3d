@@ -1507,7 +1507,7 @@ function smallPlane() {
     m.add(w, rod(new THREE.Vector3(x, 0.3, z), new THREE.Vector3(x * 0.8, 1.4, z * 0.5), 0.06, dark, 4));
   }
   m.userData.props = [prop];
-  m.scale.setScalar(1.8);
+  m.scale.setScalar(3);
   return shadows(m, true, false);
 }
 function cargoPlane() {
@@ -1562,14 +1562,14 @@ function cargoPlane() {
     m.add(w);
   }
   m.userData.props = props;
-  m.scale.setScalar(1.15);
+  m.scale.setScalar(1.8);
   return shadows(m, true, false);
 }
 function airfield() {
   const group = new THREE.Group();
   const yawAir = -Math.atan2(AIR.dir.z, AIR.dir.x);
   const runLen = AIR.runTo - AIR.runFrom;
-  const rg = new THREE.PlaneGeometry(runLen, 30);
+  const rg = new THREE.PlaneGeometry(runLen, 40);
   rg.rotateX(-Math.PI / 2);
   const runway = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: runwayPicture(), roughness: 0.85 }));
   const mid = W((AIR.runFrom + AIR.runTo) / 2, 0, 0.12);
@@ -1577,12 +1577,12 @@ function airfield() {
   runway.rotation.y = yawAir;
   runway.receiveShadow = true;
   const concrete = untile(new THREE.MeshStandardMaterial({ color: "#c4c1b8", map: photo("plaster"), roughness: 0.95 }));
-  const ag = new THREE.PlaneGeometry(150, 50);
+  const ag = new THREE.PlaneGeometry(170, 56);
   ag.rotateX(-Math.PI / 2);
   const uv = ag.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 150 / 8, uv.getY(i) * 50 / 8);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 170 / 8, uv.getY(i) * 56 / 8);
   const apron = new THREE.Mesh(ag, concrete);
-  apron.position.copy(W(500, 45, 0.1));
+  apron.position.copy(W(500, 48, 0.1));
   apron.rotation.y = yawAir;
   apron.receiveShadow = true;
   const tg = new THREE.PlaneGeometry(20, 24);
@@ -1598,7 +1598,7 @@ function airfield() {
   group.add(sockPole, sock);
   const lamp = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#fff2c8", emissiveIntensity: 0.8 });
   for (let a = AIR.runFrom; a <= AIR.runTo; a += 30)
-    for (const c of [-16.5, 16.5]) {
+    for (const c of [-21.5, 21.5]) {
       const l = box(0.5, 0.5, 0.5, lamp);
       l.position.copy(W(a, c, 0.35));
       group.add(l);
@@ -1615,8 +1615,8 @@ function airfield() {
     { c: null, d: 14, away: true },
   ];
   const planes = [
-    { m: smallPlane(), prog: program(495), offset: 0 },
-    { m: cargoPlane(), prog: program(540), offset: 45 },
+    { m: smallPlane(), prog: program(462), offset: 0 },
+    { m: cargoPlane(), prog: program(545), offset: 45 },
   ];
   let period = 0;
   for (const st of planes[0].prog) period += st.d;
