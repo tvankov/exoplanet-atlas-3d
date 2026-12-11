@@ -97,6 +97,94 @@ const TEXT = {
       outer: "Dieser Planet liegt etwas weiter von seinem Stern entfernt als die Zone.",
     },
   },
+  ja: {
+    earth: "地球",
+    sun: "地球から見た私たちの太陽",
+    from: (host) => `そこから見た${host}`,
+    day: (n, p) => `${p}中${n}日目`,
+    yearHere: (p) => `1年＝${p}`,
+    yearEarth: "地球：365日",
+    hot: "熱すぎる、金星のように",
+    zone: "ハビタブルゾーン",
+    cold: "寒すぎる、火星のように",
+    zoneNote: "温度は反射率0.3で計算",
+    sizeNote: "大きさは縮尺どおり、色は不明",
+    light: (y) => `光：${y}`,
+    voyager: (y) => `ボイジャー1号：${y}`,
+    star: "恒星",
+    sunName: "太陽",
+    kelvin: "表面温度、カタログ値",
+    distNote: "計算値",
+    gravNote: "質量と半径から計算",
+    gravEarth: "地球",
+    gravWeight: (a, b) => `ここで${a} kgのものは、そこでは${b} kgに感じます`,
+    tempNote: "大気なし。大気があるかは不明",
+    tempEarth: "地球、大気なし",
+    freeze: "水が凍る",
+    boil: "水が沸騰する",
+    badgeReal: "本当の縮尺",
+    badgeOurs: "いつもの絵に戻る",
+    skyNote: "計算値。写真は存在しません",
+    sentences: {
+      size: (x, calc, same) => `${same ? "地球と並べると、この惑星はほぼ同じ幅です。" : `地球と並べると、この惑星は約${x}倍の幅です。`}${calc ? "半径は質量から計算しています。" : ""}`,
+      real: "今度は同じ惑星系を本当の縮尺で見てみよう。惑星は小さな点で、距離はとても大きいのです。緑の輪で印をつけていますが、そうしなければまったく見えません。いつもの絵では、見えるように距離を縮め、恒星と惑星を大きく描いています。",
+      grav: (g, min, same) => `そこでは${same ? "地球とほぼ同じ重さに" : `地球の約${g}倍の重さに`}感じるでしょう${min ? "（質量が測定された最小値よりあまり大きくなければ）" : ""}。質量と半径から計算しています。`,
+      temp: (c, e) => `大気がなければ、表面は約${c}度（摂氏）になります。地球は大気がなければ約${e}度です。この惑星にどんな大気があるかは、だれにもわかりません。`,
+      dist: (host, ly, voy) => `${host}の光が私たちに届くまで約${ly}年かかります。ボイジャー1号の速さ、秒速約17キロメートルの乗りものなら、約${voy}年かかります。どちらも計算値です。`,
+      type: (host, k) => `${host}の表面は約${k}ケルビン、私たちの太陽は約5,772ケルビンです。温度の低い恒星ほど赤く、高い恒星ほど白く輝きます。`,
+      sky: (x) => `そこから見ると、恒星は私たちから見た太陽の約${x}倍の幅に見えます。計算値で、そこからの写真は存在しません。`,
+      year: (p) => `そこでの1年は${p}です。地球では365日です。`,
+      zone: (where) =>
+        `緑のゾーンは、惑星に大気があれば、液体の水がありうるほど暖かくなるかもしれない場所です。もっと内側なら金星のように熱く、もっと外側なら火星のように寒いでしょう。${where}水があるかどうかは、だれにもわかりません。`,
+      inside: "この惑星はゾーンの中にあります。",
+      inner: "この惑星はゾーンより少し恒星に近いところにあります。",
+      outer: "この惑星はゾーンより少し恒星から遠いところにあります。",
+    },
+  },
+  bg: {
+    earth: "Земя",
+    sun: "Нашето Слънце, от Земята",
+    from: (host) => `${host}, оттам`,
+    day: (n, p) => `Ден ${n} от ${p}`,
+    yearHere: (p) => `1 година = ${p}`,
+    yearEarth: "Земя: 365 дни",
+    hot: "твърде горещо, като Венера",
+    zone: "обитаема зона",
+    cold: "твърде студено, като Марс",
+    zoneNote: "Температурата е изчислена с отражателна способност 0,3",
+    sizeNote: "Размер в мащаб, цветът не е известен",
+    light: (y) => `Светлина: ${y}`,
+    voyager: (y) => `Вояджър 1: ${y}`,
+    star: "Звезда",
+    sunName: "Слънце",
+    kelvin: "Температура на повърхността, каталог",
+    distNote: "Изчислено",
+    gravNote: "Изчислено от масата и радиуса",
+    gravEarth: "Земя",
+    gravWeight: (a, b) => `${a} kg тук се усещат като ${b} kg там`,
+    tempNote: "Без въздух, въздухът е неизвестен",
+    tempEarth: "Земя, без въздух",
+    freeze: "водата замръзва",
+    boil: "водата кипи",
+    badgeReal: "Истински мащаб",
+    badgeOurs: "Обратно към нашата рисунка",
+    skyNote: "Изчислено, снимка не съществува",
+    sentences: {
+      size: (x, calc, same) => `${same ? "До Земята планетата би била горе-долу толкова широка." : `До Земята планетата би била около ${x} пъти по-широка.`}${calc ? " Радиусът ѝ е изчислен от масата ѝ." : ""}`,
+      real: "Сега същата система в истински мащаб: планетата е мъничка точка, а разстоянията са огромни. Зеленият пръстен я отбелязва, иначе изобщо не би се виждала. В обичайната ни рисунка разстоянията са свити, а звездите и планетите са нарисувани по-големи, за да ги виждаш.",
+      grav: (g, min, same) => `Там би се чувствал ${same ? "горе-долу толкова тежък, колкото на Земята" : `около ${g} пъти по-тежък, отколкото на Земята`}${min ? ", ако масата не е много повече от най-ниската измерена стойност" : ""}. Това е изчислено от масата и радиуса.`,
+      temp: (c, e) => `Без въздух повърхността би била около ${c} градуса по Целзий. Земята би била около ${e} без въздуха си. Какъв въздух има тази планета, никой не знае.`,
+      dist: (host, ly, voy) => `Светлината на ${host} пътува около ${ly} години, за да стигне до нас. Апарат със скоростта на Вояджър 1, около 17 километра в секунда, би имал нужда от около ${voy} години. И двете са изчислени.`,
+      type: (host, k) => `${host} е около ${k} келвина на повърхността си, нашето Слънце около 5772. По-хладните звезди светят по-червено, по-горещите по-бяло.`,
+      sky: (x) => `Оттам звездата би изглеждала около ${x} пъти по-широка, отколкото нашето Слънце изглежда за нас. Това е изчислено, снимка оттам не съществува.`,
+      year: (p) => `Една година там трае ${p}. На Земята трае 365 дни.`,
+      zone: (where) =>
+        `Зелената зона е там, където би могло да е достатъчно топло за течна вода, ако планетата има въздух. По-навътре би било горещо като на Венера, по-навън студено като на Марс. ${where} Дали има вода, никой не знае.`,
+      inside: "Тази планета е в зоната.",
+      inner: "Тази планета е малко по-близо до звездата си от зоната.",
+      outer: "Тази планета е малко по-далеч от звездата си от зоната.",
+    },
+  },
 };
 const LY_KM = 9.4607e12; // one light year in kilometres
 const VOYAGER_KMS = 17; // Voyager 1, about 17 kilometres a second (NASA JPL)
@@ -107,7 +195,7 @@ const round2 = (v) => {
   return Math.round(v / m) * m;
 };
 const text = (lang) => TEXT[lang] ?? TEXT.en;
-const number = (lang, value, digits = 1) => new Intl.NumberFormat(lang === "de" ? "de-DE" : "en-US", { maximumFractionDigits: digits }).format(value);
+const number = (lang, value, digits = 1) => new Intl.NumberFormat({ de: "de-DE", ja: "ja-JP", bg: "bg-BG" }[lang] ?? "en-US", { maximumFractionDigits: digits }).format(value);
 
 // The sentences and the numbers each drawing needs. zone is { inner, outer } in AU, or null.
 export function habExtras(star, planet, lang, zone) {
@@ -131,7 +219,7 @@ export function habExtras(star, planet, lang, zone) {
     out.push({ key: "grav", text: t.sentences.grav(number(lang, g, g < 10 ? 1 : 0), planet.discoverymethod === "Radial Velocity", g > 0.95 && g < 1.05), g });
   }
   const days = planet.pl_orbper;
-  if (days > 0) out.push({ key: "year", text: t.sentences.year(duration(days * 86400, lang === "de" ? "de" : "en")), days });
+  if (days > 0) out.push({ key: "year", text: t.sentences.year(duration(days * 86400, TEXT[lang] ? lang : "en")), days });
   if (star.st_teff > 0) out.push({ key: "type", text: t.sentences.type(star.hostname, number(lang, round2(star.st_teff), 0)), teff: star.st_teff });
   if (planet.pl_eqt > 0) out.push({ key: "temp", text: t.sentences.temp(number(lang, Math.round(planet.pl_eqt - 273.15), 0), number(lang, -18, 0)), c: planet.pl_eqt - 273.15 });
   if (zone && a > 0) {
@@ -248,8 +336,8 @@ const DRAW = {
     disc(g, sx - (sx - ex - 14) * p, y, 4, "#ffffff", 2.2);
     label(g, ctx.t.earth, ex, y + 28, 11);
     label(g, ctx.star.hostname, sx - 6, y + 28, 11);
-    label(g, ctx.t.light(duration(ctx.extra.ly * YEAR_S, ctx.lang === "de" ? "de" : "en")), W / 2, y - 26, 13, "#7cffb2");
-    label(g, ctx.t.voyager(duration(ctx.extra.voy * YEAR_S, ctx.lang === "de" ? "de" : "en")), W / 2, y + 52, 12, "rgba(235,240,250,0.8)");
+    label(g, ctx.t.light(duration(ctx.extra.ly * YEAR_S, TEXT[ctx.lang] ? ctx.lang : "en")), W / 2, y - 26, 13, "#7cffb2");
+    label(g, ctx.t.voyager(duration(ctx.extra.voy * YEAR_S, TEXT[ctx.lang] ? ctx.lang : "en")), W / 2, y + 52, 12, "rgba(235,240,250,0.8)");
     disc(g, sx - 2, y + 48, 2.5, "#9fb4c8");
     label(g, ctx.t.distNote, W / 2, 168, 10.5, "rgba(235,240,250,0.6)");
   },
@@ -346,7 +434,7 @@ const DRAW = {
     const angle = -Math.PI / 2 + phase * Math.PI * 2;
     disc(g, cx + Math.cos(angle) * 58, cy + Math.sin(angle) * 58, 6, "#9fb4c8");
     const day = ctx.extra.days * phase;
-    label(g, ctx.t.yearHere(duration(ctx.extra.days * 86400, ctx.lang === "de" ? "de" : "en")), 255, 70, 14, "#7cffb2");
+    label(g, ctx.t.yearHere(duration(ctx.extra.days * 86400, TEXT[ctx.lang] ? ctx.lang : "en")), 255, 70, 14, "#7cffb2");
     label(g, ctx.t.day(number(ctx.lang, day, day < 10 ? 1 : 0), number(ctx.lang, ctx.extra.days, ctx.extra.days < 10 ? 1 : 0)), 255, 94, 12);
     label(g, ctx.t.yearEarth, 255, 124, 11.5, "rgba(235,240,250,0.7)");
     // two bars: the year of the planet against the year of the Earth
