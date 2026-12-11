@@ -15,6 +15,7 @@ const TEXT = {
     learn: "Start my learning journey",
     credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "More below",
+    moreLabel: "Four ways to explore",
     music: ["Music", "Music off"],
     worldsTitle: "Four ways to experience the universe.",
     worldsSub: "Discover, understand, experiment and find your place in the cosmos.",
@@ -33,6 +34,7 @@ const TEXT = {
     learn: "Meine Lernreise starten",
     credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Weiter unten",
+    moreLabel: "Vier Wege entdecken",
     music: ["Musik", "Musik aus"],
     worldsTitle: "Vier Wege, das Universum zu erleben.",
     worldsSub: "Entdecke, verstehe, experimentiere und finde deinen Platz im Kosmos.",
@@ -51,6 +53,7 @@ const TEXT = {
     learn: "学びの旅を始める",
     credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
     more: "下へ続く",
+    moreLabel: "4つの楽しみ方",
     music: ["音楽", "音楽を止める"],
     worldsTitle: "宇宙を体験する4つの方法。",
     worldsSub: "見つけて、理解して、実験して、宇宙の中の自分の居場所を見つけよう。",
@@ -69,6 +72,7 @@ const TEXT = {
     learn: "Започни учебното си пътешествие",
     credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Още по-долу",
+    moreLabel: "Четири пътя",
     music: ["Музика", "Спри музиката"],
     worldsTitle: "Четири начина да преживееш Вселената.",
     worldsSub: "Откривай, разбирай, експериментирай и намери своето място в космоса.",
@@ -241,7 +245,7 @@ function scene3d(canvas) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const tall = h > w;
-    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.55 : -1.15, 0);
+    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.45 : -1.05, 0);
     earth.scale.setScalar(tall ? 1.15 : 1.45);
     // the Sun just behind the edge of the Earth, as seen from the camera: on the outline, in the direction of the light
     const out = new THREE.Vector3(sun.x, sun.y, 0).normalize();
@@ -334,7 +338,8 @@ function showHero() {
   const more = el("button", "hero-more");
   more.type = "button";
   more.setAttribute("aria-label", tx.more);
-  more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  more.innerHTML = '<span class="hero-more-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  more.querySelector(".hero-more-label").textContent = tx.moreLabel;
   const tune = el("button", "hero-music");
   tune.type = "button";
   screen.append(canvas, shade, brand, tune, box, more, credit);
