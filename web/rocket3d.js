@@ -363,12 +363,17 @@ export function openIsland(lang, store, onClose = null) {
 
   // the flight
   let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
+  const HOME = new THREE.Vector3(120, 80, 150); // where the camera stands over the pad
   const reset = () => {
+    for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
     smoke.clear();
     isle.setDark(0);
     if (lastDesign) placeRocket(lastDesign);
+    // back to the pad: the camera too, not only the point it looks at (it followed the rocket up)
     controls.target.set(0, 25, 0);
+    camera.position.copy(HOME);
+    controls.update();
   };
   let lastDesign = null;
 
@@ -386,7 +391,7 @@ export function openIsland(lang, store, onClose = null) {
     scene.remove(space);
     scene.add(world);
     scene.background = null;
-    camera.position.set(120, 80, 150);
+    camera.position.copy(HOME);
     controls.target.set(0, 25, 0);
     controls.enabled = true;
     fade.style.opacity = "0";
