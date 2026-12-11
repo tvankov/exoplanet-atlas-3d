@@ -1204,58 +1204,81 @@ function truck(kind) {
 }
 // where the trucks go for each part that changed
 const TRIPS = { engines: ["engines", "assembly"], tanks: ["tanks", "pad"], payload: ["payload", "assembly"], assembly: ["assembly", "pad"] };
+// a smooth path on the ground: a curve through the points (centripetal, so that it does not overshoot at the corners)
+function smoothPath(points) {
+  const c = new THREE.CatmullRomCurve3(points.map((p) => p.clone().setY(0)), false, "centripetal");
+  c.arcLengthDivisions = 400;
+  return { curve: c, length: c.getLength() };
+}
 function traffic() {
   const group = new THREE.Group();
   const trips = [];
-  const SPEED = 20; // metres a second; quick, so that a trip is over in about half a minute
+  const SPEED = 18; // metres a second at full speed
+  const OFFSET = 1.8 * TRUCK_SCALE; // to the right of the middle of the road
+  const ramp = 18; // metres to speed up and to slow down
   return {
     group,
-    // send a truck for a part; at most two on the road for the same part
+    // send a truck for a part; at most two on the road for the same part, at most six in all
     send(kind) {
-      if (trips.filter((x) => x.kind === kind).length >= 2) return;
+      if (trips.filter((x) => x.kind === kind).length >= 2 || trips.length >= 6) return;
       const [from, to] = TRIPS[kind];
       const pts = route(from, to);
-      const lens = [0];
-      for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1] + pts[i].distanceTo(pts[i - 1]));
+      // at the end it turns in a loop to the left and drives back the same way
+      const e = pts[pts.length - 1];
+      const d = new THREE.Vector3().subVectors(e, pts[pts.length - 2]).setY(0).normalize();
+      const r = new THREE.Vector3(-d.z, 0, d.x);
+      const loop = [e.clone(), e.clone().addScaledVector(d, 7).addScaledVector(r, -2), e.clone().addScaledVector(d, 10).addScaledVector(r, -8), e.clone().addScaledVector(d, 6).addScaledVector(r, -14), e.clone().addScaledVector(r, -12)];
+      const back = [...loop, ...pts.slice(0, -1).reverse().map((p) => p.clone().addScaledVector(r, 0))];
       const m = truck(kind);
       m.scale.setScalar(TRUCK_SCALE);
-      m.position.copy(pts[0]);
       group.add(m);
-      trips.push({ kind, pts, lens, total: lens[lens.length - 1], s: 0, phase: "go", wait: 0, m, to });
+      const wheels = [];
+      m.traverse((o) => o.isMesh && o.geometry.type === "CylinderGeometry" && o.geometry.parameters.radiusTop === 0.55 && wheels.push(o));
+      trips.push({ kind, legs: [smoothPath(pts), smoothPath(back)], leg: 0, s: 0, wait: 0, m, wheels, yaw: null });
     },
     // the trucks near a building (for its door)
-    near(id, r) {
+    near(id, rad) {
       const c = siteStop(id);
-      return trips.some((x) => Math.hypot(x.m.position.x - c.x, x.m.position.z - c.z) < r);
+      return trips.some((x) => Math.hypot(x.m.position.x - c.x, x.m.position.z - c.z) < rad);
     },
     update(dt) {
       for (const x of [...trips]) {
-        if (x.phase === "wait") {
-          x.wait -= dt;
-          if (x.wait <= 0) x.phase = "back";
+        const path = x.legs[x.leg];
+        if (x.wait > 0) {
+          x.wait -= dt; // unloading
           continue;
         }
-        x.s += (x.phase === "go" ? 1 : -1) * SPEED * dt;
-        if (x.phase === "go" && x.s >= x.total) {
-          x.s = x.total;
-          x.phase = "wait";
-          x.wait = 4; // unloading
+        // speed up at the start of a leg and slow down towards its end
+        const left = path.length - x.s;
+        const v = SPEED * Math.max(0.12, Math.min(1, x.s / ramp + 0.12, left / ramp));
+        const ds = Math.min(left, v * dt);
+        x.s += ds;
+        for (const w of x.wheels) w.rotation.y -= ds / (0.55 * TRUCK_SCALE);
+        if (x.s >= path.length - 0.01) {
+          if (x.leg === 0) {
+            x.leg = 1;
+            x.s = 0;
+            x.wait = 4;
+          } else {
+            group.remove(x.m);
+            trips.splice(trips.indexOf(x), 1);
+            continue;
+          }
         }
-        if (x.phase === "back" && x.s <= 0) {
-          group.remove(x.m);
-          trips.splice(trips.indexOf(x), 1);
-          continue;
-        }
-        let i = 1;
-        while (i < x.lens.length - 1 && x.lens[i] < x.s) i++;
-        const a = x.pts[i - 1], b = x.pts[i];
-        const f = (x.s - x.lens[i - 1]) / Math.max(0.001, x.lens[i] - x.lens[i - 1]);
-        x.m.position.lerpVectors(a, b, Math.min(1, Math.max(0, f)));
-        // keep to the right side of the road, and face the way it drives
-        const dir = new THREE.Vector3().subVectors(b, a).normalize();
-        if (x.phase === "back") dir.negate();
-        x.m.position.addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), 1.8 * TRUCK_SCALE);
-        x.m.rotation.y = Math.atan2(-dir.z, dir.x);
+        const u = Math.min(1, x.s / path.length);
+        const p = path.curve.getPointAt(u);
+        const t = path.curve.getTangentAt(u).setY(0).normalize();
+        p.addScaledVector(new THREE.Vector3(-t.z, 0, t.x), OFFSET);
+        p.y = heightAt(p.x, p.z) + 0.15;
+        x.m.position.copy(p);
+        // turn smoothly towards the way it drives
+        const want = Math.atan2(-t.z, t.x);
+        if (x.yaw === null) x.yaw = want;
+        let dy = want - x.yaw;
+        while (dy > Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        x.yaw += dy * Math.min(1, dt * 6);
+        x.m.rotation.y = x.yaw;
       }
     },
   };
@@ -1334,7 +1357,7 @@ export function islandWorld(tx) {
       idle -= dt;
       if (idle <= 0) {
         cars.send(kinds[Math.floor(Math.random() * kinds.length)]);
-        idle = 14 + Math.random() * 14;
+        idle = 4 + Math.random() * 5; // the island is busy: a truck sets off every few seconds
       }
       // the dish of the launch control turns slowly
       town.byId.control.dish.rotation.y = now * 0.25;
