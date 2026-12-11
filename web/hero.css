@@ -407,15 +407,16 @@
     box-shadow: none;
   }
   .world-img {
-    width: 92px;
-    aspect-ratio: auto;
+    width: 136px;
+    aspect-ratio: 4 / 3;
     height: auto;
     flex: none;
     border-radius: 14px 0 0 14px;
   }
   .world-body {
-    gap: 4px;
-    padding: 12px 14px 6px;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 14px;
     min-width: 0;
     border-radius: 0 14px 14px 0;
     border: 1px solid rgba(170, 200, 240, 0.16);
@@ -427,19 +428,16 @@
   .world-title {
     font-size: 1.05rem;
   }
+  /* on a phone only the picture, the title and the button: more of the Earth stays in view */
   .world-text {
-    font-size: 0.84rem;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: none;
   }
   .world-note {
     font-size: 0.74rem;
     line-height: 1.3;
   }
   .world-go {
+    margin-top: 2px;
     min-height: 34px;
     font-size: 0.9rem;
   }
