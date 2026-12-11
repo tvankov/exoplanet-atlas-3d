@@ -109,6 +109,9 @@ const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 // A large screen gets the sharp maps (4096 pixels across: NASA Blue Marble Next Generation, July 2004, and Black Marble 2016); a phone keeps
 // the small ones (2048), which load faster and are sharp enough there. The clouds exist only at 2048.
 const SHARP = Math.min(screen.width, screen.height) >= 700;
+// a wide desktop screen shows everything at once: the four worlds as a row of small cards at the bottom of the first screen (the same
+// rule as in hero.css)
+const ONE_SCREEN = "(min-width: 1000px) and (min-height: 620px) and (min-aspect-ratio: 5/4)";
 function earthMaterial(sun) {
   const load = new THREE.TextureLoader();
   const tex = (f, srgb = true) => {
@@ -245,7 +248,8 @@ function scene3d(canvas) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const tall = h > w;
-    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.45 : -1.05, 0);
+    const row = matchMedia(ONE_SCREEN).matches; // the cards cover the bottom: the Earth a little higher
+    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.45 : row ? -0.85 : -1.05, 0);
     earth.scale.setScalar(tall ? 1.15 : 1.45);
     // the Sun just behind the edge of the Earth, as seen from the camera: on the outline, in the direction of the light
     const out = new THREE.Vector3(sun.x, sun.y, 0).normalize();
