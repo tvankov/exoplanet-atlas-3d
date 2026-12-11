@@ -112,6 +112,9 @@ const SHARP = Math.min(screen.width, screen.height) >= 700;
 // a wide desktop screen shows everything at once: the four worlds as a row of small cards at the bottom of the first screen (the same
 // rule as in hero.css)
 const ONE_SCREEN = "(min-width: 1000px) and (min-height: 620px) and (min-aspect-ratio: 5/4)";
+// a tall screen (a phone) shows everything at once too: one card of dark glass at the bottom of the first screen, which turns to the
+// next world every 6 seconds (the same rule as in hero.css)
+const CAROUSEL = "(max-aspect-ratio: 1/1)";
 function earthMaterial(sun) {
   const load = new THREE.TextureLoader();
   const tex = (f, srgb = true) => {
@@ -374,7 +377,43 @@ function showHero() {
     card.addEventListener("click", (e) => e.target !== b && b.click());
     grid.append(card);
   }
-  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, el("p", "hero-pictures", tx.pictures));
+  // the dots of the card on a phone: one per world, a tap shows that world
+  const dots = el("div", "hero-dots");
+  WORLDS.forEach((w, i) => {
+    const d = el("button", "hero-dot");
+    d.type = "button";
+    d.setAttribute("aria-label", tx.worlds[w.id][0]);
+    d.addEventListener("click", () => {
+      auto = false;
+      show(i);
+    });
+    dots.append(d);
+  });
+  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, dots, el("p", "hero-pictures", tx.pictures));
+  // on a phone: the card turns to the next world every 6 seconds, in a loop. It stops for good as soon as the visitor touches it (or
+  // swipes, or uses the dots), and it never moves by itself when the device asks for reduced motion.
+  let at = 0;
+  let auto = !REDUCED;
+  const step = () => (grid.children[1] ? grid.children[1].offsetLeft - grid.children[0].offsetLeft : 1) || 1;
+  const mark = () => [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i === at)));
+  const show = (i) => {
+    at = i;
+    grid.scrollTo({ left: i * step(), behavior: REDUCED ? "auto" : "smooth" });
+    mark();
+  };
+  grid.addEventListener("scroll", () => {
+    const i = Math.round(grid.scrollLeft / step());
+    if (i !== at && i >= 0 && i < WORLDS.length) {
+      at = i;
+      mark();
+    }
+  }, { passive: true });
+  for (const ev of ["pointerdown", "touchstart", "wheel", "focusin"]) grid.addEventListener(ev, () => (auto = false), { passive: true });
+  mark();
+  const turn = setInterval(() => {
+    if (!root.isConnected) return clearInterval(turn);
+    if (auto && !document.hidden && matchMedia(CAROUSEL).matches) show((at + 1) % WORLDS.length);
+  }, 6000);
   root.append(screen, worlds);
   document.body.append(root);
   let gl = null;
