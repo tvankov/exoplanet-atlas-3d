@@ -2423,6 +2423,32 @@ function planetMaterial(p) {
   // Relief for Mercury: the brightness of the map is used as a height guess, so craters and ridges
   // catch the light. It is not a measured height map (the map has enhanced colours), see README.
   const material = new THREE.MeshLambertMaterial(p.bump ? { map, bumpMap: map, bumpScale: p.bump } : { map });
+  if (p.name === "Mars") {
+    // Mars as the spacecraft photos show it: butterscotch and orange, the dark rock and the pale dust a little stronger, the disc
+    // darker towards its edge, and a thin haze of dust in the air at the limb (NASA)
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          {
+            float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 c = mix(vec3(lum), diffuseColor.rgb, 1.12) * vec3(1.06, 1.0, 0.9);
+            diffuseColor.rgb = max((c - 0.12) * 1.18 + 0.12, 0.0);
+          }`
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `{
+            float mu = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+            float lit = clamp(dot(outgoingLight, vec3(0.3333)) * 1.4, 0.0, 1.0);
+            outgoingLight *= mix(0.6, 1.0, pow(mu, 0.45));
+            outgoingLight += vec3(0.62, 0.36, 0.2) * pow(1.0 - mu, 4.0) * lit * 0.22;
+          }
+          #include <opaque_fragment>`
+        );
+    };
+  }
   return material;
 }
 scene.add(new THREE.AmbientLight(0xffffff, 0.7)); // keeps the night side from turning fully black, and the small planets of the overview readable
