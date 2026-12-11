@@ -179,26 +179,18 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   let storyTimer = 0; // the next stage of a story that has no voice
   let trailRun = 0; // the story the trail is telling (read, leave)
   let redraw = null;
-  // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe. Kept in this browser for somebody
-  // signed in; without an account only as long as the page is open.
+  // The entries explored to the end (their last stage was shown), for the bar of Explore in My Universe and the mark on their card. Kept in
+  // this browser (localStorage), with or without an account, and never sent.
   const DONE_KEY = "discoveries-done";
   const done = new Set();
-  const signedIn = () => {
-    try {
-      return !!localStorage.getItem("sb-hkfdvsteynrtyhzhbqkl-auth-token"); // the session of auth.js
-    } catch {
-      return false;
-    }
-  };
   try {
-    if (signedIn()) for (const id of JSON.parse(localStorage.getItem(DONE_KEY)) ?? []) done.add(id);
+    for (const id of JSON.parse(localStorage.getItem(DONE_KEY)) ?? []) done.add(id);
   } catch {
     // nothing remembered
   }
   function markDone(id) {
     if (done.has(id)) return;
     done.add(id);
-    if (!signedIn()) return;
     try {
       localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
     } catch {
