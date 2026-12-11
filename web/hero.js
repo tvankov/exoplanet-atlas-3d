@@ -13,7 +13,7 @@ const TEXT = {
     sub: "Discover alien worlds. Understand the secrets of the cosmos. Build, experiment and explore the universe yourself.",
     explore: "Explore the universe",
     learn: "Start my learning journey",
-    credit: "The Earth: NASA Blue Marble",
+    credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "More below",
     music: ["Music", "Music off"],
     worldsTitle: "Four ways to experience the universe.",
@@ -31,7 +31,7 @@ const TEXT = {
     sub: "Entdecke fremde Welten. Verstehe die Geheimnisse des Kosmos. Baue, experimentiere und erforsche das Universum selbst.",
     explore: "Universum erkunden",
     learn: "Meine Lernreise starten",
-    credit: "Die Erde: NASA Blue Marble",
+    credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Weiter unten",
     music: ["Musik", "Musik aus"],
     worldsTitle: "Vier Wege, das Universum zu erleben.",
@@ -49,7 +49,7 @@ const TEXT = {
     sub: "未知の世界を見つけよう。宇宙の謎を理解しよう。自分で作り、実験し、宇宙を探検しよう。",
     explore: "宇宙を探検する",
     learn: "学びの旅を始める",
-    credit: "地球：NASA Blue Marble",
+    credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
     more: "下へ続く",
     music: ["音楽", "音楽を止める"],
     worldsTitle: "宇宙を体験する4つの方法。",
@@ -67,7 +67,7 @@ const TEXT = {
     sub: "Открий непознати светове. Разбери тайните на космоса. Строй, експериментирай и изследвай Вселената сам.",
     explore: "Изследвай Вселената",
     learn: "Започни учебното си пътешествие",
-    credit: "Земята: NASA Blue Marble",
+    credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
     more: "Още по-долу",
     music: ["Музика", "Спри музиката"],
     worldsTitle: "Четири начина да преживееш Вселената.",
@@ -102,6 +102,9 @@ function wanted() {
 
 const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+// A large screen gets the sharp maps (4096 pixels across: NASA Blue Marble Next Generation, July 2004, and Black Marble 2016); a phone keeps
+// the small ones (2048), which load faster and are sharp enough there. The clouds exist only at 2048.
+const SHARP = Math.min(screen.width, screen.height) >= 700;
 function earthMaterial(sun) {
   const load = new THREE.TextureLoader();
   const tex = (f, srgb = true) => {
@@ -113,8 +116,8 @@ function earthMaterial(sun) {
   };
   return new THREE.ShaderMaterial({
     uniforms: {
-      uDay: { value: tex("textures/earth_day.jpg") },
-      uNight: { value: tex("textures/earth_lights.jpg") },
+      uDay: { value: tex(SHARP ? "textures/earth_day_4k.jpg" : "textures/earth_day.jpg") },
+      uNight: { value: tex(SHARP ? "textures/earth_lights_4k.jpg" : "textures/earth_lights.jpg") },
       uClouds: { value: tex("textures/earth_clouds.jpg", false) },
       uSun: { value: sun },
       uDrift: { value: 0 },

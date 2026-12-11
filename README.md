@@ -448,6 +448,10 @@ third party source calls its licence ODbL, which CDS has not confirmed.
   maps, is generally not subject to copyright and may be used if NASA is acknowledged as the source and no endorsement is
   implied. The mountain relief is an approximation made from the shaded topography map, not a height map. Exoplanets have no
   such pictures, their looks are invented and labelled as such.
+- Sharper Earth maps for the first screen on large screens (`web/textures/earth_day_4k.jpg`, `earth_lights_4k.jpg`, both shrunk to
+  4096 x 2048): the day from "Blue Marble: Next Generation", July 2004 (`world.200407.3x5400x2700.jpg`, NASA Earth Observatory,
+  Reto Stöckli; NASA asks to credit "NASA Earth Observatory"), the night lights from "Black Marble 2016" (`BlackMarble_2016_3km.jpg`,
+  NASA Earth Observatory). Phones keep the 2048 maps; the clouds exist only at 2048.
 - Island textures of the rocket workshop (`web/textures/island/`): Poly Haven, licensed CC0 (public domain, no credit
   required, given anyway): "Grass Ground" (`grass.jpg`), "Coast Sand 01" (`sand.jpg`), "Plastered Wall" (`plaster.jpg`) and
   "Clay Roof Tiles" (`roof_tiles.jpg`), the last two by Amal Kumar; "Concrete Wall 003" by Dimitrios Savva and Rico Cilliers
