@@ -14,7 +14,7 @@ const TEXT = {
     close: "Close",
     model: "Play model: the island is made up, and sizes and heights in the picture are not to scale. The numbers use real NASA values. The Earth from space: NASA Blue Marble.",
     skip: "Skip",
-    buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control" },
+    buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control", store: "Warehouse", weather: "Weather station", airport: "Airport", harbour: "Harbour" },
     drag: "Drag to turn, pinch or scroll to zoom.",
     liftoff: "Liftoff!",
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
@@ -24,7 +24,7 @@ const TEXT = {
     close: "Schließen",
     model: "Spielmodell: Die Insel ist erfunden, Größen und Höhen im Bild sind nicht maßstäblich. Die Zahlen rechnen mit echten NASA-Werten. Die Erde aus dem All: NASA Blue Marble.",
     skip: "Überspringen",
-    buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle" },
+    buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle", store: "Lagerhaus", weather: "Wetterstation", airport: "Flughafen", harbour: "Hafen" },
     drag: "Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen.",
     liftoff: "Abheben!",
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
@@ -34,39 +34,226 @@ const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 // the skin of a stage: white panels with fine seams, a black and white roll pattern near the top and bottom (it shows the turning of a rocket
 // in films), drawn once into a picture
-let skinTexture = null;
-function skinPicture() {
-  if (skinTexture) return skinTexture;
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 1024;
-  const g = c.getContext("2d");
-  g.fillStyle = "#f4f3ef";
-  g.fillRect(0, 0, 512, 1024);
-  // panel seams
-  g.strokeStyle = "rgba(120,120,120,0.35)";
+// The pictures on the rocket's parts are painted here: each has a colour picture and a grey relief picture (light where it stands out),
+// so that seams, rivets and ribs catch the light. They are made once and kept.
+const pictures = {};
+function painted(name, w, h, paint) {
+  if (pictures[name]) return pictures[name];
+  const make = () => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  const colour = make();
+  const relief = make();
+  const rg = relief.getContext("2d");
+  rg.fillStyle = "#808080";
+  rg.fillRect(0, 0, w, h);
+  paint(colour.getContext("2d"), rg);
+  const tex = (c, srgb) => {
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  };
+  return (pictures[name] = { map: tex(colour, true), bump: tex(relief, false) });
+}
+let seed = 1;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// a seam: a groove in the relief with a fine dark line and a light edge in the colour
+function seam(g, r, x0, y0, x1, y1) {
+  g.strokeStyle = "rgba(90,90,90,0.45)";
   g.lineWidth = 2;
-  for (let y = 64; y < 1024; y += 96) {
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(512, y);
-    g.stroke();
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+  g.strokeStyle = "rgba(255,255,255,0.5)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x0 + (y0 === y1 ? 0 : 2), y0 + (y0 === y1 ? 2 : 0));
+  g.lineTo(x1 + (y0 === y1 ? 0 : 2), y1 + (y0 === y1 ? 2 : 0));
+  g.stroke();
+  r.strokeStyle = "#3a3a3a";
+  r.lineWidth = 3;
+  r.beginPath();
+  r.moveTo(x0, y0);
+  r.lineTo(x1, y1);
+  r.stroke();
+}
+function rivets(g, r, x0, y0, x1, y1, step) {
+  const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
+    g.fillStyle = "rgba(110,110,110,0.55)";
+    g.fillRect(x - 1, y - 1, 2.5, 2.5);
+    r.fillStyle = "#d8d8d8";
+    r.fillRect(x - 1.2, y - 1.2, 3, 3);
   }
-  for (let x = 0; x < 512; x += 128) {
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, 1024);
-    g.stroke();
-  }
-  // roll pattern: quarters of black and white, near the top and near the bottom
-  g.fillStyle = "#16171b";
-  for (const [y0, h] of [[40, 150], [834, 150]]) for (const q of [0, 2]) g.fillRect(q * 128 + (y0 > 500 ? 128 : 0), y0, 128, h);
-  // a thin band
-  g.fillRect(0, 470, 512, 14);
-  skinTexture = new THREE.CanvasTexture(c);
-  skinTexture.colorSpace = THREE.SRGBColorSpace;
-  skinTexture.anisotropy = 4;
-  return skinTexture;
+}
+// the tank section: white panels welded in rings, rows of rivets, the black and white roll pattern, a cable run down one side with its
+// brackets, small hatches, and soot from the engines near the bottom
+function skinPicture() {
+  return painted("skin", 1024, 2048, (g, r) => {
+    seed = 7;
+    g.fillStyle = "#f2f1ec";
+    g.fillRect(0, 0, 1024, 2048);
+    // a soft unevenness of the paint
+    for (let i = 0; i < 2500; i++) {
+      g.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "120,115,105"},${0.02 + rnd() * 0.03})`;
+      const sz = 6 + rnd() * 40;
+      g.fillRect(rnd() * 1024, rnd() * 2048, sz, sz * (0.3 + rnd()));
+    }
+    // the roll pattern, near the top and near the bottom
+    g.fillStyle = "#17181c";
+    for (const [y0, h] of [[90, 300], [1660, 300]]) for (const q of [0, 2]) g.fillRect(q * 256 + (y0 > 1000 ? 256 : 0), y0, 256, h);
+    g.fillRect(0, 940, 1024, 28);
+    // the rings of welded panels, with rivets on both sides of each ring
+    for (let y = 128; y < 2048; y += 192) {
+      seam(g, r, 0, y, 1024, y);
+      rivets(g, r, 0, y - 7, 1024, y - 7, 16);
+      rivets(g, r, 0, y + 7, 1024, y + 7, 16);
+    }
+    for (let x = 0; x < 1024; x += 256) for (let y = 128; y < 2048; y += 192) seam(g, r, x + ((y / 192) % 2) * 128, y, x + ((y / 192) % 2) * 128, y + 192);
+    // the cable run: a raised strip with brackets
+    g.fillStyle = "#d9d8d2";
+    g.fillRect(704, 0, 22, 2048);
+    g.fillStyle = "rgba(0,0,0,0.25)";
+    g.fillRect(726, 0, 3, 2048);
+    r.fillStyle = "#c8c8c8";
+    r.fillRect(704, 0, 22, 2048);
+    for (let y = 40; y < 2048; y += 96) {
+      g.fillStyle = "#8d8f94";
+      g.fillRect(698, y, 34, 8);
+      r.fillStyle = "#f0f0f0";
+      r.fillRect(698, y, 34, 8);
+    }
+    // hatches: small rounded panels with screws
+    for (const [x, y] of [[300, 560], [820, 1240], [130, 1420]]) {
+      g.strokeStyle = "rgba(80,80,80,0.6)";
+      g.lineWidth = 2;
+      g.strokeRect(x, y, 70, 90);
+      r.strokeStyle = "#404040";
+      r.lineWidth = 3;
+      r.strokeRect(x, y, 70, 90);
+      for (const [dx, dy] of [[6, 6], [64, 6], [6, 84], [64, 84]]) {
+        g.fillStyle = "#7a7a7a";
+        g.fillRect(x + dx - 1, y + dy - 1, 3, 3);
+      }
+      g.fillStyle = "#c7372b"; // a small warning label beside it
+      g.fillRect(x + 80, y + 10, 30, 10);
+    }
+    // soot and heat streaks from the bottom up
+    const soot = g.createLinearGradient(0, 2048, 0, 1650);
+    soot.addColorStop(0, "rgba(40,35,30,0.55)");
+    soot.addColorStop(1, "rgba(40,35,30,0)");
+    g.fillStyle = soot;
+    g.fillRect(0, 1650, 1024, 398);
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * 1024, len = 80 + rnd() * 320;
+      const st = g.createLinearGradient(0, 2048, 0, 2048 - len);
+      st.addColorStop(0, "rgba(30,26,22,0.35)");
+      st.addColorStop(1, "rgba(30,26,22,0)");
+      g.fillStyle = st;
+      g.fillRect(x, 2048 - len, 3 + rnd() * 10, len);
+    }
+  });
+}
+// the interstage and the dark parts: ribs (stringers) all round, with a ring of rivets at both ends
+function ribbedPicture() {
+  return painted("ribs", 1024, 256, (g, r) => {
+    seed = 3;
+    g.fillStyle = "#3b3d43";
+    g.fillRect(0, 0, 1024, 256);
+    for (let x = 0; x < 1024; x += 32) {
+      g.fillStyle = "rgba(255,255,255,0.12)";
+      g.fillRect(x, 0, 6, 256);
+      g.fillStyle = "rgba(0,0,0,0.3)";
+      g.fillRect(x + 6, 0, 4, 256);
+      r.fillStyle = "#e0e0e0";
+      r.fillRect(x, 0, 8, 256);
+    }
+    for (const y of [10, 246]) {
+      g.fillStyle = "#2a2b30";
+      g.fillRect(0, y - 8, 1024, 16);
+      rivets(g, r, 0, y, 1024, y, 16);
+    }
+    for (let i = 0; i < 400; i++) {
+      g.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "0,0,0"},0.05)`;
+      g.fillRect(rnd() * 1024, rnd() * 256, 10 + rnd() * 30, 2 + rnd() * 6);
+    }
+  });
+}
+// the skirt round the engines: dark panels, screwed on, with heat marks
+function skirtPicture() {
+  return painted("skirt", 1024, 256, (g, r) => {
+    seed = 5;
+    g.fillStyle = "#2a2b30";
+    g.fillRect(0, 0, 1024, 256);
+    for (let x = 0; x < 1024; x += 128) {
+      seam(g, r, x, 0, x, 256);
+      rivets(g, r, x + 8, 8, x + 8, 248, 20);
+    }
+    seam(g, r, 0, 128, 1024, 128);
+    const heat = g.createLinearGradient(0, 256, 0, 120);
+    heat.addColorStop(0, "rgba(120,80,50,0.35)");
+    heat.addColorStop(1, "rgba(120,80,50,0)");
+    g.fillStyle = heat;
+    g.fillRect(0, 120, 1024, 136);
+  });
+}
+// the engine bell: tubes for cooling side by side, copper at the throat, tinted blue and gold by the heat further down
+function nozzlePicture() {
+  return painted("nozzle", 1024, 256, (g, r) => {
+    const tint = g.createLinearGradient(0, 0, 0, 256); // v = 0 at the throat, 1 at the exit
+    tint.addColorStop(0, "#9a5a32");
+    tint.addColorStop(0.3, "#7d5a4a");
+    tint.addColorStop(0.55, "#4f5170");
+    tint.addColorStop(0.8, "#8a7a55");
+    tint.addColorStop(1, "#a7a39a");
+    g.fillStyle = tint;
+    g.fillRect(0, 0, 1024, 256);
+    for (let x = 0; x < 1024; x += 8) {
+      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.fillRect(x, 0, 2, 256);
+      g.fillStyle = "rgba(255,255,255,0.1)";
+      g.fillRect(x + 3, 0, 2, 256);
+      r.fillStyle = "#505050";
+      r.fillRect(x, 0, 2, 256);
+    }
+    for (const y of [6, 250]) {
+      g.fillStyle = "#3a3632";
+      g.fillRect(0, y - 6, 1024, 12);
+    }
+  });
+}
+// the fairing: white, with the seam where its two halves part, rings of rivets and a few small marks
+function fairingPicture() {
+  return painted("fairing", 1024, 1024, (g, r) => {
+    seed = 11;
+    g.fillStyle = "#f6f5f1";
+    g.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 1200; i++) {
+      g.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "130,125,115"},0.025)`;
+      const sz = 8 + rnd() * 40;
+      g.fillRect(rnd() * 1024, rnd() * 1024, sz, sz);
+    }
+    for (const x of [0, 512]) {
+      seam(g, r, x + 2, 0, x + 2, 1024);
+      rivets(g, r, x + 12, 0, x + 12, 1024, 14);
+    }
+    for (const y of [380, 700, 1000]) {
+      seam(g, r, 0, y, 1024, y);
+      rivets(g, r, 0, y - 8, 1024, y - 8, 18);
+    }
+    g.fillStyle = "#17181c";
+    g.fillRect(200, 820, 120, 14);
+    g.fillRect(712, 820, 120, 14);
+    g.fillStyle = "#c7372b";
+    g.fillRect(240, 860, 40, 12);
+  });
 }
 // an engine bell: narrow at the throat, opening wide to the exit, as a turned profile
 function bellGeometry(r, h) {
@@ -111,11 +298,13 @@ function flameMaterial(colour) {
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 function rocketModel(design) {
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ map: skinPicture(), roughness: 0.45, metalness: 0.05 });
-  const dark = new THREE.MeshStandardMaterial({ color: "#26272c", roughness: 0.7, metalness: 0.3 });
-  const ribbed = new THREE.MeshStandardMaterial({ color: "#3a3c42", roughness: 0.6, metalness: 0.4 });
-  const nozzle = new THREE.MeshStandardMaterial({ color: "#4a3a30", roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide });
-  const white = new THREE.MeshStandardMaterial({ color: "#f6f5f1", roughness: 0.35, metalness: 0.05 });
+  const skinP = skinPicture(), ribP = ribbedPicture(), skirtP = skirtPicture(), nozP = nozzlePicture(), fairP = fairingPicture();
+  const skin = new THREE.MeshStandardMaterial({ map: skinP.map, bumpMap: skinP.bump, bumpScale: 1.2, roughness: 0.45, metalness: 0.05 });
+  const dark = new THREE.MeshStandardMaterial({ map: skirtP.map, bumpMap: skirtP.bump, bumpScale: 1.2, roughness: 0.7, metalness: 0.3 });
+  const ribbed = new THREE.MeshStandardMaterial({ map: ribP.map, bumpMap: ribP.bump, bumpScale: 2, roughness: 0.6, metalness: 0.4 });
+  const nozzle = new THREE.MeshStandardMaterial({ map: nozP.map, bumpMap: nozP.bump, bumpScale: 1.5, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide });
+  const white = new THREE.MeshStandardMaterial({ map: fairP.map, bumpMap: fairP.bump, bumpScale: 1, roughness: 0.35, metalness: 0.05 });
+  const finMat = new THREE.MeshStandardMaterial({ color: "#26272c", roughness: 0.7, metalness: 0.3 });
   const sizes = design.stages.map(stageSize);
   const stages = [];
   let y = 0;
@@ -155,7 +344,7 @@ function rocketModel(design) {
       const fg = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false });
       fg.translate(0, 0, -0.175);
       for (let k = 0; k < 4; k++) {
-        const fin = new THREE.Mesh(fg, dark);
+        const fin = new THREE.Mesh(fg, finMat);
         fin.position.y = bellH * 0.4;
         fin.rotation.y = (k / 4) * Math.PI * 2;
         fin.translateX(radius * 0.98);
