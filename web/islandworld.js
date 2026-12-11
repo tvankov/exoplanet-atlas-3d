@@ -706,13 +706,20 @@ export function padAndTower() {
   table.rotation.x = Math.PI / 2;
   table.position.y = top - 0.4;
   group.add(table);
+  const clamps = [];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const leg = box(1.2, 1.6, 1.2, grey);
     leg.position.set(Math.cos(a) * 5.6, top - 0.6, Math.sin(a) * 5.6);
-    const clamp = box(0.7, 1.1, 0.7, dark);
-    clamp.position.set(Math.cos(a) * 5.0, top + 0.2, Math.sin(a) * 5.0);
-    group.add(leg, clamp);
+    // each clamp turns on a hinge at its outer foot; at the liftoff it folds outwards and lets the rocket go
+    const hinge = new THREE.Group();
+    hinge.position.set(Math.cos(a) * 5.4, top - 0.3, Math.sin(a) * 5.4);
+    hinge.rotation.y = -a;
+    const clamp = box(0.7, 1.4, 0.7, dark);
+    clamp.position.set(-0.35, 0.7, 0);
+    hinge.add(clamp);
+    clamps.push(hinge);
+    group.add(leg, hinge);
   }
   // a railing round the pad
   const rail = new THREE.MeshStandardMaterial({ color: "#d8d8d2", roughness: 0.5, metalness: 0.5 });
@@ -777,7 +784,13 @@ export function padAndTower() {
   tower.position.set(-17, top, 0);
   group.add(tower);
   shadows(group);
-  return { group, tower, steel };
+  // where the water of the deluge comes out: nozzles round the launch table and at the mouth of the trench
+  const nozzles = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    nozzles.push(new THREE.Vector3(Math.cos(a) * 7.5, top + 0.4, Math.sin(a) * 7.5));
+  }
+  return { group, tower, steel, clamps, nozzles, trenchMouth: new THREE.Vector3(0, top, 21) };
 }
 // the service tower: four legs, cross braces in every storey, a platform with railing every 6 m, a lift shaft, swing arms to the
 // rocket (the top one with a closed walkway for the crew) and a lightning rod on top
@@ -814,19 +827,31 @@ export function buildTower(tower, steel, height, reach = 12) {
   shaft.position.set(-W - 1.2, height / 2, 0);
   tower.add(shaft);
   // swing arms towards the rocket, at a third, two thirds and near the top
+  // each arm turns on a hinge at the corner of the tower, so that it can swing away before the launch
+  const arms = [];
+  const hinge = (y, z) => {
+    const h = new THREE.Group();
+    h.position.set(W, y, z);
+    tower.add(h);
+    arms.push(h);
+    return h;
+  };
   for (const f of [0.35, 0.65]) {
     const y = Math.round((height * f) / storey) * storey;
+    const h = hinge(y, -0.6);
     const arm = box(reach, 0.6, 1.2, steel);
-    arm.position.set(W + reach / 2, y, 0);
-    const hose = rod(new THREE.Vector3(W + 1, y - 0.4, 0), new THREE.Vector3(W + reach - 0.3, y - 1.8, 0), 0.22, deck, 6);
-    tower.add(arm, hose);
+    arm.position.set(reach / 2, 0, 0.6);
+    const hose = rod(new THREE.Vector3(1, -0.4, 0.6), new THREE.Vector3(reach - 0.3, -1.8, 0.6), 0.22, deck, 6);
+    h.add(arm, hose);
   }
   const yc = Math.max(storey, Math.floor((height - 2) / storey) * storey);
+  const h = hinge(yc, -1.2);
   const walk = box(reach, 2.6, 2.4, new THREE.MeshStandardMaterial({ color: "#e9e7e1", roughness: 0.6 }));
-  walk.position.set(W + reach / 2, yc + 1.4, 0);
+  walk.position.set(reach / 2, 1.4, 1.2);
   const room = box(3, 3, 3.4, new THREE.MeshStandardMaterial({ color: "#f4f2ec", roughness: 0.6 }));
-  room.position.set(W + reach - 1.2, yc + 1.6, 0);
-  tower.add(walk, room);
+  room.position.set(reach - 1.2, 1.6, 1.2);
+  h.add(walk, room);
+  tower.userData.arms = arms;
   // the hammerhead crane and the lightning rod on top
   const crane = box(9, 0.8, 0.8, steel);
   crane.position.set(1.5, height + 1.2, 0);

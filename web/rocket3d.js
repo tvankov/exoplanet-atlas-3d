@@ -16,6 +16,7 @@ const TEXT = {
     skip: "Skip",
     buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control" },
     drag: "Drag to turn, pinch or scroll to zoom.",
+    liftoff: "Liftoff!",
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
   },
   de: {
@@ -25,6 +26,7 @@ const TEXT = {
     skip: "Überspringen",
     buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle" },
     drag: "Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen.",
+    liftoff: "Abheben!",
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
   },
 };
@@ -292,7 +294,12 @@ export function openIsland(lang, store, onClose = null) {
   message.className = "island-msg";
   message.hidden = true;
   message.setAttribute("role", "status");
-  view.append(fade, bar, message);
+  // the countdown, large in the middle of the picture
+  const count = document.createElement("div");
+  count.className = "island-count";
+  count.hidden = true;
+  count.setAttribute("aria-live", "polite");
+  view.append(fade, bar, message, count);
   root.append(view, panel);
   document.body.append(root);
 
@@ -351,7 +358,7 @@ export function openIsland(lang, store, onClose = null) {
   // the island world
   const isle = islandWorld(tx);
   const { world, town } = isle;
-  const { tower, steel } = isle.pad;
+  const { tower, steel, clamps, nozzles, trenchMouth } = isle.pad;
   // the Earth from space has a light of its own
   const spaceSun = new THREE.DirectionalLight("#ffffff", 2.4);
   spaceSun.position.set(2000, 1500, 3000);
@@ -377,6 +384,8 @@ export function openIsland(lang, store, onClose = null) {
     if (orbit) leaveOrbit();
     for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
+    count.hidden = true;
+    for (const c of clamps) c.rotation.z = 0;
     smoke.clear();
     isle.setDark(0);
     if (lastDesign) placeRocket(lastDesign);
@@ -522,13 +531,38 @@ export function openIsland(lang, store, onClose = null) {
       flight.t += dt;
       const a = flight.analysis;
       const stagesData = rocket.userData.stages;
-      if (!flight.lifts) {
+      // the countdown: the numbers, then "liftoff" for a moment
+      const shown = flight.t < 0 ? String(Math.ceil(-flight.t)) : flight.t < 1.2 && flight.lifts ? tx.liftoff : "";
+      if (count.textContent !== shown) count.textContent = shown;
+      count.hidden = !shown;
+      // the swing arms turn away from the rocket, in the last seconds before the launch
+      const swing = Math.min(1, Math.max(0, (flight.t + 4) / 2));
+      const arms = tower.userData.arms ?? [];
+      arms.forEach((arm, i) => (arm.rotation.y = (Math.PI / 2) * 0.5 * (1 - Math.cos(Math.min(1, swing * (1 + i * 0.15)) * Math.PI)))); // eased
+      // the deluge: water pours onto the pad from a second before the engines start, and turns to steam in their heat
+      if (flight.t > -1.5 && flight.t < 6) {
+        const hot = flight.t > -1;
+        for (let k = 0; k < (hot ? 2 : 1); k++) {
+          const n = nozzles[(Math.random() * nozzles.length) | 0];
+          smoke.emit(n.clone().add(new THREE.Vector3(0, 0.5, 0)), hot ? 5 : 1.6, hot ? 22 : 4);
+        }
+        if (hot && Math.random() < 0.5) smoke.emit(trenchMouth.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, 2, Math.random() * 4)), 7, 16);
+      }
+      if (flight.t < 0) {
+        // the engines start one second before the release (a real launch waits for full thrust before the clamps let go)
+        const lit = flight.t > -1;
+        stagesData[0].userData.flame.visible = lit;
+        if (lit) stagesData[0].userData.flame.scale.set(1, (flight.t + 1) * (0.8 + Math.random() * 0.3), 1);
+        rocket.position.x = lit ? (Math.random() - 0.5) * 0.15 : 0;
+      } else if (!flight.lifts) {
         // the engines burn, the rocket shakes on the pad
         rocket.position.x = (Math.random() - 0.5) * 0.4;
         stagesData[0].userData.flame.visible = flight.t < 5;
         stagesData[0].userData.flame.scale.setScalar(0.7 + Math.random() * 0.3);
         if (flight.t < 5 && Math.random() < 0.8) smoke.emit(new THREE.Vector3((Math.random() - 0.5) * 20, PAD_H + 2, (Math.random() - 0.5) * 20), 3, 14);
       } else {
+        rocket.position.x = 0;
+        for (const c of clamps) c.rotation.z = -Math.min(1, flight.t * 3) * 1.1; // the clamps fold outwards
         const FLY = 14; // seconds of the shortened flight
         const share = Math.min(1, flight.t / FLY);
         if (share >= 1 && message.textContent) message.hidden = false;
@@ -623,7 +657,8 @@ export function openIsland(lang, store, onClose = null) {
       message.classList.toggle("bad", verdict !== "ok" && verdict !== "lifted");
       if (!intro.done) finishIntro();
       if (lastDesign) placeRocket(lastDesign);
-      flight = { t: 0, analysis, lifts: analysis.lifts, fallers: [] };
+      for (const c of clamps) c.rotation.z = 0;
+      flight = { t: -5, analysis, lifts: analysis.lifts, fallers: [] }; // five seconds of countdown before the engines take over
     },
     reset,
   };
