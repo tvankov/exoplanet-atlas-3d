@@ -28,69 +28,198 @@ const TEXT = {
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
+// the skin of a stage: white panels with fine seams, a black and white roll pattern near the top and bottom (it shows the turning of a rocket
+// in films), drawn once into a picture
+let skinTexture = null;
+function skinPicture() {
+  if (skinTexture) return skinTexture;
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 1024;
+  const g = c.getContext("2d");
+  g.fillStyle = "#f4f3ef";
+  g.fillRect(0, 0, 512, 1024);
+  // panel seams
+  g.strokeStyle = "rgba(120,120,120,0.35)";
+  g.lineWidth = 2;
+  for (let y = 64; y < 1024; y += 96) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(512, y);
+    g.stroke();
+  }
+  for (let x = 0; x < 512; x += 128) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, 1024);
+    g.stroke();
+  }
+  // roll pattern: quarters of black and white, near the top and near the bottom
+  g.fillStyle = "#16171b";
+  for (const [y0, h] of [[40, 150], [834, 150]]) for (const q of [0, 2]) g.fillRect(q * 128 + (y0 > 500 ? 128 : 0), y0, 128, h);
+  // a thin band
+  g.fillRect(0, 470, 512, 14);
+  skinTexture = new THREE.CanvasTexture(c);
+  skinTexture.colorSpace = THREE.SRGBColorSpace;
+  skinTexture.anisotropy = 4;
+  return skinTexture;
+}
+// an engine bell: narrow at the throat, opening wide to the exit, as a turned profile
+function bellGeometry(r, h) {
+  const pts = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    pts.push(new THREE.Vector2(r * (0.32 + 0.68 * Math.pow(t, 0.6)), h * (1 - t)));
+  }
+  return new THREE.LatheGeometry(pts, 28);
+}
+// the fairing: a rounded point (an ogive), turned
+function fairingGeometry(r, h) {
+  const pts = [new THREE.Vector2(0.0001, h)];
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24; // from the tip down
+    pts.push(new THREE.Vector2(r * Math.sqrt(1 - (1 - t) ** 2), h * (1 - t)));
+  }
+  pts.push(new THREE.Vector2(r, 0));
+  return new THREE.LatheGeometry(pts, 40);
+}
+// the flame: brighter and whiter inside, fading along its length, flickering
+function flameMaterial(colour) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uColour: { value: new THREE.Color(colour) } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ vUv = uv; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uColour; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){
+        float along = vUv.y; // 1 at the nozzle, 0 at the tip
+        float edge = pow(abs(dot(vN, vV)), 1.5); // thicker in the middle of the flame
+        float flicker = 0.85 + 0.15 * sin(uTime * 40.0 + along * 18.0);
+        vec3 c = mix(uColour, vec3(1.0, 0.97, 0.85), smoothstep(0.55, 1.0, along) * edge);
+        float a = pow(along, 1.6) * edge * flicker;
+        gl_FragColor = vec4(c * a * 4.0, a);
+      }`,
+  });
+}
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 function rocketModel(design) {
   const group = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.5, metalness: 0.1 });
-  const band = new THREE.MeshStandardMaterial({ color: "#1d1d22", roughness: 0.6 });
-  const bell = new THREE.MeshStandardMaterial({ color: "#555", roughness: 0.4, metalness: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ map: skinPicture(), roughness: 0.45, metalness: 0.05 });
+  const dark = new THREE.MeshStandardMaterial({ color: "#26272c", roughness: 0.7, metalness: 0.3 });
+  const ribbed = new THREE.MeshStandardMaterial({ color: "#3a3c42", roughness: 0.6, metalness: 0.4 });
+  const nozzle = new THREE.MeshStandardMaterial({ color: "#4a3a30", roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide });
+  const white = new THREE.MeshStandardMaterial({ color: "#f6f5f1", roughness: 0.35, metalness: 0.05 });
+  const sizes = design.stages.map(stageSize);
   const stages = [];
   let y = 0;
-  let lastR = 2;
-  for (const st of design.stages) {
-    const { height, radius } = stageSize(st);
+  design.stages.forEach((st, i) => {
+    const { height, radius } = sizes[i];
     const s = new THREE.Group();
-    const bellH = Math.max(1.2, radius * 0.45);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 32), white);
-    body.position.y = bellH + height / 2;
-    s.add(body);
-    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.01, radius * 1.01, height * 0.08, 32), band);
-    stripe.position.y = bellH + height * 0.85;
-    s.add(stripe);
+    const bellH = Math.max(1.4, radius * 0.5);
+    const skirtH = bellH * 0.45;
     // the engines in a ring (one in the middle when there are five or more, as on the Saturn V)
     const n = st.count;
     const e = ENGINE_SIZE[st.engine] * 1.6;
     const centre = n >= 5 ? 1 : 0;
+    const ring = n - centre;
     for (let k = 0; k < n; k++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(e, bellH, 16, 1, true), bell);
-      const ring = n - centre;
-      const a = (k / ring) * Math.PI * 2;
-      const rr = k < ring && n > 1 ? radius * 0.62 : 0;
-      cone.position.set(Math.cos(a) * rr, bellH / 2, Math.sin(a) * rr);
-      s.add(cone);
+      const a = (k / ring) * Math.PI * 2 + Math.PI / 4;
+      const rr = k < ring && n > 1 ? radius * 0.6 : 0;
+      const b = new THREE.Mesh(bellGeometry(e, bellH), nozzle);
+      b.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr);
+      s.add(b);
     }
-    // the flame, hidden until it burns
-    const flame = new THREE.Mesh(
-      new THREE.ConeGeometry(radius * 0.9, radius * 5, 20, 1, true),
-      new THREE.MeshBasicMaterial({ color: ENGINES[st.engine].colour, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    flame.rotation.x = Math.PI;
-    flame.position.y = -radius * 2.5 + 0.2;
-    flame.visible = false;
-    s.add(flame);
+    // the skirt around the engines, flaring a little
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.06, skirtH, 48, 1, true), dark);
+    skirt.position.y = bellH + skirtH / 2 - 0.2;
+    s.add(skirt);
+    // the tank section
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 48), skin);
+    body.position.y = bellH + skirtH + height / 2 - 0.2;
+    s.add(body);
+    // fins on the first stage
+    if (i === 0) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.lineTo(radius * 0.9, -radius * 0.2);
+      shape.lineTo(radius * 0.9, radius * 0.5);
+      shape.lineTo(0, radius * 1.6);
+      shape.closePath();
+      const fg = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false });
+      fg.translate(0, 0, -0.175);
+      for (let k = 0; k < 4; k++) {
+        const fin = new THREE.Mesh(fg, dark);
+        fin.position.y = bellH * 0.4;
+        fin.rotation.y = (k / 4) * Math.PI * 2;
+        fin.translateX(radius * 0.98);
+        s.add(fin);
+      }
+    }
+    let top = bellH + skirtH + height - 0.2;
+    // the interstage up to the next stage (or the fairing), ribbed and dark; it falls away with this stage
+    const nextR = i + 1 < sizes.length ? sizes[i + 1].radius : Math.min(radius, 1 + Math.cbrt(design.payloadT) * 0.9);
+    const isH = Math.max(1, Math.abs(radius - nextR) * 1.2 + radius * 0.25);
+    const inter = new THREE.Mesh(new THREE.CylinderGeometry(nextR, radius, isH, 48, 1, true), ribbed);
+    inter.position.y = top + isH / 2;
+    s.add(inter);
+    top += isH;
+    // the flame, hidden until it burns: an outer glow and a bright core, from the bells down
+    const flames = new THREE.Group();
+    const mat = flameMaterial(ENGINES[st.engine].colour);
+    const fr = Math.max(radius, 2.2); // a small stage still has a flame one can see
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(fr * 0.95, fr * 0.3, fr * 7, 24, 1, true), mat);
+    outer.position.y = -fr * 3.5;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(fr * 0.6, fr * 0.1, fr * 3.5, 20, 1, true), mat);
+    core.position.y = -fr * 1.75;
+    flames.add(outer, core);
+    flames.visible = false;
+    s.add(flames);
     s.position.y = y;
-    s.userData = { flame, height: height + bellH, radius };
+    s.userData = { flame: flames, flameMat: mat, height: top, radius };
     group.add(s);
     stages.push(s);
-    y += height + bellH;
-    lastR = radius;
-  }
+    y += top;
+  });
   // the fairing with the payload
   const fh = 3 + Math.cbrt(design.payloadT) * 2.2;
-  const fr = Math.min(lastR, 1 + Math.cbrt(design.payloadT) * 0.9);
-  const fairing = new THREE.Mesh(new THREE.ConeGeometry(fr, fh, 32), white);
-  fairing.position.y = y + fh / 2;
+  const fr = Math.min(sizes[sizes.length - 1]?.radius ?? 2, 1 + Math.cbrt(design.payloadT) * 0.9);
+  const fairing = new THREE.Mesh(fairingGeometry(fr, fh * 1.3), white);
+  fairing.position.y = y;
   group.add(fairing);
-  group.userData = { stages, height: y + fh, fairing };
+  // the glow of the engines on the pad and the smoke
+  const light = new THREE.PointLight("#ffb46a", 0, 260, 1.6);
+  light.visible = false;
+  group.add(light);
+  group.userData = { stages, height: y + fh * 1.3, fairing, light };
   return group;
 }
 
 // smoke: a fixed pool of puffs, reused
 function smokePool(scene) {
   const puffs = [];
-  const geo = new THREE.SphereGeometry(1, 10, 8);
-  for (let i = 0; i < 160; i++) {
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: "#e9e7e2", transparent: true, opacity: 0, depthWrite: false }));
+  // a soft round cloud, lighter on the side of the Sun, drawn once
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  for (let k = 0; k < 7; k++) {
+    const x = 64 + Math.cos(k * 2.4) * 18 * (k ? 1 : 0);
+    const y = 64 + Math.sin(k * 2.4) * 18 * (k ? 1 : 0);
+    const grad = g.createRadialGradient(x - 6, y - 8, 2, x, y, 44);
+    grad.addColorStop(0, "rgba(255,255,255,0.9)");
+    grad.addColorStop(0.5, "rgba(225,222,215,0.55)");
+    grad.addColorStop(1, "rgba(200,198,192,0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(x, y, 44, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  for (let i = 0; i < 220; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: "#f1eee8", transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * 6.28 }));
     m.visible = false;
     scene.add(m);
     puffs.push({ m, age: 99, v: new THREE.Vector3() });
@@ -114,8 +243,10 @@ function smokePool(scene) {
         }
         p.age += dt;
         p.m.position.addScaledVector(p.v, dt);
-        p.m.scale.setScalar(p.size * (1 + p.age * 1.5));
-        p.m.material.opacity = Math.max(0, 0.55 * (1 - p.age / 6));
+        p.m.scale.setScalar(p.size * 2.2 * (1 + p.age * 1.5));
+        p.m.material.opacity = Math.max(0, 0.75 * (1 - p.age / 6));
+        // warm near the flame when young, then grey white
+        p.m.material.color.setRGB(1, 0.9 + Math.min(1, p.age) * 0.1, 0.75 + Math.min(1, p.age) * 0.2);
       }
     },
     clear() {
@@ -365,6 +496,20 @@ export function openIsland(lang, store, onClose = null) {
         const shift = target.clone().sub(controls.target);
         controls.target.add(shift);
         camera.position.add(shift);
+      }
+    }
+    // the flames flicker, and while one burns, its light falls on the pad and the smoke
+    if (rocket) {
+      let lit = null;
+      for (const s of rocket.userData.stages) {
+        s.userData.flameMat.uniforms.uTime.value = now;
+        if (s.userData.flame.visible && s.parent === rocket) lit = s;
+      }
+      const light = rocket.userData.light;
+      light.visible = !!lit;
+      if (lit) {
+        light.position.set(0, lit.position.y - lit.userData.radius * 2, 0);
+        light.intensity = 5000 * (0.85 + Math.random() * 0.3);
       }
     }
     smoke.step(dt);
