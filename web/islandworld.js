@@ -169,6 +169,9 @@ function oceanMaterial() {
         // how deep: from the height of the island under this point
         vec2 uv = p / ${LAND_SPAN.toFixed(1)} + 0.5;
         float ground = (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) ? texture2D(uLand, uv).r * 40.0 - 20.0 : -20.0;
+        // the sea floor sinks away in a circle around the island, so that the lighter water ends round and soft, not at the square edge of
+        // the height picture
+        ground = mix(ground, -20.0, smoothstep(230.0, 520.0, length(p)));
         float depth = max(0.0, -ground);
         vec3 deep = vec3(0.01, 0.09, 0.14);
         vec3 mid = vec3(0.02, 0.30, 0.36);
