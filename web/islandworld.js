@@ -639,36 +639,199 @@ export function buildings(tx) {
   shadows(group);
   return { group, byId, metal };
 }
+// a cylinder between two points, for pipes, braces and rails
+function rod(a, b, r, mat, sides = 6) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), sides), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+// yellow and black stripes, as a canvas texture
+let hazardTexture = null;
+function hazard() {
+  if (hazardTexture) return hazardTexture;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 16;
+  const g = c.getContext("2d");
+  g.fillStyle = "#e8b81e";
+  g.fillRect(0, 0, 128, 16);
+  g.fillStyle = "#1d1d1b";
+  for (let x = -16; x < 128; x += 16) {
+    g.beginPath();
+    g.moveTo(x, 16);
+    g.lineTo(x + 8, 0);
+    g.lineTo(x + 16, 0);
+    g.lineTo(x + 8, 16);
+    g.fill();
+  }
+  hazardTexture = new THREE.CanvasTexture(c);
+  hazardTexture.colorSpace = THREE.SRGBColorSpace;
+  hazardTexture.wrapS = THREE.RepeatWrapping;
+  hazardTexture.repeat.set(24, 1);
+  return hazardTexture;
+}
 export function padAndTower() {
   const group = new THREE.Group();
-  const concrete = new THREE.MeshStandardMaterial({ color: "#c4c1b8", roughness: 0.95 });
+  const concrete = new THREE.MeshStandardMaterial({ color: "#d2cfc6", map: photo("plaster"), roughness: 0.95 });
   const steel = new THREE.MeshStandardMaterial({ color: "#c2463a", roughness: 0.6, metalness: 0.3 });
+  const grey = new THREE.MeshStandardMaterial({ color: "#8d9297", roughness: 0.5, metalness: 0.6 });
+  const dark = new THREE.MeshStandardMaterial({ color: "#2e2e2c", roughness: 1 });
+  const white = new THREE.MeshStandardMaterial({ color: "#eef0f0", roughness: 0.4, metalness: 0.2 });
+  const top = PAD_H + 3;
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(22, 24, 3, 48), concrete);
   pad.position.y = PAD_H + 1.5;
   group.add(pad);
-  // the trench under the rocket, where the flames go
-  const trench = box(10, 0.4, 30, new THREE.MeshStandardMaterial({ color: "#3a3a38", roughness: 1 }));
-  trench.position.set(0, PAD_H + 3.05, 8);
+  // a band of warning stripes round the edge
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(22.05, 22.05, 0.6, 64, 1, true), new THREE.MeshStandardMaterial({ map: hazard(), roughness: 0.8 }));
+  band.position.y = top - 0.3;
+  group.add(band);
+  // the flame trench: an open channel under the rocket that leads the fire out to one side, with a wedge that splits it
+  const trench = box(9, 0.3, 22, dark);
+  trench.position.set(0, top + 0.02, 9.5);
   group.add(trench);
+  for (const s of [-1, 1]) {
+    const lip = box(0.6, 0.5, 22, concrete);
+    lip.position.set(s * 4.8, top + 0.25, 9.5);
+    group.add(lip);
+  }
+  const wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 3.2, 2.2, 3, 1), grey);
+  wedge.rotation.x = Math.PI / 2;
+  wedge.rotation.y = Math.PI / 2;
+  wedge.position.set(0, top + 0.6, 2);
+  group.add(wedge);
+  // the launch table the rocket stands on: a steel ring on four legs, with hold-down clamps
+  const table = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.45, 8, 32), grey);
+  table.rotation.x = Math.PI / 2;
+  table.position.y = top - 0.4;
+  group.add(table);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const leg = box(1.2, 1.6, 1.2, grey);
+    leg.position.set(Math.cos(a) * 5.6, top - 0.6, Math.sin(a) * 5.6);
+    const clamp = box(0.7, 1.1, 0.7, dark);
+    clamp.position.set(Math.cos(a) * 5.0, top + 0.2, Math.sin(a) * 5.0);
+    group.add(leg, clamp);
+  }
+  // a railing round the pad
+  const rail = new THREE.MeshStandardMaterial({ color: "#d8d8d2", roughness: 0.5, metalness: 0.5 });
+  const posts = 40;
+  for (let i = 0; i < posts; i++) {
+    const a = (i / posts) * Math.PI * 2;
+    if (Math.abs(Math.sin(a)) > 0.93 && Math.sin(a) > 0) continue; // a gap where the trench leaves the pad
+    const p = new THREE.Vector3(Math.cos(a) * 21.3, top, Math.sin(a) * 21.3);
+    group.add(rod(p, p.clone().setY(top + 1.1), 0.06, rail, 4));
+    const a2 = ((i + 1) / posts) * Math.PI * 2;
+    if (Math.abs(Math.sin(a2)) > 0.93 && Math.sin(a2) > 0) continue;
+    const q = new THREE.Vector3(Math.cos(a2) * 21.3, top + 1.05, Math.sin(a2) * 21.3);
+    group.add(rod(p.clone().setY(top + 1.05), q, 0.05, rail, 4));
+  }
+  // three lightning masts round the pad, tall and thin, with a wire between their tips
+  const masts = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.6;
+    const p = new THREE.Vector3(Math.cos(a) * 30, heightAt(Math.cos(a) * 30, Math.sin(a) * 30), Math.sin(a) * 30);
+    const tipP = p.clone().setY(PAD_H + 80);
+    group.add(rod(p, tipP, 0.5, white, 8), rod(tipP, tipP.clone().setY(tipP.y + 6), 0.12, grey, 4));
+    masts.push(tipP.clone().setY(tipP.y + 5));
+  }
+  const wire = new THREE.MeshBasicMaterial({ color: "#3a3d40" });
+  for (let i = 0; i < 3; i++) group.add(rod(masts[i], masts[(i + 1) % 3], 0.05, wire, 3));
+  // the water tower for the deluge that cools the pad and damps the noise at the launch
+  const wx = 34, wz = -24, wy = heightAt(wx, wz);
+  const tankWater = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), white);
+  tankWater.position.set(wx, wy + 22, wz);
+  group.add(tankWater);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const foot = new THREE.Vector3(wx + Math.cos(a) * 4, wy, wz + Math.sin(a) * 4);
+    group.add(rod(foot, new THREE.Vector3(wx + Math.cos(a) * 3, wy + 19, wz + Math.sin(a) * 3), 0.3, grey));
+  }
+  // its pipe down and across to the pad
+  const pipeMat = new THREE.MeshStandardMaterial({ color: "#5f7d92", roughness: 0.5, metalness: 0.5 });
+  const pts = [new THREE.Vector3(wx, wy + 17, wz), new THREE.Vector3(wx, wy + 1, wz), new THREE.Vector3(22, top - 1.2, -16), new THREE.Vector3(6, top + 0.4, -4)];
+  for (let i = 0; i < pts.length - 1; i++) group.add(rod(pts[i], pts[i + 1], 0.45, pipeMat, 8));
+  // fuel lines from the tower side to the launch table, low on the pad
+  for (const [z, c] of [[1.2, "#e6e6e0"], [-1.2, "#7a8a3c"]]) {
+    const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3 });
+    group.add(rod(new THREE.Vector3(-21, top + 0.35, z), new THREE.Vector3(-6, top + 0.35, z), 0.3, m, 8));
+  }
+  // flood lights on poles
+  const lamp = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#fff2c8", emissiveIntensity: 0.6 });
+  for (const a of [2.3, 3.9, 5.4]) {
+    const x = Math.cos(a) * 27, z = Math.sin(a) * 27;
+    const base = new THREE.Vector3(x, heightAt(x, z), z);
+    const head = base.clone().setY(base.y + 14);
+    group.add(rod(base, head, 0.18, grey, 6));
+    const frame = box(3, 1.4, 0.5, grey);
+    frame.position.copy(head);
+    frame.lookAt(0, top + 10, 0);
+    const glass = box(2.6, 1.0, 0.1, lamp);
+    glass.position.set(0, 0, 0.3);
+    frame.add(glass);
+    group.add(frame);
+  }
   // the tower stands a little beside the rocket; its height is set when the rocket changes
   const tower = new THREE.Group();
-  tower.position.set(-17, PAD_H + 3, 0);
+  tower.position.set(-17, top, 0);
   group.add(tower);
   shadows(group);
   return { group, tower, steel };
 }
-export function buildTower(tower, steel, height) {
+// the service tower: four legs, cross braces in every storey, a platform with railing every 6 m, a lift shaft, swing arms to the
+// rocket (the top one with a closed walkway for the crew) and a lightning rod on top
+export function buildTower(tower, steel, height, reach = 12) {
   tower.clear();
+  const grey = new THREE.MeshStandardMaterial({ color: "#8d9297", roughness: 0.5, metalness: 0.6 });
+  const deck = new THREE.MeshStandardMaterial({ color: "#5b5f62", roughness: 0.8, metalness: 0.4 });
+  const W = 2.2; // half the width
   for (let i = 0; i < 4; i++) {
     const leg = box(0.6, height, 0.6, steel);
-    leg.position.set(i % 2 ? 2 : -2, height / 2, i < 2 ? 2 : -2);
+    leg.position.set(i % 2 ? W : -W, height / 2, i < 2 ? W : -W);
     tower.add(leg);
   }
-  for (let y = 4; y < height; y += 6) {
-    const ring = box(4.6, 0.4, 4.6, steel);
-    ring.position.y = y;
-    tower.add(ring);
+  const storey = 6;
+  for (let y = 0; y + storey <= height + 0.1; y += storey) {
+    // an X of braces on each of the four sides
+    for (const [ax, az, bx, bz] of [[-W, W, W, W], [W, W, W, -W], [W, -W, -W, -W], [-W, -W, -W, W]]) {
+      tower.add(rod(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y + storey, bz), 0.12, steel, 4));
+      tower.add(rod(new THREE.Vector3(bx, y, bz), new THREE.Vector3(ax, y + storey, az), 0.12, steel, 4));
+    }
+    const floor = box(W * 2 + 1.6, 0.3, W * 2 + 1.6, deck);
+    floor.position.y = y + storey;
+    tower.add(floor);
+    for (const s of [-1, 1]) {
+      const r1 = box(W * 2 + 1.6, 0.08, 0.08, grey);
+      r1.position.set(0, y + storey + 1, s * (W + 0.8));
+      const r2 = box(0.08, 0.08, W * 2 + 1.6, grey);
+      r2.position.set(s * (W + 0.8), y + storey + 1, 0);
+      tower.add(r1, r2);
+    }
   }
+  // the lift shaft on the far side
+  const shaft = box(1.6, height, 1.6, new THREE.MeshStandardMaterial({ color: "#d9d6cf", roughness: 0.7 }));
+  shaft.position.set(-W - 1.2, height / 2, 0);
+  tower.add(shaft);
+  // swing arms towards the rocket, at a third, two thirds and near the top
+  for (const f of [0.35, 0.65]) {
+    const y = Math.round((height * f) / storey) * storey;
+    const arm = box(reach, 0.6, 1.2, steel);
+    arm.position.set(W + reach / 2, y, 0);
+    const hose = rod(new THREE.Vector3(W + 1, y - 0.4, 0), new THREE.Vector3(W + reach - 0.3, y - 1.8, 0), 0.22, deck, 6);
+    tower.add(arm, hose);
+  }
+  const yc = Math.max(storey, Math.floor((height - 2) / storey) * storey);
+  const walk = box(reach, 2.6, 2.4, new THREE.MeshStandardMaterial({ color: "#e9e7e1", roughness: 0.6 }));
+  walk.position.set(W + reach / 2, yc + 1.4, 0);
+  const room = box(3, 3, 3.4, new THREE.MeshStandardMaterial({ color: "#f4f2ec", roughness: 0.6 }));
+  room.position.set(W + reach - 1.2, yc + 1.6, 0);
+  tower.add(walk, room);
+  // the hammerhead crane and the lightning rod on top
+  const crane = box(9, 0.8, 0.8, steel);
+  crane.position.set(1.5, height + 1.2, 0);
+  const rodTop = rod(new THREE.Vector3(0, height, 0), new THREE.Vector3(0, height + 9, 0), 0.12, grey, 4);
+  tower.add(crane, rodTop);
   shadows(tower);
 }
 

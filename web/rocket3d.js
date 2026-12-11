@@ -365,7 +365,8 @@ export function openIsland(lang, store, onClose = null) {
     rocket.position.y = PAD_H + 3;
     rocket.traverse((m) => m.isMesh && m.material.type !== "MeshBasicMaterial" && (m.castShadow = m.receiveShadow = true));
     world.add(rocket);
-    buildTower(tower, steel, rocket.userData.height * 0.85);
+    const radius = Math.max(...rocket.userData.stages.map((st) => st.userData.radius || 0));
+    buildTower(tower, steel, rocket.userData.height * 0.85, Math.max(4, 17 - 2.2 - radius)); // the arms reach from the tower to the side of the rocket
   };
 
   // the flight
