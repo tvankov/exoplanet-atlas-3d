@@ -1802,6 +1802,29 @@ function thinRings(planetRadius, rings) {
 function addMoon(planetMesh, planetRadius, moon, planetSize) {
   const scale = moonScale(moon, planetSize);
   const material = new THREE.MeshLambertMaterial({ color: 0xb4b4b4 });
+  // lit like a spacecraft photo: more contrast in the craters and cracks, Io's colours a little stronger, the disc a little darker towards its
+  // edge; no air, so no haze. The colours of the maps themselves are not changed (the grey ones stay grey).
+  const colourMap = moon.map === "colour";
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        {
+          float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+          vec3 c = mix(vec3(lum), diffuseColor.rgb, ${colourMap ? "1.2" : "1.0"});
+          diffuseColor.rgb = max((c - 0.1) * 1.22 + 0.1, 0.0);
+        }`
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `{
+          float mu = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+          outgoingLight *= mix(0.72, 1.0, pow(mu, 0.35));
+        }
+        #include <opaque_fragment>`
+      );
+  };
   const setMap = (map) => {
     map.colorSpace = THREE.SRGBColorSpace;
     material.map = map;
