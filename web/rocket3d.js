@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
+import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
 
 const TEXT = {
   en: {
@@ -26,442 +27,6 @@ const TEXT = {
   },
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en;
-
-// ---------------------------------------------------------------- the island (pure functions, also used by the tests)
-const hash = (x, z) => {
-  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-function noise(x, z) {
-  const ix = Math.floor(x);
-  const iz = Math.floor(z);
-  const fx = x - ix;
-  const fz = z - iz;
-  const u = fx * fx * (3 - 2 * fx);
-  const v = fz * fz * (3 - 2 * fz);
-  const a = hash(ix, iz);
-  const b = hash(ix + 1, iz);
-  const c = hash(ix, iz + 1);
-  const d = hash(ix + 1, iz + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-const fbm = (x, z) => noise(x, z) * 0.5 + noise(x * 2.1, z * 2.1) * 0.25 + noise(x * 4.3, z * 4.3) * 0.125;
-export const ISLAND_R = 300;
-export const PAD_R = 45;
-export const PAD_H = 6;
-// the buildings around the pad (x, z, radius of the flat ground); the camera looks from the south east, so they stand behind and beside the pad
-export const SITES = [
-  { id: "assembly", x: -95, z: -45, r: 30 },
-  { id: "engines", x: -70, z: 75, r: 26 },
-  { id: "tanks", x: -15, z: -115, r: 26 },
-  { id: "payload", x: -140, z: 30, r: 18 },
-  { id: "control", x: 100, z: 15, r: 18 },
-];
-const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-// the height of the ground in metres of the picture; below 0 is the sea
-export function heightAt(x, z) {
-  const ang = Math.atan2(z, x);
-  const r = Math.hypot(x, z) / (ISLAND_R * (0.8 + 0.35 * noise(Math.cos(ang) * 2 + 5, Math.sin(ang) * 2 + 5)));
-  const land = 1 - smooth(0.45, 1, r);
-  const hills = fbm(x / 70 + 3, z / 70 + 3);
-  // a hill to the north east, the pad on flat ground in the middle
-  const peak = Math.exp(-((x - 120) ** 2 + (z + 110) ** 2) / 9000) * 45;
-  let h = land * (14 + hills * 22) + peak * land - 6;
-  // a wide plain in the middle, for the pad and the buildings, with gentle waves of ground
-  const plain = smooth(230, 150, Math.hypot(x, z));
-  h = h * (1 - plain) + (PAD_H + 1.5 + (hills - 0.4) * 4) * plain;
-  let flat = smooth(PAD_R * 1.6, PAD_R, Math.hypot(x, z));
-  for (const s of SITES) flat = Math.max(flat, smooth(s.r * 1.7, s.r, Math.hypot(x - s.x, z - s.z)));
-  return h * (1 - flat) + PAD_H * flat;
-}
-
-// how high the rocket is shown, from the share of the flight (0 to 1) and the speed reached: up to 2,500 m of the picture at orbital speed
-export function shownHeight(share, dv) {
-  const top = 2500 * Math.min(1.2, Math.max(0, dv) / ORBIT_MS);
-  return top * share * share;
-}
-
-// the size of a stage in the picture: the height grows with the volume of its propellant, the width with its engines (a picture, not to scale)
-const ENGINE_SIZE = { F1: 1, RS25: 0.62, RL10: 0.34 };
-export function stageSize(st) {
-  const height = 3.3 * Math.cbrt(st.propT);
-  const radius = Math.max(1.1, 2.3 * ENGINE_SIZE[st.engine] * Math.sqrt(st.count));
-  return { height, radius };
-}
-
-// ---------------------------------------------------------------- the scene
-function skyMaterial() {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: { uDark: { value: 0 }, uSun: { value: new THREE.Vector3(0.5, 0.6, -0.6).normalize() } },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `uniform float uDark; uniform vec3 uSun; varying vec3 vDir;
-      void main(){
-        float y = max(vDir.y, 0.0);
-        vec3 day = mix(vec3(0.74,0.86,0.96), vec3(0.20,0.45,0.85), pow(y, 0.55));
-        vec3 space = mix(vec3(0.05,0.09,0.2), vec3(0.0,0.0,0.02), pow(y, 0.4));
-        vec3 c = mix(day, space, uDark);
-        float s = max(dot(vDir, uSun), 0.0);
-        c += vec3(1.0,0.9,0.7) * (pow(s, 400.0) * 3.0 + pow(s, 12.0) * 0.25 * (1.0 - uDark));
-        if (vDir.y < 0.0) c = mix(c, vec3(0.1,0.3,0.45), min(1.0, -vDir.y * 6.0) * (1.0 - uDark));
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-}
-// the height of the island as a texture, so that the sea knows how deep it is (shallow turquoise, foam at the beach)
-const LAND_SPAN = 900;
-function landTexture() {
-  const N = 256;
-  const data = new Uint8Array(N * N * 4);
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      const x = (i / (N - 1) - 0.5) * LAND_SPAN;
-      const z = (j / (N - 1) - 0.5) * LAND_SPAN;
-      const h = heightAt(x, z);
-      const v = Math.round(Math.min(1, Math.max(0, (h + 20) / 40)) * 255); // -20 m to +20 m
-      data.set([v, v, v, 255], (j * N + i) * 4);
-    }
-  const t = new THREE.DataTexture(data, N, N);
-  t.magFilter = t.minFilter = THREE.LinearFilter;
-  t.needsUpdate = true;
-  return t;
-}
-function oceanMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uDark: { value: 0 },
-      uCam: { value: new THREE.Vector3() },
-      uLand: { value: landTexture() },
-      uSun: { value: new THREE.Vector3(500, 600, -600).normalize() },
-    },
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uTime; uniform float uDark; uniform vec3 uCam; uniform sampler2D uLand; uniform vec3 uSun; varying vec3 vW;
-      // the slope of a sum of waves of different directions and lengths: the sea's normal
-      vec2 wave(vec2 p, vec2 dir, float len, float amp, float speed) {
-        float k = 6.2832 / len;
-        float ph = dot(p, dir) * k + uTime * speed;
-        return dir * cos(ph) * amp * k;
-      }
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
-        return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
-      void main(){
-        vec2 p = vW.xz;
-        float d = length(vW.xz - uCam.xz);
-        float fine = 1.0 - smoothstep(80.0, 600.0, d); // small ripples only near the camera
-        // far away the waves are smaller than a pixel: they fade, so that the sea does not flicker in stripes
-        float far = 1.0 - smoothstep(150.0, 2000.0, d);
-        vec2 g = (wave(p, normalize(vec2(1.0, 0.3)), 60.0, 0.6, 1.1) + wave(p, normalize(vec2(-0.4, 1.0)), 37.0, 0.35, 1.5)) * mix(0.06, 1.0, far)
-               + wave(p, normalize(vec2(0.7, -0.8)), 23.0, 0.2, 1.9) * far
-               + (wave(p, normalize(vec2(-1.0, -0.2)), 9.0, 0.06, 2.7) + wave(p, normalize(vec2(0.2, 1.0)), 5.5, 0.035, 3.4)) * fine;
-        vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
-        vec3 v = normalize(uCam - vW);
-        // how deep: from the height of the island under this point
-        vec2 uv = p / ${LAND_SPAN.toFixed(1)} + 0.5;
-        float ground = (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) ? texture2D(uLand, uv).r * 40.0 - 20.0 : -20.0;
-        float depth = max(0.0, -ground);
-        vec3 deep = vec3(0.015, 0.16, 0.32);
-        vec3 mid = vec3(0.03, 0.42, 0.55);
-        vec3 shallow = vec3(0.25, 0.78, 0.74);
-        vec3 water = mix(shallow, mid, smoothstep(0.5, 6.0, depth));
-        water = mix(water, deep, smoothstep(6.0, 18.0, depth));
-        // the sand shines through where it is very shallow
-        water = mix(vec3(0.85, 0.78, 0.55), water, smoothstep(0.0, 1.6, depth));
-        // the sky in the waves: more at a flat angle (Fresnel), and the glitter of the Sun
-        vec3 r = reflect(-v, n);
-        vec3 skyCol = mix(vec3(0.74, 0.86, 0.96), vec3(0.25, 0.5, 0.88), pow(max(r.y, 0.0), 0.5));
-        skyCol = mix(skyCol, vec3(0.03, 0.06, 0.14), uDark);
-        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-        vec3 c = mix(water * (0.55 + 0.45 * max(dot(n, uSun), 0.0)), skyCol, fres * 0.85);
-        c += vec3(1.0, 0.95, 0.85) * pow(max(dot(r, uSun), 0.0), 260.0) * 2.5 * (1.0 - uDark);
-        // foam where the waves break on the beach, moving in and out
-        float edge = 1.0 - smoothstep(0.0, 2.2, depth);
-        float lines = 0.5 + 0.5 * sin(depth * 5.0 - uTime * 1.6 + vnoise(p * 0.08) * 6.0);
-        float foam = edge * smoothstep(0.35, 0.9, lines * (0.6 + 0.6 * vnoise(p * 0.5 + uTime * 0.3))) * step(-19.0, ground);
-        c = mix(c, vec3(0.97), foam * 0.85);
-        // haze towards the horizon, in the colour of the sky there; high up, the sea seen from above stays a deep blue
-        vec3 fog = mix(vec3(0.74, 0.86, 0.96), vec3(0.05, 0.09, 0.2), uDark);
-        c = mix(c, fog, smoothstep(1500.0, 20000.0, d));
-        c = mix(c, vec3(0.03, 0.12, 0.25), uDark * 0.6);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-}
-// roads from the pad to the buildings, as a distance to the nearest piece of road
-function roadDistance(x, z) {
-  let best = Infinity;
-  for (const s of SITES) {
-    const len2 = s.x * s.x + s.z * s.z;
-    const t = Math.max(0, Math.min(1, (x * s.x + z * s.z) / len2));
-    best = Math.min(best, Math.hypot(x - s.x * t, z - s.z * t));
-  }
-  return best;
-}
-function islandMesh() {
-  const g = new THREE.PlaneGeometry(ISLAND_R * 3, ISLAND_R * 3, 220, 220);
-  g.rotateX(-Math.PI / 2);
-  const pos = g.attributes.position;
-  const colours = [];
-  const sand = new THREE.Color("#e8d6a2");
-  const wet = new THREE.Color("#b9a776");
-  const grass = new THREE.Color("#5c9a3e");
-  const dark = new THREE.Color("#2f5d2a");
-  const rock = new THREE.Color("#857d70");
-  const road = new THREE.Color("#5d5d58");
-  const concrete = new THREE.Color("#9c9c95");
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const h = heightAt(x, z);
-    pos.setY(i, h);
-    if (h < 0.6) c.copy(wet);
-    else if (h < 3) c.copy(sand).lerp(grass, smooth(2.2, 3, h));
-    else if (h > 34) c.copy(rock);
-    else c.copy(grass).lerp(dark, fbm(x / 25, z / 25));
-    if (h > 2 && roadDistance(x, z) < 3.5) c.copy(road);
-    if (Math.hypot(x, z) < PAD_R * 1.05) c.copy(concrete);
-    for (const s of SITES) if (Math.hypot(x - s.x, z - s.z) < s.r * 0.95) c.copy(concrete);
-    colours.push(c.r, c.g, c.b);
-  }
-  g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-}
-function palms() {
-  const group = new THREE.Group();
-  const trunk = new THREE.MeshLambertMaterial({ color: "#7a5a3a" });
-  const leaf = new THREE.MeshLambertMaterial({ color: "#3f8f3a", side: THREE.DoubleSide });
-  let placed = 0;
-  for (let i = 0; i < 600 && placed < 90; i++) {
-    const a = hash(i, 1) * Math.PI * 2;
-    const r = PAD_R * 1.8 + hash(i, 2) * ISLAND_R;
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    const h = heightAt(x, z);
-    if (h < 1.5 || h > 30) continue;
-    if (roadDistance(x, z) < 8 || SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 6)) continue;
-    placed++;
-    const tall = 8 + hash(i, 3) * 6;
-    const palm = new THREE.Group();
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, tall, 6), trunk);
-    t.position.y = tall / 2;
-    palm.add(t);
-    for (let k = 0; k < 6; k++) {
-      const l = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 6), leaf);
-      l.position.y = tall;
-      l.rotation.set(-1.1, (k / 6) * Math.PI * 2, 0, "YXZ");
-      l.translateY(2.6);
-      palm.add(l);
-    }
-    palm.rotation.z = (hash(i, 4) - 0.5) * 0.3;
-    palm.position.set(x, h - 0.3, z);
-    group.add(palm);
-  }
-  return group;
-}
-// a sign over a building: its name on a small board that always faces the camera
-function sign(text) {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 112;
-  const g = c.getContext("2d");
-  g.fillStyle = "rgba(10,14,24,0.82)";
-  g.beginPath();
-  g.roundRect(4, 4, 504, 104, 30);
-  g.fill();
-  g.strokeStyle = "rgba(124,255,178,0.9)";
-  g.lineWidth = 5;
-  g.stroke();
-  g.fillStyle = "#ffffff";
-  g.font = "600 52px system-ui, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(text, 256, 58);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  // the same size on the screen near and far
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-  s.scale.set(0.2, 0.044, 1);
-  s.renderOrder = 10;
-  return s;
-}
-const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-// the buildings, one for each part of the rocket; each one shows what is built in it, and lights up when that part changes
-function buildings(tx) {
-  const group = new THREE.Group();
-  const wall = new THREE.MeshLambertMaterial({ color: "#ecebe5" });
-  const blue = new THREE.MeshLambertMaterial({ color: "#3a5f8a" });
-  const grey = new THREE.MeshLambertMaterial({ color: "#7e8590" });
-  const glass = new THREE.MeshLambertMaterial({ color: "#9fd0ff", emissive: "#1d3a55" });
-  const metal = new THREE.MeshStandardMaterial({ color: "#c9ccd2", roughness: 0.35, metalness: 0.6 });
-  const byId = {};
-  for (const s of SITES) {
-    const b = new THREE.Group();
-    b.position.set(s.x, PAD_H, s.z);
-    b.rotation.y = Math.atan2(-s.x, -s.z); // the front faces the pad
-    group.add(b);
-    const show = new THREE.Group(); // what is built here, standing in front of the building; filled when the rocket changes
-    show.position.z = s.r * 0.55;
-    b.add(show);
-    const label = sign(tx.buildings[s.id]);
-    b.add(label);
-    byId[s.id] = { b, show, label, glow: 0, h: 0 };
-  }
-  // the assembly hall: tall, with a high door towards the pad (where the stages are put together)
-  {
-    const { b } = byId.assembly;
-    const hall = box(40, 56, 34, wall);
-    hall.position.y = 28;
-    const door = box(14, 46, 0.5, blue);
-    door.position.set(0, 23, 17.1);
-    const stripe = box(40.2, 3, 34.2, blue);
-    stripe.position.y = 50;
-    b.add(hall, door, stripe);
-    byId.assembly.h = 56;
-  }
-  // the engine works: a long hall with a sawtooth roof
-  {
-    const { b } = byId.engines;
-    const hall = box(36, 12, 24, wall);
-    hall.position.y = 6;
-    b.add(hall);
-    for (let i = 0; i < 4; i++) {
-      const tooth = box(9, 4, 24.4, glass);
-      tooth.position.set(-13.5 + i * 9, 13.5, 0);
-      tooth.rotation.z = 0.35;
-      b.add(tooth);
-    }
-    byId.engines.h = 16;
-  }
-  // the tank factory: a hall, and round tanks beside it (more of them for more propellant)
-  {
-    const { b } = byId.tanks;
-    const hall = box(26, 14, 20, wall);
-    hall.position.set(-8, 7, -4);
-    b.add(hall);
-    byId.tanks.h = 18;
-    byId.tanks.metal = metal;
-  }
-  // the payload hall: a clean room with a dome
-  {
-    const { b } = byId.payload;
-    const hall = box(22, 10, 18, wall);
-    hall.position.y = 5;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(8, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), glass);
-    dome.position.y = 10;
-    b.add(hall, dome);
-    byId.payload.h = 19;
-  }
-  // the launch control: a low building with a dish
-  {
-    const { b } = byId.control;
-    const hall = box(24, 8, 16, wall);
-    hall.position.y = 4;
-    const windows = box(24.2, 2.4, 16.2, glass);
-    windows.position.y = 5.5;
-    const mast = box(0.8, 8, 0.8, grey);
-    mast.position.set(6, 12, -3);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 3), metal);
-    dish.position.set(6, 16, -3);
-    dish.rotation.x = -0.9;
-    b.add(hall, windows, mast, dish);
-    byId.control.h = 20;
-  }
-  for (const k of Object.keys(byId)) byId[k].label.position.y = byId[k].h + 6;
-  return { group, byId, metal };
-}
-// what each building shows from the design: the engines in use, the tanks, the payload, and in the assembly hall the number of stages
-function fillBuildings(byId, design, metal) {
-  for (const k of Object.keys(byId)) byId[k].show.clear();
-  const bellMat = new THREE.MeshStandardMaterial({ color: "#555", roughness: 0.4, metalness: 0.7 });
-  // engines: one of each kind in use, its size as on the rocket, with the number built written by the count of copies (up to 9)
-  const kinds = design.stages.map((s) => s.engine);
-  kinds.forEach((e, i) => {
-    const n = design.stages[i].count;
-    for (let k = 0; k < Math.min(9, n); k++) {
-      const size = ENGINE_SIZE[e] * 1.6;
-      const bell = new THREE.Mesh(new THREE.ConeGeometry(size, size * 2.2, 16, 1, true), bellMat);
-      bell.position.set(-12 + k * 3, size * 1.1, -i * 5);
-      byId.engines.show.add(bell);
-    }
-  });
-  // tanks: one tank per 250 t of propellant of all stages, at least one, at most 12
-  const prop = design.stages.reduce((s, x) => s + x.propT, 0);
-  const tanks = Math.max(1, Math.min(12, Math.round(prop / 250)));
-  for (let i = 0; i < tanks; i++) {
-    const t = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), metal);
-    t.position.set(10 + (i % 3) * 7, 4.2, -14 + Math.floor(i / 3) * 7);
-    const leg = box(0.6, 1.5, 0.6, metal);
-    leg.position.set(t.position.x, 0.75, t.position.z);
-    byId.tanks.show.add(t, leg);
-  }
-  byId.tanks.show.position.z = 0;
-  // payload: the fairing, its size as on the rocket
-  const fh = 3 + Math.cbrt(design.payloadT) * 2.2;
-  const fr = 1 + Math.cbrt(design.payloadT) * 0.9;
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(fr, fh, 24), new THREE.MeshStandardMaterial({ color: "#ffd25a", roughness: 0.5 }));
-  cone.position.y = fh / 2;
-  byId.payload.show.add(cone);
-  // assembly: a short drum for each stage, stacked
-  let y = 0;
-  for (const s of design.stages) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 3, 20), new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.5 }));
-    d.position.y = y + 1.5;
-    y += 3.3;
-    byId.assembly.show.add(d);
-  }
-}
-// which building a change belongs to
-export function changedParts(before, after) {
-  if (!before) return [];
-  const out = new Set();
-  if (before.payloadT !== after.payloadT) out.add("payload");
-  if (before.stages.length !== after.stages.length) out.add("assembly");
-  after.stages.forEach((s, i) => {
-    const o = before.stages[i];
-    if (!o) return;
-    if (o.engine !== s.engine || o.count !== s.count) out.add("engines");
-    if (o.propT !== s.propT) out.add("tanks");
-  });
-  return [...out];
-}
-function padAndTower() {
-  const group = new THREE.Group();
-  const concrete = new THREE.MeshLambertMaterial({ color: "#a9a9a2" });
-  const steel = new THREE.MeshLambertMaterial({ color: "#c2463a" });
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(22, 24, 3, 32), concrete);
-  pad.position.y = PAD_H + 1.5;
-  group.add(pad);
-  // the trench under the rocket, where the flames go
-  const trench = box(10, 0.4, 30, new THREE.MeshLambertMaterial({ color: "#3a3a38" }));
-  trench.position.set(0, PAD_H + 3.05, 8);
-  group.add(trench);
-  // the tower stands a little beside the rocket; its height is set when the rocket changes
-  const tower = new THREE.Group();
-  tower.position.set(-17, PAD_H + 3, 0);
-  group.add(tower);
-  return { group, tower, steel };
-}
-function buildTower(tower, steel, height) {
-  tower.clear();
-  const legs = 4;
-  for (let i = 0; i < legs; i++) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, height, 0.6), steel);
-    leg.position.set(i % 2 ? 2 : -2, height / 2, i < 2 ? 2 : -2);
-    tower.add(leg);
-  }
-  for (let y = 4; y < height; y += 6) {
-    const ring = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.4, 4.6), steel);
-    ring.position.y = y;
-    tower.add(ring);
-  }
-}
 
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 function rocketModel(design) {
@@ -596,6 +161,10 @@ export function openIsland(lang, store, onClose = null) {
   // the renderer
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // soft, film-like light
+  renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 60000);
@@ -642,18 +211,13 @@ export function openIsland(lang, store, onClose = null) {
   space.add(stars);
 
   // the island world
-  const world = new THREE.Group();
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 32, 16), skyMaterial());
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000, 1, 1), oceanMaterial());
-  ocean.rotation.x = -Math.PI / 2;
-  const island = islandMesh();
-  const { group: site, tower, steel } = padAndTower();
-  const town = buildings(tx);
-  world.add(sky, ocean, island, palms(), site, town.group);
-  const sun = new THREE.DirectionalLight("#fff4e0", 2.2);
-  sun.position.set(500, 600, -600);
-  const ambient = new THREE.HemisphereLight("#cfe6ff", "#3a5a3a", 1.1);
-  scene.add(sun, ambient);
+  const isle = islandWorld(tx);
+  const { world, town } = isle;
+  const { tower, steel } = isle.pad;
+  // the Earth from space has a light of its own
+  const spaceSun = new THREE.DirectionalLight("#ffffff", 2.4);
+  spaceSun.position.set(2000, 1500, 3000);
+  space.add(spaceSun, new THREE.AmbientLight("#ffffff", 0.25));
   const smoke = smokePool(world);
 
   let rocket = null;
@@ -661,6 +225,7 @@ export function openIsland(lang, store, onClose = null) {
     if (rocket) world.remove(rocket);
     rocket = rocketModel(design);
     rocket.position.y = PAD_H + 3;
+    rocket.traverse((m) => m.isMesh && m.material.type !== "MeshBasicMaterial" && (m.castShadow = m.receiveShadow = true));
     world.add(rocket);
     buildTower(tower, steel, rocket.userData.height * 0.85);
   };
@@ -670,7 +235,7 @@ export function openIsland(lang, store, onClose = null) {
   const reset = () => {
     flight = null;
     smoke.clear();
-    sky.material.uniforms.uDark.value = ocean.material.uniforms.uDark.value = 0;
+    isle.setDark(0);
     if (lastDesign) placeRocket(lastDesign);
     controls.target.set(0, 25, 0);
   };
@@ -732,14 +297,13 @@ export function openIsland(lang, store, onClose = null) {
       fade.style.opacity = String(Math.max(0, 1 - intro.down * 3));
       controls.enabled = intro.down >= 1;
     }
-    ocean.material.uniforms.uTime.value = now;
+    isle.update(now, camera);
     for (const b of Object.values(town.byId)) {
       b.glow = Math.max(0, b.glow - dt / 2.5);
       const s = 1 + b.glow * 0.35 * (0.6 + 0.4 * Math.sin(now * 10));
       b.label.scale.set(0.2 * s, 0.044 * s, 1);
       b.label.material.color.setRGB(1 - b.glow * 0.5, 1, 1 - b.glow * 0.3);
     }
-    ocean.material.uniforms.uCam.value.copy(camera.position);
 
     if (flight && rocket) {
       flight.t += dt;
@@ -795,7 +359,7 @@ export function openIsland(lang, store, onClose = null) {
           if (f.s.position.y < -50) f.s.visible = false;
         }
         // the sky darkens with the speed reached (a picture, not a height)
-        sky.material.uniforms.uDark.value = ocean.material.uniforms.uDark.value = Math.min(1, share * share * Math.min(1, a.dv / ORBIT_MS));
+        isle.setDark(Math.min(1, share * share * Math.min(1, a.dv / ORBIT_MS)));
         // the camera follows the rocket
         const target = new THREE.Vector3(0, y + rocket.userData.height * 0.5, 0);
         const shift = target.clone().sub(controls.target);

@@ -1,0 +1,708 @@
+// The island of Rocket Engineer in 3D (rocket3d.js): its ground, the sea, rocks, palms, bushes, the buildings for each part of the rocket,
+// the pad, and the light of a late afternoon. A play model: the island is made up, and nothing in it is to scale. Everything is made in code
+// (no pictures loaded), so that it costs little to download.
+import * as THREE from "three";
+import { ORBIT_MS } from "./rocketsim.js";
+
+// ---------------------------------------------------------------- the ground (pure functions)
+const hash = (x, z) => {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+function noise(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx);
+  const v = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz);
+  const b = hash(ix + 1, iz);
+  const c = hash(ix, iz + 1);
+  const d = hash(ix + 1, iz + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, z) => noise(x, z) * 0.5 + noise(x * 2.1, z * 2.1) * 0.25 + noise(x * 4.3, z * 4.3) * 0.125;
+export const ISLAND_R = 300;
+export const PAD_R = 45;
+export const PAD_H = 6;
+// the buildings around the pad (x, z, radius of the flat ground); the camera looks from the south east, so they stand behind and beside the pad
+export const SITES = [
+  { id: "assembly", x: -95, z: -45, r: 30 },
+  { id: "engines", x: -70, z: 75, r: 26 },
+  { id: "tanks", x: -15, z: -115, r: 26 },
+  { id: "payload", x: -140, z: 30, r: 18 },
+  { id: "control", x: 100, z: 15, r: 18 },
+];
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// the height of the ground in metres of the picture; below 0 is the sea
+export function heightAt(x, z) {
+  const ang = Math.atan2(z, x);
+  const r = Math.hypot(x, z) / (ISLAND_R * (0.8 + 0.35 * noise(Math.cos(ang) * 2 + 5, Math.sin(ang) * 2 + 5)));
+  const land = 1 - smooth(0.45, 1, r);
+  const hills = fbm(x / 70 + 3, z / 70 + 3);
+  // a hill to the north east, the pad on flat ground in the middle
+  const peak = Math.exp(-((x - 120) ** 2 + (z + 110) ** 2) / 9000) * 45;
+  let h = land * (14 + hills * 22) + peak * land - 6;
+  // a wide plain in the middle, for the pad and the buildings, with gentle waves of ground
+  const plain = smooth(230, 150, Math.hypot(x, z));
+  h = h * (1 - plain) + (PAD_H + 1.5 + (hills - 0.4) * 4) * plain;
+  let flat = smooth(PAD_R * 1.6, PAD_R, Math.hypot(x, z));
+  for (const s of SITES) flat = Math.max(flat, smooth(s.r * 1.7, s.r, Math.hypot(x - s.x, z - s.z)));
+  return h * (1 - flat) + PAD_H * flat;
+}
+
+// how high the rocket is shown, from the share of the flight (0 to 1) and the speed reached: up to 2,500 m of the picture at orbital speed
+export function shownHeight(share, dv) {
+  const top = 2500 * Math.min(1.2, Math.max(0, dv) / ORBIT_MS);
+  return top * share * share;
+}
+
+// the size of a stage in the picture: the height grows with the volume of its propellant, the width with its engines (a picture, not to scale)
+export const ENGINE_SIZE = { F1: 1, RS25: 0.62, RL10: 0.34 };
+export function stageSize(st) {
+  const height = 3.3 * Math.cbrt(st.propT);
+  const radius = Math.max(1.1, 2.3 * ENGINE_SIZE[st.engine] * Math.sqrt(st.count));
+  return { height, radius };
+}
+
+// ---------------------------------------------------------------- the look: warm afternoon light, haze at the horizon
+export const SUN_DIR = new THREE.Vector3(-0.35, 0.4, -0.85).normalize(); // behind the island as seen at the start, so that the sea glitters in front of it
+const HAZE = "vec3(0.86, 0.85, 0.82)";
+// the sky as a function, shared by the sky dome and the reflections in the sea
+const SKY_GLSL = `
+  vec3 skyColour(vec3 d, vec3 sun, float dark) {
+    float y = max(d.y, 0.0);
+    vec3 zenith = vec3(0.20, 0.42, 0.78);
+    vec3 horizon = ${HAZE};
+    vec3 c = mix(horizon, zenith, pow(y, 0.35));
+    float s = max(dot(d, sun), 0.0);
+    c += vec3(1.0, 0.82, 0.6) * (pow(s, 8.0) * 0.2 + pow(s, 64.0) * 0.45);
+    vec3 space = mix(vec3(0.05, 0.08, 0.18), vec3(0.0, 0.0, 0.02), pow(y, 0.4));
+    return mix(c, space, dark);
+  }`;
+function skyMaterial() {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { uDark: { value: 0 }, uSun: { value: SUN_DIR } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
+    fragmentShader: `uniform float uDark; uniform vec3 uSun; varying vec3 vDir; ${SKY_GLSL}
+      void main(){
+        vec3 c = skyColour(normalize(vDir), uSun, uDark);
+        float s = max(dot(normalize(vDir), uSun), 0.0);
+        c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 6.0; // the disc of the Sun
+        if (vDir.y < 0.0) c = mix(c, ${HAZE} * 0.8, min(1.0, -vDir.y * 8.0) * (1.0 - uDark));
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+// the height of the island as a texture, so that the sea knows how deep it is (shallow turquoise, foam at the beach)
+const LAND_SPAN = 900;
+function landTexture() {
+  const N = 256;
+  const data = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const x = (i / (N - 1) - 0.5) * LAND_SPAN;
+      const z = (j / (N - 1) - 0.5) * LAND_SPAN;
+      const h = heightAt(x, z);
+      const v = Math.round(Math.min(1, Math.max(0, (h + 20) / 40)) * 255); // -20 m to +20 m
+      data.set([v, v, v, 255], (j * N + i) * 4);
+    }
+  const t = new THREE.DataTexture(data, N, N);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+// The sea: its surface is made of many small moving bumps (noise in several sizes, each drifting its own way). Each bump catches the Sun on
+// its own, which makes the glitter; the sky is mirrored more at a flat angle; the depth from the island's height gives turquoise shallows and
+// foam at the beach.
+function oceanMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uDark: { value: 0 },
+      uCam: { value: new THREE.Vector3() },
+      uLand: { value: landTexture() },
+      uSun: { value: SUN_DIR },
+    },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uTime; uniform float uDark; uniform vec3 uCam; uniform sampler2D uLand; uniform vec3 uSun; varying vec3 vW; ${SKY_GLSL}
+      vec2 hash2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return -1.0 + 2.0 * fract(sin(p) * 43758.5453); }
+      // gradient noise with its slope: x = value, yz = slope
+      vec3 gnoise(vec2 p){
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f*f*f*(f*(f*6.0-15.0)+10.0), du = 30.0*f*f*(f*(f-2.0)+1.0);
+        vec2 ga = hash2(i), gb = hash2(i+vec2(1,0)), gc = hash2(i+vec2(0,1)), gd = hash2(i+vec2(1,1));
+        float va = dot(ga, f), vb = dot(gb, f-vec2(1,0)), vc = dot(gc, f-vec2(0,1)), vd = dot(gd, f-vec2(1,1));
+        float v = va + u.x*(vb-va) + u.y*(vc-va) + u.x*u.y*(va-vb-vc+vd);
+        vec2 g = ga + u.x*(gb-ga) + u.y*(gc-ga) + u.x*u.y*(ga-gb-gc+gd) + du*(u.yx*(va-vb-vc+vd) + vec2(vb,vc) - va);
+        return vec3(v, g);
+      }
+      float vnoise(vec2 p){ return gnoise(p).x * 0.5 + 0.5; }
+      void main(){
+        vec2 p = vW.xz;
+        float d = length(vW - uCam);
+        // the slope of the surface, summed over sizes; the small ones fade with distance, so that the far sea does not flicker
+        vec2 slope = vec2(0.0);
+        float amp = 0.5, freq = 0.02;
+        float pixel = d * 0.0016 + 0.001; // about the size of a pixel on the sea, in metres
+        mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+        vec2 q = p;
+        for (int i = 0; i < 7; i++) {
+          float lod = smoothstep(1.5, 5.0, 1.0 / (freq * pixel)); // a wave shorter than a few pixels would only flicker
+          vec2 drift = vec2(cos(float(i) * 1.7), sin(float(i) * 1.7)) * uTime * (0.6 + float(i) * 0.35);
+          vec3 n = gnoise(q * freq + drift * freq * 8.0);
+          slope += n.yz * amp * lod;
+          q = turn * q;
+          freq *= 2.1;
+          amp *= 0.7;
+        }
+        vec3 n = normalize(vec3(-slope.x, 1.5, -slope.y));
+        vec3 v = normalize(uCam - vW);
+        // how deep: from the height of the island under this point
+        vec2 uv = p / ${LAND_SPAN.toFixed(1)} + 0.5;
+        float ground = (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) ? texture2D(uLand, uv).r * 40.0 - 20.0 : -20.0;
+        float depth = max(0.0, -ground);
+        vec3 deep = vec3(0.01, 0.09, 0.14);
+        vec3 mid = vec3(0.02, 0.30, 0.36);
+        vec3 shallow = vec3(0.22, 0.70, 0.66);
+        vec3 water = mix(shallow, mid, smoothstep(0.3, 5.0, depth));
+        water = mix(water, deep, smoothstep(5.0, 20.0, depth));
+        water = mix(vec3(0.88, 0.80, 0.62), water, smoothstep(0.0, 1.4, depth)); // the sand under very shallow water
+        // light inside the water where the waves face the Sun
+        water *= 0.65 + 0.5 * max(dot(n, uSun), 0.0);
+        vec3 r = reflect(-v, n);
+        r.y = abs(r.y);
+        vec3 sky = skyColour(r, uSun, uDark);
+        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+        vec3 c = mix(water, sky, clamp(fres, 0.0, 1.0) * 0.75);
+        // the glitter: a sharp mirror image of the Sun in every little wave, and a broad sheen around it
+        vec3 h = normalize(uSun + v);
+        float nh = max(dot(n, h), 0.0);
+        c += vec3(1.0, 0.92, 0.78) * (pow(nh, 900.0) * 9.0 + pow(nh, 120.0) * 0.6) * (1.0 - uDark);
+        // foam where the waves break on the beach, moving in and out
+        float edge = 1.0 - smoothstep(0.0, 1.8, depth);
+        float lines = 0.5 + 0.5 * sin(depth * 6.0 - uTime * 1.4 + vnoise(p * 0.07) * 7.0);
+        float foam = edge * smoothstep(0.45, 0.85, lines * (0.55 + 0.7 * vnoise(p * 0.6 + uTime * 0.2))) * step(-19.0, ground);
+        c = mix(c, vec3(0.96, 0.97, 0.95), foam * 0.9);
+        // haze towards the horizon
+        vec3 fog = mix(${HAZE}, vec3(0.05, 0.08, 0.18), uDark);
+        c = mix(c, fog, smoothstep(2500.0, 25000.0, length(vW.xz - uCam.xz)) * 0.8);
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+// roads from the pad to the buildings, as a distance to the nearest piece of road
+function roadDistance(x, z) {
+  let best = Infinity;
+  for (const s of SITES) {
+    const len2 = s.x * s.x + s.z * s.z;
+    const t = Math.max(0, Math.min(1, (x * s.x + z * s.z) / len2));
+    best = Math.min(best, Math.hypot(x - s.x * t, z - s.z * t));
+  }
+  return best;
+}
+const shadows = (o, cast = true, receive = true) => (o.traverse((m) => m.isMesh && ((m.castShadow = cast), (m.receiveShadow = receive))), o);
+function islandMesh() {
+  const g = new THREE.PlaneGeometry(ISLAND_R * 3, ISLAND_R * 3, 260, 260);
+  g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  const colours = [];
+  const wet = new THREE.Color("#b49c72");
+  const sand = new THREE.Color("#eadbb8");
+  const dune = new THREE.Color("#d9c49a");
+  const grass = new THREE.Color("#7f9a4e");
+  const dark = new THREE.Color("#4e6e34");
+  const rock = new THREE.Color("#8d8273");
+  const road = new THREE.Color("#6d6a63");
+  const concrete = new THREE.Color("#b8b5ad");
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const h = heightAt(x, z);
+    pos.setY(i, h);
+    const grain = fbm(x / 6, z / 6);
+    if (h < 0.4) c.copy(wet);
+    else if (h < 4.2) c.copy(sand).lerp(dune, grain * 0.8);
+    else c.copy(grass).lerp(dark, fbm(x / 22, z / 22) * 1.2).lerp(sand, smooth(5.5, 4.2, h));
+    if (h > 30) c.lerp(rock, smooth(30, 38, h));
+    if (h > 4 && roadDistance(x, z) < 3.2) c.copy(road).lerp(sand, 0.1 + grain * 0.15);
+    if (Math.hypot(x, z) < PAD_R * 1.02) c.copy(concrete).multiplyScalar(0.92 + grain * 0.12);
+    for (const s of SITES) if (Math.hypot(x - s.x, z - s.z) < s.r * 0.92) c.copy(concrete).multiplyScalar(0.94 + grain * 0.1);
+    colours.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  m.receiveShadow = true;
+  return m;
+}
+// boulders: a lumpy ball, flattened, along the beach and in groups on the land
+function boulderGeometry(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 3);
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + (noise(v.x * 1.6 + seed, v.z * 1.6 + v.y) - 0.5) * 0.55 + (noise(v.x * 5 + seed, v.y * 5) - 0.5) * 0.12;
+    v.multiplyScalar(k);
+    v.y *= 0.62;
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function rocks() {
+  const group = new THREE.Group();
+  const shapes = [0, 1, 2, 3, 4].map((s) => boulderGeometry(s * 7.3));
+  const mats = ["#9a8d79", "#8a7e6c", "#a89a83"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0 }));
+  let placed = 0;
+  for (let i = 0; i < 2000 && placed < 110; i++) {
+    const a = hash(i, 11) * Math.PI * 2;
+    const r = 120 + hash(i, 12) * 320;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = heightAt(x, z);
+    // most stand where the land meets the sea, some up on the land
+    const shore = h > -2.5 && h < 2.5;
+    const land = h > 6 && hash(i, 13) < 0.12;
+    if (!shore && !land) continue;
+    if (roadDistance(x, z) < 9 || SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 8) || Math.hypot(x, z) < PAD_R + 12) continue;
+    placed++;
+    const size = (shore ? 2.5 : 1.8) + hash(i, 14) ** 2 * (shore ? 7 : 4);
+    const b = new THREE.Mesh(shapes[i % shapes.length], mats[i % mats.length]);
+    b.scale.set(size * (0.8 + hash(i, 15) * 0.5), size, size * (0.8 + hash(i, 16) * 0.5));
+    b.rotation.y = hash(i, 17) * 6.28;
+    b.position.set(x, h + size * 0.15, z);
+    group.add(b);
+    // a smaller one beside it, as in a group
+    if (hash(i, 18) < 0.5) {
+      const s2 = new THREE.Mesh(shapes[(i + 2) % shapes.length], mats[(i + 1) % mats.length]);
+      const k = size * (0.35 + hash(i, 19) * 0.3);
+      s2.scale.setScalar(k);
+      s2.position.set(x + size * 1.1, heightAt(x + size * 1.1, z + size * 0.4) + k * 0.1, z + size * 0.4);
+      group.add(s2);
+    }
+  }
+  return shadows(group);
+}
+// a palm frond: a leaf picture (a stem with leaflets, drawn once) on a strip that bends down under its weight
+let frondTexture = null;
+function frondPicture() {
+  if (frondTexture) return frondTexture;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 512;
+  const g = c.getContext("2d");
+  g.strokeStyle = "#5b7a2c";
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(64, 512);
+  g.lineTo(64, 0);
+  g.stroke();
+  for (let y = 500; y > 10; y -= 11) {
+    const t = y / 512;
+    const len = 60 * Math.sin(Math.PI * Math.min(1, t * 1.05)) + 6;
+    for (const side of [-1, 1]) {
+      const shade = 70 + Math.floor(Math.random() * 50);
+      g.strokeStyle = `rgb(${shade - 30}, ${shade + 60}, ${shade - 40})`;
+      g.lineWidth = 7;
+      g.beginPath();
+      g.moveTo(64, y);
+      g.quadraticCurveTo(64 + side * len * 0.5, y - 6, 64 + side * len, y - 22 * t - 4);
+      g.stroke();
+    }
+  }
+  frondTexture = new THREE.CanvasTexture(c);
+  frondTexture.colorSpace = THREE.SRGBColorSpace;
+  return frondTexture;
+}
+function frondGeometry(length, droop) {
+  const g = new THREE.PlaneGeometry(length * 0.5, length, 2, 10);
+  g.translate(0, length / 2, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const t = p.getY(i) / length;
+    // out along z, rising a little and then bending down under its weight; the leaflets fold up along the stem
+    p.setXYZ(i, x, t * length * 0.35 - t * t * droop * length + Math.abs(x) * 0.3, t * length);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function palm(seed, leafMat, trunkMat) {
+  const tree = new THREE.Group();
+  const tall = 9 + hash(seed, 3) * 7;
+  const lean = (hash(seed, 4) - 0.3) * 0.5;
+  const dir = hash(seed, 5) * 6.28;
+  // the trunk: a bent tube, thinner at the top
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    pts.push(new THREE.Vector3(Math.cos(dir) * lean * t * t * tall, t * tall, Math.sin(dir) * lean * t * t * tall));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const tg = new THREE.TubeGeometry(curve, 16, 0.42, 7, false);
+  const tp = tg.attributes.position;
+  for (let i = 0; i < tp.count; i++) {
+    const y = tp.getY(i) / tall;
+    const c = curve.getPoint(Math.min(1, Math.max(0, y)));
+    const k = 1.25 - y * 0.45 + (Math.sin(tp.getY(i) * 3.5) > 0.6 ? 0.06 : 0); // rings on the bark
+    tp.setX(i, c.x + (tp.getX(i) - c.x) * k);
+    tp.setZ(i, c.z + (tp.getZ(i) - c.z) * k);
+  }
+  tg.computeVertexNormals();
+  tree.add(new THREE.Mesh(tg, trunkMat));
+  const top = curve.getPoint(1);
+  const crown = new THREE.Group();
+  crown.position.copy(top);
+  const n = 9 + Math.floor(hash(seed, 6) * 4);
+  for (let k = 0; k < n; k++) {
+    const len = 6 + hash(seed + k, 7) * 2.5;
+    const f = new THREE.Mesh(frondGeometry(len, 0.55 + hash(seed + k, 8) * 0.4), leafMat);
+    f.rotation.y = (k / n) * Math.PI * 2 + hash(seed + k, 9) * 0.4;
+    f.rotation.x = -0.15 + hash(seed + k, 10) * 0.35;
+    crown.add(f);
+  }
+  // coconuts
+  for (let k = 0; k < 3; k++) {
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), trunkMat);
+    nut.position.set(Math.cos(k * 2.1) * 0.45, -0.35, Math.sin(k * 2.1) * 0.45);
+    crown.add(nut);
+  }
+  tree.add(crown);
+  return tree;
+}
+function palms() {
+  const group = new THREE.Group();
+  const trunk = new THREE.MeshStandardMaterial({ color: "#8a6f52", roughness: 0.95 });
+  const leaf = new THREE.MeshStandardMaterial({ map: frondPicture(), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8, color: "#ffffff" });
+  let placed = 0;
+  for (let i = 0; i < 1200 && placed < 70; i++) {
+    const a = hash(i, 1) * Math.PI * 2;
+    const r = PAD_R * 1.8 + hash(i, 2) * ISLAND_R;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = heightAt(x, z);
+    if (h < 1.2 || h > 28) continue;
+    if (roadDistance(x, z) < 8 || SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 6)) continue;
+    // more of them near the beach
+    if (h > 8 && hash(i, 20) < 0.6) continue;
+    placed++;
+    const p = palm(i, leaf, trunk);
+    p.position.set(x, h - 0.4, z);
+    p.scale.setScalar(0.9 + hash(i, 21) * 0.4);
+    group.add(p);
+  }
+  return shadows(group, true, false);
+}
+// bushes: a few lumpy balls of green together
+function bushes() {
+  const group = new THREE.Group();
+  const shapes = [0, 1, 2].map((s) => boulderGeometry(s * 3.1 + 40));
+  const greens = ["#4f7a33", "#5f8a3a", "#3f6a2c", "#6c9443"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+  let placed = 0;
+  for (let i = 0; i < 2500 && placed < 140; i++) {
+    const a = hash(i, 31) * Math.PI * 2;
+    const r = PAD_R * 1.6 + hash(i, 32) * ISLAND_R;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = heightAt(x, z);
+    if (h < 3 || h > 30) continue;
+    if (roadDistance(x, z) < 6 || SITES.some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 3)) continue;
+    placed++;
+    const bush = new THREE.Group();
+    const parts = 3 + Math.floor(hash(i, 33) * 4);
+    for (let k = 0; k < parts; k++) {
+      const s = 1.2 + hash(i + k, 34) * 1.6;
+      const m = new THREE.Mesh(shapes[(i + k) % 3], greens[(i + k) % 4]);
+      m.scale.set(s, s * 1.3, s);
+      m.position.set((hash(i + k, 35) - 0.5) * 3.5, s * 0.6, (hash(i + k, 36) - 0.5) * 3.5);
+      bush.add(m);
+    }
+    bush.position.set(x, h - 0.2, z);
+    group.add(bush);
+  }
+  return shadows(group);
+}
+// a sign over a building: its name on a small board that always faces the camera, the same size near and far
+function sign(text) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 112;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(250,248,242,0.92)";
+  g.beginPath();
+  g.roundRect(4, 4, 504, 104, 52);
+  g.fill();
+  g.fillStyle = "#1d2330";
+  g.font = "600 50px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 256, 58);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
+  s.scale.set(0.2, 0.044, 1);
+  s.renderOrder = 10;
+  return s;
+}
+const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+// a gabled roof of tiles, as a prism along x
+function gableRoof(w, d, h, mat) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-d / 2 - 0.8, 0);
+  shape.lineTo(0, h);
+  shape.lineTo(d / 2 + 0.8, 0);
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: w + 1.6, bevelEnabled: false });
+  g.translate(0, 0, -(w + 1.6) / 2);
+  g.rotateY(Math.PI / 2);
+  return new THREE.Mesh(g, mat);
+}
+// a row of windows on one side of a building
+function windows(group, w, y, z, count, mat, frame) {
+  for (let i = 0; i < count; i++) {
+    const x = -w / 2 + (w / count) * (i + 0.5);
+    const f = box(2.2, 2.8, 0.3, frame);
+    f.position.set(x, y, z);
+    const pane = box(1.7, 2.3, 0.35, mat);
+    pane.position.set(x, y, z);
+    group.add(f, pane);
+  }
+}
+// the buildings, one for each part of the rocket; each one shows what is built in it, and its sign lights up when that part changes
+export function buildings(tx) {
+  const group = new THREE.Group();
+  const wall = new THREE.MeshStandardMaterial({ color: "#f3eee4", roughness: 0.9 });
+  const tiles = new THREE.MeshStandardMaterial({ color: "#b4532e", roughness: 0.8 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#3a5f8a", roughness: 0.6 });
+  const frame = new THREE.MeshStandardMaterial({ color: "#6b4a32", roughness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: "#2b3a48", roughness: 0.15, metalness: 0.3 });
+  const grey = new THREE.MeshStandardMaterial({ color: "#8e939a", roughness: 0.6 });
+  const metal = new THREE.MeshStandardMaterial({ color: "#d4d7dc", roughness: 0.3, metalness: 0.7 });
+  const byId = {};
+  for (const s of SITES) {
+    const b = new THREE.Group();
+    b.position.set(s.x, PAD_H, s.z);
+    b.rotation.y = Math.atan2(-s.x, -s.z); // the front (+z) faces the pad
+    group.add(b);
+    const show = new THREE.Group(); // what is built here, standing in front of the building; filled when the rocket changes
+    show.position.z = s.r * 0.55;
+    b.add(show);
+    const label = sign(tx.buildings[s.id]);
+    b.add(label);
+    byId[s.id] = { b, show, label, glow: 0, h: 0 };
+  }
+  // the assembly hall: tall, with a high door towards the pad (where the stages are put together)
+  {
+    const { b } = byId.assembly;
+    const hall = box(40, 54, 34, wall);
+    hall.position.y = 27;
+    const door = box(14, 44, 0.6, blue);
+    door.position.set(0, 22, 17.1);
+    const cornice = box(41, 2.2, 35, tiles);
+    cornice.position.y = 55;
+    b.add(hall, door, cornice);
+    for (const y of [10, 22, 34, 46]) {
+      windows(b, 40, y, 17.05, 2, glass, frame);
+      for (const g of b.children.slice(-4)) g.position.x += g.position.x > 0 ? 9 : -9;
+    }
+    byId.assembly.h = 57;
+  }
+  // the engine works: a long house with a tiled roof and big windows
+  {
+    const { b } = byId.engines;
+    const hall = box(34, 11, 20, wall);
+    hall.position.y = 5.5;
+    const roof = gableRoof(34, 20, 6, tiles);
+    roof.position.y = 11;
+    b.add(hall, roof);
+    windows(b, 34, 6, 10.1, 6, glass, frame);
+    const chimney = box(2, 6, 2, wall);
+    chimney.position.set(11, 15, -3);
+    b.add(chimney);
+    byId.engines.h = 18;
+  }
+  // the tank factory: a house, and round tanks beside it (more of them for more propellant)
+  {
+    const { b } = byId.tanks;
+    const hall = box(24, 10, 18, wall);
+    hall.position.set(-9, 5, -5);
+    const roof = gableRoof(24, 18, 5, tiles);
+    roof.position.set(-9, 10, -5);
+    b.add(hall, roof);
+    windows(b, 24, 5.5, 4.1, 4, glass, frame);
+    for (const g of b.children.slice(-8)) g.position.x -= 9;
+    byId.tanks.h = 16;
+  }
+  // the payload hall: a clean house with a glass dome
+  {
+    const { b } = byId.payload;
+    const hall = box(20, 9, 16, wall);
+    hall.position.y = 4.5;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(6.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), glass);
+    dome.position.y = 9;
+    b.add(hall, dome);
+    windows(b, 20, 4.5, 8.1, 4, glass, frame);
+    byId.payload.h = 16;
+  }
+  // the launch control: a low house with a terrace and a dish
+  {
+    const { b } = byId.control;
+    const hall = box(22, 7, 14, wall);
+    hall.position.y = 3.5;
+    const roof = gableRoof(22, 14, 4, tiles);
+    roof.position.y = 7;
+    const deck = box(22, 0.5, 5, frame);
+    deck.position.set(0, 0.8, 9.5);
+    const mast = box(0.6, 7, 0.6, grey);
+    mast.position.set(7, 12, -4);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 10, 0, Math.PI * 2, 0, Math.PI / 3), metal);
+    dish.position.set(7, 15.5, -4);
+    dish.rotation.x = -0.9;
+    b.add(hall, roof, deck, mast, dish);
+    windows(b, 22, 4, 7.1, 5, glass, frame);
+    byId.control.h = 18;
+  }
+  for (const k of Object.keys(byId)) byId[k].label.position.y = byId[k].h + 7;
+  shadows(group);
+  return { group, byId, metal };
+}
+export function padAndTower() {
+  const group = new THREE.Group();
+  const concrete = new THREE.MeshStandardMaterial({ color: "#c4c1b8", roughness: 0.95 });
+  const steel = new THREE.MeshStandardMaterial({ color: "#c2463a", roughness: 0.6, metalness: 0.3 });
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(22, 24, 3, 48), concrete);
+  pad.position.y = PAD_H + 1.5;
+  group.add(pad);
+  // the trench under the rocket, where the flames go
+  const trench = box(10, 0.4, 30, new THREE.MeshStandardMaterial({ color: "#3a3a38", roughness: 1 }));
+  trench.position.set(0, PAD_H + 3.05, 8);
+  group.add(trench);
+  // the tower stands a little beside the rocket; its height is set when the rocket changes
+  const tower = new THREE.Group();
+  tower.position.set(-17, PAD_H + 3, 0);
+  group.add(tower);
+  shadows(group);
+  return { group, tower, steel };
+}
+export function buildTower(tower, steel, height) {
+  tower.clear();
+  for (let i = 0; i < 4; i++) {
+    const leg = box(0.6, height, 0.6, steel);
+    leg.position.set(i % 2 ? 2 : -2, height / 2, i < 2 ? 2 : -2);
+    tower.add(leg);
+  }
+  for (let y = 4; y < height; y += 6) {
+    const ring = box(4.6, 0.4, 4.6, steel);
+    ring.position.y = y;
+    tower.add(ring);
+  }
+  shadows(tower);
+}
+
+// ---------------------------------------------------------------- the whole island world, with its light
+export function islandWorld(tx) {
+  const world = new THREE.Group();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 32, 16), skyMaterial());
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000, 1, 1), oceanMaterial());
+  ocean.rotation.x = -Math.PI / 2;
+  const pad = padAndTower();
+  const town = buildings(tx);
+  world.add(sky, ocean, islandMesh(), rocks(), palms(), bushes(), pad.group, town.group);
+  // the Sun of a late afternoon: warm, low enough for long shadows
+  const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
+  sun.position.copy(SUN_DIR).multiplyScalar(600);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera;
+  sc.left = sc.bottom = -320;
+  sc.right = sc.top = 320;
+  sc.near = 10;
+  sc.far = 1500;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.6;
+  const fill = new THREE.HemisphereLight("#c6dcf2", "#b59a6e", 1.0);
+  world.add(sun, sun.target, fill);
+  return {
+    world,
+    sky,
+    ocean,
+    town,
+    pad,
+    setDark(v) {
+      sky.material.uniforms.uDark.value = ocean.material.uniforms.uDark.value = v;
+      sun.intensity = 3.2 * (1 - v * 0.5);
+    },
+    update(now, camera) {
+      ocean.material.uniforms.uTime.value = now;
+      ocean.material.uniforms.uCam.value.copy(camera.position);
+    },
+  };
+}
+
+export function fillBuildings(byId, design, metal) {
+  for (const k of Object.keys(byId)) byId[k].show.clear();
+  const bellMat = new THREE.MeshStandardMaterial({ color: "#555", roughness: 0.4, metalness: 0.7 });
+  // engines: one of each kind in use, its size as on the rocket, with the number built written by the count of copies (up to 9)
+  const kinds = design.stages.map((s) => s.engine);
+  kinds.forEach((e, i) => {
+    const n = design.stages[i].count;
+    for (let k = 0; k < Math.min(9, n); k++) {
+      const size = ENGINE_SIZE[e] * 1.6;
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(size, size * 2.2, 16, 1, true), bellMat);
+      bell.position.set(-12 + k * 3, size * 1.1, -i * 5);
+      byId.engines.show.add(bell);
+    }
+  });
+  // tanks: one tank per 250 t of propellant of all stages, at least one, at most 12
+  const prop = design.stages.reduce((s, x) => s + x.propT, 0);
+  const tanks = Math.max(1, Math.min(12, Math.round(prop / 250)));
+  for (let i = 0; i < tanks; i++) {
+    const t = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), metal);
+    t.position.set(10 + (i % 3) * 7, 4.2, -14 + Math.floor(i / 3) * 7);
+    const leg = box(0.6, 1.5, 0.6, metal);
+    leg.position.set(t.position.x, 0.75, t.position.z);
+    byId.tanks.show.add(t, leg);
+  }
+  byId.tanks.show.position.z = 0;
+  // payload: the fairing, its size as on the rocket
+  const fh = 3 + Math.cbrt(design.payloadT) * 2.2;
+  const fr = 1 + Math.cbrt(design.payloadT) * 0.9;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(fr, fh, 24), new THREE.MeshStandardMaterial({ color: "#ffd25a", roughness: 0.5 }));
+  cone.position.y = fh / 2;
+  byId.payload.show.add(cone);
+  // assembly: a short drum for each stage, stacked
+  let y = 0;
+  for (const s of design.stages) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 3, 20), new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.5 }));
+    d.position.y = y + 1.5;
+    y += 3.3;
+    byId.assembly.show.add(d);
+  }
+}
+// which building a change belongs to
+export function changedParts(before, after) {
+  if (!before) return [];
+  const out = new Set();
+  if (before.payloadT !== after.payloadT) out.add("payload");
+  if (before.stages.length !== after.stages.length) out.add("assembly");
+  after.stages.forEach((s, i) => {
+    const o = before.stages[i];
+    if (!o) return;
+    if (o.engine !== s.engine || o.count !== s.count) out.add("engines");
+    if (o.propT !== s.propT) out.add("tanks");
+  });
+  return [...out];
+}
