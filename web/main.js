@@ -2189,17 +2189,17 @@ const SOLAR_LOOK_FRAGMENT = `
     // All four have a thick atmosphere, so a soft glow at the edge in their own colour is correct.
     float rim = pow(1.0 - max(dot(normalize(vNormalView), normalize(vView)), 0.0), 3.0);
     vec3 colour = base * light + base * 1.4 * rim * (0.25 + 0.75 * light) * 0.6;
-    #if KIND >= 1
+    #if KIND >= 0
     {
-      // Saturn, Uranus and Neptune lit like the spacecraft photos (as JUPITER_FRAGMENT): more contrast, a soft edge between day and night,
+      // Venus, Saturn, Uranus and Neptune lit like the spacecraft photos (as JUPITER_FRAGMENT): more contrast, a soft edge between day and night,
       // the disc darker towards its edge and only a thin haze there (warm for Saturn, cyan for Uranus, blue for Neptune), the shadow of the
       // rings kept
-      vec3 c = mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, KIND == 1 ? 0.95 : 1.1);
-      c = clamp((c - 0.45) * (KIND == 1 ? 1.22 : 1.12) + 0.45, 0.0, 1.0);
+      vec3 c = mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, KIND == 1 ? 0.95 : (KIND == 0 ? 1.0 : 1.1));
+      c = clamp((c - 0.45) * (KIND == 1 ? 1.22 : (KIND == 0 ? 1.1 : 1.12)) + 0.45, 0.0, 1.0);
       float mu2 = max(dot(normalize(vNormalView), normalize(vView)), 0.0);
       float soft2 = smoothstep(-0.06, 0.35, facing);
       float lit2 = mix(soft2 * 0.3, pow(max(facing, 0.0), 0.85) * 1.25, smoothstep(0.0, 0.3, facing)) * pow(mu2, 0.4) * (1.0 - 0.85 * shade);
-      colour = c * lit2 + (KIND == 1 ? vec3(1.0, 0.92, 0.78) : (KIND == 2 ? vec3(0.62, 0.95, 1.0) : vec3(0.38, 0.58, 1.0))) * pow(1.0 - mu2, 6.0) * smoothstep(0.0, 0.5, facing) * 0.14;
+      colour = c * lit2 + (KIND == 0 ? vec3(1.0, 0.95, 0.82) : (KIND == 1 ? vec3(1.0, 0.92, 0.78) : (KIND == 2 ? vec3(0.62, 0.95, 1.0) : vec3(0.38, 0.58, 1.0)))) * pow(1.0 - mu2, 6.0) * smoothstep(0.0, 0.5, facing) * 0.14;
     }
     #endif
     gl_FragColor = vec4(pow(max(colour, vec3(0.0)), vec3(2.2)), 1.0); // the colours above are screen colours, see PLANET_FRAGMENT
@@ -2426,6 +2426,30 @@ function planetMaterial(p) {
   // Relief for Mercury: the brightness of the map is used as a height guess, so craters and ridges
   // catch the light. It is not a measured height map (the map has enhanced colours), see README.
   const material = new THREE.MeshLambertMaterial(p.bump ? { map, bumpMap: map, bumpScale: p.bump } : { map });
+  if (p.name === "Mercury") {
+    // Mercury as the MESSENGER pictures show it: grey with a brown tint, more contrast in the craters and rays, the disc darker towards its
+    // edge; no air, so no haze and a sharp line between day and night (NASA)
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          {
+            float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 c = mix(vec3(lum), diffuseColor.rgb, 0.85) * vec3(1.04, 1.0, 0.94);
+            diffuseColor.rgb = max((c - 0.1) * 1.25 + 0.1, 0.0);
+          }`
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `{
+            float mu = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+            outgoingLight *= mix(0.7, 1.0, pow(mu, 0.35));
+          }
+          #include <opaque_fragment>`
+        );
+    };
+  }
   if (p.name === "Mars") {
     // Mars as the spacecraft photos show it: butterscotch and orange, the dark rock and the pale dust a little stronger, the disc
     // darker towards its edge, and a thin haze of dust in the air at the limb (NASA)
