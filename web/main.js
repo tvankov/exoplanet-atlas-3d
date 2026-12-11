@@ -14095,10 +14095,10 @@ EXHIBITS.pluto = {
     const { at, R, sun, side, up, out } = this.at;
     const group = new THREE.Group();
     // the real map, 8192 pixels wide on a computer (sharp up close), 4096 on a phone
-    const pluto = moonSurface({ map: IS_MOBILE ? "textures/pluto.jpg" : "textures/pluto_8k.jpg", tint: 0xe6e2da, sun });
+    const pluto = moonSurface({ map: IS_MOBILE ? "textures/pluto.jpg" : "textures/pluto_8k.jpg", tint: 0xf0dcc8, sun });
     pluto.material.uniforms.uRelief.value = 0; // the map has the light and shade of the real pictures; no made-up bumps
-    pluto.material.uniforms.uSat.value = 0.85; // greyer than before, closer to the New Horizons pictures: a faint tan on grey
-    pluto.material.uniforms.uTone.value.set(1.55, 1.85); // more contrast: the bright heart stands out from the darker land round it
+    pluto.material.uniforms.uSat.value = 1.3; // reddish (NASA), a little stronger than the pale map
+    pluto.material.uniforms.uTone.value.set(1.7, 1.75); // more contrast: the bright heart stands out from the darker land round it
     pluto.position.copy(at);
     pluto.scale.setScalar(R);
     // the heart lies at the edge of the map (u = 0) a little north of the equator: turn it towards the camera
