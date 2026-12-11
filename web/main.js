@@ -2223,6 +2223,10 @@ const SOLAR_LOOK_FRAGMENT = `
       // rings kept
       vec3 c = mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, KIND == 1 ? 0.95 : (KIND == 0 ? 1.0 : 1.1));
       c = clamp((c - 0.45) * (KIND == 1 ? 1.22 : (KIND == 0 ? 1.1 : 1.12)) + 0.45, 0.0, 1.0);
+      #if KIND == 0
+      // the cloud deck of Venus is pale yellow cream with visible streaks, not white: darker and yellower, more contrast to show the streaks
+      c = clamp((c * vec3(0.86, 0.78, 0.6) - 0.5) * 1.3 + 0.5, 0.0, 1.0);
+      #endif
       float mu2 = max(dot(normalize(vNormalView), normalize(vView)), 0.0);
       float soft2 = smoothstep(-0.06, 0.35, facing);
       float lit2 = mix(soft2 * 0.3, pow(max(facing, 0.0), 0.85) * 1.25, smoothstep(0.0, 0.3, facing)) * pow(mu2, 0.4) * (1.0 - 0.85 * shade);
