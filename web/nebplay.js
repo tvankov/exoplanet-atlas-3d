@@ -74,13 +74,67 @@ const TEXT = {
     seen: "gesehen",
     exploded: "explodiert",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    kindTruth: { title: "恒星の誕生？それとも最期？", yes: "誕生", no: "最期", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "考え方のスケッチです。写真ではなく、縮尺どおりでもありません。",
+    names: { horse: "馬頭星雲", orion: "オリオン大星雲", ring: "環状星雲", crab: "かに星雲", eagle: "わし星雲" },
+    distTitle: "星雲はどれくらい遠い？",
+    distHint: "このコースの5つの星雲を光年で。わし星雲はNASAとESAで数字が違うので、両方を示しています。",
+    ly: (a) => `${a}光年`,
+    timeTitle: "その光はいつ出発した？",
+    timeHint: (y) => `${y}年に私たちが見る光は、ずっと昔に出発しました。星雲が遠いほど、光は古いのです。`,
+    bc: (y) => `紀元前${y}年`,
+    darkTitle: "星の前にある雲",
+    darkHint: "ちりを濃くしてみよう。雲の後ろの星が消え、雲の暗い形が現れます。",
+    dust: "ちり",
+    hidden: (n, all) => `雲の後ろの星${all}個中${n}個が隠れています`,
+    shellTitle: "恒星が外側の層を脱ぎ捨てる",
+    shellHint: "最期をむかえた太陽のような恒星：外側の層が流れ去り、広がる雲、惑星状星雲になります。まん中には中心核が残ります。白色矮星です。",
+    again: "もう一度",
+    crabTitle: "かに星雲の星が本当に爆発したのはいつ？",
+    crabHint: "中国の天文学者は1054年に「客星」を見ました。でもその光は6,500年も旅をしてきたのです。",
+    crabCard: (y) => `つまり星が爆発したのは${y}ごろで、1054年にその光が地球に届きました（1054年から6,500年を引いて計算）。`,
+    crabNow: (n) => `私たちの見るとおり、星雲は1054年から${n}年広がり続けています。`,
+    seen: "見えた",
+    exploded: "爆発した",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    kindTruth: { title: "Раждане или край на звезда?", yes: "Раждане", no: "Край", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица на идеята: не е снимка и не е в мащаб.",
+    names: { horse: "Конска глава", orion: "Мъглявината Орион", ring: "Мъглявината Пръстен", crab: "Мъглявината Рак", eagle: "Мъглявината Орел" },
+    distTitle: "Колко далеч са мъглявините?",
+    distHint: "Петте мъглявини от този път, в светлинни години. За мъглявината Орел НАСА и ЕКА дават различни числа: показани са и двете.",
+    ly: (a) => `${a} светлинни години`,
+    timeTitle: "Кога е тръгнала светлината им?",
+    timeHint: (y) => `Светлината, която виждаме през ${y} г., е тръгнала отдавна: колкото по-далеч е мъглявината, толкова по-стара е светлината.`,
+    bc: (y) => `${y} г. пр.н.е.`,
+    darkTitle: "Облак пред звездите",
+    darkHint: "Направи праха по-гъст: звездите зад облака изчезват и се появява тъмната форма на облака.",
+    dust: "прах",
+    hidden: (n, all) => `${n} от ${all} звезди зад облака са скрити`,
+    shellTitle: "Звезда изхвърля слоевете си",
+    shellHint: "Звезда като Слънцето в края си: външните ѝ слоеве се отдалечават и образуват растящ облак, планетарна мъглявина. В средата остава ядрото: бяло джудже.",
+    again: "Още веднъж",
+    crabTitle: "Кога наистина е избухнала звездата на Рак?",
+    crabHint: "Китайските астрономи видяха „звездата гостенка“ през 1054 г. Но светлината ѝ е пътувала 6500 години.",
+    crabCard: (y) => `Значи звездата е избухнала около ${y}; през 1054 г. светлината ѝ е стигнала Земята (изчислено от 1054 минус 6500 години).`,
+    crabNow: (n) => `От 1054 г. мъглявината расте вече ${n} години, както я виждаме.`,
+    seen: "видяна",
+    exploded: "избухнала",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
 const guesses = (tx, items) => guessGame({ text: tx.guess, items });
-const lyText = (tx, n) => tx.ly(n.ly.map((v) => num(tx, v)).join(tx.nf === "de" ? " oder " : " or "));
+const lyText = (tx, n) => tx.ly(n.ly.map((v) => num(tx, v)).join({ de: " oder ", ja: "または", bg: " или " }[tx.nf] ?? " or "));
 function slider(min, max, step, value, text) {
   const s = el("input");
   s.type = "range";
@@ -122,16 +176,29 @@ const KIND = {
     ["Die Säulen der Schöpfung im Adlernebel", true, "Geburt: Türme aus Gas und Staub, in denen neue Sterne entstehen."],
     ["Der Ringnebel", false, "Ende: die abgestoßenen Schichten eines sterbenden Sterns wie der Sonne (NASA)."],
   ],
+  ja: [
+    ["オリオン大星雲", true, "誕生：新しい恒星ができる領域です（NASA）。"],
+    ["かに星雲", false, "最期：超新星の残骸です（NASA）。"],
+    ["わし星雲の創造の柱", true, "誕生：新しい恒星ができるガスとちりの塔です。"],
+    ["環状星雲", false, "最期：太陽のような恒星が死ぬときに脱ぎ捨てた層です（NASA）。"],
+  ],
+  bg: [
+    ["Мъглявината Орион", true, "Раждане: област, в която се образуват нови звезди (НАСА)."],
+    ["Мъглявината Рак", false, "Край: останките от свръхнова (НАСА)."],
+    ["Стълбовете на сътворението в мъглявината Орел", true, "Раждане: кули от газ и прах, в които се образуват нови звезди."],
+    ["Мъглявината Пръстен", false, "Край: слоевете, изхвърлени от умираща звезда като Слънцето (НАСА)."],
+  ],
 };
 export function nebWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
-    truthGame(KIND[de ? "de" : "en"], tx.kindTruth),
+    truthGame((KIND[lang] ?? KIND.en), tx.kindTruth),
     distPart(tx),
     guesses(tx, [
-      { id: "orion1500", question: de ? "Wie viele Lichtjahre ist der Orionnebel entfernt?" : "How many light years away is the Orion Nebula?", min: 10, max: 100000, log: true, real: 1500, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: de ? "Etwa 1.500 Lichtjahre (NASA)." : "About 1,500 light years (NASA)." },
+      { id: "orion1500", question: L4({ de: "Wie viele Lichtjahre ist der Orionnebel entfernt?", en: "How many light years away is the Orion Nebula?", ja: "オリオン大星雲までは何光年？", bg: "На колко светлинни години е мъглявината Орион?" }), min: 10, max: 100000, log: true, real: 1500, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: L4({ de: "Etwa 1.500 Lichtjahre (NASA).", en: "About 1,500 light years (NASA).", ja: "約1,500光年（NASA）。", bg: "Около 1500 светлинни години (НАСА)." }) },
     ])
   );
   return root;
@@ -176,16 +243,27 @@ const PILLARS = {
     ["NASA und ESA nennen für den Adlernebel genau dieselbe Entfernung.", false, "Nein: Die NASA nennt 7.000 Lichtjahre, die ESA 6.500."],
     ["Webb zeigte die Säulen am 19. Oktober 2022 in einem neuen Bild.", true, "Ja, voller junger Sterne."],
   ],
+  ja: [
+    ["創造の柱はわし星雲にある。", true, "はい、へび座の方向です。"],
+    ["NASAとESAは、わし星雲までの距離をまったく同じ値にしている。", false, "いいえ：NASAは7,000光年、ESAは6,500光年としています。"],
+    ["ウェッブは2022年10月19日に創造の柱の新しい画像を公開した。", true, "はい、若い恒星でいっぱいでした。"],
+  ],
+  bg: [
+    ["Стълбовете на сътворението са в мъглявината Орел.", true, "Да, в съзвездието Змия."],
+    ["НАСА и ЕКА дават точно едно и също разстояние до мъглявината Орел.", false, "Не: НАСА казва 7000 светлинни години, ЕКА 6500."],
+    ["Уеб показа Стълбовете в нова снимка на 19 октомври 2022 г.", true, "Да, пълни с млади звезди."],
+  ],
 };
 export function nebPillarsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     timePart(tx),
-    truthGame(PILLARS[de ? "de" : "en"], tx.truth),
+    truthGame((PILLARS[lang] ?? PILLARS.en), tx.truth),
     guesses(tx, [
-      { id: "webb2022", question: de ? "In welchem Jahr zeigte Webb die Säulen der Schöpfung?" : "In which year did Webb show the Pillars of Creation?", min: 1990, max: 2026, real: 2022, tight: 0.0005, near: 0.002, show: (v) => String(v), realText: de ? "Am 19. Oktober 2022." : "On 19 October 2022." },
+      { id: "webb2022", question: L4({ de: "In welchem Jahr zeigte Webb die Säulen der Schöpfung?", en: "In which year did Webb show the Pillars of Creation?", ja: "ウェッブが創造の柱を公開したのは何年？", bg: "През коя година Уеб показа Стълбовете на сътворението?" }), min: 1990, max: 2026, real: 2022, tight: 0.0005, near: 0.002, show: (v) => String(v), realText: L4({ de: "Am 19. Oktober 2022.", en: "On 19 October 2022.", ja: "2022年10月19日。", bg: "На 19 октомври 2022 г." }) },
     ])
   );
   return root;
@@ -235,11 +313,12 @@ function darkPart(tx) {
 export function nebDarkWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     darkPart(tx),
     guesses(tx, [
-      { id: "horse1300", question: de ? "Wie viele Lichtjahre ist der Pferdekopfnebel entfernt?" : "How many light years away is the Horsehead Nebula?", min: 10, max: 100000, log: true, real: 1300, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: de ? "Etwa 1.300 Lichtjahre (ESA/Hubble): etwas näher als der Orionnebel." : "About 1,300 light years (ESA/Hubble): a little nearer than the Orion Nebula." },
+      { id: "horse1300", question: L4({ de: "Wie viele Lichtjahre ist der Pferdekopfnebel entfernt?", en: "How many light years away is the Horsehead Nebula?", ja: "馬頭星雲までは何光年？", bg: "На колко светлинни години е мъглявината Конска глава?" }), min: 10, max: 100000, log: true, real: 1300, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: L4({ de: "Etwa 1.300 Lichtjahre (ESA/Hubble): etwas näher als der Orionnebel.", en: "About 1,300 light years (ESA/Hubble): a little nearer than the Orion Nebula.", ja: "約1,300光年（ESA/ハッブル）：オリオン大星雲より少し近いのです。", bg: "Около 1300 светлинни години (ЕКА/Хъбъл): малко по-близо от мъглявината Орион." }) },
     ])
   );
   return root;
@@ -285,16 +364,27 @@ const RING = {
     ["Ein planetarischer Nebel hat etwas mit Planeten zu tun.", false, "Nein: Nur der Name klingt so; es ist die Wolke eines sterbenden Sterns."],
     ["Auch die Sonne wird einmal einen planetarischen Nebel bilden.", true, "Ja: So wird die Sonne enden (NASA)."],
   ],
+  ja: [
+    ["環状星雲は惑星状星雲だ。", true, "はい：死にゆく恒星が脱ぎ捨てた層です（NASA）。"],
+    ["惑星状星雲は惑星と関係がある。", false, "いいえ：名前がそう聞こえるだけで、死にゆく恒星の雲です。"],
+    ["太陽もいつか惑星状星雲をつくる。", true, "はい：太陽はそのように最期をむかえます（NASA）。"],
+  ],
+  bg: [
+    ["Мъглявината Пръстен е планетарна мъглявина.", true, "Да: слоевете, изхвърлени от умираща звезда (НАСА)."],
+    ["Планетарната мъглявина има нещо общо с планетите.", false, "Не: само името звучи така; това е облакът на умираща звезда."],
+    ["Някой ден и Слънцето ще образува планетарна мъглявина.", true, "Да: така ще свърши Слънцето (НАСА)."],
+  ],
 };
 export function nebRingWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     shellPart(tx),
-    truthGame(RING[de ? "de" : "en"], tx.truth),
+    truthGame((RING[lang] ?? RING.en), tx.truth),
     guesses(tx, [
-      { id: "ring2000", question: de ? "Wie viele Lichtjahre ist der Ringnebel entfernt?" : "How many light years away is the Ring Nebula?", min: 10, max: 100000, log: true, real: 2000, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: de ? "Etwa 2.000 Lichtjahre (NASA)." : "About 2,000 light years (NASA)." },
+      { id: "ring2000", question: L4({ de: "Wie viele Lichtjahre ist der Ringnebel entfernt?", en: "How many light years away is the Ring Nebula?", ja: "環状星雲までは何光年？", bg: "На колко светлинни години е мъглявината Пръстен?" }), min: 10, max: 100000, log: true, real: 2000, tight: 0.08, near: 0.3, show: (v) => tx.ly(num(tx, v)), realText: L4({ de: "Etwa 2.000 Lichtjahre (NASA).", en: "About 2,000 light years (NASA).", ja: "約2,000光年（NASA）。", bg: "Около 2000 светлинни години (НАСА)." }) },
     ])
   );
   return root;
@@ -340,16 +430,27 @@ const CRAB = {
     ["In seiner Mitte sitzt ein Pulsar: der Kern des explodierten Sterns.", true, "Ja, ein schnell rotierender Neutronenstern."],
     ["Der Stern explodierte im Jahr 1054.", false, "Nein: 1054 erreichte uns sein Licht; es war 6.500 Jahre unterwegs."],
   ],
+  ja: [
+    ["かに星雲は超新星の残骸だ。", true, "はい（NASA）。"],
+    ["その中心にはパルサーがある。爆発した星の中心核だ。", true, "はい、速く回る中性子星です。"],
+    ["その星は1054年に爆発した。", false, "いいえ：1054年にその光が私たちに届いたのです。光は6,500年旅をしてきました。"],
+  ],
+  bg: [
+    ["Мъглявината Рак е останка от свръхнова.", true, "Да (НАСА)."],
+    ["В центъра ѝ има пулсар: ядрото на избухналата звезда.", true, "Да, бързо въртяща се неутронна звезда."],
+    ["Звездата е избухнала през 1054 г.", false, "Не: през 1054 г. светлината ѝ е стигнала до нас; била е на път 6500 години."],
+  ],
 };
 export function nebCrabWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     crabPart(tx),
-    truthGame(CRAB[de ? "de" : "en"], tx.truth),
+    truthGame((CRAB[lang] ?? CRAB.en), tx.truth),
     guesses(tx, [
-      { id: "crab1054", question: de ? "In welchem Jahr sahen chinesische Astronomen den „Gaststern“?" : "In which year did Chinese astronomers see the “guest star”?", min: 0, max: 2026, real: 1054, tight: 0.005, near: 0.03, show: (v) => String(v), realText: de ? "1054." : "1054." },
+      { id: "crab1054", question: L4({ de: "In welchem Jahr sahen chinesische Astronomen den „Gaststern“?", en: "In which year did Chinese astronomers see the “guest star”?", ja: "中国の天文学者が「客星」を見たのは何年？", bg: "През коя година китайските астрономи видяха „звездата гостенка“?" }), min: 0, max: 2026, real: 1054, tight: 0.005, near: 0.03, show: (v) => String(v), realText: L4({ de: "1054.", en: "1054.", ja: "1054年。", bg: "През 1054 г." }) },
     ])
   );
   return root;

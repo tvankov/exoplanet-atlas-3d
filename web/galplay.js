@@ -92,8 +92,74 @@ const TEXT = {
     patchTitle: "Zwei winzige Stücke",
     patchHint: "Beide Bilder zeigen ein winziges Stück Himmel: Hubbles so groß wie ein Stecknadelkopf auf Armeslänge, Webbs so groß wie ein Sandkorn.",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。写真ではありません。",
+    farTitle: "銀河はどれくらい遠い？",
+    farHint: "棒の1本1本は光が進んできた道のりです。ソンブレロ銀河の光は2800万年前に出発しました。",
+    rows: { m31: "アンドロメダ：250万光年", m104: "ソンブレロ（M104）：2800万", m51: "子持ち銀河（M51）：3100万" },
+    timesFar: (n) => `ソンブレロ銀河はアンドロメダの約${n}倍遠くにあります。`,
+    sortTitle: "銀河を分けよう",
+    sortHint: "このスケッチはどの種類？渦巻銀河には腕があり、楕円銀河はなめらかな楕円、不規則銀河ははっきりした形がなく、レンズ状銀河は渦巻と楕円の中間のようなものです（NASA）。",
+    kinds: { spiral: "渦巻", elliptical: "楕円", lenticular: "レンズ状", irregular: "不規則" },
+    sortOf: (i, n) => `銀河 ${i}／${n}`,
+    sortRight: "正解！",
+    sortWrong: (k) => `少し違います：これは${k}です。`,
+    sortNext: "次の銀河",
+    sortDone: (n, all) => `${all}問中${n}問正解。`,
+    sortAgain: "最初から",
+    whirlTitle: "近づきあう銀河",
+    whirlHint: "小さな黄色っぽい銀河NGC 5195が、子持ち銀河の腕の1本を引っぱっているように見えます（NASA）。スケッチを見てみよう。",
+    deepTitle: "ピンの頭ほどの空に銀河がいっぱい",
+    deepHint: "ハッブルは、腕をのばしたときのピンの頭ほどの小さな空を長い時間見つめました。拡大してみよう。",
+    zoom: "拡大",
+    deepCard: "そこには遠くの銀河が約3,000個（NASA）。ここの点はスケッチで、本物の画像ではありません。",
+    webbTitle: "太陽ができたころの光",
+    webbHint: "銀河団SMACS 0723の光は46億年旅をしてきました。その道のりをたどろう。",
+    webbNow: (g) => `${g}十億年前`,
+    webbStart: "光が出発します。このころ太陽ができました。",
+    webbEnd: "2022年7月12日：ウェッブの最初のディープフィールドが公開されます。",
+    webbWay: "光は旅の途中です。",
+    patchTitle: "2つの小さな空",
+    patchHint: "どちらの画像も小さな空の一部です。ハッブルのものは腕をのばしたときのピンの頭ほど、ウェッブのものは砂粒ほどの大きさです。",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: не е снимка.",
+    farTitle: "Колко далеч са галактиките?",
+    farHint: "Всеки стълб е пътят, който е изминала светлината. Светлината от галактиката Сомбреро е тръгнала преди 28 милиона години.",
+    rows: { m31: "Андромеда: 2,5 милиона светлинни години", m104: "Сомбреро (M104): 28 милиона", m51: "Водовъртеж (M51): 31 милиона" },
+    timesFar: (n) => `Галактиката Сомбреро е около ${n} пъти по-далеч от Андромеда.`,
+    sortTitle: "Подреди галактиките",
+    sortHint: "Какъв вид е тази скица? Спиралните имат ръкави, елиптичните са гладки овали, неправилните нямат ясна форма, лещовидните са нещо средно между спирална и елиптична (НАСА).",
+    kinds: { spiral: "Спирална", elliptical: "Елиптична", lenticular: "Лещовидна", irregular: "Неправилна" },
+    sortOf: (i, n) => `Галактика ${i} от ${n}`,
+    sortRight: "Правилно!",
+    sortWrong: (k) => `Не съвсем: тази е ${k}.`,
+    sortNext: "Следваща галактика",
+    sortDone: (n, all) => `${n} от ${all} правилни.`,
+    sortAgain: "Отначало",
+    whirlTitle: "Близка среща",
+    whirlHint: "Малката жълтеникава галактика NGC 5195 сякаш дърпа един от ръкавите на галактиката Водовъртеж (НАСА). Гледай скицата.",
+    deepTitle: "Главичка на карфица, пълна с галактики",
+    deepHint: "Хъбъл гледа дълго време мъничко петно от небето, голямо колкото главичка на карфица на една ръка разстояние. Увеличи.",
+    zoom: "Увеличи",
+    deepCard: "В него: около 3000 далечни галактики (НАСА). Точките тук са скица, а не истинската снимка.",
+    webbTitle: "Светлина от времето, когато се е образувало Слънцето",
+    webbHint: "Светлината на купа SMACS 0723 е пътувала 4,6 милиарда години. Проследи я по пътя ѝ.",
+    webbNow: (g) => `Преди ${g} милиарда години`,
+    webbStart: "Светлината тръгва; горе-долу по това време се образува Слънцето.",
+    webbEnd: "12 юли 2022 г.: показано е първото дълбоко поле на Уеб.",
+    webbWay: "Светлината е на път.",
+    patchTitle: "Две мънички петна",
+    patchHint: "И двете снимки показват мъничко парче небе: това на Хъбъл е голямо колкото главичка на карфица на една ръка разстояние, това на Уеб колкото песъчинка.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -169,16 +235,27 @@ const WHAT = {
     ["Die Milchstraße ist die einzige Galaxie.", false, "Nein: Sie ist eine Galaxie unter vielen."],
     ["Die Sombrerogalaxie ist eine Spiralgalaxie.", true, "Ja, 28 Millionen Lichtjahre entfernt in der Jungfrau (NASA)."],
   ],
+  ja: [
+    ["銀河は恒星、惑星、ガスとちりの巨大な雲でできていて、重力でまとまっている。", true, "はい（NASA）。"],
+    ["天の川銀河はただ1つの銀河だ。", false, "いいえ：たくさんある銀河の1つです。"],
+    ["ソンブレロ銀河は渦巻銀河だ。", true, "はい。おとめ座の方向、2800万光年先にあります（NASA）。"],
+  ],
+  bg: [
+    ["Галактиката е изградена от звезди, планети и огромни облаци газ и прах, държани заедно от гравитацията.", true, "Да (НАСА)."],
+    ["Млечният път е единствената галактика.", false, "Не: той е една галактика сред много."],
+    ["Галактиката Сомбреро е спирална галактика.", true, "Да, на 28 милиона светлинни години в съзвездието Дева (НАСА)."],
+  ],
 };
 export function galWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     farPart(tx),
-    truthGame(WHAT[de ? "de" : "en"], tx.truth),
+    truthGame((WHAT[lang] ?? WHAT.en), tx.truth),
     guesses(tx, [
-      { id: "m104", question: de ? "Wie viele Millionen Lichtjahre ist die Sombrerogalaxie entfernt?" : "How many million light years away is the Sombrero Galaxy?", min: 0.1, max: 10000, log: true, step: 0.1, real: 28, tight: 0.08, near: 0.3, show: (v) => mly(tx, v), realText: de ? "28 Millionen Lichtjahre (NASA)." : "28 million light years (NASA)." },
+      { id: "m104", question: L4({ de: "Wie viele Millionen Lichtjahre ist die Sombrerogalaxie entfernt?", en: "How many million light years away is the Sombrero Galaxy?", ja: "ソンブレロ銀河までは何百万光年？", bg: "На колко милиона светлинни години е галактиката Сомбреро?" }), min: 0.1, max: 10000, log: true, step: 0.1, real: 28, tight: 0.08, near: 0.3, show: (v) => mly(tx, v), realText: L4({ de: "28 Millionen Lichtjahre (NASA).", en: "28 million light years (NASA).", ja: "2800万光年（NASA）。", bg: "28 милиона светлинни години (НАСА)." }) },
     ])
   );
   return root;
@@ -244,11 +321,21 @@ const TYPES = {
     ["Die Sterne elliptischer Galaxien sind im Allgemeinen jünger als die in Spiralen.", false, "Nein: Sie sind im Allgemeinen älter."],
     ["In Spiralen entstehen die jüngsten Sterne in den gasreichen Armen.", true, "Ja (NASA)."],
   ],
+  ja: [
+    ["ほとんどの銀河は渦巻銀河か楕円銀河だ。", true, "はい（NASA）。"],
+    ["楕円銀河の恒星は、ふつう渦巻銀河の恒星より若い。", false, "いいえ：ふつうはより年をとっています。"],
+    ["渦巻銀河では、最も若い恒星はガスの多い腕の中でできる。", true, "はい（NASA）。"],
+  ],
+  bg: [
+    ["Повечето галактики са спирални или елиптични.", true, "Да (НАСА)."],
+    ["Звездите на елиптичните галактики обикновено са по-млади от тези на спиралните.", false, "Не: обикновено са по-стари."],
+    ["В спиралните галактики най-младите звезди се образуват в богатите на газ ръкави.", true, "Да (НАСА)."],
+  ],
 };
 export function galTypesWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(sortPart(tx), truthGame(TYPES[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(sortPart(tx), truthGame((TYPES[lang] ?? TYPES.en), tx.truth));
   return root;
 }
 
@@ -292,11 +379,12 @@ function whirlPart(tx) {
 export function galWhirlWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     whirlPart(tx),
     guesses(tx, [
-      { id: "m51", question: de ? "Wie viele Millionen Lichtjahre ist die Whirlpool-Galaxie entfernt?" : "How many million light years away is the Whirlpool Galaxy?", min: 0.1, max: 10000, log: true, step: 0.1, real: 31, tight: 0.08, near: 0.3, show: (v) => mly(tx, v), realText: de ? "31 Millionen Lichtjahre, im Sternbild Jagdhunde (NASA)." : "31 million light years, in Canes Venatici (NASA)." },
+      { id: "m51", question: L4({ de: "Wie viele Millionen Lichtjahre ist die Whirlpool-Galaxie entfernt?", en: "How many million light years away is the Whirlpool Galaxy?", ja: "子持ち銀河までは何百万光年？", bg: "На колко милиона светлинни години е галактиката Водовъртеж?" }), min: 0.1, max: 10000, log: true, step: 0.1, real: 31, tight: 0.08, near: 0.3, show: (v) => mly(tx, v), realText: L4({ de: "31 Millionen Lichtjahre, im Sternbild Jagdhunde (NASA).", en: "31 million light years, in Canes Venatici (NASA).", ja: "3100万光年、りょうけん座の方向です（NASA）。", bg: "31 милиона светлинни години, в Ловджийски кучета (НАСА)." }) },
     ])
   );
   return root;
@@ -330,12 +418,13 @@ function deepPart(tx) {
 export function galHubbleWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     deepPart(tx),
     guesses(tx, [
-      { id: "hdf", question: de ? "Wie viele Galaxien fing das Hubble Deep Field ein?" : "How many galaxies did the Hubble Deep Field capture?", min: 1, max: 1000000, log: true, real: HDF_GALAXIES, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "Rund 3.000 (NASA)." : "About 3,000 (NASA)." },
-      { id: "hdfYear", question: de ? "In welchem Jahr entstand das Hubble Deep Field?" : "In which year was the Hubble Deep Field taken?", min: 1950, max: 2025, real: 1995, tight: 0.0003, near: 0.002, show: (v) => String(v), realText: de ? "1995." : "1995." },
+      { id: "hdf", question: L4({ de: "Wie viele Galaxien fing das Hubble Deep Field ein?", en: "How many galaxies did the Hubble Deep Field capture?", ja: "ハッブル・ディープ・フィールドには銀河がいくつ写った？", bg: "Колко галактики улови Дълбокото поле на Хъбъл?" }), min: 1, max: 1000000, log: true, real: HDF_GALAXIES, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "Rund 3.000 (NASA).", en: "About 3,000 (NASA).", ja: "約3,000個（NASA）。", bg: "Около 3000 (НАСА)." }) },
+      { id: "hdfYear", question: L4({ de: "In welchem Jahr entstand das Hubble Deep Field?", en: "In which year was the Hubble Deep Field taken?", ja: "ハッブル・ディープ・フィールドが撮られたのは何年？", bg: "През коя година е заснето Дълбокото поле на Хъбъл?" }), min: 1950, max: 2025, real: 1995, tight: 0.0003, near: 0.002, show: (v) => String(v), realText: L4({ de: "1995.", en: "1995.", ja: "1995年。", bg: "През 1995 г." }) },
     ])
   );
   return root;
@@ -393,12 +482,13 @@ function patchPart(tx) {
 export function galWebbWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     webbPart(tx),
     patchPart(tx),
     guesses(tx, [
-      { id: "smacs", question: de ? "Vor wie vielen Milliarden Jahren flog das Licht von SMACS 0723 los?" : "How many billion years ago did the light of SMACS 0723 set off?", min: 0.01, max: 100, log: true, step: 0.01, real: SMACS_GYR, tight: 0.05, near: 0.25, show: (v) => (de ? `vor ${num(tx, v, 2)} Milliarden Jahren` : `${num(tx, v, 2)} billion years ago`), realText: de ? "Vor 4,6 Milliarden Jahren, etwa als die Sonne entstand." : "4.6 billion years ago, about when the Sun formed." },
+      { id: "smacs", question: L4({ de: "Vor wie vielen Milliarden Jahren flog das Licht von SMACS 0723 los?", en: "How many billion years ago did the light of SMACS 0723 set off?", ja: "SMACS 0723の光は何十億年前に出発した？", bg: "Преди колко милиарда години е тръгнала светлината на SMACS 0723?" }), min: 0.01, max: 100, log: true, step: 0.01, real: SMACS_GYR, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `vor ${num(tx, v, 2)} Milliarden Jahren`, en: `${num(tx, v, 2)} billion years ago`, ja: `${num(tx, v * 10, 1)}億年前`, bg: `преди ${num(tx, v, 2)} милиарда години` })), realText: L4({ de: "Vor 4,6 Milliarden Jahren, etwa als die Sonne entstand.", en: "4.6 billion years ago, about when the Sun formed.", ja: "46億年前、太陽ができたころです。", bg: "Преди 4,6 милиарда години, горе-долу когато се е образувало Слънцето." }) },
     ])
   );
   return root;

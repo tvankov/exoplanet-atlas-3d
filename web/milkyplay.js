@@ -87,8 +87,74 @@ const TEXT = {
     gaiaOfAll: (p) => `Und Gaia DR3 selbst: höchstens etwa ${p} % der mehr als 100 Milliarden Sterne der Milchstraße.`,
     gaiaTime: "Gaia beendete seine Beobachtungen am 15. Januar 2025.",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。腕の形は正確な縮尺ではありません。",
+    galaxyTitle: "上から見た天の川銀河",
+    galaxyHint: "棒渦巻銀河です。渦巻の腕を持つ円盤と、まん中に恒星の棒があります。下の線は10万光年です。",
+    sun: "太陽",
+    centre: "中心",
+    countTitle: "星を数えよう",
+    countHint: "昼も夜も休まずに、1秒に1個ずつ星を数えたら：",
+    countCard: (y) => `1000億個の星を数えるのに${y}年以上かかります。`,
+    armsTitle: "太陽はどこ？",
+    armsHint: "腕をタップしよう。太陽は小さなオリオン腕の近く、いて座腕とペルセウス腕の間、中心から端までのほぼ中ほどにあります（NASA）。",
+    arms: { sgr: "いて座腕", ori: "オリオン腕", per: "ペルセウス腕" },
+    armsCard: (n) => `太陽は中心から約${n}光年のところにあります（NASA。ESOでは中心のブラックホールまで約27,000光年）。`,
+    orbitTitle: "中心のまわりを1周",
+    orbitHint: "太陽はすべての惑星を連れて天の川銀河の中心のまわりを回っています。ここでは1秒が1000万年です。",
+    orbitNow: (m) => `${m}百万年`,
+    orbitCard: (calc) => `NASA：時速72万km。1周は約2億3000万年（NASA）または2億4000万年（NASA、ESA）。26,000光年と時速72万kmから計算すると約${calc}百万年です。`,
+    lapsTitle: "太陽は何周した？",
+    laps: (a, b) => `46億年の間に約${a}から${b}周。`,
+    bandTitle: "なぜ帯に見える？",
+    bandHint: "私たちは平たい星の円盤の中にいます。視線を回してみよう。円盤にそって見るとたくさんの星を、円盤の外を見ると少しの星を通して見ることになります。",
+    gaze: (deg) => `円盤から${deg}°外を見る`,
+    seen: (n) => `この方向の星：${n}個`,
+    bandSketch: "遊びのモデルで、縮尺どおりではありません。",
+    gaiaTitle: "ガイアの数字",
+    gaiaRows: { dr3: "ガイアDR3（2022年6月13日）", near: "地図：326光年までの近くの星", bright: "地図：明るい星" },
+    gaiaShare: (p) => `地図はガイアDR3の天体の${p} %を示しています。`,
+    gaiaOfAll: (p) => `そしてガイアDR3そのものも、天の川銀河の1000億個を超える星のせいぜい約${p} %です。`,
+    gaiaTime: "ガイアの観測は2025年1月15日に終わりました。",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: формата на ръкавите не е в мащаб.",
+    galaxyTitle: "Млечният път отгоре",
+    galaxyHint: "Спирала с пречка: диск със спирални ръкави и пречка от звезди в средата. Линията долу е 100 000 светлинни години.",
+    sun: "Слънце",
+    centre: "център",
+    countTitle: "Преброй звездите",
+    countHint: "Ако броиш по една звезда всяка секунда, денем и нощем, без почивка:",
+    countCard: (y) => `ще ти трябват повече от ${y} години за 100 милиарда звезди.`,
+    armsTitle: "Къде е Слънцето?",
+    armsHint: "Докосни ръкав. Слънцето е близо до малкия ръкав на Орион, между ръкава на Стрелец и ръкава на Персей, около средата от центъра до края (НАСА).",
+    arms: { sgr: "Ръкав на Стрелец", ori: "Ръкав на Орион", per: "Ръкав на Персей" },
+    armsCard: (n) => `Слънцето е на около ${n} светлинни години от центъра (НАСА; ESO: около 27 000 до черната дупка там).`,
+    orbitTitle: "Веднъж около центъра",
+    orbitHint: "Слънцето с всичките си планети обикаля около центъра на Млечния път. Тук една секунда е 10 милиона години.",
+    orbitNow: (m) => `${m} милиона години`,
+    orbitCard: (calc) => `НАСА: 720 000 km/h; една обиколка около 230 (НАСА) или 240 милиона години (НАСА, ЕКА). Изчислено от 26 000 светлинни години и 720 000 km/h: около ${calc} милиона години.`,
+    lapsTitle: "Колко пъти е обиколило Слънцето?",
+    laps: (a, b) => `За своите 4,6 милиарда години около ${a} до ${b} пъти.`,
+    bandTitle: "Защо ивица?",
+    bandHint: "Ние сме вътре в плосък диск от звезди. Завърти погледа си: по протежение на диска гледаш през много звезди, извън него през малко.",
+    gaze: (deg) => `Поглед ${deg}° извън диска`,
+    seen: (n) => `${n} звезди в тази посока`,
+    bandSketch: "Игрови модел, не в мащаб.",
+    gaiaTitle: "Числата на Гая",
+    gaiaRows: { dr3: "Гая DR3 (13 юни 2022 г.)", near: "карта: близки звезди до 326 светлинни години", bright: "карта: ярки звезди" },
+    gaiaShare: (p) => `Картата показва ${p} % от източниците на Гая DR3.`,
+    gaiaOfAll: (p) => `А самата Гая DR3: най-много около ${p} % от над 100-те милиарда звезди на Млечния път.`,
+    gaiaTime: "Наблюденията на Гая приключиха на 15 януари 2025 г.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -188,13 +254,14 @@ function countPart(tx) {
 export function mwWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     galaxyPart(tx),
     countPart(tx),
     guesses(tx, [
-      { id: "mwSize", question: de ? "Wie viele Lichtjahre ist die Milchstraße groß?" : "How many light years across is the Milky Way?", min: 100, max: 10000000, log: true, real: 100000, tight: 0.1, near: 0.4, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Mehr als 100.000 Lichtjahre (NASA)." : "More than 100,000 light years (NASA)." },
-      { id: "mwStars", question: de ? "Wie viele Milliarden Sterne hat die Milchstraße mindestens?" : "At least how many billion stars does the Milky Way have?", min: 1, max: 10000, log: true, real: 100, tight: 0.1, near: 0.4, show: (v) => (de ? `${num(tx, v)} Milliarden` : `${num(tx, v)} billion`), realText: de ? "Mehr als hundert Milliarden (ESA)." : "More than a hundred billion (ESA)." },
+      { id: "mwSize", question: L4({ de: "Wie viele Lichtjahre ist die Milchstraße groß?", en: "How many light years across is the Milky Way?", ja: "天の川銀河の直径は何光年？", bg: "Колко светлинни години е диаметърът на Млечния път?" }), min: 100, max: 10000000, log: true, real: 100000, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Mehr als 100.000 Lichtjahre (NASA).", en: "More than 100,000 light years (NASA).", ja: "10万光年以上（NASA）。", bg: "Повече от 100 000 светлинни години (НАСА)." }) },
+      { id: "mwStars", question: L4({ de: "Wie viele Milliarden Sterne hat die Milchstraße mindestens?", en: "At least how many billion stars does the Milky Way have?", ja: "天の川銀河には少なくとも何十億個の星がある？", bg: "Поне колко милиарда звезди има Млечният път?" }), min: 1, max: 10000, log: true, real: 100, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${num(tx, v)} Milliarden`, en: `${num(tx, v)} billion`, ja: `${num(tx, v * 10)}億`, bg: `${num(tx, v)} милиарда` })), realText: L4({ de: "Mehr als hundert Milliarden (ESA).", en: "More than a hundred billion (ESA).", ja: "1000億個以上（ESA）。", bg: "Повече от сто милиарда (ЕКА)." }) },
     ])
   );
   return root;
@@ -244,11 +311,12 @@ function armsPart(tx) {
 export function mwArmWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     armsPart(tx),
     guesses(tx, [
-      { id: "sunCentre", question: de ? "Wie viele Lichtjahre ist die Sonne von der Mitte der Milchstraße entfernt?" : "How many light years is the Sun from the centre of the Milky Way?", min: 100, max: 1000000, log: true, real: 26000, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Etwa 26.000 Lichtjahre (NASA: 8 Kiloparsec)." : "About 26,000 light years (NASA: 8 kiloparsecs)." },
+      { id: "sunCentre", question: L4({ de: "Wie viele Lichtjahre ist die Sonne von der Mitte der Milchstraße entfernt?", en: "How many light years is the Sun from the centre of the Milky Way?", ja: "太陽は天の川銀河の中心から何光年？", bg: "На колко светлинни години е Слънцето от центъра на Млечния път?" }), min: 100, max: 1000000, log: true, real: 26000, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Etwa 26.000 Lichtjahre (NASA: 8 Kiloparsec).", en: "About 26,000 light years (NASA: 8 kiloparsecs).", ja: "約26,000光年（NASA：8キロパーセク）。", bg: "Около 26 000 светлинни години (НАСА: 8 килопарсека)." }) },
     ])
   );
   return root;
@@ -290,13 +358,14 @@ function lapsPart(tx) {
 export function mwOrbitWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     orbitPart(tx),
     lapsPart(tx),
     guesses(tx, [
-      { id: "mwSpeed", question: de ? "Wie viele Kilometer pro Stunde reist die Sonne um die Mitte der Milchstraße?" : "How many kilometres per hour does the Sun travel round the centre of the Milky Way?", min: 100, max: 100000000, log: true, real: 720000, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} km/h`, realText: de ? "Im Mittel 720.000 km/h (NASA)." : "720,000 km/h on average (NASA)." },
-      { id: "mwLap", question: de ? "Wie viele Millionen Jahre dauert eine Runde?" : "How many million years does one lap take?", min: 1, max: 100000, log: true, real: 235, tight: 0.03, near: 0.25, show: (v) => (de ? `${num(tx, v)} Millionen Jahre` : `${num(tx, v)} million years`), realText: de ? "Etwa 230 (NASA) oder 240 Millionen Jahre (NASA, ESA)." : "About 230 (NASA) or 240 million years (NASA, ESA)." },
+      { id: "mwSpeed", question: L4({ de: "Wie viele Kilometer pro Stunde reist die Sonne um die Mitte der Milchstraße?", en: "How many kilometres per hour does the Sun travel round the centre of the Milky Way?", ja: "太陽は天の川銀河の中心のまわりを時速何kmで進んでいる？", bg: "С колко километра в час се движи Слънцето около центъра на Млечния път?" }), min: 100, max: 100000000, log: true, real: 720000, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} km/h`, realText: L4({ de: "Im Mittel 720.000 km/h (NASA).", en: "720,000 km/h on average (NASA).", ja: "平均時速72万km（NASA）。", bg: "Средно 720 000 km/h (НАСА)." }) },
+      { id: "mwLap", question: L4({ de: "Wie viele Millionen Jahre dauert eine Runde?", en: "How many million years does one lap take?", ja: "1周するのに何百万年かかる？", bg: "Колко милиона години трае една обиколка?" }), min: 1, max: 100000, log: true, real: 235, tight: 0.03, near: 0.25, show: (v) => (L4({ de: `${num(tx, v)} Millionen Jahre`, en: `${num(tx, v)} million years`, ja: `${num(tx, v * 100)}万年`, bg: `${num(tx, v)} милиона години` })), realText: L4({ de: "Etwa 230 (NASA) oder 240 Millionen Jahre (NASA, ESA).", en: "About 230 (NASA) or 240 million years (NASA, ESA).", ja: "約2億3000万年（NASA）または2億4000万年（NASA、ESA）。", bg: "Около 230 (НАСА) или 240 милиона години (НАСА, ЕКА)." }) },
     ])
   );
   return root;
@@ -362,11 +431,21 @@ const BAND = {
     ["Wir sehen die Milchstraße von außen, wie ein Foto einer fernen Galaxie.", false, "Nein: Die Sonne liegt selbst in der Scheibe, wir sehen sie von innen."],
     ["In Richtung Schütze blicken wir zur Mitte.", true, "Ja: Dort zeigt das Band zur Mitte."],
   ],
+  ja: [
+    ["夜空の淡い帯は、真横から見た私たちの銀河の円盤だ。", true, "はい（NASA）。"],
+    ["私たちは、遠くの銀河の写真のように、天の川銀河を外から見ている。", false, "いいえ：太陽は円盤の中にあり、私たちは内側から見ています。"],
+    ["いて座の方向を見ると、中心を見ていることになる。", true, "はい：そこでは帯がまん中を指しています。"],
+  ],
+  bg: [
+    ["Бледата ивица в нощното небе е дискът на собствената ни галактика, видян отстрани.", true, "Да (НАСА)."],
+    ["Виждаме Млечния път отвън, като снимка на далечна галактика.", false, "Не: Слънцето е в самия диск, виждаме го отвътре."],
+    ["Към Стрелец гледаме към центъра.", true, "Да: там ивицата сочи към средата."],
+  ],
 };
 export function mwBandWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(bandPart(tx), truthGame(BAND[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(bandPart(tx), truthGame((BAND[lang] ?? BAND.en), tx.truth));
   return root;
 }
 
@@ -394,12 +473,13 @@ function gaiaPart(tx) {
 export function mwGaiaWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     gaiaPart(tx),
     guesses(tx, [
-      { id: "dr3", question: de ? "Wie viele Milliarden Quellen enthält Gaia DR3?" : "How many billion sources does Gaia DR3 hold?", min: 0.01, max: 1000, log: true, step: 0.01, real: 1.81, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 2)} Milliarden` : `${num(tx, v, 2)} billion`), realText: de ? "1.811.709.771, etwa 1,8 Milliarden." : "1,811,709,771, about 1.8 billion." },
-      { id: "gaiaEnd", question: de ? "In welchem Jahr beendete Gaia seine Beobachtungen?" : "In which year did Gaia end its observations?", min: 2000, max: 2026, real: 2025, tight: 0.0003, near: 0.001, show: (v) => String(v), realText: de ? "Am 15. Januar 2025." : "On 15 January 2025." },
+      { id: "dr3", question: L4({ de: "Wie viele Milliarden Quellen enthält Gaia DR3?", en: "How many billion sources does Gaia DR3 hold?", ja: "ガイアDR3には天体が何十億個ある？", bg: "Колко милиарда източника съдържа Гая DR3?" }), min: 0.01, max: 1000, log: true, step: 0.01, real: 1.81, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 2)} Milliarden`, en: `${num(tx, v, 2)} billion`, ja: `${num(tx, v * 10, 1)}億`, bg: `${num(tx, v, 2)} милиарда` })), realText: L4({ de: "1.811.709.771, etwa 1,8 Milliarden.", en: "1,811,709,771, about 1.8 billion.", ja: "1,811,709,771個、約18億個です。", bg: "1 811 709 771, около 1,8 милиарда." }) },
+      { id: "gaiaEnd", question: L4({ de: "In welchem Jahr beendete Gaia seine Beobachtungen?", en: "In which year did Gaia end its observations?", ja: "ガイアが観測を終えたのは何年？", bg: "През коя година Гая приключи наблюденията си?" }), min: 2000, max: 2026, real: 2025, tight: 0.0003, near: 0.001, show: (v) => String(v), realText: L4({ de: "Am 15. Januar 2025.", en: "On 15 January 2025.", ja: "2025年1月15日。", bg: "На 15 януари 2025 г." }) },
     ])
   );
   return root;

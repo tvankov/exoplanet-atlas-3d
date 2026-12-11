@@ -123,8 +123,102 @@ const TEXT = {
     futureSun: "Die Sonne ist ein Roter Riese geworden.",
     futureYet: "Die Sonne leuchtet noch wie heute.",
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。測るためのものではありません。",
+    model: "遊びのモデルです。考え方を示すもので、本当の数値ではありません。",
+    timeTitle: "最初の1秒から今まで",
+    timeHint: "スライダーの1目盛りは、1つ前の10倍の長さです。",
+    moments: {
+      soup: "1秒：光と粒子のとても熱いスープ。",
+      helium: "5分：今あるヘリウムのほとんどができた。",
+      light: "38万年：私たちが見られる最も古い光。",
+      dark: "約2億年後：暗黒の時代が終わり、最初の恒星と銀河が集まる。",
+      sun: "92億年：太陽ができる。",
+      now: "138億年：今。",
+    },
+    before: "最初の1秒より前。",
+    after: (v) => `${v}後`,
+    units: { s: "秒", min: "分", y: "年", my: "百万年", gy: "十億年" },
+    sortTitle: "ビッグバン？それとも恒星？",
+    sortHint: "それぞれの元素はどこから来た？最初の元素はビッグバンで、重い元素はあとで恒星の中でできました。",
+    elements: { H: "水素", He: "ヘリウム", Li: "リチウム", Be: "ベリリウム", C: "炭素", O: "酸素", Fe: "鉄" },
+    origins: { bang: "ビッグバン", stars: "恒星" },
+    sortRight: "正解！",
+    sortWrong: (o) => `少し違います：答えは${o}です。`,
+    traces: "ビッグバンでできたリチウムとベリリウムはごくわずかです。",
+    sortDone: (n, all) => `${all}問中${n}問正解。`,
+    sortAgain: "最初から",
+    sortNext: "次の元素",
+    darkTitle: "暗黒の時代",
+    darkHint: "最も古い光のあと、宇宙は暗いままです。時間を進めよう。最初の恒星が輝くのはいつ？",
+    darkAt: (m) => `ビッグバンから${m}百万年後`,
+    darkStill: "まだ暗い：恒星はまだありません。",
+    darkFirst: "最初の恒星が輝き、数億年かけて最初の銀河に集まります。",
+    energyTitle: "どんどん速く",
+    energyHint: "2つの銀河が離れていきます。一定の膨張と、1998年に見つかったように速くなっていく膨張を比べよう。",
+    kinds: { steady: "一定", faster: "加速" },
+    pieTitle: "宇宙は何でできている？",
+    pie: { energy: "ダークエネルギー 約68 %", dark: "ダークマター 約27 %", normal: "ふつうの物質 約5 %" },
+    pieNote: "NASA。NASAのほかのページでは、ダークエネルギーは68.3から70 %です。",
+    futureTitle: "未来へ",
+    futureHint: "未来へ進もう。約50億年後、太陽は赤色巨星になります。",
+    futureAt: (g) => `${g}十億年後`,
+    futureNow: "今",
+    futureSun: "太陽は赤色巨星になりました。",
+    futureYet: "太陽は今と同じように輝いています。",
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: не е за измерване.",
+    model: "Игрови модел: показва идеята, а не истински числа.",
+    timeTitle: "От първата секунда до днес",
+    timeHint: "Всяка стъпка на плъзгача е десет пъти по-дълга от предишната.",
+    moments: {
+      soup: "1 секунда: изключително гореща супа от светлина и частици.",
+      helium: "5 минути: образувал се е по-голямата част от днешния хелий.",
+      light: "380 000 години: най-старата светлина, която можем да видим.",
+      dark: "Около 200 милиона години по-късно: тъмните времена свършват, първите звезди и галактики се събират.",
+      sun: "9,2 милиарда години: образува се Слънцето.",
+      now: "13,8 милиарда години: днес.",
+    },
+    before: "Преди първата секунда.",
+    after: (v) => `след ${v}`,
+    units: { s: "секунди", min: "минути", y: "години", my: "милиона години", gy: "милиарда години" },
+    sortTitle: "Големия взрив или звездите?",
+    sortHint: "Откъде идва всеки елемент? Първите са се образували при Големия взрив, по-тежките по-късно в звездите.",
+    elements: { H: "Водород", He: "Хелий", Li: "Литий", Be: "Берилий", C: "Въглерод", O: "Кислород", Fe: "Желязо" },
+    origins: { bang: "Големия взрив", stars: "Звездите" },
+    sortRight: "Правилно!",
+    sortWrong: (o) => `Не съвсем: отговорът е ${o}.`,
+    traces: "При Големия взрив са се образували само следи от литий и берилий.",
+    sortDone: (n, all) => `${n} от ${all} правилни.`,
+    sortAgain: "Отначало",
+    sortNext: "Следващ елемент",
+    darkTitle: "Тъмните времена",
+    darkHint: "След най-старата светлина вселената остава тъмна. Придвижи се във времето: кога светват първите звезди?",
+    darkAt: (m) => `${m} милиона години след Големия взрив`,
+    darkStill: "Още е тъмно: все още няма звезди.",
+    darkFirst: "Първите звезди светват и се събират в първите галактики, за няколкостотин милиона години.",
+    energyTitle: "Все по-бързо",
+    energyHint: "Две галактики се отдалечават. Сравни равномерно разширение с такова, което се ускорява, както беше открито през 1998 г.",
+    kinds: { steady: "равномерно", faster: "по-бързо" },
+    pieTitle: "От какво е направена вселената?",
+    pie: { energy: "тъмна енергия около 68 %", dark: "тъмна материя около 27 %", normal: "обикновена материя около 5 %" },
+    pieNote: "НАСА; други страници на НАСА дават от 68,3 до 70 % за тъмната енергия.",
+    futureTitle: "В бъдещето",
+    futureHint: "Придвижи се в бъдещето. След около 5 милиарда години Слънцето става червен гигант.",
+    futureAt: (g) => `След ${g} милиарда години`,
+    futureNow: "Днес",
+    futureSun: "Слънцето е станало червен гигант.",
+    futureYet: "Слънцето още свети като днес.",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -208,11 +302,21 @@ const START = {
     ["Eine Sekunde nach dem Urknall war das Universum kalt und dunkel.", false, "Nein: eine extrem heiße Suppe aus Licht und Teilchen."],
     ["Die Kosmologie hält es für wahrscheinlich, dass sich das Universum für immer ausdehnt.", true, "Ja (NASA)."],
   ],
+  ja: [
+    ["宇宙は約138億年前に始まった。", true, "はい（NASA）。"],
+    ["ビッグバンの1秒後、宇宙は冷たくて暗かった。", false, "いいえ：光と粒子のとても熱いスープでした。"],
+    ["宇宙論では、宇宙は永遠に膨張し続ける可能性が高いと考えられている。", true, "はい（NASA）。"],
+  ],
+  bg: [
+    ["Вселената е започнала преди около 13,8 милиарда години.", true, "Да (НАСА)."],
+    ["Една секунда след Големия взрив вселената е била студена и тъмна.", false, "Не: изключително гореща супа от светлина и частици."],
+    ["Космологията смята за вероятно вселената да се разширява вечно.", true, "Да (НАСА)."],
+  ],
 };
 export function bbStartWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(timePart(tx), truthGame(START[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(timePart(tx), truthGame((START[lang] ?? START.en), tx.truth));
   return root;
 }
 
@@ -269,11 +373,12 @@ function sortPart(tx) {
 export function bbElementsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     sortPart(tx),
     guesses(tx, [
-      { id: "heliumMin", question: de ? "Nach wie vielen Minuten war das meiste heutige Helium entstanden?" : "After how many minutes had most of today's helium formed?", min: 0, max: 600, real: 5, tight: 0.05, near: 0.25, show: (v) => `${v} min`, realText: de ? "Nach fünf Minuten (NASA)." : "After five minutes (NASA)." },
+      { id: "heliumMin", question: L4({ de: "Nach wie vielen Minuten war das meiste heutige Helium entstanden?", en: "After how many minutes had most of today's helium formed?", ja: "今あるヘリウムのほとんどは何分後にできた？", bg: "След колко минути се е образувал по-голямата част от днешния хелий?" }), min: 0, max: 600, real: 5, tight: 0.05, near: 0.25, show: (v) => `${v} min`, realText: L4({ de: "Nach fünf Minuten (NASA).", en: "After five minutes (NASA).", ja: "5分後（NASA）。", bg: "След пет минути (НАСА)." }) },
     ])
   );
   return root;
@@ -312,11 +417,12 @@ function darkPart(tx) {
 export function bbDarkWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     darkPart(tx),
     guesses(tx, [
-      { id: "darkMyr", question: de ? "Wie viele Millionen Jahre blieb das Universum nach dem ältesten Licht dunkel?" : "For how many million years did the universe stay dark after the oldest light?", min: 1, max: 10000, log: true, real: 200, tight: 0.05, near: 0.3, show: (v) => num(tx, v), realText: de ? "Etwa 200 Millionen Jahre (NASA)." : "About 200 million years (NASA)." },
+      { id: "darkMyr", question: L4({ de: "Wie viele Millionen Jahre blieb das Universum nach dem ältesten Licht dunkel?", en: "For how many million years did the universe stay dark after the oldest light?", ja: "最も古い光のあと、宇宙は何百万年暗いままだった？", bg: "Колко милиона години вселената е останала тъмна след най-старата светлина?" }), min: 1, max: 10000, log: true, real: 200, tight: 0.05, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "Etwa 200 Millionen Jahre (NASA).", en: "About 200 million years (NASA).", ja: "約2億年（NASA）。", bg: "Около 200 милиона години (НАСА)." }) },
     ])
   );
   return root;
@@ -373,13 +479,14 @@ function piePart(tx) {
 export function bbEnergyWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     energyPart(tx),
     piePart(tx),
     guesses(tx, [
-      { id: "accel", question: de ? "In welchem Jahr fanden zwei Teams, dass sich das Universum beschleunigt ausdehnt?" : "In which year did two teams find that the expansion speeds up?", min: 1900, max: 2025, real: 1998, tight: 0.0003, near: 0.002, show: (v) => String(v), realText: de ? "1998, mit fernen Supernovae; Nobelpreis 2011 für Riess, Perlmutter und Schmidt." : "1998, with distant supernovae; Nobel Prize 2011 for Riess, Perlmutter and Schmidt." },
-      { id: "energyShare", question: de ? "Wie viel Prozent des Universums ist Dunkle Energie?" : "What percentage of the universe is dark energy?", min: 0, max: 100, real: 68, tight: 0.02, near: 0.06, show: (v) => `${v} %`, realText: de ? "Etwa 68 % (NASA); andere NASA-Seiten nennen 68,3 bis 70 %." : "About 68 % (NASA); other NASA pages give 68.3 to 70 %." },
+      { id: "accel", question: L4({ de: "In welchem Jahr fanden zwei Teams, dass sich das Universum beschleunigt ausdehnt?", en: "In which year did two teams find that the expansion speeds up?", ja: "膨張が速くなっていることを2つのチームが見つけたのは何年？", bg: "През коя година два екипа откриха, че разширението се ускорява?" }), min: 1900, max: 2025, real: 1998, tight: 0.0003, near: 0.002, show: (v) => String(v), realText: L4({ de: "1998, mit fernen Supernovae; Nobelpreis 2011 für Riess, Perlmutter und Schmidt.", en: "1998, with distant supernovae; Nobel Prize 2011 for Riess, Perlmutter and Schmidt.", ja: "1998年、遠くの超新星によって。2011年にリース、パールマッター、シュミットがノーベル賞を受けました。", bg: "През 1998 г., с далечни свръхнови; Нобелова награда 2011 г. за Рийс, Пърлмутър и Шмит." }) },
+      { id: "energyShare", question: L4({ de: "Wie viel Prozent des Universums ist Dunkle Energie?", en: "What percentage of the universe is dark energy?", ja: "宇宙の何パーセントがダークエネルギー？", bg: "Колко процента от вселената е тъмна енергия?" }), min: 0, max: 100, real: 68, tight: 0.02, near: 0.06, show: (v) => `${v} %`, realText: L4({ de: "Etwa 68 % (NASA); andere NASA-Seiten nennen 68,3 bis 70 %.", en: "About 68 % (NASA); other NASA pages give 68.3 to 70 %.", ja: "約68 %（NASA）。NASAのほかのページでは68.3から70 %です。", bg: "Около 68 % (НАСА); други страници на НАСА дават от 68,3 до 70 %." }) },
     ])
   );
   return root;
@@ -418,10 +525,20 @@ const FUTURE = {
     ["Es ist sicher, dass Milchstraße und Andromeda zusammenstoßen.", false, "Nein: Die Studie von 2025 gibt nur 50 zu 50 in den nächsten 10 Milliarden Jahren."],
     ["Eine Vorhersage der Zukunft gilt, solange die Daten sie tragen.", true, "Ja: Neue Daten können sie ändern."],
   ],
+  ja: [
+    ["太陽は約50億年後に赤色巨星になる。", true, "はい。"],
+    ["天の川銀河とアンドロメダ銀河が衝突するのは確実だ。", false, "いいえ：2025年の研究では、今後100億年で50対50にすぎません。"],
+    ["未来の予測は、データが支えるかぎり成り立つ。", true, "はい：新しいデータで変わることがあります。"],
+  ],
+  bg: [
+    ["Слънцето става червен гигант след около 5 милиарда години.", true, "Да."],
+    ["Сигурно е, че Млечният път и Андромеда ще се сблъскат.", false, "Не: изследването от 2025 г. дава само 50:50 в следващите 10 милиарда години."],
+    ["Прогнозата за бъдещето важи, докато данните я подкрепят.", true, "Да: нови данни могат да я променят."],
+  ],
 };
 export function bbFutureWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(futurePart(tx), truthGame(FUTURE[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(futurePart(tx), truthGame((FUTURE[lang] ?? FUTURE.en), tx.truth));
   return root;
 }

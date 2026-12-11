@@ -81,8 +81,66 @@ const TEXT = {
     webHint: "Galaxien und Haufen liegen in verdrehten Fäden, mit leeren Räumen dazwischen (NASA).",
     views: { dots: "Galaxien", net: "Fäden" },
   },
+  ja: {
+    nf: "ja",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    sketch: "スケッチです。写真ではなく、測るためのものでもありません。",
+    model: "遊びのモデルです。考え方を示すもので、本当の数値ではありません。",
+    virgoTitle: "おとめ座銀河団",
+    virgoHint: "銀河1つにつき点1つ。約2,000個で、まん中に巨大銀河M87があります。",
+    virgoCard: (n) => `局所銀河群には50を超える銀河があり、おとめ座銀河団には約2,000個、およそ${n}倍です。`,
+    gasTitle: "銀河と銀河の間には何がある？",
+    gasHint: "目に見える光とX線を切りかえよう。",
+    lights: { seen: "可視光", xray: "X線" },
+    gasSeen: "可視光では：銀河と、その間の暗い空間。",
+    gasXray: "X線では：熱く薄いガスが間の空間を満たしていて、すべての銀河を合わせたより多くの質量があります（NASAチャンドラ）。",
+    zwickyTitle: "ツビッキーのなぞ",
+    zwickyHint: "銀河は測定どおりの速さで動きます。銀河団に質量を足してみよう。いつ銀河はまとまったままになる？",
+    mass: (m) => `質量：見える質量の${m}倍`,
+    stay: (n, all) => `${all}個中${n}個の銀河が銀河団にとどまります。`,
+    zwickyCard: "ツビッキーは1933年に気づきました。見える質量だけでは、かみのけ座銀河団の銀河はばらばらに飛び散ってしまうはずです。見えるよりずっと多くの質量があるにちがいありません。",
+    pieTitle: "宇宙は何でできている？",
+    pie: { energy: "ダークエネルギー 約68 %", dark: "ダークマター 約27 %", normal: "ふつうの物質 約5 %" },
+    pieNote: "NASA。恒星、惑星、ガスなど、私たちに見えるものはすべて5 %の中に入ります。",
+    lensTitle: "質量でできたレンズ",
+    lensHint: "遠くの銀河を銀河団の後ろに動かそう。その光は曲げられ、ゆがみ、拡大されます。",
+    move: "銀河を動かす",
+    webTitle: "宇宙の大規模構造",
+    webHint: "銀河と銀河団は、ねじれた糸のように並び、その間には空っぽの空間があります（NASA）。",
+    views: { dots: "銀河", net: "糸" },
+  },
+  bg: {
+    nf: "bg",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    sketch: "Скица: не е снимка и не е за измерване.",
+    model: "Игрови модел: показва идеята, а не истински числа.",
+    virgoTitle: "Купът Дева",
+    virgoHint: "Една точка за всяка галактика: около 2000, с гигантската галактика M87 в средата.",
+    virgoCard: (n) => `Местната група има над 50 галактики; купът Дева около 2000, около ${n} пъти повече.`,
+    gasTitle: "Какво има между галактиките?",
+    gasHint: "Превключи между светлината, която виждат очите ни, и рентгеновите лъчи.",
+    lights: { seen: "Видима светлина", xray: "Рентгенови лъчи" },
+    gasSeen: "Във видима светлина: галактиките, с тъмно пространство между тях.",
+    gasXray: "В рентгенови лъчи: горещ, рядък газ изпълва пространството между тях, с повече маса от всички галактики (НАСА Чандра).",
+    zwickyTitle: "Загадката на Цвики",
+    zwickyHint: "Галактиките се движат толкова бързо, колкото е измерено. Дай на купа повече маса: кога остават заедно?",
+    mass: (m) => `Маса: ${m} × видимата маса`,
+    stay: (n, all) => `${n} от ${all} галактики остават в купа.`,
+    zwickyCard: "Цвики видя през 1933 г.: само с видимата маса галактиките на купа Косата на Вероника биха се разлетели. Трябваше да има много повече маса от видимата.",
+    pieTitle: "От какво е направена вселената?",
+    pie: { energy: "тъмна енергия около 68 %", dark: "тъмна материя около 27 %", normal: "обикновена материя около 5 %" },
+    pieNote: "НАСА. Звездите, планетите и газът, всичко, което можем да видим, са в тези 5 %.",
+    lensTitle: "Леща от маса",
+    lensHint: "Премести далечната галактика зад купа. Светлината ѝ се огъва, изкривява и увеличава.",
+    move: "Премести галактиката",
+    webTitle: "Космическата мрежа",
+    webHint: "Галактиките и куповете лежат в усукани нишки, с празни пространства между тях (НАСА).",
+    views: { dots: "Галактики", net: "Нишки" },
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -132,17 +190,28 @@ const WHAT = {
     ["Ein Galaxienhaufen enthält höchstens zehn Galaxien.", false, "Nein: Hunderte bis Tausende (NASA)."],
     ["Die Riesengalaxie M87 sitzt in der Mitte des Virgohaufens.", true, "Ja: Ihr Schwarzes Loch wurde als erstes fotografiert."],
   ],
+  ja: [
+    ["銀河団は、重力でまとまっている宇宙で最大の天体だ。", true, "はい（NASAチャンドラ）。"],
+    ["銀河団にある銀河は多くても10個だ。", false, "いいえ：数百から数千個です（NASA）。"],
+    ["巨大銀河M87はおとめ座銀河団のまん中にある。", true, "はい：そのブラックホールは初めて撮影されたブラックホールです。"],
+  ],
+  bg: [
+    ["Галактичните купове са най-големите обекти във вселената, държани заедно от гравитацията.", true, "Да (НАСА Чандра)."],
+    ["Галактичният куп съдържа най-много десет галактики.", false, "Не: от стотици до хиляди (НАСА)."],
+    ["Гигантската галактика M87 е в средата на купа Дева.", true, "Да: нейната черна дупка беше първата снимана."],
+  ],
 };
 export function clWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     virgoPart(tx),
-    truthGame(WHAT[de ? "de" : "en"], tx.truth),
+    truthGame((WHAT[lang] ?? WHAT.en), tx.truth),
     guesses(tx, [
-      { id: "virgo", question: de ? "Wie viele Galaxien hat der Virgohaufen?" : "How many galaxies does the Virgo Cluster have?", min: 10, max: 1000000, log: true, real: VIRGO, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "Etwa 2.000." : "About 2,000." },
-      { id: "m87far", question: de ? "Wie viele Millionen Lichtjahre ist M87 entfernt?" : "How many million light years away is M87?", min: 1, max: 10000, log: true, real: 54, tight: 0.05, near: 0.3, show: (v) => num(tx, v), realText: de ? "54 Millionen Lichtjahre; die ESO nennt 55 Millionen." : "54 million light years; ESO gives 55 million." },
+      { id: "virgo", question: L4({ de: "Wie viele Galaxien hat der Virgohaufen?", en: "How many galaxies does the Virgo Cluster have?", ja: "おとめ座銀河団には銀河がいくつある？", bg: "Колко галактики има купът Дева?" }), min: 10, max: 1000000, log: true, real: VIRGO, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "Etwa 2.000.", en: "About 2,000.", ja: "約2,000個。", bg: "Около 2000." }) },
+      { id: "m87far", question: L4({ de: "Wie viele Millionen Lichtjahre ist M87 entfernt?", en: "How many million light years away is M87?", ja: "M87までは何百万光年？", bg: "На колко милиона светлинни години е M87?" }), min: 1, max: 10000, log: true, real: 54, tight: 0.05, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "54 Millionen Lichtjahre; die ESO nennt 55 Millionen.", en: "54 million light years; ESO gives 55 million.", ja: "5400万光年。ESOでは5500万光年です。", bg: "54 милиона светлинни години; ESO дава 55 милиона." }) },
     ])
   );
   return root;
@@ -185,11 +254,21 @@ const GAS = {
     ["Dieses Gas hat weniger Masse als eine einzige Galaxie.", false, "Nein: mehr Masse als alle Galaxien des Haufens (NASA Chandra)."],
     ["Man kann das Gas mit eigenen Augen durch ein Teleskop sehen.", false, "Nein: Es zeigt sich nur im Röntgenlicht."],
   ],
+  ja: [
+    ["銀河団の銀河の間にあるガスは熱くて薄い。", true, "はい。そしてX線でしか見えません。"],
+    ["このガスの質量は銀河1つより少ない。", false, "いいえ：銀河団のすべての銀河を合わせたより多くの質量があります（NASAチャンドラ）。"],
+    ["望遠鏡を使えば、このガスを自分の目で見られる。", false, "いいえ：X線でしか見えません。"],
+  ],
+  bg: [
+    ["Газът между галактиките на един куп е горещ и рядък.", true, "Да, и се вижда само в рентгенови лъчи."],
+    ["Този газ има по-малко маса от една галактика.", false, "Не: повече маса от всички галактики на купа (НАСА Чандра)."],
+    ["Можеш да видиш газа с очите си през телескоп.", false, "Не: показва се само в рентгенови лъчи."],
+  ],
 };
 export function clGasWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(gasPart(tx), truthGame(GAS[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(gasPart(tx), truthGame((GAS[lang] ?? GAS.en), tx.truth));
   return root;
 }
 
@@ -270,13 +349,14 @@ function piePart(tx) {
 export function clDarkWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     zwickyPart(tx),
     piePart(tx),
     guesses(tx, [
-      { id: "darkShare", question: de ? "Wie viel Prozent des Universums ist Dunkle Materie?" : "What percentage of the universe is dark matter?", min: 0, max: 100, real: 27, tight: 0.03, near: 0.1, show: (v) => `${v} %`, realText: de ? "Etwa 27 %, gewöhnliche Materie nur etwa 5 % (NASA)." : "About 27 %, normal matter only about 5 % (NASA)." },
-      { id: "zwicky", question: de ? "In welchem Jahr bemerkte Zwicky die zu schnellen Galaxien?" : "In which year did Zwicky notice the too fast galaxies?", min: 1850, max: 2025, real: 1933, tight: 0.0003, near: 0.003, show: (v) => String(v), realText: de ? "1933, im Coma-Haufen." : "1933, in the Coma Cluster." },
+      { id: "darkShare", question: L4({ de: "Wie viel Prozent des Universums ist Dunkle Materie?", en: "What percentage of the universe is dark matter?", ja: "宇宙の何パーセントがダークマター？", bg: "Колко процента от вселената е тъмна материя?" }), min: 0, max: 100, real: 27, tight: 0.03, near: 0.1, show: (v) => `${v} %`, realText: L4({ de: "Etwa 27 %, gewöhnliche Materie nur etwa 5 % (NASA).", en: "About 27 %, normal matter only about 5 % (NASA).", ja: "約27 %、ふつうの物質はわずか約5 %です（NASA）。", bg: "Около 27 %, обикновената материя само около 5 % (НАСА)." }) },
+      { id: "zwicky", question: L4({ de: "In welchem Jahr bemerkte Zwicky die zu schnellen Galaxien?", en: "In which year did Zwicky notice the too fast galaxies?", ja: "ツビッキーが速すぎる銀河に気づいたのは何年？", bg: "През коя година Цвики забеляза твърде бързите галактики?" }), min: 1850, max: 2025, real: 1933, tight: 0.0003, near: 0.003, show: (v) => String(v), realText: L4({ de: "1933, im Coma-Haufen.", en: "1933, in the Coma Cluster.", ja: "1933年、かみのけ座銀河団で。", bg: "През 1933 г., в купа Косата на Вероника." }) },
     ])
   );
   return root;
@@ -332,11 +412,21 @@ const LENS = {
     ["Eine Gravitationslinse macht die Galaxien dahinter kleiner.", false, "Nein: Ihr Licht wird verzerrt und vergrößert."],
     ["2006 zeigte Chandra am Bullet-Haufen, dass fast die ganze Materie in Haufen dunkel ist.", true, "Ja (NASA)."],
   ],
+  ja: [
+    ["質量の大きな銀河団は、後ろにある銀河の光を曲げる。", true, "はい：アインシュタインの一般相対性理論が説明するとおりです（NASA）。"],
+    ["重力レンズは後ろの銀河を小さくする。", false, "いいえ：光はゆがみ、拡大されます。"],
+    ["2006年、チャンドラは弾丸銀河団で、銀河団の物質のほとんどが見えない物質だと示した。", true, "はい（NASA）。"],
+  ],
+  bg: [
+    ["Масивен галактичен куп огъва светлината на галактиките зад него.", true, "Да: както описва общата теория на относителността на Айнщайн (НАСА)."],
+    ["Гравитационната леща прави галактиките зад нея по-малки.", false, "Не: светлината им се изкривява и увеличава."],
+    ["През 2006 г. Чандра показа при купа Куршум, че почти цялата материя в куповете е тъмна.", true, "Да (НАСА)."],
+  ],
 };
 export function clLensWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(lensPart(tx), truthGame(LENS[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(lensPart(tx), truthGame((LENS[lang] ?? LENS.en), tx.truth));
   return root;
 }
 
@@ -394,10 +484,20 @@ const WEB = {
     ["Superhaufen sind in der Regel durch Schwerkraft aneinander gebunden.", false, "Nein: In der Regel sind sie nicht aneinander gebunden."],
     ["Gruppen von Superhaufen können Wände oder Flächen aus Galaxien bilden.", true, "Ja (NASA)."],
   ],
+  ja: [
+    ["宇宙の大規模構造の糸と糸の間には、空っぽの空間がある。", true, "はい（NASA）。"],
+    ["超銀河団どうしは、ふつう重力で結びついている。", false, "いいえ：ふつうは互いに結びついていません。"],
+    ["超銀河団の集まりは、銀河の壁や膜をつくることがある。", true, "はい（NASA）。"],
+  ],
+  bg: [
+    ["Между нишките на космическата мрежа има празни пространства.", true, "Да (НАСА)."],
+    ["Свръхкуповете обикновено са свързани помежду си от гравитацията.", false, "Не: обикновено не са свързани помежду си."],
+    ["Групи свръхкупове могат да образуват стени или пластове от галактики.", true, "Да (НАСА)."],
+  ],
 };
 export function clWebWidget(lang) {
   const tx = textOf(lang);
   const root = el("div", "sun-play");
-  root.append(webPart(tx), truthGame(WEB[isDe(lang) ? "de" : "en"], tx.truth));
+  root.append(webPart(tx), truthGame((WEB[lang] ?? WEB.en), tx.truth));
   return root;
 }

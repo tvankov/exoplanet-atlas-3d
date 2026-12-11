@@ -117,14 +117,92 @@ const TEXT = {
     next: "Weiter",
     again: "Von vorn",
   },
+  ja: {
+    nf: "ja",
+    loading: "読み込み中 …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    balanceTitle: "つり合っている恒星",
+    balanceHint: "重力がすべてのガスを内側へ引きます（青い矢印）。熱いガスは外側へ押します（オレンジの矢印）。両方が等しいかぎり、恒星は大きさを保ちます。",
+    fusionTitle: "中心核の火",
+    fusionHint: "中心核では4つの水素の原子核が1つのヘリウムの原子核になります。わずかな質量が失われてエネルギーに変わります。それが恒星の光です。",
+    fusionCount: (n) => `ヘリウムの原子核が${n}個できました`,
+    colourTitle: "色と温度",
+    colourHint: "スライダーを動かそう。色は、温度が最も近い表の恒星の色です。棒は、どの波長で最も強く輝くかを示します。",
+    colourAt: (k, c) => `${k} K、約${c} °C`,
+    colourStar: (name, k) => `表で最も近い恒星：${name}（${k} K）`,
+    peak: (nm) => `${nm} nmで最も強く輝く`,
+    uv: "紫外線",
+    ir: "赤外線",
+    visible: "可視光",
+    classTitle: "クラスごとの恒星",
+    classHint: "表の恒星がそれぞれのクラスにいくつあるか（種類のわかっている1,681個だけ）。",
+    sortTitle: "どのクラス？",
+    sortHint: "表の本物の恒星を、温度と色とともに示します。クラスを選ぼう。",
+    sortRight: (t) => `正解！表では${t}です。`,
+    sortWrong: (c, t) => `少し違います：クラス${c}（表では${t}）。`,
+    sortDone: (n, all) => `${all}問中${n}問正解。`,
+    sizeTitle: "太陽と並べて",
+    sizeHint: "太陽（左）と表の恒星を同じ縮尺で。",
+    sizeCard: (name, r, l) => [`${name}：半径は太陽の${r}倍。`, `明るさは太陽の${l}倍（大きさと温度から計算）。`],
+    shareTitle: "どの恒星がいちばん多い？",
+    shareHint: "天の川銀河の恒星100個。赤：赤色矮星で、100個中約73個または75個（NASAの2つのページで違います）。黄：太陽のような恒星で、約6個。",
+    zoneTitle: "水が液体でいられる場所",
+    zoneHint: "緑の帯はハビタブルゾーン（コース「住めそうな世界」の決まり）で、点はその恒星の惑星です。目盛りが1つ進むごとに10倍遠くなります。",
+    zoneCard: (a, b) => `ゾーンは${a}から${b} au。`,
+    hostsTitle: "クラスごとの惑星",
+    hostsHint: "表の惑星のうち、それぞれのクラスの恒星を回っているのはいくつか。",
+    next: "次へ",
+    again: "最初から",
+  },
+  bg: {
+    nf: "bg",
+    loading: "Зареждане …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    balanceTitle: "Звезда в равновесие",
+    balanceHint: "Гравитацията дърпа целия газ навътре (сини стрелки). Горещият газ натиска навън (оранжеви стрелки). Докато двете са равни, звездата запазва размера си.",
+    fusionTitle: "Огънят в ядрото",
+    fusionHint: "В ядрото четири водородни ядра стават едно хелиево ядро. Малко маса се губи и се превръща в енергия: светлината на звездата.",
+    fusionCount: (n) => `${n} получени хелиеви ядра`,
+    colourTitle: "Цвят и температура",
+    colourHint: "Премести плъзгача. Цветът е този на звездата от таблицата с най-близка температура; стълбът показва при каква дължина на вълната свети най-силно.",
+    colourAt: (k, c) => `${k} K, около ${c} °C`,
+    colourStar: (name, k) => `Най-близка звезда от таблицата: ${name} (${k} K)`,
+    peak: (nm) => `Свети най-силно при ${nm} nm`,
+    uv: "ултравиолетово",
+    ir: "инфрачервено",
+    visible: "видима светлина",
+    classTitle: "Звезди от всеки клас",
+    classHint: "Колко звезди от таблицата има във всеки клас (само 1681-те с известен тип).",
+    sortTitle: "Кой клас?",
+    sortHint: "Истинска звезда от таблицата, с температурата и цвета ѝ. Избери класа ѝ.",
+    sortRight: (t) => `Правилно! Таблицата дава ${t}.`,
+    sortWrong: (c, t) => `Не съвсем: клас ${c} (таблицата: ${t}).`,
+    sortDone: (n, all) => `${n} от ${all} правилни.`,
+    sizeTitle: "До Слънцето",
+    sizeHint: "Слънцето (отляво) и звезда от таблицата в същия мащаб.",
+    sizeCard: (name, r, l) => [`${name}: ${r} пъти радиуса на Слънцето.`, `Свети ${l} пъти по-ярко от Слънцето (изчислено от размера и температурата).`],
+    shareTitle: "Кои звезди са най-чести?",
+    shareHint: "100 звезди от Млечния път. Червено: червени джуджета, около 73 или 75 от 100 (две страници на НАСА се различават). Жълто: звезди като Слънцето, около 6.",
+    zoneTitle: "Където водата би могла да е течна",
+    zoneHint: "Зелената ивица е обитаемата зона (правилото на пътя „Обитаеми светове“), точките са планетите на звездата. Всяка стъпка на скалата е десет пъти по-далеч.",
+    zoneCard: (a, b) => `Зона от ${a} до ${b} AU.`,
+    hostsTitle: "Планети по клас",
+    hostsHint: "Колко планети от таблицата обикалят около звезди от всеки клас.",
+    next: "Напред",
+    again: "Отначало",
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const sig = (tx, v) => v.toLocaleString(tx.nf, { maximumSignificantDigits: 2 });
 const W = 320;
 const guesses = (tx, items) => guessGame({ text: tx.guess, items });
-const SUN_NAME = (lang) => (isDe(lang) ? "Sonne" : "Sun");
+const SUN_NAME = (lang) => ({ de: "Sonne", ja: "太陽", bg: "Слънце" }[lang] ?? "Sun");
 function loaded(tx, title, hint, fill) {
   const p = part(title, hint);
   const wait = el("p", "hint", tx.loading);
@@ -249,17 +327,30 @@ const WHAT_TRUTH = {
     ["Die Schwerkraft hält einen Stern zusammen.", true, "Ja: Ein Stern ist eine riesige Kugel aus heißem Gas, von seiner eigenen Schwerkraft zusammengehalten (NASA)."],
     ["Die Sonne ist etwa 4,6 Millionen Jahre alt.", false, "Nein: etwa 4,6 Milliarden Jahre (NASA)."],
   ],
+  ja: [
+    ["太陽は恒星だ。", true, "はい：私たちに最も近い恒星です（NASA）。"],
+    ["恒星は酸素を使って火のように燃えている。", false, "いいえ：核融合で輝いています。水素の原子核がヘリウムになるのです。"],
+    ["重力が恒星をまとめている。", true, "はい：恒星は熱いガスの巨大な球で、自分の重力でまとまっています（NASA）。"],
+    ["太陽は約460万歳だ。", false, "いいえ：約46億歳です（NASA）。"],
+  ],
+  bg: [
+    ["Слънцето е звезда.", true, "Да: най-близката до нас звезда (НАСА)."],
+    ["Звездата гори като огън, с кислород.", false, "Не: свети чрез ядрен синтез, водородните ядра стават хелий."],
+    ["Гравитацията държи звездата цяла.", true, "Да: звездата е огромна топка горещ газ, държана от собствената си гравитация (НАСА)."],
+    ["Слънцето е на около 4,6 милиона години.", false, "Не: на около 4,6 милиарда години (НАСА)."],
+  ],
 };
 export function starWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     balancePart(tx),
     fusionPart(tx),
-    truthGame(WHAT_TRUTH[de ? "de" : "en"], tx.truth),
+    truthGame((WHAT_TRUTH[lang] ?? WHAT_TRUTH.en), tx.truth),
     guesses(tx, [
-      { id: "sunAge", question: de ? "Wie viele Milliarden Jahre leuchtet die Sonne schon?" : "For how many billion years has the Sun been shining?", min: 0.1, max: 100, log: true, step: 0.1, real: 4.6, tight: 0.05, near: 0.25, show: (v) => (de ? `${num(tx, v, 1)} Milliarden Jahre` : `${num(tx, v, 1)} billion years`), realText: de ? "Etwa 4,6 Milliarden Jahre (NASA)." : "About 4.6 billion years (NASA)." },
+      { id: "sunAge", question: L4({ de: "Wie viele Milliarden Jahre leuchtet die Sonne schon?", en: "For how many billion years has the Sun been shining?", ja: "太陽は何十億年前から輝いている？", bg: "От колко милиарда години свети Слънцето?" }), min: 0.1, max: 100, log: true, step: 0.1, real: 4.6, tight: 0.05, near: 0.25, show: (v) => (L4({ de: `${num(tx, v, 1)} Milliarden Jahre`, en: `${num(tx, v, 1)} billion years`, ja: `${num(tx, v * 10, 0)}億年`, bg: `${num(tx, v, 1)} милиарда години` })), realText: L4({ de: "Etwa 4,6 Milliarden Jahre (NASA).", en: "About 4.6 billion years (NASA).", ja: "約46億年（NASA）。", bg: "Около 4,6 милиарда години (НАСА)." }) },
     ])
   );
   return root;
@@ -322,12 +413,13 @@ function colourPart(tx) {
 export function starColorWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     colourPart(tx),
     guesses(tx, [
-      { id: "trappistK", question: de ? "Wie heiß ist TRAPPIST-1 an der Oberfläche, in Kelvin?" : "How hot is the surface of TRAPPIST-1, in kelvin?", min: 500, max: 20000, log: true, step: 10, real: 2566, tight: 0.05, near: 0.25, show: (v) => `${num(tx, v)} K`, realText: de ? "2.566 K, etwa 2.300 °C: Darum leuchtet er rot." : "2,566 K, about 2,300 °C: that is why it glows red." },
-      { id: "sunPeak", question: de ? "Bei welcher Wellenlänge leuchtet die Sonne am stärksten, in Nanometern?" : "At which wavelength does the Sun shine most, in nanometres?", min: 100, max: 2000, log: true, real: 502, tight: 0.05, near: 0.2, show: (v) => `${num(tx, v)} nm`, realText: de ? "Etwa 500 nm, mitten im sichtbaren Licht (berechnet mit 5.772 K)." : "About 500 nm, in the middle of visible light (worked out with 5,772 K)." },
+      { id: "trappistK", question: L4({ de: "Wie heiß ist TRAPPIST-1 an der Oberfläche, in Kelvin?", en: "How hot is the surface of TRAPPIST-1, in kelvin?", ja: "TRAPPIST-1の表面は何ケルビン？", bg: "Колко е гореща повърхността на TRAPPIST-1, в келвини?" }), min: 500, max: 20000, log: true, step: 10, real: 2566, tight: 0.05, near: 0.25, show: (v) => `${num(tx, v)} K`, realText: L4({ de: "2.566 K, etwa 2.300 °C: Darum leuchtet er rot.", en: "2,566 K, about 2,300 °C: that is why it glows red.", ja: "2,566 K、約2,300 °C：だから赤く光るのです。", bg: "2566 K, около 2300 °C: затова свети червено." }) },
+      { id: "sunPeak", question: L4({ de: "Bei welcher Wellenlänge leuchtet die Sonne am stärksten, in Nanometern?", en: "At which wavelength does the Sun shine most, in nanometres?", ja: "太陽が最も強く輝くのは何ナノメートルの波長？", bg: "При каква дължина на вълната свети най-силно Слънцето, в нанометри?" }), min: 100, max: 2000, log: true, real: 502, tight: 0.05, near: 0.2, show: (v) => `${num(tx, v)} nm`, realText: L4({ de: "Etwa 500 nm, mitten im sichtbaren Licht (berechnet mit 5.772 K).", en: "About 500 nm, in the middle of visible light (worked out with 5,772 K).", ja: "約500 nm、可視光のまん中です（5,772 Kで計算）。", bg: "Около 500 nm, в средата на видимата светлина (изчислено с 5772 K)." }) },
     ])
   );
   return root;
@@ -391,12 +483,13 @@ function sortPart(tx) {
 export function starClassWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     classPart(tx),
     sortPart(tx),
     guesses(tx, [
-      { id: "gStars", question: de ? "Wie viele Sterne der Tabelle gehören zur Klasse G, wie die Sonne?" : "How many stars of the table belong to class G, like the Sun?", min: 1, max: 1681, log: true, real: 585, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: de ? "585 von 1.681 mit bekanntem Typ: Viele Suchen zielen auf sonnenähnliche Sterne." : "585 of 1,681 with a known type: many searches aim at stars like the Sun." },
+      { id: "gStars", question: L4({ de: "Wie viele Sterne der Tabelle gehören zur Klasse G, wie die Sonne?", en: "How many stars of the table belong to class G, like the Sun?", ja: "表の恒星のうち、太陽と同じクラスGはいくつ？", bg: "Колко звезди от таблицата са от клас G, като Слънцето?" }), min: 1, max: 1681, log: true, real: 585, tight: 0.08, near: 0.3, show: (v) => num(tx, v), realText: L4({ de: "585 von 1.681 mit bekanntem Typ: Viele Suchen zielen auf sonnenähnliche Sterne.", en: "585 of 1,681 with a known type: many searches aim at stars like the Sun.", ja: "種類のわかっている1,681個中585個：多くの探査が太陽のような恒星をねらっているからです。", bg: "585 от 1681 с известен тип: много търсения са насочени към звезди като Слънцето." }) },
     ])
   );
   return root;
@@ -451,13 +544,14 @@ function sharePart(tx) {
 export function starSizeWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     sizePart(tx, lang),
     sharePart(tx),
     guesses(tx, [
-      { id: "giant", question: de ? "Wie viel Mal so groß wie die Sonne ist HD 18438, der größte Stern der Karte mit einem Planeten?" : "How many times as big as the Sun is HD 18438, the biggest star of the map with a planet?", min: 1, max: 1000, log: true, real: 88.5, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)}-mal` : `${num(tx, v)} times`), realText: de ? "Etwa 88-mal (NASA-Tabelle)." : "About 88 times (NASA table)." },
-      { id: "proximaSize", question: de ? "Welcher Bruchteil des Sonnenradius ist Proxima Centauri? (in Prozent)" : "What part of the Sun's radius is Proxima Centauri? (in per cent)", min: 1, max: 100, real: 14.1, step: 0.1, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v, 1)} %`, realText: de ? "14,1 %, etwa ein Siebtel." : "14.1 %, about a seventh." },
+      { id: "giant", question: L4({ de: "Wie viel Mal so groß wie die Sonne ist HD 18438, der größte Stern der Karte mit einem Planeten?", en: "How many times as big as the Sun is HD 18438, the biggest star of the map with a planet?", ja: "惑星を持つ地図で最大の恒星HD 18438は、太陽の何倍の大きさ？", bg: "Колко пъти по-голяма от Слънцето е HD 18438, най-голямата звезда с планета в картата?" }), min: 1, max: 1000, log: true, real: 88.5, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)}-mal`, en: `${num(tx, v)} times`, ja: `${num(tx, v)}倍`, bg: `${num(tx, v)} пъти` })), realText: L4({ de: "Etwa 88-mal (NASA-Tabelle).", en: "About 88 times (NASA table).", ja: "約88倍（NASAの表）。", bg: "Около 88 пъти (таблица на НАСА)." }) },
+      { id: "proximaSize", question: L4({ de: "Welcher Bruchteil des Sonnenradius ist Proxima Centauri? (in Prozent)", en: "What part of the Sun's radius is Proxima Centauri? (in per cent)", ja: "プロキシマ・ケンタウリの半径は太陽の何パーセント？", bg: "Колко процента от радиуса на Слънцето е Проксима Кентавър?" }), min: 1, max: 100, real: 14.1, step: 0.1, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v, 1)} %`, realText: L4({ de: "14,1 %, etwa ein Siebtel.", en: "14.1 %, about a seventh.", ja: "14.1 %、約7分の1です。", bg: "14,1 %, около една седма." }) },
     ])
   );
   return root;
@@ -504,12 +598,13 @@ function hostsPart(tx) {
 export function starHostsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     zonePart(tx, lang),
     hostsPart(tx),
     guesses(tx, [
-      { id: "redLife", question: de ? "Wie viele Milliarden Jahre leben rote Zwerge mindestens?" : "For at least how many billion years do red dwarfs live?", min: 1, max: 10000, log: true, real: 100, tight: 0.08, near: 0.3, show: (v) => (de ? `${num(tx, v)} Milliarden Jahre` : `${num(tx, v)} billion years`), realText: de ? "Mehr als 100 Milliarden Jahre (NASA)." : "More than 100 billion years (NASA)." },
+      { id: "redLife", question: L4({ de: "Wie viele Milliarden Jahre leben rote Zwerge mindestens?", en: "For at least how many billion years do red dwarfs live?", ja: "赤色矮星は少なくとも何十億年生きる？", bg: "Поне колко милиарда години живеят червените джуджета?" }), min: 1, max: 10000, log: true, real: 100, tight: 0.08, near: 0.3, show: (v) => (L4({ de: `${num(tx, v)} Milliarden Jahre`, en: `${num(tx, v)} billion years`, ja: `${num(tx, v * 10)}億年`, bg: `${num(tx, v)} милиарда години` })), realText: L4({ de: "Mehr als 100 Milliarden Jahre (NASA).", en: "More than 100 billion years (NASA).", ja: "1000億年以上（NASA）。", bg: "Повече от 100 милиарда години (НАСА)." }) },
     ])
   );
   return root;
