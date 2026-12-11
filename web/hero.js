@@ -5,6 +5,7 @@
 // The picture of the Earth: NASA Blue Marble (textures/earth_day.jpg, earth_lights.jpg, earth_clouds.jpg, see the README). The light is drawn
 // as it falls: day where the Sun shines, the lights of the cities on the night side, the air glowing at the edge.
 import * as THREE from "three";
+import { createMusic } from "./music.js";
 
 const TEXT = {
   en: {
@@ -13,6 +14,17 @@ const TEXT = {
     explore: "Explore the universe",
     learn: "Start my learning journey",
     credit: "The Earth: NASA Blue Marble",
+    more: "More below",
+    music: ["Music", "Music off"],
+    worldsTitle: "Four ways to experience the universe.",
+    worldsSub: "Discover, understand, experiment and find your place in the cosmos.",
+    worlds: {
+      explore: ["Discover", "Travel through the Solar System and discover planets, moons, stars, galaxies and fascinating cosmic phenomena.", "Discover the universe"],
+      learn: ["Learn", "Understand the science behind the universe. Discover how things connect and grow your knowledge step by step.", "Start the journey of knowledge"],
+      sims: ["Simulations", "Build rockets, design space stations, explore alien worlds and experiment with the laws of the universe.", "Experiment yourself", "The Rocket Engineer is ready; the other simulations are planned."],
+      self: ["Me in the universe", "Discover where you are in the universe, how large the cosmos is and what dimensions surround us.", "Discover my place"],
+    },
+    pictures: "Pictures: Jupiter and the Earth drawn from NASA maps; the Milky Way: ESO/S. Brunier (CC BY 4.0); the island of the Rocket Engineer.",
   },
   de: {
     title: "Das Universum wartet darauf, entdeckt zu werden.",
@@ -20,6 +32,17 @@ const TEXT = {
     explore: "Universum erkunden",
     learn: "Meine Lernreise starten",
     credit: "Die Erde: NASA Blue Marble",
+    more: "Weiter unten",
+    music: ["Musik", "Musik aus"],
+    worldsTitle: "Vier Wege, das Universum zu erleben.",
+    worldsSub: "Entdecke, verstehe, experimentiere und finde deinen Platz im Kosmos.",
+    worlds: {
+      explore: ["Entdecken", "Reise durch das Sonnensystem und entdecke Planeten, Monde, Sterne, Galaxien und faszinierende kosmische Phänomene.", "Universum entdecken"],
+      learn: ["Lernen", "Verstehe die Wissenschaft hinter dem Universum. Entdecke Zusammenhänge und erweitere dein Wissen Schritt für Schritt.", "Wissensreise beginnen"],
+      sims: ["Simulationen", "Baue Raketen, entwickle Raumstationen, erforsche fremde Welten und experimentiere mit den Gesetzen des Universums.", "Selbst experimentieren", "Fertig ist die Raketen-Werkstatt, die anderen Simulationen sind geplant."],
+      self: ["Ich im Universum", "Entdecke, wo du dich im Universum befindest, wie groß der Kosmos ist und welche Dimensionen uns umgeben.", "Meinen Platz entdecken"],
+    },
+    pictures: "Bilder: Jupiter und Erde aus NASA-Karten gezeichnet; die Milchstraße: ESO/S. Brunier (CC BY 4.0); die Insel der Raketen-Werkstatt.",
   },
   ja: {
     title: "宇宙は、発見されるのを待っている。",
@@ -27,6 +50,17 @@ const TEXT = {
     explore: "宇宙を探検する",
     learn: "学びの旅を始める",
     credit: "地球：NASA Blue Marble",
+    more: "下へ続く",
+    music: ["音楽", "音楽を止める"],
+    worldsTitle: "宇宙を体験する4つの方法。",
+    worldsSub: "見つけて、理解して、実験して、宇宙の中の自分の居場所を見つけよう。",
+    worlds: {
+      explore: ["発見する", "太陽系を旅して、惑星、衛星、恒星、銀河、そして魅力的な宇宙の現象を見つけよう。", "宇宙を発見する"],
+      learn: ["学ぶ", "宇宙の背後にある科学を理解しよう。つながりを見つけ、一歩ずつ知識を広げよう。", "知識の旅を始める"],
+      sims: ["シミュレーション", "ロケットを作り、宇宙ステーションを設計し、未知の世界を探検し、宇宙の法則で実験しよう。", "自分で実験する", "ロケット工房は完成しています。ほかのシミュレーションは予定です。"],
+      self: ["宇宙の中の私", "宇宙の中で自分がどこにいるのか、宇宙がどれほど大きいのか、私たちを囲む広がりを知ろう。", "自分の居場所を見つける"],
+    },
+    pictures: "画像：木星と地球はNASAの地図から描画、天の川：ESO/S. Brunier（CC BY 4.0）、ロケット工房の島。",
   },
   bg: {
     title: "Вселената чака да бъде открита.",
@@ -34,6 +68,17 @@ const TEXT = {
     explore: "Изследвай Вселената",
     learn: "Започни учебното си пътешествие",
     credit: "Земята: NASA Blue Marble",
+    more: "Още по-долу",
+    music: ["Музика", "Спри музиката"],
+    worldsTitle: "Четири начина да преживееш Вселената.",
+    worldsSub: "Откривай, разбирай, експериментирай и намери своето място в космоса.",
+    worlds: {
+      explore: ["Открий", "Пътувай през Слънчевата система и открий планети, луни, звезди, галактики и удивителни космически явления.", "Открий Вселената"],
+      learn: ["Учи", "Разбери науката зад Вселената. Откривай връзките и разширявай знанията си стъпка по стъпка.", "Започни пътешествието на знанието"],
+      sims: ["Симулации", "Строй ракети, проектирай космически станции, изследвай непознати светове и експериментирай със законите на Вселената.", "Експериментирай сам", "Ракетната работилница е готова, другите симулации са планирани."],
+      self: ["Аз във Вселената", "Открий къде се намираш във Вселената, колко голям е космосът и какви измерения ни заобикалят.", "Открий моето място"],
+    },
+    pictures: "Снимки: Юпитер и Земята, нарисувани по карти на NASA; Млечният път: ESO/S. Brunier (CC BY 4.0); островът на Ракетната работилница.",
   },
 };
 
@@ -207,9 +252,11 @@ function scene3d(canvas) {
   layout();
   window.addEventListener("resize", layout);
   let raf = 0;
+  let active = true; // false while the Earth is scrolled out of view: then nothing is drawn
   const t0 = performance.now();
   const frame = () => {
     raf = requestAnimationFrame(frame);
+    if (!active) return;
     const t = (performance.now() - t0) / 1000;
     if (!REDUCED) {
       globe.rotation.y = -2.1 + t * 0.012; // much faster than the real Earth, but still calm
@@ -222,6 +269,9 @@ function scene3d(canvas) {
   };
   frame();
   return {
+    setActive(on) {
+      active = on;
+    },
     stop() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", layout);
@@ -243,7 +293,14 @@ function el(tag, cls, text) {
   return e;
 }
 
-// window.__hero: { open, closed } — closed is a promise of what the visitor chose ("explore" or "learn")
+// window.__hero: { open, closed } — closed is a promise of what the visitor chose: "explore" (the first flight) or "tab:<area>" (the panel
+// of the universe, open at that area)
+const WORLDS = [
+  { id: "explore", img: "textures/home/discover.webp" },
+  { id: "learn", img: "textures/home/learn.webp" },
+  { id: "sims", img: "textures/home/sims.webp" },
+  { id: "self", img: "textures/home/self.webp" },
+];
 function showHero() {
   if (!wanted()) return;
   const link = document.createElement("link");
@@ -251,9 +308,11 @@ function showHero() {
   link.href = "hero.css";
   document.head.append(link);
   const tx = TEXT[pageLang()];
-  const root = el("section", "hero");
+  const root = el("div", "hero");
   root.id = "hero";
-  root.setAttribute("aria-labelledby", "hero-title");
+  // the first screen: the Earth, the sentence, the two buttons
+  const screen = el("section", "hero-screen");
+  screen.setAttribute("aria-labelledby", "hero-title");
   const canvas = el("canvas", "hero-canvas");
   canvas.setAttribute("aria-hidden", "true");
   const shade = el("div", "hero-shade");
@@ -270,15 +329,89 @@ function showHero() {
   actions.append(go, learn);
   box.append(h, p, actions);
   const credit = el("small", "hero-credit", tx.credit);
-  root.append(canvas, shade, brand, box, credit);
+  const more = el("button", "hero-more");
+  more.type = "button";
+  more.setAttribute("aria-label", tx.more);
+  more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const tune = el("button", "hero-music");
+  tune.type = "button";
+  screen.append(canvas, shade, brand, tune, box, more, credit);
+  // the four worlds under it
+  const worlds = el("section", "hero-worlds");
+  worlds.setAttribute("aria-labelledby", "hero-worlds-title");
+  const wt = el("h2", "hero-worlds-title", tx.worldsTitle);
+  wt.id = "hero-worlds-title";
+  const grid = el("div", "hero-grid");
+  const choose = [];
+  for (const w of WORLDS) {
+    const [title, text, action, note] = tx.worlds[w.id];
+    const card = el("article", "world");
+    const img = el("img", "world-img");
+    img.src = w.img;
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    const body = el("div", "world-body");
+    const b = el("button", "world-go", action);
+    b.type = "button";
+    b.addEventListener("click", () => close(`tab:${w.id}`));
+    choose.push(b);
+    body.append(el("h3", "world-title", title), el("p", "world-text", text));
+    if (note) body.append(el("p", "world-note", note));
+    body.append(b);
+    card.append(img, body);
+    card.addEventListener("click", (e) => e.target !== b && b.click());
+    grid.append(card);
+  }
+  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, el("p", "hero-pictures", tx.pictures));
+  root.append(screen, worlds);
   document.body.append(root);
   let gl = null;
   // the canvas gets its size from the style sheet, so the scene starts when that is there
-  const begin = () => (gl = scene3d(canvas));
+  const begin = () => {
+    gl = scene3d(canvas);
+    // the Earth is drawn only while it is in view
+    if (gl && "IntersectionObserver" in window) new IntersectionObserver(([e]) => gl.setActive(e.isIntersecting)).observe(screen);
+  };
   if (link.sheet) begin();
   else {
     link.addEventListener("load", begin, { once: true });
     link.addEventListener("error", begin, { once: true });
+  }
+  more.addEventListener("click", () => worlds.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" }));
+  // the music: off until the visitor switches it on (and on again at the next visit, with the first click, if it was left on)
+  const music = createMusic();
+  let musicWanted = false;
+  try {
+    musicWanted = localStorage.getItem("music") === "on";
+  } catch {}
+  const showTune = () => {
+    tune.textContent = "";
+    const icon = el("span", "hero-music-icon", music.playing ? "❚❚" : "♪");
+    icon.setAttribute("aria-hidden", "true");
+    tune.append(icon, el("span", "", music.playing ? tx.music[1] : tx.music[0]));
+    tune.setAttribute("aria-pressed", String(music.playing));
+  };
+  const remember = (on) => {
+    try {
+      localStorage.setItem("music", on ? "on" : "off");
+    } catch {}
+  };
+  tune.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (music.playing) music.stop();
+    else await music.start();
+    remember(music.playing);
+    showTune();
+  });
+  showTune();
+  if (musicWanted) {
+    const first = async (e) => {
+      if (e.target === tune || !state.open) return;
+      await music.start();
+      showTune();
+    };
+    root.addEventListener("pointerdown", first, { once: true });
   }
   let resolve;
   const state = { open: true, closed: new Promise((r) => (resolve = r)) };
@@ -288,6 +421,7 @@ function showHero() {
     state.open = false;
     document.removeEventListener("keydown", onKey);
     resolve(choice);
+    music.stop(4); // the music fades out while the map opens
     root.classList.add("hero-leaving");
     setTimeout(() => {
       gl?.stop();
@@ -297,7 +431,7 @@ function showHero() {
   const onKey = (e) => e.key === "Escape" && close("explore");
   document.addEventListener("keydown", onKey);
   go.addEventListener("click", () => close("explore"));
-  learn.addEventListener("click", () => close("learn"));
+  learn.addEventListener("click", () => close("tab:learn"));
   requestAnimationFrame(() => go.focus({ preventScroll: true }));
 }
 

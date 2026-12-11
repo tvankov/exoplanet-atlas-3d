@@ -17693,10 +17693,10 @@ if (flight) flight.ms = 3200;
           intro.hold = false;
           intro.start = performance.now();
         }
-        if (choice === "learn") {
-          // "Start my learning journey": the panel of the universe, open at Learn
+        if (choice?.startsWith("tab:")) {
+          // a button of the first screen that leads to an area: the panel of the universe, open at that area (Learn, Simulations, ...)
           document.getElementById("account-button")?.click();
-          setTimeout(() => document.querySelector('.uni-tab[data-area="learn"]')?.click(), 300);
+          setTimeout(() => document.querySelector(`.uni-tab[data-area="${choice.slice(4)}"]`)?.click(), 300);
           return;
         }
         if (choice) return; // the first screen already said the slogan

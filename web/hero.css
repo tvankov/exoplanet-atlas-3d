@@ -3,10 +3,20 @@
   position: fixed;
   inset: 0;
   z-index: 300; /* above the loading screen and the map */
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: #f4f7fb;
-  background: radial-gradient(ellipse at 75% 80%, #0b1a33 0%, #050913 45%, #02040a 80%);
+  background: #02040a;
   transition: opacity 0.9s ease;
+}
+/* the first screen: exactly one window high, the four worlds follow below it */
+.hero-screen {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 75% 80%, #0b1a33 0%, #050913 45%, #02040a 80%);
 }
 .hero.hero-leaving {
   opacity: 0;
@@ -111,6 +121,174 @@
   font-size: 0.72rem;
   color: rgba(200, 212, 230, 0.55);
 }
+.hero-music {
+  position: absolute;
+  top: 14px;
+  right: clamp(14px, 4vw, 48px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 232, 250, 0.3);
+  background: rgba(6, 12, 24, 0.4);
+  color: #dfe8f5;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.hero-music:hover,
+.hero-music:focus-visible {
+  border-color: rgba(220, 232, 250, 0.75);
+  background: rgba(20, 34, 60, 0.55);
+}
+.hero-music[aria-pressed="true"] .hero-music-icon {
+  font-size: 0.7rem;
+  letter-spacing: -0.1em;
+}
+.hero-more {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(230, 240, 255, 0.75);
+  cursor: pointer;
+  animation: hero-bob 2.6s ease-in-out infinite;
+}
+.hero-more svg {
+  width: 28px;
+  height: 28px;
+}
+.hero-more:hover {
+  color: #fff;
+}
+@keyframes hero-bob {
+  50% {
+    transform: translateY(6px);
+  }
+}
+/* the four worlds */
+.hero-worlds {
+  padding: clamp(56px, 9vw, 110px) clamp(20px, 6vw, 88px) 48px;
+  background: linear-gradient(180deg, #02040a 0%, #050b18 40%, #02040a 100%);
+}
+.hero-worlds-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+}
+.hero-worlds-sub {
+  margin: 0 0 clamp(28px, 4vw, 48px);
+  max-width: 38em;
+  color: #b9c6da;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.55;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 24px);
+}
+.world {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #070d1a;
+  border: 1px solid rgba(160, 190, 230, 0.12);
+  cursor: pointer;
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.world:hover {
+  transform: translateY(-4px);
+  border-color: rgba(160, 200, 255, 0.35);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(110, 160, 255, 0.08);
+}
+.world-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #050913;
+  transition: transform 0.8s ease;
+}
+.world:hover .world-img {
+  transform: scale(1.04);
+}
+.world-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  padding: 18px 20px 20px;
+}
+.world-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+.world-text {
+  margin: 0;
+  color: #b9c6da;
+  line-height: 1.5;
+  font-size: 0.96rem;
+}
+.world-note {
+  margin: 0;
+  color: #f0c98a;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.world-go {
+  margin-top: auto;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: #9cc8ff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.world-go::after {
+  content: " →";
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+.world:hover .world-go::after,
+.world-go:focus-visible::after {
+  transform: translateX(4px);
+}
+.world-go:focus-visible {
+  outline: 2px solid #9cc8ff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.hero-pictures {
+  margin: 36px 0 0;
+  font-size: 0.75rem;
+  color: rgba(200, 212, 230, 0.5);
+}
+@media (max-width: 1100px) {
+  .hero-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @keyframes hero-in {
   from {
     opacity: 0;
@@ -147,11 +325,20 @@
     flex-direction: column;
     align-items: stretch;
   }
+  .hero-brand {
+    top: 24px;
+  }
+  .hero-music {
+    top: 14px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero,
   .hero-canvas,
-  .hero-text {
+  .hero-text,
+  .hero-more,
+  .world,
+  .world-img {
     animation: none;
     transition: none;
   }
