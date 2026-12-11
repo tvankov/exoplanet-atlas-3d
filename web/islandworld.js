@@ -59,7 +59,7 @@ function airDistance(x, z) {
 }
 {
   const t = airPoint(470, 92);
-  SITES.push({ id: "airport", x: t.x, z: t.z, r: 22, far: true });
+  SITES.push({ id: "airport", x: t.x, z: t.z, r: 34, far: true, face: Math.atan2(-AIR.side.x, -AIR.side.z) }); // its front faces the runway
 }
 // the height of the ground in metres of the picture; below 0 is the sea
 export function heightAt(x, z) {
@@ -742,7 +742,7 @@ export function buildings(tx) {
   for (const s of SITES) {
     const b = new THREE.Group();
     b.position.set(s.x, s.flat === false ? heightAt(s.x, s.z) : PAD_H, s.z);
-    b.rotation.y = Math.atan2(-s.x, -s.z); // the front (+z) faces the pad
+    b.rotation.y = s.face ?? Math.atan2(-s.x, -s.z); // the front (+z) faces the pad (the airport's faces its runway)
     group.add(b);
     const show = new THREE.Group(); // what is built here, standing in front of the building; filled when the rocket changes
     show.position.z = s.r * 0.55;
@@ -951,25 +951,31 @@ export function buildings(tx) {
   // the airport: a terminal with a control tower and a hangar beside it
   {
     const { b } = byId.airport;
-    const hall = box(30, 8, 16, wall);
-    hall.position.y = 4;
-    const ledge = box(30.8, 0.6, 16.8, trimMat);
-    ledge.position.y = 8;
+    const hall = box(50, 11, 22, wall);
+    hall.position.y = 5.5;
+    const ledge = box(50.8, 0.7, 22.8, trimMat);
+    ledge.position.y = 11;
     b.add(hall, ledge);
-    plinth(b, 30, 16);
-    const band = box(30.05, 2.2, 16.05, glass); // a band of windows all round
-    band.position.y = 4.6;
-    b.add(band);
-    const shaft = box(4, 16, 4, wall);
-    shaft.position.set(10, 16, -2);
-    const cab = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.4, 3.4, 8), glass);
-    cab.position.set(10, 25.7, -2);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.6, 8), trimMat);
-    cap.position.set(10, 27.7, -2);
+    plinth(b, 50, 22);
+    for (const y of [3.2, 7.6]) {
+      const band = box(50.05, 2.4, 22.05, glass); // two bands of windows all round
+      band.position.y = y;
+      b.add(band);
+    }
+    // a canopy over the doors on the runway side
+    const canopy = box(20, 0.4, 4, trimMat);
+    canopy.position.set(0, 4.2, 13);
+    b.add(canopy);
+    const shaft = box(5, 20, 5, wall);
+    shaft.position.set(16, 21, -3);
+    const cab = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 4.2, 4, 8), glass);
+    cab.position.set(16, 33, -3);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 0.7, 8), trimMat);
+    cap.position.set(16, 35.3, -3);
     b.add(shaft, cab, cap);
     // the hangar: a round roof over a wide open front
     const hangar = new THREE.Group();
-    hangar.position.set(-36, 0, -4);
+    hangar.position.set(-48, 0, -2);
     const shell = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 30, 24, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: "#dfe4e8", map: photo("corrugated"), roughness: 0.55, side: THREE.DoubleSide }));
     shell.rotation.x = Math.PI / 2;
     shell.rotation.z = Math.PI / 2;
@@ -977,7 +983,7 @@ export function buildings(tx) {
     back.position.z = -15;
     hangar.add(shell, back);
     b.add(hangar);
-    byId.airport.h = 30;
+    byId.airport.h = 37;
   }
   // the harbour office: a small house at the root of the pier
   {

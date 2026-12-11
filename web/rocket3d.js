@@ -29,6 +29,26 @@ const TEXT = {
     liftoff: "Abheben!",
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
   },
+  ja: {
+    title: "島のロケット工房",
+    close: "閉じる",
+    model: "遊びのモデル：島は架空のもので、画像の大きさと高さは実際の比率ではありません。数値はNASAの実際の値で計算しています。宇宙から見た地球：NASA Blue Marble。",
+    skip: "スキップ",
+    buildings: { assembly: "組立工場", engines: "エンジン工場", tanks: "タンク工場", payload: "ペイロード棟", control: "発射管制", store: "倉庫", weather: "気象観測所", airport: "空港", harbour: "港" },
+    drag: "ドラッグで回転、2本指かマウスホイールでズーム。",
+    liftoff: "リフトオフ！",
+    orbit: "地球の軌道に乗りました！ロケットの残った部分が地球を回っています。ドラッグして見回しましょう。画像は実際の比率ではありません：ロケットはずっと大きく描かれています。",
+  },
+  bg: {
+    title: "Ракетна работилница на острова",
+    close: "Затвори",
+    model: "Игрален модел: островът е измислен, а размерите и височините на картината не са в мащаб. Числата използват истински стойности на NASA. Земята от космоса: NASA Blue Marble.",
+    skip: "Пропусни",
+    buildings: { assembly: "Монтажна зала", engines: "Завод за двигатели", tanks: "Завод за резервоари", payload: "Зала за полезния товар", control: "Стартов контрол", store: "Склад", weather: "Метеорологична станция", airport: "Летище", harbour: "Пристанище" },
+    drag: "Влачи за завъртане, с два пръста или колелцето на мишката за мащабиране.",
+    liftoff: "Излитане!",
+    orbit: "В орбита около Земята! Каквото е останало от ракетата, сега обикаля планетата. Влачи, за да се огледаш. Картината не е в мащаб: ракетата е показана много по-голяма.",
+  },
 };
 const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
