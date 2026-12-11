@@ -21,7 +21,7 @@ const TEXT = {
     worlds: {
       explore: ["Discover", "Travel through the Solar System and discover planets, moons, stars, galaxies and fascinating cosmic phenomena.", "Discover the universe"],
       learn: ["Learn", "Understand the science behind the universe. Discover how things connect and grow your knowledge step by step.", "Start the journey of knowledge"],
-      sims: ["Simulations", "Build rockets, design space stations, explore alien worlds and experiment with the laws of the universe.", "Experiment yourself", "The Rocket Engineer is ready; the other simulations are planned."],
+      sims: ["Simulations", "Build rockets, design space stations, explore alien worlds and experiment with the laws of the universe.", "Experiment yourself"],
       self: ["Me in the universe", "Discover where you are in the universe, how large the cosmos is and what dimensions surround us.", "Discover my place"],
     },
     pictures: "Pictures: Jupiter and the Earth drawn from NASA maps; the Milky Way: ESO/S. Brunier (CC BY 4.0); the island of the Rocket Engineer.",
@@ -39,7 +39,7 @@ const TEXT = {
     worlds: {
       explore: ["Entdecken", "Reise durch das Sonnensystem und entdecke Planeten, Monde, Sterne, Galaxien und faszinierende kosmische Phänomene.", "Universum entdecken"],
       learn: ["Lernen", "Verstehe die Wissenschaft hinter dem Universum. Entdecke Zusammenhänge und erweitere dein Wissen Schritt für Schritt.", "Wissensreise beginnen"],
-      sims: ["Simulationen", "Baue Raketen, entwickle Raumstationen, erforsche fremde Welten und experimentiere mit den Gesetzen des Universums.", "Selbst experimentieren", "Fertig ist die Raketen-Werkstatt, die anderen Simulationen sind geplant."],
+      sims: ["Simulationen", "Baue Raketen, entwickle Raumstationen, erforsche fremde Welten und experimentiere mit den Gesetzen des Universums.", "Selbst experimentieren"],
       self: ["Ich im Universum", "Entdecke, wo du dich im Universum befindest, wie groß der Kosmos ist und welche Dimensionen uns umgeben.", "Meinen Platz entdecken"],
     },
     pictures: "Bilder: Jupiter und Erde aus NASA-Karten gezeichnet; die Milchstraße: ESO/S. Brunier (CC BY 4.0); die Insel der Raketen-Werkstatt.",
@@ -57,7 +57,7 @@ const TEXT = {
     worlds: {
       explore: ["発見する", "太陽系を旅して、惑星、衛星、恒星、銀河、そして魅力的な宇宙の現象を見つけよう。", "宇宙を発見する"],
       learn: ["学ぶ", "宇宙の背後にある科学を理解しよう。つながりを見つけ、一歩ずつ知識を広げよう。", "知識の旅を始める"],
-      sims: ["シミュレーション", "ロケットを作り、宇宙ステーションを設計し、未知の世界を探検し、宇宙の法則で実験しよう。", "自分で実験する", "ロケット工房は完成しています。ほかのシミュレーションは予定です。"],
+      sims: ["シミュレーション", "ロケットを作り、宇宙ステーションを設計し、未知の世界を探検し、宇宙の法則で実験しよう。", "自分で実験する"],
       self: ["宇宙の中の私", "宇宙の中で自分がどこにいるのか、宇宙がどれほど大きいのか、私たちを囲む広がりを知ろう。", "自分の居場所を見つける"],
     },
     pictures: "画像：木星と地球はNASAの地図から描画、天の川：ESO/S. Brunier（CC BY 4.0）、ロケット工房の島。",
@@ -75,7 +75,7 @@ const TEXT = {
     worlds: {
       explore: ["Открий", "Пътувай през Слънчевата система и открий планети, луни, звезди, галактики и удивителни космически явления.", "Открий Вселената"],
       learn: ["Учи", "Разбери науката зад Вселената. Откривай връзките и разширявай знанията си стъпка по стъпка.", "Започни пътешествието на знанието"],
-      sims: ["Симулации", "Строй ракети, проектирай космически станции, изследвай непознати светове и експериментирай със законите на Вселената.", "Експериментирай сам", "Ракетната работилница е готова, другите симулации са планирани."],
+      sims: ["Симулации", "Строй ракети, проектирай космически станции, изследвай непознати светове и експериментирай със законите на Вселената.", "Експериментирай сам"],
       self: ["Аз във Вселената", "Открий къде се намираш във Вселената, колко голям е космосът и какви измерения ни заобикалят.", "Открий моето място"],
     },
     pictures: "Снимки: Юпитер и Земята, нарисувани по карти на NASA; Млечният път: ESO/S. Brunier (CC BY 4.0); островът на Ракетната работилница.",
