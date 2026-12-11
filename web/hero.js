@@ -10,9 +10,10 @@ import { createMusic } from "./music.js";
 const TEXT = {
   en: {
     title: "The universe is waiting to be discovered.",
-    sub: "Discover alien worlds. Understand the secrets of the cosmos. Build, experiment and explore the universe yourself.",
+    sub: "Discover alien worlds and explore the universe yourself.",
     explore: "Explore the universe",
     credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
+    credits: ["Image credits", "Close"],
     more: "More below",
     moreLabel: "Four ways to explore",
     music: ["Music", "Music off"],
@@ -28,9 +29,10 @@ const TEXT = {
   },
   de: {
     title: "Das Universum wartet darauf, entdeckt zu werden.",
-    sub: "Entdecke fremde Welten. Verstehe die Geheimnisse des Kosmos. Baue, experimentiere und erforsche das Universum selbst.",
+    sub: "Entdecke fremde Welten und erforsche das Universum selbst.",
     explore: "Universum erkunden",
     credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
+    credits: ["Bildnachweise", "Schließen"],
     more: "Weiter unten",
     moreLabel: "Vier Wege entdecken",
     music: ["Musik", "Musik aus"],
@@ -46,9 +48,10 @@ const TEXT = {
   },
   ja: {
     title: "宇宙は、発見されるのを待っている。",
-    sub: "未知の世界を見つけよう。宇宙の謎を理解しよう。自分で作り、実験し、宇宙を探検しよう。",
+    sub: "未知の世界を見つけ、宇宙を自分で探検しよう。",
     explore: "宇宙を探検する",
     credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
+    credits: ["画像クレジット", "閉じる"],
     more: "下へ続く",
     moreLabel: "4つの楽しみ方",
     music: ["音楽", "音楽を止める"],
@@ -64,9 +67,10 @@ const TEXT = {
   },
   bg: {
     title: "Вселената чака да бъде открита.",
-    sub: "Открий непознати светове. Разбери тайните на космоса. Строй, експериментирай и изследвай Вселената сам.",
+    sub: "Открий непознати светове и изследвай Вселената сам.",
     explore: "Изследвай Вселената",
     credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
+    credits: ["Източници на изображенията", "Затвори"],
     more: "Още по-долу",
     moreLabel: "Четири пътя",
     music: ["Музика", "Спри музиката"],
@@ -248,7 +252,7 @@ function scene3d(canvas) {
     camera.updateProjectionMatrix();
     const tall = h > w;
     const row = matchMedia(ONE_SCREEN).matches; // the cards cover the bottom: the Earth a little higher
-    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.45 : row ? -0.85 : -1.05, 0);
+    earth.position.set(tall ? 0.2 : 1.25, tall ? -1.28 : row ? -0.85 : -1.05, 0);
     earth.scale.setScalar(tall ? 1.15 : 1.45);
     // the Sun just behind the edge of the Earth, as seen from the camera: on the outline, in the direction of the light
     const out = new THREE.Vector3(sun.x, sun.y, 0).normalize();
@@ -335,7 +339,6 @@ function showHero() {
   go.type = "button";
   actions.append(go);
   box.append(h, p, actions);
-  const credit = el("small", "hero-credit", tx.credit);
   const more = el("button", "hero-more");
   more.type = "button";
   more.setAttribute("aria-label", tx.more);
@@ -343,7 +346,7 @@ function showHero() {
   more.querySelector(".hero-more-label").textContent = tx.moreLabel;
   const tune = el("button", "hero-music");
   tune.type = "button";
-  screen.append(canvas, shade, brand, tune, box, more, credit);
+  screen.append(canvas, shade, brand, tune, box, more);
   // the four worlds under it
   const worlds = el("section", "hero-worlds");
   worlds.setAttribute("aria-labelledby", "hero-worlds-title");
@@ -383,7 +386,34 @@ function showHero() {
     });
     dots.append(d);
   });
-  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, dots, el("p", "hero-pictures", tx.pictures));
+  // the image credits: one small link, which opens all of them (CC BY 4.0 allows the credit through a link to a place that gives it)
+  const creditsOpen = el("button", "hero-credits-open", tx.credits[0]);
+  creditsOpen.type = "button";
+  const credits = document.createElement("dialog");
+  credits.className = "hero-credits";
+  credits.setAttribute("aria-label", tx.credits[0]);
+  const creditsClose = el("button", "hero-credits-close", "×");
+  creditsClose.type = "button";
+  creditsClose.setAttribute("aria-label", tx.credits[1]);
+  const ext = (href, text) => {
+    const a = el("a", "", text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  };
+  const sources = el("p", "hero-credits-links");
+  sources.append(
+    ext("https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/", "Blue Marble"), " · ",
+    ext("https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps", "Black Marble"), " · ",
+    ext("https://www.eso.org/public/images/eso0932a/", "ESO eso0932a"), " · ",
+    ext("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"),
+  );
+  credits.append(creditsClose, el("h2", "", tx.credits[0]), el("p", "", tx.credit), el("p", "", tx.pictures), sources);
+  creditsOpen.addEventListener("click", () => credits.showModal());
+  creditsClose.addEventListener("click", () => credits.close());
+  credits.addEventListener("click", (e) => e.target === credits && credits.close()); // a click beside the box closes it
+  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, dots, creditsOpen);
   // on a phone: the card turns to the next world every 6 seconds, in a loop. It stops for good as soon as the visitor touches it (or
   // swipes, or uses the dots), and it never moves by itself when the device asks for reduced motion.
   let at = 0;
@@ -406,9 +436,9 @@ function showHero() {
   mark();
   const turn = setInterval(() => {
     if (!root.isConnected) return clearInterval(turn);
-    if (auto && !document.hidden && matchMedia(CAROUSEL).matches) show((at + 1) % WORLDS.length);
+    if (auto && !document.hidden && !credits.open && matchMedia(CAROUSEL).matches) show((at + 1) % WORLDS.length);
   }, 6000);
-  root.append(screen, worlds);
+  root.append(screen, worlds, credits);
   document.body.append(root);
   let gl = null;
   // the canvas gets its size from the style sheet, so the scene starts when that is there
@@ -472,7 +502,7 @@ function showHero() {
       root.remove();
     }, REDUCED ? 0 : 900);
   };
-  const onKey = (e) => e.key === "Escape" && close("explore");
+  const onKey = (e) => e.key === "Escape" && !credits.open && close("explore"); // Escape in the credits closes only them
   document.addEventListener("keydown", onKey);
   go.addEventListener("click", () => close("explore"));
   requestAnimationFrame(() => go.focus({ preventScroll: true }));
