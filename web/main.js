@@ -7808,11 +7808,11 @@ const EUROPA_DIVE_FRAGMENT = `
     col += vec3(0.02, 0.22, 0.3) * smoothstep(0.5, 0.85, cur);
     // faint shafts of glow under thin ice
     float shaft = noise(vec3(p.x * 7.0 + p.y * 1.6, t * 0.25, 2.0));
-    col += vec3(0.15, 0.5, 0.65) * pow(shaft, 3.0) * smoothstep(-0.4, 0.8, p.y) * 0.7;
+    col += vec3(0.15, 0.48, 0.6) * pow(shaft, 3.0) * smoothstep(-0.4, 0.8, p.y) * 0.5;
     // nets of light dancing under the ice
     vec2 w2 = vec2(noise(vec3(p * 4.0, t * 0.2)), noise(vec3(p * 4.0 + 7.0, t * 0.17)));
     float caustic = pow(1.0 - abs(2.0 * noise(vec3(p.x * 7.0 + w2.x * 2.0, p.y * 11.0 + w2.y * 2.0, t * 0.25)) - 1.0), 7.0);
-    col += vec3(0.3, 0.85, 1.0) * caustic * smoothstep(-0.2, 0.55, p.y) * 0.55;
+    col += vec3(0.3, 0.8, 0.95) * caustic * smoothstep(-0.2, 0.55, p.y) * 0.42;
     // flecks drifting
     for (int i = 0; i < 2; i++) {
       float k = 14.0 + 11.0 * float(i);
@@ -7844,8 +7844,11 @@ const EUROPA_DIVE_FRAGMENT = `
     float ice = 0.6 - 0.2 * noise(vec3(p.x * 3.5, 7.0, 0.0)) - 0.07 * noise(vec3(p.x * 11.0, 2.0, 0.0)) + 0.015 * sin(t * 0.5);
     if (p.y > ice) col = mix(vec3(0.45, 0.68, 0.82), vec3(0.92, 0.97, 1.0), noise(vec3(p.x * 8.0, p.y * 22.0, 0.0)) * 0.6 + (p.y - ice));
     col += vec3(0.5, 0.9, 1.0) * exp(-abs(p.y - ice) * 28.0) * 0.6;
-    col *= 1.0 - 0.45 * smoothstep(0.75, 1.0, r);
-    col = mix(col, vec3(0.65, 0.92, 1.0), smoothstep(0.955, 0.975, r));
+    // graded like a photograph under water: a little less neon, more contrast, the corners darker (the artist's picture itself is unchanged)
+    col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.88);
+    col = max((col - 0.4) * 1.12 + 0.4, 0.0);
+    col *= 1.0 - 0.55 * smoothstep(0.65, 1.0, r);
+    col = mix(col, vec3(0.6, 0.86, 0.95), smoothstep(0.955, 0.975, r));
     gl_FragColor = vec4(col, uOn);
   }`;
 function europaModel(sunWorld) {
