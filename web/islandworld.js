@@ -447,6 +447,7 @@ function palms() {
     if (h > 8 && hash(i, 20) < 0.6) continue;
     placed++;
     const p = palm(i, leaf, trunk);
+    p.userData.phase = hash(i, 22) * 6.28;
     p.position.set(x, h - 0.4, z);
     p.scale.setScalar(0.9 + hash(i, 21) * 0.4);
     group.add(p);
@@ -456,8 +457,36 @@ function palms() {
 // bushes: a few lumpy balls of green together
 function bushes() {
   const group = new THREE.Group();
-  const shapes = [0, 1, 2].map((s) => boulderGeometry(s * 3.1 + 40));
-  const greens = ["#4f7a33", "#5f8a3a", "#3f6a2c", "#6c9443"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
+  // round, soft lumps: a fine sphere pushed in and out a little, with smooth shading and the grass photo as leafy speckle
+  const shapes = [0, 1, 2].map((s) => {
+    const g = new THREE.SphereGeometry(1, 24, 16);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(p, i);
+      const k = 1 + (noise(v.x * 2.2 + s * 7, v.y * 2.2 + v.z * 1.7) - 0.5) * 0.28;
+      p.setXYZ(i, v.x * k, Math.max(-0.35, v.y) * k, v.z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  // many small leaves in light and dark greens, drawn once
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#4e7f2e";
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    const l = 28 + hash(i, 71) * 34;
+    g.fillStyle = `hsl(${88 + hash(i, 72) * 30}, ${45 + hash(i, 73) * 25}%, ${l}%)`;
+    g.beginPath();
+    g.ellipse(hash(i, 74) * 256, hash(i, 75) * 256, 2 + hash(i, 76) * 3, 1 + hash(i, 77) * 1.6, hash(i, 78) * 3.14, 0, Math.PI * 2);
+    g.fill();
+  }
+  const leafy = new THREE.CanvasTexture(c);
+  leafy.colorSpace = THREE.SRGBColorSpace;
+  leafy.wrapS = leafy.wrapT = THREE.RepeatWrapping;
+  leafy.repeat.set(3, 2);
+  const greens = ["#ffffff", "#e8f4d8", "#d4e8c0", "#f4ffe0"].map((col) => new THREE.MeshStandardMaterial({ color: col, map: leafy, roughness: 0.85 }));
   let placed = 0;
   for (let i = 0; i < 2500 && placed < 140; i++) {
     const a = hash(i, 31) * Math.PI * 2;
@@ -473,7 +502,7 @@ function bushes() {
     for (let k = 0; k < parts; k++) {
       const s = 1.2 + hash(i + k, 34) * 1.6;
       const m = new THREE.Mesh(shapes[(i + k) % 3], greens[(i + k) % 4]);
-      m.scale.set(s, s * 1.3, s);
+      m.scale.set(s, s * 0.95, s);
       m.position.set((hash(i + k, 35) - 0.5) * 3.5, s * 0.6, (hash(i + k, 36) - 0.5) * 3.5);
       bush.add(m);
     }
@@ -860,6 +889,107 @@ export function buildTower(tower, steel, height, reach = 12) {
   shadows(tower);
 }
 
+// ---------------------------------------------------------------- a small harbour where a ship brings rocket parts
+const HARBOUR_ANGLE = 0.85; // towards the camera's usual side, between the control building and the engine works
+function harbour() {
+  const group = new THREE.Group();
+  const dx = Math.cos(HARBOUR_ANGLE), dz = Math.sin(HARBOUR_ANGLE);
+  // where the shore is: the first point outwards that is under water
+  let shore = 150;
+  while (shore < 420 && heightAt(dx * shore, dz * shore) > 0.3) shore += 2;
+  const wood = new THREE.MeshStandardMaterial({ color: "#8b6b4a", roughness: 0.9 });
+  const concrete = new THREE.MeshStandardMaterial({ color: "#bdb9ae", map: photo("plaster"), roughness: 0.95 });
+  const steel = new THREE.MeshStandardMaterial({ color: "#d9a21e", roughness: 0.6, metalness: 0.3 });
+  const pier = new THREE.Group();
+  pier.position.set(dx * (shore - 6), 0, dz * (shore - 6));
+  pier.rotation.y = -HARBOUR_ANGLE;
+  group.add(pier);
+  const LEN = 60;
+  const deck = box(LEN, 1, 10, concrete);
+  deck.position.set(LEN / 2, 1.6, 0);
+  pier.add(deck);
+  for (let x = 4; x < LEN; x += 8) for (const z of [-4.2, 4.2]) {
+    const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 8, 8), wood);
+    pile.position.set(x, -2.5, z);
+    pier.add(pile);
+  }
+  // bollards and a crane on the pier
+  for (let x = 10; x < LEN; x += 12) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.8, 8), new THREE.MeshStandardMaterial({ color: "#2b2b2b" }));
+    b.position.set(x, 2.5, 4.3);
+    pier.add(b);
+  }
+  const crane = new THREE.Group();
+  crane.position.set(LEN - 14, 2.1, -2);
+  const mast = box(1.4, 22, 1.4, steel);
+  mast.position.y = 11;
+  const jib = box(1, 1, 20, steel);
+  jib.position.set(0, 21.5, 7);
+  const cable = box(0.08, 12, 0.08, new THREE.MeshStandardMaterial({ color: "#333" }));
+  cable.position.set(0, 15.5, 15);
+  crane.add(mast, jib, cable);
+  pier.add(crane);
+  // the ship alongside the pier, with a rocket stage lying on deck
+  const ship = new THREE.Group();
+  ship.position.set(LEN / 2 + 4, 0, 15);
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-26, -4.5);
+  hullShape.lineTo(-26, 4.5);
+  hullShape.lineTo(20, 4.5);
+  hullShape.quadraticCurveTo(30, 0, 20, -4.5);
+  hullShape.closePath();
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 6, bevelEnabled: false });
+  hullGeo.rotateX(-Math.PI / 2);
+  hullGeo.translate(0, -2.5, 0);
+  const hull = new THREE.Mesh(hullGeo, new THREE.MeshStandardMaterial({ color: "#26415c", roughness: 0.6 }));
+  const water = box(52, 0.6, 9.2, new THREE.MeshStandardMaterial({ color: "#a43226", roughness: 0.7 })); // the red below the water line
+  water.position.set(-2, -2.2, 0);
+  const bridge = box(7, 6, 8, new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.6 }));
+  bridge.position.set(-21, 6.5, 0);
+  const windowsBand = box(7.1, 1.1, 8.1, new THREE.MeshStandardMaterial({ color: "#1f2a33", roughness: 0.3, metalness: 0.4 }));
+  windowsBand.position.set(-21, 8.2, 0);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 4, 12), new THREE.MeshStandardMaterial({ color: "#c43a2a" }));
+  funnel.position.set(-23.5, 11, 0);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 30, 24), new THREE.MeshStandardMaterial({ color: "#f4f4f0", roughness: 0.5 }));
+  stage.rotation.z = Math.PI / 2;
+  stage.position.set(3, 6.2, 0);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 2.65, 1.2, 24), new THREE.MeshStandardMaterial({ color: "#1c1c1c" }));
+  band.rotation.z = Math.PI / 2;
+  band.position.set(-6, 6.2, 0);
+  for (const x of [-8, 3, 14]) {
+    const cradle = box(1.2, 1.4, 6, new THREE.MeshStandardMaterial({ color: "#3b3b3b" }));
+    cradle.position.set(x, 3.9, 0);
+    ship.add(cradle);
+  }
+  ship.add(hull, water, bridge, windowsBand, funnel, stage, band);
+  pier.add(ship);
+  shadows(group);
+  return { group, ship };
+}
+// a few sea gulls that circle over the water, flapping now and then
+function gulls() {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: "#f5f5f2", roughness: 0.8, side: THREE.DoubleSide });
+  const wingGeo = new THREE.BufferGeometry();
+  wingGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.35, 0, 0, 0.35, 2.2, 0.15, 0.1, 0, 0, 0.35, 2.2, 0.15, 0.1, 2.0, 0.1, 0.5], 3));
+  wingGeo.computeVertexNormals();
+  const birds = [];
+  for (let i = 0; i < 9; i++) {
+    const bird = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 3, 6), mat);
+    body.rotation.x = Math.PI / 2;
+    const left = new THREE.Mesh(wingGeo, mat);
+    const right = new THREE.Mesh(wingGeo, mat);
+    right.scale.x = -1;
+    bird.add(body, left, right);
+    bird.userData = { left, right, r: 230 + hash(i, 61) * 220, h: 22 + hash(i, 62) * 25, speed: (0.035 + hash(i, 63) * 0.03) * (hash(i, 64) < 0.5 ? 1 : -1), phase: hash(i, 65) * 6.28, cx: (hash(i, 66) - 0.5) * 200, cz: (hash(i, 67) - 0.5) * 200 };
+    bird.scale.setScalar(1.3);
+    group.add(bird);
+    birds.push(bird);
+  }
+  return { group, birds };
+}
+
 // ---------------------------------------------------------------- the whole island world, with its light
 export function islandWorld(tx) {
   const world = new THREE.Group();
@@ -868,7 +998,10 @@ export function islandWorld(tx) {
   ocean.rotation.x = -Math.PI / 2;
   const pad = padAndTower();
   const town = buildings(tx);
-  world.add(sky, ocean, islandMesh(), rocks(), palms(), bushes(), pad.group, town.group);
+  const palmGroup = palms();
+  const port = harbour();
+  const birds = gulls();
+  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, port.group, birds.group);
   // the Sun of a late afternoon: warm, low enough for long shadows
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
   sun.position.copy(SUN_DIR).multiplyScalar(600);
@@ -895,6 +1028,31 @@ export function islandWorld(tx) {
     },
     update(now, camera) {
       ocean.material.uniforms.uTime.value = now;
+      // palms sway in the wind: the whole tree a little, the crown more
+      for (const p of palmGroup.children) {
+        const ph = p.userData.phase;
+        const gust = 0.6 + 0.4 * Math.sin(now * 0.31 + ph * 0.3);
+        p.rotation.z = Math.sin(now * 0.9 + ph) * 0.012 * gust;
+        p.rotation.x = Math.sin(now * 0.7 + ph * 1.3) * 0.008 * gust;
+        const crown = p.children[1];
+        crown.rotation.z = Math.sin(now * 1.6 + ph) * 0.06 * gust;
+        crown.rotation.x = Math.sin(now * 1.3 + ph * 0.7) * 0.05 * gust;
+      }
+      // the ship rides the swell gently
+      port.ship.position.y = Math.sin(now * 0.6) * 0.25;
+      port.ship.rotation.x = Math.sin(now * 0.45) * 0.012;
+      // the gulls circle; they glide, and now and then flap
+      for (const b of birds.birds) {
+        const u = b.userData;
+        const a = u.phase + now * u.speed;
+        b.position.set(u.cx + Math.cos(a) * u.r, u.h + Math.sin(now * 0.5 + u.phase) * 3, u.cz + Math.sin(a) * u.r);
+        b.rotation.y = -a + (u.speed > 0 ? 0 : Math.PI);
+        b.rotation.z = (u.speed > 0 ? -1 : 1) * 0.25; // leaning into the turn
+        const flapping = Math.sin(now * 0.4 + u.phase * 3) > 0.3;
+        const w = flapping ? Math.sin(now * 9 + u.phase) * 0.55 : 0.12;
+        u.left.rotation.z = w;
+        u.right.rotation.z = -w;
+      }
       ocean.material.uniforms.uCam.value.copy(camera.position);
     },
   };

@@ -222,7 +222,7 @@ function smokePool(scene) {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  for (let i = 0; i < 220; i++) {
+  for (let i = 0; i < 360; i++) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: "#f1eee8", transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * 6.28 }));
     m.visible = false;
     scene.add(m);
@@ -540,13 +540,15 @@ export function openIsland(lang, store, onClose = null) {
       const arms = tower.userData.arms ?? [];
       arms.forEach((arm, i) => (arm.rotation.y = (Math.PI / 2) * 0.5 * (1 - Math.cos(Math.min(1, swing * (1 + i * 0.15)) * Math.PI)))); // eased
       // the deluge: water pours onto the pad from a second before the engines start, and turns to steam in their heat
-      if (flight.t > -1.5 && flight.t < 6) {
+      if (flight.t > -1.5 && flight.t < 8) {
         const hot = flight.t > -1;
         for (let k = 0; k < (hot ? 2 : 1); k++) {
           const n = nozzles[(Math.random() * nozzles.length) | 0];
-          smoke.emit(n.clone().add(new THREE.Vector3(0, 0.5, 0)), hot ? 5 : 1.6, hot ? 22 : 4);
+          smoke.emit(n.clone().add(new THREE.Vector3(0, 0.5, 0)), hot ? 9 : 1.8, hot ? 34 : 4);
         }
-        if (hot && Math.random() < 0.5) smoke.emit(trenchMouth.clone().add(new THREE.Vector3((Math.random() - 0.5) * 6, 2, Math.random() * 4)), 7, 16);
+        // the big cloud of steam that rolls out of the trench and over the pad
+        if (hot && Math.random() < 0.8) smoke.emit(trenchMouth.clone().add(new THREE.Vector3((Math.random() - 0.5) * 10, 3, Math.random() * 8)), 14, 30);
+        if (hot && flight.t > 0 && Math.random() < 0.6) smoke.emit(new THREE.Vector3((Math.random() - 0.5) * 40, PAD_H + 6, (Math.random() - 0.5) * 40), 12, 26);
       }
       if (flight.t < 0) {
         // the engines start one second before the release (a real launch waits for full thrust before the clamps let go)
