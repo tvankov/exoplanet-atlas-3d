@@ -6681,3 +6681,44 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* the 3D picture and the small parts of the satellite and rover simulations */
+.sim3d-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  background: #05070d;
+  touch-action: none;
+  cursor: grab;
+}
+.sat-state {
+  margin: 0.3rem 0;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+.sat-inst {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.3rem 0;
+}
+.sat-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+.sat-checks {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+}
+.sat-checks li {
+  padding: 0.1rem 0;
+}
+.sat-ok {
+  color: #6fe3a1;
+}
+.sat-no {
+  color: #ffb35c;
+}

@@ -2,12 +2,13 @@
 // own, loaded only when it is opened (like the games of the learning paths). What a visitor builds is kept in the explorer's log under
 // "sims" (explorer.js, localStorage "explorer"), so it goes to the account with the rest and is merged by state-merge.js (mergeSims).
 // The plan behind it: docs/simulationen-konzept.md and docs/simulationen-phase1-bestandsaufnahme.md. Only Rocket Engineer exists so far;
-// the others are listed as planned, so that the way ahead is visible, and are not clickable.
+// the others are listed as planned, so that the way ahead is visible, and are not clickable. Since then Satellite Designer and Mars Rover Engineer
+// (satellitesim.js, roversim.js, with a 3D picture of their own, sim3d.js) have been added.
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
-  { id: "satellite", kind: "build" },
-  { id: "rover", kind: "build" },
+  { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], paths: ["solar"] },
+  { id: "rover", kind: "build", ready: true, module: ["./roversim.js", "roverWidget"], paths: ["solar"] },
   { id: "station", kind: "build" },
   { id: "moonbase", kind: "build" },
   { id: "exohunter", kind: "research" },
@@ -125,7 +126,7 @@ export function simStore(explorer, id) {
 }
 
 let open = null; // the id of the simulation that is open, or null for the list
-const CHALLENGE_COUNT = { rocket: 5 };
+const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4 };
 
 // the area: the list, or the open simulation. el and button are the helpers of universe.js; rerender draws the area again.
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
