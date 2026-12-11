@@ -1,3 +1,4 @@
+import { SIMS_EXTRA, WHY_EXTRA } from "./lernfluss-i18n.js";
 // Movement in the text of a learning step (used by stepView in learn.js): 1) numbers with a unit that count up from zero when they come
 // into view (the text always ends on the exact number of the source); 2) a "why" question that builds its answer in steps. Nothing is stored or
 // sent. The pure parts (reading a number, writing it again) are tested in tests/lernfluss.test.mjs.
@@ -631,6 +632,8 @@ const WHY = {
 const WHY_UI = {
   en: { show: "Show me why", next: "Next", done: "Got it", again: "Again", label: "Why?" },
   de: { show: "Zeig mir, warum", next: "Weiter", done: "Verstanden", again: "Nochmal", label: "Warum?" },
+  ja: { show: "理由を見る", next: "次へ", done: "わかった", again: "もう一度", label: "なぜ？" },
+  bg: { show: "Покажи ми защо", next: "Напред", done: "Разбрах", again: "Отново", label: "Защо?" },
 };
 const whyCache = new Map(); // keeps its state while the step is drawn again
 export const hasWhy = (step) => step in WHY;
@@ -1067,6 +1070,13 @@ SIMS.bbFuture = {
   en: [{ view: "view:sunend", title: "The end of the Sun", text: "A film in 3D: the Sun swells to a red giant, in about 5 billion years. Much sped up, an artist's picture." }],
   de: [{ view: "view:sunend", title: "Das Ende der Sonne", text: "Ein Film in 3D: Die Sonne bläht sich zum Roten Riesen auf, in etwa 5 Milliarden Jahren. Stark beschleunigt, ein künstlerisches Bild." }],
 };
+// Japanese and Bulgarian (lernfluss-i18n.js): the views of the cards come from the English list
+for (const [step, langs] of Object.entries(SIMS_EXTRA)) {
+  for (const [lang, list] of Object.entries(langs)) {
+    if (SIMS[step] && list.length === SIMS[step].en.length) SIMS[step][lang] = SIMS[step].en.map((item, i) => ({ ...item, title: list[i][0], text: list[i][1] }));
+  }
+}
+for (const [step, langs] of Object.entries(WHY_EXTRA)) if (WHY[step]) Object.assign(WHY[step], langs);
 export const hasSimulation = (step) => step in SIMS;
 export function simulateBox(step, lang, show) {
   const items = SIMS[step]?.[lang] ?? SIMS[step]?.en;
