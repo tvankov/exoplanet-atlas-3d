@@ -534,13 +534,13 @@ function sign(text) {
   return s;
 }
 // a box whose texture is measured in metres (one repeat every 4 m on every side), so that walls of all sizes show the same plaster
-function box(w, h, d, mat) {
+function box(w, h, d, mat, unit = mat.userData?.unit ?? 4) {
   const g = new THREE.BoxGeometry(w, h, d);
   const uv = g.attributes.uv;
   const faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x, -x, +y, -y, +z, -z
   for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
     const i = f * 4 + k;
-    uv.setXY(i, (uv.getX(i) * faces[f][0]) / 4, (uv.getY(i) * faces[f][1]) / 4);
+    uv.setXY(i, (uv.getX(i) * faces[f][0]) / unit, (uv.getY(i) * faces[f][1]) / unit);
   }
   return new THREE.Mesh(g, mat);
 }
@@ -556,7 +556,8 @@ function gableRoof(w, d, h, mat) {
   g.rotateY(Math.PI / 2);
   return new THREE.Mesh(g, mat);
 }
-// a row of windows on one side of a building
+// a row of windows on one side of a building: a frame, the glass with a cross bar, a white sill below and a lintel above
+const trimMat = new THREE.MeshStandardMaterial({ color: "#f6f3ec", roughness: 0.7 });
 function windows(group, w, y, z, count, mat, frame) {
   for (let i = 0; i < count; i++) {
     const x = -w / 2 + (w / count) * (i + 0.5);
@@ -564,13 +565,58 @@ function windows(group, w, y, z, count, mat, frame) {
     f.position.set(x, y, z);
     const pane = box(1.7, 2.3, 0.35, mat);
     pane.position.set(x, y, z);
-    group.add(f, pane);
+    const bar = box(1.7, 0.12, 0.4, frame);
+    bar.position.set(x, y + 0.25, z);
+    const post = box(0.12, 2.3, 0.4, frame);
+    post.position.set(x, y, z);
+    const sill = box(2.7, 0.22, 0.7, trimMat);
+    sill.position.set(x, y - 1.5, z + 0.2);
+    const lintel = box(2.6, 0.35, 0.45, trimMat);
+    lintel.position.set(x, y + 1.6, z + 0.05);
+    group.add(f, pane, bar, post, sill, lintel);
+  }
+}
+// a base of rough stone round the foot of a house, a little wider than its walls
+const stoneMat = new THREE.MeshStandardMaterial({ map: null, roughness: 0.95 });
+function plinth(group, w, d, x = 0, z = 0) {
+  if (!stoneMat.map) stoneMat.map = photo("stone_base");
+  const p = box(w + 0.6, 1.4, d + 0.6, stoneMat, 1.6);
+  p.position.set(x, 0.7, z);
+  group.add(p);
+}
+// a door with a frame, a step and a small roof over it, on the side of a house (x = side)
+function door(group, side, y0, z, mat) {
+  const s = Math.sign(side);
+  const leaf = box(0.3, 3.6, 2.2, mat);
+  leaf.position.set(side + s * 0.1, y0 + 1.8, z);
+  const fr = box(0.25, 4.0, 2.8, trimMat);
+  fr.position.set(side + s * 0.02, y0 + 2.0, z);
+  const step = box(1.4, 0.4, 3.2, stoneMat);
+  step.position.set(side + s * 0.7, y0 + 0.2, z);
+  const canopy = box(1.6, 0.2, 3.4, trimMat);
+  canopy.position.set(side + s * 0.8, y0 + 4.4, z);
+  group.add(fr, leaf, step, canopy);
+}
+// gutters along both eaves of a gabled roof (as made by gableRoof) and a downpipe at one end
+const gutterMat = new THREE.MeshStandardMaterial({ color: "#8a8f94", roughness: 0.4, metalness: 0.6 });
+function gutters(group, w, d, y, x = 0, z = 0) {
+  for (const s of [-1, 1]) {
+    const g = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, w + 1.6, 8), gutterMat);
+    g.rotation.z = Math.PI / 2;
+    g.position.set(x, y - 0.1, z + s * (d / 2 + 0.9));
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, y, 8), gutterMat);
+    pipe.position.set(x + w / 2 + 0.4, y / 2, z + s * (d / 2 + 0.9));
+    group.add(g, pipe);
   }
 }
 // the buildings, one for each part of the rocket; each one shows what is built in it, and its sign lights up when that part changes
 export function buildings(tx) {
   const group = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: "#fffaf0", map: photo("plaster"), roughness: 0.92 });
+  const wall = new THREE.MeshStandardMaterial({ color: "#ffffff", map: photo("wall_painted"), roughness: 0.92 });
+  wall.userData.unit = 9; // spread the weathered plaster wide, so that its stains do not repeat like a wallpaper
+  // the big hall is clad in corrugated metal (the photo shows 1.12 m of it)
+  const sheet = new THREE.MeshStandardMaterial({ color: "#f4f8fb", map: photo("corrugated"), roughness: 0.55, metalness: 0 });
+  const woodDoor = new THREE.MeshStandardMaterial({ color: "#5a3a26", roughness: 0.7 });
   const roofTiles = photo("roof_tiles").clone();
   roofTiles.repeat.set(1 / 6, 1 / 6); // the roof's own coordinates are in metres; the photo shows about 6 m of tiles
   roofTiles.needsUpdate = true;
@@ -596,8 +642,13 @@ export function buildings(tx) {
   // the assembly hall: tall, with a high door towards the pad (where the stages are put together)
   {
     const { b } = byId.assembly;
-    const hall = box(40, 54, 34, wall);
+    const hall = box(40, 54, 34, sheet, 1.12);
     hall.position.y = 27;
+    plinth(b, 40, 34);
+    // a band of painted wall at the foot and a dark line under the cornice
+    const foot = box(40.3, 4, 34.3, wall);
+    foot.position.y = 3.4;
+    b.add(foot);
     const door = box(14, 44, 0.6, blue);
     door.position.set(0, 22, 17.1);
     const cornice = box(41, 2.2, 35, tiles);
@@ -617,6 +668,9 @@ export function buildings(tx) {
     const roof = gableRoof(34, 20, 6, tiles);
     roof.position.y = 11;
     b.add(hall, roof);
+    plinth(b, 34, 20);
+    gutters(b, 34, 20, 11);
+    door(b, 17, 0.4, 0, woodDoor);
     windows(b, 34, 6, 10.1, 6, glass, frame);
     const chimney = box(2, 6, 2, wall);
     chimney.position.set(11, 15, -3);
@@ -631,6 +685,9 @@ export function buildings(tx) {
     const roof = gableRoof(24, 18, 5, tiles);
     roof.position.set(-9, 10, -5);
     b.add(hall, roof);
+    plinth(b, 24, 18, -9, -5);
+    gutters(b, 24, 18, 10, -9, -5);
+    door(b, -21, 0.4, -5, woodDoor);
     windows(b, 24, 5.5, 4.1, 4, glass, frame);
     for (const g of b.children.slice(-8)) g.position.x -= 9;
     byId.tanks.h = 16;
@@ -640,6 +697,11 @@ export function buildings(tx) {
     const { b } = byId.payload;
     const hall = box(20, 9, 16, wall);
     hall.position.y = 4.5;
+    plinth(b, 20, 16);
+    door(b, 10, 0.4, 0, woodDoor);
+    const ledge = box(20.8, 0.6, 16.8, trimMat);
+    ledge.position.y = 9;
+    b.add(ledge);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(6.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), glass);
     dome.position.y = 9;
     b.add(hall, dome);
@@ -661,6 +723,9 @@ export function buildings(tx) {
     dish.position.set(7, 15.5, -4);
     dish.rotation.x = -0.9;
     b.add(hall, roof, deck, mast, dish);
+    plinth(b, 22, 14);
+    gutters(b, 22, 14, 7);
+    door(b, -11, 0.4, 0, woodDoor);
     windows(b, 22, 4, 7.1, 5, glass, frame);
     byId.control.h = 18;
   }
