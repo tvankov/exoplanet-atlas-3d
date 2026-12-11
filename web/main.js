@@ -2241,6 +2241,7 @@ const GAS_FRAGMENT = `
   uniform sampler2D uMap;
   uniform vec3 uLightDir;
   uniform vec3 uHaze;       // colour of the glow at the edge
+  uniform float uPhoto;     // 1: Jupiter, lit like a spacecraft photo (as JUPITER_FRAGMENT); 0: the others as before
   varying vec3 vNormal;
   varying vec3 vNormalView;
   varying vec3 vView;
@@ -2255,6 +2256,16 @@ const GAS_FRAGMENT = `
     float darkening = mix(0.55, 1.0, pow(mu, 0.5));   // the edge shows higher, thinner cloud
     float rim = pow(1.0 - mu, 3.0);
     vec3 colour = map * light * darkening + uHaze * rim * (0.25 + 0.75 * light) * 0.5;
+    if (uPhoto > 0.5) {
+      vec3 c = pow(map, vec3(1.0 / 2.2));                                   // the same steps as JUPITER_FRAGMENT, on the colours of the picture
+      c = pow(c, vec3(1.35));
+      c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 1.35);
+      c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.9) * vec3(1.0, 0.95, 0.86);
+      c = clamp((c - 0.45) * 1.3 + 0.45, 0.0, 1.0);
+      float soft = smoothstep(-0.06, 0.35, facing);
+      float shade = mix(soft * 0.3, pow(max(facing, 0.0), 0.85) * 1.3, smoothstep(0.0, 0.3, facing)) * pow(mu, 0.45);
+      colour = pow(c * shade, vec3(2.2));
+    }
     gl_FragColor = vec4(colour, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -2278,6 +2289,7 @@ function gasMaterial(p) {
       uSpin: { value: 0 }, // updated every frame from the clock of the system
       uLightDir: { value: new THREE.Vector3(0, 0, 1) }, // updated every frame from the orbit
       uHaze: { value: new THREE.Color(0xd9b38c).convertSRGBToLinear() },
+      uPhoto: { value: p.name === "Jupiter" ? 1 : 0 },
     },
     vertexShader: GAS_VERTEX,
     fragmentShader: GAS_FRAGMENT,
@@ -7789,6 +7801,7 @@ EXHIBITS.europa = {
     planet.scale.setScalar(r);
     planet.rotation.y = 2.2;
     const halo = atmosphereHalo(0xcfe0ff, 0.45);
+    halo.visible = false; // the edge of Jupiter is drawn by its own light (JUPITER_FRAGMENT)
     halo.position.copy(jupiter);
     halo.scale.setScalar(r * 1.035);
     halo.material.uniforms.uSun.value.copy(sun);
@@ -10320,7 +10333,7 @@ const JUPITER_FRAGMENT = `
     vec3 fine = s * vec3(55.0, 190.0, 55.0);
     float curl = noise(s * vec3(24.0, 60.0, 24.0) + vec3(uTime * 0.03, 0.0, 0.0));
     float swirl = 0.65 * noise(fine + curl * 7.0) + 0.35 * noise(fine * 2.6 + curl * 11.0);
-    col *= 1.0 + (swirl - 0.5) * 0.3;
+    col *= 1.0 + (swirl - 0.5) * 0.12;
     // the spot a little redder than in the pale map, as its name says
     float lat = (uv.y - 0.5) * 3.14159265;
     vec2 d = vec2((uv.x - uSpot.x) * 6.2831853 * cos(lat), (uv.y - uSpot.y) * 3.14159265) / uSpot.zw;
@@ -10363,9 +10376,20 @@ const JUPITER_FRAGMENT = `
     col = pow(col, vec3(1.35));                                            // more of the tan, brown and orange of the bands (NASA)
     col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 1.35);
     col *= 1.0 + clamp(relief, -0.45, 0.45);
-    vec3 lit = col * (diff * 1.15 + 0.03) * (0.55 + 0.45 * pow(mu, 0.4));
-    lit += vec3(0.75, 0.82, 0.95) * pow(1.0 - mu, 4.0) * smoothstep(-0.1, 0.4, dot(n, L)) * 0.45; // the haze at the edge
-    gl_FragColor = vec4(lit, 1.0);
+    // light like a spacecraft photo of Jupiter (Cassini, Juno): tan and brown belts, cream zones, more contrast, a soft edge between day
+    // and night (light scattered in the upper clouds) and the disc darker towards its edge
+    {
+      vec3 c = col;
+      c = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.9) * vec3(1.0, 0.95, 0.86); // tan and brown belts, cream zones (not yellow)
+      c = clamp((c - 0.45) * 1.3 + 0.45, 0.0, 1.0);                        // more contrast, as in a processed photo
+      float cosI = dot(n, L);
+      float soft = smoothstep(-0.06, 0.35, cosI);                          // the twilight band
+      float limb = pow(mu, 0.45);                                          // darker towards the edge of the disc
+      float shade = mix(soft * 0.3, pow(max(cosI, 0.0), 0.85) * 1.3, smoothstep(0.0, 0.3, cosI)) * limb;
+      vec3 lit = c * shade;
+      lit += vec3(1.0, 0.93, 0.82) * pow(1.0 - mu, 6.0) * smoothstep(0.0, 0.5, cosI) * 0.12; // a thin warm haze at the very edge
+      gl_FragColor = vec4(lit, 1.0);
+    }
   }`;
 // High clouds over a gas giant: white wisps that drift with the bands (east and west by turns), lit by the Sun; a thin shell just above
 // the planet, so they move over the clouds below. uSpot keeps the middle of a storm clear.
@@ -10526,6 +10550,7 @@ EXHIBITS.redspot = {
     clouds.scale.setScalar(R * 1.004);
     clouds.rotation.y = a;
     const halo = atmosphereHalo(0xcfe0ff, 0.45);
+    halo.visible = false; // the edge of Jupiter is drawn by its own light (JUPITER_FRAGMENT)
     halo.position.copy(jupiter);
     halo.scale.setScalar(R * 1.035);
     halo.material.uniforms.uSun.value.copy(sun);
@@ -12545,6 +12570,7 @@ function ownJupiter(sun, jupiter, r) {
   planet.position.copy(jupiter);
   planet.scale.setScalar(r);
   const halo = atmosphereHalo(0xcfe0ff, 0.45);
+  halo.visible = false; // the edge of Jupiter is drawn by its own light (JUPITER_FRAGMENT)
   halo.position.copy(jupiter);
   halo.scale.setScalar(r * 1.035);
   halo.material.uniforms.uSun.value.copy(sun);
