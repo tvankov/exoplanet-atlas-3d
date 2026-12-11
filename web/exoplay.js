@@ -49,6 +49,8 @@ const find = (planets, name) => planets.find((p) => p.pl_name === name);
 const METHODS = {
   en: { Transit: "Transit", "Radial Velocity": "Wobble (radial velocity)", Microlensing: "Microlensing", Imaging: "Photo (imaging)", other: "Other methods" },
   de: { Transit: "Transit", "Radial Velocity": "Wackeln (Radialgeschwindigkeit)", Microlensing: "Mikrolinse", Imaging: "Foto (direkte Abbildung)", other: "Andere Methoden" },
+  ja: { Transit: "トランジット", "Radial Velocity": "ふらつき（視線速度法）", Microlensing: "マイクロレンズ", Imaging: "写真（直接撮像）", other: "そのほかの方法" },
+  bg: { Transit: "Транзит", "Radial Velocity": "Клатене (радиална скорост)", Microlensing: "Микролинзиране", Imaging: "Снимка (пряко изображение)", other: "Други методи" },
 };
 const TEXT = {
   en: {
@@ -139,8 +141,96 @@ const TEXT = {
     twinHint: "Kepler-16: Zwei Sterne laufen in 41 Tagen umeinander, und der Planet umrundet beide in 229 Tagen. Eine Sekunde sind zehn Tage; Kreise statt der echten Bahnen, nicht maßstäblich.",
     twinClock: (d) => `Tag ${d} von 229`,
   },
+  ja: {
+    nf: "ja",
+    loading: "NASAの表を読み込んでいます …",
+    truth: { title: "正しい？まちがい？", yes: "正しい", no: "まちがい", right: "正解！", wrong: "不正解。", next: "次へ", done: (n, all) => `${all}問中${n}問正解。`, again: "最初から" },
+    guess: { title: "まず予想して、それから確かめよう", ask: "予想する", next: "次の質問", again: "もう一度予想する", verdict: { tight: "ほぼぴったり！", near: "おしい。", far: "大きく外れ。" }, score: (n, all) => `${all}問中${n}問で近い答えでした。` },
+    source: "数値：NASA系外惑星アーカイブ、この地図の表（2026年10月）。",
+    years: (n) => `${n}年`,
+    days: (n) => `${n}日`,
+    hours: (n) => `${n}時間`,
+    growTitle: "年ごとの発見",
+    growHint: "棒の1本が1年で、この地図の表によります。数が増えていく様子を見よう。",
+    grow: (y, n) => `${y}年まで：${n}個の惑星`,
+    growAgain: "もう一度再生",
+    methodTitle: "どうやって見つかった？",
+    methodHint: "表の6,423個の惑星すべてを、見つけた方法ごとに。",
+    transitTitle: "惑星が恒星の前を通る",
+    transitHint: "太陽のような恒星の前を通る惑星を選ぼう。下は恒星の光です。惑星が通ると少し暗くなります。",
+    transitNames: { earth: "地球の大きさ", neptune: "海王星の大きさ", jupiter: "木星の大きさ" },
+    dip: (p) => `恒星は${p} %暗くなります。`,
+    zoom: "見えるように曲線を拡大しています。",
+    sizesTitle: "TRAPPIST-1の7つの惑星",
+    sizesHint: "互いの縮尺は正確で、左が地球です。惑星をタップしよう。",
+    planetCard: (p) => [`半径は地球の${p.r}倍、質量は地球の${p.m}倍。`, `1年は${p.days}日。恒星から${p.au} au。`, `大気なしで計算した温度：約${p.t} °C。`],
+    estimated: "半径は質量から推定しただけです。",
+    nearTitle: "ホット・ジュピターはどれくらい近い？",
+    nearHint: "恒星からの距離は縮尺どおりです。",
+    near: { peg: "ペガスス座51番星b：0.052 au", hd: "HD 209458 b：0.047 au", mercury: "水星：0.387 au", earth: "地球：1 au" },
+    giantTitle: "どれくらい大きい？",
+    giantHint: "縮尺どおり：地球、海王星、木星と2つのホット・ジュピター。",
+    giants: { earth: "地球", neptune: "海王星", jupiter: "木星", hd: "HD 209458 b", peg: "51 Peg b*" },
+    giantNote: "* ペガスス座51番星bの半径は質量から推定しただけです。",
+    clockTitle: "1日より短い1年",
+    clockHint: "かに座55番星eは恒星のまわりを駆けめぐります。時計が進みます。1秒が1時間です。",
+    clock: (h, n) => `${h}時間が過ぎました。かに座55番星eは${n}周しました。`,
+    orbitTitle: "水星の軌道の内側に7つの惑星",
+    orbitHint: "TRAPPIST-1の軌道は縮尺どおりで、破線の円は太陽を回る水星の軌道です。1秒が1日です。惑星はとても大きく描いています。",
+    zoomNames: { whole: "水星の軌道と一緒に", zoom: "拡大" },
+    countTitle: "1つの恒星に惑星はいくつ？",
+    countHint: "表の4,819個の恒星すべてを、まわりに知られている惑星の数ごとに。",
+    countRow: (n) => `惑星${n}個`,
+    twinTitle: "2つの太陽",
+    twinHint: "ケプラー16：2つの恒星が41日で互いのまわりを回り、惑星は229日で両方のまわりを回ります。1秒が10日です。本当の軌道ではなく円で描いており、縮尺どおりではありません。",
+    twinClock: (d) => `229日中${d}日目`,
+  },
+  bg: {
+    nf: "bg",
+    loading: "Таблицата на НАСА се зарежда …",
+    truth: { title: "Вярно или невярно?", yes: "Вярно", no: "Невярно", right: "Правилно!", wrong: "Не е правилно.", next: "Напред", done: (n, all) => `${n} от ${all} правилни.`, again: "Отначало" },
+    guess: { title: "Първо познай, после разбери", ask: "Познай", next: "Следващ въпрос", again: "Познай отново", verdict: { tight: "Почти точно!", near: "Близо.", far: "Далеч." }, score: (n, all) => `Беше близо при ${n} от ${all}.` },
+    source: "Числа: архивът за екзопланети на НАСА, таблицата на тази карта (октомври 2026 г.).",
+    years: (n) => `${n} години`,
+    days: (n) => `${n} дни`,
+    hours: (n) => `${n} часа`,
+    growTitle: "Открития година след година",
+    growHint: "Всеки стълб е една година, от таблицата на тази карта. Гледай как расте броят.",
+    grow: (y, n) => `До ${y}: ${n} планети`,
+    growAgain: "Пусни отново",
+    methodTitle: "Как са открити?",
+    methodHint: "Всички 6423 планети от таблицата според метода, с който са открити.",
+    transitTitle: "Планета минава пред звездата си",
+    transitHint: "Избери планета пред звезда като Слънцето. Долу е светлината на звездата: когато планетата минава, тя става малко по-тъмна.",
+    transitNames: { earth: "Колкото Земята", neptune: "Колкото Нептун", jupiter: "Колкото Юпитер" },
+    dip: (p) => `Звездата става с ${p} % по-тъмна.`,
+    zoom: "Кривата е увеличена, за да се вижда.",
+    sizesTitle: "Седемте планети на TRAPPIST-1",
+    sizesHint: "В мащаб една спрямо друга, отляво е Земята. Докосни планета.",
+    planetCard: (p) => [`Радиус ${p.r} × Земята, маса ${p.m} × Земята.`, `Една година трае ${p.days} дни; на ${p.au} AU от звездата си.`, `Изчислена температура без въздух: около ${p.t} °C.`],
+    estimated: "Радиусът е само оценен от масата.",
+    nearTitle: "Колко близо е един горещ юпитер?",
+    nearHint: "Разстоянията от звездата са в мащаб.",
+    near: { peg: "51 Пегас b: 0,052 AU", hd: "HD 209458 b: 0,047 AU", mercury: "Меркурий: 0,387 AU", earth: "Земя: 1 AU" },
+    giantTitle: "Колко са големи?",
+    giantHint: "В мащаб: Земята, Нептун, Юпитер и два горещи юпитера.",
+    giants: { earth: "Земя", neptune: "Нептун", jupiter: "Юпитер", hd: "HD 209458 b", peg: "51 Peg b*" },
+    giantNote: "* Радиусът на 51 Пегас b е само оценен от масата му.",
+    clockTitle: "Година, по-кратка от ден",
+    clockHint: "55 Рак e препуска около звездата си. Часовникът тече: една секунда е един час.",
+    clock: (h, n) => `Минаха ${h} часа: 55 Рак e обиколи ${n} пъти.`,
+    orbitTitle: "Седем планети вътре в орбитата на Меркурий",
+    orbitHint: "Орбитите на TRAPPIST-1 в мащаб, пунктирният кръг е орбитата на Меркурий около Слънцето. Една секунда е един ден. Планетите са нарисувани много по-големи.",
+    zoomNames: { whole: "С орбитата на Меркурий", zoom: "Увеличено" },
+    countTitle: "Колко планети на звезда?",
+    countHint: "Всички 4819 звезди от таблицата според това колко планети се знаят около тях.",
+    countRow: (n) => (n === 1 ? "1 планета" : `${n} планети`),
+    twinTitle: "Две слънца",
+    twinHint: "Кеплер-16: две звезди обикалят една около друга за 41 дни, а планетата обикаля и двете за 229 дни. Една секунда е десет дни; кръгове вместо истинските орбити, не в мащаб.",
+    twinClock: (d) => `Ден ${d} от 229`,
+  },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en; // Japanese and Bulgarian show the English text for now
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const isDe = (lang) => lang === "de";
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 
@@ -158,6 +248,18 @@ const TRUTHS = {
       ["Manche Exoplaneten haben gar keine Sonne.", true, "Ja: Sie wandern allein durch die Galaxie, im Dunkeln."],
       ["Die Entdecker von 51 Pegasi b bekamen den Nobelpreis.", true, "Ja: Michel Mayor und Didier Queloz, Physik 2019."],
     ],
+    ja: [
+      ["系外惑星とは、太陽系の外にある惑星のことだ。", true, "はい：ほとんどはほかの恒星のまわりを回っています。"],
+      ["最初の系外惑星は1995年に見つかった。", false, "いいえ：最初のものは1992年、パルサーのまわりで見つかりました。1995年は太陽のような恒星のまわりで初めて見つかった年です。"],
+      ["太陽をまったく持たない系外惑星もある。", true, "はい：暗闇の中、銀河をひとりでさまよっています。"],
+      ["ペガスス座51番星bの発見者はノーベル賞を受けた。", true, "はい：ミシェル・マイヨールとディディエ・ケロー、2019年の物理学賞です。"],
+    ],
+    bg: [
+      ["Екзопланетата е планета извън нашата Слънчева система.", true, "Да: повечето обикалят около друга звезда."],
+      ["Първата екзопланета е открита през 1995 г.", false, "Не: първите през 1992 г., около пулсар. 1995 г. е първата около звезда като Слънцето."],
+      ["Някои екзопланети изобщо нямат слънце.", true, "Да: скитат сами из Галактиката, в тъмнина."],
+      ["Откривателите на 51 Пегас b получиха Нобелова награда.", true, "Да: Мишел Майор и Дидие Кело, физика 2019."],
+    ],
   },
   exoStrange: {
     en: [
@@ -172,6 +274,18 @@ const TRUTHS = {
       ["Jeder Exoplanet kreist um einen Stern.", false, "Nein: Manche wandern ohne Sonne durch die Galaxie."],
       ["Jedes Jahr werden neue Exoplaneten gefunden.", true, "Ja: 360 der Tabelle wurden allein 2026 gefunden."],
     ],
+    ja: [
+      ["かに座55番星eの1年は18時間より短い。", true, "はい：0.74日です。"],
+      ["かに座55番星eは冷たい氷の世界だ。", false, "いいえ：NASAは、溶岩の海がある超高温の世界だと説明しています。"],
+      ["系外惑星はどれも恒星のまわりを回っている。", false, "いいえ：太陽を持たずに銀河をさまようものもあります。"],
+      ["新しい系外惑星は毎年見つかっている。", true, "はい：表のうち360個は2026年だけで見つかりました。"],
+    ],
+    bg: [
+      ["Една година на 55 Рак e трае по-малко от 18 часа.", true, "Да: 0,74 дни."],
+      ["55 Рак e е студен леден свят.", false, "Не: НАСА го описва като свръхгорещ, с океан от лава."],
+      ["Всяка екзопланета обикаля около звезда.", false, "Не: някои скитат из Галактиката без слънце."],
+      ["Всяка година се откриват нови екзопланети.", true, "Да: 360 от таблицата са открити само през 2026 г."],
+    ],
   },
   exoFamous: {
     en: [
@@ -185,6 +299,18 @@ const TRUTHS = {
       ["Das Blau von HD 189733 b kommt von einem Ozean.", false, "Nein: von seiner heißen, dunstigen Luft (NASA)."],
       ["Kepler-16 b umkreist zwei Sterne zugleich.", true, "Ja: einen orangen und einen roten Zwerg."],
       ["Kepler-16 b ist ein kleiner Gesteinsplanet.", false, "Nein: In Größe und Masse ähnelt er dem Saturn."],
+    ],
+    ja: [
+      ["HD 189733 bはコバルトブルーだ。", true, "はい、NASAによれば：ガラスを含む雲のある、かすんだ灼熱の大気によるものです。"],
+      ["HD 189733 bの青は海から来ている。", false, "いいえ：熱くかすんだ大気からです（NASA）。"],
+      ["ケプラー16bは2つの恒星を同時に回っている。", true, "はい：オレンジ色の矮星と赤色矮星です。"],
+      ["ケプラー16bは小さな岩石惑星だ。", false, "いいえ：大きさも質量も土星に似ています。"],
+    ],
+    bg: [
+      ["HD 189733 b е кобалтово синя.", true, "Да, според НАСА: от мътен, нажежен въздух с облаци, които съдържат стъкло."],
+      ["Синьото на HD 189733 b идва от океан.", false, "Не: от горещия ѝ мътен въздух (НАСА)."],
+      ["Кеплер-16 b обикаля две звезди едновременно.", true, "Да: оранжево и червено джудже."],
+      ["Кеплер-16 b е малка скалиста планета.", false, "Не: по размер и маса прилича на Сатурн."],
     ],
   },
 };
@@ -255,14 +381,15 @@ function growPart(tx) {
 export function exoWhatWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     growPart(tx),
-    truthGame(TRUTHS.exoWhat[de ? "de" : "en"], tx.truth),
+    truthGame((TRUTHS.exoWhat[lang] ?? TRUTHS.exoWhat.en), tx.truth),
     guesses(tx, [
-      { id: "exoCount", question: de ? "Wie viele bestätigte Exoplaneten zählt die NASA-Tabelle dieser Karte?" : "How many confirmed exoplanets does the NASA table of this map count?", min: 10, max: 100000, log: true, step: 10, real: 6423, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: de ? "6.423 (Oktober 2026)." : "6,423 (October 2026)." },
-      { id: "exoFirst", question: de ? "In welchem Jahr wurden die ersten Exoplaneten gefunden?" : "In which year were the first exoplanets found?", min: 1900, max: 2026, real: 1992, tight: 0.0015, near: 0.005, show: (v) => String(v), realText: de ? "1992, um einen Pulsar." : "1992, round a pulsar." },
-      { id: "exo2016", question: de ? "Wie viele Planeten der Tabelle wurden allein 2016 gefunden, im Rekordjahr?" : "How many planets of the table were found in 2016 alone, the record year?", min: 10, max: 10000, log: true, step: 10, real: 1504, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: de ? "1.504: mehr als in jedem anderen Jahr." : "1,504: more than in any other year." },
+      { id: "exoCount", question: L4({ de: "Wie viele bestätigte Exoplaneten zählt die NASA-Tabelle dieser Karte?", en: "How many confirmed exoplanets does the NASA table of this map count?", ja: "この地図のNASAの表には、確認された系外惑星がいくつある？", bg: "Колко потвърдени екзопланети брои таблицата на НАСА в тази карта?" }), min: 10, max: 100000, log: true, step: 10, real: 6423, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: L4({ de: "6.423 (Oktober 2026).", en: "6,423 (October 2026).", ja: "6,423個（2026年10月）。", bg: "6423 (октомври 2026 г.)." }) },
+      { id: "exoFirst", question: L4({ de: "In welchem Jahr wurden die ersten Exoplaneten gefunden?", en: "In which year were the first exoplanets found?", ja: "最初の系外惑星が見つかったのは何年？", bg: "През коя година са открити първите екзопланети?" }), min: 1900, max: 2026, real: 1992, tight: 0.0015, near: 0.005, show: (v) => String(v), realText: L4({ de: "1992, um einen Pulsar.", en: "1992, round a pulsar.", ja: "1992年、パルサーのまわりで。", bg: "През 1992 г., около пулсар." }) },
+      { id: "exo2016", question: L4({ de: "Wie viele Planeten der Tabelle wurden allein 2016 gefunden, im Rekordjahr?", en: "How many planets of the table were found in 2016 alone, the record year?", ja: "記録の年2016年だけで、表の惑星はいくつ見つかった？", bg: "Колко планети от таблицата са открити само през 2016 г., рекордната година?" }), min: 10, max: 10000, log: true, step: 10, real: 1504, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: L4({ de: "1.504: mehr als in jedem anderen Jahr.", en: "1,504: more than in any other year.", ja: "1,504個：ほかのどの年よりも多いのです。", bg: "1504: повече, отколкото през всяка друга година." }) },
     ])
   );
   return root;
@@ -316,7 +443,7 @@ export function transitPart(tx) {
 }
 function methodPart(tx, lang) {
   return dataPart(tx, tx.methodTitle, tx.methodHint, (p, stars, planets) => {
-    const names = METHODS[isDe(lang) ? "de" : "en"];
+    const names = (METHODS[lang] ?? METHODS.en);
     const rows = [];
     let other = 0;
     for (const [m, n] of countBy(planets, "discoverymethod")) names[m] ? rows.push([names[m], n]) : (other += n);
@@ -327,13 +454,14 @@ function methodPart(tx, lang) {
 export function exoHowWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     transitPart(tx),
     methodPart(tx, lang),
     guesses(tx, [
-      { id: "transitShare", question: de ? "Wie viel Prozent der Planeten der Tabelle wurden mit der Transitmethode gefunden?" : "What share of the table's planets, in per cent, were found by the transit method?", min: 1, max: 100, real: 74, tight: 0.06, near: 0.2, show: (v) => `${v} %`, realText: de ? "Etwa 74 %: 4.770 von 6.423." : "About 74 %: 4,770 of 6,423." },
-      { id: "jupiterDip", question: de ? "Um wie viel Prozent wird ein Stern wie die Sonne dunkler, wenn ein Planet so groß wie Jupiter vorbeizieht?" : "By how many per cent does a star like the Sun get darker when a planet as big as Jupiter passes?", min: 0.001, max: 50, log: true, step: 0.001, real: 1.06, tight: 0.15, near: 0.5, show: (v) => `${num(tx, v, 3)} %`, realText: de ? "Nur etwa 1 %. Bei einem Planeten so groß wie die Erde sind es nicht einmal 0,01 %." : "Only about 1 %. For a planet as big as the Earth, not even 0.01 %." },
+      { id: "transitShare", question: L4({ de: "Wie viel Prozent der Planeten der Tabelle wurden mit der Transitmethode gefunden?", en: "What share of the table's planets, in per cent, were found by the transit method?", ja: "表の惑星のうち、トランジット法で見つかったのは何パーセント？", bg: "Колко процента от планетите в таблицата са открити по транзитния метод?" }), min: 1, max: 100, real: 74, tight: 0.06, near: 0.2, show: (v) => `${v} %`, realText: L4({ de: "Etwa 74 %: 4.770 von 6.423.", en: "About 74 %: 4,770 of 6,423.", ja: "約74 %：6,423個中4,770個。", bg: "Около 74 %: 4770 от 6423." }) },
+      { id: "jupiterDip", question: L4({ de: "Um wie viel Prozent wird ein Stern wie die Sonne dunkler, wenn ein Planet so groß wie Jupiter vorbeizieht?", en: "By how many per cent does a star like the Sun get darker when a planet as big as Jupiter passes?", ja: "木星ほどの惑星が前を通ると、太陽のような恒星は何パーセント暗くなる？", bg: "С колко процента потъмнява звезда като Слънцето, когато пред нея мине планета, голяма колкото Юпитер?" }), min: 0.001, max: 50, log: true, step: 0.001, real: 1.06, tight: 0.15, near: 0.5, show: (v) => `${num(tx, v, 3)} %`, realText: L4({ de: "Nur etwa 1 %. Bei einem Planeten so groß wie die Erde sind es nicht einmal 0,01 %.", en: "Only about 1 %. For a planet as big as the Earth, not even 0.01 %.", ja: "わずか約1 %。地球ほどの惑星なら0.01 %にもなりません。", bg: "Само около 1 %. За планета колкото Земята дори не 0,01 %." }) },
     ])
   );
   return root;
@@ -362,7 +490,7 @@ function trappistSizes(tx) {
           ctx.stroke();
           ctx.lineWidth = 1;
         }
-        label(ctx, q.earth ? (tx.nf === "de" ? "Erde" : "Earth") : q.pl_name.slice(-1), x, 98);
+        label(ctx, q.earth ? ({ de: "Erde", ja: "地球", bg: "Земя" }[tx.nf] ?? "Earth") : q.pl_name.slice(-1), x, 98);
         x += r + 5;
       }
     });
@@ -386,13 +514,14 @@ function trappistSizes(tx) {
 export function exoRockyWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     trappistSizes(tx),
     guesses(tx, [
-      { id: "trappistLy", question: de ? "Wie viele Lichtjahre ist TRAPPIST-1 entfernt?" : "How many light years away is TRAPPIST-1?", min: 1, max: 10000, log: true, real: 40.5, tight: 0.1, near: 0.4, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Etwa 40,5 Lichtjahre laut NASA-Tabelle (SIMBAD: 40,7)." : "About 40.5 light years by the NASA table (SIMBAD: 40.7)." },
-      { id: "trappistE", question: de ? "Wie viele Tage dauert ein Jahr auf TRAPPIST-1 e?" : "How many days does a year on TRAPPIST-1 e last?", min: 1, max: 1000, log: true, step: 0.1, real: 6.1, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v, 1)), realText: de ? "6,1 Tage." : "6.1 days." },
-      { id: "trappistStar", question: de ? "Wie viel Prozent des Sonnenradius hat der Stern TRAPPIST-1?" : "What share of the Sun's radius, in per cent, does the star TRAPPIST-1 have?", min: 1, max: 100, real: 12, tight: 0.1, near: 0.35, show: (v) => `${v} %`, realText: de ? "Etwa 12 %: kaum größer als Jupiter." : "About 12 %: hardly bigger than Jupiter." },
+      { id: "trappistLy", question: L4({ de: "Wie viele Lichtjahre ist TRAPPIST-1 entfernt?", en: "How many light years away is TRAPPIST-1?", ja: "TRAPPIST-1までは何光年？", bg: "На колко светлинни години е TRAPPIST-1?" }), min: 1, max: 10000, log: true, real: 40.5, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Etwa 40,5 Lichtjahre laut NASA-Tabelle (SIMBAD: 40,7).", en: "About 40.5 light years by the NASA table (SIMBAD: 40.7).", ja: "NASAの表では約40.5光年（SIMBAD：40.7）。", bg: "Около 40,5 светлинни години според таблицата на НАСА (SIMBAD: 40,7)." }) },
+      { id: "trappistE", question: L4({ de: "Wie viele Tage dauert ein Jahr auf TRAPPIST-1 e?", en: "How many days does a year on TRAPPIST-1 e last?", ja: "TRAPPIST-1 eの1年は何日？", bg: "Колко дни трае една година на TRAPPIST-1 e?" }), min: 1, max: 1000, log: true, step: 0.1, real: 6.1, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v, 1)), realText: L4({ de: "6,1 Tage.", en: "6.1 days.", ja: "6.1日。", bg: "6,1 дни." }) },
+      { id: "trappistStar", question: L4({ de: "Wie viel Prozent des Sonnenradius hat der Stern TRAPPIST-1?", en: "What share of the Sun's radius, in per cent, does the star TRAPPIST-1 have?", ja: "恒星TRAPPIST-1の半径は太陽の何パーセント？", bg: "Колко процента от радиуса на Слънцето има звездата TRAPPIST-1?" }), min: 1, max: 100, real: 12, tight: 0.1, near: 0.35, show: (v) => `${v} %`, realText: L4({ de: "Etwa 12 %: kaum größer als Jupiter.", en: "About 12 %: hardly bigger than Jupiter.", ja: "約12 %：木星よりほんの少し大きいだけです。", bg: "Около 12 %: едва по-голяма от Юпитер." }) },
     ])
   );
   return root;
@@ -453,14 +582,15 @@ function giantSizes(tx) {
 export function exoGiantsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     nearPart(tx),
     giantSizes(tx),
     guesses(tx, [
-      { id: "pegDays", question: de ? "Wie viele Tage dauert ein Jahr auf 51 Pegasi b?" : "How many days does a year on 51 Pegasi b last?", min: 0.5, max: 1000, log: true, step: 0.1, real: 4.2, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v, 1)), realText: de ? "4,2 Tage." : "4.2 days." },
-      { id: "hdHot", question: de ? "Wie heiß ist HD 209458 b, berechnet ohne Luft, in °C?" : "How hot is HD 209458 b, calculated without air, in °C?", min: 0, max: 3000, step: 10, real: 1190, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} °C`, realText: de ? "Etwa 1.190 °C (1.459 Kelvin in der Tabelle)." : "About 1,190 °C (1,459 kelvin in the table)." },
-      { id: "hdSize", question: de ? "Wie viele Erden passen nebeneinander in den Durchmesser von HD 209458 b?" : "How many Earths fit side by side across HD 209458 b?", min: 1, max: 100, log: true, step: 0.5, real: 15.6, tight: 0.1, near: 0.35, show: (v) => num(tx, v, 1), realText: de ? "Etwa 15,6: Er ist größer als Jupiter (11,2)." : "About 15.6: it is bigger than Jupiter (11.2)." },
+      { id: "pegDays", question: L4({ de: "Wie viele Tage dauert ein Jahr auf 51 Pegasi b?", en: "How many days does a year on 51 Pegasi b last?", ja: "ペガスス座51番星bの1年は何日？", bg: "Колко дни трае една година на 51 Пегас b?" }), min: 0.5, max: 1000, log: true, step: 0.1, real: 4.2, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v, 1)), realText: L4({ de: "4,2 Tage.", en: "4.2 days.", ja: "4.2日。", bg: "4,2 дни." }) },
+      { id: "hdHot", question: L4({ de: "Wie heiß ist HD 209458 b, berechnet ohne Luft, in °C?", en: "How hot is HD 209458 b, calculated without air, in °C?", ja: "大気なしで計算すると、HD 209458 bは何°C？", bg: "Колко е гореща HD 209458 b, изчислено без въздух, в °C?" }), min: 0, max: 3000, step: 10, real: 1190, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} °C`, realText: L4({ de: "Etwa 1.190 °C (1.459 Kelvin in der Tabelle).", en: "About 1,190 °C (1,459 kelvin in the table).", ja: "約1,190 °C（表では1,459ケルビン）。", bg: "Около 1190 °C (1459 келвина в таблицата)." }) },
+      { id: "hdSize", question: L4({ de: "Wie viele Erden passen nebeneinander in den Durchmesser von HD 209458 b?", en: "How many Earths fit side by side across HD 209458 b?", ja: "HD 209458 bの直径には地球がいくつ横に並ぶ？", bg: "Колко Земи се нареждат една до друга през HD 209458 b?" }), min: 1, max: 100, log: true, step: 0.5, real: 15.6, tight: 0.1, near: 0.35, show: (v) => num(tx, v, 1), realText: L4({ de: "Etwa 15,6: Er ist größer als Jupiter (11,2).", en: "About 15.6: it is bigger than Jupiter (11.2).", ja: "約15.6個：木星（11.2）より大きいのです。", bg: "Около 15,6: по-голяма е от Юпитер (11,2)." }) },
     ])
   );
   return root;
@@ -510,14 +640,15 @@ function clockPart(tx) {
 export function exoStrangeWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     clockPart(tx),
-    truthGame(TRUTHS.exoStrange[de ? "de" : "en"], tx.truth),
+    truthGame((TRUTHS.exoStrange[lang] ?? TRUTHS.exoStrange.en), tx.truth),
     guesses(tx, [
-      { id: "cncHours", question: de ? "Wie viele Stunden dauert ein Jahr auf 55 Cancri e?" : "How many hours does a year on 55 Cancri e last?", min: 1, max: 1000, log: true, step: 0.1, real: 17.7, tight: 0.08, near: 0.35, show: (v) => tx.hours(num(tx, v, 1)), realText: de ? "Etwa 17,7 Stunden (0,74 Tage)." : "About 17.7 hours (0.74 days)." },
-      { id: "cncHot", question: de ? "Wie heiß ist 55 Cancri e, berechnet ohne Luft, in °C?" : "How hot is 55 Cancri e, calculated without air, in °C?", min: 0, max: 3000, step: 10, real: 1685, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} °C`, realText: de ? "Etwa 1.685 °C (1.958 Kelvin in der Tabelle): heiß genug für Lava." : "About 1,685 °C (1,958 kelvin in the table): hot enough for lava." },
-      { id: "cncMass", question: de ? "Wie viele Erden schwer ist 55 Cancri e?" : "How many Earths heavy is 55 Cancri e?", min: 0.5, max: 500, log: true, step: 0.5, real: 8, tight: 0.1, near: 0.4, show: (v) => num(tx, v, 1), realText: de ? "Etwa 8 Erden: eine Supererde." : "About 8 Earths: a super-Earth." },
+      { id: "cncHours", question: L4({ de: "Wie viele Stunden dauert ein Jahr auf 55 Cancri e?", en: "How many hours does a year on 55 Cancri e last?", ja: "かに座55番星eの1年は何時間？", bg: "Колко часа трае една година на 55 Рак e?" }), min: 1, max: 1000, log: true, step: 0.1, real: 17.7, tight: 0.08, near: 0.35, show: (v) => tx.hours(num(tx, v, 1)), realText: L4({ de: "Etwa 17,7 Stunden (0,74 Tage).", en: "About 17.7 hours (0.74 days).", ja: "約17.7時間（0.74日）。", bg: "Около 17,7 часа (0,74 дни)." }) },
+      { id: "cncHot", question: L4({ de: "Wie heiß ist 55 Cancri e, berechnet ohne Luft, in °C?", en: "How hot is 55 Cancri e, calculated without air, in °C?", ja: "大気なしで計算すると、かに座55番星eは何°C？", bg: "Колко е гореща 55 Рак e, изчислено без въздух, в °C?" }), min: 0, max: 3000, step: 10, real: 1685, tight: 0.08, near: 0.3, show: (v) => `${num(tx, v)} °C`, realText: L4({ de: "Etwa 1.685 °C (1.958 Kelvin in der Tabelle): heiß genug für Lava.", en: "About 1,685 °C (1,958 kelvin in the table): hot enough for lava.", ja: "約1,685 °C（表では1,958ケルビン）：溶岩ができるほどの熱さです。", bg: "Около 1685 °C (1958 келвина в таблицата): достатъчно горещо за лава." }) },
+      { id: "cncMass", question: L4({ de: "Wie viele Erden schwer ist 55 Cancri e?", en: "How many Earths heavy is 55 Cancri e?", ja: "かに座55番星eは地球何個分の重さ？", bg: "Колко Земи тежи 55 Рак e?" }), min: 0.5, max: 500, log: true, step: 0.5, real: 8, tight: 0.1, near: 0.4, show: (v) => num(tx, v, 1), realText: L4({ de: "Etwa 8 Erden: eine Supererde.", en: "About 8 Earths: a super-Earth.", ja: "地球約8個分：スーパーアースです。", bg: "Около 8 Земи: суперземя." }) },
     ])
   );
   return root;
@@ -539,7 +670,7 @@ function trappistOrbits(tx) {
       ctx.arc(cx, cy, MERCURY_AU * k, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      label(ctx, tx.nf === "de" ? "Merkurbahn" : "Mercury's orbit", cx, cy - MERCURY_AU * k + 12, "center", "rgba(184, 169, 154, 0.9)");
+      label(ctx, { de: "Merkurbahn", ja: "水星の軌道", bg: "Орбитата на Меркурий" }[tx.nf] ?? "Mercury's orbit", cx, cy - MERCURY_AU * k + 12, "center", "rgba(184, 169, 154, 0.9)");
       disc(ctx, cx, cy, 2.5, "#ff5a3a", 3);
       const days = still() ? 0 : t;
       for (const q of list) {
@@ -570,14 +701,15 @@ function countPart(tx) {
 export function exoSystemsWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     trappistOrbits(tx),
     countPart(tx),
     guesses(tx, [
-      { id: "multi", question: de ? "Um wie viele Sterne der Tabelle kennt man mehr als einen Planeten?" : "Round how many stars of the table is more than one planet known?", min: 10, max: 4819, log: true, step: 1, real: 1069, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: de ? "1.069 von 4.819 Sternen." : "1,069 of 4,819 stars." },
-      { id: "kepler90", question: de ? "Wie viele Planeten kennt man um Kepler-90?" : "How many planets are known round Kepler-90?", min: 1, max: 20, real: 8, tight: 0.01, near: 0.15, show: (v) => String(v), realText: de ? "Acht, so viele wie in unserem Sonnensystem." : "Eight, as many as in our Solar System." },
-      { id: "trappistB", question: de ? "Wie viele Tage dauert ein Jahr auf TRAPPIST-1 b, dem innersten Planeten?" : "How many days does a year on TRAPPIST-1 b, the innermost planet, last?", min: 0.5, max: 365, log: true, step: 0.1, real: 1.5, tight: 0.1, near: 0.4, show: (v) => tx.days(num(tx, v, 1)), realText: de ? "Etwa 1,5 Tage." : "About 1.5 days." },
+      { id: "multi", question: L4({ de: "Um wie viele Sterne der Tabelle kennt man mehr als einen Planeten?", en: "Round how many stars of the table is more than one planet known?", ja: "表の恒星のうち、惑星が2つ以上知られているのはいくつ？", bg: "Около колко звезди от таблицата се знае повече от една планета?" }), min: 10, max: 4819, log: true, step: 1, real: 1069, tight: 0.1, near: 0.4, show: (v) => num(tx, v), realText: L4({ de: "1.069 von 4.819 Sternen.", en: "1,069 of 4,819 stars.", ja: "4,819個中1,069個の恒星。", bg: "1069 от 4819 звезди." }) },
+      { id: "kepler90", question: L4({ de: "Wie viele Planeten kennt man um Kepler-90?", en: "How many planets are known round Kepler-90?", ja: "ケプラー90のまわりには惑星がいくつ知られている？", bg: "Колко планети се знаят около Кеплер-90?" }), min: 1, max: 20, real: 8, tight: 0.01, near: 0.15, show: (v) => String(v), realText: L4({ de: "Acht, so viele wie in unserem Sonnensystem.", en: "Eight, as many as in our Solar System.", ja: "8個、私たちの太陽系と同じ数です。", bg: "Осем, колкото в нашата Слънчева система." }) },
+      { id: "trappistB", question: L4({ de: "Wie viele Tage dauert ein Jahr auf TRAPPIST-1 b, dem innersten Planeten?", en: "How many days does a year on TRAPPIST-1 b, the innermost planet, last?", ja: "最も内側の惑星TRAPPIST-1 bの1年は何日？", bg: "Колко дни трае една година на TRAPPIST-1 b, най-вътрешната планета?" }), min: 0.5, max: 365, log: true, step: 0.1, real: 1.5, tight: 0.1, near: 0.4, show: (v) => tx.days(num(tx, v, 1)), realText: L4({ de: "Etwa 1,5 Tage.", en: "About 1.5 days.", ja: "約1.5日。", bg: "Около 1,5 дни." }) },
     ])
   );
   return root;
@@ -615,14 +747,15 @@ function twinPart(tx) {
 export function exoFamousWidget(lang) {
   const tx = textOf(lang);
   const de = isDe(lang);
+  const L4 = (o) => o[lang] ?? o.en;
   const root = el("div", "sun-play");
   root.append(
     twinPart(tx),
-    truthGame(TRUTHS.exoFamous[de ? "de" : "en"], tx.truth),
+    truthGame((TRUTHS.exoFamous[lang] ?? TRUTHS.exoFamous.en), tx.truth),
     guesses(tx, [
-      { id: "k16Days", question: de ? "Wie viele Tage braucht Kepler-16 b für eine Runde um seine beiden Sterne?" : "How many days does Kepler-16 b take to go round its two stars?", min: 1, max: 10000, log: true, real: 229, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v)), realText: de ? "229 Tage." : "229 days." },
-      { id: "hd189Days", question: de ? "Wie viele Tage dauert ein Jahr auf HD 189733 b?" : "How many days does a year on HD 189733 b last?", min: 0.5, max: 1000, log: true, step: 0.1, real: 2.2, tight: 0.1, near: 0.4, show: (v) => tx.days(num(tx, v, 1)), realText: de ? "Etwa 2,2 Tage." : "About 2.2 days." },
-      { id: "hd189Ly", question: de ? "Wie viele Lichtjahre ist HD 189733 b entfernt?" : "How many light years away is HD 189733 b?", min: 1, max: 10000, log: true, real: 64.5, tight: 0.1, near: 0.4, show: (v) => (de ? `${num(tx, v)} Lichtjahre` : `${num(tx, v)} light years`), realText: de ? "Etwa 64,5 Lichtjahre laut NASA-Tabelle." : "About 64.5 light years by the NASA table." },
+      { id: "k16Days", question: L4({ de: "Wie viele Tage braucht Kepler-16 b für eine Runde um seine beiden Sterne?", en: "How many days does Kepler-16 b take to go round its two stars?", ja: "ケプラー16bが2つの恒星を1周するのに何日かかる？", bg: "За колко дни Кеплер-16 b обикаля двете си звезди?" }), min: 1, max: 10000, log: true, real: 229, tight: 0.08, near: 0.35, show: (v) => tx.days(num(tx, v)), realText: L4({ de: "229 Tage.", en: "229 days.", ja: "229日。", bg: "229 дни." }) },
+      { id: "hd189Days", question: L4({ de: "Wie viele Tage dauert ein Jahr auf HD 189733 b?", en: "How many days does a year on HD 189733 b last?", ja: "HD 189733 bの1年は何日？", bg: "Колко дни трае една година на HD 189733 b?" }), min: 0.5, max: 1000, log: true, step: 0.1, real: 2.2, tight: 0.1, near: 0.4, show: (v) => tx.days(num(tx, v, 1)), realText: L4({ de: "Etwa 2,2 Tage.", en: "About 2.2 days.", ja: "約2.2日。", bg: "Около 2,2 дни." }) },
+      { id: "hd189Ly", question: L4({ de: "Wie viele Lichtjahre ist HD 189733 b entfernt?", en: "How many light years away is HD 189733 b?", ja: "HD 189733 bまでは何光年？", bg: "На колко светлинни години е HD 189733 b?" }), min: 1, max: 10000, log: true, real: 64.5, tight: 0.1, near: 0.4, show: (v) => (L4({ de: `${num(tx, v)} Lichtjahre`, en: `${num(tx, v)} light years`, ja: `${num(tx, v)}光年`, bg: `${num(tx, v)} светлинни години` })), realText: L4({ de: "Etwa 64,5 Lichtjahre laut NASA-Tabelle.", en: "About 64.5 light years by the NASA table.", ja: "NASAの表では約64.5光年。", bg: "Около 64,5 светлинни години според таблицата на НАСА." }) },
     ])
   );
   return root;
