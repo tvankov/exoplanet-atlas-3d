@@ -6787,7 +6787,9 @@ const ROCKY_FRAGMENT = `
     vec3 col = mix(uLow, uHigh, smoothstep(0.38, 0.62, h + 0.15 * fine));
     float lat = abs(s.y) + 0.18 * (h - 0.5);
     col = mix(col, vec3(0.92, 0.94, 1.0), uIce * smoothstep(0.9 - 0.55 * uIce, 1.0 - 0.5 * uIce, lat));
-    float diff = max(dot(n, L), 0.0);
+    // a soft edge between day and night and the disc a little darker towards its edge, as in photos from space
+    float cs = dot(n, L);
+    float diff = mix(smoothstep(-0.06, 0.35, cs) * 0.25, pow(max(cs, 0.0), 0.9), smoothstep(0.0, 0.3, cs)) * mix(0.8, 1.0, pow(max(dot(n, V), 0.0), 0.35));
     vec3 lit = col * uLight * diff * 1.5 + col * 0.06; // the night side a little lit, as by the glow round the star
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * smoothstep(-0.25, 0.35, dot(n, L));
     lit += uAir * rim * mix(uLight, vec3(0.55, 0.75, 1.0), 0.5);
@@ -6990,7 +6992,9 @@ const GIANT_FRAGMENT = `
     float stir = fbm(vec3(s.x * 2.0 + uTime * 0.01, s.y * 9.0, s.z * 2.0));
     float bands = 0.5 + 0.5 * sin(s.y * 15.0 + stir * 3.0);
     vec3 col = mix(uDark, uBright, bands);
-    float diff = max(dot(n, L), 0.0);
+    // a soft edge between day and night and the disc a little darker towards its edge, as in photos from space
+    float cs = dot(n, L);
+    float diff = mix(smoothstep(-0.06, 0.35, cs) * 0.25, pow(max(cs, 0.0), 0.9), smoothstep(0.0, 0.3, cs)) * mix(0.8, 1.0, pow(max(dot(n, V), 0.0), 0.35));
     vec3 lit = col * uLight * diff * 1.4;
     lit += uHeat * (1.0 - smoothstep(0.0, 0.3, dot(n, L))) * (0.6 + 0.4 * stir);
     float rim = pow(1.0 - max(dot(n, V), 0.0), 2.5) * smoothstep(-0.2, 0.3, dot(n, L));
