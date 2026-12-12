@@ -1,0 +1,1213 @@
+// The Moon base in 3D: a flat build site on the grey dust of the Moon, black sky, the Earth over the horizon and a low Sun with hard shadows. The base
+// is built step by step with a guide (landing site, power, habitat modules, a shield of moon dust, air and water, radio and rover); the parts come
+// down from the sky on cargo landers. Over it lies the panel of the simulation (moonbasesim.js), and at the end a test: a stay on the Moon runs fast,
+// with day and night, and the battery shows whether the power lasts. Sizes are real: a module is 9 m long, the Earth is 1.9° wide in the sky.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
+import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
+import { readAloud, stopReading } from "./speak.js";
+
+const TEXT = {
+  en: {
+    title: "Moon base",
+    skip: "Skip the flight",
+    close: "Close",
+    guide: "Building guide",
+    step: "Step",
+    prev: "Back",
+    next: "Next",
+    last: "Done",
+    drag: "Drag to turn the view, scroll or pinch to zoom.",
+    hideDust: "Hide the moon dust (look inside)",
+    showDust: "Show the moon dust",
+    test: "Run the test: a stay on the Moon",
+    testing: "Test running…",
+    testDay: (d, n, kw, pct) => `Day ${d} of ${n} · power ${kw} kW · battery ${pct} %`,
+    blackout: (d) => `Blackout on day ${d}: the battery is empty and the base goes dark. See the lines in the panel.`,
+    survived: (n, pct) => `The base lived through ${n} days. The battery was down to ${pct} % at its lowest.`,
+    steps: [
+      ["The landing site and the lander", "The lander brought everything and stands on a flat landing pad. Where you build matters most. At the rim of a crater near the south pole the Sun stays low and shines almost all the time, and the craters that never see the Sun hold water ice. On the equator you get 14 days of light and then 14 days of night."],
+      ["Power", "Solar panels turn sunlight into electricity, the white containers are batteries that keep it for the dark. The small nuclear reactor, the tower with the umbrella of plates, works day and night. The plates throw its waste heat into space, because on the Moon there is no air to carry it away."],
+      ["The habitat modules", "Pressurised tubes where people live and work: a hub in the middle with a hatch on every side, and modules like rooms. Inside the air is as thick as on Earth, outside there is none, so the shell is strong and wrapped in silver and gold foil that reflects the heat of the Sun."],
+      ["Moon dust as a shield", "Cosmic rays and storms of the Sun hit the Moon with no air and no magnetic field to stop them. Robots pile moon dust over the modules: the thicker the layer, the less radiation reaches the people. Press the button below to hide the dust and look inside."],
+      ["Air and water", "The airlock lets people in and out without losing the air. The ice mine digs frozen water out of the dark crater, and the plant cleans it. Water is drunk and also split into oxygen and hydrogen: 9 kg of water give 8 kg of oxygen. The greenhouse is a garden under glass."],
+      ["Radio, rover and the test", "The dish points at the Earth, 384,000 km away: a radio signal needs 1.3 seconds for the way. The pressurised rover takes people far from the base. Now press the test: a stay on the Moon runs fast, with day and night, and you see whether the power lasts."],
+    ],
+  },
+  de: {
+    title: "Mondbasis",
+    skip: "Flug überspringen",
+    close: "Schließen",
+    guide: "Bauanleitung",
+    step: "Schritt",
+    prev: "Zurück",
+    next: "Weiter",
+    last: "Fertig",
+    drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
+    hideDust: "Mondstaub ausblenden (hineinschauen)",
+    showDust: "Mondstaub einblenden",
+    test: "Test starten: ein Aufenthalt auf dem Mond",
+    testing: "Test läuft…",
+    testDay: (d, n, kw, pct) => `Tag ${d} von ${n} · Strom ${kw} kW · Batterie ${pct} %`,
+    blackout: (d) => `Stromausfall an Tag ${d}: Die Batterie ist leer und die Basis wird dunkel. Sieh dir die Zeilen im Feld an.`,
+    survived: (n, pct) => `Die Basis hat ${n} Tage überstanden. Die Batterie war am tiefsten Punkt bei ${pct} %.`,
+    steps: [
+      ["Der Landeplatz und der Lander", "Der Lander hat alles gebracht und steht auf einem ebenen Landeplatz. Der Ort ist die wichtigste Entscheidung. Am Rand eines Kraters nahe dem Südpol steht die Sonne tief und scheint fast immer, und die Krater, die nie Sonne sehen, enthalten Wassereis. Am Äquator gibt es 14 Tage Licht und dann 14 Tage Nacht."],
+      ["Strom", "Solarzellen machen aus Sonnenlicht Strom, die weißen Container sind Batterien, die ihn für die Dunkelheit aufheben. Der kleine Kernreaktor, der Turm mit dem Schirm aus Platten, arbeitet Tag und Nacht. Die Platten geben seine Abwärme in den Weltraum ab, denn auf dem Mond gibt es keine Luft, die sie wegträgt."],
+      ["Die Wohnmodule", "Röhren unter Druck, in denen Menschen leben und arbeiten: in der Mitte ein Knoten mit einer Luke auf jeder Seite, daran Module wie Zimmer. Innen ist die Luft so dicht wie auf der Erde, außen gibt es keine, darum ist die Hülle stark und in Silber- und Goldfolie gewickelt, die die Hitze der Sonne zurückwirft."],
+      ["Mondstaub als Schutzschild", "Kosmische Strahlung und Stürme der Sonne treffen den Mond, ohne dass Luft oder Magnetfeld sie aufhalten. Roboter schütten Mondstaub über die Module: Je dicker die Schicht, desto weniger Strahlung erreicht die Menschen. Mit dem Knopf unten blendest du den Staub aus und schaust hinein."],
+      ["Luft und Wasser", "Die Schleuse lässt Menschen hinaus und hinein, ohne dass Luft verloren geht. Die Eismine holt gefrorenes Wasser aus dem dunklen Krater, die Anlage reinigt es. Wasser wird getrunken und auch in Sauerstoff und Wasserstoff gespalten: 9 kg Wasser geben 8 kg Sauerstoff. Das Gewächshaus ist ein Garten unter Glas."],
+      ["Funk, Rover und der Test", "Die Schüssel zeigt auf die Erde, 384.000 km entfernt: Ein Funksignal braucht 1,3 Sekunden für den Weg. Der Rover mit Druckkabine bringt Menschen weit von der Basis weg. Starte jetzt den Test: Ein Aufenthalt auf dem Mond läuft im Zeitraffer, mit Tag und Nacht, und du siehst, ob der Strom reicht."],
+    ],
+  },
+};
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+
+// ---------------------------------------------------------------- small helpers
+const ease = (t) => t * t * (3 - 2 * t);
+const smooth = (a, b, x) => ease(Math.min(1, Math.max(0, (x - a) / (b - a))));
+const mulberry32 = (a) => () => {
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const hash = (x, y) => {
+  const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return h - Math.floor(h);
+};
+const vnoise = (x, y) => {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi);
+  const b = hash(xi + 1, yi);
+  const c = hash(xi, yi + 1);
+  const d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
+const fbm = (x, y, n = 5) => {
+  let s = 0;
+  let a = 0.5;
+  let f = 1;
+  for (let i = 0; i < n; i++) {
+    s += a * vnoise(x * f, y * f);
+    f *= 2.03;
+    a *= 0.5;
+  }
+  return s;
+};
+const bx = (w, h, d, material, x = 0, y = 0, z = 0, parent = null) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent?.add(m);
+  return m;
+};
+const cyl = (r, h, material, x = 0, y = 0, z = 0, parent = null, seg = 24, r2 = r) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, seg), material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent?.add(m);
+  return m;
+};
+const ball = (r, material, x = 0, y = 0, z = 0, parent = null, seg = 24) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7)), material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent?.add(m);
+  return m;
+};
+
+// ---------------------------------------------------------------- the ground of the Moon
+function regolithTexture() {
+  const S = 1024;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d");
+  g.fillStyle = "#a09f9a";
+  g.fillRect(0, 0, S, S);
+  const wrapped = (x, y, r, draw) => {
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (x + ox > -r && x + ox < S + r && y + oy > -r && y + oy < S + r) draw(x + ox, y + oy);
+  };
+  for (let i = 0; i < 520; i++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const r = 12 + Math.random() * 70;
+    const k = Math.random() < 0.5 ? 0 : 255;
+    wrapped(x, y, r, (px, py) => {
+      const gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, `rgba(${k},${k},${k},0.08)`);
+      gr.addColorStop(1, `rgba(${k},${k},${k},0)`);
+      g.fillStyle = gr;
+      g.fillRect(px - r, py - r, r * 2, r * 2);
+    });
+  }
+  for (let i = 0; i < 70000; i++) {
+    const v = (60 + Math.random() * 170) | 0;
+    g.fillStyle = `rgba(${v},${v},${v - 4},${0.25 + Math.random() * 0.5})`;
+    const s = Math.random() < 0.9 ? 1 : 2;
+    g.fillRect(Math.random() * S, Math.random() * S, s, s);
+  }
+  for (let i = 0; i < 800; i++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const r = 2 + Math.pow(Math.random(), 2) * 16;
+    wrapped(x, y, r + 2, (px, py) => {
+      g.fillStyle = "rgba(0,0,0,0.17)";
+      g.beginPath();
+      g.arc(px + r * 0.12, py + r * 0.12, r * 0.8, 0, 7);
+      g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.2)";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(px, py, r, 0, 7);
+      g.stroke();
+    });
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+const SIZE = 1200;
+function makeMoon(rnd) {
+  const craters = [
+    { x: -300, z: -380, r: 130, d: 30 },
+    { x: 360, z: -300, r: 95, d: 22 },
+    { x: -420, z: 180, r: 80, d: 16 },
+    { x: 250, z: 330, r: 70, d: 14 },
+    { x: 120, z: -520, r: 60, d: 12 },
+  ];
+  for (let i = 0; i < 170; i++) {
+    const r = 2.5 + Math.pow(rnd(), 3.2) * 48;
+    const a = rnd() * Math.PI * 2;
+    const dist = 70 + r + Math.sqrt(rnd()) * 520;
+    craters.push({ x: Math.cos(a) * dist, z: Math.sin(a) * dist, r, d: r * (0.14 + rnd() * 0.08) });
+  }
+  const groundY = (x, z) => {
+    const dist = Math.hypot(x, z);
+    let h = (fbm(x * 0.008 + 10, z * 0.008) - 0.5) * 14 + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 1.6 + (fbm(x * 0.25, z * 0.25, 3) - 0.5) * 0.14;
+    for (const c of craters) {
+      const dx = x - c.x;
+      if (dx > c.r * 2 || dx < -c.r * 2) continue;
+      const dz = z - c.z;
+      const t = Math.hypot(dx, dz) / c.r;
+      if (t > 2) continue;
+      if (t < 1) h -= c.d * (1 - t * t);
+      h += c.d * 0.22 * Math.exp(-(((t - 1) / 0.22) ** 2));
+      if (t > 1) h += c.d * 0.06 * Math.exp(-(t - 1) / 0.8);
+    }
+    return h * smooth(48, 110, dist);
+  };
+  const SEG = 300;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, groundY(pos.getX(i), pos.getZ(i)));
+  geo.computeVertexNormals();
+  const col = new Float32Array(pos.count * 3);
+  const nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const slope = 1 - nor.getY(i);
+    const k = Math.min(1.3, 0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope);
+    col[i * 3] = k;
+    col[i * 3 + 1] = k * 0.99;
+    col[i * 3 + 2] = k * 0.96;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 300, uv.getY(i) * 300);
+  return { geo, groundY };
+}
+
+function makeRocks(groundY, rnd, tex) {
+  const N = 900;
+  const geo = new THREE.IcosahedronGeometry(1, 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const k = 0.72 + 0.55 * vnoise(x * 2.3 + 5, y * 2.3 + z * 1.7);
+    p.setXYZ(i, x * k, y * k * 0.8, z * k);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8e8b86, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, flatShading: true });
+  const mesh = new THREE.InstancedMesh(geo, mat, N);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  for (let i = 0; i < N; i++) {
+    const r = 0.07 + Math.pow(rnd(), 3.6) * 1.7;
+    const a = rnd() * Math.PI * 2;
+    const dist = 4 + Math.pow(rnd(), 0.8) * 470;
+    const near = dist < 34 && r > 0.22;
+    const x = Math.cos(a) * (near ? dist + 40 : dist);
+    const z = Math.sin(a) * (near ? dist + 40 : dist);
+    e.set(rnd() * 6, rnd() * 6, rnd() * 6);
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x, groundY(x, z) - r * 0.25, z), q, new THREE.Vector3(r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.4), r * (0.8 + rnd() * 0.5)));
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
+// the reflections in the metal: black sky, grey ground, a very bright Sun and the blue-white Earth
+function lunarEnv(renderer, sunDir, earthDir) {
+  const room = new THREE.Scene();
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide })));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(100, 32), new THREE.MeshBasicMaterial({ color: 0x6f6e6a }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -3;
+  room.add(ground);
+  const plate = (dir, w, c) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+    p.position.copy(dir).multiplyScalar(80);
+    p.lookAt(0, 0, 0);
+    room.add(p);
+  };
+  plate(sunDir, 14, new THREE.Color(70, 64, 56));
+  plate(earthDir, 9, new THREE.Color(1.4, 2.2, 3.4));
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromScene(room, 0.02).texture;
+  pm.dispose();
+  return env;
+}
+
+// ---------------------------------------------------------------- the open island: the Moon base
+export function openMoonbaseIsland(lang, store, onClose = null) {
+  const tx = textOf(lang);
+  const steps = tx.steps;
+  const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const DEV = /[?&]dev(&|$)/.test(location.search);
+
+  const root = document.createElement("div");
+  root.className = "island";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", tx.title);
+  const view = document.createElement("div");
+  view.className = "island-view";
+  const fade = document.createElement("div");
+  fade.className = "island-fade";
+  fade.style.background = "#000";
+  fade.style.opacity = "1";
+  const bar = document.createElement("div");
+  bar.className = "island-bar";
+  const title = document.createElement("strong");
+  title.textContent = tx.title;
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "island-skip";
+  skip.textContent = tx.skip;
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "island-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", tx.close);
+  bar.append(title, skip, close);
+  const panel = document.createElement("div");
+  panel.className = "island-panel";
+  const message = document.createElement("div");
+  message.className = "island-msg";
+  message.hidden = true;
+  message.setAttribute("role", "status");
+  view.append(fade, bar, message);
+  root.append(view, panel);
+  document.body.append(root);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 12000);
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0));
+  composer.addPass(new OutputPass());
+  const resize = () => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(view);
+
+  // ---- sky, Sun, Earth
+  const SUN_AZ = 15; // from behind the viewer, so the Earth in the sky shows its lit side
+  const EARTH_AZ = -125;
+  const dirOf = (azDeg, elDeg) => {
+    const a = (azDeg * Math.PI) / 180;
+    const e = (elDeg * Math.PI) / 180;
+    return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+  };
+  const earthDir = dirOf(EARTH_AZ, 9); // near the south pole the Earth never rises far above the horizon
+  const sunDir = dirOf(SUN_AZ, 12);
+  const sun = new THREE.DirectionalLight(0xfff3e2, 4.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(DEV ? 2048 : 4096, DEV ? 2048 : 4096);
+  Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 700 });
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.06;
+  scene.add(sun, sun.target);
+  const hemi = new THREE.HemisphereLight(0x1c2a44, 0x0e0d0c, 0.45); // earthshine from above, the grey of the ground from below
+  scene.add(hemi);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(16, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 55, 48), toneMapped: false }));
+  scene.add(sunDisc);
+  const setSun = (azDeg, elDeg, k) => {
+    sunDir.copy(dirOf(azDeg, elDeg));
+    sun.position.copy(sunDir).multiplyScalar(320);
+    sun.intensity = 4.4 * k;
+    sunDisc.position.copy(sunDir).multiplyScalar(3500);
+    sunDisc.lookAt(0, 0, 0);
+    sunDisc.visible = k > 0.02 && elDeg > -0.5;
+  };
+  setSun(SUN_AZ, 12, 1);
+
+  const starPos = new Float32Array(3000 * 3);
+  const starCol = new Float32Array(3000 * 3);
+  for (let i = 0; i < 3000; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(5000);
+    if (v.y < -800) v.y = -v.y;
+    starPos.set([v.x, v.y, v.z], i * 3);
+    const b = 0.35 + Math.random() * 0.65;
+    starCol.set([b, b * (0.9 + Math.random() * 0.1), b * (0.85 + Math.random() * 0.15)], i * 3);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })));
+  const loader = new THREE.TextureLoader();
+  const milky = new THREE.Mesh(new THREE.SphereGeometry(4800, 32, 16), new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.BackSide, depthWrite: false, fog: false }));
+  scene.add(milky);
+  loader.load("textures/milkyway.jpg", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    milky.material.map = t;
+    milky.material.needsUpdate = true;
+  });
+  // the Earth is 1.9° wide in the lunar sky: a sphere of 25 m radius at 1,500 m has the same size
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(25, 64, 48), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, color: 0xffffff }));
+  earth.position.copy(earthDir).multiplyScalar(1500);
+  scene.add(earth);
+  loader.load("textures/earth_day.jpg", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    earth.material.map = t;
+    earth.material.needsUpdate = true;
+  });
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(26.6, 48, 32),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      side: THREE.BackSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "varying vec3 vN; void main(){ float i = pow(0.68 - dot(vN, vec3(0.0,0.0,1.0)), 3.0); gl_FragColor = vec4(0.28,0.5,1.0,1.0) * clamp(i,0.0,1.0) * 1.6; }",
+    })
+  );
+  glow.position.copy(earth.position);
+  scene.add(glow);
+
+  // ---- the ground
+  const rnd = mulberry32(20261212);
+  const regolith = regolithTexture();
+  regolith.repeat.set(1, 1);
+  const moon = makeMoon(rnd);
+  const ground = new THREE.Mesh(moon.geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 1.8, roughness: 1, metalness: 0 }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+  scene.add(makeRocks(moon.groundY, rnd, regolith));
+  const groundY = moon.groundY;
+
+  // ---- materials
+  const env = lunarEnv(renderer, dirOf(SUN_AZ, 12), earthDir);
+  scene.environment = null;
+  const e = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
+  const rep = (t, x, y) => {
+    const c = t.clone();
+    c.repeat.set(x, y);
+    c.needsUpdate = true;
+    return c;
+  };
+  const silverT = foilTexture(226, 229, 233, 23);
+  const goldT = foilTexture(224, 168, 64, 11);
+  const M = {
+    silver: e({ map: rep(silverT, 6, 2), bumpMap: rep(silverT, 6, 2), bumpScale: 0.5, metalness: 0.85, roughness: 0.4 }),
+    gold: e({ map: rep(goldT, 2, 1), bumpMap: rep(goldT, 2, 1), bumpScale: 0.6, metalness: 0.95, roughness: 0.3 }),
+    white: e({ color: 0xe9e8e4, metalness: 0.15, roughness: 0.55 }),
+    dark: e({ color: 0x24262b, metalness: 0.7, roughness: 0.5 }),
+    steel: e({ color: 0x9a9da3, metalness: 0.9, roughness: 0.35 }),
+    solar: e({ map: solarTexture(), metalness: 0.6, roughness: 0.22, emissive: 0x040a1a }),
+    glass: e({ color: 0xaed4e4, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }),
+    window: new THREE.MeshStandardMaterial({ color: 0x223040, emissive: 0xffd9a0, emissiveIntensity: 0.12, roughness: 0.2, metalness: 0.2 }),
+    rubber: e({ color: 0x17181b, metalness: 0.1, roughness: 0.9 }),
+    yellow: e({ color: 0xdfb21c, metalness: 0.3, roughness: 0.5 }),
+    visor: e({ color: 0xd4a64a, metalness: 1, roughness: 0.08 }),
+    green: new THREE.MeshStandardMaterial({ color: 0x3f8f3a, roughness: 0.8 }),
+    dust: new THREE.MeshStandardMaterial({ color: 0xa8a69f, map: regolith, bumpMap: regolith, bumpScale: 1.6, roughness: 1, metalness: 0 }),
+    pad: new THREE.MeshStandardMaterial({ color: 0x4f4e4b, map: regolith, roughness: 1, metalness: 0 }),
+    flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 3.2, 1.1), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+  };
+  const dustT = regolith.clone();
+  dustT.repeat.set(7, 3);
+  dustT.needsUpdate = true;
+  M.dust.map = dustT;
+  M.dust.bumpMap = dustT;
+  const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
+    p.position.set(x, y, z);
+    p.rotation.y = ry;
+    parent.add(p);
+    return p;
+  };
+
+  // ---- the parts of the base (in metres)
+  const base = new THREE.Group();
+  scene.add(base);
+  const R = 2; // radius of a module
+  const L = 9; // length of a module
+  const ARMS = [0, Math.PI, Math.PI / 2, -Math.PI / 2]; // +x, −x, +z, −z, as angles in the ground plane
+  const armDir = (k) => new THREE.Vector2(Math.cos(ARMS[k % 4]), Math.sin(ARMS[k % 4]));
+  const place = (g, dist, k, y = 0) => {
+    const d = armDir(k);
+    g.position.set(d.x * dist, y, d.y * dist);
+    g.rotation.y = Math.atan2(-d.y, d.x);
+    return g;
+  };
+
+  function makeLander() {
+    const g = new THREE.Group();
+    const body = cyl(3.4, 2.6, M.gold, 0, 3.2, 0, g, 8);
+    body.rotation.y = Math.PI / 8;
+    cyl(3.5, 0.3, M.dark, 0, 4.6, 0, g, 8).rotation.y = Math.PI / 8;
+    cyl(3.0, 0.25, M.steel, 0, 1.85, 0, g, 8);
+    const bell = cyl(0.5, 1.6, M.dark, 0, 1.0, 0, g, 16, 1.2);
+    bell.position.y = 1.0;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      const leg = cyl(0.12, 4.2, M.steel, Math.cos(a) * 3.6, 1.7, Math.sin(a) * 3.6, g, 10);
+      leg.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      cyl(0.65, 0.12, M.dark, Math.cos(a) * 4.45, 0.06, Math.sin(a) * 4.45, g, 16);
+    }
+    for (let i = 0; i < 3; i++) ball(0.9, M.silver, Math.cos(i * 2.1) * 1.8, 5.6, Math.sin(i * 2.1) * 1.8, g, 20);
+    cyl(0.04, 3, M.steel, 2.2, 6.4, 0, g, 8);
+    sticker("MOON 1", "#f2f2f2", "#1b2a55", 1.8, 0.7, 0, 3.4, 3.45, g);
+    return g;
+  }
+  function makePad() {
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(9.5, 40), M.pad);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.04;
+    disc.receiveShadow = true;
+    g.add(disc);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      cyl(0.08, 2.4, M.steel, Math.cos(a) * 10.6, 1.2, Math.sin(a) * 10.6, g, 8);
+      ball(0.22, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.4, 0.3), toneMapped: false }), Math.cos(a) * 10.6, 2.5, Math.sin(a) * 10.6, g, 10);
+    }
+    return g;
+  }
+  function makeHub() {
+    const g = new THREE.Group();
+    ball(2.4, M.silver, 0, 2.4, 0, g, 36);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.1, 10, 48), M.gold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 2.4;
+    ring.castShadow = true;
+    g.add(ring);
+    for (let k = 0; k < 4; k++) {
+      const d = armDir(k);
+      const port = cyl(1.25, 1.1, M.white, d.x * 2.6, 2.4, d.y * 2.6, g, 24);
+      port.rotation.set(0, Math.atan2(-d.y, d.x), Math.PI / 2);
+    }
+    cyl(0.5, 0.5, M.dark, 0, 4.95, 0, g, 16);
+    cyl(0.03, 2.2, M.steel, 0.3, 6.0, 0, g, 6);
+    return g;
+  }
+  function makeModule(i) {
+    const g = new THREE.Group();
+    const body = cyl(R, L, M.silver, 0, 0, 0, g, 40);
+    body.rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) {
+      const cap = cyl(R * 0.9, 0.5, M.white, s * (L / 2 + 0.2), 0, 0, g, 32);
+      cap.rotation.z = Math.PI / 2;
+      const hatch = new THREE.Mesh(new THREE.TorusGeometry(R * 0.5, 0.12, 10, 32), M.dark);
+      hatch.rotation.y = Math.PI / 2;
+      hatch.position.x = s * (L / 2 + 0.48);
+      g.add(hatch);
+      const band = cyl(R + 0.04, 1.1, M.gold, s * 2.6, 0, 0, g, 40);
+      band.rotation.z = Math.PI / 2;
+    }
+    for (let w = 0; w < 4; w++) for (const s of [-1, 1]) bx(0.75, 0.46, 0.12, M.window, -2.6 + w * 1.75, 0.55, s * (R - 0.02), g);
+    for (let r = 0; r < 3; r++) bx(1.1, 0.5, 0.35, M.dark, -2 + r * 2.4, R - 0.05, 0.7, g);
+    bx(L - 2.4, 0.07, 3.2, M.white, 0, R + 1.0, 0, g);
+    bx(0.14, 1.0, 0.14, M.steel, -3, R + 0.5, 0, g);
+    bx(0.14, 1.0, 0.14, M.steel, 3, R + 0.5, 0, g);
+    sticker(`HAB ${i + 1}`, "#f2f2f2", "#1b2a55", 1.5, 0.55, 0.4, -0.7, R + 0.01, g, 0).rotation.x = 0;
+    for (const s of [-3, 3]) bx(1.0, 0.7, 2.2, M.dark, s, -R + 0.25, 0, g);
+    g.position.y = R;
+    return g;
+  }
+  // a mound of moon dust over a module (long) or over the hub (round), the module sits inside it
+  function makeMound(kind, cover) {
+    const g = new THREE.Group();
+    const sv = (kind === "hub" ? 2.4 : R) + cover + 0.1;
+    const sz = (kind === "hub" ? 2.4 : R) + 1.0 + cover * 1.7;
+    const yc = kind === "hub" ? 2.4 : R;
+    const inner = new THREE.Group();
+    inner.position.y = yc;
+    g.add(inner);
+    if (kind === "hub") {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 20), M.dust);
+      s.scale.set(sz, sv, sz);
+      s.castShadow = s.receiveShadow = true;
+      inner.add(s);
+    } else {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, L, 36, 1), M.dust);
+      c.rotation.z = Math.PI / 2;
+      c.scale.set(sv, 1, sz);
+      c.castShadow = c.receiveShadow = true;
+      inner.add(c);
+      for (const s of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), M.dust);
+        cap.position.x = s * (L / 2);
+        cap.scale.set(1.6 + cover * 1.2, sv, sz);
+        cap.castShadow = cap.receiveShadow = true;
+        inner.add(cap);
+      }
+    }
+    return g;
+  }
+  function makeSolarField(areaM2) {
+    const g = new THREE.Group();
+    const N = Math.max(4, Math.round(areaM2 / 2.9));
+    const cols = Math.ceil(Math.sqrt(N * 1.8));
+    const rows = Math.ceil(N / cols);
+    const pg = new THREE.BoxGeometry(2.4, 0.06, 1.2);
+    const panels = new THREE.InstancedMesh(pg, M.solar, N);
+    const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), M.steel, N);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.65, 0.35, 0));
+    const one = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < N; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      const x = -70 + (c - cols / 2) * 2.7;
+      const z = 28 + (r - rows / 2) * 4.2;
+      const y = groundY(x, z);
+      m.compose(new THREE.Vector3(x, y + 1.1, z), q, one);
+      panels.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(x, y + 0.5, z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+      posts.setMatrixAt(i, m);
+    }
+    panels.castShadow = panels.receiveShadow = true;
+    posts.castShadow = true;
+    g.add(panels, posts);
+    g.userData.deploy = (t) => {
+      panels.count = posts.count = Math.max(1, Math.round(N * t));
+    };
+    return g;
+  }
+  function makeBatteries(kwh) {
+    const g = new THREE.Group();
+    const n = Math.max(1, Math.min(12, Math.ceil(kwh / 400)));
+    for (let i = 0; i < n; i++) {
+      const c = new THREE.Group();
+      bx(6, 2.4, 2.4, M.white, 0, 1.2, 0, c);
+      bx(6.05, 0.2, 2.45, M.steel, 0, 2.4, 0, c);
+      for (let v = 0; v < 4; v++) bx(0.9, 1.4, 0.05, M.dark, -2.2 + v * 1.45, 1.1, 1.22, c);
+      sticker("BATT", "#ffd34a", "#222", 1.3, 0.5, 2.0, 1.9, 1.23, c);
+      c.position.set(-26 + (i % 6) * 6.6, 0, 30 + Math.floor(i / 6) * 3.4);
+      g.add(c);
+    }
+    return g;
+  }
+  function makeReactor() {
+    const g = new THREE.Group();
+    const x = 62;
+    const z = -52;
+    g.position.set(x, groundY(x, z), z);
+    // a ring of dust round it, to keep the radiation from the base
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 2.6, 12, 40), M.dust);
+    ring.rotation.x = Math.PI / 2;
+    ring.scale.z = 0.8;
+    ring.position.y = 0.2;
+    ring.castShadow = ring.receiveShadow = true;
+    g.add(ring);
+    bx(3.2, 0.5, 3.2, M.dark, 0, 0.35, 0, g);
+    cyl(0.9, 2.6, M.gold, 0, 2, 0, g, 24);
+    cyl(0.35, 2.2, M.steel, 0, 4.2, 0, g, 12);
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5 + i * 0.95, 1.2 + i * 0.95, 0.35, 28, 1, true), M.steel);
+      c.material.side = THREE.DoubleSide;
+      c.position.y = 5.5 + i * 0.5;
+      c.castShadow = c.receiveShadow = true;
+      g.add(c);
+    }
+    sticker("☢ REACTOR", "#ffd34a", "#111", 2.4, 0.8, 0, 1.6, 0.93, g);
+    return g;
+  }
+  function makeAirlock() {
+    const g = new THREE.Group();
+    const tunnel = cyl(1.0, 11, M.silver, 0, 1.4, 0, g, 20);
+    tunnel.rotation.z = Math.PI / 2;
+    tunnel.position.x = 7.5;
+    const lock = cyl(1.7, 3.2, M.white, 13.5, 1.7, 0, g, 28);
+    lock.rotation.z = Math.PI / 2;
+    bx(0.12, 2.2, 1.5, M.dark, 15.15, 1.5, 0, g);
+    ball(0.12, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 4, 0.8), toneMapped: false }), 15.25, 2.8, 0, g, 8);
+    sticker("AIRLOCK", "#f2f2f2", "#b3261e", 1.6, 0.5, 13.5, 3.2, 0, g, 0).rotation.x = -Math.PI / 2;
+    g.rotation.y = -Math.PI / 4;
+    return g;
+  }
+  function makePlant() {
+    const g = new THREE.Group();
+    g.position.set(-11, 0, 13);
+    for (let i = 0; i < 2; i++) {
+      cyl(1.5, 4, M.white, i * 3.5, 2, 0, g, 28);
+      cyl(1.52, 0.7, new THREE.MeshStandardMaterial({ color: 0x2a64c9, roughness: 0.5 }), i * 3.5, 1.4, 0, g, 28);
+      ball(1.5, M.white, i * 3.5, 4, 0, g, 20);
+    }
+    sticker("H₂O", "#f2f2f2", "#1b4fa0", 1.1, 0.55, 0, 2.4, 1.52, g);
+    ball(1.6, M.silver, 8.5, 1.6, 0, g, 26);
+    sticker("O₂", "#f2f2f2", "#117a37", 1.0, 0.5, 8.5, 1.8, 1.6, g);
+    bx(3.4, 2.2, 2.2, M.steel, 12.5, 1.1, 0, g);
+    for (let i = 0; i < 5; i++) {
+      const p = cyl(0.12, 3 + i * 0.4, M.steel, 5 + i * 0.5, 2.8, 0.4 + i * 0.1, g, 8);
+      p.rotation.z = Math.PI / 2;
+    }
+    return g;
+  }
+  function makeMine() {
+    const g = new THREE.Group();
+    const x = -45;
+    const z = -62;
+    g.position.set(x, groundY(x, z), z);
+    bx(3.4, 1.2, 2.2, M.yellow, 0, 1.4, 0, g);
+    bx(1.5, 1.0, 1.7, M.dark, -0.4, 2.45, 0, g);
+    for (const sx of [-1.3, 1.3]) for (const sz of [-1.2, 1.2]) {
+      const w = cyl(0.62, 0.6, M.rubber, sx, 0.62, sz, g, 18);
+      w.rotation.x = Math.PI / 2;
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        bx(0.16, 0.12, 0.62, M.dark, sx + Math.cos(a) * 0.65, 0.62 + Math.sin(a) * 0.65, sz, g).rotation.z = a;
+      }
+    }
+    const drum = cyl(0.8, 1.9, M.steel, 2.5, 1.2, 0, g, 20);
+    drum.rotation.x = Math.PI / 2;
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2;
+      bx(0.1, 0.36, 0.34, M.dark, 2.5 + Math.cos(a) * 0.85, 1.2 + Math.sin(a) * 0.85, (k % 3 - 1) * 0.55, g).rotation.z = a;
+    }
+    bx(0.3, 0.3, 2.6, M.steel, 1.9, 1.6, 0, g).rotation.y = 0.2;
+    sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.12, g);
+    return g;
+  }
+  function makeGreenhouse() {
+    const g = new THREE.Group();
+    const d = new THREE.Vector2(-0.7071, -0.7071);
+    const tunnel = cyl(1.0, 9, M.silver, 0, 1.4, 0, g, 20);
+    tunnel.rotation.z = Math.PI / 2;
+    tunnel.position.x = 7;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.6, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), M.glass);
+    dome.position.set(14.6, 0.2, 0);
+    dome.castShadow = false;
+    g.add(dome);
+    cyl(3.7, 0.4, M.white, 14.6, 0.2, 0, g, 36);
+    for (let i = 0; i < 8; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.04, 6, 24, Math.PI), M.steel);
+      rib.position.set(14.6, 0.2, 0);
+      rib.rotation.y = (i / 8) * Math.PI;
+      g.add(rib);
+    }
+    for (let i = 0; i < 42; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * 2.8;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.22 + Math.random() * 0.15, 0.7 + Math.random() * 0.6, 7), M.green);
+      c.position.set(14.6 + Math.cos(a) * r, 0.7, Math.sin(a) * r);
+      c.castShadow = true;
+      g.add(c);
+    }
+    g.rotation.y = Math.atan2(-d.y, d.x);
+    return g;
+  }
+  function makeDish() {
+    const g = new THREE.Group();
+    g.position.set(9, 0, -11);
+    cyl(0.14, 6.5, M.steel, 0, 3.25, 0, g, 10);
+    const head = new THREE.Group();
+    head.position.y = 6.6;
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(2.0, 40, 12, 0, Math.PI * 2, 0, Math.PI / 3.1), M.white);
+    dish.material = M.white.clone();
+    dish.material.side = THREE.DoubleSide;
+    dish.scale.y = 0.55;
+    dish.castShadow = dish.receiveShadow = true;
+    head.add(dish);
+    cyl(0.04, 1.6, M.steel, 0, -0.8, 0, head, 6);
+    ball(0.12, M.dark, 0, -1.62, 0, head, 10);
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), earthDir.clone().setY(earthDir.y * 0.6).normalize());
+    g.add(head);
+    return g;
+  }
+  function makeRover() {
+    const g = new THREE.Group();
+    g.position.set(17, 0, -17);
+    g.rotation.y = 0.6;
+    bx(2.0, 0.5, 5.2, M.dark, 0, 1.0, 0, g);
+    bx(2.3, 1.7, 3.6, M.white, 0, 2.0, 0.5, g);
+    bx(2.0, 0.9, 0.1, M.glass, 0, 2.3, 2.34, g);
+    bx(2.0, 0.5, 1.2, M.white, 0, 1.55, -1.9, g);
+    for (const sx of [-1.3, 1.3]) for (const sz of [-2.2, 0, 2.2]) {
+      const w = cyl(0.78, 0.7, M.rubber, sx, 0.78, sz, g, 20);
+      w.rotation.z = Math.PI / 2;
+      const hub = cyl(0.36, 0.76, M.steel, sx, 0.78, sz, g, 12);
+      hub.rotation.z = Math.PI / 2;
+    }
+    cyl(0.03, 1.4, M.steel, -0.7, 3.5, 0, g, 6);
+    ball(0.1, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 4, 0.8), toneMapped: false }), -0.7, 4.2, 0, g, 8);
+    sticker("LUNA 1", "#f2f2f2", "#1b2a55", 1.3, 0.5, 1.16, 2.1, 0.5, g, Math.PI / 2);
+    return g;
+  }
+  function makeAstronaut(k) {
+    const g = new THREE.Group();
+    bx(0.62, 0.78, 0.4, M.white, 0, 1.25, 0, g);
+    bx(0.5, 0.74, 0.32, M.white, 0, 1.3, -0.34, g);
+    for (const s of [-1, 1]) {
+      cyl(0.15, 0.8, M.white, s * 0.17, 0.5, 0, g, 12);
+      bx(0.26, 0.16, 0.4, M.dark, s * 0.17, 0.08, 0.06, g);
+      const arm = cyl(0.1, 0.7, M.white, s * 0.42, 1.2, 0.05, g, 10);
+      arm.rotation.z = s * 0.15;
+    }
+    ball(0.28, M.white, 0, 1.9, 0, g, 18);
+    const v = ball(0.25, M.visor, 0, 1.9, 0.07, g, 18);
+    v.scale.set(1, 0.9, 0.85);
+    g.userData.sway = k;
+    return g;
+  }
+
+  // ---- the parts as a list; each belongs to a step of the guide
+  let parts = [];
+  let moundGroup = null;
+  let dustOn = true;
+  function disposeGroup(o) {
+    o.traverse((c) => {
+      c.geometry?.dispose?.();
+    });
+    o.removeFromParent();
+  }
+  function buildParts(design) {
+    for (const p of parts) disposeGroup(p.g);
+    parts = [];
+    moundGroup?.removeFromParent();
+    const add = (g, step, kind, extra = {}) => {
+      base.add(g);
+      parts.push({ g, step, kind, fin: g.position.clone(), state: "hidden", ...extra });
+      return g;
+    };
+    // 1
+    const padG = makePad();
+    padG.position.set(30, 0, 18);
+    padG.position.y = groundY(30, 18);
+    add(padG, 0, "pop");
+    const lander = makeLander();
+    lander.position.set(30, groundY(30, 18), 18);
+    lander.rotation.y = 0.5;
+    add(lander, 0, "land");
+    // 2
+    add(makeSolarField(design.areaM2), 1, "deploy");
+    const bat = makeBatteries(design.batteryKwh);
+    bat.position.y = 0;
+    add(bat, 1, "land");
+    if (design.reactor) add(makeReactor(), 1, "land");
+    // 3
+    add(makeHub(), 2, "land");
+    for (let i = 0; i < design.modules; i++) {
+      const ring = Math.floor(i / 4);
+      const dist = 2.4 + 1.1 + L / 2 + ring * (L + 1.0);
+      const m = place(makeModule(i), dist, i);
+      m.position.y = R;
+      add(m, 2, "land");
+    }
+    // 4: the dust over the hub and the modules
+    if (design.coverM > 0.05) {
+      moundGroup = new THREE.Group();
+      const hubM = makeMound("hub", design.coverM);
+      moundGroup.add(hubM);
+      for (let i = 0; i < design.modules; i++) {
+        const ring = Math.floor(i / 4);
+        const dist = 2.4 + 1.1 + L / 2 + ring * (L + 1.0);
+        const m = place(makeMound("module", design.coverM), dist, i);
+        m.position.y = 0;
+        moundGroup.add(m);
+      }
+      moundGroup.visible = dustOn;
+      add(moundGroup, 3, "grow");
+    }
+    // 5
+    add(makeAirlock(), 4, "land");
+    add(makePlant(), 4, "land");
+    if (design.mine && design.site === "pole") add(makeMine(), 4, "land");
+    add(makeGreenhouse(), 4, "land");
+    // 6
+    add(makeDish(), 5, "land");
+    add(makeRover(), 5, "land");
+    const crew = new THREE.Group();
+    for (let i = 0; i < Math.min(design.crew, 8); i++) {
+      const a = makeAstronaut(i);
+      const ang = 0.5 + i * 0.55;
+      const r = 12 + (i % 2) * 2.2;
+      a.position.set(Math.cos(ang) * r + 4, 0, -Math.sin(ang) * r - 2);
+      a.rotation.y = ang + 1.2;
+      crew.add(a);
+    }
+    add(crew, 5, "pop");
+    for (const p of parts) p.fin = p.g.position.clone();
+    placeAll(step);
+  }
+
+  // ---- state of the guide and the animation of the parts
+  let step = 0;
+  let queue = [];
+  let current = null;
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.4, 14, 1, true), M.flame);
+  flame.visible = false;
+  scene.add(flame);
+  const setVisible = (p, on) => {
+    p.g.visible = on;
+    if (p.g === moundGroup) p.g.visible = on && dustOn;
+  };
+  function placeAll(upTo) {
+    queue = [];
+    current = null;
+    flame.visible = false;
+    for (const p of parts) {
+      p.state = p.step <= upTo ? "placed" : "hidden";
+      p.g.position.copy(p.fin);
+      p.g.scale.set(1, 1, 1);
+      p.g.userData.deploy?.(1);
+      setVisible(p, p.state === "placed");
+    }
+  }
+  function goStep(n) {
+    n = Math.max(0, Math.min(steps.length - 1, n));
+    if (n === step) return false;
+    const forward = n > step;
+    step = n;
+    if (forward && !reducedMotion) {
+      for (const p of parts) if (p.step <= step && p.state === "hidden") queue.push(p);
+      queue.sort((a, b) => a.step - b.step);
+    } else {
+      placeAll(step);
+    }
+    drawGuide();
+    return true;
+  }
+  const bbox = new THREE.Box3();
+  function startPart(p) {
+    current = { p, t: 0 };
+    p.state = "anim";
+    setVisible(p, true);
+    p.g.position.copy(p.fin);
+    bbox.setFromObject(p.g);
+    current.bottom = p.fin.y - bbox.min.y;
+    current.mid = new THREE.Vector3().copy(p.fin);
+    if (p.kind === "land") current.dur = DEV ? 1 : 2.6;
+    else if (p.kind === "grow") current.dur = 2.2;
+    else if (p.kind === "deploy") current.dur = 3;
+    else current.dur = 0.8;
+    if (p.kind === "grow") p.g.scale.set(1, 0.02, 1);
+    if (p.kind === "pop") p.g.scale.set(0.01, 0.01, 0.01);
+    if (p.kind === "deploy") p.g.userData.deploy?.(0);
+  }
+  function stepAnim(dt) {
+    if (!current) {
+      if (!queue.length) return;
+      startPart(queue.shift());
+    }
+    const c = current;
+    c.t += dt / c.dur;
+    const t = Math.min(1, c.t);
+    const p = c.p;
+    if (p.kind === "land") {
+      const h = 42 * (1 - t) * (1 - t);
+      p.g.position.y = p.fin.y + h;
+      flame.visible = t < 0.97;
+      flame.position.set(p.fin.x, p.fin.y + h - c.bottom - 1.7, p.fin.z);
+      flame.scale.set(1 + Math.sin(c.t * 60) * 0.1, 0.8 + Math.sin(c.t * 47) * 0.2, 1);
+      flame.rotation.x = Math.PI;
+    } else if (p.kind === "grow") p.g.scale.y = 0.02 + ease(t) * 0.98;
+    else if (p.kind === "deploy") p.g.userData.deploy?.(t);
+    else {
+      const s = ease(t) * (1 + Math.sin(t * Math.PI) * 0.08);
+      p.g.scale.setScalar(Math.max(0.01, s));
+    }
+    if (t >= 1) {
+      p.state = "placed";
+      p.g.position.copy(p.fin);
+      p.g.scale.set(1, 1, 1);
+      p.g.userData.deploy?.(1);
+      flame.visible = false;
+      current = null;
+    }
+  }
+
+  // ---- the camera: a flight from far above down to the base
+  const HOME = new THREE.Vector3(46, 22, 62);
+  const AIM = new THREE.Vector3(0, 3, 0);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.minDistance = 8;
+  controls.maxDistance = 260;
+  controls.maxPolarAngle = 1.5;
+  controls.target.copy(AIM);
+  controls.enabled = false;
+  const START = new THREE.Vector3(160, 900, 1200);
+  camera.position.copy(START);
+  const intro = { t: reducedMotion ? 99 : 0, done: false };
+  const finishIntro = () => {
+    intro.done = true;
+    camera.position.copy(HOME);
+    controls.target.copy(AIM);
+    controls.enabled = true;
+    fade.style.opacity = "0";
+    skip.hidden = true;
+  };
+  skip.addEventListener("click", finishIntro);
+
+  // ---- the panel: guide, dust switch, test, simulation
+  const guide = document.createElement("div");
+  guide.className = "island-guide";
+  const gHead = document.createElement("div");
+  gHead.className = "island-guide-head";
+  const gTitle = document.createElement("h3");
+  const gText = document.createElement("p");
+  const gRow = document.createElement("div");
+  gRow.className = "island-guide-row";
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "uni-link";
+  prev.textContent = tx.prev;
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "uni-primary";
+  const dots = document.createElement("span");
+  dots.className = "island-guide-dots";
+  const speakStep = () => readAloud(lang, [steps[step].join(". ")], null);
+  const stepBy = (n) => {
+    if (goStep(n)) speakStep();
+  };
+  prev.addEventListener("click", () => stepBy(step - 1));
+  next.addEventListener("click", () => stepBy(step + 1));
+  gRow.append(prev, dots, next);
+  gHead.append(gTitle);
+  guide.append(gHead, gText, gRow);
+  function drawGuide() {
+    const [name, text] = steps[step];
+    gTitle.textContent = `${tx.guide}: ${tx.step} ${step + 1}/${steps.length}, ${name}`;
+    gText.textContent = text;
+    prev.disabled = step === 0;
+    next.disabled = step === steps.length - 1;
+    next.textContent = step === steps.length - 1 ? tx.last : tx.next;
+    dots.replaceChildren(
+      ...steps.map((_, i) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = `island-guide-dot${i === step ? " on" : i < step ? " done" : ""}`;
+        d.setAttribute("aria-label", `${tx.step} ${i + 1}`);
+        d.addEventListener("click", () => stepBy(i));
+        return d;
+      })
+    );
+    testBtn.disabled = step !== steps.length - 1 || !!test;
+  }
+  const dustBtn = document.createElement("button");
+  dustBtn.type = "button";
+  dustBtn.className = "uni-link";
+  dustBtn.textContent = tx.hideDust;
+  dustBtn.addEventListener("click", () => {
+    dustOn = !dustOn;
+    dustBtn.textContent = dustOn ? tx.hideDust : tx.showDust;
+    for (const p of parts) if (p.g === moundGroup) setVisible(p, p.state !== "hidden");
+  });
+  const testBtn = document.createElement("button");
+  testBtn.type = "button";
+  testBtn.className = "uni-primary";
+  testBtn.textContent = tx.test;
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = tx.drag;
+
+  let test = null;
+  let design = null;
+  let analysis = null;
+  const hooks = {
+    change(d, r) {
+      design = d;
+      analysis = r;
+      if (test) endTest(true);
+      buildParts(d);
+    },
+    check() {},
+  };
+  const widget = moonbaseWidget(lang, store, hooks);
+  panel.append(guide, dustBtn, testBtn, widget.root, note);
+
+  // ---- the test: a stay on the Moon in fast motion
+  function endTest(silent) {
+    test = null;
+    setSun(SUN_AZ, 12, 1);
+    M.window.emissiveIntensity = 0.12;
+    if (silent) message.hidden = true;
+    testBtn.textContent = tx.test;
+    drawGuide();
+  }
+  testBtn.addEventListener("click", () => {
+    if (!design || test) return;
+    const cap = 0.8 * design.batteryKwh;
+    test = { D: Math.min(40, Math.max(12, design.days * 0.25)), tDay: 0, soc: cap, cap, minPct: 100, d: design, a: analysis, over: false, since: 0 };
+    testBtn.textContent = tx.testing;
+    testBtn.disabled = true;
+    message.hidden = false;
+    message.textContent = "";
+    camera.position.lerp(HOME, 1);
+    controls.target.copy(AIM);
+  });
+  function stepTest(dt) {
+    const T = test;
+    if (T.over) {
+      T.since += dt;
+      if (T.since > 9) {
+        endTest(false);
+        message.hidden = true;
+      }
+      return;
+    }
+    const days = (dt * T.d.days) / T.D;
+    T.tDay += days;
+    const site = SITES[T.d.site];
+    const phase = (T.tDay % 29.53) / 29.53;
+    let az;
+    let el;
+    let f;
+    if (T.d.site === "equator") {
+      const day = phase < 0.5;
+      el = day ? 85 * Math.sin(phase * 2 * Math.PI) : -12;
+      az = 90 + Math.min(1, phase / 0.5) * 180;
+      f = day && el > 0 ? Math.min(1, Math.sin((el * Math.PI) / 180) * 2.5) : 0;
+    } else {
+      const dark = Math.abs(phase - 0.5) * MONTH_H < site.nightH / 2;
+      el = dark ? -8 : 4 + 3 * Math.sin(phase * 12.56);
+      az = phase * 360 - 95;
+      f = dark ? 0 : 1;
+    }
+    setSun(az, el, f);
+    hemi.intensity = f > 0 ? 0.45 : 0.2;
+    M.window.emissiveIntensity = f > 0.2 ? 0.12 : 1.4;
+    const hours = days * 24;
+    const net = T.a.solarW * f + (T.d.reactor ? REACTOR.w : 0) - T.a.loadW;
+    if (net >= 0) T.soc = Math.min(T.cap, T.soc + (net * hours * 0.85) / 1000);
+    else T.soc = Math.max(0, T.soc + (net * hours) / 1000);
+    const pct = T.cap > 0 ? Math.round((T.soc / T.cap) * 100) : 0;
+    T.minPct = Math.min(T.minPct, pct);
+    const day = Math.min(T.d.days, Math.floor(T.tDay) + 1);
+    message.textContent = tx.testDay(day, T.d.days, (Math.max(0, net + T.a.loadW) / 1000).toFixed(1), pct);
+    if (T.soc <= 1e-6 && net < 0) {
+      T.over = true;
+      message.textContent = tx.blackout(day);
+      setSun(az, -10, 0);
+      M.window.emissiveIntensity = 0.0;
+    } else if (T.tDay >= T.d.days) {
+      T.over = true;
+      message.textContent = tx.survived(T.d.days, T.minPct);
+      setSun(SUN_AZ, 12, 1);
+      M.window.emissiveIntensity = 0.12;
+    }
+  }
+
+  // ---- the frame
+  drawGuide();
+  const clock = new THREE.Clock();
+  let running = true;
+  const tmpQ = new THREE.Quaternion();
+  const frame = () => {
+    if (!running) return;
+    const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
+    if (!intro.done) {
+      intro.t += dt;
+      const k = ease(Math.min(1, intro.t / 5));
+      camera.position.lerpVectors(START, HOME, k);
+      controls.target.copy(AIM);
+      camera.lookAt(AIM);
+      fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.6));
+      if (intro.t >= 5) finishIntro();
+    }
+    stepAnim(dt);
+    if (test) stepTest(dt);
+    for (const p of parts) {
+      if (p.g.children[0]?.userData?.sway !== undefined && p.state !== "hidden") {
+        for (const a of p.g.children) a.rotation.z = Math.sin(performance.now() / 1500 + a.userData.sway) * 0.02;
+      }
+    }
+    glow.quaternion.copy(camera.quaternion);
+    controls.update();
+    // never below the ground
+    const gy = groundY(camera.position.x, camera.position.z) + 1.5;
+    if (camera.position.y < gy) camera.position.y = gy;
+    composer.render(dt);
+    requestAnimationFrame(frame);
+  };
+  if (DEV) window.__mb = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => testBtn.click(), finishIntro };
+  resize();
+  if (reducedMotion) finishIntro();
+  requestAnimationFrame(frame);
+
+  const shut = () => {
+    stopReading();
+    running = false;
+    ro.disconnect();
+    controls.dispose();
+    composer.dispose();
+    renderer.dispose();
+    scene.traverse((o) => {
+      o.geometry?.dispose?.();
+      const m = o.material;
+      for (const mm of Array.isArray(m) ? m : m ? [m] : []) {
+        for (const k of ["map", "bumpMap", "alphaMap", "envMap"]) mm[k]?.dispose?.();
+        mm.dispose?.();
+      }
+    });
+    root.remove();
+    onClose?.();
+  };
+  close.addEventListener("click", shut);
+  const onKey = (ev) => {
+    if (ev.key === "Escape") {
+      document.removeEventListener("keydown", onKey);
+      shut();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  return { close: shut };
+}

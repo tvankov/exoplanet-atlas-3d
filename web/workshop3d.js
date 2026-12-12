@@ -85,7 +85,7 @@ const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 const ease = (t) => t * t * (3 - 2 * t);
 let mat = null; // the materials of this opening (they carry the reflections of the room)
 // crumpled foil: facets of two sizes, fine creases and a few bright tears, used as colour and bump; and a roughness map that goes with it
-function foilTexture(r, g, b, seed, rough = false) {
+export function foilTexture(r, g, b, seed, rough = false) {
   const S = 512;
   const c = document.createElement("canvas");
   c.width = c.height = S;
@@ -133,7 +133,7 @@ function foilTexture(r, g, b, seed, rough = false) {
   t.anisotropy = 8;
   return t;
 }
-function plainTexture(draw, S = 256, repeat = 1) {
+export function plainTexture(draw, S = 256, repeat = 1) {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   draw(c.getContext("2d"), S);
@@ -144,7 +144,7 @@ function plainTexture(draw, S = 256, repeat = 1) {
   t.anisotropy = 4;
   return t;
 }
-function solarTexture() {
+export function solarTexture() {
   return plainTexture((g, S) => {
     g.fillStyle = "#10285e";
     g.fillRect(0, 0, S, S);
@@ -183,7 +183,7 @@ function signTexture(text, colour) {
   return t;
 }
 // stickers and tags: text on a plain ground
-function labelTexture(text, ground, ink, w = 256, h = 96) {
+export function labelTexture(text, ground, ink, w = 256, h = 96) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -231,7 +231,7 @@ function reflectionRoom(renderer) {
   return env;
 }
 // a grey map of fine streaks (brushed metal): used as the roughness of steel
-function brushedTexture() {
+export function brushedTexture() {
   const t = plainTexture((g, S) => {
     g.fillStyle = "#6a6a6a";
     g.fillRect(0, 0, S, S);

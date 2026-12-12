@@ -1,0 +1,149 @@
+// Simulation "Moon Base": choose a site, the crew, habitat modules, a cover of moon dust, solar panels, a battery or a reactor and an ice mine,
+// and check the base against a mission. A simple budget for power, air, water, radiation, room and mass, with the real facts of the Moon:
+//
+// - The Moon turns once in 29.53 days against the Sun (the synodic month, NASA Moon fact sheet): a place on the equator has about 14.8 days of
+//   sunlight and then about 14.8 days of night, 354 hours, at about −170 °C. Near the south pole the Sun stays low on the horizon, and on some
+//   crater rims it shines for most of the year (NASA LRO measurements: more than 80 % of the time); we count a longest dark spell of 100 hours
+//   there (assumption). Water ice lies in craters near the
+//   pole that never see the Sun (NASA LCROSS 2009, LRO).
+// - The Sun gives 1,361 W per square metre also here (NASA SORCE). Solar cells turn about 22 % into power; after the losses of the wiring, the
+//   angle to the Sun and the dust we count 250 W per square metre (a model assumption). At the pole rim the Sun is low, so we count a quarter less.
+// - Radiation: the Moon has no air and no magnetic field. The Chang'e-4 lander measured 1.37 mSv a day on the surface (Zhang et al., Science
+//   Advances 2020), about twice the dose on the space station. Moon dust above the habitat takes part of it away: we count that every 1.5 m of
+//   dust cuts it by a factor e (a model assumption, in line with the shielding studies that put a few metres of dust as safe).
+// - A person needs about 0.84 kg of oxygen a day and drinks and prepares food with about 3.5 kg of water (NASA Baseline Values and Assumptions
+//   Document). Washing and more need extra water; we count 3 kg more, if there is no water recycling (assumption).
+// - Water is made into oxygen: 2 H₂O → 2 H₂ + O₂, so 9 kg of water give 8 kg of oxygen, and 6 kWh of power per kg of oxygen (an assumption).
+// - Room: a crew needs about 25 cubic metres of living room per person for stays of months (a model assumption after NASA's habitability studies).
+// - Mass: a module has 4,000 kg and holds 40 cubic metres (assumption). Panels 3 kg per square metre, a battery 130 Wh per kilogram, a small
+//   fission reactor 10 kW for 3,500 kg (the target of NASA's Kilopower and Fission Surface Power work), an ice mine 800 kg and 3 kW. Stock of
+//   air, water and food has to come from the Earth in the first part of a mission. A big lander puts about 40,000 kg on the Moon (assumption).
+// What the model leaves out is said on the page. Pure functions are exported and tested in tests/moonbasesim.test.mjs. Saving: sims.js.
+
+export const SOLAR_W_M2 = 250;
+export const NIGHT_H = 354;
+export const MONTH_H = 708.7; // 29.53 days
+export const SHIELD_E_M = 1.5;
+export const SURFACE_MSV_DAY = 1.37;
+export const O2_KG_DAY = 0.84;
+export const H2O_KG_DAY = 6.5;
+export const FOOD_KG_DAY = 0.62;
+export const ROOM_M3 = 25;
+export const LANDER_KG = 40000;
+export const MODULE = { kg: 4000, m3: 40, w: 1500 };
+export const CREW_W = 1200; // power for each person: lights, computers, kitchen, heat, pumps (assumption)
+export const PANEL_KG_M2 = 3;
+export const BATTERY_WH_KG = 130;
+export const REACTOR = { kg: 3500, w: 10000 };
+export const MINE = { kg: 800, w: 3000, kgWaterDay: 40 }; // makes water from ice, a day's work in a day of power
+export const KWH_PER_KG_O2 = 6;
+export const SITES = {
+  pole: { ice: true, nightH: 100, factor: 0.75 }, // the rim of a crater at the south pole: low Sun, mostly light, the longest dark spell a few days (assumption: 100 hours)
+  equator: { ice: false, nightH: NIGHT_H, factor: 1 },
+};
+export const DEFAULT_DESIGN = { site: "pole", crew: 4, modules: 2, coverM: 1, areaM2: 120, batteryKwh: 200, reactor: false, mine: true, days: 30 };
+
+export function clean(d = {}) {
+  const num = (v, lo, hi, dflt) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : dflt);
+  return {
+    site: d.site === "equator" ? "equator" : "pole",
+    crew: Math.round(num(d.crew, 1, 12, DEFAULT_DESIGN.crew)),
+    modules: Math.round(num(d.modules, 1, 8, DEFAULT_DESIGN.modules)),
+    coverM: num(d.coverM, 0, 4, DEFAULT_DESIGN.coverM),
+    areaM2: num(d.areaM2, 10, 1200, DEFAULT_DESIGN.areaM2),
+    batteryKwh: num(d.batteryKwh, 0, 5000, DEFAULT_DESIGN.batteryKwh),
+    reactor: !!d.reactor,
+    mine: !!d.mine,
+    days: Math.round(num(d.days, 7, 730, DEFAULT_DESIGN.days)),
+  };
+}
+
+// the dose in mSv for the stay, with the dust cover over the habitat
+export const doseMsv = (days, coverM) => SURFACE_MSV_DAY * Math.exp(-coverM / SHIELD_E_M) * days;
+
+export function analyse(design) {
+  const d = clean(design);
+  const site = SITES[d.site];
+  const reactorW = d.reactor ? REACTOR.w : 0;
+  const mineW = d.mine && site.ice ? MINE.w : 0;
+  const baseW = d.crew * CREW_W + d.modules * MODULE.w + mineW;
+  const o2Day = d.crew * O2_KG_DAY;
+  const waterDay = d.crew * H2O_KG_DAY;
+  const waterNeedKgDay = waterDay + (o2Day * 9) / 8;
+  // with an ice mine at a place with ice the water for drinking and for oxygen comes from the mine; the rest has to come from the Earth
+  const mineKgDay = mineW ? MINE.kgWaterDay : 0;
+  const electrolysisW = mineW ? ((Math.min(mineKgDay, (o2Day * 9) / 8) * 8) / 9 / 24) * KWH_PER_KG_O2 * 1000 : 0; // the oxygen plant
+  const loadW = baseW + electrolysisW; // what the base needs all the time
+  const solarW = d.areaM2 * SOLAR_W_M2 * site.factor; // in sunlight
+  // in sunlight the panels and the reactor feed the base; the battery (and the reactor) carry it through the dark spell
+  const supplyDayW = solarW + reactorW;
+  const nightNeedKwh = Math.max(0, (loadW - reactorW) * site.nightH) / 1000;
+  const batteryNeedKwh = nightNeedKwh / 0.8;
+  // by day the surplus also fills the battery again for the next dark spell (it gives back 85 % of what it takes)
+  const litH = MONTH_H - site.nightH;
+  const rechargeW = (nightNeedKwh * 1000) / 0.85 / litH;
+  const roomM3 = d.modules * MODULE.m3;
+  const roomNeedM3 = d.crew * ROOM_M3;
+  const fromEarthKgDay = Math.max(0, waterNeedKgDay - mineKgDay) + d.crew * FOOD_KG_DAY;
+  const mineCoversShare = Math.min(1, mineKgDay / waterNeedKgDay);
+  const stockKg = fromEarthKgDay * d.days;
+  const massKg =
+    d.modules * MODULE.kg +
+    d.areaM2 * PANEL_KG_M2 +
+    (d.batteryKwh * 1000) / BATTERY_WH_KG +
+    (d.reactor ? REACTOR.kg : 0) +
+    (mineW ? MINE.kg : 0) +
+    stockKg;
+  const dose = doseMsv(d.days, d.coverM);
+  return {
+    loadW,
+    solarW,
+    supplyDayW,
+    nightH: site.nightH,
+    nightNeedKwh,
+    batteryNeedKwh,
+    roomM3,
+    roomNeedM3,
+    o2Day,
+    waterDay,
+    waterNeedKgDay,
+    mineKgDay,
+    mineCoversShare,
+    fromEarthKgDay,
+    stockKg,
+    massKg,
+    limitKg: LANDER_KG,
+    dose,
+    dosePerDay: dose / d.days,
+    litH,
+    rechargeW,
+    dayOk: supplyDayW >= loadW + rechargeW,
+    nightOk: d.batteryKwh >= batteryNeedKwh,
+    roomOk: roomM3 >= roomNeedM3,
+    massOk: massKg <= LANDER_KG,
+  };
+}
+
+// the missions: who stays how long and where
+export const CHALLENGES = [
+  { id: "camp", site: "pole", crew: 2, days: 14, doseMsv: 40 },
+  { id: "base", site: "pole", crew: 4, days: 180, doseMsv: 100 },
+  { id: "night", site: "equator", crew: 4, days: 60, doseMsv: 100 },
+  { id: "safe", site: "pole", crew: 6, days: 365, doseMsv: 100 },
+];
+
+export function checks(design, ch) {
+  const d = clean(design);
+  const a = analyse(d);
+  return [
+    { id: "site", ok: d.site === ch.site },
+    { id: "crew", ok: d.crew >= ch.crew },
+    { id: "days", ok: d.days >= ch.days },
+    { id: "power", ok: a.dayOk },
+    { id: "night", ok: a.nightOk },
+    { id: "room", ok: a.roomOk },
+    { id: "dose", ok: a.dose <= ch.doseMsv },
+    { id: "mass", ok: a.massOk },
+  ];
+}
+export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);

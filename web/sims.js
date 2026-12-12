@@ -10,7 +10,7 @@ export const SIMS = [
   { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
   { id: "rover", kind: "build", ready: true, module: ["./roversim.js", "roverWidget"], island: ["./workshop3d.js", "openRoverIsland"], paths: ["solar"] },
   { id: "station", kind: "build" },
-  { id: "moonbase", kind: "build" },
+  { id: "moonbase", kind: "build", ready: true, island: ["./moonbase3d.js", "openMoonbaseIsland"], paths: ["solar"] },
   { id: "exohunter", kind: "research" },
   { id: "starlab", kind: "research" },
   { id: "blackhole", kind: "research" },
@@ -125,7 +125,7 @@ export function simStore(explorer, id) {
   };
 }
 
-const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4 };
+const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4 };
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
