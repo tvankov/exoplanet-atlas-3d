@@ -1,0 +1,1195 @@
+// The workshops on the island: the Satellite Designer and the Mars Rover Engineer in 3D. Each has a big open hall on the island of the rocket
+// workshop (islandworld.js), with a crane, a turntable or platform, benches with crates and a robot arm. A guide leads through the building in
+// steps; at each step the crane fetches the part from its crate and sets it on the stand, so that the model grows as the guide goes on. The
+// sliders and boxes of the panel (satellitesim.js, roversim.js) change the model at once. At the end the satellite is checked (a lamp shows the
+// result), and the rover rolls out of the hall onto a test field with rocks and a slope like the mission's.
+// Loaded only when it is opened (sims.js). The island is made up (a play model); sizes in the picture are not to scale, and the numbers are those
+// of the simulations (NASA values and model assumptions, see there).
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { islandWorld, heightAt } from "./islandworld.js";
+import { textOf as islandText } from "./rocket3d.js";
+import { satelliteWidget } from "./satellitesim.js";
+import { roverWidget } from "./roversim.js";
+
+const TEXT = {
+  en: {
+    sat: { title: "Satellite workshop on the island", sign: "SATELLITE WORKSHOP" },
+    rov: { title: "Mars rover workshop on the island", sign: "MARS ROVER WORKSHOP" },
+    close: "Close",
+    skip: "Skip",
+    drag: "Drag to turn, pinch or scroll to zoom.",
+    model: "Play model: the island and the hall are made up, and sizes in the picture are not to scale. The numbers use real NASA values and model assumptions (see the simulation).",
+    guide: "Building guide",
+    step: "Step",
+    prev: "Back",
+    next: "Next step",
+    last: "All steps done",
+    satSteps: [
+      ["Plan the mission", "Pick a mission below. It says what the satellite must do: which orbit and which instruments. The hall is empty, and you build the satellite step by step."],
+      ["The frame (bus)", "The crane lifts the bus onto the turntable: the box with the computer, the radio and the heating. In this model it weighs 60 kg and uses 40 W. Everything else is bolted to it."],
+      ["The solar wings", "Two wings fold out at the sides. Use the slider for the panel area: more area gives more power (about 300 W per m² in sunlight) but also more mass, and the rocket carries less the higher it goes."],
+      ["The battery", "The battery feeds the satellite in the shadow of the Earth. Set it so that it covers the shadow time shown below. A low orbit spends about a third of every lap in shadow."],
+      ["The instruments", "Tick the camera, the radio and the science instrument. Each adds mass and uses power, and the mission says which ones it needs."],
+      ["Orbit and test", "Set the height and the tilt of the orbit, then press the check button. If the satellite passes, the lamp turns green and the crane lifts it for the launch. If not, the lamp is red: fix the marked lines."],
+    ],
+    rovSteps: [
+      ["Plan the mission", "Pick a mission below. It says how far the rover must go, over what ground, and what it must carry. The hall is empty, and you build the rover step by step."],
+      ["The body and the frame", "The crane sets the body on the platform. The rocker-bogie frame lets the wheels follow the ground. The body with computer, radio and heating weighs about 80 kg and uses 600 Wh per sol."],
+      ["The wheels", "Choose four or six wheels and their diameter. Bigger wheels roll over bigger rocks (six wheels about 1.3 times the wheel, four about 0.8 times), and drive faster, but they weigh more."],
+      ["The power", "Solar panels or a nuclear battery (RTG: 45 kg, about 110 W day and night). Panels need area, and area weighs. The energy left after the housekeeping is what the rover can spend on driving."],
+      ["The instruments", "Camera, spectrometer, robot arm and drill: the mission says what it needs. Each one costs mass, and energy in every sol."],
+      ["The test drive", "Press 'Send the rover'. It rolls out of the hall onto the test field, with rocks and a slope like the mission's. If it gets stuck, the panel tells you what to change."],
+    ],
+    lamp: { ok: "The satellite passed: ready for the launch.", bad: "Not ready yet: see the marked lines." },
+  },
+  de: {
+    sat: { title: "Satelliten-Werkstatt auf der Insel", sign: "SATELLITEN-WERKSTATT" },
+    rov: { title: "Mars-Rover-Werkstatt auf der Insel", sign: "MARS-ROVER-WERKSTATT" },
+    close: "Schließen",
+    skip: "Überspringen",
+    drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
+    model: "Spielmodell: Die Insel und die Halle sind erfunden, Größen im Bild sind nicht maßstäblich. Die Zahlen nutzen echte NASA-Werte und Modellannahmen (siehe Simulation).",
+    guide: "Bauanleitung",
+    step: "Schritt",
+    prev: "Zurück",
+    next: "Nächster Schritt",
+    last: "Alle Schritte geschafft",
+    satSteps: [
+      ["Mission planen", "Wähle unten eine Mission. Sie sagt, was der Satellit können muss: welche Bahn und welche Instrumente. Die Halle ist leer, und du baust den Satelliten Schritt für Schritt."],
+      ["Der Rahmen (Bus)", "Der Kran hebt den Bus auf den Drehteller: der Kasten mit Computer, Funk und Heizung. Im Modell wiegt er 60 kg und braucht 40 W. Alles andere wird daran geschraubt."],
+      ["Die Solarflügel", "Zwei Flügel klappen an den Seiten aus. Mit dem Regler stellst du die Fläche ein: mehr Fläche gibt mehr Strom (etwa 300 W pro m² im Sonnenlicht), aber auch mehr Masse, und die Rakete trägt weniger, je höher es geht."],
+      ["Die Batterie", "Die Batterie versorgt den Satelliten im Erdschatten. Stelle sie so ein, dass sie die unten gezeigte Schattenzeit abdeckt. Eine niedrige Bahn liegt etwa ein Drittel jeder Runde im Schatten."],
+      ["Die Instrumente", "Hake Kamera, Funk und Forschungsgerät an. Jedes bringt Masse und braucht Strom, und die Mission sagt, welche sie braucht."],
+      ["Bahn und Test", "Stelle Höhe und Neigung der Bahn ein und drücke dann den Prüfen-Knopf. Besteht der Satellit, wird die Lampe grün und der Kran hebt ihn für den Start an. Sonst ist sie rot: bessere die markierten Zeilen nach."],
+    ],
+    rovSteps: [
+      ["Mission planen", "Wähle unten eine Mission. Sie sagt, wie weit der Rover muss, über welchen Boden und was er mitbringen soll. Die Halle ist leer, und du baust den Rover Schritt für Schritt."],
+      ["Der Körper und das Fahrwerk", "Der Kran setzt den Körper auf die Plattform. Das Wipp-Fahrwerk (Rocker-Bogie) lässt die Räder dem Boden folgen. Der Körper mit Computer, Funk und Heizung wiegt etwa 80 kg und braucht 600 Wh pro Sol."],
+      ["Die Räder", "Wähle vier oder sechs Räder und ihren Durchmesser. Größere Räder rollen über größere Steine (sechs Räder etwa das 1,3-fache des Rads, vier etwa das 0,8-fache) und fahren schneller, wiegen aber mehr."],
+      ["Die Energie", "Solarzellen oder eine Atombatterie (RTG: 45 kg, etwa 110 W Tag und Nacht). Zellen brauchen Fläche, und Fläche wiegt. Was nach der Grundversorgung übrig bleibt, kann der Rover zum Fahren ausgeben."],
+      ["Die Instrumente", "Kamera, Spektrometer, Roboterarm und Bohrer: Die Mission sagt, was sie braucht. Jedes kostet Masse und in jedem Sol Energie."],
+      ["Die Testfahrt", "Drücke „Rover losschicken“. Er rollt aus der Halle auf das Testfeld, mit Steinen und einem Hang wie bei der Mission. Bleibt er stecken, sagt dir das Panel, was du ändern musst."],
+    ],
+    lamp: { ok: "Der Satellit hat bestanden: bereit für den Start.", bad: "Noch nicht bereit: sieh dir die markierten Zeilen an." },
+  },
+  ja: {
+    sat: { title: "島の人工衛星ワークショップ", sign: "人工衛星ワークショップ" },
+    rov: { title: "島の火星探査車ワークショップ", sign: "火星探査車ワークショップ" },
+    close: "閉じる",
+    skip: "スキップ",
+    drag: "ドラッグで向きを変え、スクロールやピンチで拡大します。",
+    model: "遊びのモデル：島と作業場は架空のもので、絵の大きさは縮尺どおりではありません。数字は本物のNASAの値とモデルの仮定を使っています（シミュレーション参照）。",
+    guide: "組み立てガイド",
+    step: "ステップ",
+    prev: "戻る",
+    next: "次のステップ",
+    last: "全ステップ完了",
+    satSteps: [
+      ["ミッションを選ぶ", "下でミッションを選びます。どんな軌道とどんな機器が必要かが分かります。作業場は空っぽで、衛星を一歩ずつ組み立てます。"],
+      ["本体（バス）", "クレーンが本体をターンテーブルに載せます。コンピューター、無線、ヒーターの入った箱です。このモデルでは60kgで40Wを使います。ほかの部品はすべてこれに取り付けます。"],
+      ["太陽電池パネル", "両側に2枚の翼が開きます。スライダーで面積を決めます。面積が大きいほど電力は増え（日なたで1m²あたり約300W）ますが、質量も増え、高く上がるほどロケットが運べる量は減ります。"],
+      ["バッテリー", "バッテリーは地球の影の中で衛星に電気を送ります。下に出る影の時間をまかなえるように設定します。低い軌道では1周の約3分の1が影です。"],
+      ["機器", "カメラ、無線、科学機器にチェックを入れます。どれも質量が増え電力を使います。必要なものはミッションが教えてくれます。"],
+      ["軌道とテスト", "軌道の高さと傾きを決めて、チェックのボタンを押します。合格するとランプが緑になり、クレーンが打ち上げ用に持ち上げます。だめなら赤です。印のついた行を直しましょう。"],
+    ],
+    rovSteps: [
+      ["ミッションを選ぶ", "下でミッションを選びます。どれだけ進み、どんな地面を走り、何を積むかが分かります。作業場は空っぽで、探査車を一歩ずつ組み立てます。"],
+      ["車体とフレーム", "クレーンが車体を台に載せます。ロッカーボギー式のフレームで車輪が地面に沿って動きます。コンピューター、無線、ヒーター付きの車体は約80kgで、1ソルに600Whを使います。"],
+      ["車輪", "4輪か6輪か、そして直径を選びます。大きい車輪は大きな石を越え（6輪は車輪の約1.3倍、4輪は約0.8倍）速く走れますが、重くなります。"],
+      ["電力", "太陽電池か原子力電池（RTG：45kg、昼も夜も約110W）。パネルには面積が必要で、面積は重くなります。基本の消費を引いた残りが走行に使えます。"],
+      ["機器", "カメラ、分光計、ロボットアーム、ドリル。何が必要かはミッションが教えます。どれも質量があり、毎ソルエネルギーを使います。"],
+      ["テスト走行", "「探査車を送り出す」を押します。作業場から出て、ミッションと同じような石と坂のあるテスト場を走ります。動けなくなったら、パネルが直すところを教えます。"],
+    ],
+    lamp: { ok: "衛星は合格：打ち上げ準備完了。", bad: "まだです：印のついた行を見てください。" },
+  },
+  bg: {
+    sat: { title: "Работилница за спътници на острова", sign: "РАБОТИЛНИЦА ЗА СПЪТНИЦИ" },
+    rov: { title: "Работилница за марсоходи на острова", sign: "РАБОТИЛНИЦА ЗА МАРСОХОДИ" },
+    close: "Затвори",
+    skip: "Пропусни",
+    drag: "Влачи, за да завъртиш изгледа; скрол или щипване за мащаб.",
+    model: "Модел за игра: островът и халето са измислени, а размерите в картината не са в мащаб. Числата са с истински стойности на НАСА и допускания на модела (виж симулацията).",
+    guide: "Ръководство за изграждане",
+    step: "Стъпка",
+    prev: "Назад",
+    next: "Следваща стъпка",
+    last: "Всички стъпки са готови",
+    satSteps: [
+      ["Планирай мисията", "Избери мисия отдолу. Тя казва какво трябва да може спътникът: каква орбита и какви уреди. Халето е празно и ти строиш спътника стъпка по стъпка."],
+      ["Рамката (шасито)", "Кранът вдига шасито върху въртящата се платформа: кутията с компютъра, радиото и отоплението. В модела тежи 60 кг и ползва 40 W. Всичко останало се закрепва към него."],
+      ["Слънчевите криле", "Две криле се разгъват встрани. С плъзгача задаваш площта: повече площ дава повече ток (около 300 W на m² на слънце), но и повече маса, а ракетата носи по-малко, колкото по-високо отива."],
+      ["Батерията", "Батерията захранва спътника в сянката на Земята. Нагласи я да покрива показаното отдолу време в сянка. Ниска орбита е около една трета от всеки оборот в сянка."],
+      ["Уредите", "Отбележи камерата, радиото и научния уред. Всеки добавя маса и ползва ток, а мисията казва кои трябват."],
+      ["Орбита и проверка", "Задай височината и наклона на орбитата и натисни бутона за проверка. Ако спътникът издържи, лампата става зелена и кранът го вдига за изстрелване. Ако не, е червена: оправи белязаните редове."],
+    ],
+    rovSteps: [
+      ["Планирай мисията", "Избери мисия отдолу. Тя казва докъде трябва да стигне роувърът, по каква земя и какво да носи. Халето е празно и ти строиш роувъра стъпка по стъпка."],
+      ["Корпусът и рамката", "Кранът слага корпуса на платформата. Рамката рокер-богий кара колелата да следват терена. Корпусът с компютър, радио и отопление тежи около 80 кг и ползва 600 Wh на сол."],
+      ["Колелата", "Избери четири или шест колела и диаметъра им. По-големите колела минават през по-големи камъни (шест колела около 1,3 пъти колелото, четири около 0,8 пъти) и карат по-бързо, но тежат повече."],
+      ["Енергията", "Слънчеви панели или ядрена батерия (RTG: 45 кг, около 110 W денем и нощем). Панелите искат площ, а площта тежи. Каквото остане след основното потребление, може да се похарчи за каране."],
+      ["Уредите", "Камера, спектрометър, роботска ръка и бургия: мисията казва какво трябва. Всеки струва маса и енергия на всеки сол."],
+      ["Тестовото каране", "Натисни „Изпрати роувъра“. Той излиза от халето на тестово поле с камъни и наклон като на мисията. Ако заседне, панелът ти казва какво да промениш."],
+    ],
+    lamp: { ok: "Спътникът издържа: готов за изстрелване.", bad: "Още не е готов: виж белязаните редове." },
+  },
+};
+const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+
+// ---- the hall: a dark test chamber in the style of a real space-hardware vacuum chamber, with a crane, a robot arm and the hardware on a stand
+const ease = (t) => t * t * (3 - 2 * t);
+let mat = null; // the materials of this opening (they carry the reflections of the room)
+// crumpled foil: many small facets of different brightness, used as colour and as bump
+function foilTexture(r, g, b, seed) {
+  const S = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const x = c.getContext("2d");
+  x.fillStyle = `rgb(${r},${g},${b})`;
+  x.fillRect(0, 0, S, S);
+  let s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+  for (let i = 0; i < 1500; i++) {
+    const px = rnd() * S;
+    const py = rnd() * S;
+    const k = 0.5 + rnd() * 0.85;
+    x.fillStyle = `rgb(${clamp(r * k)},${clamp(g * k)},${clamp(b * k)})`;
+    x.beginPath();
+    x.moveTo(px, py);
+    x.lineTo(px + (rnd() - 0.5) * 60, py + (rnd() - 0.5) * 60);
+    x.lineTo(px + (rnd() - 0.5) * 60, py + (rnd() - 0.5) * 60);
+    x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+function plainTexture(draw, S = 256, repeat = 1) {
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  draw(c.getContext("2d"), S);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = 4;
+  return t;
+}
+function solarTexture() {
+  return plainTexture((g, S) => {
+    g.fillStyle = "#10285e";
+    g.fillRect(0, 0, S, S);
+    const grad = g.createLinearGradient(0, 0, S, S);
+    grad.addColorStop(0, "rgba(90,130,220,0.35)");
+    grad.addColorStop(1, "rgba(0,0,0,0.1)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = "#9db4e6";
+    g.lineWidth = 2;
+    for (let i = 0; i <= S; i += S / 4) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+    }
+    g.strokeStyle = "#d0d6e6";
+    g.lineWidth = 1;
+    for (let i = 0; i <= S; i += S / 16) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
+    }
+  }, 256, 1);
+}
+function signTexture(text, colour) {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = colour;
+  g.fillRect(0, 0, 1024, 128);
+  g.fillStyle = "#ffffff";
+  g.font = "700 64px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 512, 68, 980);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// the room that is reflected in the metal: dark, with bright strips overhead and soft boxes at the sides, like the chamber's lamps
+function reflectionRoom(renderer) {
+  const room = new THREE.Scene();
+  room.add(new THREE.Mesh(new THREE.BoxGeometry(80, 60, 80), new THREE.MeshBasicMaterial({ color: 0x1d2024, side: THREE.BackSide })));
+  const lamp = (w, h, x, y, z, rx, ry, k) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 0.95), side: THREE.DoubleSide }));
+    p.position.set(x, y, z);
+    p.rotation.set(rx, ry, 0);
+    room.add(p);
+  };
+  lamp(60, 4, 0, 29, -10, Math.PI / 2, 0, 9);
+  lamp(60, 4, 0, 29, 12, Math.PI / 2, 0, 9);
+  lamp(30, 14, -38, 14, 0, 0, Math.PI / 2, 4);
+  lamp(30, 14, 38, 14, 0, 0, Math.PI / 2, 4);
+  lamp(40, 12, 0, 12, 38, 0, 0, 2.5);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromScene(room, 0.03).texture;
+  pm.dispose();
+  return env;
+}
+function makeMats(env) {
+  const e = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
+  const goldT = foilTexture(224, 168, 64, 11);
+  const silverT = foilTexture(226, 229, 233, 23);
+  const blackT = foilTexture(46, 47, 53, 37);
+  const foil = (map, rough, scale = 1.8) => e({ color: 0xffffff, map, bumpMap: map, bumpScale: scale, metalness: 1, roughness: rough, envMapIntensity: 1.3 });
+  const plates = plainTexture((g, S) => {
+    g.fillStyle = "#2f3236";
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = "#17181b";
+    g.lineWidth = 4;
+    g.strokeRect(0, 0, S, S);
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
+      g.fillRect(Math.random() * S, Math.random() * S, 30, 2);
+    }
+  }, 256, 8);
+  const wallT = plainTexture((g, S) => {
+    g.fillStyle = "#2a2d31";
+    g.fillRect(0, 0, S, S);
+    g.fillStyle = "#1e2023";
+    for (let i = 0; i < S; i += 32) g.fillRect(0, i, S, 3);
+    g.fillStyle = "#3b3f44";
+    for (let i = 0; i < S; i += 32) for (let j = 8; j < S; j += 64) g.fillRect(j, i + 6, 2, 2);
+  }, 256, 1);
+  wallT.repeat.set(10, 4);
+  return {
+    concrete: e({ color: 0x6d6f72, roughness: 0.95, envMapIntensity: 0.2 }),
+    white: e({ color: 0xe6e8ea, roughness: 0.42, metalness: 0.1, envMapIntensity: 0.7 }),
+    steel: e({ color: 0xb9c0c7, roughness: 0.34, metalness: 0.9, envMapIntensity: 1.1 }),
+    dark: e({ color: 0x1b1d21, roughness: 0.55, metalness: 0.5, envMapIntensity: 0.6 }),
+    rubber: e({ color: 0x15161a, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 }),
+    wall: e({ color: 0xffffff, map: wallT, roughness: 0.62, metalness: 0.55, envMapIntensity: 0.5, side: THREE.DoubleSide }),
+    floor: e({ color: 0xffffff, map: plates, roughness: 0.5, metalness: 0.4, envMapIntensity: 0.7 }),
+    glass: e({ color: 0x0d1822, roughness: 0.05, metalness: 0.6, envMapIntensity: 1.5 }),
+    yellow: e({ color: 0xf2c230, roughness: 0.55 }),
+    led: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) }),
+    gold: foil(goldT, 0.33),
+    silver: foil(silverT, 0.3, 2.4),
+    black: e({ color: 0xffffff, map: blackT, bumpMap: blackT, bumpScale: 1.4, metalness: 0.55, roughness: 0.4, envMapIntensity: 0.9 }),
+    tape: e({ color: 0xe0a93a, metalness: 1, roughness: 0.28, envMapIntensity: 1.4 }),
+    cells: e({ color: 0xffffff, map: solarTexture(), metalness: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
+    lens: e({ color: 0x0a1c2c, roughness: 0.04, metalness: 0.7, envMapIntensity: 1.8 }),
+  };
+}
+const bx = (w, h, d, material, x = 0, y = 0, z = 0, parent = null) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent?.add(mesh);
+  return mesh;
+};
+const cyl = (r, h, material, x = 0, y = 0, z = 0, parent = null, seg = 24) => {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent?.add(mesh);
+  return mesh;
+};
+const ball = (r, material, x = 0, y = 0, z = 0, parent = null) => {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  parent?.add(mesh);
+  return mesh;
+};
+
+// the chamber in its own frame: the mouth is at +z (z = 18), the floor at y = 0, the axis of the vault at y = 8; returns the crane and the parts that move
+const CH = { R: 20, AXIS: 8, Z0: -18, Z1: 18 };
+function buildHall(kind, tx) {
+  const g = new THREE.Group();
+  const acc = new THREE.MeshStandardMaterial({ color: kind === "sat" ? 0x2f6fd6 : 0xd9622b, roughness: 0.5, metalness: 0.3, envMap: mat.steel.envMap });
+  const len = CH.Z1 - CH.Z0;
+  // foundation and floor plates
+  bx(41, 12, 38, m0(0x55524c), 0, -6.5, 0, g);
+  bx(37, 0.8, len + 2, mat.floor, 0, -0.4, 0, g);
+  // the vault: a ribbed shell round the axis, cut at the floor, with a back wall
+  const cut = Math.acos(-CH.AXIS / CH.R) ;
+  const shellGeo = new THREE.CylinderGeometry(CH.R, CH.R, len, 72, 1, true, Math.PI - cut, cut * 2);
+  shellGeo.rotateX(Math.PI / 2);
+  const shell = new THREE.Mesh(shellGeo, mat.wall);
+  shell.position.set(0, CH.AXIS, 0);
+  shell.castShadow = shell.receiveShadow = true;
+  g.add(shell);
+  for (let z = CH.Z0 + 3; z <= CH.Z1 - 1; z += 6) {
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(CH.R - 0.2, 0.42, 8, 72, cut * 2), mat.dark);
+    rib.rotation.z = Math.PI / 2 - cut;
+    rib.position.set(0, CH.AXIS, z);
+    rib.castShadow = true;
+    g.add(rib);
+  }
+  const back = new THREE.Mesh(new THREE.CircleGeometry(CH.R, 72), mat.wall);
+  back.position.set(0, CH.AXIS, CH.Z0);
+  back.receiveShadow = true;
+  g.add(back);
+  for (const x of [-9, 0, 9]) bx(0.5, 24, 0.3, mat.dark, x, 12, CH.Z0 + 0.2, g); // seams of the back wall
+  // the mouth: a heavy steel ring with the sign
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(CH.R + 0.8, 1.2, 12, 72, cut * 2), mat.steel);
+  ring.rotation.z = Math.PI / 2 - cut;
+  ring.position.set(0, CH.AXIS, CH.Z1);
+  ring.castShadow = true;
+  g.add(ring);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(26, 3.25), new THREE.MeshBasicMaterial({ map: signTexture(tx.sign, kind === "sat" ? "#1c4aa0" : "#b54a18") }));
+  board.position.set(0, CH.AXIS + CH.R + 4.2, CH.Z1 + 0.6);
+  g.add(board);
+  for (const x of [-10, 10]) bx(0.5, 3.4, 0.5, mat.steel, x, CH.AXIS + CH.R + 2.6, CH.Z1 + 0.5, g);
+  // the lamps on the vault: rows of small bright diodes, as in the real chamber
+  const perRow = 14;
+  const leds = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.2, 0.9), mat.led, 4 * perRow);
+  const dummy = new THREE.Object3D();
+  let n = 0;
+  for (const deg of [-62, -34, 34, 62]) {
+    const a = (deg * Math.PI) / 180;
+    for (let i = 0; i < perRow; i++) {
+      dummy.position.set(Math.sin(a) * (CH.R - 0.3), CH.AXIS + Math.cos(a) * (CH.R - 0.3), CH.Z0 + 3 + i * 2.3);
+      dummy.rotation.set(0, 0, -a);
+      dummy.updateMatrix();
+      leds.setMatrixAt(n++, dummy.matrix);
+    }
+  }
+  g.add(leds);
+  // real light: a warm key lamp over the stand and two fills
+  const key = new THREE.SpotLight(0xfff1dd, 9000, 90, 0.75, 0.7, 2);
+  key.position.set(4, 24, 14);
+  key.target.position.set(0, 4, 3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  g.add(key, key.target);
+  const fillA = new THREE.PointLight(0xcfe0ff, 1400, 60, 2);
+  fillA.position.set(-14, 14, 8);
+  const fillB = new THREE.PointLight(0xffe6c8, 1200, 60, 2);
+  fillB.position.set(15, 12, -2);
+  g.add(fillA, fillB);
+  // cables on the floor, from the stand to the wall
+  const cable = (pts, colour, r = 0.28) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const t = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, r, 8), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6, metalness: 0.2 }));
+    t.castShadow = true;
+    g.add(t);
+  };
+  cable([[4, 0.3, 4], [9, 0.3, 8], [14, 0.3, 11], [18, 0.3, 9]], 0x9aa3ab, 0.42);
+  cable([[3, 0.25, 5], [8, 0.25, 10], [11, 0.25, 15], [12, 0.25, 18]], 0x6a2d8a);
+  cable([[-3, 0.25, 5], [-9, 0.25, 9], [-15, 0.25, 11], [-18, 0.25, 8]], 0x2f72c8);
+  cable([[-4, 0.25, 3], [-10, 0.25, 0], [-16, 0.25, -4]], 0x121316, 0.35);
+  // benches with flight cases (the parts the crane fetches)
+  const crate = (x, z, colour, w = 5, h = 2.4, d = 3.4) => {
+    bx(w + 2, 1.8, d + 2, mat.steel, x, 0.9, z, g);
+    const c = bx(w, h, d, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.55, metalness: 0.25, envMap: mat.steel.envMap }), x, 1.8 + h / 2, z, g);
+    bx(w + 0.1, 0.2, d + 0.1, mat.steel, x, 1.8 + h + 0.1, z, g);
+    for (const s of [-1, 1]) bx(0.3, 0.5, 0.6, mat.steel, x + s * (w / 2 - 0.4), 1.8 + h * 0.6, d / 2 + 0.05, g);
+    return c;
+  };
+  const racks = {};
+  if (kind === "sat") {
+    crate(0, -12.5, 0x22262b);
+    crate(-12, -12.5, 0x22262b);
+    crate(12, -12.5, 0x22262b);
+    crate(-15, 4, 0x2c3036, 3.6, 2, 3);
+    crate(-15, 9, 0x2c3036, 3.6, 2, 3);
+    racks.bus = [0, 5.6, -12.5];
+    racks.panels = [-12, 5.6, -12.5];
+    racks.battery = [12, 5.6, -12.5];
+    racks.camera = [-15, 5.2, 4];
+    racks.comms = [-15, 5.2, 9];
+    racks.science = [-15, 5.2, -2];
+    crate(-15, -2, 0x2c3036, 3.6, 2, 3);
+  } else {
+    crate(0, -12.5, 0x22262b);
+    crate(-12, -12.5, 0x22262b);
+    crate(12, -12.5, 0x22262b);
+    crate(-15, 4, 0x2c3036, 3.6, 2, 3);
+    crate(-15, 9, 0x2c3036, 3.6, 2, 3);
+    racks.chassis = [0, 5.6, -12.5];
+    racks.wheels = [-12, 5.6, -12.5];
+    racks.power = [12, 5.6, -12.5];
+    racks.camera = [-15, 5.2, 4];
+    racks.spectrometer = [-15, 5.2, 9];
+    racks.arm = [-15, 5.2, -2];
+    racks.drill = [-15, 5.2, -2];
+    crate(-15, -2, 0x2c3036, 3.6, 2, 3);
+  }
+  // the stand in the middle
+  const stand = new THREE.Group();
+  stand.position.set(0, 0, 3);
+  g.add(stand);
+  if (kind === "sat") {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.8, 1.2, 8), mat.steel);
+    base.position.y = 0.6;
+    base.castShadow = base.receiveShadow = true;
+    stand.add(base);
+    cyl(6.2, 0.3, mat.dark, 0, 1.3, 0, stand, 8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      bx(1.4, 0.15, 0.6, mat.yellow, Math.sin(a) * 7.2, 1.22, Math.cos(a) * 7.2, stand).rotation.y = a;
+    }
+    stand.userData.top = 1.45;
+  } else {
+    bx(19, 1, 11, mat.steel, 0, 0.5, 0, stand);
+    bx(17, 0.3, 9, mat.dark, 0, 1.1, 0, stand);
+    for (const x of [-8.6, 8.6]) bx(0.6, 0.16, 11.2, mat.yellow, x, 1.05, 0, stand);
+    stand.userData.top = 1.25;
+  }
+  // the lamp for the result
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ color: 0x555a63, emissive: 0x000000 }));
+  lamp.position.set(12.5, 9.5, 11);
+  cyl(0.25, 9, mat.dark, 12.5, 4.5, 11, g, 8);
+  g.add(lamp);
+  // the robot arm beside the stand, wrapped in gold foil
+  const arm = new THREE.Group();
+  arm.position.set(14, 0, 4);
+  g.add(arm);
+  cyl(2, 1.2, mat.dark, 0, 0.6, 0, arm);
+  const turret = new THREE.Group();
+  turret.position.y = 1.2;
+  arm.add(turret);
+  cyl(1.0, 1.6, mat.gold, 0, 0.8, 0, turret);
+  const lower = new THREE.Group();
+  lower.position.y = 1.4;
+  turret.add(lower);
+  bx(1.3, 7, 1.3, mat.gold, 0, 3.5, 0, lower);
+  ball(0.95, mat.gold, 0, 7, 0, lower);
+  const upper = new THREE.Group();
+  upper.position.y = 7;
+  lower.add(upper);
+  bx(1.1, 6, 1.1, mat.gold, 0, 3, 0, upper);
+  bx(1.7, 0.9, 1.7, mat.dark, 0, 6.2, 0, upper);
+  // the crane: a bridge across on rails along the walls, a trolley on the bridge, a hook on a rope
+  const topY = 19;
+  for (const s of [-1, 1]) bx(0.9, 0.9, len - 2, mat.steel, s * 15.9, topY - 0.5, 0, g);
+  const bridge = new THREE.Group();
+  bridge.position.set(0, topY, 0);
+  g.add(bridge);
+  bx(32, 1, 1.4, acc, 0, 0.9, 0, bridge);
+  const trolley = new THREE.Group();
+  bridge.add(trolley);
+  bx(3.2, 1, 2.6, mat.dark, 0, 0.2, 0, trolley);
+  const rope = cyl(0.08, 1, mat.dark, 0, 0, 0, trolley, 6);
+  const hook = new THREE.Group();
+  g.add(hook);
+  bx(0.9, 0.9, 0.9, mat.yellow, 0, 0, 0, hook);
+  const crane = { bridge, trolley, rope, hook, topY, x: 0, z: 3, y: 14, tx: 0, tz: 3, ty: 14 };
+  return { group: g, stand, racks, lamp, arm: { turret, lower, upper, base: arm }, crane, key };
+}
+const m0 = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+
+// ---- the models, built in parts: every part has the step of the guide at which the crane sets it up
+function partOf(group, id, step, fin, on = true) {
+  group.userData = { id, step, on, fin: fin.clone() };
+  group.position.copy(fin);
+  return group;
+}
+// gold tape along the edges of a box
+function edges(group, w, h, d, t = 0.1) {
+  for (const y of [-h / 2, h / 2]) for (const z of [-d / 2, d / 2]) bx(w + t, t, t, mat.tape, 0, y, z, group);
+  for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) bx(t, h + t, t, mat.tape, x, 0, z, group);
+  for (const x of [-w / 2, w / 2]) for (const y of [-h / 2, h / 2]) bx(t, t, d + t, mat.tape, x, y, 0, group);
+}
+function satModel(d) {
+  const root = new THREE.Group();
+  const cradle = new THREE.Group();
+  cyl(2.7, 0.6, mat.dark, 0, 0.3, 0, cradle, 8);
+  for (const x of [-1.5, 1.5]) for (const z of [-2, 2]) cyl(0.28, 1.6, mat.steel, x, 1.1, z, cradle, 8);
+  root.add(partOf(cradle, "cradle", 0, new THREE.Vector3(0, 0, 0)));
+  // the bus: silver blankets with gold tape at the edges, black foil on top and at the foot, boxes and a camera on top
+  const bus = new THREE.Group();
+  bx(4, 4, 5.5, mat.silver, 0, 0, 0, bus);
+  edges(bus, 4, 4, 5.5);
+  bx(4.06, 0.9, 5.56, mat.black, 0, -1.55, 0, bus);
+  bx(4.1, 0.35, 5.6, mat.black, 0, 2.05, 0, bus);
+  bx(1.1, 0.9, 1.4, mat.gold, -1.2, 2.55, 1.4, bus);
+  bx(1.3, 0.6, 1.0, mat.black, 1.2, 2.45, 1.7, bus);
+  bx(0.8, 0.5, 0.8, mat.gold, 1.3, 2.4, -0.6, bus);
+  for (const [x, z] of [[-1.6, -2.3], [1.6, -2.3], [-1.6, 2.3], [1.6, 2.3]]) cyl(0.12, 0.6, mat.steel, x, -2.3, z, bus, 8);
+  root.add(partOf(bus, "bus", 1, new THREE.Vector3(0, 4, 0)));
+  // the wings
+  const wings = new THREE.Group();
+  const w = 3.6;
+  const len = Math.min(14, 2.5 + Math.pow(d.areaM2 / 2, 0.62) * 2.4); // longer with more area (a picture, not to scale)
+  const cellMat = mat.cells.clone();
+  cellMat.map = mat.cells.map.clone();
+  cellMat.map.needsUpdate = true;
+  cellMat.map.repeat.set(Math.max(1, Math.round(len / 3.6)), 1);
+  for (const s of [-1, 1]) {
+    cyl(0.14, len + 2, mat.steel, s * (2 + (len + 2) / 2), 0, 0, wings, 8).rotation.z = Math.PI / 2;
+    bx(len + 0.2, 0.12, w + 0.2, mat.steel, s * (2.6 + len / 2), -0.07, 0, wings);
+    bx(len, 0.1, w, cellMat, s * (2.6 + len / 2), 0.03, 0, wings);
+    bx(0.5, 0.5, w * 0.5, mat.gold, s * 2.2, 0, 0, wings);
+  }
+  wings.rotation.x = 1.1; // the wings stand up like sails, facing the front
+  root.add(partOf(wings, "panels", 2, new THREE.Vector3(0, 4, 0)));
+  // the battery under the bus
+  const bat = new THREE.Group();
+  bx(2.8, 1.2, 2.2, mat.gold, 0, 0, 0, bat);
+  bx(1.4, 0.05, 0.8, mat.white, 0, 0.63, 0.4, bat);
+  root.add(partOf(bat, "battery", 3, new THREE.Vector3(0, 1.1, -1.2)));
+  // the instruments: a camera looking down, a dish on top, a robot arm in gold foil
+  const cam = new THREE.Group();
+  cyl(0.8, 1.6, mat.gold, 0, 0, 0, cam);
+  cyl(0.92, 0.25, mat.black, 0, -0.8, 0, cam);
+  cyl(0.62, 0.15, mat.lens, 0, -0.95, 0, cam);
+  root.add(partOf(cam, "camera", 4, new THREE.Vector3(0, 1.2, 1.6), d.camera));
+  const dish = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(2, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), new THREE.MeshStandardMaterial({ color: 0xf2f3f4, roughness: 0.38, metalness: 0.3, side: THREE.DoubleSide, envMap: mat.steel.envMap }));
+  bowl.rotation.x = Math.PI;
+  bowl.position.y = 1.9;
+  bowl.castShadow = true;
+  dish.add(bowl);
+  cyl(0.1, 2, mat.steel, 0, 0.9, 0, dish, 6);
+  cyl(0.18, 1.2, mat.gold, 0, 2.6, 0, dish, 8);
+  root.add(partOf(dish, "comms", 4, new THREE.Vector3(0, 6.1, 1.4), d.comms));
+  const sci = new THREE.Group();
+  cyl(0.8, 0.8, mat.gold, 0, 0.4, 0, sci);
+  const seg1 = new THREE.Group();
+  seg1.position.y = 0.8;
+  seg1.rotation.z = 0.5;
+  cyl(0.45, 3.4, mat.gold, 0, 1.7, 0, seg1);
+  ball(0.6, mat.gold, 0, 3.5, 0, seg1);
+  const seg2 = new THREE.Group();
+  seg2.position.y = 3.5;
+  seg2.rotation.z = -1.1;
+  cyl(0.38, 3.2, mat.gold, 0, 1.6, 0, seg2);
+  const head = new THREE.Group();
+  head.position.y = 3.3;
+  bx(1.5, 0.5, 1.5, mat.white, 0, 0.1, 0, head);
+  for (const x of [-0.5, 0.5]) bx(0.4, 0.5, 0.4, mat.lens, x, 0.5, 0, head);
+  seg2.add(head);
+  seg1.add(seg2);
+  sci.add(seg1);
+  root.add(partOf(sci, "science", 4, new THREE.Vector3(0, 6.1, -1.6), d.science));
+  return root;
+}
+const RU = 5; // units per metre of the rover
+function roverModel(d) {
+  const root = new THREE.Group();
+  const dia = (d.wheelCm / 100) * RU;
+  const clear = Math.max(dia * 0.85, 1.3);
+  const L = 11, W = 6.4, H = 2.2;
+  const bodyY = dia / 2 + clear + H / 2;
+  // the body: white painted aluminium, the deck under gold foil, the frame of the suspension
+  const body = new THREE.Group();
+  bx(L, H, W, mat.white, 0, 0, 0, body);
+  bx(L * 0.7, 0.3, W * 0.8, mat.gold, 0, H / 2 + 0.16, 0, body);
+  bx(L * 0.9, 0.2, W * 0.3, mat.black, -L * 0.02, H / 2 + 0.36, -W * 0.22, body);
+  for (const s of [-1, 1]) {
+    bx(L * 0.9, 0.4, 0.4, mat.steel, 0, -H / 2 - 0.2, s * (W / 2 + 0.4), body);
+    for (const x of [-L * 0.4, L * 0.4]) bx(0.4, clear + H * 0.2, 0.4, mat.steel, x, -(clear + H * 0.2) / 2 - H / 2 + 0.3, s * (W / 2 + 0.4), body);
+  }
+  root.add(partOf(body, "chassis", 1, new THREE.Vector3(0, bodyY, 0)));
+  // the wheels: aluminium with ridges (grousers) across the tread
+  const wheels = new THREE.Group();
+  const rows = d.wheels / 2;
+  const span = L * 0.82;
+  const width = Math.max(0.7, dia * 0.42);
+  for (let i = 0; i < rows; i++) {
+    const x = rows === 1 ? 0 : -span / 2 + (span * i) / (rows - 1);
+    for (const s of [-1, 1]) {
+      const wheel = new THREE.Group();
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(dia / 2, dia / 2, width, 32), mat.steel);
+      drum.rotation.x = Math.PI / 2;
+      drum.castShadow = true;
+      wheel.add(drum);
+      const n = 18;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const rib = bx(Math.max(0.12, dia * 0.07), Math.max(0.12, dia * 0.07), width * 1.02, mat.steel, Math.cos(a) * dia / 2, Math.sin(a) * dia / 2, 0, wheel);
+        rib.rotation.z = a;
+      }
+      cyl(dia * 0.22, width * 1.1, mat.dark, 0, 0, 0, wheel, 14).rotation.x = Math.PI / 2;
+      wheel.position.set(x, dia / 2, s * (W / 2 + 0.9));
+      wheels.add(wheel);
+    }
+  }
+  root.add(partOf(wheels, "wheels", 2, new THREE.Vector3(0, 0, 0)));
+  // the power: solar panel on top, or the RTG at the back
+  const power = new THREE.Group();
+  if (d.power === "solar") {
+    const side = Math.sqrt(d.areaM2) * RU;
+    const cellMat = mat.cells.clone();
+    cellMat.map = mat.cells.map.clone();
+    cellMat.map.needsUpdate = true;
+    cellMat.map.repeat.set(Math.max(1, Math.round(side / 3)), Math.max(1, Math.round((side * 0.8) / 3)));
+    bx(side + 0.2, 0.14, side * 0.8 + 0.2, mat.steel, 0, -0.1, 0, power).rotation.z = 0.1;
+    bx(side, 0.12, side * 0.8, cellMat, 0, 0, 0, power).rotation.z = 0.1;
+    cyl(0.18, 1.4, mat.steel, -0.6, -0.8, 0, power, 8);
+  } else {
+    const rtg = cyl(0.9, 4.2, new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.4, metalness: 0.8, envMap: mat.steel.envMap }), 0, 0, 0, power);
+    rtg.rotation.z = Math.PI / 2;
+    for (let i = -4; i <= 4; i++) cyl(1.15, 0.1, mat.steel, i * 0.45, 0, 0, power).rotation.z = Math.PI / 2;
+  }
+  root.add(partOf(power, "power", 3, d.power === "solar" ? new THREE.Vector3(-0.8, bodyY + H / 2 + 1.7, 0) : new THREE.Vector3(-L / 2 - 2.3, bodyY, 0)));
+  // the instruments: mast with camera and spectrometer, arm, drill
+  const mast = new THREE.Group();
+  cyl(0.14, 5, mat.steel, 0, 2.5, 0, mast, 8);
+  bx(1.1, 0.8, 1.5, mat.black, 0, 5.2, 0, mast);
+  for (const z of [-0.45, 0.45]) cyl(0.16, 0.12, mat.lens, 0.58, 5.2, z, mast, 12).rotation.z = Math.PI / 2;
+  root.add(partOf(mast, "camera", 4, new THREE.Vector3(L * 0.32, bodyY + H / 2 + 0.2, 0), true));
+  const spec = new THREE.Group();
+  bx(1.4, 0.9, 1, mat.gold, 0, 0, 0, spec);
+  cyl(0.25, 0.4, mat.lens, 0.8, 0, 0, spec, 12).rotation.z = Math.PI / 2;
+  root.add(partOf(spec, "spectrometer", 4, new THREE.Vector3(L * 0.1, bodyY + H / 2 + 0.7, W * 0.25), d.spectrometer));
+  const arm = new THREE.Group();
+  const a1 = cyl(0.2, 4, mat.steel, 0, 0, 0, arm, 8);
+  a1.rotation.z = Math.PI / 2.6;
+  a1.position.set(1.7, -0.4, 0);
+  const a2 = cyl(0.17, 3, mat.white, 0, 0, 0, arm, 8);
+  a2.rotation.z = -Math.PI / 4;
+  a2.position.set(3.4, -1.9, 0);
+  root.add(partOf(arm, "arm", 4, new THREE.Vector3(L / 2, bodyY - 0.2, W * 0.28), d.arm));
+  const drill = new THREE.Group();
+  cyl(0.45, 1.6, mat.dark, 0, 0, 0, drill, 10);
+  cyl(0.12, 2.2, mat.yellow, 0, -1.6, 0, drill, 8);
+  root.add(partOf(drill, "drill", 4, new THREE.Vector3(L / 2 + 0.6, bodyY - 0.6, -W * 0.28), d.drill));
+  return root;
+}
+
+// sand: fine noise in the colours of Mars, used as colour and bump
+function sandTexture() {
+  return plainTexture((g, S) => {
+    g.fillStyle = "#b8683f";
+    g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 5000; i++) {
+      const k = 0.7 + Math.random() * 0.6;
+      g.fillStyle = `rgba(${Math.round(184 * k)},${Math.round(104 * k)},${Math.round(63 * k)},0.55)`;
+      g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    }
+  }, 256, 6);
+}
+// the way a part travels: from its crate over the stand to its place
+const REST = { x: 0, z: 3, y: 14 };
+const SCALE_OF = { sat: 2, rov: 1.4 }; // the models are drawn larger than the hall's scale, to be seen
+
+// ---- the island with the hall
+export function openWorkshop(kind, lang, store, onClose = null) {
+  const SCALE = SCALE_OF[kind];
+  const txAll = textOf(lang);
+  const tx = { ...txAll, ...txAll[kind] };
+  const steps = kind === "sat" ? tx.satSteps : tx.rovSteps;
+  const root = document.createElement("div");
+  root.className = "island";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", tx.title);
+  const view = document.createElement("div");
+  view.className = "island-view";
+  const fade = document.createElement("div");
+  fade.className = "island-fade";
+  const bar = document.createElement("div");
+  bar.className = "island-bar";
+  const title = document.createElement("strong");
+  title.textContent = tx.title;
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "island-skip";
+  skip.textContent = tx.skip;
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "island-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", tx.close);
+  bar.append(title, skip, close);
+  const panel = document.createElement("div");
+  panel.className = "island-panel";
+  const message = document.createElement("div");
+  message.className = "island-msg";
+  message.hidden = true;
+  message.setAttribute("role", "status");
+  view.append(fade, bar, message);
+  root.append(view, panel);
+  document.body.append(root);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 60000);
+  const resize = () => {
+    const w = view.clientWidth;
+    const h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(view);
+
+  // the island, and the hall on its flat southern shore
+  const isle = islandWorld(islandText(lang));
+  const world = isle.world;
+  for (const b of Object.values(isle.town.byId)) b.label.visible = false; // the names of the rocket workshop's buildings are not needed here
+  mat = makeMats(reflectionRoom(renderer));
+  scene.add(world);
+  const HALL = { x: -10, z: 105, yaw: Math.atan2(0.8, 0.6) };
+  const hall = buildHall(kind, tx);
+  const floorY = heightAt(HALL.x, HALL.z) + 0.5;
+  hall.group.position.set(HALL.x, floorY, HALL.z);
+  hall.group.rotation.y = HALL.yaw;
+  world.add(hall.group);
+  // the trees and bushes that stand where the hall and its test field are cleared away
+  world.updateMatrixWorld(true);
+  {
+    const inv = hall.group.matrixWorld.clone().invert();
+    const v = new THREE.Vector3();
+    for (const g of world.children) {
+      if (g === hall.group || !g.isGroup || g.children.length < 15) continue;
+      for (const c of g.children) {
+        v.copy(c.position).applyMatrix4(g.matrixWorld).applyMatrix4(inv);
+        if (v.x > -34 && v.x < 34 && v.z > -24 && v.z < (kind === "rov" ? 80 : 40)) c.visible = false;
+      }
+    }
+  }
+  const prodHolder = new THREE.Group(); // on the stand
+  prodHolder.position.set(0, hall.stand.userData.top, 0);
+  hall.stand.add(prodHolder);
+  const lampMat = hall.lamp.material;
+
+  // the test field of the rover, in front of the hall
+  const FIELD = { z0: 19, len: 46 };
+  let field = null;
+  let fieldFor = null;
+  const slopeY = (zp, ch) => (zp > FIELD.len * 0.5 ? (zp - FIELD.len * 0.5) * Math.tan(((ch?.slopeDeg ?? 0) * Math.PI) / 180) : 0);
+  function buildField(ch) {
+    field?.removeFromParent();
+    field = new THREE.Group();
+    const sand = new THREE.MeshStandardMaterial({ color: 0xffffff, map: sandTexture(), bumpMap: sandTexture(), bumpScale: 2.5, roughness: 1, side: THREE.DoubleSide });
+    const N = 46;
+    const pos = [];
+    const uv = [];
+    const idx = [];
+    for (let i = 0; i <= N; i++) {
+      const zp = (FIELD.len * i) / N;
+      for (const x of [-9, 9]) {
+        pos.push(x, slopeY(zp, ch), FIELD.z0 + zp);
+        uv.push(x > 0 ? 3 : 0, zp / 6);
+      }
+      if (i > 0) {
+        const a = (i - 1) * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const top = new THREE.Mesh(geo, sand);
+    top.receiveShadow = true;
+    field.add(top);
+    const base = bx(18, 9, FIELD.len, m0(0x6e6a63), 0, -4.6, FIELD.z0 + FIELD.len / 2, field);
+    base.castShadow = false;
+    // the rocks: a row of the highest of the mission across the way at 45 %, small ones elsewhere
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b4a38, roughness: 1, flatShading: true });
+    const hRock = (ch?.obstacleM ?? 0.3) * RU * SCALE_OF.rov;
+    const rock = (x, zp, h) => {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.max(0.3, h * 0.75), 0), rockMat);
+      r.scale.set(1.15, 1, 1);
+      r.position.set(x, slopeY(zp, ch) + h * 0.35, FIELD.z0 + zp);
+      r.rotation.set(zp, x, 0);
+      r.castShadow = r.receiveShadow = true;
+      field.add(r);
+    };
+    for (const x of [-6, -3, 0, 3, 6]) rock(x + (x % 2) * 0.3, FIELD.len * 0.45, hRock * (x === 0 ? 1 : 0.95));
+    for (let i = 0; i < 14; i++) rock(((i * 37) % 17) - 8.5, FIELD.len * (0.05 + ((i * 53) % 100) / 100 * 0.9), hRock * 0.3 * (0.4 + ((i * 29) % 10) / 10));
+    // the flag at the end
+    const flag = new THREE.Group();
+    cyl(0.12, 6, mat.white, 0, 3, 0, flag, 6);
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x4fe38a, side: THREE.DoubleSide }));
+    cloth.position.set(1.3, 5.2, 0);
+    flag.add(cloth);
+    flag.position.set(0, slopeY(FIELD.len - 1.5, ch), FIELD.z0 + FIELD.len - 1.5);
+    field.add(flag);
+    hall.group.add(field);
+  }
+
+  // ---- state: the design, the step reached, the product, the crane
+  let design = null;
+  let step = 0;
+  let prod = null;
+  let carrying = null; // { part, t, phase, from }
+  const queue = [];
+  let lampUntil = 0;
+  let lampColour = 0;
+  let drive = null;
+  let challenge = null;
+  const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  const isIncluded = (p) => p.userData.on !== false;
+  // placed: the part stands in its place on the stand; the others wait in their crate (or are on the hook)
+  function placeAll(upTo) {
+    for (const p of prod.children) {
+      p.userData.placed = p.userData.step <= upTo;
+      if (p.userData.placed) p.position.copy(p.userData.fin);
+    }
+  }
+  function applyVisibility() {
+    if (!prod) return;
+    for (const p of prod.children) p.visible = isIncluded(p) && (p.userData.placed || p === carrying?.part);
+  }
+  function rebuildProduct() {
+    const keep = prod ? { pos: prod.position.clone(), rot: prod.rotation.clone() } : null;
+    prod?.removeFromParent();
+    prod = kind === "sat" ? satModel(design) : roverModel(design);
+    prod.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+    prod.scale.setScalar(SCALE);
+    prodHolder.add(prod);
+    if (keep && drive) {
+      prod.position.copy(keep.pos);
+      prod.rotation.copy(keep.rot);
+    }
+    queue.length = 0;
+    carrying = null;
+    placeAll(step);
+    applyVisibility();
+  }
+  function goStep(n) {
+    n = Math.max(0, Math.min(steps.length - 1, n));
+    if (n === step) return;
+    const forward = n > step;
+    step = n;
+    if (design) {
+      if (forward && !reducedMotion) {
+        // the crane brings the parts of the steps passed, one after the other
+        for (const p of prod.children) {
+          if (p.userData.step <= step && isIncluded(p) && !p.userData.placed && p !== carrying?.part && !queue.includes(p)) queue.push(p);
+          if (!isIncluded(p)) p.userData.placed = p.userData.step <= step;
+        }
+        queue.sort((x, y) => x.userData.step - y.userData.step);
+      } else {
+        queue.length = 0;
+        carrying = null;
+        placeAll(step);
+      }
+      // the model of the rover goes back to the stand when the test is left
+      if (drive && step < steps.length - 1) {
+        drive = null;
+        resetRover();
+      }
+      applyVisibility();
+    }
+    drawGuide();
+  }
+  // to a step without the crane (the test of the rover needs the whole rover at once)
+  function jumpTo(n) {
+    queue.length = 0;
+    carrying = null;
+    step = n;
+    placeAll(step);
+    applyVisibility();
+    drawGuide();
+  }
+  function resetRover() {
+    if (!prod || kind !== "rov") return;
+    prod.position.set(0, 0, 0);
+    prod.rotation.set(0, 0, 0, "YXZ");
+    message.hidden = true;
+  }
+
+  world.updateMatrixWorld(true);
+  // the camera: first a quick way down to the hall, then turning around it
+  const HOME = hall.group.localToWorld(new THREE.Vector3(22, 36, 56));
+  const AIM = hall.group.localToWorld(new THREE.Vector3(0, 5, kind === "rov" ? 14 : 3));
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.minDistance = 14;
+  controls.maxDistance = 700;
+  controls.target.copy(AIM);
+  controls.enabled = false;
+  camera.position.copy(HOME).add(new THREE.Vector3(60, 700, 120));
+  const intro = { t: reducedMotion ? 99 : 0, done: false };
+  const finishIntro = () => {
+    intro.done = true;
+    camera.position.copy(HOME);
+    controls.target.copy(AIM);
+    controls.enabled = true;
+    fade.style.opacity = "0";
+    skip.hidden = true;
+  };
+  skip.addEventListener("click", finishIntro);
+  if (reducedMotion) finishIntro();
+
+  // ---- the hooks of the panel
+  const hooks = {
+    flat: kind === "sat" ? undefined : false,
+    change(d, _r, ch) {
+      const first = !design;
+      design = d;
+      if (kind === "rov" && ch) {
+        challenge = ch;
+        if (fieldFor !== ch.id) {
+          fieldFor = ch.id;
+          buildField(ch);
+        }
+      }
+      const wasDriving = !!drive;
+      rebuildProduct();
+      if (wasDriving) applyVisibility();
+      if (first) {
+        // a saved design is not built before the eyes: the parts stand ready for step 1
+        applyVisibility();
+      }
+    },
+    check(ok, words) {
+      lampColour = ok ? 0x3cff7a : 0xff4a3a;
+      lampUntil = clock.elapsedTime + 9;
+      message.textContent = ok ? tx.lamp.ok : tx.lamp.bad;
+      message.classList.toggle("bad", !ok);
+      message.hidden = false;
+      if (ok) goStep(steps.length - 1);
+    },
+    run(r, words) {
+      if (kind !== "rov" || !prod) return;
+      jumpTo(steps.length - 1);
+      resetRover();
+      drive = { t: 0, end: r.stuck ?? 1, stuck: r.stuck, ok: r.ok, words, done: false };
+      message.hidden = true;
+      applyVisibility();
+    },
+  };
+
+  // ---- the guide, over the panel of the simulation
+  const guide = document.createElement("div");
+  guide.className = "island-guide";
+  const gHead = document.createElement("div");
+  gHead.className = "island-guide-head";
+  const gTitle = document.createElement("h3");
+  const gText = document.createElement("p");
+  const gRow = document.createElement("div");
+  gRow.className = "island-guide-row";
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "uni-link";
+  prev.textContent = tx.prev;
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "uni-primary";
+  const dots = document.createElement("span");
+  dots.className = "island-guide-dots";
+  prev.addEventListener("click", () => goStep(step - 1));
+  next.addEventListener("click", () => goStep(step + 1));
+  gRow.append(prev, dots, next);
+  gHead.append(gTitle);
+  guide.append(gHead, gText, gRow);
+  function drawGuide() {
+    const [name, text] = steps[step];
+    gTitle.textContent = `${tx.guide}: ${tx.step} ${step + 1}/${steps.length}, ${name}`;
+    gText.textContent = text;
+    prev.disabled = step === 0;
+    next.disabled = step === steps.length - 1;
+    next.textContent = step === steps.length - 1 ? tx.last : tx.next;
+    dots.replaceChildren(
+      ...steps.map((_, i) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = `island-guide-dot${i === step ? " on" : i < step ? " done" : ""}`;
+        d.setAttribute("aria-label", `${tx.step} ${i + 1}`);
+        d.addEventListener("click", () => goStep(i));
+        return d;
+      })
+    );
+  }
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = `${tx.drag} ${tx.model}`;
+  panel.append(guide);
+  drawGuide();
+  const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
+  panel.append(widget, note);
+  if (!design) return { close: () => root.remove() };
+  // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
+  applyVisibility();
+
+  const DEV = /[?&]dev(&|$)/.test(location.search);
+  if (DEV) window.__ws = { camera, controls, hall, get prod() { return prod; }, get queue() { return queue; }, get carrying() { return carrying; }, get step() { return step; }, goStep }; // only for checking the view while developing
+  // ---- the frame
+  const clock = new THREE.Clock();
+  let running = true;
+  const tmp = new THREE.Vector3();
+  const frame = () => {
+    if (!running) return;
+    const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta()); // while developing in a slow software renderer the time steps may be long
+    const now = clock.elapsedTime;
+    if (!intro.done) {
+      intro.t += dt;
+      const e = ease(Math.min(1, intro.t / 3.2));
+      camera.position.lerpVectors(HOME.clone().add(new THREE.Vector3(60, 700, 120)), HOME, e);
+      camera.lookAt(AIM);
+      fade.style.opacity = String(Math.max(0, 1 - intro.t * 2));
+      if (intro.t >= 3.2) finishIntro();
+    }
+    isle.update(now, camera);
+
+    const c = hall.crane;
+    // the crane works through the queue of parts
+    if (!carrying && queue.length) {
+      const part = queue.shift();
+      world.updateMatrixWorld(true);
+      const rack = new THREE.Vector3(...(hall.racks[part.userData.id] ?? [0, 5, -12]));
+      const rackWorld = hall.group.localToWorld(rack.clone());
+      const from = prod.worldToLocal(rackWorld);
+      carrying = { part, t: 0, from };
+      prodHolder.rotation.y = 0;
+      part.visible = true;
+      part.position.copy(from);
+      c.tx = rack.x;
+      c.tz = rack.z;
+      c.ty = 11;
+    }
+    if (carrying) {
+      carrying.t += dt;
+      const t = carrying.t;
+      const part = carrying.part;
+      const fin = part.userData.fin;
+      const rackH = hall.group.worldToLocal(prod.localToWorld(carrying.from.clone()));
+      if (t < 1.4) {
+        // the crane comes to the crate and lowers the hook onto the part
+        c.tx = rackH.x;
+        c.tz = rackH.z;
+        c.ty = t < 0.7 ? 11 : rackH.y + 3.5;
+      } else if (t < 4.2) {
+        // up, over, and down onto the stand
+        const k = ease((t - 1.4) / 2.8);
+        const lift = 10 / SCALE;
+        const a = carrying.from.clone();
+        const b = carrying.from.clone().setY(carrying.from.y + lift);
+        const cc = fin.clone().setY(fin.y + lift);
+        const p = k < 0.3 ? a.lerp(b, ease(k / 0.3)) : k < 0.75 ? b.lerp(cc, ease((k - 0.3) / 0.45)) : cc.lerp(fin, ease((k - 0.75) / 0.25));
+        part.position.copy(p);
+        const wp = hall.group.worldToLocal(prod.localToWorld(p.clone()));
+        c.tx = wp.x;
+        c.tz = wp.z;
+        c.ty = wp.y + 3.5;
+      } else {
+        part.position.copy(fin);
+        part.userData.placed = true;
+        carrying = null;
+        c.tx = REST.x;
+        c.tz = REST.z;
+        c.ty = REST.y;
+        applyVisibility();
+      }
+    } else if (!queue.length) {
+      c.tx = REST.x;
+      c.tz = REST.z;
+      c.ty = REST.y;
+    }
+    const k = 1 - Math.exp(-dt * 4);
+    c.x += (c.tx - c.x) * k;
+    c.z += (c.tz - c.z) * k;
+    c.y += (c.ty - c.y) * k;
+    c.bridge.position.z = c.z;
+    c.trolley.position.x = c.x;
+    const topY = c.topY;
+    c.hook.position.set(c.x, c.y, c.z);
+    c.rope.position.set(0, (c.y - topY) / 2, 0); // the rope hangs from the trolley, which sits on the bridge
+    c.rope.scale.set(1, Math.max(0.1, topY - c.y), 1);
+
+    // the robot arm turns towards the part that is brought, and nods while it works
+    const a = hall.arm;
+    const busy = !!carrying || queue.length > 0;
+    const want = busy ? Math.atan2(-(c.tz - 4), c.tx - 14) : Math.atan2(-(3 - 4), 0 - 14);
+    a.turret.rotation.y += (want - a.turret.rotation.y) * (1 - Math.exp(-dt * 2));
+    a.lower.rotation.z = -0.35 + (busy ? Math.sin(now * 3) * 0.12 : 0);
+    a.upper.rotation.z = -0.9 + (busy ? Math.sin(now * 3.7) * 0.2 : 0);
+
+    // the lamp
+    if (now < lampUntil) {
+      const on = lampColour === 0xff4a3a ? Math.sin(now * 8) > 0 : true;
+      lampMat.emissive.setHex(on ? lampColour : 0x000000);
+      lampMat.color.setHex(on ? lampColour : 0x555a63);
+    } else {
+      lampMat.emissive.setHex(0x000000);
+      lampMat.color.setHex(0x555a63);
+      if (lampUntil && kind === "sat") {
+        message.hidden = true;
+        lampUntil = 0;
+      }
+    }
+    // the satellite turns on its plate once it is finished and passed
+    if (kind === "sat" && prod && step === steps.length - 1 && !busy) prodHolder.rotation.y += dt * (now < lampUntil && lampColour === 0x3cff7a ? 0.5 : 0.08);
+    // a passed satellite is lifted a little by the crane (like for the launch)
+    if (kind === "sat" && prod) prodHolder.position.y += ((hall.stand.userData.top + (now < lampUntil && lampColour === 0x3cff7a ? 1.6 : 0)) - prodHolder.position.y) * Math.min(1, dt * 2);
+
+    // the rover on its test drive
+    if (drive && prod) {
+      drive.t += dt;
+      const turn = 0.9;
+      const roll = 1.8;
+      const SPEED = 9;
+      let pitch = 0;
+      if (drive.t < turn) {
+        prod.rotation.set(0, -Math.PI / 2 * ease(drive.t / turn), 0, "YXZ");
+      } else if (drive.t < turn + roll) {
+        const k2 = ease((drive.t - turn) / roll);
+        prod.rotation.set(0, -Math.PI / 2, 0, "YXZ");
+        prod.position.set(0, -hall.stand.userData.top * k2, k2 * (FIELD.z0 - 3));
+      } else {
+        const q = Math.min(drive.end, (drive.t - turn - roll) / SPEED);
+        const zp = q * FIELD.len;
+        const y = slopeY(zp, challenge);
+        const ahead = slopeY(zp + 1, challenge) - slopeY(zp - 1, challenge);
+        pitch = Math.atan2(ahead, 2);
+        prod.rotation.set(0, -Math.PI / 2, pitch, "YXZ");
+        prod.position.set(0, y - hall.stand.userData.top + 0.05 + (drive.t % 0.3 < 0.15 ? 0.05 : 0), FIELD.z0 - 3 + zp);
+        // it shakes a little when it is stuck at a rock
+        if (q >= drive.end && drive.stuck) {
+          prod.position.z -= Math.min(0.9, (drive.t - turn - roll - drive.end * SPEED) * 0.6);
+          prod.rotation.z = pitch + Math.sin(now * 25) * 0.02;
+        }
+        if (q >= drive.end && !drive.done) {
+          drive.done = true;
+          message.textContent = drive.words || (drive.ok ? tx.lamp.ok : tx.lamp.bad);
+          message.classList.toggle("bad", !drive.ok);
+          message.hidden = false;
+        }
+      }
+      // the camera follows the rover down the field
+      const wp = prod.getWorldPosition(tmp);
+      const before = controls.target.clone();
+      controls.target.lerp(wp.clone().add(new THREE.Vector3(0, 3, 0)), Math.min(1, dt * 1.5));
+      camera.position.add(controls.target.clone().sub(before));
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  };
+
+  const shut = () => {
+    running = false;
+    ro.disconnect();
+    controls.dispose();
+    renderer.dispose();
+    world.traverse((o) => {
+      o.geometry?.dispose?.();
+      const mm = o.material;
+      if (mm) for (const x of Array.isArray(mm) ? mm : [mm]) (x.map?.dispose?.(), x.dispose?.());
+    });
+    root.remove();
+    document.removeEventListener("keydown", onKey);
+    onClose?.();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") shut();
+  };
+  document.addEventListener("keydown", onKey);
+  close.addEventListener("click", shut);
+  resize();
+  requestAnimationFrame(frame);
+  close.focus();
+  return { close: shut };
+}
+
+export const openSatelliteIsland = (lang, store, onClose) => openWorkshop("sat", lang, store, onClose);
+export const openRoverIsland = (lang, store, onClose) => openWorkshop("rov", lang, store, onClose);

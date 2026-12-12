@@ -387,7 +387,9 @@ function roverModel(d) {
 }
 
 // store: { get() -> { last, projects, done }, set(mutate) }
-export function roverWidget(lang, store) {
+// hooks (the workshop on the island, workshop3d.js): change(design, analysis, challenge) after every change, run(result, words) when the rover is sent;
+// with hooks.flat === false the flat picture is left out, because the island shows the rover.
+export function roverWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
@@ -526,6 +528,7 @@ export function roverWidget(lang, store) {
       el("p", "", `${tx.speed}: ${nf(a.speed * 100, 1)} cm/s · ${tx.perSol}: ${nf(a.metresPerSol)} m`),
       el("p", r.sols <= challenge.maxSols ? "" : "rocket-warn", `${tx.sols}: ${Number.isFinite(r.sols) ? nf(r.sols) : "∞"} (${nf(challenge.maxSols)})`)
     );
+    hooks.change?.(structuredClone(design), r, challenge);
   };
   const changed = (rebuildModel) => {
     design.wheelCm = +wheelIn.value;
@@ -546,6 +549,7 @@ export function roverWidget(lang, store) {
       ...r.checks.map((c) => el("li", c.ok ? "sat-ok" : "sat-no", `${c.ok ? "✓" : "✗"} ${tx.rows[c.id]}`))
     );
     verdictOut.textContent = r.ok ? tx.verdictOk : r.stuck != null ? `${tx.stuckAt} ${tx.verdictNo}` : tx.verdictNo;
+    hooks.run?.(r, verdictOut.textContent);
     store.set((s) => (s.last = structuredClone(design)));
     if (r.ok)
       store.set((s) => {
@@ -618,6 +622,7 @@ export function roverWidget(lang, store) {
   );
   savePart.append(saveRow, list, el("p", "hint", tx.saved));
 
+  if (hooks.flat === false) view.canvas.style.display = "none";
   syncVisibility();
   rebuild();
   drawChallenges();

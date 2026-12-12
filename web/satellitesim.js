@@ -281,7 +281,8 @@ function satelliteModel(design) {
 }
 
 // store: { get() -> { last, projects, done }, set(mutate) }
-export function satelliteWidget(lang, store) {
+// hooks (the workshop on the island, workshop3d.js): change(design, analysis) after every change, check(ok) after the mission check
+export function satelliteWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
@@ -431,6 +432,7 @@ export function satelliteWidget(lang, store) {
       el("p", r.batteryOk ? "" : "rocket-warn", `${tx.battery}: ${nf(design.batteryWh)} Wh · ${nf(r.batteryNeedWh)} Wh ${tx.needBattery.toLowerCase()}`),
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
     );
+    hooks.change?.(structuredClone(design), r);
   };
   const changed = (rebuild) => {
     shape();
@@ -462,6 +464,7 @@ export function satelliteWidget(lang, store) {
     );
     const ok = list.every((c) => c.ok);
     verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
+    hooks.check?.(ok, verdictOut.textContent);
     store.set((s) => (s.last = structuredClone(design)));
     if (ok)
       store.set((s) => {

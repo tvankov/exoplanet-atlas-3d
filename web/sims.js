@@ -7,8 +7,8 @@
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
-  { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], paths: ["solar"] },
-  { id: "rover", kind: "build", ready: true, module: ["./roversim.js", "roverWidget"], paths: ["solar"] },
+  { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
+  { id: "rover", kind: "build", ready: true, module: ["./roversim.js", "roverWidget"], island: ["./workshop3d.js", "openRoverIsland"], paths: ["solar"] },
   { id: "station", kind: "build" },
   { id: "moonbase", kind: "build" },
   { id: "exohunter", kind: "research" },

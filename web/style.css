@@ -6722,3 +6722,54 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .sat-no {
   color: #ffb35c;
 }
+
+/* the building guide of the workshops on the island */
+.island-guide {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(124, 255, 178, 0.08);
+  border: 1px solid rgba(124, 255, 178, 0.35);
+}
+.island-guide h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.island-guide p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+  font-size: 14px;
+}
+.island-guide-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.island-guide-row .uni-primary {
+  margin: 0 !important;
+  margin-left: auto !important;
+}
+.island-guide-row button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.island-guide-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.island-guide-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: transparent;
+  cursor: pointer;
+}
+.island-guide-dot.done {
+  background: rgba(124, 255, 178, 0.55);
+}
+.island-guide-dot.on {
+  background: #7cffb2;
+  border-color: #7cffb2;
+}

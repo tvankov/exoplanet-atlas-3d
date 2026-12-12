@@ -50,7 +50,7 @@ const TEXT = {
     orbit: "В орбита около Земята! Каквото е останало от ракетата, сега обикаля планетата. Влачи, за да се огледаш. Картината не е в мащаб: ракетата е показана много по-голяма.",
   },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+export const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 // the skin of a stage: white panels with fine seams, a black and white roll pattern near the top and bottom (it shows the turning of a rocket
 // in films), drawn once into a picture
