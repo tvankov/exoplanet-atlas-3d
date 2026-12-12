@@ -15,6 +15,7 @@ import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
 import { roverWidget } from "./roversim.js";
+import { readAloud, stopReading } from "./speak.js";
 
 const TEXT = {
   en: {
@@ -1080,8 +1081,15 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   next.className = "uni-primary";
   const dots = document.createElement("span");
   dots.className = "island-guide-dots";
-  prev.addEventListener("click", () => goStep(step - 1));
-  next.addEventListener("click", () => goStep(step + 1));
+  // every step the visitor opens is read aloud (only with a voice on the device, and only while the voice switch of the page is on)
+  const speakStep = () => readAloud(lang, [steps[step].join(". ")], null);
+  const stepBy = (n) => {
+    const before = step;
+    goStep(n);
+    if (step !== before) speakStep();
+  };
+  prev.addEventListener("click", () => stepBy(step - 1));
+  next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
   gHead.append(gTitle);
   guide.append(gHead, gText, gRow);
@@ -1098,7 +1106,7 @@ export function openWorkshop(kind, lang, store, onClose = null) {
         d.type = "button";
         d.className = `island-guide-dot${i === step ? " on" : i < step ? " done" : ""}`;
         d.setAttribute("aria-label", `${tx.step} ${i + 1}`);
-        d.addEventListener("click", () => goStep(i));
+        d.addEventListener("click", () => stepBy(i));
         return d;
       })
     );
@@ -1272,6 +1280,7 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   };
 
   const shut = () => {
+    stopReading();
     running = false;
     ro.disconnect();
     controls.dispose();

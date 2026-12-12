@@ -125,33 +125,11 @@ export function simStore(explorer, id) {
   };
 }
 
-let open = null; // the id of the simulation that is open, or null for the list
 const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4 };
 
-// the area: the list, or the open simulation. el and button are the helpers of universe.js; rerender draws the area again.
+// the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
   const tx = simsText(lang);
-  if (open) {
-    const sim = SIMS.find((s) => s.id === open);
-    const box = el("div", "sims-open");
-    const back = button(tx.back, "uni-link", () => {
-      open = null;
-      rerender();
-    });
-    box.append(back);
-    // the learning paths that explain what the simulation shows
-    const linked = (sim.paths ?? []).map((id) => paths.find((p) => p.id === id)).filter(Boolean);
-    if (linked.length && openPath) {
-      const row = el("p", "hint", tx.paths + " ");
-      for (const p of linked) row.append(button(p.title, "uni-link", () => openPath(p.id)), " ");
-      box.append(row);
-    }
-    // the 3D version, where there is one: a scene of its own over the page; on closing, the flat one is drawn again with what changed
-    if (sim.island)
-      box.append(button(tx.island, "uni-primary", () => import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender))));
-    import(sim.module[0]).then((m) => box.append(m[sim.module[1]](lang, simStore(explorer, sim.id))));
-    return [box];
-  }
   const nodes = [el("p", "hint", tx.intro)];
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
@@ -166,10 +144,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       if (sim.ready && CHALLENGE_COUNT[sim.id]) text.append(el("small", "sims-card-count", tx.done(done, CHALLENGE_COUNT[sim.id])));
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
-        card.addEventListener("click", () => {
-          open = sim.id;
-          rerender();
-        });
+        // no page of its own: the card flies straight to the island, and closing it returns to this list
+        card.addEventListener("click", () => import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender)));
       list.append(card);
     }
     nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);
