@@ -662,8 +662,8 @@ const RU = 5; // units per metre of the rover
 function roverModel(d) {
   const root = new THREE.Group();
   const dia = (d.wheelCm / 100) * RU;
-  const clear = Math.max(dia * 0.85, 1.3);
-  const L = 11, W = 6.4, H = 2.2;
+  const clear = Math.max(dia * 0.7, 0.9);
+  const L = 9, W = 5.2, H = 1.9;
   const bodyY = dia / 2 + clear + H / 2;
   // the body: white painted aluminium, the deck under gold foil, the frame of the suspension
   const body = new THREE.Group();
@@ -681,7 +681,7 @@ function roverModel(d) {
   const wheels = new THREE.Group();
   const rows = d.wheels / 2;
   const span = L * 0.82;
-  const width = Math.max(0.7, dia * 0.42);
+  const width = Math.max(0.9, dia * 0.55);
   for (let i = 0; i < rows; i++) {
     const x = rows === 1 ? 0 : -span / 2 + (span * i) / (rows - 1);
     for (const s of [-1, 1]) {
@@ -1258,11 +1258,13 @@ export function openWorkshop(kind, lang, store, onClose = null) {
           message.hidden = false;
         }
       }
-      // the camera follows the rover down the field
-      const wp = prod.getWorldPosition(tmp);
-      const before = controls.target.clone();
-      controls.target.lerp(wp.clone().add(new THREE.Vector3(0, 3, 0)), Math.min(1, dt * 1.5));
-      camera.position.add(controls.target.clone().sub(before));
+      // the camera follows the rover down the field: behind it and a little to the side, low, looking ahead at the rocks
+      const rp = hall.group.worldToLocal(prod.getWorldPosition(tmp).clone());
+      const wantPos = hall.group.localToWorld(new THREE.Vector3(rp.x + 18, rp.y + 10, rp.z - 24));
+      const wantAim = hall.group.localToWorld(new THREE.Vector3(rp.x, rp.y + 1.5, rp.z + 6));
+      const kf = Math.min(1, dt * 1.6);
+      camera.position.lerp(wantPos, kf);
+      controls.target.lerp(wantAim, kf);
     }
     controls.update();
     composer.render(dt);
