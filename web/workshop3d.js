@@ -7,6 +7,10 @@
 // of the simulations (NASA values and model assumptions, see there).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
@@ -139,32 +143,53 @@ const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 // ---- the hall: a dark test chamber in the style of a real space-hardware vacuum chamber, with a crane, a robot arm and the hardware on a stand
 const ease = (t) => t * t * (3 - 2 * t);
 let mat = null; // the materials of this opening (they carry the reflections of the room)
-// crumpled foil: many small facets of different brightness, used as colour and as bump
-function foilTexture(r, g, b, seed) {
-  const S = 256;
+// crumpled foil: facets of two sizes, fine creases and a few bright tears, used as colour and bump; and a roughness map that goes with it
+function foilTexture(r, g, b, seed, rough = false) {
+  const S = 512;
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d");
-  x.fillStyle = `rgb(${r},${g},${b})`;
-  x.fillRect(0, 0, S, S);
-  let s = seed;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let q = seed;
+  const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647);
   const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
-  for (let i = 0; i < 1500; i++) {
+  const col = (k) => (rough ? `rgb(${clamp(95 * k)},${clamp(95 * k)},${clamp(95 * k)})` : `rgb(${clamp(r * k)},${clamp(g * k)},${clamp(b * k)})`);
+  x.fillStyle = col(1);
+  x.fillRect(0, 0, S, S);
+  const facet = (size, k0, k1, n) => {
+    for (let i = 0; i < n; i++) {
+      const px = rnd() * S;
+      const py = rnd() * S;
+      const k = k0 + rnd() * (k1 - k0);
+      x.fillStyle = col(rough ? 2 - k : k);
+      for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
+        x.beginPath();
+        x.moveTo(px + ox, py + oy);
+        x.lineTo(px + ox + (rnd() - 0.5) * size, py + oy + (rnd() - 0.5) * size);
+        x.lineTo(px + ox + (rnd() - 0.5) * size, py + oy + (rnd() - 0.5) * size);
+        x.fill();
+      }
+    }
+  };
+  facet(150, 0.45, 1.25, 500);
+  facet(60, 0.5, 1.3, 1800);
+  facet(22, 0.6, 1.2, 2600);
+  // creases: thin dark and bright lines
+  x.lineWidth = 1;
+  for (let i = 0; i < 700; i++) {
     const px = rnd() * S;
     const py = rnd() * S;
-    const k = 0.5 + rnd() * 0.85;
-    x.fillStyle = `rgb(${clamp(r * k)},${clamp(g * k)},${clamp(b * k)})`;
+    const a = rnd() * Math.PI * 2;
+    const l = 10 + rnd() * 60;
+    x.strokeStyle = rnd() < 0.5 ? `rgba(0,0,0,${0.15 + rnd() * 0.3})` : `rgba(255,255,255,${0.1 + rnd() * 0.25})`;
     x.beginPath();
     x.moveTo(px, py);
-    x.lineTo(px + (rnd() - 0.5) * 60, py + (rnd() - 0.5) * 60);
-    x.lineTo(px + (rnd() - 0.5) * 60, py + (rnd() - 0.5) * 60);
-    x.fill();
+    x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l);
+    x.stroke();
   }
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  if (!rough) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 function plainTexture(draw, S = 256, repeat = 1) {
@@ -216,6 +241,34 @@ function signTexture(text, colour) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// stickers and tags: text on a plain ground
+function labelTexture(text, ground, ink, w = 256, h = 96) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d");
+  g.fillStyle = ground;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = ink;
+  g.lineWidth = 4;
+  g.strokeRect(4, 4, w - 8, h - 8);
+  g.fillStyle = ink;
+  g.font = `700 ${Math.round(h * 0.4)}px system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, w / 2, h / 2 + 2, w - 24);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
+  p.position.set(x, y, z);
+  p.rotation.y = ry;
+  parent.add(p);
+  return p;
+};
 // the room that is reflected in the metal: dark, with bright strips overhead and soft boxes at the sides, like the chamber's lamps
 function reflectionRoom(renderer) {
   const room = new THREE.Scene();
@@ -236,48 +289,112 @@ function reflectionRoom(renderer) {
   pm.dispose();
   return env;
 }
+// a grey map of fine streaks (brushed metal): used as the roughness of steel
+function brushedTexture() {
+  const t = plainTexture((g, S) => {
+    g.fillStyle = "#6a6a6a";
+    g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 1800; i++) {
+      const v = 70 + Math.random() * 90;
+      g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      g.fillRect(0, Math.random() * S, S, 1);
+    }
+  }, 256, 2);
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
 function makeMats(env) {
   const e = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
   const goldT = foilTexture(224, 168, 64, 11);
   const silverT = foilTexture(226, 229, 233, 23);
   const blackT = foilTexture(46, 47, 53, 37);
-  const foil = (map, rough, scale = 1.8) => e({ color: 0xffffff, map, bumpMap: map, bumpScale: scale, metalness: 1, roughness: rough, envMapIntensity: 1.3 });
+  const goldR = foilTexture(0, 0, 0, 12, true);
+  const silverR = foilTexture(0, 0, 0, 24, true);
+  const blackR = foilTexture(0, 0, 0, 38, true);
+  const foil = (map, rmap, rough, scale = 1.8) => e({ color: 0xffffff, map, bumpMap: map, bumpScale: scale, roughnessMap: rmap, metalness: 1, roughness: rough, envMapIntensity: 0.95 });
   const plates = plainTexture((g, S) => {
-    g.fillStyle = "#2f3236";
+    g.fillStyle = "#34373b";
     g.fillRect(0, 0, S, S);
-    g.strokeStyle = "#17181b";
-    g.lineWidth = 4;
-    g.strokeRect(0, 0, S, S);
-    for (let i = 0; i < 40; i++) {
-      g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
-      g.fillRect(Math.random() * S, Math.random() * S, 30, 2);
+    // oil and dust stains, scuffs of boots and wheels, scratches, the seams between the plates
+    for (let i = 0; i < 9; i++) {
+      const x = Math.random() * S;
+      const y = Math.random() * S;
+      const gr = g.createRadialGradient(x, y, 2, x, y, 30 + Math.random() * 50);
+      gr.addColorStop(0, "rgba(10,10,12,0.45)");
+      gr.addColorStop(1, "rgba(10,10,12,0)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, S, S);
     }
-  }, 256, 8);
+    for (let i = 0; i < 260; i++) {
+      g.strokeStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,0,0"},${Math.random() * 0.12})`;
+      g.beginPath();
+      const x = Math.random() * S;
+      const y = Math.random() * S;
+      g.moveTo(x, y);
+      g.lineTo(x + (Math.random() - 0.5) * 90, y + (Math.random() - 0.5) * 30);
+      g.stroke();
+    }
+    g.strokeStyle = "#141518";
+    g.lineWidth = 5;
+    g.strokeRect(0, 0, S, S);
+    g.fillStyle = "#505459";
+    for (const [x, y] of [[14, 14], [S - 14, 14], [14, S - 14], [S - 14, S - 14]]) {
+      g.beginPath();
+      g.arc(x, y, 5, 0, 7);
+      g.fill();
+    }
+  }, 256, 6);
   const wallT = plainTexture((g, S) => {
-    g.fillStyle = "#2a2d31";
+    g.fillStyle = "#2b2e32";
     g.fillRect(0, 0, S, S);
-    g.fillStyle = "#1e2023";
-    for (let i = 0; i < S; i += 32) g.fillRect(0, i, S, 3);
-    g.fillStyle = "#3b3f44";
-    for (let i = 0; i < S; i += 32) for (let j = 8; j < S; j += 64) g.fillRect(j, i + 6, 2, 2);
+    // soot and condensation streaks that run down from the ribs
+    for (let i = 0; i < 40; i++) {
+      const x = Math.random() * S;
+      const gr = g.createLinearGradient(0, 0, 0, S);
+      gr.addColorStop(0, `rgba(0,0,0,${Math.random() * 0.25})`);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr;
+      g.fillRect(x, 0, 2 + Math.random() * 5, S);
+    }
+    // plates with seams and rows of bolts
+    g.strokeStyle = "#16181b";
+    g.lineWidth = 3;
+    for (let i = 0; i <= S; i += 64) {
+      g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
+    }
+    g.fillStyle = "#4b5056";
+    for (let i = 8; i < S; i += 64) for (let j = 8; j < S; j += 16) {
+      g.beginPath(); g.arc(j, i, 2, 0, 7); g.fill();
+      g.beginPath(); g.arc(i, j, 2, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 160; i++) {
+      g.strokeStyle = `rgba(255,255,255,${Math.random() * 0.07})`;
+      g.beginPath();
+      const x = Math.random() * S;
+      const y = Math.random() * S;
+      g.moveTo(x, y);
+      g.lineTo(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50);
+      g.stroke();
+    }
   }, 256, 1);
-  wallT.repeat.set(10, 4);
+  wallT.repeat.set(8, 3);
   return {
     concrete: e({ color: 0x6d6f72, roughness: 0.95, envMapIntensity: 0.2 }),
     white: e({ color: 0xe6e8ea, roughness: 0.42, metalness: 0.1, envMapIntensity: 0.7 }),
-    steel: e({ color: 0xb9c0c7, roughness: 0.34, metalness: 0.9, envMapIntensity: 1.1 }),
+    steel: e({ color: 0xb9c0c7, roughnessMap: brushedTexture(), roughness: 0.55, metalness: 0.9, envMapIntensity: 1.1 }),
     dark: e({ color: 0x1b1d21, roughness: 0.55, metalness: 0.5, envMapIntensity: 0.6 }),
     rubber: e({ color: 0x15161a, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 }),
-    wall: e({ color: 0xffffff, map: wallT, roughness: 0.62, metalness: 0.55, envMapIntensity: 0.5, side: THREE.DoubleSide }),
-    floor: e({ color: 0xffffff, map: plates, roughness: 0.5, metalness: 0.4, envMapIntensity: 0.7 }),
+    wall: e({ color: 0xffffff, map: wallT, bumpMap: wallT, bumpScale: 1.2, roughness: 0.6, metalness: 0.55, envMapIntensity: 0.5, side: THREE.DoubleSide }),
+    floor: e({ color: 0xffffff, map: plates, bumpMap: plates, bumpScale: 1.5, roughness: 0.5, metalness: 0.4, envMapIntensity: 0.8 }),
     glass: e({ color: 0x0d1822, roughness: 0.05, metalness: 0.6, envMapIntensity: 1.5 }),
     yellow: e({ color: 0xf2c230, roughness: 0.55 }),
     led: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) }),
-    gold: foil(goldT, 0.33),
-    silver: foil(silverT, 0.3, 2.4),
-    black: e({ color: 0xffffff, map: blackT, bumpMap: blackT, bumpScale: 1.4, metalness: 0.55, roughness: 0.4, envMapIntensity: 0.9 }),
+    gold: foil(goldT, goldR, 0.9),
+    silver: foil(silverT, silverR, 0.9, 2.6),
+    black: e({ color: 0xffffff, map: blackT, bumpMap: blackT, bumpScale: 1.6, roughnessMap: blackR, metalness: 0.55, roughness: 0.9, envMapIntensity: 0.9 }),
     tape: e({ color: 0xe0a93a, metalness: 1, roughness: 0.28, envMapIntensity: 1.4 }),
-    cells: e({ color: 0xffffff, map: solarTexture(), metalness: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
+    cells: e({ color: 0xffffff, map: solarTexture(), bumpMap: solarTexture(), bumpScale: 0.4, metalness: 0.55, roughness: 0.2, envMapIntensity: 1.3 }),
     lens: e({ color: 0x0a1c2c, roughness: 0.04, metalness: 0.7, envMapIntensity: 1.8 }),
   };
 }
@@ -358,16 +475,16 @@ function buildHall(kind, tx) {
   }
   g.add(leds);
   // real light: a warm key lamp over the stand and two fills
-  const key = new THREE.SpotLight(0xfff1dd, 9000, 90, 0.75, 0.7, 2);
+  const key = new THREE.SpotLight(0xfff1dd, 3500, 90, 0.75, 0.7, 2);
   key.position.set(4, 24, 14);
   key.target.position.set(0, 4, 3);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.bias = -0.0004;
   g.add(key, key.target);
-  const fillA = new THREE.PointLight(0xcfe0ff, 1400, 60, 2);
+  const fillA = new THREE.PointLight(0xcfe0ff, 500, 60, 2);
   fillA.position.set(-14, 14, 8);
-  const fillB = new THREE.PointLight(0xffe6c8, 1200, 60, 2);
+  const fillB = new THREE.PointLight(0xffe6c8, 450, 60, 2);
   fillB.position.set(15, 12, -2);
   g.add(fillA, fillB);
   // cables on the floor, from the stand to the wall
@@ -381,12 +498,23 @@ function buildHall(kind, tx) {
   cable([[3, 0.25, 5], [8, 0.25, 10], [11, 0.25, 15], [12, 0.25, 18]], 0x6a2d8a);
   cable([[-3, 0.25, 5], [-9, 0.25, 9], [-15, 0.25, 11], [-18, 0.25, 8]], 0x2f72c8);
   cable([[-4, 0.25, 3], [-10, 0.25, 0], [-16, 0.25, -4]], 0x121316, 0.35);
+  // a cable tray along the top of the vault and conduits along the walls
+  bx(1.8, 0.2, len - 2, mat.steel, 0, CH.AXIS + CH.R - 1.1, 0, g);
+  for (const x of [-0.5, 0, 0.5]) cyl(0.14, len - 2, mat.black, x, CH.AXIS + CH.R - 0.85, 0, g, 8).rotation.x = Math.PI / 2;
+  for (const y of [2.5, 6, 11]) for (const s of [-1, 1]) {
+    const half = Math.sqrt(CH.R * CH.R - (y - CH.AXIS) ** 2) - 0.5;
+    const pipe = cyl(0.3, len - 2, y === 6 ? mat.gold : mat.steel, s * half, y, 0, g, 12);
+    pipe.rotation.x = Math.PI / 2;
+    for (let z = CH.Z0 + 4; z < CH.Z1 - 2; z += 6) bx(0.7, 0.7, 0.25, mat.dark, s * (half + 0.15), y, z, g); // brackets
+  }
   // benches with flight cases (the parts the crane fetches)
   const crate = (x, z, colour, w = 5, h = 2.4, d = 3.4) => {
     bx(w + 2, 1.8, d + 2, mat.steel, x, 0.9, z, g);
     const c = bx(w, h, d, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.55, metalness: 0.25, envMap: mat.steel.envMap }), x, 1.8 + h / 2, z, g);
     bx(w + 0.1, 0.2, d + 0.1, mat.steel, x, 1.8 + h + 0.1, z, g);
     for (const s of [-1, 1]) bx(0.3, 0.5, 0.6, mat.steel, x + s * (w / 2 - 0.4), 1.8 + h * 0.6, d / 2 + 0.05, g);
+    sticker(`FC-${String(Math.abs(Math.round(x * 7 + z * 3)) % 90 + 10)}`, "#e9e9e2", "#1a1a1a", Math.min(2.4, w * 0.5), 0.9, x, 1.8 + h * 0.45, z + d / 2 + 0.03, g);
+    for (const s of [-1, 1]) cyl(0.15, 0.12, mat.dark, x + s * (w / 2 - 0.2), 1.8 + h - 0.05, z + d / 2 - 0.2, g, 8); // latches
     return c;
   };
   const racks = {};
@@ -431,6 +559,16 @@ function buildHall(kind, tx) {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
       bx(1.4, 0.15, 0.6, mat.yellow, Math.sin(a) * 7.2, 1.22, Math.cos(a) * 7.2, stand).rotation.y = a;
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      cyl(0.22, 0.16, mat.dark, Math.sin(a) * 6.9, 1.28, Math.cos(a) * 6.9, stand, 6); // bolts
+    }
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const seg = bx(1.7, 0.1, 1.0, i % 2 ? mat.yellow : mat.dark, Math.sin(a) * 9, 0.06, Math.cos(a) * 9, g); // hazard stripe round the stand
+      seg.rotation.y = a;
+      seg.position.z += 3;
     }
     stand.userData.top = 1.45;
   } else {
@@ -510,6 +648,18 @@ function satModel(d) {
   bx(1.3, 0.6, 1.0, mat.black, 1.2, 2.45, 1.7, bus);
   bx(0.8, 0.5, 0.8, mat.gold, 1.3, 2.4, -0.6, bus);
   for (const [x, z] of [[-1.6, -2.3], [1.6, -2.3], [-1.6, 2.3], [1.6, 2.3]]) cyl(0.12, 0.6, mat.steel, x, -2.3, z, bus, 8);
+  sticker("REMOVE BEFORE FLIGHT", "#c8201a", "#ffffff", 2.6, 0.7, 1.0, -0.5, 2.8, bus);
+  sticker("SAT-01", "#e9e9e2", "#1a1a1a", 1.4, 0.5, -1.0, 0.8, 2.78, bus);
+  for (const [pts, col] of [
+    [[[1.9, -0.5, 2.8], [2.6, -2.2, 3.6], [2.4, -3.8, 4.8], [3.5, -3.9, 7]], 0x2f72c8],
+    [[[1.9, 0.3, 2.8], [3, -1.6, 3.2], [3.4, -3.8, 3.9], [5, -3.9, 5.5]], 0x9aa3ab],
+  ]) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.14, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.2 }));
+    tube.castShadow = true;
+    bus.add(tube);
+  }
+  for (let i = 0; i < 6; i++) cyl(0.16, 0.3, mat.steel, -1.6 + i * 0.4, 2.35, -2.0, bus, 8).rotation.x = Math.PI / 2; // connectors on the top plate
   root.add(partOf(bus, "bus", 1, new THREE.Vector3(0, 4, 0)));
   // the wings
   const wings = new THREE.Group();
@@ -584,6 +734,8 @@ function roverModel(d) {
     bx(L * 0.9, 0.4, 0.4, mat.steel, 0, -H / 2 - 0.2, s * (W / 2 + 0.4), body);
     for (const x of [-L * 0.4, L * 0.4]) bx(0.4, clear + H * 0.2, 0.4, mat.steel, x, -(clear + H * 0.2) / 2 - H / 2 + 0.3, s * (W / 2 + 0.4), body);
   }
+  sticker("MARS-01", "#e9e9e2", "#1a1a1a", 2.4, 0.7, -2.2, 0.1, W / 2 + 0.03, body);
+  for (let k = 0; k < 10; k++) cyl(0.09, 0.08, mat.dark, -L / 2 + 0.5 + k * 1.0, H / 2 + 0.02, W / 2 - 0.3, body, 6); // fasteners along the edge
   root.add(partOf(body, "chassis", 1, new THREE.Vector3(0, bodyY, 0)));
   // the wheels: aluminium with ridges (grousers) across the tread
   const wheels = new THREE.Group();
@@ -605,6 +757,10 @@ function roverModel(d) {
         rib.rotation.z = a;
       }
       cyl(dia * 0.22, width * 1.1, mat.dark, 0, 0, 0, wheel, 14).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        cyl(Math.max(0.05, dia * 0.025), 0.1, mat.steel, Math.cos(a) * dia * 0.15, Math.sin(a) * dia * 0.15, width * 0.58, wheel, 6).rotation.x = Math.PI / 2;
+      }
       wheel.position.set(x, dia / 2, s * (W / 2 + 0.9));
       wheels.add(wheel);
     }
@@ -715,10 +871,17 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 60000);
+  // a soft glow round the bright lamps (and the glints on the foil)
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.45, 0.45, 3.0));
+  composer.addPass(new OutputPass());
   const resize = () => {
     const w = view.clientWidth;
     const h = view.clientHeight;
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
   };
@@ -1162,7 +1325,7 @@ export function openWorkshop(kind, lang, store, onClose = null) {
       camera.position.add(controls.target.clone().sub(before));
     }
     controls.update();
-    renderer.render(scene, camera);
+    composer.render(dt);
     requestAnimationFrame(frame);
   };
 
@@ -1170,6 +1333,7 @@ export function openWorkshop(kind, lang, store, onClose = null) {
     running = false;
     ro.disconnect();
     controls.dispose();
+    composer.dispose();
     renderer.dispose();
     world.traverse((o) => {
       o.geometry?.dispose?.();
