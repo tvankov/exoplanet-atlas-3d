@@ -366,7 +366,8 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
   const sunDir = dirOf(SUN_AZ, 12);
   const sun = new THREE.DirectionalLight(0xfff3e2, 4.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(DEV ? 2048 : 4096, DEV ? 2048 : 4096);
+  const smallGpu = DEV || Math.min(window.innerWidth, window.innerHeight) < 700; // a phone gets a smaller shadow map
+  sun.shadow.mapSize.set(smallGpu ? 2048 : 4096, smallGpu ? 2048 : 4096);
   Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 700 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.06;
