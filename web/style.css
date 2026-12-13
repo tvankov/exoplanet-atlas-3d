@@ -7322,3 +7322,29 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-check .no {
   color: #ffd0c4;
 }
+
+/* the cards fold up at a tap on their head */
+.rk-foldhead {
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+}
+.rk-foldhead:focus-visible {
+  outline: 2px solid #6cb2ff;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.rk-chev {
+  font-style: normal;
+  font-size: 1.3rem;
+  line-height: 1;
+  margin-left: 10px;
+  color: #b8c7e4;
+  transition: transform 0.2s;
+}
+.rk-card.shut .rk-chev {
+  transform: rotate(-90deg);
+}
+.rk-card.shut > :not(.rk-card-head) {
+  display: none;
+}

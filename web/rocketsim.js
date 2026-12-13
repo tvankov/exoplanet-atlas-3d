@@ -114,6 +114,7 @@ const TEXT = {
     weakHead: "Too weak to lift off",
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "Quick guide",
+    statsTitle: "Numbers of your rocket",
     guideGoal: "Build a rocket that is fast enough to circle the Earth.",
     steps: [
       ["Pick an engine", "The engine pushes the rocket up. Use the arrows to take another one. The first one is fine."],
@@ -212,6 +213,7 @@ const TEXT = {
     weakHead: "Zu schwach zum Abheben",
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "Kurzanleitung",
+    statsTitle: "Zahlen deiner Rakete",
     guideGoal: "Baue eine Rakete, die schnell genug ist, um die Erde zu umkreisen.",
     steps: [
       ["Triebwerk wählen", "Das Triebwerk schiebt die Rakete nach oben. Mit den Pfeilen wählst du ein anderes. Das erste passt schon."],
@@ -496,12 +498,38 @@ export function rocketWidget(lang, store, hooks = {}) {
   headIcon.innerHTML = ROCKET_SVG;
   head.append(headIcon, headText);
 
+  // a card folds up and opens again at a tap on its head (open at first)
+  const foldable = (card, head) => {
+    const arrow = el("i", "rk-chev");
+    arrow.textContent = "⌄";
+    head.append(arrow);
+    head.classList.add("rk-foldhead");
+    head.tabIndex = 0;
+    head.setAttribute("role", "button");
+    head.setAttribute("aria-expanded", "true");
+    const toggle = () => {
+      const shut = card.classList.toggle("shut");
+      head.setAttribute("aria-expanded", String(!shut));
+    };
+    head.addEventListener("click", (ev) => {
+      if (ev.target.closest("button:not(.rk-foldhead)")) return; // the buttons in a head keep their own work
+      toggle();
+    });
+    head.addEventListener("keydown", (ev) => {
+      if (ev.target !== head || (ev.key !== "Enter" && ev.key !== " ")) return;
+      ev.preventDefault();
+      toggle();
+    });
+  };
   // the guide: three steps, the open one is lit and the part of the workshop it is about is marked
   let step = store.get().last ? 3 : 1; // someone who has built before can launch at once
   const guide = el("section", "rk-card rk-guide");
   const guideSteps = el("div", "rk-steps");
   const guideText = el("p", "rk-guide-text");
-  guide.append(el("h4", "", tx.guideTitle), el("p", "rk-goal-line", tx.guideGoal), guideSteps, guideText);
+  const guideHead = el("div", "rk-card-head");
+  guideHead.append(el("h4", "", tx.guideTitle));
+  guide.append(guideHead, el("p", "rk-goal-line", tx.guideGoal), guideSteps, guideText);
+  foldable(guide, guideHead);
   const drawGuide = () => {
     guideSteps.replaceChildren(
       ...[1, 2, 3].map((n) => {
@@ -573,6 +601,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     );
   };
   chPart.append(chHead, nums, mission, checklist);
+  foldable(chPart, chHead);
 
   // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
   const rocketCard = el("section", "rk-card");
@@ -684,6 +713,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     drawAll();
   });
   rocketCard.append(rhead, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
+  foldable(rocketCard, rhead);
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
   const stats = el("section", "rk-card rk-stats");
@@ -712,7 +742,10 @@ export function rocketWidget(lang, store, hooks = {}) {
   const numbers = el("div", "rocket-numbers");
   const detail = fold(tx.detailsTitle);
   detail.d.append(numbers);
-  stats.append(statRow, barRow, goalOut, twrOut, detail.d); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
+  const statsHead = el("div", "rk-card-head");
+  statsHead.append(el("h4", "", tx.statsTitle));
+  stats.append(statsHead, statRow, barRow, goalOut, twrOut, detail.d);
+  foldable(stats, statsHead); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
