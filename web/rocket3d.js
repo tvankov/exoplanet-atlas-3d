@@ -5,6 +5,7 @@
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
 import { openHub } from "./hub.js";
 import { readAloud } from "./speak.js";
+import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
@@ -809,10 +810,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   let dive = null; // { t, dur, from, fromLook } the way down in the island's world
   const DIVE_FROM = 5200; // metres above the pad where the island melts in
   // arrived at the pad: a greeting, in words on the picture and, with the automatic reading on, in the voice of the device (German or English)
+  const sound = islandSound(); // the sea and the engines
   let greeted = false;
   function greet() {
     if (greeted || opts.quick) return;
     greeted = true;
+    sound.start();
     const words = lang === "de" ? TEXT.de.welcome : TEXT.en.welcome;
     if (!flight && !orbit && message.hidden) {
       message.textContent = words;
@@ -873,6 +876,21 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (!began) return requestAnimationFrame(frame); // the world is being made ready
     const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long
     const now = clock.elapsedTime;
+    // the roar of the engines follows the flight: it swells at the ignition, thins with the height and ends at the burnout
+    {
+      let roar = 0;
+      if (flight && !orbit) {
+        const t = flight.t;
+        if (t < -1) roar = 0;
+        else if (t < 0) roar = t + 1;
+        else if (!flight.lifts) roar = t < 5 ? 0.9 : Math.max(0, 0.9 - (t - 5));
+        else {
+          const share = Math.min(1, t / 14);
+          roar = share < 0.9 ? 1 - 0.5 * share : (Math.max(0, 1 - share) / 0.1) * 0.55;
+        }
+      }
+      sound.engine(roar);
+    }
     if (dive) {
       dive.t = Math.min(1, dive.t + dt / dive.dur);
       const e = 1 - (1 - dive.t) ** 2.4; // fast high up, braking gently towards the island
@@ -1113,6 +1131,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     ro.disconnect();
     controls.dispose();
     clearTimeout(changeTimer);
+    sound.stop();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once: a phone allows only a few, and takes the oldest (the map) otherwise
     for (const g of [space, world]) g.traverse((o) => {
