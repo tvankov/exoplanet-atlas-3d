@@ -660,6 +660,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
     cloudMap.anisotropy = 8;
     clouds.material.uniforms.uMap.value = cloudMap;
+    new THREE.TextureLoader().load("textures/milkyway.jpg", (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      milky.material.map = t;
+      milky.material.needsUpdate = true;
+    });
   }
   space.add(earth, clouds, glow);
   earth.rotation.y = clouds.rotation.y = Math.PI / 3; // the Pacific (150° west) faces the camera: the way down leads over the ocean to the island
@@ -672,6 +678,13 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
   const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: "#ffffff", size: 1.5, sizeAttenuation: false }));
   space.add(stars);
+  // the Milky Way behind everything: the same ESO panorama (S. Brunier, CC BY 4.0) as on the map; it loads with the Earth pictures
+  const milky = new THREE.Mesh(
+    new THREE.SphereGeometry(40000, 48, 24),
+    new THREE.MeshBasicMaterial({ color: 0xbfbfbf, side: THREE.BackSide, depthWrite: false, fog: false })
+  );
+  milky.renderOrder = -10;
+  space.add(milky);
 
   // the island world
   const isle = islandWorld(tx);
@@ -932,12 +945,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (orbit) {
       // around the Earth: the rocket moves on, the camera goes along, the Earth turns slowly below
       const before = rocket.position.clone();
-      orbit.theta += dt * 0.025;
+      orbit.theta += dt * 0.009; // a calm pass: one lap in about twelve minutes
       const p = placeInOrbit(orbit.theta);
       camera.position.add(p.clone().sub(before));
       controls.target.copy(p);
-      earth.rotation.y += dt * 0.004;
-      clouds.rotation.y += dt * 0.005;
+      earth.rotation.y += dt * 0.0015;
+      clouds.rotation.y += dt * 0.0019;
       orbit.fade = Math.max(0, orbit.fade - dt / 1.2);
       fade.style.opacity = String(orbit.fade);
     } else if (flight && rocket) {
