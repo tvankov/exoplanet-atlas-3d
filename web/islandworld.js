@@ -2020,7 +2020,7 @@ export function islandWorld(tx) {
     puffs.push({ m, age: (i / 24) * 6 });
   }
   let last = null;
-  let idle = 6;
+  let idle = 13;
   const kinds = Object.keys(TRIPS);
   // the Sun of a late afternoon: warm, low enough for long shadows
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
@@ -2055,7 +2055,7 @@ export function islandWorld(tx) {
       idle -= dt;
       if (idle <= 0) {
         cars.send(kinds[Math.floor(Math.random() * kinds.length)]);
-        idle = 7 + Math.random() * 6; // a truck sets off every now and then (not too busy)
+        idle = 13 + Math.random() * 7; // a truck sets off every 13 to 20 seconds (not too busy)
       }
       // the dish of the launch control turns slowly
       town.byId.control.dish.rotation.y = now * 0.25;
