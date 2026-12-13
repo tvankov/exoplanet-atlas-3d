@@ -3,7 +3,7 @@
 // space is NASA's Blue Marble (textures/earth_day.jpg and earth_clouds.jpg, see the README). Sizes and heights in the picture are not to scale:
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
-import { hubBar, openHub } from "./hub.js";
+import { openHub } from "./hub.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
@@ -1034,7 +1034,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     },
     reset,
   };
-  panel.append(hubBar(lang, "rocket", (id) => goTo(id)), rocketWidget(lang, store, hooks), note);
+  panel.append(rocketWidget(lang, store, hooks), note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
 
   // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there
   const SITE_OF = { satellite: "satlab", rover: "rovfield" };

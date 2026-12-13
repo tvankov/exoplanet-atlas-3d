@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { el, button, still, stage, disc, label, part, chips } from "./alphaplay.js";
+import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
 export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
 export const LBF_N = 4.4482216152605; // one pound force in newtons (exact by definition)
@@ -95,6 +95,19 @@ export function clean(design) {
 
 const TEXT = {
   en: {
+    sub: "Build. Test. Launch.",
+    chooseMission: "Choose a mission",
+    nextMission: "Next mission",
+    yourRocket: "Your rocket",
+    config: "Configuration",
+    startMass: "Liftoff mass",
+    dvTotal: "Δv (total)",
+    isp: (a) => `Isp (≈): ${a} s`,
+    thrust: (k) => `Thrust: ${k} kN`,
+    quickSave: "Save this rocket",
+    quickSaved: "Saved",
+    detailsTitle: "Numbers per stage",
+    more: "More",
     nf: "en",
     title: "Rocket Engineer",
     intro: "Build a rocket from real engines. Will it lift off, and is it fast enough for an orbit around the Earth?",
@@ -147,6 +160,19 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
+    sub: "Baue. Teste. Starte.",
+    chooseMission: "Mission wählen",
+    nextMission: "Nächste Mission",
+    yourRocket: "Deine Rakete",
+    config: "Konfiguration",
+    startMass: "Startmasse",
+    dvTotal: "Δv (gesamt)",
+    isp: (a) => `Isp (≈): ${a} s`,
+    thrust: (k) => `Schub: ${k} kN`,
+    quickSave: "Diese Rakete speichern",
+    quickSaved: "Gespeichert",
+    detailsTitle: "Zahlen je Stufe",
+    more: "Mehr",
     nf: "de",
     title: "Raketen-Werkstatt",
     intro: "Bau eine Rakete aus echten Triebwerken. Hebt sie ab, und ist sie schnell genug für eine Bahn um die Erde?",
@@ -303,7 +329,7 @@ const TEXT = {
     sources: "Източници: NASA (двигатели, Сатурн V, МКС), NASA Glenn (ракетно уравнение, Isp). Подробности в кода, rocketsim.js.",
   },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) }); // a language without a new text uses the English one
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
 const MAX_PROJECTS = 20;
@@ -334,79 +360,141 @@ export function rocketWidget(lang, store, hooks = {}) {
   let flight = null; // { start, result } while a launch is shown
   const root = el("div", "sun-play rocket-sim");
 
-  // the challenges
-  const chPart = part(tx.challenges);
-  const chRow = el("div", "rocket-challenges");
-  const goal = el("p", "hint");
+  // ---- the layout: a head, the mission, "your rocket" (engines, configuration, propellant), the numbers, the launch
+  const head = el("div", "rk-head");
+  const headText = el("div");
+  headText.append(el("strong", "", tx.title), el("span", "", tx.sub));
+  head.append(el("span", "rk-head-icon", "🚀"), headText);
+
+  // the missions: five numbers, and the open one as a card
+  const chPart = el("section", "rk-card");
+  const nums = el("div", "rk-nums");
+  const mission = el("div", "rk-mission");
+  const selectChallenge = (c) => {
+    challenge = c;
+    if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
+    flight = null;
+    drawAll();
+  };
   const drawChallenges = () => {
-    chRow.replaceChildren(
-      ...CHALLENGES.map((c) => {
+    nums.replaceChildren(
+      ...CHALLENGES.map((c, i) => {
         const done = store.get().done?.[c.id];
-        const b = button(`sun-layer${c === challenge ? " on" : ""}`, `${done ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
-          challenge = c;
-          if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
-          flight = null;
-          drawAll();
-        });
+        const b = button(`rk-num${c === challenge ? " on" : ""}${done ? " done" : ""}`, String(i + 1), () => selectChallenge(c));
+        b.setAttribute("aria-label", `${tx.ch[c.id][0]}${done ? ` (${tx.done})` : ""}`);
         b.setAttribute("aria-pressed", String(c === challenge));
         return b;
       })
     );
-    goal.textContent = tx.ch[challenge.id][1];
+    const text = el("div", "rk-mission-text");
+    text.append(el("strong", "", tx.ch[challenge.id][0]), el("span", "", tx.ch[challenge.id][1]));
+    const next = button("rk-arrow", "›", () => selectChallenge(CHALLENGES[(CHALLENGES.indexOf(challenge) + 1) % CHALLENGES.length]));
+    next.setAttribute("aria-label", tx.nextMission);
+    mission.replaceChildren(el("span", "rk-mission-icon", "🎯"), text, next);
   };
-  chPart.append(chRow, goal);
+  chPart.append(el("h4", "", tx.chooseMission), nums, mission);
 
-  // the builder
-  const buildPart = part(tx.title, tx.intro);
-  const payloadOut = el("p", "sun-count");
+  // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
+  const rocketCard = el("section", "rk-card");
+  const rhead = el("div", "rk-card-head");
+  const quickSave = button("rk-icon", "💾", () => {
+    saveDesign("");
+    quickSave.textContent = "✓";
+    setTimeout(() => (quickSave.textContent = "💾"), 1400);
+  });
+  quickSave.setAttribute("aria-label", tx.quickSave);
+  quickSave.title = tx.quickSave;
+  rhead.append(el("h4", "", tx.yourRocket), quickSave);
+  const stagesBox = el("div", "rk-stages");
+  const fold = (summaryText) => {
+    const d = el("details", "rk-fold");
+    const sm = el("summary", "", summaryText);
+    d.append(sm);
+    return { d, sm };
+  };
+  const cfg = fold(tx.config);
+  const payloadOut = el("p", "rk-line");
   const payload = slider(0, 1000, 1, toLog(design.payloadT, 0.1, 150), tx.payload(""));
   payload.addEventListener("input", () => {
     design.payloadT = nice(fromLog(+payload.value, 0.1, 150));
     flight = null;
     readout();
   });
-  const stagesBox = el("div", "rocket-stages");
+  const cfgStages = el("div", "rk-stages");
+  const fuel = fold("");
+  const fuelStages = el("div", "rk-stages");
   const drawStages = () => {
-    stagesBox.replaceChildren(
-      ...design.stages
-        .map((st, i) => {
-          const card = el("div", "rocket-stage");
-          const head = el("strong", "", tx.stageN(i + 1));
-          const { row, set } = chips(Object.keys(ENGINES), tx.engines, Object.fromEntries(Object.entries(ENGINES).map(([k, e]) => [k, e.colour])), (id) => {
-            st.engine = id;
+    const engineRows = [];
+    const countRows = [];
+    const fuelRows = [];
+    const ids = Object.keys(ENGINES);
+    design.stages.forEach((st, i) => {
+      const multi = design.stages.length > 1;
+      const card = el("div", "rk-stage");
+      if (multi) {
+        const h = el("div", "rk-stage-head");
+        h.append(
+          el("strong", "", tx.stageN(i + 1)),
+          button("uni-link", tx.remove, () => {
+            design.stages.splice(i, 1);
             flight = null;
-            readout();
-          });
-          set(st.engine);
-          const countOut = el("p", "", tx.count(st.count));
-          const count = slider(1, 9, 1, st.count, tx.count(""));
-          count.addEventListener("input", () => {
-            st.count = +count.value;
-            countOut.textContent = tx.count(st.count);
-            flight = null;
-            readout();
-          });
-          const propOut = el("p", "", tx.prop(num(tx, st.propT)));
-          const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
-          prop.addEventListener("input", () => {
-            st.propT = nice(fromLog(+prop.value, 1, 3000));
-            propOut.textContent = tx.prop(num(tx, st.propT, 1));
-            flight = null;
-            readout();
-          });
-          card.append(head, row, countOut, count, propOut, prop);
-          if (design.stages.length > 1)
-            card.append(
-              button("uni-link", tx.remove, () => {
-                design.stages.splice(i, 1);
-                flight = null;
-                drawAll();
-              })
-            );
-          return card;
-        })
-        .reverse() // the top stage first, as on a rocket
-    );
+            drawAll();
+          })
+        );
+        card.append(h);
+      }
+      const art = el("span", "rk-eng-art");
+      const info = el("div", "rk-eng-info");
+      const show = () => {
+        const e = ENGINES[st.engine];
+        art.style.setProperty("--c", e.colour);
+        const isp = Math.round(e.ispSl) === Math.round(e.ispVac) ? num(tx, e.ispVac) : `${num(tx, e.ispSl)}–${num(tx, e.ispVac)}`;
+        info.replaceChildren(el("strong", "", tx.engines[st.engine]), el("span", "", tx.isp(isp)), el("span", "", tx.thrust(num(tx, e.thrustVac / 1000))));
+      };
+      const step = (d) => {
+        st.engine = ids[(ids.indexOf(st.engine) + d + ids.length) % ids.length];
+        flight = null;
+        show();
+        readout();
+      };
+      const prev = button("rk-arrow", "‹", () => step(-1));
+      const nextB = button("rk-arrow", "›", () => step(1));
+      prev.setAttribute("aria-label", "‹");
+      nextB.setAttribute("aria-label", "›");
+      const row = el("div", "rk-engine");
+      row.append(prev, art, info, nextB);
+      show();
+      card.append(row);
+      engineRows.push(card);
+
+      const cCard = el("div", "rk-stage");
+      const countOut = el("p", "rk-line", tx.count(st.count));
+      const count = slider(1, 9, 1, st.count, tx.count(""));
+      count.addEventListener("input", () => {
+        st.count = +count.value;
+        countOut.textContent = tx.count(st.count);
+        flight = null;
+        readout();
+      });
+      cCard.append(...(multi ? [el("strong", "", tx.stageN(i + 1))] : []), countOut, count);
+      countRows.push(cCard);
+
+      const fCard = el("div", "rk-stage");
+      const propOut = el("p", "rk-line", tx.prop(num(tx, st.propT)));
+      const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
+      prop.addEventListener("input", () => {
+        st.propT = nice(fromLog(+prop.value, 1, 3000));
+        propOut.textContent = tx.prop(num(tx, st.propT, 1));
+        flight = null;
+        readout();
+      });
+      fCard.append(...(multi ? [el("strong", "", tx.stageN(i + 1))] : []), propOut, prop);
+      fuelRows.push(fCard);
+    });
+    // the top stage first, as on a rocket
+    stagesBox.replaceChildren(...engineRows.reverse());
+    cfgStages.replaceChildren(...countRows.reverse());
+    fuelStages.replaceChildren(...fuelRows.reverse());
   };
   const add = button("uni-link", tx.addStage, () => {
     if (design.stages.length >= 3) return;
@@ -414,18 +502,50 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   });
+  cfg.d.append(payloadOut, payload, cfgStages, add);
+  fuel.d.append(fuelStages);
+  rocketCard.append(rhead, stagesBox, cfg.d, fuel.d);
 
-  // the numbers
+  // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
+  const stats = el("section", "rk-card rk-stats");
+  const massK = el("span", "rk-stat-k", tx.startMass);
+  const massV = el("strong", "rk-stat-v");
+  const dvK = el("span", "rk-stat-k", tx.dvTotal);
+  const dvV = el("strong", "rk-stat-v");
+  const statRow = el("div", "rk-stat-row");
+  const mBox = el("div", "rk-stat");
+  mBox.append(massK, massV);
+  const dBox = el("div", "rk-stat");
+  dBox.append(dvK, dvV);
+  statRow.append(mBox, dBox);
+  const bar = el("div", "rk-bar");
+  const fill = el("i");
+  bar.append(fill);
+  const pct = el("span", "rk-pct");
+  const barRow = el("div", "rk-bar-row");
+  barRow.append(bar, pct);
+  const twrOut = el("p", "rk-twr");
   const numbers = el("div", "rocket-numbers");
-  const verdictOut = el("strong", "");
+  const detail = fold(tx.detailsTitle);
+  detail.d.append(numbers);
+  stats.append(statRow, barRow, twrOut, detail.d);
+  const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
-    const lines = [tx.mass(num(tx, r.liftoffKg / 1000)), tx.twr(num(tx, r.twr, 2)), ...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn))), tx.dv(num(tx, Math.max(0, r.dv)))];
+    massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
+    const dv = Math.max(0, r.dv);
+    dvV.textContent = `${num(tx, dv)} / ${num(tx, ORBIT_MS)} m/s`;
+    const share = Math.min(1, dv / ORBIT_MS);
+    fill.style.width = `${Math.round(share * 100)}%`;
+    bar.classList.toggle("full", dv >= ORBIT_MS);
+    pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
+    twrOut.textContent = tx.twr(num(tx, r.twr, 2));
+    twrOut.classList.toggle("rocket-warn", !r.lifts); // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
+    const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
-    // thrust smaller than weight: that line in red, it is the reason the rocket stays on the pad
-    if (!r.lifts) numbers.children[1].classList.add("rocket-warn");
+    fuel.sm.textContent = tx.prop(num(tx, design.stages.reduce((a, s) => a + s.propT, 0), 1));
     add.hidden = design.stages.length >= 3;
     if (!flight) verdictOut.textContent = "";
     hooks.change?.(design, r, challenge);
@@ -504,7 +624,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     label(ctx, "7.6 km/s".replace(".", ["de", "bg"].includes(tx.nf) ? "," : "."), bx + 30, 24, "left", "#ffffff");
     label(ctx, `${num(tx, Math.max(0, r.dv) / 1000, 1)} km/s`, bx + 11, 20 + bh + 16, "center", full >= 1 ? "#6fe3a1" : "#ffb35c");
   });
-  const go = button("uni-primary", tx.launch, () => {
+  const go = button("uni-primary rk-go", tx.launch, () => {
     if (flight) {
       flight = null;
       go.textContent = tx.launch;
@@ -529,16 +649,23 @@ export function rocketWidget(lang, store, hooks = {}) {
   const why = el("details", "rocket-why");
   why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
   if (hooks.flat === false) canvas.style.display = "none";
-  buildPart.append(canvas, go, verdictOut, numbers, payloadOut, payload, stagesBox, add, why, el("p", "hint", tx.left), el("p", "hint", tx.compare(num(tx, SATURN_V.liftoffKg / 1000), num(tx, SATURN_V.leoKg / 1000))));
 
-  // saving
-  const savePart = part(tx.saveTitle);
+  // the saved rockets, in a fold
+  const savePart = fold(tx.saveTitle);
+  savePart.d.classList.add("rk-card");
   const list = el("div", "rocket-list");
   const name = el("input");
   name.type = "text";
   name.maxLength = 40;
   name.placeholder = tx.saveName;
   name.setAttribute("aria-label", tx.saveName);
+  const saveDesign = (given) => {
+    const label = given.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+    store.set((s) => {
+      s.projects = [{ id: `r${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+    });
+    drawList();
+  };
   const drawList = () => {
     const projects = store.get().projects ?? [];
     list.replaceChildren(
@@ -567,15 +694,16 @@ export function rocketWidget(lang, store, hooks = {}) {
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
-      const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
-      store.set((s) => {
-        s.projects = [{ id: `r${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
-      });
+      saveDesign(name.value);
       name.value = "";
-      drawList();
     })
   );
-  savePart.append(saveRow, list, el("p", "hint", tx.saved));
+  savePart.d.append(saveRow, list, el("p", "hint", tx.saved));
+
+  // the rest of the text, in one fold
+  const more = fold(tx.more);
+  more.d.classList.add("rk-card");
+  more.d.append(el("p", "hint", tx.intro), why, el("p", "hint", tx.left), el("p", "hint", tx.compare(num(tx, SATURN_V.liftoffKg / 1000), num(tx, SATURN_V.leoKg / 1000))), el("p", "hint", tx.sources));
 
   const drawAll = () => {
     drawChallenges();
@@ -586,6 +714,11 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   drawAll();
   drawList();
-  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  // the launch button stays at the foot of the workshop while the rest scrolls
+  const launch = el("div", "rk-launch");
+  launch.append(verdictOut, go);
+  const flat = el("div", "rk-flat");
+  flat.append(canvas);
+  root.append(head, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
   return root;
 }

@@ -6801,3 +6801,265 @@ body:has(#dpath:not([hidden])) #exhibit-button {
     display: none;
   }
 }
+
+/* the workshop of the rocket: cards (rocketsim.js), the same order as the design: head, mission, your rocket, numbers, launch */
+.rk-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(40, 90, 160, 0.35), rgba(20, 30, 54, 0.6));
+  border: 1px solid rgba(120, 170, 255, 0.35);
+  margin-bottom: 10px;
+}
+.rk-head strong {
+  display: block;
+  font-size: 1.12rem;
+}
+.rk-head span:not(.rk-head-icon) {
+  color: #b8c7e4;
+  font-size: 0.85rem;
+}
+.rk-head-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+.rk-card {
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(20, 28, 46, 0.7);
+  border: 1px solid rgba(138, 162, 200, 0.25);
+}
+.rk-card > h4,
+.rk-card-head h4 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.rk-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rk-card-head h4 {
+  margin: 0;
+}
+.rk-icon {
+  font: inherit;
+  cursor: pointer;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(138, 162, 200, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+}
+.rk-nums {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rk-num {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(138, 162, 200, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+}
+.rk-num {
+  position: relative;
+}
+.rk-num.done {
+  border-color: rgba(124, 255, 178, 0.7);
+  color: #7cffb2;
+}
+.rk-num.done::after {
+  content: "✓";
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  border-radius: 50%;
+  background: #7cffb2;
+  color: #06130c;
+  font-size: 10px;
+}
+.rk-num.on {
+  background: #2f8cff;
+  border-color: #6cb2ff;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(47, 140, 255, 0.6);
+}
+.rk-mission,
+.rk-engine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 162, 200, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+}
+.rk-mission-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.rk-mission-text {
+  flex: 1;
+  min-width: 0;
+}
+.rk-mission-text strong,
+.rk-eng-info strong {
+  display: block;
+}
+.rk-mission-text span,
+.rk-eng-info span {
+  display: block;
+  color: #b8c7e4;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.rk-arrow {
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  color: #cfe0ff;
+  padding: 4px 8px;
+}
+.rk-eng-art {
+  --c: #ff9a4a;
+  flex: 0 0 46px;
+  height: 52px;
+  border-radius: 8px 8px 22px 22px;
+  background: linear-gradient(180deg, #44506a 0 30%, var(--c) 30% 100%);
+  box-shadow: inset 0 -8px 12px rgba(0, 0, 0, 0.35);
+}
+.rk-eng-info {
+  flex: 1;
+  min-width: 0;
+}
+.rk-stages {
+  display: grid;
+  gap: 8px;
+}
+.rk-stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.rk-fold {
+  margin-top: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 162, 200, 0.25);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 8px 12px;
+}
+.rk-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+}
+.rk-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.rk-fold > summary::after {
+  content: "⌄";
+  color: #9fd0ff;
+}
+.rk-fold[open] > summary::after {
+  content: "⌃";
+}
+.rk-fold[open] > summary {
+  margin-bottom: 8px;
+}
+.rk-line {
+  margin: 4px 0 2px;
+}
+.rk-stat-row {
+  display: flex;
+  gap: 12px;
+}
+.rk-stat {
+  flex: 1;
+}
+.rk-stat-k {
+  display: block;
+  color: #b8c7e4;
+  font-size: 0.8rem;
+}
+.rk-stat-v {
+  display: block;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.rk-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.rk-bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.rk-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffb35c, #7bbcff);
+  border-radius: 999px;
+  transition: width 0.25s;
+}
+.rk-bar.full i {
+  background: linear-gradient(90deg, #5be3a0, #7cffb2);
+}
+.rk-pct {
+  min-width: 44px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rk-twr {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: #b8c7e4;
+}
+.rk-twr.rocket-warn {
+  color: #ff9c85;
+}
+.rk-verdict {
+  display: block;
+  margin: 0 0 6px;
+}
+.rk-launch {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 10px 16px 12px;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0), rgba(10, 14, 24, 0.97) 28%);
+}
+.island-panel button.uni-primary.rk-go {
+  width: 100%;
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 1.15rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #34d98a, #139a5e);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(20, 160, 100, 0.45);
+}
