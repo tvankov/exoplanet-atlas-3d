@@ -836,17 +836,28 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   renderer.compileAsync?.(world, camera)?.catch?.(() => {});
   // no flight through space of its own: the map has flown deep into the Earth, and the island melts in over it, high above, and settles down
   let began = false;
-  const begin = () => {
+  const begin = (rate = opts.rate ?? 1.3) => {
     if (began) return;
     began = true;
     if (!intro.done) finishIntro();
     // from the map: the dive starts with the speed the map's camera has (its height shrinks by `rate` of itself per second, and brakes from there)
-    const dur = Math.min(9, Math.max(4, (Math.log(2600 / HOME.y) * 2.4) / (opts.rate ?? 1.3)));
+    const dur = Math.min(9, Math.max(4, (Math.log(2600 / HOME.y) * 2.4) / rate));
     startDive(opts.quick ? 2.4 : dur, opts.quick ? 500 : 2600);
     root.style.opacity = "1";
   };
   const made = renderer.compileAsync ? renderer.compileAsync(world, camera).catch(() => {}) : Promise.resolve();
-  Promise.race([made, new Promise((res) => setTimeout(res, 2500))]).then(begin);
+  // From the map the island is built first, hidden, with everything made ready on the graphics card; only then (opts.onReady) the map starts its
+  // flight, and the island waits (opts.go) until the map has dived to the height where the picture melts in. Nothing heavy is left for the flight.
+  Promise.race([made, new Promise((res) => setTimeout(res, 2500))]).then(() => {
+    if (!opts.go) return begin();
+    try {
+      warmUp();
+    } catch {
+      /* the first frame makes it ready instead */
+    }
+    opts.onReady?.();
+    return opts.go.then((info) => begin(info?.rate));
+  });
   const clock = new THREE.Clock();
   let running = true;
   const frame = () => {

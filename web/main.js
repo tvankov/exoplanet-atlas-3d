@@ -4179,7 +4179,7 @@ function approachPlanet(name, rate = 1.3) {
   flight = null;
   const mesh = body.mesh;
   const R = mesh.geometry.parameters.radius * mesh.scale.x;
-  approach = { body, R, start: performance.now(), minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
+  approach = { body, R, start: null, minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
   const a = approach;
   mesh.getWorldPosition(approachPos);
   const rel = camera.position.clone().sub(approachPos);
@@ -4203,6 +4203,7 @@ function approachPlanet(name, rate = 1.3) {
 }
 function stepApproach() {
   const a = approach;
+  a.start ??= performance.now(); // the clock starts with the first picture, not with the click (the click's own work may take a moment)
   const t = (performance.now() - a.start) / 1000 - APPROACH_TURN;
   approachFrame(a);
   if (t < 0) {
