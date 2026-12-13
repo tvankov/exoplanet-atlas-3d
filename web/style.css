@@ -7058,9 +7058,10 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .island-panel button.uni-primary.rk-go {
   pointer-events: auto;
   display: block;
-  width: 70%;
+  width: 46%;
+  min-width: 150px;
   margin: 0 auto;
-  padding: 8px 14px;
+  padding: 7px 12px;
   font-size: 1rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #34d98a, #139a5e);
