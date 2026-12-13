@@ -12,7 +12,7 @@ import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stag
 
 const TEXT = {
   en: {
-    welcome: "Welcome to the rocket factory! :)",
+    welcome: "Welcome to the rocket factory! 😊",
     title: "Rocket Engineer on the island",
     close: "Close",
     model: "Play model: the island is made up, and sizes and heights in the picture are not to scale. The numbers use real NASA values. The Earth from space: NASA Blue Marble.",
@@ -23,7 +23,7 @@ const TEXT = {
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
   },
   de: {
-    welcome: "Willkommen in der Raketenfabrik! :)",
+    welcome: "Willkommen in der Raketenfabrik! 😊",
     title: "Raketen-Werkstatt auf der Insel",
     close: "Schließen",
     model: "Spielmodell: Die Insel ist erfunden, Größen und Höhen im Bild sind nicht maßstäblich. Die Zahlen rechnen mit echten NASA-Werten. Die Erde aus dem All: NASA Blue Marble.",
@@ -819,7 +819,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       message.hidden = false;
       setTimeout(() => message.textContent === words && (message.hidden = true), 4500);
     }
-    readAloud(lang === "de" ? "de" : "en", [words.replace(" :)", "")], null, false);
+    readAloud(lang === "de" ? "de" : "en", [words.replace(" 😊", "")], null, false);
   }
   const startDive = (dur, height) => {
     dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };
