@@ -393,7 +393,42 @@ function engineArt(id, colour) {
   </svg>`;
   return svg;
 }
-const ROCKET_SVG = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 3c7 6 10 15 9 27H15C14 18 17 9 24 3z" fill="#eef3ff"/><path d="M24 3c4 4 6 8 7 13H17c1-5 3-9 7-13z" fill="#ff6a5a"/><circle cx="24" cy="21" r="4" fill="#4aa3ff" stroke="#9fd0ff" stroke-width="1.5"/><path d="M15 24l-7 11 7-2zM33 24l7 11-7-2z" fill="#ff6a5a"/><path d="M18 30h12l-2 8h-8z" fill="#8795b3"/><path d="M20 38h8l-4 8z" fill="#ffb347"/></svg>`;
+const ROCKET_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="hd" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#4aa3ff" stop-opacity=".55"/><stop offset="1" stop-color="#4aa3ff" stop-opacity="0"/></radialGradient><linearGradient id="hb" x1="0" x2="1"><stop offset="0" stop-color="#c9d4ea"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#b3c0da"/></linearGradient></defs><circle cx="32" cy="34" r="30" fill="url(#hd)"/><path d="M32 5c9 7 13 19 12 34H20C19 24 23 12 32 5z" fill="url(#hb)"/><path d="M32 5c5 5 8 10 9 16H23c1-6 4-11 9-16z" fill="#ff5a4a"/><circle cx="32" cy="28" r="5" fill="#4aa3ff" stroke="#cfe6ff" stroke-width="2"/><path d="M20 32l-9 14 9-3zM44 32l9 14-9-3z" fill="#ff5a4a"/><rect x="25" y="39" width="14" height="6" rx="1.5" fill="#8795b3"/><path d="M26 46h12l-6 14z" fill="#ffb347"/><path d="M29 46h6l-3 8z" fill="#fff3b0"/></svg>`;
+// a stage drawn: the tank filled as far as its propellant, the bells of its engines at the foot (up to five), a capsule on the top stage
+function stageArt(st, isTop) {
+  const box = el("span", "rk-stage-art");
+  const update = () => {
+    const e = ENGINES[st.engine];
+    const frac = Math.max(0.04, Math.min(1, toLog(st.propT, 1, 3000) / 1000));
+    const n = Math.min(5, st.count);
+    const bells = Array.from({ length: n }, (_, k) => {
+      const x = n === 1 ? 40 : 26 + (k * 28) / (n - 1);
+      const w = n === 1 ? 9 : n <= 3 ? 7 : 5;
+      return `<path d="M${x - w * 0.5} 84h${w}l${w * 0.45} 11h-${w * 1.9}z" fill="${e.colour}"/>`;
+    }).join("");
+    const fillH = 46 * frac;
+    box.innerHTML = `<svg viewBox="0 0 80 112" width="100%" height="100%" aria-hidden="true">
+      ${isTop ? '<path d="M25 32Q40 2 55 32z" fill="#eef3ff"/><path d="M33 17Q40 6 47 17z" fill="#ff5a4a"/>' : ""}
+      <rect x="25" y="32" width="30" height="52" rx="3" fill="#dfe6f5"/>
+      <rect x="27" y="${36 + (46 - fillH)}" width="26" height="${fillH}" rx="2" fill="${e.colour}" opacity=".85"/>
+      <rect x="27" y="36" width="26" height="46" rx="2" fill="none" stroke="#7d8cab" stroke-width="1.2"/>
+      <rect x="23" y="30" width="34" height="4" rx="1.5" fill="#8795b3"/>
+      <rect x="23" y="82" width="34" height="4" rx="1.5" fill="#8795b3"/>
+      ${bells}
+      ${st.count > 5 ? `<text x="40" y="109" text-anchor="middle" font-size="9" fill="#cfe0ff">×${st.count}</text>` : ""}
+    </svg>`;
+  };
+  update();
+  return { el: box, update };
+}
+// the pictures of the missions
+const MISSION_ART = {
+  liftoff: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="43" rx="15" ry="3.5" fill="#8795b3" opacity=".55"/><path d="M24 4c6 5 8 13 7 24H17C16 17 18 9 24 4z" fill="#eef3ff"/><path d="M24 4c3 3 5 6 5 10H19c0-4 2-7 5-10z" fill="#ff5a4a"/><circle cx="24" cy="19" r="3.2" fill="#4aa3ff"/><path d="M17 22l-5 8 5-2zM31 22l5 8-5-2z" fill="#ff5a4a"/><path d="M20 28h8l-4 11z" fill="#ffb347"/><path d="M12 40q4-3 7 0M29 40q4-3 7 0" stroke="#cfd8ea" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  orbit: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M17 20q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="21" ry="8" transform="rotate(-24 24 25)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="38" y="9" width="7" height="4" rx="1" transform="rotate(-24 41 11)" fill="#ffd25a"/></svg>`,
+  heavy: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 18h28l4 24H6z" fill="#8a96b3"/><path d="M14 18c1-6 4-9 10-9s9 3 10 9" fill="none" stroke="#cfd8ea" stroke-width="3.5" stroke-linecap="round"/><text x="24" y="37" text-anchor="middle" font-size="12" font-weight="800" fill="#0e1424">50t</text></svg>`,
+  gravity: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 44q22-14 44 0v4H2z" fill="#2f7fd8"/><path d="M9 38q3-4 8-3" stroke="#4fb36a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 4c4 3 6 8 5 15h-10c-1-7 1-12 5-15z" fill="#eef3ff"/><path d="M24 4c2 2 3 4 4 6h-8c1-2 2-4 4-6z" fill="#ff5a4a"/><path d="M12 14v14m-4-4l4 4 4-4M36 14v14m-4-4l4 4 4-4" stroke="#ffb347" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19h6l-3 8z" fill="#ffb347"/></svg>`,
+  saturn: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c3 3 4 6 4 10H20c0-4 1-7 4-10z" fill="#eef3ff"/><rect x="20" y="12" width="8" height="8" fill="#fff"/><rect x="20" y="20" width="8" height="5" fill="#222b40"/><rect x="19" y="25" width="10" height="9" fill="#fff"/><rect x="19" y="34" width="10" height="4" fill="#222b40"/><path d="M19 38l-4 6h18l-4-6z" fill="#8795b3"/><path d="M17 44h14l-7 4z" fill="#ffb347"/><path d="M19 28v6M29 28v6" stroke="#222b40" stroke-width="1" /></svg>`,
+};
 const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) }); // a language without a new text uses the English one
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -485,7 +520,9 @@ export function rocketWidget(lang, store, hooks = {}) {
     text.append(el("strong", "", tx.ch[challenge.id][0]), el("span", "", tx.ch[challenge.id][1]));
     const next = button("rk-arrow", "›", () => selectChallenge(CHALLENGES[(CHALLENGES.indexOf(challenge) + 1) % CHALLENGES.length]));
     next.setAttribute("aria-label", tx.nextMission);
-    mission.replaceChildren(el("span", "rk-mission-icon", "🎯"), text, next);
+    const icon = el("span", "rk-mission-icon");
+    icon.innerHTML = MISSION_ART[challenge.id] ?? ""; // (fixed markup)
+    mission.replaceChildren(icon, text, next);
   };
   chPart.append(el("h4", "", tx.chooseMission), nums, mission);
 
@@ -514,8 +551,10 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     readout();
   });
+  const artUpdaters = [];
   const drawStages = () => {
     const rows = [];
+    artUpdaters.length = 0;
     const ids = Object.keys(ENGINES);
     design.stages.forEach((st, i) => {
       const multi = design.stages.length > 1;
@@ -544,6 +583,7 @@ export function rocketWidget(lang, store, hooks = {}) {
         st.engine = ids[(ids.indexOf(st.engine) + d + ids.length) % ids.length];
         toStep(2);
         flight = null;
+        art2.update();
         show();
         readout();
       };
@@ -560,6 +600,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       count.addEventListener("input", () => {
         st.count = +count.value;
         countOut.textContent = tx.count(st.count);
+        art2.update();
         flight = null;
         readout();
       });
@@ -569,12 +610,20 @@ export function rocketWidget(lang, store, hooks = {}) {
         st.propT = nice(fromLog(+prop.value, 1, 3000));
         toStep(3);
         propOut.textContent = tx.prop(num(tx, st.propT, 1));
+        art2.update();
         flight = null;
         readout();
       });
-      card.append(countOut, count, propOut, prop);
+      const isTop = i === design.stages.length - 1;
+      const art2 = stageArt(st, isTop);
+      artUpdaters.push(art2.update);
+      const side = el("div", "rk-stage-side");
+      side.append(countOut, count, propOut, prop);
       // the payload rides on the top stage
-      if (i === design.stages.length - 1) card.append(payloadOut, payload);
+      if (isTop) side.append(payloadOut, payload);
+      const body = el("div", "rk-stage-body");
+      body.append(art2.el, side);
+      card.append(body);
       rows.push(card);
     });
     // the top stage first, as on a rocket
