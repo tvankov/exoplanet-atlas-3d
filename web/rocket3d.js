@@ -704,6 +704,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (orbit) leaveOrbit();
     for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
+    isle.hurry(false);
     count.hidden = true;
     for (const c of clamps) c.rotation.z = 0;
     smoke.clear();
@@ -1071,6 +1072,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       if (!intro.done) finishIntro();
       if (lastDesign) placeRocket(lastDesign);
       for (const c of clamps) c.rotation.z = 0;
+      isle.hurry(true); // the trucks drive quickly into their buildings
       flight = { t: -5, analysis, lifts: analysis.lifts, fallers: [] }; // five seconds of countdown before the engines take over
     },
     reset,

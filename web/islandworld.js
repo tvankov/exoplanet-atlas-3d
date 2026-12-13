@@ -1900,11 +1900,15 @@ function traffic() {
   const SPEED = 18; // metres a second at full speed
   const OFFSET = 1.8 * TRUCK_SCALE; // to the right of the middle of the road
   const ramp = 18; // metres to speed up and to slow down
+  let hurried = false; // at a launch: the trucks hurry into their buildings and no new one sets off
   return {
     group,
+    hurry(on) {
+      hurried = on;
+    },
     // send a truck for a part; at most two on the road for the same part, at most six in all
     send(kind) {
-      if (trips.filter((x) => x.kind === kind).length >= 2 || trips.length >= 6) return;
+      if (hurried || trips.filter((x) => x.kind === kind).length >= 2 || trips.length >= 6) return;
       const [from, to] = TRIPS[kind];
       const pts = route(from, to);
       // at the end it turns in a loop to the left and drives back the same way
@@ -1942,6 +1946,13 @@ function traffic() {
       }
       for (const x of [...trips]) {
         const path = x.legs[x.leg];
+        if (x.wait > 0 && hurried) {
+          // one that is unloading goes into the building at once
+          group.remove(x.m);
+          x.m.traverse((o) => o.geometry?.dispose());
+          trips.splice(trips.indexOf(x), 1);
+          continue;
+        }
         if (x.wait > 0) {
           x.wait -= dt; // unloading
           continue;
@@ -1954,13 +1965,13 @@ function traffic() {
           x.stuck = (x.stuck ?? 0) + dt;
           if (x.stuck > 4) brake = 0.3; // not for ever: it edges on (two waiting at a crossing would wait for each other)
         } else x.stuck = 0;
-        const v = SPEED * brake * Math.max(0.12, Math.min(1, x.s / ramp + 0.12, left / ramp));
+        const v = SPEED * (hurried ? 3.2 : 1) * brake * Math.max(0.12, Math.min(1, x.s / ramp + 0.12, left / ramp));
         const ds = Math.min(left, v * dt);
         if (ds <= 0) continue;
         x.s += ds;
         for (const w of x.wheels) w.rotation.y -= ds / (0.55 * TRUCK_SCALE);
         if (x.s >= path.length - 0.01) {
-          if (x.leg === 0) {
+          if (x.leg === 0 && !hurried) {
             x.leg = 1;
             x.s = 0;
             x.wait = 4;
@@ -1985,6 +1996,8 @@ function traffic() {
         while (dy < -Math.PI) dy += Math.PI * 2;
         x.yaw += dy * Math.min(1, dt * 6);
         x.m.rotation.y = x.yaw;
+        // hurrying: it shrinks away through the door of the building it is driving to
+        x.m.scale.setScalar(TRUCK_SCALE * (hurried ? Math.max(0.05, Math.min(1, (path.length - x.s) / 7)) : 1));
       }
     },
   };
@@ -2052,6 +2065,7 @@ export function islandWorld(tx) {
     town,
     pad,
     send: (kind) => cars.send(kind),
+    hurry: (on) => cars.hurry(on),
     setDark(v) {
       sky.material.uniforms.uDark.value = ocean.material.uniforms.uDark.value = v;
       sun.intensity = 3.2 * (1 - v * 0.5);
