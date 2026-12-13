@@ -1299,6 +1299,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     controls.dispose();
     composer.dispose();
     renderer.dispose();
+    renderer.forceContextLoss(); // gives the drawing context back at once (a phone allows only a few)
     world.traverse((o) => {
       o.geometry?.dispose?.();
       const mm = o.material;

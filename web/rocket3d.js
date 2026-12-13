@@ -317,15 +317,20 @@ function flameMaterial(colour) {
   });
 }
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
+const ROCKET_MATS = {};
 function rocketModel(design) {
   const group = new THREE.Group();
   const skinP = skinPicture(), ribP = ribbedPicture(), skirtP = skirtPicture(), nozP = nozzlePicture(), fairP = fairingPicture();
-  const skin = new THREE.MeshStandardMaterial({ map: skinP.map, bumpMap: skinP.bump, bumpScale: 1.2, roughness: 0.45, metalness: 0.05 });
-  const dark = new THREE.MeshStandardMaterial({ map: skirtP.map, bumpMap: skirtP.bump, bumpScale: 1.2, roughness: 0.7, metalness: 0.3 });
-  const ribbed = new THREE.MeshStandardMaterial({ map: ribP.map, bumpMap: ribP.bump, bumpScale: 2, roughness: 0.6, metalness: 0.4 });
-  const nozzle = new THREE.MeshStandardMaterial({ map: nozP.map, bumpMap: nozP.bump, bumpScale: 1.5, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide });
-  const white = new THREE.MeshStandardMaterial({ map: fairP.map, bumpMap: fairP.bump, bumpScale: 1, roughness: 0.35, metalness: 0.05 });
-  const finMat = new THREE.MeshStandardMaterial({ color: "#26272c", roughness: 0.7, metalness: 0.3 });
+  // the materials are made once and used by every rocket after: a new rocket at each move of a slider then needs no new shaders
+  if (!ROCKET_MATS.skin || ROCKET_MATS.skin.map !== skinP.map) {
+    ROCKET_MATS.skin = new THREE.MeshStandardMaterial({ map: skinP.map, bumpMap: skinP.bump, bumpScale: 1.2, roughness: 0.45, metalness: 0.05 });
+    ROCKET_MATS.dark = new THREE.MeshStandardMaterial({ map: skirtP.map, bumpMap: skirtP.bump, bumpScale: 1.2, roughness: 0.7, metalness: 0.3 });
+    ROCKET_MATS.ribbed = new THREE.MeshStandardMaterial({ map: ribP.map, bumpMap: ribP.bump, bumpScale: 2, roughness: 0.6, metalness: 0.4 });
+    ROCKET_MATS.nozzle = new THREE.MeshStandardMaterial({ map: nozP.map, bumpMap: nozP.bump, bumpScale: 1.5, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide });
+    ROCKET_MATS.white = new THREE.MeshStandardMaterial({ map: fairP.map, bumpMap: fairP.bump, bumpScale: 1, roughness: 0.35, metalness: 0.05 });
+    ROCKET_MATS.fin = new THREE.MeshStandardMaterial({ color: "#26272c", roughness: 0.7, metalness: 0.3 });
+  }
+  const { skin, dark, ribbed, nozzle, white, fin: finMat } = ROCKET_MATS;
   const sizes = design.stages.map(stageSize);
   const stages = [];
   let y = 0;
@@ -678,10 +683,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const placeRocket = (design) => {
     if (rocket) {
       rocket.removeFromParent();
-      rocket.traverse((m) => {
-        m.geometry?.dispose();
-        for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) mat.dispose();
-      });
+      rocket.traverse((m) => m.geometry?.dispose()); // (the materials are shared and stay)
     }
     rocket = rocketModel(design);
     rocket.position.y = PAD_H + 3;
@@ -1017,19 +1019,33 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   };
 
   // the panel: the workshop, without its flat picture
+  let pendingDesign = null;
+  let changeTimer = 0;
+  const applyChange = () => {
+    changeTimer = 0;
+    if (!running || !pendingDesign) return;
+    const design = pendingDesign;
+    pendingDesign = null;
+    // the building of the part that changed lights up
+    for (const id of changedParts(lastDesign, design)) {
+      town.byId[id].glow = 1;
+      isle.send(id); // a truck carries the new part where it is needed
+    }
+    fillBuildings(town.byId, design, town.metal);
+    lastDesign = design;
+    if (!flight) placeRocket(lastDesign);
+  };
   const hooks = {
     flat: false,
     change(design) {
-      // the building of the part that changed lights up
-      for (const id of changedParts(lastDesign, design)) {
-        town.byId[id].glow = 1;
-        isle.send(id); // a truck carries the new part where it is needed
-      }
-      fillBuildings(town.byId, design, town.metal);
-      lastDesign = structuredClone(design);
-      if (!flight) placeRocket(lastDesign);
+      // a slider sends many changes a second: the island is built anew at most every 150 ms, with the last state
+      pendingDesign = structuredClone(design);
+      if (!lastDesign) return applyChange(); // the first one (the rocket on the pad when the island opens) at once
+      if (changeTimer) return;
+      changeTimer = setTimeout(applyChange, 150);
     },
     launch(analysis, verdict, words) {
+      if (changeTimer) (clearTimeout(changeTimer), applyChange()); // the last move of a slider is on the pad before the countdown
       message.textContent = words ?? "";
       message.hidden = !words || analysis.lifts; // a rocket that flies shows its result at the end of the flight
       message.classList.toggle("bad", verdict !== "ok" && verdict !== "lifted");
@@ -1075,7 +1091,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     running = false;
     ro.disconnect();
     controls.dispose();
+    clearTimeout(changeTimer);
     renderer.dispose();
+    renderer.forceContextLoss(); // gives the drawing context back at once: a phone allows only a few, and takes the oldest (the map) otherwise
     for (const g of [space, world]) g.traverse((o) => {
       o.geometry?.dispose?.();
       const m = o.material;

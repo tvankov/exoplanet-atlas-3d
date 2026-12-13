@@ -627,14 +627,12 @@ function sign(text) {
   return s;
 }
 // a box whose texture is measured in metres (one repeat every 4 m on every side), so that walls of all sizes show the same plaster
-// frees the graphics memory of a group that is thrown away (the geometries of every mesh; the shared materials stay: three.js uploads them again when needed)
-export function disposeChildren(group, keep = new Set()) {
+// frees the graphics memory of a group that is thrown away: the geometries only. The materials are kept and used again, so the graphics
+// card does not have to translate their shaders anew at every move of a slider (on a phone that can make the browser drop the page)
+export function disposeChildren(group) {
   for (const child of [...group.children]) {
     group.remove(child);
-    child.traverse((m) => {
-      m.geometry?.dispose();
-      for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) if (!keep.has(mat)) mat.dispose();
-    });
+    child.traverse((m) => m.geometry?.dispose());
   }
 }
 function box(w, h, d, mat, unit = mat.userData?.unit ?? 4) {
@@ -1252,10 +1250,11 @@ export function padAndTower() {
 }
 // the service tower: four legs, cross braces in every storey, a platform with railing every 6 m, a lift shaft, swing arms to the
 // rocket (the top one with a closed walkway for the crew) and a lightning rod on top
+const TOWER_MATS = {};
 export function buildTower(tower, steel, height, reach = 12) {
-  disposeChildren(tower, new Set([steel]));
-  const grey = new THREE.MeshStandardMaterial({ color: "#8d9297", roughness: 0.5, metalness: 0.6 });
-  const deck = new THREE.MeshStandardMaterial({ color: "#5b5f62", roughness: 0.8, metalness: 0.4 });
+  disposeChildren(tower);
+  const grey = (TOWER_MATS.grey ??= new THREE.MeshStandardMaterial({ color: "#8d9297", roughness: 0.5, metalness: 0.6 }));
+  const deck = (TOWER_MATS.deck ??= new THREE.MeshStandardMaterial({ color: "#5b5f62", roughness: 0.8, metalness: 0.4 }));
   const W = 2.2; // half the width
   for (let i = 0; i < 4; i++) {
     const leg = box(0.6, height, 0.6, steel);
@@ -1958,6 +1957,7 @@ function traffic() {
             x.wait = 4;
           } else {
             group.remove(x.m);
+            x.m.traverse((o) => o.geometry?.dispose()); // its memory too, not only its place in the scene
             trips.splice(trips.indexOf(x), 1);
             continue;
           }
@@ -2114,7 +2114,7 @@ export function islandWorld(tx) {
 }
 
 export function fillBuildings(byId, design, metal) {
-  for (const k of Object.keys(byId)) disposeChildren(byId[k].show, new Set([metal]));
+  for (const k of Object.keys(byId)) disposeChildren(byId[k].show);
   // tanks: one tank per 250 t of propellant of all stages, at least one, at most 12
   const prop = design.stages.reduce((s, x) => s + x.propT, 0);
   const tanks = Math.max(1, Math.min(12, Math.round(prop / 250)));
@@ -2129,7 +2129,7 @@ export function fillBuildings(byId, design, metal) {
   // assembly: a short drum for each stage, stacked
   let y = 0;
   for (const s of design.stages) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 3, 20), new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.5 }));
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 3, 20), (TOWER_MATS.drum ??= new THREE.MeshStandardMaterial({ color: "#f2f2ee", roughness: 0.5 })));
     d.position.y = y + 1.5;
     y += 3.3;
     byId.assembly.show.add(d);

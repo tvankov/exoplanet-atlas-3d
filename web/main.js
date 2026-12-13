@@ -3312,7 +3312,17 @@ renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
   trackOnce("webgl-context-lost");
 });
-renderer.domElement.addEventListener("webglcontextrestored", () => location.reload());
+// While a workshop is open over the map, the map is not seen: the page waits with building itself again until the workshop is closed,
+// so what one is building there is not thrown away in the middle
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  if (!document.querySelector(".island")) return location.reload();
+  const wait = new MutationObserver(() => {
+    if (document.querySelector(".island")) return;
+    wait.disconnect();
+    location.reload();
+  });
+  wait.observe(document.body, { childList: true, subtree: true });
+});
 
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);

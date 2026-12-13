@@ -1292,6 +1292,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     controls.dispose();
     composer.dispose();
     renderer.dispose();
+    renderer.forceContextLoss(); // gives the drawing context back at once (a phone allows only a few)
     scene.traverse((o) => {
       o.geometry?.dispose?.();
       const m = o.material;
