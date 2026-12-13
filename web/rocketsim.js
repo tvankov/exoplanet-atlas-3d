@@ -95,6 +95,18 @@ export function clean(design) {
 
 const TEXT = {
   en: {
+    chShort: { liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
+    chGoal: {
+      liftoff: "Lift off with 1 t of payload.",
+      orbit: "Bring 1 t into orbit.",
+      heavy: "Bring 50 t into orbit.",
+      gravity: "Bring 5 t into orbit, with the loss to gravity.",
+      saturn: "Bring 118 t into orbit, like the Saturn V.",
+    },
+    missionOf: (i, n) => `Mission ${i} of ${n}`,
+    chkLift: "The rocket lifts off",
+    chkSpeed: (v) => `Speed at least ${v} m/s`,
+    chkPayload: (t) => `Payload at least ${t} t`,
     readyHead: "Ready to launch",
     readySub: (m) => `Mission “${m}”: this rocket can do it.`,
     slowHead: "Not fast enough yet",
@@ -181,6 +193,18 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
+    chShort: { liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
+    chGoal: {
+      liftoff: "Hebe mit 1 t Nutzlast ab.",
+      orbit: "Bringe 1 t in die Umlaufbahn.",
+      heavy: "Bringe 50 t in die Umlaufbahn.",
+      gravity: "Bringe 5 t in die Umlaufbahn, mit dem Verlust an die Schwerkraft.",
+      saturn: "Bringe 118 t in die Umlaufbahn, wie die Saturn V.",
+    },
+    missionOf: (i, n) => `Mission ${i} von ${n}`,
+    chkLift: "Die Rakete hebt ab",
+    chkSpeed: (v) => `Geschwindigkeit mindestens ${v} m/s`,
+    chkPayload: (t) => `Nutzlast mindestens ${t} t`,
     readyHead: "Bereit zum Start",
     readySub: (m) => `Mission „${m}“: Das schafft diese Rakete.`,
     slowHead: "Noch zu langsam",
@@ -503,8 +527,12 @@ export function rocketWidget(lang, store, hooks = {}) {
 
   // the missions: five numbers, and the open one as a card
   const chPart = el("section", "rk-card");
-  const nums = el("div", "rk-nums");
+  const chHead = el("div", "rk-card-head");
+  const missionCount = el("span", "rk-count");
+  chHead.append(el("h4", "", tx.chooseMission), missionCount);
+  const nums = el("div", "rk-tiles");
   const mission = el("div", "rk-mission");
+  const checklist = el("ul", "rk-check");
   const selectChallenge = (c) => {
     challenge = c;
     if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
@@ -512,24 +540,39 @@ export function rocketWidget(lang, store, hooks = {}) {
     drawAll();
   };
   const drawChallenges = () => {
+    missionCount.textContent = tx.missionOf(CHALLENGES.indexOf(challenge) + 1, CHALLENGES.length);
     nums.replaceChildren(
-      ...CHALLENGES.map((c, i) => {
+      ...CHALLENGES.map((c) => {
         const done = store.get().done?.[c.id];
-        const b = button(`rk-num${c === challenge ? " on" : ""}${done ? " done" : ""}`, String(i + 1), () => selectChallenge(c));
+        const b = button(`rk-tile${c === challenge ? " on" : ""}${done ? " done" : ""}`, "", () => selectChallenge(c));
+        const pic = el("span", "rk-tile-pic");
+        pic.innerHTML = MISSION_ART[c.id] ?? ""; // (fixed markup)
+        b.append(pic, el("span", "rk-tile-name", tx.chShort[c.id]));
         b.setAttribute("aria-label", `${tx.ch[c.id][0]}${done ? ` (${tx.done})` : ""}`);
         b.setAttribute("aria-pressed", String(c === challenge));
         return b;
       })
     );
     const text = el("div", "rk-mission-text");
-    text.append(el("strong", "", tx.ch[challenge.id][0]), el("span", "", tx.ch[challenge.id][1]));
-    const next = button("rk-arrow", "›", () => selectChallenge(CHALLENGES[(CHALLENGES.indexOf(challenge) + 1) % CHALLENGES.length]));
-    next.setAttribute("aria-label", tx.nextMission);
+    text.append(el("strong", "", tx.ch[challenge.id][0]), el("span", "", tx.chGoal[challenge.id]));
     const icon = el("span", "rk-mission-icon");
     icon.innerHTML = MISSION_ART[challenge.id] ?? ""; // (fixed markup)
-    mission.replaceChildren(icon, text, next);
+    mission.replaceChildren(icon, text);
   };
-  chPart.append(el("h4", "", tx.chooseMission), nums, mission);
+  // what the mission needs, ticked off as the rocket changes
+  const drawChecklist = (r) => {
+    const items = [[r.lifts, tx.chkLift]];
+    if (challenge.id !== "liftoff") items.push([r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS))]);
+    items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT))]);
+    checklist.replaceChildren(
+      ...items.map(([ok, text]) => {
+        const li = el("li", ok ? "ok" : "no");
+        li.append(el("i", "", ok ? "✓" : "✕"), text);
+        return li;
+      })
+    );
+  };
+  chPart.append(chHead, nums, mission, checklist);
 
   // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
   const rocketCard = el("section", "rk-card");
@@ -676,6 +719,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
     massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
+    drawChecklist(r);
     const dv = Math.max(0, r.dv);
     dvV.textContent = `${num(tx, dv)} / ${num(tx, ORBIT_MS)} m/s`;
     const share = Math.min(1, dv / ORBIT_MS);
