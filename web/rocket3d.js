@@ -803,6 +803,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // ---- one flight from the picture of the page to the island: straight down on the island's place on the Earth (the Pacific), then, when the
   // ocean fills the screen, the picture of the last frame in space melts into the island's world, and the way down goes on to the pad
   let dive = null; // { t, dur, from, fromLook } the way down in the island's world
+  const DIVE_FROM = 5200; // metres above the pad where the island melts in
   const startDive = (dur, height) => {
     dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };
     controls.enabled = false;
@@ -829,8 +830,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     began = true;
     if (!intro.done) finishIntro();
     // from the map: the dive starts with the speed the map's camera has (its height shrinks by `rate` of itself per second, and brakes from there)
-    const dur = Math.min(9, Math.max(4, (Math.log(2600 / HOME.y) * 2.4) / rate));
-    startDive(opts.quick ? 2.4 : dur, opts.quick ? 500 : 2600);
+    const dur = Math.min(9, Math.max(4, (Math.log(DIVE_FROM / HOME.y) * 2.4) / rate));
+    startDive(opts.quick ? 2.4 : dur, opts.quick ? 500 : DIVE_FROM);
     root.style.opacity = "1";
   };
   const made = renderer.compileAsync ? renderer.compileAsync(world, camera).catch(() => {}) : Promise.resolve();
