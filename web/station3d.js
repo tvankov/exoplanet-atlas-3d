@@ -255,8 +255,8 @@ function makeEarth(loader, sunUniform, hi) {
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
-        float fine = fbm3(normalize(vLocalP) * 900.0);
-        diffuseColor.rgb *= 0.82 + 0.36 * fine;
+        float fine = fbm3(normalize(vLocalP) * 900.0) * 0.65 + fbm3(normalize(vLocalP) * 3300.0) * 0.35;
+        diffuseColor.rgb *= 0.74 + 0.52 * fine;
         vec3 dc = diffuseColor.rgb;`
       )
       .replace(
@@ -269,8 +269,10 @@ function makeEarth(loader, sunUniform, hi) {
         "#include <emissivemap_fragment>",
         `#ifdef USE_EMISSIVEMAP
           vec4 emissiveColor = texture2D( emissiveMap, vEmissiveMapUv );
-          float nightF = smoothstep(0.04, -0.2, dot(normalize(vNormal), uSunView));
-          totalEmissiveRadiance *= emissiveColor.rgb * nightF * vec3(1.0, 0.72, 0.38);
+          float nightF = 1.0 - smoothstep(-0.2, 0.04, dot(normalize(vNormal), uSunView));
+          float lampNoise = 0.55 + 0.9 * fbm3(normalize(vLocalP) * 1400.0);
+          totalEmissiveRadiance *= emissiveColor.rgb * nightF * lampNoise * vec3(1.0, 0.72, 0.38) * 7.0;
+          totalEmissiveRadiance += vec3(0.006, 0.012, 0.03) * nightF;
         #endif`
       );
   };
@@ -495,10 +497,10 @@ export function openStationIsland(lang, store, onClose = null) {
     earth.root.position.set(0, -(R_EARTH + altM), 0);
   };
   const incl = (51.6 * Math.PI) / 180;
-  const axisE = new THREE.Vector3(Math.sin(incl), 0, Math.cos(incl)).normalize(); // the axis of the Earth against the plane of the orbit
+  const axisE = new THREE.Vector3(-Math.sin(incl), 0, Math.cos(incl)).normalize(); // the axis of the Earth against the plane of the orbit
   const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axisE);
   const qTmp = new THREE.Quaternion();
-  let spin = 1.2;
+  let spin = 1.6; // the first night pass (about four minutes in) goes over south east Asia, where the lights are
   const orbitPhase = () => psi;
   const updateEarth = () => {
     // the Earth as seen from the station: it turns once an orbit round the normal of the plane, and once a day round its own axis
@@ -930,7 +932,7 @@ export function openStationIsland(lang, store, onClose = null) {
   }
 
   // ---- the camera: from far out in space down to the station
-  const HOME = new THREE.Vector3(62, 78, 108);
+  const HOME = new THREE.Vector3(64, 52, 112); // a low look towards the horizon: the edge of the Earth with its thin air, and the ground foreshortened instead of magnified
   const AIM = new THREE.Vector3(0, 0, 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -1146,7 +1148,7 @@ export function openStationIsland(lang, store, onClose = null) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__st = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => testBtn.click(), finishIntro, setPsi: (v) => (psi = v) };
+  if (DEV) window.__st = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => testBtn.click(), finishIntro, setPsi: (v) => (psi = v), setSpin: (v) => (spin = v) };
   resize();
   placeEarth();
   if (reducedMotion) finishIntro();
