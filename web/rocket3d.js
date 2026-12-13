@@ -511,6 +511,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   count.setAttribute("aria-live", "polite");
   view.append(fade, bar, message, count);
   root.append(view, panel);
+  // the picture melts in over the page, with no cut
+  if (!opts.quick) {
+    root.style.opacity = "0";
+    root.style.transition = "opacity 0.9s ease-in-out";
+    requestAnimationFrame(() => requestAnimationFrame(() => (root.style.opacity = "1")));
+  }
   document.body.append(root);
 
   // the renderer
@@ -540,7 +546,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 48), new THREE.MeshLambertMaterial({ map: load("textures/earth_day.jpg") }));
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 48), new THREE.MeshLambertMaterial({ map: load(Math.min(window.innerWidth, window.innerHeight) >= 700 ? "textures/earth_day_4k.jpg" : "textures/earth_day.jpg") }));
   const clouds = new THREE.Mesh(new THREE.SphereGeometry(1006, 64, 48), new THREE.MeshLambertMaterial({ alphaMap: new THREE.TextureLoader().load("textures/earth_clouds.jpg"), color: "#ffffff", transparent: true, depthWrite: false }));
   const glow = new THREE.Mesh(
     new THREE.SphereGeometry(1040, 64, 48),
@@ -629,7 +635,10 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   };
   scene.add(space);
   scene.background = new THREE.Color("#000");
-  skip.addEventListener("click", finishIntro);
+  skip.addEventListener("click", () => {
+    finishIntro();
+    snap.style.opacity = "0";
+  });
 
   // ---- after a flight fast enough for an orbit: the rocket goes on into space and circles the Earth (the Earth of the way down)
   let orbit = null; // { theta, fade }
@@ -688,43 +697,70 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // someone who asked the system for less motion skips the way down
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) finishIntro();
   // from another workshop: no trip down from space, only the glide in over the sea
+
+  // ---- one flight from the picture of the page to the island: straight down on the island's place on the Earth (the Pacific), then, when the
+  // ocean fills the screen, the picture of the last frame in space melts into the island's world, and the way down goes on to the pad
+  const toIsland = new THREE.Vector3(0, 0.25, 1).normalize(); // the direction from the centre of the Earth to the island
+  const SPACE_S = 6.5;
+  const lnFrom = Math.log(4300);
+  const lnTo = Math.log(1070); // 70 units over the ground: the ocean fills the screen
+  const snap = document.createElement("div"); // the last frame of space, melting away over the first of the island
+  snap.className = "island-fade";
+  snap.style.background = "#000 center / cover no-repeat";
+  snap.style.transition = "opacity 1.6s ease-in-out";
+  view.insertBefore(snap, bar);
+  let dive = null; // { t, dur, from, fromLook } the way down in the island's world
+  const startDive = (dur, height) => {
+    dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };
+    controls.enabled = false;
+  };
+  function handOver() {
+    renderer.render(scene, camera); // the last frame of space, kept
+    try {
+      snap.style.backgroundImage = `url(${renderer.domElement.toDataURL("image/jpeg", 0.85)})`;
+      snap.style.transition = "none";
+      snap.style.opacity = "1";
+    } catch {
+      snap.style.opacity = "0";
+    }
+    finishIntro();
+    startDive(5.2, 2600);
+    void snap.offsetWidth; // so that the transition starts from here
+    snap.style.transition = "opacity 1.6s ease-in-out";
+    requestAnimationFrame(() => (snap.style.opacity = "0"));
+  }
   if (opts.quick && !intro.done) {
     finishIntro();
-    intro.down = 0;
-    intro.fast = true;
+    startDive(2.4, 500);
   }
-
-  const camFrom = new THREE.Vector3(0, 300, 4200);
-  const onEarth = new THREE.Vector3(0, 0.25, 1).normalize().multiplyScalar(1000);
   const clock = new THREE.Clock();
   let running = true;
   const frame = () => {
     if (!running) return;
-    const dt = Math.min(0.05, clock.getDelta());
+    const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long
     const now = clock.elapsedTime;
     if (!intro.done) {
       intro.t += dt;
-      const k = Math.min(1, intro.t / 5);
+      const k = Math.min(1, intro.t / SPACE_S);
       const e = k * k * (3 - 2 * k);
-      // towards the point on the Earth, ever closer
-      camera.position.lerpVectors(camFrom, onEarth.clone().multiplyScalar(1.02), e);
-      camera.lookAt(onEarth);
-      clouds.rotation.y += dt * 0.01;
-      fade.style.opacity = String(Math.max(0, (intro.t - 4.2) / 0.8));
-      if (intro.t >= 5) {
-        finishIntro();
-        // and down from high above to the island
-        intro.down = 0;
+      // straight down on the island's place, ever closer (the distance falls with its logarithm, so that the zoom feels even)
+      camera.position.copy(toIsland).multiplyScalar(Math.exp(lnFrom + (lnTo - lnFrom) * e));
+      camera.lookAt(toIsland.x * 1000, toIsland.y * 1000, toIsland.z * 1000);
+      clouds.rotation.y += dt * 0.004;
+      if (intro.t >= SPACE_S) handOver();
+    } else if (dive) {
+      dive.t = Math.min(1, dive.t + dt / dive.dur);
+      const e = dive.t * dive.t * (3 - 2 * dive.t);
+      // down by the same ratio every moment, and a little aside, to the place where the camera stands over the pad
+      const y = Math.exp(Math.log(dive.from.y) + (Math.log(HOME.y) - Math.log(dive.from.y)) * e);
+      camera.position.set(dive.from.x + (HOME.x - dive.from.x) * e, y, dive.from.z + (HOME.z - dive.from.z) * e);
+      camera.lookAt(dive.fromLook.x * (1 - e), dive.fromLook.y * (1 - e) + 25 * e, dive.fromLook.z * (1 - e));
+      if (dive.t >= 1) {
+        dive = null;
+        controls.enabled = true;
+        controls.target.set(0, 25, 0);
+        camera.position.copy(HOME);
       }
-    } else if (intro.down !== undefined && intro.down < 1) {
-      intro.down = Math.min(1, intro.down + dt / (intro.fast ? 2.4 : 5.5));
-      const e = 1 - (1 - intro.down) ** 3;
-      // a glide in over the open sea: from far out and high up, low over the waves to the pad
-      const lo = Math.max(0, 1 - e);
-      camera.position.set(120 + lo * 1500, 80 + lo * lo * 900, 150 + lo * 2100);
-      controls.target.set(0, 25, 0);
-      fade.style.opacity = String(Math.max(0, 1 - intro.down * 3));
-      controls.enabled = intro.down >= 1;
     }
     if (leaving) {
       leaving.t += dt / 1.5;
@@ -871,7 +907,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       }
     }
     smoke.step(dt);
-    controls.update();
+    if (!dive && intro.done) controls.update();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   };
@@ -908,7 +944,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   function goTo(id) {
     if (leaving || id === "rocket") return;
     const site = town.byId[SITE_OF[id]];
-    if (!site || !intro.done || orbit || intro.down < 1 && intro.down !== undefined) {
+    if (!site || !intro.done || orbit || dive) {
       shut();
       openHub(id, true);
       return;
