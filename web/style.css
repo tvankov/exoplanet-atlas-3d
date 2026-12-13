@@ -7413,3 +7413,12 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .island-panel .rk-verdict {
   display: none; /* the result card says it, with stars */
 }
+
+.rk-why-list {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+.rk-solve-note p {
+  margin: 4px 0;
+}

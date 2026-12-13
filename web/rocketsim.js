@@ -165,6 +165,10 @@ const TEXT = {
     star3: (t) => `Built light: at most ${t} t at liftoff`,
     resultNums: (dv, pay, t) => `Speed ${dv} m/s · payload ${pay} t · liftoff weight ${t} t`,
     stars: (n) => `${n} of 3 stars`,
+    whyBottom: (x) => `It has to lift everything: thrust ÷ weight is ${x}.`,
+    whyUpper: "Here the economy of the engine counts: the stage below is already gone.",
+    whySum: (dv, goal) => `Together ${dv} m/s. An orbit needs ${goal} m/s.`,
+    undoSolve: "Take back my rocket",
     solveBtn: "Solve",
     solveTitle: "Solve the open mission for me",
     solveNote: "This is one rocket that does the mission. Look at which engines and how much propellant it has, then press Launch.",
@@ -274,6 +278,10 @@ const TEXT = {
     star3: (t) => `Leicht gebaut: höchstens ${t} t beim Start`,
     resultNums: (dv, pay, t) => `Geschwindigkeit ${dv} m/s · Nutzlast ${pay} t · Startgewicht ${t} t`,
     stars: (n) => `${n} von 3 Sternen`,
+    whyBottom: (x) => `Sie muss alles anheben: Schub ÷ Gewicht ist ${x}.`,
+    whyUpper: "Hier zählt, wie sparsam das Triebwerk ist: Die Raketenstufe darunter ist schon weg.",
+    whySum: (dv, goal) => `Zusammen ${dv} m/s. Eine Umlaufbahn braucht ${goal} m/s.`,
+    undoSolve: "Meine Rakete zurückholen",
     solveBtn: "Lösen",
     solveTitle: "Die offene Mission automatisch lösen",
     solveNote: "Das ist eine Rakete, die die Mission schafft. Schau dir an, welche Triebwerke und wie viel Treibstoff sie hat, und drücke dann Starten.",
@@ -667,14 +675,29 @@ export function rocketWidget(lang, store, hooks = {}) {
     );
   };
   // for somebody who cannot find it: a rocket that does the mission, set for him (and a line that says to look at how it is made)
-  const solveNote = el("p", "hint rk-solve-note");
+  const solveNote = el("div", "hint rk-solve-note");
   solveNote.hidden = true;
   const solveBtn = button("rk-solve", `✨ ${tx.solveBtn}`, () => {
     const found = solveDesign(challenge);
     solveNote.hidden = false;
-    solveNote.textContent = found ? tx.solveNote : tx.solveNone;
-    if (!found) return;
+    if (!found) return solveNote.replaceChildren(el("p", "", tx.solveNone));
+    const mine = structuredClone(design); // what the visitor had: it can be taken back
     design = clean(found);
+    // why it is made so: a line for every stage, and the sum
+    const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
+    const lines = design.stages.map((st, i) => {
+      const li = el("li");
+      li.append(el("strong", "", `${tx.stageN(i + 1, design.stages.length)}: `), `${st.count} × ${tx.engines[st.engine]}, ${num(tx, st.propT)} t. `, i === 0 ? tx.whyBottom(num(tx, r.twr, 2)) : tx.whyUpper);
+      return li;
+    });
+    const back = button("uni-link", tx.undoSolve, () => {
+      design = clean(mine);
+      flight = null;
+      solveNote.hidden = true;
+      drawAll();
+    });
+    solveNote.replaceChildren(el("p", "", tx.solveNote), el("ul", "rk-why-list", ""), el("p", "", tx.whySum(num(tx, Math.max(0, r.dv)), num(tx, ORBIT_MS))), back);
+    solveNote.querySelector("ul").replaceChildren(...lines);
     flight = null;
     step = 3;
     drawAll();
