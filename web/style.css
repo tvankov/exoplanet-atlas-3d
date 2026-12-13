@@ -7422,3 +7422,7 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-solve-note p {
   margin: 4px 0;
 }
+
+.island-panel button.uni-primary.rk-go {
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.18);
+}

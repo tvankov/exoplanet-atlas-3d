@@ -571,17 +571,34 @@ export function rocketWidget(lang, store, hooks = {}) {
   head.append(headIcon, headText);
 
   // a card folds up and opens again at a tap on its head (open at first)
-  const foldable = (card, head) => {
+  // the state of each card is kept in this browser; the guide starts shut for somebody who has been here before
+  const FOLDS = "rocket-folds";
+  const savedFolds = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(FOLDS) ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  })();
+  const foldable = (card, head, key, shutAtFirst = false) => {
     const arrow = el("i", "rk-chev");
     arrow.textContent = "⌄";
     head.append(arrow);
     head.classList.add("rk-foldhead");
     head.tabIndex = 0;
     head.setAttribute("role", "button");
-    head.setAttribute("aria-expanded", "true");
+    const shutNow = key in savedFolds ? !!savedFolds[key] : shutAtFirst;
+    card.classList.toggle("shut", shutNow);
+    head.setAttribute("aria-expanded", String(!shutNow));
     const toggle = () => {
       const shut = card.classList.toggle("shut");
       head.setAttribute("aria-expanded", String(!shut));
+      savedFolds[key] = shut;
+      try {
+        localStorage.setItem(FOLDS, JSON.stringify(savedFolds));
+      } catch {
+        // storage blocked: it just is not kept
+      }
     };
     head.addEventListener("click", (ev) => {
       if (ev.target.closest("button:not(.rk-foldhead)")) return; // the buttons in a head keep their own work
@@ -601,7 +618,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const guideHead = el("div", "rk-card-head");
   guideHead.append(el("h4", "", tx.guideTitle));
   guide.append(guideHead, el("p", "rk-goal-line", tx.guideGoal), guideSteps, guideText);
-  foldable(guide, guideHead);
+  foldable(guide, guideHead, "guide", !!store.get().last && Object.keys(store.get().done ?? {}).length > 0);
   const drawGuide = () => {
     guideSteps.replaceChildren(
       ...[1, 2, 3].map((n) => {
@@ -705,7 +722,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   solveBtn.title = tx.solveTitle;
   solveBtn.setAttribute("aria-label", tx.solveTitle);
   chPart.append(chHead, nums, mission, checklist);
-  foldable(chPart, chHead);
+  foldable(chPart, chHead, "missions");
 
   // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
   const rocketCard = el("section", "rk-card");
@@ -819,7 +836,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     drawAll();
   });
   rocketCard.append(rhead, solveNote, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
-  foldable(rocketCard, rhead);
+  foldable(rocketCard, rhead, "rocket");
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
   const stats = el("section", "rk-card rk-stats");
@@ -851,7 +868,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const statsHead = el("div", "rk-card-head");
   statsHead.append(el("h4", "", tx.statsTitle));
   stats.append(statsHead, statRow, barRow, goalOut, twrOut, detail.d);
-  foldable(stats, statsHead); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
+  foldable(stats, statsHead, "stats"); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
   // after a launch: how well the rocket did, in stars, and what the next star asks for
   const result = el("section", "rk-card rk-result");
   result.hidden = true;
