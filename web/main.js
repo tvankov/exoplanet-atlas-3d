@@ -4154,6 +4154,7 @@ function stepFlight() {
 // to the point of its surface where the island lies, and on without a stop. The camera is still falling when the picture of the island melts
 // in over it, and the island's camera starts with the same speed (rate: how fast the height shrinks, as a share of itself per second).
 let approach = null;
+const APPROACH_TURN = 1.4; // seconds the view turns to the planet before the flight
 const APPROACH_EARTH = { lon: -150, lat: 14 }; // the island, as in the picture of the island (rocket3d.js): 150° west, a little north of the equator
 const approachPos = new THREE.Vector3();
 const approachDir = new THREE.Vector3();
@@ -4194,13 +4195,28 @@ function approachPlanet(name, rate = 1.3) {
   a.k = Math.min(3, (rate * a.T1) / span);
   a.rate = (a.k * span) / a.T1; // the speed the first part ends with, and the second part keeps
   a.lnHmin = Math.log(0.004);
+  a.pos0 = camera.position.clone();
+  a.look1 = new THREE.Vector3();
+  a.look0 = controls.target.clone().sub(camera.position).normalize(); // where the camera looks now: it first turns to the planet, then it flies
   controls.minDistance = 1e-9;
   return new Promise((resolve) => (a.resolve = resolve));
 }
 function stepApproach() {
   const a = approach;
-  const t = (performance.now() - a.start) / 1000;
+  const t = (performance.now() - a.start) / 1000 - APPROACH_TURN;
   approachFrame(a);
+  if (t < 0) {
+    // first the view turns on the spot, from where it looks now to the planet; the camera stays where it is
+    const w = Math.min(1, Math.max(0, 1 + t / APPROACH_TURN));
+    const e = w * w * (3 - 2 * w);
+    const want = flightDir.copy(approachPos).sub(a.pos0).normalize();
+    approachQuat.setFromUnitVectors(a.look0, want);
+    const look = a.look1.copy(a.look0).applyQuaternion(flightQ.identity().slerp(approachQuat, e));
+    camera.position.copy(a.pos0);
+    controls.target.copy(a.pos0).addScaledVector(look, Math.max(a.R, a.pos0.distanceTo(approachPos)));
+    a.turn = 0;
+    return;
+  }
   let lnH;
   let turn = 1;
   if (t < a.T1) {
