@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, run, meets, clean, CHALLENGES, DEFAULT_DESIGN, LANDING_KG } from "../web/rover-model.js";
+import { analyse, run, meets, clean, CHALLENGES, DEFAULT_DESIGN, LANDING_KG, solveDesign, rating } from "../web/rover-model.js";
 
 const ch = (id) => CHALLENGES.find((c) => c.id === id);
 const big = { wheelCm: 50, wheels: 6, power: "rtg", areaM2: 4, camera: true, spectrometer: true, arm: true, drill: true };
@@ -43,4 +43,23 @@ test("a rover heavier than the landing system fails", () => {
   const heavy = { ...big, wheelCm: 70, areaM2: 10, power: "solar" };
   assert.ok(analyse(heavy).massKg < LANDING_KG); // 70 cm wheels and 10 m² are still within it ...
   assert.equal(clean({ wheelCm: 500 }).wheelCm, 70);
+});
+
+test("the solve button: every mission has an answer, and it earns three stars", () => {
+  for (const ch of CHALLENGES) {
+    const d = solveDesign(ch);
+    assert.ok(d, ch.id);
+    assert.ok(run(d, ch).ok, ch.id);
+    assert.equal(rating(d, ch).stars, 3, ch.id);
+  }
+});
+
+test("stars: none when the mission fails, a margin for the second, a light rover for the third", () => {
+  const ch = CHALLENGES.find((c) => c.id === "plain");
+  assert.equal(rating({ ...DEFAULT_DESIGN, wheelCm: 15 }, ch).stars, 0);
+  const lean = solveDesign(ch);
+  const heavy = { ...lean, wheelCm: 60, areaM2: 8 }; // done with a margin, but heavy
+  const h = rating(heavy, ch);
+  assert.ok(h.reserve && !h.light);
+  assert.equal(h.stars, 2);
 });

@@ -92,3 +92,41 @@ export function run(design, ch) {
 }
 export const meets = (design, ch) => run(design, ch).ok;
 
+
+// A rover for a mission when somebody cannot find one: the lightest one of a grid (wheels of 15 to 70 cm in steps of 5, four or six of them, solar
+// panels of 0.5 to 10 m² in steps of 0.5 or the nuclear battery, only the instruments the mission needs) that does the mission with a margin.
+// null when nothing of the grid does it.
+export const MARGIN = { obstacle: 1.2, time: 0.8 }; // rocks 20 % lower than the wheels roll over, and a fifth of the time left
+const reserveOf = (r, ch) => r.a.obstacleM >= ch.obstacleM * MARGIN.obstacle && r.sols <= ch.maxSols * MARGIN.time;
+export function solveDesign(ch) {
+  let best = null;
+  const base = { camera: false, spectrometer: false, arm: false, drill: false };
+  for (const k of ch.needs) base[k] = true;
+  for (let wheelCm = 15; wheelCm <= 70; wheelCm += 5)
+    for (const wheels of [4, 6])
+      for (const power of ["solar", "rtg"])
+        for (let areaM2 = power === "rtg" ? 4 : 0.5; areaM2 <= (power === "rtg" ? 4 : 10); areaM2 += 0.5) {
+          const d = clean({ ...base, wheelCm, wheels, power, areaM2 });
+          const r = run(d, ch);
+          if (!r.ok || !reserveOf(r, ch)) continue;
+          if (!best || r.a.massKg < best.kg) best = { kg: r.a.massKg, design: d };
+        }
+  return best?.design ?? null;
+}
+
+// The stars for a design that does a mission: one for doing it, a second for doing it with a margin (the wheels roll over rocks 20 % higher
+// than the mission has, and it is done in four fifths of the time or less), a third for a light rover (at most 1.25 times the mass of the one
+// solveDesign finds). Returns { stars, reserve, light, limitKg, kg }; 0 stars when the mission is not done.
+const lightestKg = {};
+export function rating(design, ch) {
+  const r = run(design, ch);
+  if (!r.ok) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: r.a.massKg };
+  if (lightestKg[ch.id] === undefined) {
+    const found = solveDesign(ch);
+    lightestKg[ch.id] = found ? analyse(found, ch).massKg : Infinity;
+  }
+  const limitKg = lightestKg[ch.id] * 1.25;
+  const reserve = reserveOf(r, ch);
+  const light = r.a.massKg <= limitKg;
+  return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: r.a.massKg };
+}

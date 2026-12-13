@@ -18,9 +18,10 @@
 // Pure functions are exported and tested in tests/roversim.test.mjs. Saving: sims.js.
 
 import * as THREE from "three";
-import { el, button, part } from "./alphaplay.js";
-import { stage3d, numText } from "./sim3d.js";
-import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, clean, analyse, run } from "./rover-model.js";
+import { el, button } from "./alphaplay.js";
+import { stage3d, numText, bundled } from "./sim3d.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
+import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
 export * from "./rover-model.js";
 
 const TEXT = {
@@ -62,6 +63,25 @@ const TEXT = {
     rows: { camera: "Camera on board", spectrometer: "Spectrometer on board", arm: "Robot arm on board", drill: "Drill on board", obstacle: "Wheels big enough for the rocks", slope: "Wheels grip on the slope", power: "Enough energy to drive", time: "In time", mass: "Light enough for the landing system (1,100 kg)" },
     notToScale: "The rover and the rocks are drawn bigger than the ground; the slope is true.",
     hint: "Drag to turn the view, scroll or pinch to zoom.",
+    sub: "Wheels. Power. Mars.",
+    chShort: { crater: "Crater", plain: "Plain", hill: "Hill", drill: "Drill" },
+    chGoal: { crater: "300 m, a camera, 6 sols.", plain: "900 m, camera and spectrometer, 12 sols.", hill: "500 m up 22°, camera and arm, 10 sols.", drill: "700 m, drill a sample, 12 sols." },
+    guideGoal: "Build a rover that reaches the goal in time: wheels that roll over the rocks, enough energy, and the right instruments.",
+    steps: [
+      ["Pick the wheels", "Bigger wheels roll over bigger rocks and climb steeper slopes, but they weigh more. Six wheels climb better than four."],
+      ["Energy and instruments", "Solar panels or a nuclear battery give the energy. Tick the instruments the mission needs."],
+      ["Send it", "Look at the list of the mission: every line must be green. Then press the button below."],
+      ["Did it work?", "Then choose the next mission. If not, change what is red and send the rover again."],
+    ],
+    star2: "With a margin: wheels that roll over rocks 20 % higher, and done in four fifths of the time or less",
+    star3: (kg) => `Built light: at most ${kg} kg`,
+    resultNums: (kg, sols, max) => `Mass ${kg} kg · ${sols} of ${max} sols`,
+    solveIntro: "This is one rover that does the mission. Look at its wheels, its energy and what it carries, then press Send the rover.",
+    solveWheels: (n, cm, rock, need) => `${n} wheels of ${cm} cm roll over rocks of ${rock} cm; the mission has rocks up to ${need} cm.`,
+    solveSolar: (a, gen, use) => `${a} m² of panels give ${gen} Wh a sol. The rover itself uses ${use} Wh, the rest is for driving.`,
+    solveRtg: (gen, use) => `The nuclear battery gives ${gen} Wh a sol, day and night. The rover itself uses ${use} Wh, the rest is for driving.`,
+    solveInst: (list) => `${list}. Only what the mission needs: every instrument costs mass and energy.`,
+    solveSum: (kg, sols, max) => `Together ${kg} kg (the landing system carries up to 1,100 kg). It arrives in ${sols} of ${max} sols.`,
     saveTitle: "Save",
     saveName: "Name of the design",
     save: "Save",
@@ -116,6 +136,25 @@ const TEXT = {
     rows: { camera: "Kamera an Bord", spectrometer: "Spektrometer an Bord", arm: "Roboterarm an Bord", drill: "Bohrer an Bord", obstacle: "Räder groß genug für die Steine", slope: "Räder greifen am Hang", power: "Genug Energie zum Fahren", time: "Rechtzeitig", mass: "Leicht genug für das Landesystem (1.100 kg)" },
     notToScale: "Rover und Steine sind größer gezeichnet als der Boden; die Neigung stimmt.",
     hint: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
+    sub: "Räder. Energie. Mars.",
+    chShort: { crater: "Krater", plain: "Ebene", hill: "Hügel", drill: "Bohrer" },
+    chGoal: { crater: "300 m, eine Kamera, 6 Sol.", plain: "900 m, Kamera und Spektrometer, 12 Sol.", hill: "500 m bergauf mit 22°, Kamera und Arm, 10 Sol.", drill: "700 m, eine Probe bohren, 12 Sol." },
+    guideGoal: "Baue einen Rover, der das Ziel rechtzeitig erreicht: Räder, die über die Steine rollen, genug Energie und die richtigen Instrumente.",
+    steps: [
+      ["Räder wählen", "Größere Räder rollen über größere Steine und schaffen steilere Hänge, wiegen aber mehr. Sechs Räder klettern besser als vier."],
+      ["Energie und Instrumente", "Solarzellen oder eine Atombatterie liefern die Energie. Hake die Instrumente an, die die Mission braucht."],
+      ["Losschicken", "Sieh dir die Liste der Mission an: Jede Zeile muss grün sein. Dann drücke den Knopf unten."],
+      ["Hat es geklappt?", "Dann wähle die nächste Mission. Wenn nicht, ändere, was rot ist, und schicke den Rover noch einmal los."],
+    ],
+    star2: "Mit Reserve: Räder, die über 20 % höhere Steine rollen, und in vier Fünfteln der Zeit oder schneller geschafft",
+    star3: (kg) => `Leicht gebaut: höchstens ${kg} kg`,
+    resultNums: (kg, sols, max) => `Masse ${kg} kg · ${sols} von ${max} Sol`,
+    solveIntro: "Das ist ein Rover, der die Mission schafft. Sieh dir seine Räder, seine Energie und seine Last an, und drücke dann Rover losschicken.",
+    solveWheels: (n, cm, rock, need) => `${n} Räder mit ${cm} cm rollen über Steine von ${rock} cm; die Mission hat Steine bis ${need} cm.`,
+    solveSolar: (a, gen, use) => `${a} m² Solarzellen liefern ${gen} Wh pro Sol. Der Rover selbst braucht ${use} Wh, der Rest bleibt zum Fahren.`,
+    solveRtg: (gen, use) => `Die Atombatterie liefert ${gen} Wh pro Sol, Tag und Nacht. Der Rover selbst braucht ${use} Wh, der Rest bleibt zum Fahren.`,
+    solveInst: (list) => `${list}. Nur, was die Mission braucht: Jedes Instrument kostet Masse und Energie.`,
+    solveSum: (kg, sols, max) => `Zusammen ${kg} kg (das Landesystem trägt bis zu 1.100 kg). Er kommt in ${sols} von ${max} Sol an.`,
     saveTitle: "Speichern",
     saveName: "Name des Entwurfs",
     save: "Speichern",
@@ -132,8 +171,50 @@ const TEXT = {
     left: "Nicht enthalten: der Staub auf den Zellen im Lauf der Zeit, die kalten Nächte und Jahreszeiten, das Durchdrehen der Räder im Sand, die Funkverbindung zur Erde, die Landung und die Verzögerung der Befehle. Die Zahlen für Grundausstattung, Zellen und Geschwindigkeit sind Modellannahmen.",
     sources: "Quellen: NASA (Mars-Datenblatt, 3,71 m/s²; Fakten zu Curiosity, Perseverance, Spirit und Opportunity auf mars.nasa.gov; RPS). Der Rest sind Modellannahmen.",
   },
+  ja: {
+    sub: "車輪。エネルギー。火星。",
+    chShort: { crater: "クレーター", plain: "平原", hill: "丘", drill: "掘削" },
+    chGoal: { crater: "300 m、カメラ、6ソル。", plain: "900 m、カメラと分光計、12ソル。", hill: "傾斜22°を500 m、カメラとアーム、10ソル。", drill: "700 m、試料を掘る、12ソル。" },
+    guideGoal: "時間内にゴールへ着く探査車を作ろう：岩を乗り越える車輪、十分なエネルギー、正しい機器。",
+    steps: [
+      ["車輪を選ぶ", "大きな車輪は大きな岩を乗り越え、急な坂も登れますが、重くなります。6輪は4輪より登れます。"],
+      ["エネルギーと機器", "太陽電池か原子力電池がエネルギーを出します。ミッションに必要な機器にチェックを入れます。"],
+      ["送り出す", "ミッションのリストを見ます：すべての行が緑になるはずです。そうしたら下のボタンを押します。"],
+      ["うまくいった？", "それなら次のミッションを選びます。だめなら、赤いところを直してもう一度送り出します。"],
+    ],
+    star2: "余裕あり：20 %高い岩を乗り越える車輪で、時間の5分の4以内に達成",
+    star3: (kg) => `軽量：${kg} kg 以下`,
+    resultNums: (kg, sols, max) => `質量 ${kg} kg · ${max}ソル中${sols}ソル`,
+    solveIntro: "ミッションを達成する探査車の一例です。車輪、エネルギー、積んでいるものを見てから、探査車を送り出すを押してください。",
+    solveWheels: (n, cm, rock, need) => `直径${cm} cmの車輪${n}個は高さ${rock} cmの岩を越えられます。ミッションの岩は最大${need} cmです。`,
+    solveSolar: (a, gen, use) => `${a} m²の太陽電池は1ソルに${gen} Wh出します。探査車自身が${use} Wh使い、残りが走行に回ります。`,
+    solveRtg: (gen, use) => `原子力電池は昼も夜も1ソルに${gen} Wh出します。探査車自身が${use} Wh使い、残りが走行に回ります。`,
+    solveInst: (list) => `${list}。ミッションに必要なものだけ：機器は質量もエネルギーも使います。`,
+    solveSum: (kg, sols, max) => `合計 ${kg} kg（着陸システムは最大1,100 kg）。${max}ソル中${sols}ソルで着きます。`,
+  },
+  bg: {
+    sub: "Колела. Енергия. Марс.",
+    chShort: { crater: "Кратер", plain: "Равнина", hill: "Хълм", drill: "Сонда" },
+    chGoal: { crater: "300 м, камера, 6 сола.", plain: "900 м, камера и спектрометър, 12 сола.", hill: "500 м нагоре с 22°, камера и ръка, 10 сола.", drill: "700 м, пробиване на проба, 12 сола." },
+    guideGoal: "Построй ровър, който стига целта навреме: колела, които минават през камъните, достатъчно енергия и точните уреди.",
+    steps: [
+      ["Избери колелата", "По-големите колела минават през по-големи камъни и изкачват по-стръмни склонове, но тежат повече. Шест колела катерят по-добре от четири."],
+      ["Енергия и уреди", "Слънчеви панели или ядрена батерия дават енергията. Отбележи уредите, които мисията изисква."],
+      ["Изпрати го", "Погледни списъка на мисията: всеки ред трябва да е зелен. После натисни бутона отдолу."],
+      ["Получи ли се?", "Тогава избери следващата мисия. Ако не, промени червеното и изпрати ровъра пак."],
+    ],
+    star2: "Със запас: колела, които минават през 20 % по-високи камъни, и готово за четири пети от времето или по-бързо",
+    star3: (kg) => `Лек: най-много ${kg} кг`,
+    resultNums: (kg, sols, max) => `Маса ${kg} кг · ${sols} от ${max} сола`,
+    solveIntro: "Това е един ровър, който изпълнява мисията. Виж колелата му, енергията и товара, после натисни Изпрати ровъра.",
+    solveWheels: (n, cm, rock, need) => `${n} колела от ${cm} см минават през камъни до ${rock} см; в мисията има камъни до ${need} см.`,
+    solveSolar: (a, gen, use) => `${a} m² панели дават ${gen} Wh на сол. Самият ровър харчи ${use} Wh, остатъкът е за каране.`,
+    solveRtg: (gen, use) => `Ядрената батерия дава ${gen} Wh на сол, денонощно. Самият ровър харчи ${use} Wh, остатъкът е за каране.`,
+    solveInst: (list) => `${list}. Само каквото мисията изисква: всеки уред струва маса и енергия.`,
+    solveSum: (kg, sols, max) => `Общо ${kg} кг (системата за кацане носи до 1100 кг). Стига за ${sols} от ${max} сола.`,
+  },
 };
-export const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+export const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -147,6 +228,15 @@ const slider = (min, max, step, value, text) => {
   s.setAttribute("aria-label", text);
   return s;
 };
+
+// the pictures of the missions and of the head
+const MISSION_ART = {
+  crater: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 36q22-10 44 0v8H2z" fill="#b8693f"/><ellipse cx="24" cy="36" rx="14" ry="4" fill="#8a4a2a"/><ellipse cx="24" cy="35" rx="11" ry="2.6" fill="#a2593a"/><circle cx="36" cy="14" r="5" fill="#ffd9a0"/><rect x="14" y="26" width="14" height="5" rx="1.5" fill="#d4d6da"/><circle cx="17" cy="33" r="2.4" fill="#2a2d33"/><circle cx="25" cy="33" r="2.4" fill="#2a2d33"/><path d="M24 26v-5h3" stroke="#d4d6da" stroke-width="1.5" fill="none"/></svg>`,
+  plain: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 38q22-6 44 0v8H2z" fill="#b8693f"/><path d="M6 38l3-7 5 2 2 5zM30 39l3-9 6 1 3 8zM19 40l2-5 4 1 1 4z" fill="#6b4a38"/><rect x="14" y="21" width="13" height="5" rx="1.5" fill="#d4d6da"/><circle cx="17" cy="29" r="2.3" fill="#2a2d33"/><circle cx="24" cy="29" r="2.3" fill="#2a2d33"/><path d="M20 21v-4h3" stroke="#d4d6da" stroke-width="1.5" fill="none"/></svg>`,
+  hill: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 44L40 14l6 2v28z" fill="#b8693f"/><path d="M2 44L40 14" stroke="#8a4a2a" stroke-width="2"/><g transform="rotate(-38 22 27)"><rect x="14" y="19" width="14" height="5" rx="1.5" fill="#d4d6da"/><circle cx="17" cy="27" r="2.4" fill="#2a2d33"/><circle cx="25" cy="27" r="2.4" fill="#2a2d33"/></g><path d="M38 8v7" stroke="#fff" stroke-width="1.5"/><path d="M38 8l6 2-6 2z" fill="#4fe38a"/></svg>`,
+  drill: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 36q22-6 44 0v10H2z" fill="#b8693f"/><rect x="8" y="22" width="15" height="5" rx="1.5" fill="#d4d6da"/><circle cx="11" cy="30" r="2.4" fill="#2a2d33"/><circle cx="20" cy="30" r="2.4" fill="#2a2d33"/><path d="M23 24l9 4" stroke="#d4d6da" stroke-width="2" stroke-linecap="round"/><path d="M32 28l1 12" stroke="#e8c14a" stroke-width="3" stroke-linecap="round"/><path d="M30 41l6 0M31 43l4 0" stroke="#6b4a38" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+};
+const ROVER_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="rvg" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ff9a5a" stop-opacity=".5"/><stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="34" r="30" fill="url(#rvg)"/><rect x="14" y="30" width="32" height="10" rx="2.5" fill="#d4d6da"/><rect x="22" y="22" width="14" height="8" rx="1.5" fill="#1c3a8a" stroke="#6cb2ff" stroke-width="1"/><path d="M46 34l10-6" stroke="#d4d6da" stroke-width="3" stroke-linecap="round"/><path d="M42 30v-12M39 15h7v5h-7z" stroke="#d4d6da" stroke-width="2" fill="#2a2d33"/><g fill="#2a2d33" stroke="#8795b3" stroke-width="1.5"><circle cx="17" cy="46" r="6"/><circle cx="31" cy="47" r="6"/><circle cx="45" cy="46" r="6"/></g></svg>`;
 
 // ---- the ground: a strip 60 units long (the way of the mission) with the true mean slope, craters and rocks
 const LEN = 60;
@@ -208,11 +298,23 @@ function buildGround(ch) {
   return group;
 }
 
-function roverModel(d) {
+// the materials of the rover are made once (a new one at every slider move would be a new shader for the graphics card)
+function makeMaterials() {
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  return {
+    steel: std({ color: 0xd4d6da, metalness: 0.5, roughness: 0.5 }),
+    dark: std({ color: 0x2a2d33, roughness: 0.8 }),
+    panel: std({ color: 0x1c3a8a, metalness: 0.3, roughness: 0.35, emissive: 0x0a1a44 }),
+    rtg: std({ color: 0x555a63, metalness: 0.7, roughness: 0.4 }),
+    spec: std({ color: 0xffb347 }),
+    drill: std({ color: 0xe8c14a }),
+  };
+}
+const freeShapes = (g) => g.traverse((o) => o.geometry?.dispose?.());
+function roverModel(d, mat) {
   const g = new THREE.Group();
   const u = (m) => m * OBJ; // metres of the rover into units of the picture
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd4d6da, metalness: 0.5, roughness: 0.5 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.8 });
+  const { steel, dark } = mat;
   const dia = d.wheelCm / 100;
   const clearance = Math.max(dia * 0.9, 0.25);
   const L = 2.2, W = 1.3, H = 0.45;
@@ -238,7 +340,7 @@ function roverModel(d) {
   const top = bodyY + u(H / 2);
   if (d.power === "solar") {
     const side = Math.sqrt(d.areaM2); // metres
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(u(side), u(0.04), u(side * 0.8)), new THREE.MeshStandardMaterial({ color: 0x1c3a8a, metalness: 0.3, roughness: 0.35, emissive: 0x0a1a44 }));
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(u(side), u(0.04), u(side * 0.8)), mat.panel);
     panel.position.set(u(-0.3), top + u(0.35), 0);
     panel.rotation.z = 0.12;
     g.add(panel);
@@ -246,7 +348,7 @@ function roverModel(d) {
     post.position.set(u(-0.3), top + u(0.17), 0);
     g.add(post);
   } else {
-    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(u(0.18), u(0.18), u(0.9), 10), new THREE.MeshStandardMaterial({ color: 0x555a63, metalness: 0.7, roughness: 0.4 }));
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(u(0.18), u(0.18), u(0.9), 10), mat.rtg);
     rtg.rotation.z = Math.PI / 2;
     rtg.position.set(u(-L / 2 - 0.35), bodyY, 0);
     g.add(rtg);
@@ -260,7 +362,7 @@ function roverModel(d) {
     g.add(head);
   }
   if (d.spectrometer) {
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(u(0.25), u(0.2), u(0.2)), new THREE.MeshStandardMaterial({ color: 0xffb347 }));
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(u(0.25), u(0.2), u(0.2)), mat.spec);
     sp.position.set(u(0.8), top + u(0.8), u(0.3));
     g.add(sp);
   }
@@ -271,7 +373,7 @@ function roverModel(d) {
     g.add(arm);
   }
   if (d.drill) {
-    const dr = new THREE.Mesh(new THREE.CylinderGeometry(u(0.03), u(0.07), u(0.6), 8), new THREE.MeshStandardMaterial({ color: 0xe8c14a }));
+    const dr = new THREE.Mesh(new THREE.CylinderGeometry(u(0.03), u(0.07), u(0.6), 8), mat.drill);
     dr.position.set(u(L / 2 + 0.95), bodyY - u(0.45), u(W / 2 - 0.2));
     g.add(dr);
   }
@@ -296,6 +398,7 @@ export function roverWidget(lang, store, hooks = {}) {
   const sun = new THREE.DirectionalLight(0xffeedd, 3.2);
   sun.position.set(-30, 40, 25);
   scene.add(sun, new THREE.HemisphereLight(0xffd9b0, 0x6b3a22, 0.9));
+  const mat = makeMaterials();
   let ground = null;
   let rover = null;
   let run_ = null; // { start, result }
@@ -309,7 +412,10 @@ export function roverWidget(lang, store, hooks = {}) {
     rover.rotation.z = Math.atan2(ahead, 1.2);
   };
   const rebuild = () => {
-    if (ground) scene.remove(ground);
+    if (ground) {
+      scene.remove(ground);
+      ground.traverse((o) => (o.geometry?.dispose?.(), o.material?.dispose?.())); // the old ground goes back to the graphics memory
+    }
     ground = buildGround(challenge);
     scene.add(ground);
     rebuildRover();
@@ -317,8 +423,11 @@ export function roverWidget(lang, store, hooks = {}) {
     view.controls.target.set(2, groundHeight(2, 0, challenge) + 1, 0);
   };
   const rebuildRover = () => {
-    if (rover) scene.remove(rover);
-    rover = roverModel(design);
+    if (rover) {
+      scene.remove(rover);
+      freeShapes(rover);
+    }
+    rover = roverModel(design, mat);
     scene.add(rover);
     place(progress);
   };
@@ -335,42 +444,67 @@ export function roverWidget(lang, store, hooks = {}) {
     }
   });
 
-  // the missions
-  const chPart = part(tx.challenges);
-  const chRow = el("div", "rocket-challenges");
-  const goal = el("p", "hint");
-  const checkList = el("ul", "sat-checks");
-  const verdictOut = el("p", "rocket-verdict");
-  const drawChallenges = () => {
-    chRow.replaceChildren(
-      ...CHALLENGES.map((c) =>
-        button(`sun-layer${c === challenge ? " on" : ""}`, `${store.get().done?.[c.id] ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
-          challenge = c;
-          progress = 0;
-          run_ = null;
-          verdictOut.textContent = "";
-          checkList.replaceChildren();
-          drawChallenges();
-          rebuild();
-          readout();
-        })
-      )
-    );
-    goal.textContent = tx.ch[challenge.id][1];
+  // ---- the cards: head, result, quick guide, missions, the rover (wheels), energy, instruments, the numbers, the send button at the foot
+  const kit = kitText(lang);
+  const foldable = folds("rover-folds"); // the cards keep their state in this browser
+  const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
+  const head = headBar(ROVER_SVG, tx.title, tx.sub);
+  const result = resultCard();
+  const wheelCard = card(tx.design, foldable, "wheels");
+  const energyCard = card(tx.power, foldable, "energy");
+  const instCard = card(tx.inst, foldable, "inst");
+  let go = null;
+  const guide = guideCard({
+    kit,
+    goal: tx.guideGoal,
+    steps: tx.steps,
+    foldable,
+    shutAtFirst: hasPlayed,
+    onStep: (n) => {
+      wheelCard.card.classList.toggle("hot", n === 1);
+      energyCard.card.classList.toggle("hot", n === 2);
+      instCard.card.classList.toggle("hot", n === 2);
+      go?.classList.toggle("hot", n === 3);
+    },
+  });
+  const verdictOut = el("strong", "rk-verdict");
+  const selectChallenge = (id) => {
+    solving.hide();
+    challenge = CHALLENGES.find((c) => c.id === id);
+    progress = 0;
+    run_ = null;
+    verdictOut.textContent = "";
+    result.hide();
+    go.textContent = tx.go;
+    drawAll();
+    rebuild();
   };
-  chPart.append(chRow, goal);
+  const missions = missionCard({
+    kit,
+    ids: CHALLENGES.map((c) => c.id),
+    art: (id) => MISSION_ART[id],
+    shortName: (id) => tx.chShort[id],
+    fullName: (id) => tx.ch[id][0],
+    goalText: (id) => tx.chGoal[id],
+    store,
+    foldable,
+    select: selectChallenge,
+  });
 
   // the controls
-  const buildPart = part(tx.design);
   const wheelIn = slider(15, 70, 1, design.wheelCm, tx.wheelCm);
-  const wheelOut = el("p", "hint");
+  const wheelOut = el("p", "rk-line");
   const wheelsRow = el("div", "sat-inst");
   const powerRow = el("div", "sat-inst");
   const areaIn = slider(0.5, 10, 0.5, design.areaM2, tx.area);
-  const areaOut = el("p", "hint");
+  const areaOut = el("p", "rk-line");
   const instRow = el("div", "sat-inst");
   const readsOut = el("div", "rocket-numbers");
-  const radio = (name, items, current, set) => {
+  const touched = (n) => {
+    guide.to(n);
+    result.hide();
+  };
+  const radio = (name, items, current, set, step) => {
     const wrap = [];
     for (const [value, text] of items) {
       const label = el("label", "sat-box");
@@ -381,6 +515,7 @@ export function roverWidget(lang, store, hooks = {}) {
       r.addEventListener("change", () => {
         set(value);
         syncVisibility();
+        touched(step);
         changed(true);
       });
       label.append(r, " ", text);
@@ -395,14 +530,15 @@ export function roverWidget(lang, store, hooks = {}) {
     c.checked = !!design[key];
     c.addEventListener("change", () => {
       design[key] = c.checked;
+      touched(3);
       changed(true);
     });
     label.append(c, " ", tx[key]);
     return label;
   };
   const uid = `r${Math.random().toString(36).slice(2, 6)}`;
-  wheelsRow.append(...radio(`${uid}w`, [[4, `4 ${tx.wheels}`], [6, `6 ${tx.wheels}`]], () => design.wheels, (v) => (design.wheels = +v)));
-  powerRow.append(...radio(`${uid}p`, [["solar", tx.solar], ["rtg", tx.rtg]], () => design.power, (v) => (design.power = v)));
+  wheelsRow.append(...radio(`${uid}w`, [[4, `4 ${tx.wheels}`], [6, `6 ${tx.wheels}`]], () => design.wheels, (v) => (design.wheels = +v), 2));
+  powerRow.append(...radio(`${uid}p`, [["solar", tx.solar], ["rtg", tx.rtg]], () => design.power, (v) => (design.power = v), 2));
   instRow.append(box("camera"), box("spectrometer"), box("arm"), box("drill"));
   const syncVisibility = () => {
     areaIn.style.display = areaOut.style.display = design.power === "solar" ? "" : "none";
@@ -420,49 +556,28 @@ export function roverWidget(lang, store, hooks = {}) {
       el("p", "", `${tx.speed}: ${nf(a.speed * 100, 1)} cm/s · ${tx.perSol}: ${nf(a.metresPerSol)} m`),
       el("p", r.sols <= challenge.maxSols ? "" : "rocket-warn", `${tx.sols}: ${Number.isFinite(r.sols) ? nf(r.sols) : "∞"} (${nf(challenge.maxSols)})`)
     );
+    // what the mission asks for, ticked off as the rover changes
+    missions.tick(r.checks.map((c) => [c.ok, tx.rows[c.id]]));
     hooks.change?.(structuredClone(design), r, challenge);
   };
+  // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
+  const redraw = bundled(rebuildRover);
   const changed = (rebuildModel) => {
     design.wheelCm = +wheelIn.value;
     design.areaM2 = +areaIn.value;
-    if (rebuildModel) rebuildRover();
+    if (rebuildModel) redraw();
     readout();
   };
-  wheelIn.addEventListener("input", () => changed(true));
-  areaIn.addEventListener("input", () => changed(true));
-
-  const go = button("uni-primary", tx.go, () => {
-    const r = run(design, challenge);
-    progress = 0;
-    place(0);
-    run_ = { result: r };
-    go.textContent = tx.again;
-    checkList.replaceChildren(
-      ...r.checks.map((c) => el("li", c.ok ? "sat-ok" : "sat-no", `${c.ok ? "✓" : "✗"} ${tx.rows[c.id]}`))
-    );
-    verdictOut.textContent = r.ok ? tx.verdictOk : r.stuck != null ? `${tx.stuckAt} ${tx.verdictNo}` : tx.verdictNo;
-    hooks.run?.(r, verdictOut.textContent);
-    store.set((s) => (s.last = structuredClone(design)));
-    if (r.ok)
-      store.set((s) => {
-        s.done ??= {};
-        s.done[challenge.id] ??= Date.now();
-      });
-    drawChallenges();
+  wheelIn.addEventListener("input", () => {
+    touched(2);
+    changed(true);
+  });
+  areaIn.addEventListener("input", () => {
+    touched(3);
+    changed(true);
   });
 
-  const why = el("details", "rocket-why");
-  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
-  buildPart.append(view.canvas, el("p", "hint", tx.hint), el("p", "hint", tx.notToScale), wheelIn, wheelOut, wheelsRow, el("h4", "", tx.power), powerRow, areaIn, areaOut, el("h4", "", tx.inst), instRow, el("h4", "", tx.reads), readsOut, go, verdictOut, checkList, why, el("p", "hint", tx.left));
-
-  // saving
-  const savePart = part(tx.saveTitle);
-  const list = el("div", "rocket-list");
-  const name = el("input");
-  name.type = "text";
-  name.maxLength = 40;
-  name.placeholder = tx.saveName;
-  name.setAttribute("aria-label", tx.saveName);
+  // the solution of the open mission, explained part by part; the visitor's own design can be taken back
   const syncControls = () => {
     wheelIn.value = String(design.wheelCm);
     areaIn.value = String(design.areaM2);
@@ -474,6 +589,103 @@ export function roverWidget(lang, store, hooks = {}) {
     ["camera", "spectrometer", "arm", "drill"].forEach((k, i) => (boxes[i].checked = design[k]));
     syncVisibility();
   };
+  const apply = (d) => {
+    design = clean(d);
+    progress = 0;
+    run_ = null;
+    syncControls();
+    rebuildRover();
+    readout();
+  };
+  const solving = solver({
+    kit,
+    onChange: () => {
+      result.hide();
+      verdictOut.textContent = "";
+      go.textContent = tx.go;
+    },
+    solve: () => {
+      const found = solveDesign(challenge);
+      if (!found) return null;
+      const mine = structuredClone(design);
+      const r = run(found, challenge);
+      const a = r.a;
+      const names = challenge.needs.map((k) => tx[k]);
+      return {
+        intro: tx.solveIntro,
+        lines: [
+          [tx.wheels, tx.solveWheels(found.wheels, found.wheelCm, nf(a.obstacleM * 100), nf(challenge.obstacleM * 100))],
+          [tx.power, found.power === "solar" ? tx.solveSolar(nf(found.areaM2, 1), nf(a.powerWh), nf(a.useWh)) : tx.solveRtg(nf(a.powerWh), nf(a.useWh))],
+          [tx.inst, tx.solveInst(names.join(", "))],
+        ],
+        sum: tx.solveSum(nf(a.massKg), nf(r.sols), nf(challenge.maxSols)),
+        apply: () => {
+          apply(found);
+          guide.set(3);
+        },
+        undo: () => apply(mine),
+      };
+    },
+  });
+
+  const saveNow = () => {
+    store.set((s) => {
+      s.projects = [{ id: `m${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+    });
+    drawList();
+  };
+  wheelCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), wheelCard.head.querySelector(".rk-chev"));
+  wheelCard.card.append(solving.note, view.canvas, el("p", "hint", tx.hint), el("p", "hint", tx.notToScale), wheelIn, wheelOut, wheelsRow);
+  energyCard.card.append(powerRow, areaIn, areaOut);
+  instCard.card.append(instRow);
+  const reads = card(tx.reads, foldable, "reads");
+  reads.card.append(readsOut);
+
+  // after the test: the stars, and what each star asks for
+  const showResult = (r) => {
+    const rt = rating(design, challenge);
+    result.show({
+      kit,
+      stars: rt.stars,
+      numbers: tx.resultNums(nf(r.a.massKg), nf(r.sols), nf(challenge.maxSols)),
+      rows: [
+        [rt.stars > 0, kit.star1],
+        [rt.reserve, tx.star2],
+        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
+      ],
+    });
+    saveStars(store, challenge.id, rt.stars);
+    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  go = button("uni-primary rk-go", tx.go, () => {
+    const r = run(design, challenge);
+    progress = 0;
+    place(0);
+    run_ = { result: r };
+    go.textContent = tx.again;
+    guide.set(4);
+    verdictOut.textContent = r.ok ? tx.verdictOk : r.stuck != null ? `${tx.stuckAt} ${tx.verdictNo}` : tx.verdictNo;
+    hooks.run?.(r, verdictOut.textContent);
+    store.set((s) => (s.last = structuredClone(design)));
+    if (r.ok)
+      store.set((s) => {
+        s.done ??= {};
+        s.done[challenge.id] ??= Date.now();
+      });
+    if (r.ok) showResult(r);
+    else result.hide();
+    missions.draw(challenge.id);
+  });
+
+  // saving
+  const savePart = fold(tx.saveTitle);
+  savePart.classList.add("rk-card");
+  const list = el("div", "rocket-list");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = tx.saveName;
+  name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
     list.replaceChildren(
@@ -483,12 +695,8 @@ export function roverWidget(lang, store, hooks = {}) {
             row.append(
               el("span", "", `${p.name} · ${nf(analyse(clean(p.design)).massKg)} kg`),
               button("uni-link", tx.load, () => {
-                design = clean(p.design);
-                progress = 0;
-                run_ = null;
-                syncControls();
-                rebuildRover();
-                readout();
+                result.hide();
+                apply(p.design);
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -514,12 +722,25 @@ export function roverWidget(lang, store, hooks = {}) {
   );
   savePart.append(saveRow, list, el("p", "hint", tx.saved));
 
+  // the rest of the text, in one fold
+  const why = el("details", "rocket-why");
+  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  const more = fold(kit.more);
+  more.classList.add("rk-card");
+  more.append(why, el("p", "hint", tx.left), el("p", "hint", tx.sources));
+
+  function drawAll() {
+    guide.draw();
+    missions.draw(challenge.id);
+    readout();
+  }
   if (hooks.flat === false) view.canvas.style.display = "none";
   syncVisibility();
   rebuild();
-  drawChallenges();
-  readout();
+  drawAll();
   drawList();
-  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  const launch = el("div", "rk-launch");
+  launch.append(verdictOut, go);
+  root.append(head, result.card, guide.card, missions.card, wheelCard.card, energyCard.card, instCard.card, reads.card, savePart, more, launch);
   return root;
 }
