@@ -4,6 +4,7 @@
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
 import { openHub } from "./hub.js";
+import { readAloud } from "./speak.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
@@ -11,6 +12,7 @@ import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stag
 
 const TEXT = {
   en: {
+    welcome: "Welcome to the rocket factory! :)",
     title: "Rocket Engineer on the island",
     close: "Close",
     model: "Play model: the island is made up, and sizes and heights in the picture are not to scale. The numbers use real NASA values. The Earth from space: NASA Blue Marble.",
@@ -21,6 +23,7 @@ const TEXT = {
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
   },
   de: {
+    welcome: "Willkommen in der Raketenfabrik! :)",
     title: "Raketen-Werkstatt auf der Insel",
     close: "Schließen",
     model: "Spielmodell: Die Insel ist erfunden, Größen und Höhen im Bild sind nicht maßstäblich. Die Zahlen rechnen mit echten NASA-Werten. Die Erde aus dem All: NASA Blue Marble.",
@@ -804,6 +807,20 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // ocean fills the screen, the picture of the last frame in space melts into the island's world, and the way down goes on to the pad
   let dive = null; // { t, dur, from, fromLook } the way down in the island's world
   const DIVE_FROM = 5200; // metres above the pad where the island melts in
+  // arrived at the pad: a greeting, in words on the picture and, with the automatic reading on, in the voice of the device (German or English)
+  let greeted = false;
+  function greet() {
+    if (greeted || opts.quick) return;
+    greeted = true;
+    const words = lang === "de" ? TEXT.de.welcome : TEXT.en.welcome;
+    if (!flight && !orbit && message.hidden) {
+      message.textContent = words;
+      message.classList.remove("bad");
+      message.hidden = false;
+      setTimeout(() => message.textContent === words && (message.hidden = true), 4500);
+    }
+    readAloud(lang === "de" ? "de" : "en", [words.replace(" :)", "")], null, false);
+  }
   const startDive = (dur, height) => {
     dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };
     controls.enabled = false;
@@ -864,6 +881,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       camera.lookAt(dive.fromLook.x * (1 - e), dive.fromLook.y * (1 - e) + 25 * e, dive.fromLook.z * (1 - e));
       if (dive.t >= 1) {
         dive = null;
+        greet();
         controls.enabled = true;
         controls.target.set(0, 25, 0);
         camera.position.copy(HOME);

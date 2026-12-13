@@ -708,12 +708,11 @@ export function rocketWidget(lang, store, hooks = {}) {
   const barRow = el("div", "rk-bar-row");
   barRow.append(bar, pct);
   const goalOut = el("p", "rk-goal", tx.orbitLine);
-  const status = el("div", "rk-status");
   const twrOut = el("p", "rk-twr");
   const numbers = el("div", "rocket-numbers");
   const detail = fold(tx.detailsTitle);
   detail.d.append(numbers);
-  stats.append(statRow, barRow, goalOut, status, twrOut, detail.d);
+  stats.append(statRow, barRow, goalOut, twrOut, detail.d); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
@@ -726,15 +725,8 @@ export function rocketWidget(lang, store, hooks = {}) {
     fill.style.width = `${Math.round(share * 100)}%`;
     bar.classList.toggle("full", dv >= ORBIT_MS);
     pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
-    twrOut.textContent = `${r.lifts ? "✓" : "✕"} ${tx.twrLine(num(tx, r.twr, 2))}`;
-    const enough = r.lifts && meets(design, challenge);
-    const kind = !r.lifts ? "bad" : enough ? "ok" : "mid";
-    const [head, sub, icon] =
-      kind === "bad" ? [tx.weakHead, tx.statusWeak, "✕"] : kind === "ok" ? [tx.readyHead, tx.readySub(tx.ch[challenge.id][0]), "✓"] : [tx.slowHead, tx.slowSub(num(tx, Math.max(0, ORBIT_MS - dv))), "!"];
-    const text = el("div");
-    text.append(el("strong", "", head), el("span", "", sub));
-    status.replaceChildren(el("i", "rk-status-icon", icon), text);
-    status.className = `rk-status ${kind}`;
+    twrOut.textContent = `✕ ${tx.twrLine(num(tx, r.twr, 2))}`;
+    twrOut.hidden = r.lifts;
     twrOut.classList.toggle("rocket-warn", !r.lifts); // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in

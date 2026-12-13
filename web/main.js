@@ -4186,6 +4186,7 @@ function approachPlanet(name, rate = 1.3) {
   if (!body) return Promise.resolve({ rate });
   if (approach) releaseApproach(false);
   selectBody(solar, body, true); // the story and the menus as for any visit; its own flight is replaced below
+  tellOwnStory(); // the workshop is going to open: the text of the place (the Earth as the point of reference of the map) is not read over it
   flight = null;
   const mesh = body.mesh;
   const R = mesh.geometry.parameters.radius * mesh.scale.x;
