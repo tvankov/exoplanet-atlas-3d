@@ -81,6 +81,34 @@ export function verdict(design, ch) {
   if (r.dv < ORBIT_MS) return "slow";
   return "ok";
 }
+// The workshop finds a rocket for a mission when somebody cannot: the lightest one of a coarse grid that still does the mission (one stage,
+// then two, then three; the first number of stages that has an answer wins). null when nothing of the grid does it.
+export function solveDesign(ch) {
+  const names = Object.keys(ENGINES);
+  const counts = [1, 2, 3, 4, 5, 7, 9];
+  const props = [10, 20, 40, 80, 150, 300, 600, 1000, 1600, 2400, 3000];
+  const options = [];
+  for (const engine of names) for (const count of counts) for (const propT of props) options.push({ engine, count, propT });
+  const payloadT = ch.payloadT;
+  let best = null;
+  const consider = (stages) => {
+    const d = { payloadT, stages };
+    if (!meets(d, ch)) return;
+    const r = analyse(d, { gravityLoss: !!ch.gravityLoss });
+    // with a margin, and with thrust enough in every stage (a stage that could hardly move its load would be no answer)
+    if (r.twr < 1.2 || r.stages.some((x) => x.twr < 0.25)) return;
+    if (ch.id !== "liftoff" && r.dv < ORBIT_MS * 1.05) return;
+    if (!best || r.liftoffKg < best.kg) best = { kg: r.liftoffKg, design: d };
+  };
+  for (const a of options) consider([a]);
+  if (best) return best.design;
+  for (const a of options) for (const b of options) consider([a, b]);
+  if (best) return best.design;
+  // three stages: the upper two with a smaller grid, the engines of the upper stages are the sparing ones
+  const upper = options.filter((o) => o.engine !== "F1" && o.count <= 5 && o.propT <= 1600);
+  for (const a of options) for (const b of upper) for (const c of upper) consider([a, b, c]);
+  return best?.design ?? null;
+}
 export function clean(design) {
   const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const stages = (Array.isArray(design?.stages) ? design.stages : []).slice(0, 3).map((s) => ({
@@ -115,6 +143,9 @@ const TEXT = {
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "Quick guide",
     statsTitle: "Numbers of your rocket",
+    solveBtn: "No idea? Solve it for me",
+    solveNote: "This is one rocket that does the mission. Look at which engines and how much propellant it has, then press Launch.",
+    solveNone: "No answer was found for this mission.",
     guideGoal: "Build a rocket that is fast enough to circle the Earth.",
     steps: [
       ["Pick an engine", "The engine pushes the rocket up. Use the arrows to take another one. The first one is fine."],
@@ -214,6 +245,9 @@ const TEXT = {
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "Kurzanleitung",
     statsTitle: "Zahlen deiner Rakete",
+    solveBtn: "Keine Idee? Automatisch lösen",
+    solveNote: "Das ist eine Rakete, die die Mission schafft. Schau dir an, welche Triebwerke und wie viel Treibstoff sie hat, und drücke dann Starten.",
+    solveNone: "Für diese Mission wurde keine Lösung gefunden.",
     guideGoal: "Baue eine Rakete, die schnell genug ist, um die Erde zu umkreisen.",
     steps: [
       ["Triebwerk wählen", "Das Triebwerk schiebt die Rakete nach oben. Mit den Pfeilen wählst du ein anderes. Das erste passt schon."],
@@ -562,6 +596,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const mission = el("div", "rk-mission");
   const checklist = el("ul", "rk-check");
   const selectChallenge = (c) => {
+    solveNote.hidden = true;
     challenge = c;
     if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
     flight = null;
@@ -600,7 +635,20 @@ export function rocketWidget(lang, store, hooks = {}) {
       })
     );
   };
-  chPart.append(chHead, nums, mission, checklist);
+  // for somebody who cannot find it: a rocket that does the mission, set for him (and a line that says to look at how it is made)
+  const solveNote = el("p", "hint rk-solve-note");
+  solveNote.hidden = true;
+  const solveBtn = button("uni-link rk-solve", tx.solveBtn, () => {
+    const found = solveDesign(challenge);
+    solveNote.hidden = false;
+    solveNote.textContent = found ? tx.solveNote : tx.solveNone;
+    if (!found) return;
+    design = clean(found);
+    flight = null;
+    step = 3;
+    drawAll();
+  });
+  chPart.append(chHead, nums, mission, checklist, solveBtn, solveNote);
   foldable(chPart, chHead);
 
   // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
@@ -752,6 +800,8 @@ export function rocketWidget(lang, store, hooks = {}) {
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
     massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
     drawChecklist(r);
+    solveBtn.hidden = r.lifts && meets(design, challenge); // only while the mission is not done
+    if (!solveBtn.hidden) solveNote.hidden = true;
     const dv = Math.max(0, r.dv);
     dvV.textContent = `${num(tx, dv)} / ${num(tx, ORBIT_MS)} m/s`;
     const share = Math.min(1, dv / ORBIT_MS);

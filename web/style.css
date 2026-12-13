@@ -7348,3 +7348,25 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-card.shut > :not(.rk-card-head) {
   display: none;
 }
+
+.island-panel button.rk-solve {
+  display: block;
+  text-decoration: none;
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 180, 90, 0.7);
+  background: rgba(255, 150, 60, 0.1);
+  color: #ffd2a0;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.island-panel button.rk-solve[hidden],
+.rk-solve-note[hidden] {
+  display: none;
+}
+.rk-solve-note {
+  margin: 8px 0 0;
+  color: #d6e2fa;
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, meets, verdict, clean, CHALLENGES, ENGINES, G0, ORBIT_MS } from "../web/rocketsim.js";
+import { analyse, meets, verdict, clean, solveDesign, CHALLENGES, ENGINES, G0, ORBIT_MS } from "../web/rocketsim.js";
 import { mergeSims } from "../web/state-merge.js";
 
 const one = (propT, count = 1, payloadT = 1) => ({ payloadT, stages: [{ engine: "F1", count, propT }] });
@@ -42,4 +42,14 @@ test("merging saved rockets of two devices keeps both and the earlier challenge"
   const m = mergeSims(a, b).rocket;
   assert.deepEqual(m.projects.map((p) => p.name), ["A2", "B"]);
   assert.deepEqual(m.done, { orbit: 3, heavy: 4 });
+});
+
+test("the automatic solution does every mission, with a margin", () => {
+  for (const ch of CHALLENGES) {
+    const d = solveDesign(ch);
+    assert.ok(d, ch.id);
+    assert.ok(meets(d, ch), ch.id);
+    assert.deepEqual(clean(d), d); // inside the limits of the workshop
+    if (ch.id !== "liftoff") assert.ok(analyse(d, { gravityLoss: !!ch.gravityLoss }).dv >= ORBIT_MS * 1.05, ch.id);
+  }
 });
