@@ -7349,22 +7349,20 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   display: none;
 }
 
+.rk-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .island-panel button.rk-solve {
-  display: block;
-  text-decoration: none;
-  margin: 10px auto 0;
-  padding: 8px 14px;
-  border-radius: 12px;
-  border: 1px dashed rgba(255, 180, 90, 0.7);
-  background: rgba(255, 150, 60, 0.1);
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 180, 90, 0.7);
+  background: rgba(255, 150, 60, 0.12);
   color: #ffd2a0;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   cursor: pointer;
-}
-.island-panel button.rk-solve[hidden],
-.rk-solve-note[hidden] {
-  display: none;
 }
 .rk-solve-note {
   margin: 8px 0 0;

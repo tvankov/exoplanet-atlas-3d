@@ -143,7 +143,8 @@ const TEXT = {
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "Quick guide",
     statsTitle: "Numbers of your rocket",
-    solveBtn: "No idea? Solve it for me",
+    solveBtn: "Solve",
+    solveTitle: "Solve the open mission for me",
     solveNote: "This is one rocket that does the mission. Look at which engines and how much propellant it has, then press Launch.",
     solveNone: "No answer was found for this mission.",
     guideGoal: "Build a rocket that is fast enough to circle the Earth.",
@@ -245,7 +246,8 @@ const TEXT = {
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "Kurzanleitung",
     statsTitle: "Zahlen deiner Rakete",
-    solveBtn: "Keine Idee? Automatisch lösen",
+    solveBtn: "Lösen",
+    solveTitle: "Die offene Mission automatisch lösen",
     solveNote: "Das ist eine Rakete, die die Mission schafft. Schau dir an, welche Triebwerke und wie viel Treibstoff sie hat, und drücke dann Starten.",
     solveNone: "Für diese Mission wurde keine Lösung gefunden.",
     guideGoal: "Baue eine Rakete, die schnell genug ist, um die Erde zu umkreisen.",
@@ -638,7 +640,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   // for somebody who cannot find it: a rocket that does the mission, set for him (and a line that says to look at how it is made)
   const solveNote = el("p", "hint rk-solve-note");
   solveNote.hidden = true;
-  const solveBtn = button("uni-link rk-solve", tx.solveBtn, () => {
+  const solveBtn = button("rk-solve", `✨ ${tx.solveBtn}`, () => {
     const found = solveDesign(challenge);
     solveNote.hidden = false;
     solveNote.textContent = found ? tx.solveNote : tx.solveNone;
@@ -648,7 +650,9 @@ export function rocketWidget(lang, store, hooks = {}) {
     step = 3;
     drawAll();
   });
-  chPart.append(chHead, nums, mission, checklist, solveBtn, solveNote);
+  solveBtn.title = tx.solveTitle;
+  solveBtn.setAttribute("aria-label", tx.solveTitle);
+  chPart.append(chHead, nums, mission, checklist);
   foldable(chPart, chHead);
 
   // your rocket: the engine of each stage with arrows, then the folds for the configuration and the propellant
@@ -661,7 +665,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   });
   quickSave.setAttribute("aria-label", tx.quickSave);
   quickSave.title = tx.quickSave;
-  rhead.append(el("h4", "", tx.yourRocket), quickSave);
+  const rtools = el("span", "rk-tools"); // next to the title: solve it for me, and save
+  rtools.append(solveBtn, quickSave);
+  rhead.append(el("h4", "", tx.yourRocket), rtools);
   const stagesBox = el("div", "rk-stages");
   const fold = (summaryText) => {
     const d = el("details", "rk-fold");
@@ -760,7 +766,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   });
-  rocketCard.append(rhead, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
+  rocketCard.append(rhead, solveNote, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
   foldable(rocketCard, rhead);
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
@@ -800,8 +806,6 @@ export function rocketWidget(lang, store, hooks = {}) {
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
     massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
     drawChecklist(r);
-    solveBtn.hidden = r.lifts && meets(design, challenge); // only while the mission is not done
-    if (!solveBtn.hidden) solveNote.hidden = true;
     const dv = Math.max(0, r.dv);
     dvV.textContent = `${num(tx, dv)} / ${num(tx, ORBIT_MS)} m/s`;
     const share = Math.min(1, dv / ORBIT_MS);
