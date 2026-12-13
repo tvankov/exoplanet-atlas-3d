@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, clean, checks, meets, doseMsv, CHALLENGES, DEFAULT_DESIGN, SURFACE_MSV_DAY, NIGHT_H } from "../web/moonbase-model.js";
+import { analyse, clean, checks, meets, doseMsv, CHALLENGES, DEFAULT_DESIGN, SURFACE_MSV_DAY, NIGHT_H, solveDesign, rating } from "../web/moonbase-model.js";
 
 const camp = CHALLENGES.find((c) => c.id === "camp");
 const base = CHALLENGES.find((c) => c.id === "base");
@@ -55,4 +55,23 @@ test("each mission can be solved within the lander's mass", () => {
 test("the long night cannot be crossed on a battery alone within the lander's mass", () => {
   const d = { ...DEFAULT_DESIGN, site: "equator", modules: 3, batteryKwh: 5000, reactor: false, mine: false };
   assert.equal(analyse(d).massOk, false);
+});
+
+test("the solve button: every mission has an answer, and it earns three stars", () => {
+  for (const ch of CHALLENGES) {
+    const d = solveDesign(ch);
+    assert.ok(d, ch.id);
+    assert.ok(meets(d, ch), ch.id);
+    assert.equal(rating(d, ch).stars, 3, ch.id);
+  }
+});
+
+test("stars: none when the mission fails, a margin for the second, a light base for the third", () => {
+  const ch = CHALLENGES.find((c) => c.id === "camp");
+  assert.equal(rating({ ...DEFAULT_DESIGN, crew: 1, days: 7 }, ch).stars, 0);
+  const lean = solveDesign(ch);
+  const heavy = { ...lean, modules: 4, areaM2: 100, batteryKwh: 500, coverM: 3 }; // a margin, but far too heavy
+  const h = rating(heavy, ch);
+  assert.ok(h.reserve && !h.light);
+  assert.equal(h.stars, 2);
 });

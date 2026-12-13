@@ -147,3 +147,46 @@ export function checks(design, ch) {
   ];
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);
+
+// A base for a mission when somebody cannot find one: the place, the people and the stay as the mission asks; the modules, the cover of dust, the
+// reactor and the ice mine searched; the panels and the battery as small as the budget allows with a margin (the panels 10 % and the battery
+// 20 % above the need, the dose at most four fifths of the limit). The lightest one that does the mission wins. null when nothing does.
+export const MARGIN = { power: 1.1, battery: 1.2, dose: 0.8 };
+const reserveOf = (d, a, ch) => a.supplyDayW >= (a.loadW + a.rechargeW) * MARGIN.power && d.batteryKwh >= a.batteryNeedKwh * MARGIN.battery && a.dose <= ch.doseMsv * MARGIN.dose;
+export function solveDesign(ch) {
+  let best = null;
+  const factor = SITES[ch.site].factor;
+  for (let modules = 1; modules <= 8; modules++)
+    for (let coverM = 0; coverM <= 4; coverM += 0.5)
+      for (const reactor of [false, true])
+        for (const mine of [false, true]) {
+          const base = { site: ch.site, crew: ch.crew, modules, coverM, areaM2: 10, batteryKwh: 0, reactor, mine, days: ch.days };
+          const a0 = analyse(base);
+          const needW = (a0.loadW + a0.rechargeW) * MARGIN.power - (reactor ? REACTOR.w : 0);
+          const areaM2 = Math.max(10, Math.ceil(needW / (SOLAR_W_M2 * factor)));
+          const batteryKwh = Math.ceil((a0.batteryNeedKwh * MARGIN.battery) / 50) * 50;
+          if (areaM2 > 1200 || batteryKwh > 5000) continue;
+          const d = clean({ ...base, areaM2, batteryKwh });
+          const a = analyse(d);
+          if (!meets(d, ch) || !reserveOf(d, a, ch)) continue;
+          if (!best || a.massKg < best.kg) best = { kg: a.massKg, design: d };
+        }
+  return best?.design ?? null;
+}
+
+// The stars for a design that does a mission: one for doing it, a second for doing it with a margin (see MARGIN), a third for a light base
+// (at most 1.25 times the mass of the one solveDesign finds). Returns { stars, reserve, light, limitKg, kg }; 0 stars when the mission is not done.
+const lightestKg = {};
+export function rating(design, ch) {
+  const d = clean(design);
+  const a = analyse(d);
+  if (!meets(d, ch)) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: a.massKg };
+  if (lightestKg[ch.id] === undefined) {
+    const found = solveDesign(ch);
+    lightestKg[ch.id] = found ? analyse(found).massKg : Infinity;
+  }
+  const limitKg = lightestKg[ch.id] * 1.25;
+  const reserve = reserveOf(d, a, ch);
+  const light = a.massKg <= limitKg;
+  return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: a.massKg };
+}

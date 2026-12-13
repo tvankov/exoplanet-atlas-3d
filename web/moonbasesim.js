@@ -1,9 +1,10 @@
 // Simulation "Moon Base": the controls of the base (site, crew, habitat modules, dust cover, solar panels, battery, reactor, ice mine, length of the
 // stay), what they mean, the check against a mission, and saving. There is no picture of its own: the base is built in 3D on the Moon
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
-import { el, button, part } from "./alphaplay.js";
-import { numText, toLog, fromLog } from "./sim3d.js";
-import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, doseMsv } from "./moonbase-model.js";
+import { el, button } from "./alphaplay.js";
+import { numText, toLog, fromLog, bundled } from "./sim3d.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
+import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
 
 const TEXT = {
@@ -69,6 +70,29 @@ const TEXT = {
     ],
     left: "Left out: the dust that sticks to everything, the heat of the day and the cold of the night in the machines, meteorites, moonquakes, the repairs, the life support's own losses and the way there. The numbers of panels, battery, reactor, mine, modules and lander are model assumptions.",
     sources: "Sources: NASA (Moon fact sheet; SORCE, 1,361 W/m²; LCROSS and LRO for the ice and the light at the pole; Baseline Values and Assumptions Document for oxygen and water; Kilopower and Fission Surface Power), Chang'e-4 (Zhang et al. 2020, radiation on the surface). Mass and power of the parts are model assumptions.",
+    sub: "Site. Power. Shelter.",
+    cardPlace: "Place and people",
+    cardBase: "The base",
+    cardPower: "Power and water",
+    chShort: { camp: "Camp", base: "Base", night: "Night", safe: "Safe" },
+    chGoal: { camp: "2 people, 14 days, south pole.", base: "4 people, 180 days, south pole.", night: "4 people, 60 days, equator, with 14 days of night.", safe: "6 people, one year, under 100 mSv." },
+    guideGoal: "Build a base where the crew can live on the Moon: power in the light and in the dark, room, shelter from radiation, and a lander that can bring it.",
+    steps: [
+      ["Place and people", "Choose where the base stands, how many people stay and for how many days. The mission says what it asks for."],
+      ["Shelter and power", "Modules give room, a layer of dust keeps the radiation out. Panels give power in the light; a battery or a reactor carries the base through the dark."],
+      ["Check", "Look at the list of the mission: every line must be green. Then press the button below."],
+      ["Did it work?", "Then choose the next mission. If not, change what is red and check again."],
+    ],
+    star2: "With a margin: panels 10 % and battery 20 % above the need, and a dose of at most four fifths of the limit",
+    star3: (t) => `Built light: at most ${t} kg to land`,
+    resultNums: (kg, dose, d) => `Mass ${kg} kg · dose ${dose} mSv · stay ${d} days`,
+    solveIntro: "This is one base that does the mission. Look at its modules, its dust cover and its power, then press Check the mission.",
+    solveRoom: (n, m3, need) => `Number: ${n}. Together ${m3} m³ of room, and the crew needs ${need} m³.`,
+    solveCover: (m, dose, limit) => `Layer: ${m} m. The dose for the whole stay is ${dose} mSv, and the limit of the mission is ${limit} mSv.`,
+    solvePower: (a, kw, need, reactor) => `${a} m² of panels give ${kw} kW in sunlight, and the base needs ${need} kW.${reactor ? " The reactor adds 10 kW day and night." : ""}`,
+    solveBattery: (kwh, h, need) => `${kwh} kWh for a dark spell of ${h} hours (${need} kWh are needed).`,
+    solveMine: (on) => (on ? "Switched on: it makes the water for drinking and for oxygen, so that less has to come from the Earth." : "Left out: all the water for the stay comes from the Earth."),
+    solveSum: (kg, limit) => `Together ${kg} kg. A big lander puts up to ${limit} kg on the Moon.`,
   },
   de: {
     title: "Mondbasis",
@@ -132,9 +156,82 @@ const TEXT = {
     ],
     left: "Nicht enthalten: der Staub, der an allem klebt, die Hitze des Tages und die Kälte der Nacht in den Maschinen, Meteoriten, Mondbeben, die Reparaturen, die Verluste der Lebenserhaltung und der Weg dorthin. Die Zahlen für Solarzellen, Batterie, Reaktor, Mine, Module und Lander sind Modellannahmen.",
     sources: "Quellen: NASA (Mond-Datenblatt; SORCE, 1.361 W/m²; LCROSS und LRO für Eis und Licht am Pol; Baseline Values and Assumptions Document für Sauerstoff und Wasser; Kilopower und Fission Surface Power), Chang'e-4 (Zhang u. a. 2020, Strahlung an der Oberfläche). Masse und Leistung der Teile sind Modellannahmen.",
+    sub: "Ort. Strom. Schutz.",
+    cardPlace: "Ort und Menschen",
+    cardBase: "Die Basis",
+    cardPower: "Strom und Wasser",
+    chShort: { camp: "Lager", base: "Basis", night: "Nacht", safe: "Sicher" },
+    chGoal: { camp: "2 Menschen, 14 Tage, Südpol.", base: "4 Menschen, 180 Tage, Südpol.", night: "4 Menschen, 60 Tage, Äquator, mit 14 Tagen Nacht.", safe: "6 Menschen, ein Jahr, unter 100 mSv." },
+    guideGoal: "Baue eine Basis, in der die Besatzung auf dem Mond leben kann: Strom im Licht und im Dunkeln, Platz, Schutz vor Strahlung und ein Lander, der alles bringen kann.",
+    steps: [
+      ["Ort und Menschen", "Wähle, wo die Basis steht, wie viele Menschen bleiben und wie viele Tage. Die Mission sagt dir, was sie verlangt."],
+      ["Schutz und Strom", "Module geben Platz, eine Schicht Staub hält die Strahlung ab. Solarzellen geben Strom im Licht; eine Batterie oder ein Reaktor trägt die Basis durch die Dunkelheit."],
+      ["Prüfen", "Sieh dir die Liste der Mission an: Jede Zeile muss grün sein. Dann drücke den Knopf unten."],
+      ["Hat es geklappt?", "Dann wähle die nächste Mission. Wenn nicht, ändere, was rot ist, und prüfe noch einmal."],
+    ],
+    star2: "Mit Reserve: Solarzellen 10 % und Batterie 20 % über dem Bedarf, und eine Dosis von höchstens vier Fünfteln der Grenze",
+    star3: (t) => `Leicht gebaut: höchstens ${t} kg zu landen`,
+    resultNums: (kg, dose, d) => `Masse ${kg} kg · Dosis ${dose} mSv · Aufenthalt ${d} Tage`,
+    solveIntro: "Das ist eine Basis, die die Mission schafft. Sieh dir ihre Module, ihre Staubschicht und ihren Strom an, und drücke dann Mission prüfen.",
+    solveRoom: (n, m3, need) => `Anzahl: ${n}. Zusammen ${m3} m³ Platz, und die Besatzung braucht ${need} m³.`,
+    solveCover: (m, dose, limit) => `Schicht: ${m} m. Die Dosis für den ganzen Aufenthalt beträgt ${dose} mSv, und die Grenze der Mission ist ${limit} mSv.`,
+    solvePower: (a, kw, need, reactor) => `${a} m² Solarzellen geben ${kw} kW im Sonnenlicht, und die Basis braucht ${need} kW.${reactor ? " Der Reaktor liefert Tag und Nacht 10 kW dazu." : ""}`,
+    solveBattery: (kwh, h, need) => `${kwh} kWh für eine dunkle Zeit von ${h} Stunden (nötig sind ${need} kWh).`,
+    solveMine: (on) => (on ? "Eingeschaltet: Sie macht das Wasser zum Trinken und für den Sauerstoff, sodass weniger von der Erde kommen muss." : "Weggelassen: Das ganze Wasser für den Aufenthalt kommt von der Erde."),
+    solveSum: (kg, limit) => `Zusammen ${kg} kg. Ein großer Lander setzt bis zu ${limit} kg auf den Mond.`,
+  },
+  ja: {
+    sub: "場所。電力。防護。",
+    cardPlace: "場所と人",
+    cardBase: "基地",
+    cardPower: "電力と水",
+    chShort: { camp: "キャンプ", base: "基地", night: "夜", safe: "安全" },
+    chGoal: { camp: "2人、14日、南極。", base: "4人、180日、南極。", night: "4人、60日、赤道、14日間の夜あり。", safe: "6人、1年、100 mSv未満。" },
+    guideGoal: "乗員が月で暮らせる基地を作ろう：明るい間も暗い間も電力があり、広さがあり、放射線から守られ、着陸機で運べること。",
+    steps: [
+      ["場所と人", "基地の場所、滞在する人数、日数を決めます。必要なことはミッションに書いてあります。"],
+      ["防護と電力", "モジュールが広さになり、月の砂の層が放射線を防ぎます。パネルは明るい間の電力、バッテリーか原子炉が暗い間を支えます。"],
+      ["確認", "ミッションのリストを見ます：すべての行が緑になるはずです。そうしたら下のボタンを押します。"],
+      ["うまくいった？", "それなら次のミッションを選びます。だめなら、赤いところを直してもう一度確認します。"],
+    ],
+    star2: "余裕あり：パネル10 %、バッテリー20 %が必要量より多く、線量が上限の5分の4以下",
+    star3: (t) => `軽量：着陸質量 ${t} kg 以下`,
+    resultNums: (kg, dose, d) => `質量 ${kg} kg · 線量 ${dose} mSv · 滞在 ${d} 日`,
+    solveIntro: "ミッションを達成する基地の一例です。モジュール、砂の層、電力を見てから、ミッションを確認を押してください。",
+    solveRoom: (n, m3, need) => `数：${n}つ。合計${m3} m³の広さで、乗員には${need} m³が必要です。`,
+    solveCover: (m, dose, limit) => `層：${m} m。滞在全体の線量は${dose} mSvで、ミッションの上限は${limit} mSvです。`,
+    solvePower: (a, kw, need, reactor) => `${a} m²のパネルが日光で${kw} kW出し、基地には${need} kW必要です。${reactor ? "原子炉が昼も夜も10 kWを足します。" : ""}`,
+    solveBattery: (kwh, h, need) => `${kwh} kWh、暗い時間${h}時間のため（必要なのは${need} kWh）。`,
+    solveMine: (on) => (on ? "稼働中：飲み水と酸素のための水を作るので、地球から運ぶ量が減ります。" : "なし：滞在中の水はすべて地球から運びます。"),
+    solveSum: (kg, limit) => `合計 ${kg} kg。大型着陸機は月に最大${limit} kg降ろせます。`,
+  },
+  bg: {
+    sub: "Място. Ток. Защита.",
+    cardPlace: "Място и хора",
+    cardBase: "Базата",
+    cardPower: "Ток и вода",
+    chShort: { camp: "Лагер", base: "База", night: "Нощ", safe: "Безопасно" },
+    chGoal: { camp: "2 души, 14 дни, южния полюс.", base: "4 души, 180 дни, южния полюс.", night: "4 души, 60 дни, екватора, с 14 дни нощ.", safe: "6 души, една година, под 100 mSv." },
+    guideGoal: "Построй база, в която екипажът може да живее на Луната: ток на светло и на тъмно, място, защита от радиация и спускаем апарат, който може да я донесе.",
+    steps: [
+      ["Място и хора", "Избери къде стои базата, колко души остават и колко дни. Мисията казва какво изисква."],
+      ["Защита и ток", "Модулите дават място, пласт прах задържа радиацията. Панелите дават ток на светло, а батерия или реактор изкарват базата през тъмното."],
+      ["Провери", "Погледни списъка на мисията: всеки ред трябва да е зелен. После натисни бутона отдолу."],
+      ["Получи ли се?", "Тогава избери следващата мисия. Ако не, промени червеното и провери пак."],
+    ],
+    star2: "Със запас: панели с 10 % и батерия с 20 % над нуждата, и доза най-много четири пети от границата",
+    star3: (t) => `Лека: най-много ${t} кг за кацане`,
+    resultNums: (kg, dose, d) => `Маса ${kg} кг · доза ${dose} mSv · престой ${d} дни`,
+    solveIntro: "Това е една база, която изпълнява мисията. Виж модулите, праха отгоре и тока ѝ, после натисни Провери мисията.",
+    solveRoom: (n, m3, need) => `Брой: ${n}. Заедно ${m3} m³ място, а екипажът изисква ${need} m³.`,
+    solveCover: (m, dose, limit) => `Пласт: ${m} м. Дозата за целия престой е ${dose} mSv, а границата на мисията е ${limit} mSv.`,
+    solvePower: (a, kw, need, reactor) => `${a} m² панели дават ${kw} kW на слънце, а базата изисква ${need} kW.${reactor ? " Реакторът добавя 10 kW денонощно." : ""}`,
+    solveBattery: (kwh, h, need) => `${kwh} kWh за тъмен период от ${h} часа (нужни са ${need} kWh).`,
+    solveMine: (on) => (on ? "Включена: прави водата за пиене и за кислород, така че по-малко трябва да идва от Земята." : "Пропусната: цялата вода за престоя идва от Земята."),
+    solveSum: (kg, limit) => `Общо ${kg} кг. Голям спускаем апарат оставя до ${limit} кг на Луната.`,
   },
 };
-export const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+export const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -149,41 +246,78 @@ const slider = (min, max, step, value, text) => {
   return s;
 };
 
-// store: { get() -> { last, projects, done }, set(mutate) }
+// the pictures of the missions and of the head
+const MISSION_ART = {
+  camp: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#8c8f98"/><path d="M12 38l10-18 10 18z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><path d="M22 38v-8h4v8" fill="#2a3552"/><circle cx="38" cy="10" r="5" fill="#cfd4de"/><circle cx="36" cy="9" r="1.2" fill="#aab1c2"/></svg>`,
+  base: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#8c8f98"/><path d="M8 38q0-16 14-16t14 16z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><rect x="18" y="30" width="8" height="8" rx="1" fill="#4aa3ff" opacity=".8"/><rect x="38" y="30" width="8" height="5" fill="#1c3a8a" stroke="#6cb2ff"/><path d="M42 35v5" stroke="#8795b3" stroke-width="1.5"/></svg>`,
+  night: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#5a606e"/><path d="M24 6a18 18 0 0 1 0 36a14 18 0 0 0 0-36z" fill="#14181f"/><circle cx="17" cy="19" r="3" fill="#464b57"/><circle cx="14" cy="31" r="2" fill="#464b57"/><path d="M36 6l1.4 3 3-1.4-1.4 3 3 1.4-3.2.8" stroke="#ffd25a" stroke-width="1.2" fill="none"/><circle cx="40" cy="8" r="2" fill="#ffd25a"/></svg>`,
+  safe: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 44q22-8 44 0v4H2z" fill="#8c8f98"/><path d="M4 42q6-22 20-22t20 22z" fill="#a39888"/><path d="M12 42q4-12 12-12t12 12z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.4"/><path d="M24 4l9 3v8q0 8-9 12q-9-4-9-12V7z" fill="#2f8cff" opacity=".85" stroke="#cfe6ff" stroke-width="1.4"/><path d="M20 15l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
+const MOON_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="mbg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#cfd4de" stop-opacity=".45"/><stop offset="1" stop-color="#cfd4de" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#mbg)"/><path d="M4 50q28-14 56 0v10H4z" fill="#8c8f98"/><path d="M14 48q0-20 18-20t18 20z" fill="#dfe6f5" stroke="#8795b3" stroke-width="2"/><rect x="28" y="38" width="8" height="10" rx="1" fill="#4aa3ff" opacity=".8"/><circle cx="50" cy="12" r="6" fill="#cfd4de"/><circle cx="48" cy="11" r="1.5" fill="#aab1c2"/></svg>`;
+
+// store: { get() -> { last, projects, done, stars }, set(mutate) }
 // hooks (the base on the Moon, moonbase3d.js): change(design, analysis) after every change, check(ok, text) after the mission check
 export function moonbaseWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
+  const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
   const root = el("div", "sun-play rocket-sim sat-sim");
+  const foldable = folds("moonbase-folds"); // the cards keep their state in this browser
+  const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
 
-  const chPart = part(tx.challenges);
-  const chRow = el("div", "rocket-challenges");
-  const goal = el("p", "hint");
-  const checkList = el("ul", "sat-checks");
-  const verdictOut = el("p", "rocket-verdict");
-  const drawChallenges = () => {
-    chRow.replaceChildren(
-      ...CHALLENGES.map((c) =>
-        button(`sun-layer${c === challenge ? " on" : ""}`, `${store.get().done?.[c.id] ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
-          challenge = c;
-          verdictOut.textContent = "";
-          drawChallenges();
-        })
-      )
-    );
-    goal.textContent = tx.ch[challenge.id][1];
+  // ---- the cards: head, result, quick guide, missions, place and people, the base, power and water, the numbers, the check at the foot
+  const head = headBar(MOON_SVG, tx.title, tx.sub);
+  const result = resultCard();
+  const placeCard = card(tx.cardPlace, foldable, "place");
+  const baseCard = card(tx.cardBase, foldable, "base");
+  const powerCard = card(tx.cardPower, foldable, "power");
+  let checkBtn = null;
+  const guide = guideCard({
+    kit,
+    goal: tx.guideGoal,
+    steps: tx.steps,
+    foldable,
+    shutAtFirst: hasPlayed,
+    onStep: (n) => {
+      placeCard.card.classList.toggle("hot", n === 1);
+      baseCard.card.classList.toggle("hot", n === 2);
+      powerCard.card.classList.toggle("hot", n === 2);
+      checkBtn?.classList.toggle("hot", n === 3);
+    },
+  });
+  const verdictOut = el("strong", "rk-verdict");
+  const selectChallenge = (id) => {
+    solving.hide();
+    challenge = CHALLENGES.find((c) => c.id === id);
+    verdictOut.textContent = "";
+    result.hide();
+    drawAll();
   };
-  chPart.append(chRow, goal);
+  const missions = missionCard({
+    kit,
+    ids: CHALLENGES.map((c) => c.id),
+    art: (id) => MISSION_ART[id],
+    shortName: (id) => tx.chShort[id],
+    fullName: (id) => tx.ch[id][0],
+    goalText: (id) => tx.chGoal[id],
+    store,
+    foldable,
+    select: selectChallenge,
+  });
+  const touched = (n) => {
+    guide.to(n);
+    result.hide();
+  };
 
-  const buildPart = part(tx.title);
   const siteRow = el("div", "rocket-challenges");
   const drawSite = () =>
     siteRow.replaceChildren(
       ...["pole", "equator"].map((k) =>
         button(`sun-layer${design.site === k ? " on" : ""}`, tx[k], () => {
           design.site = k;
+          touched(2);
           drawSite();
           changed();
         })
@@ -195,7 +329,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const areaIn = slider(0, 1000, 1, toLog(design.areaM2, 10, 1200), tx.area);
   const batIn = slider(0, 100, 1, Math.round(design.batteryKwh / 50), tx.battery);
   const daysIn = slider(0, 1000, 1, toLog(design.days, 7, 730), tx.days);
-  const outs = Object.fromEntries(["crew", "modules", "cover", "area", "battery", "days"].map((k) => [k, el("p", "hint")]));
+  const outs = Object.fromEntries(["crew", "modules", "cover", "area", "battery", "days"].map((k) => [k, el("p", "rk-line")]));
   const box = (key) => {
     const label = el("label", "sat-box");
     const c = el("input");
@@ -203,6 +337,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     c.checked = !!design[key];
     c.addEventListener("change", () => {
       design[key] = c.checked;
+      touched(3);
       changed();
     });
     label.append(c, " ", tx[key]);
@@ -219,6 +354,8 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     design.batteryKwh = +batIn.value * 50;
     design.days = Math.round(fromLog(+daysIn.value, 7, 730));
   };
+  // the picture on the Moon is told of a change at most every 150 ms (it builds the parts anew each time)
+  const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design), challenge));
   const readout = () => {
     const r = analyse(design);
     outs.crew.textContent = `${tx.crew}: ${design.crew}`;
@@ -236,40 +373,18 @@ export function moonbaseWidget(lang, store, hooks = {}) {
       el("p", r.dose <= challenge.doseMsv ? "" : "rocket-warn", `${tx.dose}: ${nf(r.dose)} mSv · ${tx.doseNote} ${nf(doseMsv(design.days, 0))} mSv`),
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
     );
-    hooks.change?.(structuredClone(design), r, challenge);
+    // what the mission asks for, ticked off as the base changes
+    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]));
+    notify();
   };
   const changed = () => {
     shape();
     readout();
   };
-  for (const i of [crewIn, modIn, coverIn, areaIn, batIn, daysIn]) i.addEventListener("input", changed);
+  for (const i of [crewIn, daysIn]) i.addEventListener("input", () => (touched(2), changed()));
+  for (const i of [modIn, coverIn, areaIn, batIn]) i.addEventListener("input", () => (touched(3), changed()));
 
-  const checkBtn = button("uni-primary", tx.check, () => {
-    const list = checks(design, challenge);
-    checkList.replaceChildren(...list.map((c) => el("li", c.ok ? "sat-ok" : "sat-no", `${c.ok ? "✓" : "✗"} ${tx.rows[c.id]}`)));
-    const ok = list.every((c) => c.ok);
-    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
-    hooks.check?.(ok, verdictOut.textContent);
-    store.set((s) => (s.last = structuredClone(design)));
-    if (ok)
-      store.set((s) => {
-        s.done ??= {};
-        s.done[challenge.id] ??= Date.now();
-      });
-    drawChallenges();
-  });
-  const why = el("details", "rocket-why");
-  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
-  buildPart.append(el("h4", "", tx.site), siteRow, crewIn, outs.crew, modIn, outs.modules, coverIn, outs.cover, areaIn, outs.area, batIn, outs.battery, toggles, daysIn, outs.days, el("h4", "", tx.reads), readsOut, checkBtn, verdictOut, checkList, why, el("p", "hint", tx.left));
-
-  // saving
-  const savePart = part(tx.saveTitle);
-  const list = el("div", "rocket-list");
-  const name = el("input");
-  name.type = "text";
-  name.maxLength = 40;
-  name.placeholder = tx.saveName;
-  name.setAttribute("aria-label", tx.saveName);
+  // the solution of the open mission, explained part by part; the visitor's own design can be taken back
   const syncControls = () => {
     crewIn.value = String(design.crew);
     modIn.value = String(design.modules);
@@ -281,6 +396,93 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     ["reactor", "mine"].forEach((k, i) => (boxes[i].checked = design[k]));
     drawSite();
   };
+  const apply = (d) => {
+    design = clean(d);
+    syncControls();
+    readout();
+  };
+  const solving = solver({
+    kit,
+    onChange: () => (result.hide(), (verdictOut.textContent = "")),
+    solve: () => {
+      const found = solveDesign(challenge);
+      if (!found) return null;
+      const mine = structuredClone(design);
+      const a = analyse(found);
+      return {
+        intro: tx.solveIntro,
+        lines: [
+          [tx.modules, tx.solveRoom(found.modules, nf(a.roomM3), nf(a.roomNeedM3))],
+          [tx.cover, tx.solveCover(nf(found.coverM, 1), nf(a.dose), nf(challenge.doseMsv))],
+          [tx.area, tx.solvePower(nf(found.areaM2), nf(a.supplyDayW / 1000, 1), nf((a.loadW + a.rechargeW) / 1000, 1), found.reactor)],
+          [tx.battery, tx.solveBattery(nf(found.batteryKwh), nf(a.nightH), nf(a.batteryNeedKwh))],
+          [tx.mine, tx.solveMine(found.mine && SITES[found.site].ice)],
+        ],
+        sum: tx.solveSum(nf(a.massKg), nf(a.limitKg)),
+        apply: () => {
+          apply(found);
+          guide.set(3);
+        },
+        undo: () => apply(mine),
+      };
+    },
+  });
+
+  const saveNow = () => {
+    store.set((s) => {
+      s.projects = [{ id: `m${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+    });
+    drawList();
+  };
+  placeCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), placeCard.head.querySelector(".rk-chev"));
+  placeCard.card.append(solving.note, el("h4", "", tx.site), siteRow, crewIn, outs.crew, daysIn, outs.days);
+  baseCard.card.append(modIn, outs.modules, coverIn, outs.cover);
+  powerCard.card.append(areaIn, outs.area, batIn, outs.battery, toggles);
+  const reads = card(tx.reads, foldable, "reads");
+  reads.card.append(readsOut);
+
+  // the check: stars for the test, and what each star asks for
+  const showResult = () => {
+    const rt = rating(design, challenge);
+    const a = analyse(design);
+    result.show({
+      kit,
+      stars: rt.stars,
+      numbers: tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)),
+      rows: [
+        [rt.stars > 0, kit.star1],
+        [rt.reserve, tx.star2],
+        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
+      ],
+    });
+    saveStars(store, challenge.id, rt.stars);
+    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  checkBtn = button("uni-primary rk-go", tx.check, () => {
+    const ok = meets(design, challenge);
+    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
+    guide.set(4);
+    store.set((s) => (s.last = structuredClone(design)));
+    if (ok)
+      store.set((s) => {
+        s.done ??= {};
+        s.done[challenge.id] ??= Date.now();
+      });
+    if (ok) showResult();
+    else result.hide();
+    hooks.check?.(ok, verdictOut.textContent);
+    missions.draw(challenge.id);
+  });
+
+  // saving
+  const savePart = fold(tx.saveTitle);
+  savePart.classList.add("rk-card");
+  const list = el("div", "rocket-list");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = tx.saveName;
+  name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
     list.replaceChildren(
@@ -290,9 +492,8 @@ export function moonbaseWidget(lang, store, hooks = {}) {
             row.append(
               el("span", "", `${p.name} · ${clean(p.design).crew} · ${nf(clean(p.design).days)} d`),
               button("uni-link", tx.load, () => {
-                design = clean(p.design);
-                syncControls();
-                readout();
+                result.hide();
+                apply(p.design);
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -318,11 +519,24 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   );
   savePart.append(saveRow, list, el("p", "hint", tx.saved));
 
+  // the rest of the text, in one fold
+  const why = el("details", "rocket-why");
+  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  const more = fold(kit.more);
+  more.classList.add("rk-card");
+  more.append(why, el("p", "hint", tx.left), el("p", "hint", tx.sources));
+
+  function drawAll() {
+    guide.draw();
+    missions.draw(challenge.id);
+    readout();
+  }
   drawSite();
-  drawChallenges();
-  readout();
+  drawAll();
   drawList();
-  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  const launch = el("div", "rk-launch");
+  launch.append(verdictOut, checkBtn);
+  root.append(head, result.card, guide.card, missions.card, placeCard.card, baseCard.card, powerCard.card, reads.card, savePart, more, launch);
   return {
     root,
     get design() {
