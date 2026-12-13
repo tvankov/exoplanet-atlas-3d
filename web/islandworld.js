@@ -1202,7 +1202,20 @@ export function padAndTower() {
   const wire = new THREE.MeshBasicMaterial({ color: "#3a3d40" });
   for (let i = 0; i < 3; i++) group.add(rod(masts[i], masts[(i + 1) % 3], 0.05, wire, 3));
   // the water tower for the deluge that cools the pad and damps the noise at the launch
-  const wx = 34, wz = -24, wy = heightAt(wx, wz);
+  // it stands on the meadow, not on a road: the free place nearest to where it used to be (at least 16 m from every road and from the flat
+  // ground of the buildings, on dry land); there is no pipe from it to the pad
+  const free = (x, z) => heightAt(x, z) > 6 && roadDistance(x, z) > 16 && Math.hypot(x, z) > PAD_R + 14 && !SITES.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 10);
+  let wx = 34, wz = -24;
+  {
+    let best = Infinity;
+    for (let x = -120; x <= 140; x += 3) {
+      for (let z = -120; z <= 140; z += 3) {
+        const d = Math.hypot(x - 34, z - -24);
+        if (d < best && free(x, z)) (best = d), (wx = x), (wz = z);
+      }
+    }
+  }
+  const wy = heightAt(wx, wz);
   const tankWater = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 14), white);
   tankWater.position.set(wx, wy + 22, wz);
   group.add(tankWater);
@@ -1211,10 +1224,6 @@ export function padAndTower() {
     const foot = new THREE.Vector3(wx + Math.cos(a) * 4, wy, wz + Math.sin(a) * 4);
     group.add(rod(foot, new THREE.Vector3(wx + Math.cos(a) * 3, wy + 19, wz + Math.sin(a) * 3), 0.3, grey));
   }
-  // its pipe down and across to the pad
-  const pipeMat = new THREE.MeshStandardMaterial({ color: "#5f7d92", roughness: 0.5, metalness: 0.5 });
-  const pts = [new THREE.Vector3(wx, wy + 17, wz), new THREE.Vector3(wx, wy + 1, wz), new THREE.Vector3(22, top - 1.2, -16), new THREE.Vector3(6, top + 0.4, -4)];
-  for (let i = 0; i < pts.length - 1; i++) group.add(rod(pts[i], pts[i + 1], 0.45, pipeMat, 8));
   // fuel lines from the tower side to the launch table, low on the pad
   for (const [z, c] of [[1.2, "#e6e6e0"], [-1.2, "#7a8a3c"]]) {
     const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3 });
