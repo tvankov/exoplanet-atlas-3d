@@ -7216,3 +7216,8 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   flex: 1;
   min-width: 0;
 }
+.rk-explain {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: #b8c7e4;
+}

@@ -108,6 +108,7 @@ const TEXT = {
       "Step 3: Press Launch. The bar shows whether the speed is enough to stay in orbit around the Earth.",
       "Did it work? Choose the next mission at the top. If not, change the engine or the propellant and launch again.",
     ],
+    stageExplain: "A stage is a part of the rocket with its own engines and tanks. When it is empty, it is dropped.",
     goalLine: "Goal: 7,600 m/s. With that speed a rocket stays in orbit around the Earth.",
     statusWeak: "Too weak: the thrust is smaller than the weight, so the rocket stays on the pad. Use more engines or less propellant.",
     statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage.",
@@ -140,7 +141,7 @@ const TEXT = {
     },
     done: "done",
     payload: (t) => `Payload: ${t} t`,
-    stageN: (i) => `Stage ${i}`,
+    stageN: (i, n = 1) => `Stage ${i}${n > 1 ? (i === 1 ? " (bottom)" : i === n ? " (top)" : " (middle)") : ""}`,
     engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
     count: (n) => `Engines: ${n}`,
     prop: (t) => `Propellant: ${t} t`,
@@ -182,7 +183,7 @@ const TEXT = {
     readyHead: "Bereit zum Start",
     readySub: (m) => `Mission „${m}“: Das schafft diese Rakete.`,
     slowHead: "Noch zu langsam",
-    slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder füge eine weitere Stufe hinzu.`,
+    slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder füge eine weitere Raketenstufe hinzu.`,
     weakHead: "Zu schwach zum Abheben",
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "So geht's",
@@ -192,11 +193,12 @@ const TEXT = {
       "Schritt 3: Drücke Starten. Der Balken zeigt, ob die Geschwindigkeit reicht, um um die Erde zu kreisen.",
       "Geklappt? Wähle oben die nächste Mission. Wenn nicht, ändere Triebwerk oder Treibstoff und starte noch einmal.",
     ],
+    stageExplain: "Eine Raketenstufe ist ein Teil der Rakete mit eigenen Triebwerken und Tanks. Ist sie leer, wird sie abgeworfen.",
     goalLine: "Ziel: 7.600 m/s. Mit dieser Geschwindigkeit bleibt eine Rakete in der Umlaufbahn um die Erde.",
     statusWeak: "Zu schwach: Der Schub ist kleiner als das Gewicht, die Rakete bleibt am Boden. Nimm mehr Triebwerke oder weniger Treibstoff.",
-    statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder füge eine zweite Stufe hinzu.",
+    statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder füge eine zweite Raketenstufe hinzu.",
     statusOk: "Das reicht für diese Mission. Drücke Starten!",
-    engineDesc: { F1: "Sehr kräftig. Gebaut für die erste Stufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Stufen." },
+    engineDesc: { F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
     twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
     sub: "Baue. Teste. Starte.",
     chooseMission: "Mission wählen",
@@ -209,7 +211,7 @@ const TEXT = {
     thrust: (k) => `Kraft: ${k} kN`,
     quickSave: "Diese Rakete speichern",
     quickSaved: "Gespeichert",
-    detailsTitle: "Zahlen je Stufe",
+    detailsTitle: "Zahlen je Raketenstufe",
     more: "Mehr",
     nf: "de",
     title: "Raketen-Werkstatt",
@@ -219,29 +221,29 @@ const TEXT = {
       liftoff: ["Abheben", "1 t Nutzlast: Der Schub muss größer sein als das Gewicht."],
       orbit: ["In den Orbit", "1 t Nutzlast auf 7,6 km/s (ideal, ohne Verluste)."],
       heavy: ["Schwere Last", "50 t Nutzlast auf 7,6 km/s (ideal)."],
-      gravity: ["Gegen die Schwerkraft", "5 t auf 7,6 km/s, mit dem Verlust an die Schwerkraft in der ersten Stufe."],
+      gravity: ["Gegen die Schwerkraft", "5 t auf 7,6 km/s, mit dem Verlust an die Schwerkraft in der ersten Raketenstufe."],
       saturn: ["Wie die Saturn V", "118 t, etwa so viel, wie die Saturn V in eine niedrige Erdbahn brachte, mit dem Verlust an die Schwerkraft."],
     },
     done: "geschafft",
     payload: (t) => `Nutzlast: ${t} t`,
-    stageN: (i) => `Stufe ${i}`,
+    stageN: (i, n = 1) => `Raketenstufe ${i}${n > 1 ? (i === 1 ? " (unten)" : i === n ? " (oben)" : " (Mitte)") : ""}`,
     engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
     count: (n) => `Triebwerke: ${n}`,
     prop: (t) => `Treibstoff: ${t} t`,
-    addStage: "+ Weitere Stufe hinzufügen",
+    addStage: "+ Weitere Raketenstufe hinzufügen",
     remove: "Entfernen",
     launch: "Starten",
     again: "Zurück zur Startrampe",
     mass: (t) => `Masse beim Start: ${t} t`,
     twr: (x) => `Schub ÷ Gewicht beim Start: ${x}`,
-    dvStage: (i, v, s) => `Stufe ${i}: ${v} m/s in ${s} s`,
+    dvStage: (i, v, s) => `Raketenstufe ${i}: ${v} m/s in ${s} s`,
     dv: (v) => `Gewonnene Geschwindigkeit: ${v} m/s von 7.600 m/s`,
-    loss: (v) => `davon an die Schwerkraft verloren in Stufe 1: ${v} m/s`,
+    loss: (v) => `davon an die Schwerkraft verloren in Raketenstufe 1: ${v} m/s`,
     verdicts: {
       ok: "Geschafft! Die Rakete erreicht die Geschwindigkeit für eine Erdbahn.",
       lifted: "Sie hebt ab! Der Schub ist größer als das Gewicht. Nächste Aufgabe: in den Orbit.",
       heavy: "Sie hebt nicht ab: Der Schub ist kleiner als das Gewicht. Nimm mehr oder stärkere Triebwerke, oder weniger Treibstoff und Nutzlast.",
-      slow: "Sie fliegt, aber zu langsam für eine Erdbahn. Mehr Treibstoff hilft immer weniger, weil er selbst mitgehoben werden muss. Versuch eine weitere Stufe: Sie lässt die leeren Tanks zurück.",
+      slow: "Sie fliegt, aber zu langsam für eine Erdbahn. Mehr Treibstoff hilft immer weniger, weil er selbst mitgehoben werden muss. Versuch eine weitere Raketenstufe: Sie lässt die leeren Tanks zurück.",
       payload: "Für diese Aufgabe braucht es mehr Nutzlast.",
     },
     why: "Warum?",
@@ -249,7 +251,7 @@ const TEXT = {
       "Eine Rakete stößt Gas nach hinten, und das Gas stößt die Rakete nach vorn (Newtons drittes Gesetz).",
       "Wie viel Geschwindigkeit sie gewinnt, sagt die Raketengleichung (NASA Glenn): Δv = Isp · g0 · ln(volle Masse ÷ leere Masse).",
       "Isp, der spezifische Impuls, sagt, wie gut ein Triebwerk seinen Treibstoff nutzt: Das RL10 mit Wasserstoff erreicht etwa 465 s, das F-1 mit Kerosin etwa 265 bis 304 s.",
-      "Der Logarithmus ist der Haken: Doppelt so viel Treibstoff gibt nicht doppelt so viel Geschwindigkeit. Darum werfen Raketen leere Stufen ab.",
+      "Der Logarithmus ist der Haken: Doppelt so viel Treibstoff gibt nicht doppelt so viel Geschwindigkeit. Darum werfen Raketen leere Raketenstufen ab.",
     ],
     left: "Was das Modell weglässt: den Luftwiderstand, das Kippen der Flugbahn und den kleineren Schub von RS-25 und RL10 am Boden (nur beim F-1 sind beide Werte bekannt). Die erste Stufe rechnet mit dem Mittel ihres Isp am Boden und im Vakuum. Tanks und Struktur: angenommen 10 % des Treibstoffs. Die Geschwindigkeit ist die ideale; echte Raketen brauchen mehr.",
     compare: (t, p) => `Zum Vergleich die Saturn V: etwa ${t} t beim Start, etwa ${p} t in eine niedrige Erdbahn (NASA).`,
@@ -473,7 +475,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const guide = el("section", "rk-card rk-guide");
   const guideSteps = el("div", "rk-steps");
   const guideText = el("p", "rk-guide-text");
-  guide.append(el("h4", "", tx.guideTitle), guideSteps, guideText);
+  guide.append(el("h4", "", tx.guideTitle), guideSteps, guideText, el("p", "hint rk-explain", tx.stageExplain));
   const drawGuide = () => {
     guideSteps.replaceChildren(
       ...[1, 2, 3].map((n) => {
@@ -562,7 +564,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       if (multi) {
         const h = el("div", "rk-stage-head");
         h.append(
-          el("strong", "", tx.stageN(i + 1)),
+          el("strong", "", tx.stageN(i + 1, design.stages.length)),
           button("uni-link", tx.remove, () => {
             design.stages.splice(i, 1);
             flight = null;
