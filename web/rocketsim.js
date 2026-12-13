@@ -95,15 +95,28 @@ export function clean(design) {
 
 const TEXT = {
   en: {
+    guideTitle: "How it works",
+    steps: [
+      "Step 1: Pick an engine. Use the arrows. The engine pushes the rocket up. You can also keep the one that is there.",
+      "Step 2: Add propellant. More propellant makes the rocket faster, but also heavier. Open the field “Propellant” below.",
+      "Step 3: Press Launch. The bar shows whether the speed is enough to stay in orbit around the Earth.",
+      "Did it work? Choose the next mission at the top. If not, change the engine or the propellant and launch again.",
+    ],
+    goalLine: "Goal: 7,600 m/s. With that speed a rocket stays in orbit around the Earth.",
+    statusWeak: "Too weak: the thrust is smaller than the weight, so the rocket stays on the pad. Use more engines or less propellant.",
+    statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage on top.",
+    statusOk: "That is enough for this mission. Press Launch!",
+    engineDesc: { F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
+    twrLine: (x) => `Thrust ÷ weight: ${x} (must be above 1 to lift off)`,
     sub: "Build. Test. Launch.",
     chooseMission: "Choose a mission",
     nextMission: "Next mission",
     yourRocket: "Your rocket",
     config: "Configuration",
-    startMass: "Liftoff mass",
-    dvTotal: "Δv (total)",
-    isp: (a) => `Isp (≈): ${a} s`,
-    thrust: (k) => `Thrust: ${k} kN`,
+    startMass: "Weight at start",
+    dvTotal: "Speed (Δv)",
+    isp: (a) => `Efficiency (Isp ≈): ${a} s`,
+    thrust: (k) => `Force: ${k} kN`,
     quickSave: "Save this rocket",
     quickSaved: "Saved",
     detailsTitle: "Numbers per stage",
@@ -160,15 +173,28 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
+    guideTitle: "So geht's",
+    steps: [
+      "Schritt 1: Wähle ein Triebwerk. Nimm die Pfeile. Das Triebwerk schiebt die Rakete nach oben. Du kannst auch das lassen, das schon da ist.",
+      "Schritt 2: Gib Treibstoff dazu. Mehr Treibstoff macht die Rakete schneller, aber auch schwerer. Öffne unten das Feld „Treibstoff“.",
+      "Schritt 3: Drücke Starten. Der Balken zeigt, ob die Geschwindigkeit reicht, um um die Erde zu kreisen.",
+      "Geklappt? Wähle oben die nächste Mission. Wenn nicht, ändere Triebwerk oder Treibstoff und starte noch einmal.",
+    ],
+    goalLine: "Ziel: 7.600 m/s. Mit dieser Geschwindigkeit bleibt eine Rakete in der Umlaufbahn um die Erde.",
+    statusWeak: "Zu schwach: Der Schub ist kleiner als das Gewicht, die Rakete bleibt am Boden. Nimm mehr Triebwerke oder weniger Treibstoff.",
+    statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder setze eine zweite Stufe obendrauf.",
+    statusOk: "Das reicht für diese Mission. Drücke Starten!",
+    engineDesc: { F1: "Sehr kräftig. Gebaut für die erste Stufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Stufen." },
+    twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
     sub: "Baue. Teste. Starte.",
     chooseMission: "Mission wählen",
     nextMission: "Nächste Mission",
     yourRocket: "Deine Rakete",
     config: "Konfiguration",
-    startMass: "Startmasse",
-    dvTotal: "Δv (gesamt)",
-    isp: (a) => `Isp (≈): ${a} s`,
-    thrust: (k) => `Schub: ${k} kN`,
+    startMass: "Gewicht beim Start",
+    dvTotal: "Geschwindigkeit (Δv)",
+    isp: (a) => `Effizienz (Isp ≈): ${a} s`,
+    thrust: (k) => `Kraft: ${k} kN`,
     quickSave: "Diese Rakete speichern",
     quickSaved: "Gespeichert",
     detailsTitle: "Zahlen je Stufe",
@@ -366,6 +392,36 @@ export function rocketWidget(lang, store, hooks = {}) {
   headText.append(el("strong", "", tx.title), el("span", "", tx.sub));
   head.append(el("span", "rk-head-icon", "🚀"), headText);
 
+  // the guide: three steps, the open one is lit and the part of the workshop it is about is marked
+  let step = store.get().last ? 3 : 1; // someone who has built before can launch at once
+  const guide = el("section", "rk-card rk-guide");
+  const guideSteps = el("div", "rk-steps");
+  const guideText = el("p", "rk-guide-text");
+  guide.append(el("h4", "", tx.guideTitle), guideSteps, guideText);
+  const drawGuide = () => {
+    guideSteps.replaceChildren(
+      ...[1, 2, 3].map((n) => {
+        const b = button(`rk-step${n === step ? " on" : ""}${n < step ? " past" : ""}`, n < step ? "✓" : String(n), () => {
+          step = n;
+          drawGuide();
+        });
+        b.setAttribute("aria-label", tx.steps[n - 1]);
+        return b;
+      })
+    );
+    guideText.textContent = tx.steps[Math.min(step, 4) - 1];
+    stagesBox.classList.toggle("hot", step === 1);
+    fuel.d.classList.toggle("hot", step === 2);
+    if (step === 2) fuel.d.open = true;
+    go?.classList.toggle("hot", step === 3);
+  };
+  const toStep = (n) => {
+    if (step < n) {
+      step = n;
+      drawGuide();
+    }
+  };
+
   // the missions: five numbers, and the open one as a card
   const chPart = el("section", "rk-card");
   const nums = el("div", "rk-nums");
@@ -449,10 +505,11 @@ export function rocketWidget(lang, store, hooks = {}) {
         const e = ENGINES[st.engine];
         art.style.setProperty("--c", e.colour);
         const isp = Math.round(e.ispSl) === Math.round(e.ispVac) ? num(tx, e.ispVac) : `${num(tx, e.ispSl)}–${num(tx, e.ispVac)}`;
-        info.replaceChildren(el("strong", "", tx.engines[st.engine]), el("span", "", tx.isp(isp)), el("span", "", tx.thrust(num(tx, e.thrustVac / 1000))));
+        info.replaceChildren(el("strong", "", tx.engines[st.engine]), el("span", "rk-desc", tx.engineDesc[st.engine]), el("span", "", tx.isp(isp)), el("span", "", tx.thrust(num(tx, e.thrustVac / 1000))));
       };
       const step = (d) => {
         st.engine = ids[(ids.indexOf(st.engine) + d + ids.length) % ids.length];
+        toStep(2);
         flight = null;
         show();
         readout();
@@ -484,6 +541,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
       prop.addEventListener("input", () => {
         st.propT = nice(fromLog(+prop.value, 1, 3000));
+        toStep(3);
         propOut.textContent = tx.prop(num(tx, st.propT, 1));
         flight = null;
         readout();
@@ -524,11 +582,13 @@ export function rocketWidget(lang, store, hooks = {}) {
   const pct = el("span", "rk-pct");
   const barRow = el("div", "rk-bar-row");
   barRow.append(bar, pct);
+  const goalOut = el("p", "rk-twr", tx.goalLine);
+  const status = el("p", "rk-status");
   const twrOut = el("p", "rk-twr");
   const numbers = el("div", "rocket-numbers");
   const detail = fold(tx.detailsTitle);
   detail.d.append(numbers);
-  stats.append(statRow, barRow, twrOut, detail.d);
+  stats.append(statRow, barRow, goalOut, status, twrOut, detail.d);
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
@@ -540,7 +600,10 @@ export function rocketWidget(lang, store, hooks = {}) {
     fill.style.width = `${Math.round(share * 100)}%`;
     bar.classList.toggle("full", dv >= ORBIT_MS);
     pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
-    twrOut.textContent = tx.twr(num(tx, r.twr, 2));
+    twrOut.textContent = tx.twrLine(num(tx, r.twr, 2));
+    const enough = r.lifts && meets(design, challenge);
+    status.textContent = !r.lifts ? tx.statusWeak : enough ? tx.statusOk : tx.statusSlow;
+    status.className = `rk-status ${!r.lifts ? "bad" : enough ? "ok" : "mid"}`;
     twrOut.classList.toggle("rocket-warn", !r.lifts); // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
@@ -633,6 +696,8 @@ export function rocketWidget(lang, store, hooks = {}) {
       return;
     }
     flight = { start: lastT };
+    step = 4;
+    drawGuide();
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
@@ -706,6 +771,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   more.d.append(el("p", "hint", tx.intro), why, el("p", "hint", tx.left), el("p", "hint", tx.compare(num(tx, SATURN_V.liftoffKg / 1000), num(tx, SATURN_V.leoKg / 1000))), el("p", "hint", tx.sources));
 
   const drawAll = () => {
+    drawGuide();
     drawChallenges();
     drawStages();
     payload.value = String(toLog(design.payloadT, 0.1, 150));
@@ -719,6 +785,6 @@ export function rocketWidget(lang, store, hooks = {}) {
   launch.append(verdictOut, go);
   const flat = el("div", "rk-flat");
   flat.append(canvas);
-  root.append(head, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
+  root.append(head, guide, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
   return root;
 }
