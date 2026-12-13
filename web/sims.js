@@ -8,11 +8,11 @@
 import { registerHub } from "./hub.js";
 
 export const SIMS = [
-  { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
-  { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
-  { id: "rover", kind: "build", ready: true, module: ["./roversim.js", "roverWidget"], island: ["./workshop3d.js", "openRoverIsland"], paths: ["solar"] },
-  { id: "station", kind: "build", ready: true, island: ["./station3d.js", "openStationIsland"], paths: ["solar"] },
-  { id: "moonbase", kind: "build", ready: true, island: ["./moonbase3d.js", "openMoonbaseIsland"], paths: ["solar"] },
+  { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
+  { id: "satellite", kind: "build", ready: true, place: "Earth", module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
+  { id: "rover", kind: "build", ready: true, place: "Earth", module: ["./roversim.js", "roverWidget"], island: ["./workshop3d.js", "openRoverIsland"], paths: ["solar"] },
+  { id: "station", kind: "build", ready: true, place: "Earth", island: ["./station3d.js", "openStationIsland"], paths: ["solar"] },
+  { id: "moonbase", kind: "build", ready: true, place: "Earth", island: ["./moonbase3d.js", "openMoonbaseIsland"], paths: ["solar"] },
   { id: "exohunter", kind: "research" },
   { id: "starlab", kind: "research" },
   { id: "blackhole", kind: "research" },
@@ -130,11 +130,20 @@ export function simStore(explorer, id) {
 const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, station: 4 };
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
-export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
+export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, flyToPlace = null, reopen = null }) {
   const tx = simsText(lang);
-  const openSim = (id, quick) => {
+  const openSim = (id, quick, fromMap = false) => {
     const sim = SIMS.find((x) => x.id === id);
-    return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender, { quick }));
+    // a visit that began with the flight over the map ends back in this list (the panel was closed for the flight)
+    const back = fromMap ? () => (rerender(), reopen?.()) : rerender;
+    return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), back, { quick, fromMap }));
+  };
+  // first the map flies to the place (the Earth, the Moon) with the panel out of the way, then the picture of the island melts in over it
+  const visit = (sim) => {
+    if (!flyToPlace || !sim.place) return openSim(sim.id, false);
+    const pre = import(sim.island[0]); // the module loads while the camera flies
+    flyToPlace(sim.place);
+    return new Promise((r) => setTimeout(r, 1900)).then(() => pre).then(() => openSim(sim.id, false, true));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
   const nodes = [el("p", "hint", tx.intro)];
@@ -152,7 +161,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
         // no page of its own: the card flies straight to the island, and closing it returns to this list
-        card.addEventListener("click", () => openSim(sim.id, false));
+        card.addEventListener("click", () => visit(sim));
       list.append(card);
     }
     nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);

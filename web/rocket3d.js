@@ -546,19 +546,107 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 48), new THREE.MeshLambertMaterial({ map: load(Math.min(window.innerWidth, window.innerHeight) >= 700 ? "textures/earth_day_4k.jpg" : "textures/earth_day.jpg") }));
-  const clouds = new THREE.Mesh(new THREE.SphereGeometry(1006, 64, 48), new THREE.MeshLambertMaterial({ alphaMap: new THREE.TextureLoader().load("textures/earth_clouds.jpg"), color: "#ffffff", transparent: true, depthWrite: false }));
-  const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(1040, 64, 48),
+  // the Sun of the space picture: from the side of the island's place, so that the day side, the evening edge and the night with its lights all show
+  const toIsland0 = new THREE.Vector3(0, 0.25, 1).normalize();
+  const sunDirSpace = toIsland0.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.78, 0.2, 0)).normalize();
+  const bigScreen = Math.min(window.innerWidth, window.innerHeight) >= 700;
+  const NOISE = `
+    float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n31(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm3(vec3 p){ float s = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { s += a * n31(p); p *= 2.03; a *= 0.5; } return s; }`;
+  const sunU = { value: sunDirSpace };
+  const dayTex = load(bigScreen ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg");
+  dayTex.anisotropy = 8;
+  const nightTex = load(bigScreen ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg");
+  // the Earth: the photo map of the day side, the lights of the night side, a glint of the Sun on the sea, fine grain so that it does not blur close up
+  const earth = new THREE.Mesh(
+    new THREE.SphereGeometry(1000, 96, 64),
     new THREE.ShaderMaterial({
-      side: THREE.BackSide,
+      uniforms: { uDay: { value: dayTex }, uNight: { value: nightTex }, uSun: sunU },
+      vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vL; void main(){ vUv = uv; vL = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: `uniform sampler2D uDay; uniform sampler2D uNight; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vL;
+      ${NOISE}
+      void main(){
+        vec3 N = normalize(vN);
+        vec3 V = normalize(cameraPosition - vP);
+        float d = dot(N, uSun);
+        vec3 day = texture2D(uDay, vUv).rgb;
+        float ocean = smoothstep(0.0, 0.02, day.b - day.r) * (1.0 - smoothstep(0.12, 0.35, day.g + day.r));
+        float fine = fbm3(vL * 700.0) * 0.65 + fbm3(vL * 2600.0) * 0.35;
+        day *= mix(0.72 + 0.56 * fine, 1.0, ocean) * 1.25;
+        day = mix(day, vec3(0.03, 0.1, 0.27) * (0.75 + 0.5 * fine), ocean * 0.72); // the sea: the deep blue of the real thing (the map's is too dark)
+        float dif = max(d, 0.0);
+        float wrap = smoothstep(-0.08, 0.3, d);
+        vec3 H = normalize(uSun + V);
+        float spec = pow(max(dot(N, H), 0.0), 80.0) * ocean * 1.1 * wrap;
+        vec3 col = day * (pow(dif, 0.8) * 1.25 + 0.015) + spec * vec3(1.0, 0.95, 0.85);
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        col += ocean * wrap * (vec3(0.03, 0.08, 0.2) + vec3(0.2, 0.4, 0.85) * fres * 0.9); // the sky in the water
+        float edge = exp(-pow(d / 0.1, 2.0)); // the red of the evening on the edge of the night
+        col += vec3(0.9, 0.35, 0.12) * edge * 0.12 * dot(day, vec3(0.33));
+        float nightF = 1.0 - smoothstep(-0.14, 0.08, d);
+        vec3 lights = texture2D(uNight, vUv).rgb * nightF * (0.55 + 0.9 * fbm3(vL * 1300.0)) * vec3(1.0, 0.74, 0.42) * 5.0;
+        col += lights + vec3(0.004, 0.008, 0.02) * nightF;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    })
+  );
+  // clouds: the photo map decides where they are, noise draws their edges and grain, the Sun lights them from the side
+  const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
+  cloudMap.anisotropy = 8;
+  const clouds = new THREE.Mesh(
+    new THREE.SphereGeometry(1007, 96, 64),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uMap: { value: cloudMap }, uSun: sunU },
+      vertexShader: "varying vec3 vN; varying vec2 vUv; varying vec3 vL; void main(){ vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vL = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D uMap; uniform vec3 uSun; varying vec3 vN; varying vec2 vUv; varying vec3 vL;
+      ${NOISE}
+      void main(){
+        float c = texture2D(uMap, vUv).r;
+        float dn = fbm3(vL * 120.0);
+        float cov = c * 1.2 + (dn - 0.5) * 0.9 - 0.05;
+        float m = smoothstep(0.3, 0.7, cov);
+        float dif = max(dot(normalize(vN), uSun), 0.0);
+        vec3 col = vec3(1.0, 0.99, 0.97) * (0.02 + pow(dif, 0.75) * 0.95) * mix(0.8, 1.0, dn);
+        gl_FragColor = vec4(col, m * 0.9);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    })
+  );
+  clouds.renderOrder = 2;
+  // the thin blue band of air at the edge: brighter on the side of the Sun, orange at sunrise and sunset
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(1024, 96, 64),
+    new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-      fragmentShader: `varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(0.35,0.6,1.0,1.0) * f * 1.4; }`,
+      uniforms: { uSun: sunU },
+      vertexShader: "varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: `uniform vec3 uSun; varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec3 N = normalize(vN);
+        vec3 V = normalize(cameraPosition - vW);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float rim = pow(1.0 - ndv, 2.6);
+        float s = dot(N, uSun);
+        float sunF = clamp(s * 0.8 + 0.4, 0.0, 1.0);
+        vec3 col = mix(vec3(0.08, 0.3, 0.95), vec3(0.55, 0.78, 1.0), pow(1.0 - ndv, 8.0));
+        float band = smoothstep(-0.12, 0.2, s) * (1.0 - smoothstep(0.2, 0.55, s));
+        col += vec3(1.0, 0.42, 0.12) * band * pow(1.0 - ndv, 4.0) * 1.6;
+        float a = rim * sunF;
+        gl_FragColor = vec4(col * a * 2.2, a);
+      }`,
     })
   );
+  glow.renderOrder = 3;
   space.add(earth, clouds, glow);
   earth.rotation.y = clouds.rotation.y = Math.PI / 3; // the Pacific (150° west) faces the camera: the way down leads over the ocean to the island
   const starGeo = new THREE.BufferGeometry();
@@ -577,7 +665,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const { tower, steel, clamps, nozzles, trenchMouth } = isle.pad;
   // the Earth from space has a light of its own
   const spaceSun = new THREE.DirectionalLight("#ffffff", 2.4);
-  spaceSun.position.set(2000, 1500, 3000);
+  spaceSun.position.copy(sunDirSpace).multiplyScalar(4000);
   space.add(spaceSun, new THREE.AmbientLight("#ffffff", 0.25));
   const smoke = smokePool(world);
 
@@ -704,10 +792,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const SPACE_S = 6.5;
   const lnFrom = Math.log(4300);
   const lnTo = Math.log(1070); // 70 units over the ground: the ocean fills the screen
-  const snap = document.createElement("div"); // the last frame of space, melting away over the first of the island
+  const snap = document.createElement("canvas"); // the last frame of space, melting away over the first of the island (a copy at half size: no slow encoding of an image)
   snap.className = "island-fade";
-  snap.style.background = "#000 center / cover no-repeat";
-  snap.style.transition = "opacity 1.6s ease-in-out";
+  snap.style.cssText = "width:100%;height:100%;background:none;opacity:0;transition:opacity 1.6s ease-in-out";
   view.insertBefore(snap, bar);
   let dive = null; // { t, dur, from, fromLook } the way down in the island's world
   const startDive = (dur, height) => {
@@ -717,7 +804,11 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   function handOver() {
     renderer.render(scene, camera); // the last frame of space, kept
     try {
-      snap.style.backgroundImage = `url(${renderer.domElement.toDataURL("image/jpeg", 0.85)})`;
+      const w2 = Math.max(2, Math.round(renderer.domElement.width / 2));
+      const h2 = Math.max(2, Math.round(renderer.domElement.height / 2));
+      snap.width = w2;
+      snap.height = h2;
+      snap.getContext("2d").drawImage(renderer.domElement, 0, 0, w2, h2);
       snap.style.transition = "none";
       snap.style.opacity = "1";
     } catch {
@@ -729,6 +820,22 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     snap.style.transition = "opacity 1.6s ease-in-out";
     requestAnimationFrame(() => (snap.style.opacity = "0"));
   }
+  // the island's world is made ready while space is still on the screen (its shaders, pictures and shadow map), so that nothing stalls at the hand-over
+  let warmed = false;
+  function warmUp() {
+    warmed = true;
+    try {
+      scene.add(world);
+      const rt = new THREE.WebGLRenderTarget(4, 4);
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      rt.dispose();
+    } finally {
+      scene.remove(world);
+    }
+  }
+  renderer.compileAsync?.(world, camera)?.catch?.(() => {});
   if (opts.quick && !intro.done) {
     finishIntro();
     startDive(2.4, 500);
@@ -747,6 +854,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       camera.position.copy(toIsland).multiplyScalar(Math.exp(lnFrom + (lnTo - lnFrom) * e));
       camera.lookAt(toIsland.x * 1000, toIsland.y * 1000, toIsland.z * 1000);
       clouds.rotation.y += dt * 0.004;
+      if (!warmed && intro.t > SPACE_S * 0.45) warmUp();
       if (intro.t >= SPACE_S) handOver();
     } else if (dive) {
       dive.t = Math.min(1, dive.t + dt / dive.dur);

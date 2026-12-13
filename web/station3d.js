@@ -372,7 +372,7 @@ function spaceEnv(renderer, sunDir) {
 }
 
 // ---------------------------------------------------------------- the open scene
-export function openStationIsland(lang, store, onClose = null) {
+export function openStationIsland(lang, store, onClose = null, opts = {}) {
   const tx = textOf(lang);
   const steps = tx.steps;
   const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -410,6 +410,12 @@ export function openStationIsland(lang, store, onClose = null) {
   message.setAttribute("role", "status");
   view.append(fade, bar, message);
   root.append(view, panel);
+  if (!opts.quick) {
+    // the picture melts in over the map, with no cut
+    root.style.opacity = "0";
+    root.style.transition = "opacity 0.9s ease-in-out";
+    requestAnimationFrame(() => requestAnimationFrame(() => (root.style.opacity = "1")));
+  }
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });

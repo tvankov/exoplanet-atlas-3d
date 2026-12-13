@@ -802,6 +802,12 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   message.setAttribute("role", "status");
   view.append(fade, bar, message);
   root.append(view, panel);
+  if (!opts.quick) {
+    // the picture melts in over the map, with no cut
+    root.style.opacity = "0";
+    root.style.transition = "opacity 0.9s ease-in-out";
+    requestAnimationFrame(() => requestAnimationFrame(() => (root.style.opacity = "1")));
+  }
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });

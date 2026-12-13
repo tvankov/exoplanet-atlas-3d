@@ -977,7 +977,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     const content =
       area === "explore" ? exploreArea(tx, last)
       : area === "learn" ? learnArea(tx)
-      : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id) })
+      : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id), flyToPlace: (name) => goTo(name), reopen: () => ((area = "sims"), openPanel?.()) })
       : area === "self" ? selfArea(tx)
       : area === "collection" ? collectionArea(tx, p, state)
       : homeArea(tx, p, last);
