@@ -1,9 +1,10 @@
 // Simulation "Space Station": the controls (height of the orbit, crew, living and laboratory modules, solar wings, radiators, battery, docking ports,
 // robot arm, length of the stay), what they mean, the check against a mission, and saving. The picture is the station over the Earth in 3D
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
-import { el, button, part } from "./alphaplay.js";
-import { numText, toLog, fromLog } from "./sim3d.js";
-import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks } from "./station-model.js";
+import { el, button } from "./alphaplay.js";
+import { numText, toLog, fromLog, bundled } from "./sim3d.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
+import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating } from "./station-model.js";
 export * from "./station-model.js";
 
 const TEXT = {
@@ -77,6 +78,29 @@ const TEXT = {
     ],
     left: "Left out: the way up and the launches, the cargo, the air and water systems, the wear, space debris and the pointing of the station. Wings, radiators, modules, fuel and the budget are model assumptions.",
     sources: "Sources: NASA (ISS facts: orbit, power, radiation, modules), NASA SORCE (1,361 W/m²). Numbers of the parts are model assumptions, after the ISS.",
+    sub: "People. Power. Orbit.",
+    people: "The people",
+    modules: "Modules",
+    energyCard: "Power and heat",
+    chShort: { first: "Outpost", iss: "ISS", science: "Science", traffic: "Port" },
+    chGoal: { first: "3 people, 90 days.", iss: "7 people, half a year, lab and arm.", science: "4 people, 3 laboratories.", traffic: "6 people, 4 docking ports." },
+    guideGoal: "Build a station where the crew can live and work: enough room, power, cooling and docking ports.",
+    steps: [
+      ["Crew and orbit", "Set the number of people, the days they stay and the height. The mission says how many."],
+      ["Modules and power", "Living modules and laboratories give room. The wings give power, the radiators take the heat away, and the battery carries the station through the shadow."],
+      ["Check", "Look at the list of the mission: every line must be green. Then press the button below."],
+      ["Did it work?", "Then choose the next mission. If not, change what is red and check again."],
+    ],
+    star2: "With a margin: wings 10 %, radiators 15 % and battery 20 % above what is needed",
+    star3: (t) => `Built light: at most ${t} t`,
+    resultNums: (t, kw, d) => `Mass ${t} t · wings ${kw} kW · stay ${d} days`,
+    solveIntro: "This is one station that does the mission. Look at its orbit, its modules and its power, then press Check the mission.",
+    solveOrbit: (alt, dose, fuel) => `${alt} km. The radiation is ${dose} mSv a day (the limit is 0.85), and holding the height takes ${fuel} kg of fuel a year.`,
+    solveRoom: (hab, lab, m3, need) => `Living modules: ${hab}, laboratories: ${lab}. With the node that is ${m3} m³ of room, and the crew needs ${need} m³.`,
+    solvePower: (pairs, gen, need) => `${pairs} pairs of wings give ${gen} kW. The station needs ${need} kW, also for charging the battery.`,
+    solveHeat: (n, kw, load) => `Radiators: ${n}. They take away ${kw} kW, and all of the ${load} kW the station uses ends as heat.`,
+    solveBattery: (kwh, need) => `${kwh} kWh, a little more than the ${need} kWh for the shadow.`,
+    solveSum: (t, limit) => `Together ${t} t. The budget allows up to ${limit} t.`,
   },
   de: {
     title: "Raumstation",
@@ -148,9 +172,82 @@ const TEXT = {
     ],
     left: "Nicht enthalten: der Weg nach oben und die Starts, die Fracht, die Luft- und Wassersysteme, der Verschleiß, Weltraumschrott und die Ausrichtung der Station. Flügel, Radiatoren, Module, Treibstoff und das Budget sind Modellannahmen.",
     sources: "Quellen: NASA (ISS-Daten: Bahn, Strom, Strahlung, Module), NASA SORCE (1.361 W/m²). Die Zahlen der Teile sind Modellannahmen nach der ISS.",
+    sub: "Menschen. Strom. Bahn.",
+    people: "Die Menschen",
+    modules: "Module",
+    energyCard: "Strom und Wärme",
+    chShort: { first: "Posten", iss: "ISS", science: "Forschung", traffic: "Hafen" },
+    chGoal: { first: "3 Menschen, 90 Tage.", iss: "7 Menschen, ein halbes Jahr, Labor und Arm.", science: "4 Menschen, 3 Labore.", traffic: "6 Menschen, 4 Andockstutzen." },
+    guideGoal: "Baue eine Station, in der die Besatzung leben und arbeiten kann: genug Platz, Strom, Kühlung und Andockstutzen.",
+    steps: [
+      ["Besatzung und Bahn", "Stelle ein, wie viele Menschen wie viele Tage bleiben und wie hoch die Station fliegt. Die Mission sagt dir, wie viele."],
+      ["Module und Strom", "Wohnmodule und Labore geben Platz. Die Flügel liefern Strom, die Radiatoren führen die Wärme ab, und die Batterie trägt die Station durch den Schatten."],
+      ["Prüfen", "Sieh dir die Liste der Mission an: Jede Zeile muss grün sein. Dann drücke den Knopf unten."],
+      ["Hat es geklappt?", "Dann wähle die nächste Mission. Wenn nicht, ändere, was rot ist, und prüfe noch einmal."],
+    ],
+    star2: "Mit Reserve: Flügel 10 %, Radiatoren 15 % und Batterie 20 % über dem Bedarf",
+    star3: (t) => `Leicht gebaut: höchstens ${t} t`,
+    resultNums: (t, kw, d) => `Masse ${t} t · Flügel ${kw} kW · Aufenthalt ${d} Tage`,
+    solveIntro: "Das ist eine Station, die die Mission schafft. Sieh dir ihre Bahn, ihre Module und ihren Strom an, und drücke dann Mission prüfen.",
+    solveOrbit: (alt, dose, fuel) => `${alt} km. Die Strahlung beträgt ${dose} mSv pro Tag (die Grenze ist 0,85), und die Höhe zu halten kostet ${fuel} kg Treibstoff im Jahr.`,
+    solveRoom: (hab, lab, m3, need) => `Wohnmodule: ${hab}, Labore: ${lab}. Mit dem Knoten sind das ${m3} m³ Platz, und die Besatzung braucht ${need} m³.`,
+    solvePower: (pairs, gen, need) => `${pairs} Paar Flügel liefern ${gen} kW. Die Station braucht ${need} kW, auch zum Laden der Batterie.`,
+    solveHeat: (n, kw, load) => `Radiatoren: ${n}. Sie führen ${kw} kW ab, und alle ${load} kW, die die Station verbraucht, enden als Wärme.`,
+    solveBattery: (kwh, need) => `${kwh} kWh, etwas mehr als die ${need} kWh für den Schatten.`,
+    solveSum: (t, limit) => `Zusammen ${t} t. Das Budget erlaubt bis zu ${limit} t.`,
+  },
+  ja: {
+    sub: "人。電力。軌道。",
+    people: "乗員",
+    modules: "モジュール",
+    energyCard: "電力と熱",
+    chShort: { first: "前哨", iss: "ISS", science: "研究", traffic: "宇宙港" },
+    chGoal: { first: "3人、90日。", iss: "7人、半年、実験室とアーム。", science: "4人、実験室3つ。", traffic: "6人、ドッキングポート4つ。" },
+    guideGoal: "乗員が暮らして働ける宇宙ステーションを作ろう：十分な広さ、電力、冷却、ドッキングポート。",
+    steps: [
+      ["乗員と軌道", "人数、滞在日数、高度を決めます。何人必要かはミッションに書いてあります。"],
+      ["モジュールと電力", "居住モジュールと実験室が広さになります。パネルが電力を出し、ラジエーターが熱を逃がし、バッテリーが影の間ステーションを支えます。"],
+      ["確認", "ミッションのリストを見ます：すべての行が緑になるはずです。そうしたら下のボタンを押します。"],
+      ["うまくいった？", "それなら次のミッションを選びます。だめなら、赤いところを直してもう一度確認します。"],
+    ],
+    star2: "余裕あり：パネル10 %、ラジエーター15 %、バッテリー20 %が必要量より多い",
+    star3: (t) => `軽量：${t} t 以下`,
+    resultNums: (t, kw, d) => `質量 ${t} t · パネル ${kw} kW · 滞在 ${d} 日`,
+    solveIntro: "ミッションを達成するステーションの一例です。軌道、モジュール、電力を見てから、ミッションを確認を押してください。",
+    solveOrbit: (alt, dose, fuel) => `${alt} km。放射線は1日${dose} mSv（上限は0.85）、高度の維持には年に${fuel} kgの燃料が必要です。`,
+    solveRoom: (hab, lab, m3, need) => `居住モジュール${hab}つと実験室${lab}つ、ノードを入れて${m3} m³の広さ。乗員には${need} m³が必要です。`,
+    solvePower: (pairs, gen, need) => `パネル${pairs}組で${gen} kW。ステーションは、バッテリーの充電も含めて${need} kW必要です。`,
+    solveHeat: (n, kw, load) => `ラジエーター${n}基が${kw} kWの熱を逃がします。ステーションが使う${load} kWはすべて熱になります。`,
+    solveBattery: (kwh, need) => `${kwh} kWh。影の間に必要な${need} kWhより少し多めです。`,
+    solveSum: (t, limit) => `合計 ${t} t。予算は最大${limit} tまでです。`,
+  },
+  bg: {
+    sub: "Хора. Ток. Орбита.",
+    people: "Хората",
+    modules: "Модули",
+    energyCard: "Ток и топлина",
+    chShort: { first: "Пост", iss: "МКС", science: "Наука", traffic: "Пристанище" },
+    chGoal: { first: "3 души, 90 дни.", iss: "7 души, половин година, лаборатория и ръка.", science: "4 души, 3 лаборатории.", traffic: "6 души, 4 докинг порта." },
+    guideGoal: "Построй станция, в която екипажът може да живее и работи: достатъчно място, ток, охлаждане и докинг портове.",
+    steps: [
+      ["Екипаж и орбита", "Задай колко души остават колко дни и на каква височина лети станцията. Мисията казва колко."],
+      ["Модули и ток", "Жилищните модули и лабораториите дават място. Крилата дават ток, радиаторите отвеждат топлината, а батерията изкарва станцията през сянката."],
+      ["Провери", "Погледни списъка на мисията: всеки ред трябва да е зелен. После натисни бутона отдолу."],
+      ["Получи ли се?", "Тогава избери следващата мисия. Ако не, промени червеното и провери пак."],
+    ],
+    star2: "Със запас: крила с 10 %, радиатори с 15 % и батерия с 20 % над нуждата",
+    star3: (t) => `Лека: най-много ${t} т`,
+    resultNums: (t, kw, d) => `Маса ${t} т · крила ${kw} kW · престой ${d} дни`,
+    solveIntro: "Това е една станция, която изпълнява мисията. Виж орбитата, модулите и тока ѝ, после натисни Провери мисията.",
+    solveOrbit: (alt, dose, fuel) => `${alt} км. Радиацията е ${dose} mSv на ден (границата е 0,85), а за поддържане на височината са нужни ${fuel} кг гориво годишно.`,
+    solveRoom: (hab, lab, m3, need) => `Жилищни модули: ${hab}, лаборатории: ${lab}. Заедно с възела това са ${m3} m³ място, а екипажът изисква ${need} m³.`,
+    solvePower: (pairs, gen, need) => `${pairs} двойки крила дават ${gen} kW. Станцията изисква ${need} kW, включително за зареждане на батерията.`,
+    solveHeat: (n, kw, load) => `Радиатори: ${n}. Те отвеждат ${kw} kW, а всички ${load} kW, които станцията използва, свършват като топлина.`,
+    solveBattery: (kwh, need) => `${kwh} kWh, малко повече от ${need} kWh за сянката.`,
+    solveSum: (t, limit) => `Общо ${t} т. Бюджетът позволява до ${limit} т.`,
   },
 };
-export const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+export const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -165,35 +262,67 @@ const slider = (min, max, step, value, text) => {
   return s;
 };
 
-// store: { get() -> { last, projects, done }, set(mutate) }
+// the pictures of the missions and of the head
+const MISSION_ART = {
+  first: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="20" fill="#0f1c33"/><rect x="14" y="19" width="20" height="11" rx="5" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><circle cx="24" cy="24.5" r="3" fill="#4aa3ff"/><rect x="3" y="21" width="9" height="7" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="36" y="21" width="9" height="7" fill="#1c3a8a" stroke="#6cb2ff"/></svg>`,
+  iss: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 24h42" stroke="#8795b3" stroke-width="2.5"/><rect x="5" y="9" width="7" height="12" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="5" y="27" width="7" height="12" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="36" y="9" width="7" height="12" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="36" y="27" width="7" height="12" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="16" y="20" width="16" height="8" rx="4" fill="#dfe6f5" stroke="#8795b3"/><path d="M24 20l5-9 3 2" stroke="#ffb347" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  science: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="22" width="22" height="12" rx="3" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><path d="M20 22v-6l-4-6h16l-4 6v6" fill="#6cb2ff" opacity=".7" stroke="#cfe6ff" stroke-width="1.4"/><circle cx="19" cy="28" r="2" fill="#4aa3ff"/><circle cx="29" cy="28" r="2" fill="#7cffb2"/><rect x="2" y="24" width="8" height="8" fill="#1c3a8a" stroke="#6cb2ff"/><rect x="38" y="24" width="8" height="8" fill="#1c3a8a" stroke="#6cb2ff"/></svg>`,
+  traffic: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="16" width="16" height="16" rx="3" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><g fill="#ffb347"><rect x="21" y="8" width="6" height="8"/><rect x="21" y="32" width="6" height="8"/><rect x="8" y="21" width="8" height="6"/><rect x="32" y="21" width="8" height="6"/></g><path d="M24 2v4M24 46v-4M2 24h4M46 24h-4" stroke="#7cffb2" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+const STATION_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="stg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4aa3ff" stop-opacity=".5"/><stop offset="1" stop-color="#4aa3ff" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#stg)"/><path d="M4 32h56" stroke="#8795b3" stroke-width="3"/><g fill="#1c3a8a" stroke="#6cb2ff" stroke-width="1"><rect x="6" y="14" width="10" height="14"/><rect x="6" y="36" width="10" height="14"/><rect x="48" y="14" width="10" height="14"/><rect x="48" y="36" width="10" height="14"/></g><rect x="22" y="26" width="20" height="12" rx="6" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><circle cx="32" cy="32" r="3" fill="#4aa3ff"/></svg>`;
+
+// store: { get() -> { last, projects, done, stars }, set(mutate) }
 // hooks (the station over the Earth, station3d.js): change(design, analysis, challenge) after every change, check(ok, text) after the mission check
 export function stationWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
+  const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
   const root = el("div", "sun-play rocket-sim sat-sim");
+  const foldable = folds("station-folds"); // the cards keep their state in this browser
+  const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
 
-  const chPart = part(tx.challenges);
-  const chRow = el("div", "rocket-challenges");
-  const goal = el("p", "hint");
-  const checkList = el("ul", "sat-checks");
-  const verdictOut = el("p", "rocket-verdict");
-  const drawChallenges = () => {
-    chRow.replaceChildren(
-      ...CHALLENGES.map((c) =>
-        button(`sun-layer${c === challenge ? " on" : ""}`, `${store.get().done?.[c.id] ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
-          challenge = c;
-          verdictOut.textContent = "";
-          drawChallenges();
-        })
-      )
-    );
-    goal.textContent = tx.ch[challenge.id][1];
+  // ---- the cards: head, result, quick guide, missions, the people and the orbit, the modules, power and heat, the numbers, the check at the foot
+  const head = headBar(STATION_SVG, tx.title, tx.sub);
+  const result = resultCard();
+  const peopleCard = card(tx.people, foldable, "people");
+  const modCard = card(tx.modules, foldable, "modules");
+  const energyCard = card(tx.energyCard, foldable, "energy");
+  let checkBtn = null;
+  const guide = guideCard({
+    kit,
+    goal: tx.guideGoal,
+    steps: tx.steps,
+    foldable,
+    shutAtFirst: hasPlayed,
+    onStep: (n) => {
+      peopleCard.card.classList.toggle("hot", n === 1);
+      modCard.card.classList.toggle("hot", n === 2);
+      energyCard.card.classList.toggle("hot", n === 2);
+      checkBtn?.classList.toggle("hot", n === 3);
+    },
+  });
+  const verdictOut = el("strong", "rk-verdict");
+  const selectChallenge = (id) => {
+    solving.hide();
+    challenge = CHALLENGES.find((c) => c.id === id);
+    verdictOut.textContent = "";
+    result.hide();
+    drawAll();
   };
-  chPart.append(chRow, goal);
+  const missions = missionCard({
+    kit,
+    ids: CHALLENGES.map((c) => c.id),
+    art: (id) => MISSION_ART[id],
+    shortName: (id) => tx.chShort[id],
+    fullName: (id) => tx.ch[id][0],
+    goalText: (id) => tx.chGoal[id],
+    store,
+    foldable,
+    select: selectChallenge,
+  });
 
-  const buildPart = part(tx.title);
   const altIn = slider(0, 1000, 1, toLog(design.altKm, 300, 600), tx.alt);
   const crewIn = slider(1, 12, 1, design.crew, tx.crew);
   const habIn = slider(0, 6, 1, design.hab, tx.hab);
@@ -204,13 +333,14 @@ export function stationWidget(lang, store, hooks = {}) {
   const portIn = slider(1, 6, 1, design.ports, tx.ports);
   const daysIn = slider(0, 1000, 1, toLog(design.days, 30, 730), tx.days);
   const keys = ["alt", "crew", "hab", "lab", "pairs", "radiators", "battery", "ports", "days"];
-  const outs = Object.fromEntries(keys.map((k) => [k, el("p", "hint")]));
+  const outs = Object.fromEntries(keys.map((k) => [k, el("p", "rk-line")]));
   const armLabel = el("label", "sat-box");
   const armBox = el("input");
   armBox.type = "checkbox";
   armBox.checked = design.arm;
   armBox.addEventListener("change", () => {
     design.arm = armBox.checked;
+    touched(2);
     changed();
   });
   armLabel.append(armBox, " ", tx.arm);
@@ -226,6 +356,8 @@ export function stationWidget(lang, store, hooks = {}) {
     design.ports = +portIn.value;
     design.days = Math.round(fromLog(+daysIn.value, 30, 730));
   };
+  // the picture over the Earth is told of a change at most every 150 ms (it builds the parts anew each time)
+  const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design), challenge));
   const readout = () => {
     const r = analyse(design);
     outs.alt.textContent = `${tx.alt}: ${nf(design.altKm)} km`;
@@ -249,42 +381,22 @@ export function stationWidget(lang, store, hooks = {}) {
       el("p", r.fuelOk ? "" : "rocket-warn", `${tx.fuel}: ${nf(r.fuelKg)} kg · ${tx.fuelNote} ${nf(8000)} kg`),
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg / 1000)} t · ${tx.limit} ${nf(r.limitKg / 1000)} t`)
     );
-    hooks.change?.(structuredClone(design), r, challenge);
+    // what the mission asks for, ticked off as the station changes
+    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]));
+    notify();
+  };
+  const touched = (n) => {
+    guide.to(n);
+    result.hide();
   };
   const changed = () => {
     shape();
     readout();
   };
-  for (const i of [altIn, crewIn, habIn, labIn, pairsIn, radIn, batIn, portIn, daysIn]) i.addEventListener("input", changed);
+  for (const i of [altIn, crewIn, daysIn]) i.addEventListener("input", () => (touched(2), changed()));
+  for (const i of [habIn, labIn, pairsIn, radIn, batIn, portIn]) i.addEventListener("input", () => (touched(3), changed()));
 
-  const checkBtn = button("uni-primary", tx.check, () => {
-    const list = checks(design, challenge);
-    checkList.replaceChildren(...list.map((c) => el("li", c.ok ? "sat-ok" : "sat-no", `${c.ok ? "✓" : "✗"} ${tx.rows[c.id]}`)));
-    const ok = list.every((c) => c.ok);
-    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
-    hooks.check?.(ok, verdictOut.textContent);
-    store.set((s) => (s.last = structuredClone(design)));
-    if (ok)
-      store.set((s) => {
-        s.done ??= {};
-        s.done[challenge.id] ??= Date.now();
-      });
-    drawChallenges();
-  });
-  const why = el("details", "rocket-why");
-  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
-  buildPart.append(
-    altIn, outs.alt, crewIn, outs.crew, habIn, outs.hab, labIn, outs.lab, pairsIn, outs.pairs, radIn, outs.radiators, batIn, outs.battery, portIn, outs.ports, armLabel, daysIn, outs.days,
-    el("h4", "", tx.reads), readsOut, checkBtn, verdictOut, checkList, why, el("p", "hint", tx.left)
-  );
-
-  const savePart = part(tx.saveTitle);
-  const list = el("div", "rocket-list");
-  const name = el("input");
-  name.type = "text";
-  name.maxLength = 40;
-  name.placeholder = tx.saveName;
-  name.setAttribute("aria-label", tx.saveName);
+  // the solution of the open mission, explained part by part; the visitor's own design can be taken back
   const syncControls = () => {
     altIn.value = String(toLog(design.altKm, 300, 600));
     crewIn.value = String(design.crew);
@@ -297,6 +409,93 @@ export function stationWidget(lang, store, hooks = {}) {
     daysIn.value = String(toLog(design.days, 30, 730));
     armBox.checked = design.arm;
   };
+  const apply = (d) => {
+    design = clean(d);
+    syncControls();
+    readout();
+  };
+  const solving = solver({
+    kit,
+    onChange: () => (result.hide(), (verdictOut.textContent = "")),
+    solve: () => {
+      const found = solveDesign(challenge);
+      if (!found) return null;
+      const mine = structuredClone(design);
+      const a = analyse(found);
+      return {
+        intro: tx.solveIntro,
+        lines: [
+          [tx.orbit, tx.solveOrbit(nf(found.altKm), nf(a.dosePerDay, 2), nf(a.fuelKg))],
+          [tx.modules, tx.solveRoom(found.hab, found.lab, nf(a.roomM3), nf(a.roomNeedM3))],
+          [tx.pairs, tx.solvePower(found.pairs, nf(a.genKw, 1), nf(a.neededKw, 1))],
+          [tx.radiators, tx.solveHeat(found.radiators, nf(a.heatRejectKw), nf(a.loadKw, 1))],
+          [tx.battery, tx.solveBattery(nf(found.batteryKwh), nf(a.batteryNeedKwh, 1))],
+        ],
+        sum: tx.solveSum(nf(a.massKg / 1000), nf(a.limitKg / 1000)),
+        apply: () => {
+          apply(found);
+          guide.set(3);
+        },
+        undo: () => apply(mine),
+      };
+    },
+  });
+
+  const saveNow = () => {
+    store.set((s) => {
+      s.projects = [{ id: `r${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+    });
+    drawList();
+  };
+  peopleCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), peopleCard.head.querySelector(".rk-chev"));
+  peopleCard.card.append(solving.note, crewIn, outs.crew, daysIn, outs.days, altIn, outs.alt);
+  modCard.card.append(habIn, outs.hab, labIn, outs.lab, portIn, outs.ports, armLabel);
+  energyCard.card.append(pairsIn, outs.pairs, radIn, outs.radiators, batIn, outs.battery);
+  const reads = card(tx.reads, foldable, "reads");
+  reads.card.append(readsOut);
+
+  // the check: stars for the test, and what each star asks for
+  const showResult = () => {
+    const rt = rating(design, challenge);
+    const a = analyse(design);
+    result.show({
+      kit,
+      stars: rt.stars,
+      numbers: tx.resultNums(nf(a.massKg / 1000), nf(a.genKw, 1), nf(design.days)),
+      rows: [
+        [rt.stars > 0, kit.star1],
+        [rt.reserve, tx.star2],
+        [rt.light, tx.star3(nf(Math.round(rt.limitKg / 1000)))],
+      ],
+    });
+    saveStars(store, challenge.id, rt.stars);
+    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  checkBtn = button("uni-primary rk-go", tx.check, () => {
+    const ok = meets(design, challenge);
+    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
+    guide.set(4);
+    store.set((s) => (s.last = structuredClone(design)));
+    if (ok)
+      store.set((s) => {
+        s.done ??= {};
+        s.done[challenge.id] ??= Date.now();
+      });
+    if (ok) showResult();
+    else result.hide();
+    hooks.check?.(ok, verdictOut.textContent);
+    missions.draw(challenge.id);
+  });
+
+  // saving
+  const savePart = fold(tx.saveTitle);
+  savePart.classList.add("rk-card");
+  const list = el("div", "rocket-list");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = tx.saveName;
+  name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
     list.replaceChildren(
@@ -306,9 +505,8 @@ export function stationWidget(lang, store, hooks = {}) {
             row.append(
               el("span", "", `${p.name} · ${clean(p.design).crew} · ${nf(clean(p.design).altKm)} km`),
               button("uni-link", tx.load, () => {
-                design = clean(p.design);
-                syncControls();
-                readout();
+                result.hide();
+                apply(p.design);
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -334,9 +532,22 @@ export function stationWidget(lang, store, hooks = {}) {
   );
   savePart.append(saveRow, list, el("p", "hint", tx.saved));
 
-  drawChallenges();
-  readout();
+  // the rest of the text, in one fold
+  const why = el("details", "rocket-why");
+  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  const more = fold(kit.more);
+  more.classList.add("rk-card");
+  more.append(why, el("p", "hint", tx.left), el("p", "hint", tx.sources));
+
+  function drawAll() {
+    guide.draw();
+    missions.draw(challenge.id);
+    readout();
+  }
+  drawAll();
   drawList();
-  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  const launch = el("div", "rk-launch");
+  launch.append(verdictOut, checkBtn);
+  root.append(head, result.card, guide.card, missions.card, peopleCard.card, modCard.card, energyCard.card, reads.card, savePart, more, launch);
   return { root };
 }

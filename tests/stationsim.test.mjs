@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, clean, checks, meets, CHALLENGES, DEFAULT_DESIGN, dosePerDay, reboostDvYear, periodS, eclipseShare } from "../web/station-model.js";
+import { analyse, clean, checks, meets, CHALLENGES, DEFAULT_DESIGN, dosePerDay, reboostDvYear, periodS, eclipseShare, solveDesign, rating } from "../web/station-model.js";
 
 test("the ISS orbit: 92.9 minutes and up to 36 minutes of shadow at 408 km", () => {
   assert.ok(Math.abs(periodS(408) / 60 - 92.7) < 0.6);
@@ -44,4 +44,23 @@ test("each mission can be solved", () => {
 });
 test("the default is not yet a mission", () => {
   assert.equal(meets(DEFAULT_DESIGN, CHALLENGES.find((c) => c.id === "iss")), false);
+});
+
+test("the solve button: every mission has an answer, and it earns three stars", () => {
+  for (const ch of CHALLENGES) {
+    const d = solveDesign(ch);
+    assert.ok(d, ch.id);
+    assert.ok(meets(d, ch), ch.id);
+    assert.equal(rating(d, ch).stars, 3, ch.id);
+  }
+});
+
+test("stars: none when the mission fails, a margin for the second, a light station for the third", () => {
+  const ch = CHALLENGES.find((c) => c.id === "first");
+  assert.equal(rating({ ...DEFAULT_DESIGN, crew: 1, days: 30 }, ch).stars, 0);
+  const lean = solveDesign(ch);
+  const heavy = { ...lean, hab: 5, pairs: 4, radiators: 8, batteryKwh: 300 }; // a margin, but far too heavy
+  const h = rating(heavy, ch);
+  assert.ok(h.reserve && !h.light);
+  assert.equal(h.stars, 2);
 });

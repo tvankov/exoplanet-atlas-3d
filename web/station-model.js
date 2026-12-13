@@ -127,3 +127,43 @@ export function checks(design, ch) {
   ];
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);
+
+// A station for a mission when somebody cannot find one: the people, the stay, the laboratories, the docking ports and the arm as the mission asks;
+// the height (in steps of 10 km), the living modules, the pairs of wings and the radiators searched, the battery as small as the shadow allows
+// with a margin. The lightest one that has a margin everywhere wins. null when nothing does.
+export const MARGIN = { power: 1.1, heat: 1.15, battery: 1.2 }; // the wings 10 % over the need (four pairs hardly give more for the biggest mission), the radiators 15 %, the battery 20 %
+const reserveOf = (d, a) => a.genKw >= a.neededKw * MARGIN.power && a.heatRejectKw >= a.loadKw * MARGIN.heat && d.batteryKwh >= a.batteryNeedKwh * MARGIN.battery;
+export function solveDesign(ch) {
+  let best = null;
+  for (let altKm = 300; altKm <= 600; altKm += 10)
+    for (let hab = 0; hab <= 6; hab++)
+      for (let pairs = 1; pairs <= 4; pairs++)
+        for (let radiators = 0; radiators <= 8; radiators++) {
+          const base = { altKm, crew: ch.crew, hab, lab: ch.lab, pairs, radiators, batteryKwh: 5, ports: Math.max(1, ch.ports), arm: !!ch.arm, days: ch.days };
+          const need = analyse(base).batteryNeedKwh * MARGIN.battery;
+          if (need > 400) continue;
+          const d = clean({ ...base, batteryKwh: Math.max(5, Math.ceil(need)) });
+          const a = analyse(d);
+          if (!meets(d, ch) || !reserveOf(d, a)) continue;
+          if (!best || a.massKg < best.kg) best = { kg: a.massKg, design: d };
+        }
+  return best?.design ?? null;
+}
+
+// The stars for a design that does a mission: one for doing it, a second for doing it with a margin (the wings 10 % and the radiators 15 % above the
+// need, the battery 20 %), a third for a light station (at most 1.25 times the mass of the one solveDesign finds).
+// Returns { stars, reserve, light, limitKg, kg }; 0 stars when the mission is not done.
+const lightestKg = {};
+export function rating(design, ch) {
+  const d = clean(design);
+  const a = analyse(d);
+  if (!meets(d, ch)) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: a.massKg };
+  if (lightestKg[ch.id] === undefined) {
+    const found = solveDesign(ch);
+    lightestKg[ch.id] = found ? analyse(found).massKg : Infinity;
+  }
+  const limitKg = lightestKg[ch.id] * 1.25;
+  const reserve = reserveOf(d, a);
+  const light = a.massKg <= limitKg;
+  return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: a.massKg };
+}
