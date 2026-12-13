@@ -5101,7 +5101,7 @@ function animate() {
   if (current) (current.follow ?? current.system.group).getWorldPosition(ring.position);
   placeInfoButton();
   stepFlight();
-  if (closeup && !flight) {
+  if (closeup && !flight && !approach) {
     // After the flight the camera and its target move with the planet, so the view stays on it
     // while the user can still turn around it with the mouse.
     // (aim: a close-up that looks a little beside the planet, see flyInward)
