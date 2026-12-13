@@ -95,10 +95,16 @@ export function clean(design) {
 
 const TEXT = {
   en: {
+    readyHead: "Ready to launch",
+    readySub: (m) => `Mission “${m}”: this rocket can do it.`,
+    slowHead: "Not fast enough yet",
+    slowSub: (v) => `${v} m/s are missing. Add propellant or a stage on top.`,
+    weakHead: "Too weak to lift off",
+    orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "How it works",
     steps: [
       "Step 1: Pick an engine. Use the arrows. The engine pushes the rocket up. You can also keep the one that is there.",
-      "Step 2: Add propellant. More propellant makes the rocket faster, but also heavier. Open the field “Propellant” below.",
+      "Step 2: Add propellant. More propellant makes the rocket faster, but also heavier. Set it with the slider “Propellant” under the engine.",
       "Step 3: Press Launch. The bar shows whether the speed is enough to stay in orbit around the Earth.",
       "Did it work? Choose the next mission at the top. If not, change the engine or the propellant and launch again.",
     ],
@@ -173,10 +179,16 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
+    readyHead: "Bereit zum Start",
+    readySub: (m) => `Mission „${m}“: Das schafft diese Rakete.`,
+    slowHead: "Noch zu langsam",
+    slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder setze eine Stufe obendrauf.`,
+    weakHead: "Zu schwach zum Abheben",
+    orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "So geht's",
     steps: [
       "Schritt 1: Wähle ein Triebwerk. Nimm die Pfeile. Das Triebwerk schiebt die Rakete nach oben. Du kannst auch das lassen, das schon da ist.",
-      "Schritt 2: Gib Treibstoff dazu. Mehr Treibstoff macht die Rakete schneller, aber auch schwerer. Öffne unten das Feld „Treibstoff“.",
+      "Schritt 2: Gib Treibstoff dazu. Mehr Treibstoff macht die Rakete schneller, aber auch schwerer. Stelle ihn unter dem Triebwerk mit dem Regler „Treibstoff“ ein.",
       "Schritt 3: Drücke Starten. Der Balken zeigt, ob die Geschwindigkeit reicht, um um die Erde zu kreisen.",
       "Geklappt? Wähle oben die nächste Mission. Wenn nicht, ändere Triebwerk oder Treibstoff und starte noch einmal.",
     ],
@@ -410,9 +422,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       })
     );
     guideText.textContent = tx.steps[Math.min(step, 4) - 1];
-    stagesBox.classList.toggle("hot", step === 1);
-    fuel.d.classList.toggle("hot", step === 2);
-    if (step === 2) fuel.d.open = true;
+    stagesBox.classList.toggle("hot", step <= 2);
     go?.classList.toggle("hot", step === 3);
   };
   const toStep = (n) => {
@@ -468,7 +478,6 @@ export function rocketWidget(lang, store, hooks = {}) {
     d.append(sm);
     return { d, sm };
   };
-  const cfg = fold(tx.config);
   const payloadOut = el("p", "rk-line");
   const payload = slider(0, 1000, 1, toLog(design.payloadT, 0.1, 150), tx.payload(""));
   payload.addEventListener("input", () => {
@@ -476,13 +485,8 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     readout();
   });
-  const cfgStages = el("div", "rk-stages");
-  const fuel = fold("");
-  const fuelStages = el("div", "rk-stages");
   const drawStages = () => {
-    const engineRows = [];
-    const countRows = [];
-    const fuelRows = [];
+    const rows = [];
     const ids = Object.keys(ENGINES);
     design.stages.forEach((st, i) => {
       const multi = design.stages.length > 1;
@@ -522,9 +526,6 @@ export function rocketWidget(lang, store, hooks = {}) {
       row.append(prev, art, info, nextB);
       show();
       card.append(row);
-      engineRows.push(card);
-
-      const cCard = el("div", "rk-stage");
       const countOut = el("p", "rk-line", tx.count(st.count));
       const count = slider(1, 9, 1, st.count, tx.count(""));
       count.addEventListener("input", () => {
@@ -533,10 +534,6 @@ export function rocketWidget(lang, store, hooks = {}) {
         flight = null;
         readout();
       });
-      cCard.append(...(multi ? [el("strong", "", tx.stageN(i + 1))] : []), countOut, count);
-      countRows.push(cCard);
-
-      const fCard = el("div", "rk-stage");
       const propOut = el("p", "rk-line", tx.prop(num(tx, st.propT)));
       const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
       prop.addEventListener("input", () => {
@@ -546,13 +543,13 @@ export function rocketWidget(lang, store, hooks = {}) {
         flight = null;
         readout();
       });
-      fCard.append(...(multi ? [el("strong", "", tx.stageN(i + 1))] : []), propOut, prop);
-      fuelRows.push(fCard);
+      card.append(countOut, count, propOut, prop);
+      // the payload rides on the top stage
+      if (i === design.stages.length - 1) card.append(payloadOut, payload);
+      rows.push(card);
     });
     // the top stage first, as on a rocket
-    stagesBox.replaceChildren(...engineRows.reverse());
-    cfgStages.replaceChildren(...countRows.reverse());
-    fuelStages.replaceChildren(...fuelRows.reverse());
+    stagesBox.replaceChildren(...rows.reverse());
   };
   const add = button("uni-link", tx.addStage, () => {
     if (design.stages.length >= 3) return;
@@ -560,30 +557,32 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   });
-  cfg.d.append(payloadOut, payload, cfgStages, add);
-  fuel.d.append(fuelStages);
-  rocketCard.append(rhead, stagesBox, cfg.d, fuel.d);
+  rocketCard.append(rhead, stagesBox, add);
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
   const stats = el("section", "rk-card rk-stats");
-  const massK = el("span", "rk-stat-k", tx.startMass);
-  const massV = el("strong", "rk-stat-v");
-  const dvK = el("span", "rk-stat-k", tx.dvTotal);
-  const dvV = el("strong", "rk-stat-v");
+  const tile = (icon, label) => {
+    const box = el("div", "rk-stat");
+    const k = el("span", "rk-stat-k");
+    k.append(el("i", "rk-stat-icon", icon), label);
+    const v = el("strong", "rk-stat-v");
+    box.append(k, v);
+    return { box, v };
+  };
+  const massTile = tile("⚖", tx.startMass);
+  const dvTile = tile("🚀", tx.dvTotal);
+  const massV = massTile.v;
+  const dvV = dvTile.v;
   const statRow = el("div", "rk-stat-row");
-  const mBox = el("div", "rk-stat");
-  mBox.append(massK, massV);
-  const dBox = el("div", "rk-stat");
-  dBox.append(dvK, dvV);
-  statRow.append(mBox, dBox);
+  statRow.append(massTile.box, dvTile.box);
   const bar = el("div", "rk-bar");
   const fill = el("i");
   bar.append(fill);
   const pct = el("span", "rk-pct");
   const barRow = el("div", "rk-bar-row");
   barRow.append(bar, pct);
-  const goalOut = el("p", "rk-twr", tx.goalLine);
-  const status = el("p", "rk-status");
+  const goalOut = el("p", "rk-goal", tx.orbitLine);
+  const status = el("div", "rk-status");
   const twrOut = el("p", "rk-twr");
   const numbers = el("div", "rocket-numbers");
   const detail = fold(tx.detailsTitle);
@@ -600,15 +599,19 @@ export function rocketWidget(lang, store, hooks = {}) {
     fill.style.width = `${Math.round(share * 100)}%`;
     bar.classList.toggle("full", dv >= ORBIT_MS);
     pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
-    twrOut.textContent = tx.twrLine(num(tx, r.twr, 2));
+    twrOut.textContent = `${r.lifts ? "✓" : "✕"} ${tx.twrLine(num(tx, r.twr, 2))}`;
     const enough = r.lifts && meets(design, challenge);
-    status.textContent = !r.lifts ? tx.statusWeak : enough ? tx.statusOk : tx.statusSlow;
-    status.className = `rk-status ${!r.lifts ? "bad" : enough ? "ok" : "mid"}`;
+    const kind = !r.lifts ? "bad" : enough ? "ok" : "mid";
+    const [head, sub, icon] =
+      kind === "bad" ? [tx.weakHead, tx.statusWeak, "✕"] : kind === "ok" ? [tx.readyHead, tx.readySub(tx.ch[challenge.id][0]), "✓"] : [tx.slowHead, tx.slowSub(num(tx, Math.max(0, ORBIT_MS - dv))), "!"];
+    const text = el("div");
+    text.append(el("strong", "", head), el("span", "", sub));
+    status.replaceChildren(el("i", "rk-status-icon", icon), text);
+    status.className = `rk-status ${kind}`;
     twrOut.classList.toggle("rocket-warn", !r.lifts); // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
-    fuel.sm.textContent = tx.prop(num(tx, design.stages.reduce((a, s) => a + s.propT, 0), 1));
     add.hidden = design.stages.length >= 3;
     if (!flight) verdictOut.textContent = "";
     hooks.change?.(design, r, challenge);

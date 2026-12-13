@@ -7050,18 +7050,19 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   position: sticky;
   bottom: 0;
   margin: 0 -16px;
-  padding: 10px 16px 12px;
-  background: linear-gradient(180deg, rgba(10, 14, 24, 0), rgba(10, 14, 24, 0.97) 28%);
+  padding: 8px 16px 10px;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0), rgba(10, 14, 24, 0.97) 35%);
 }
 .island-panel button.uni-primary.rk-go {
-  width: 100%;
-  margin: 0;
-  padding: 14px 18px;
-  font-size: 1.15rem;
+  display: block;
+  width: 70%;
+  margin: 0 auto;
+  padding: 8px 14px;
+  font-size: 1rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #34d98a, #139a5e);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(20, 160, 100, 0.45);
+  box-shadow: 0 4px 12px rgba(20, 160, 100, 0.4);
 }
 
 /* the guide of the rocket workshop: three steps, the open one is lit, the part it is about glows */
@@ -7138,4 +7139,61 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   .island-panel button.uni-primary.rk-go.hot {
     animation: none;
   }
+}
+
+/* one stage: its engine, the number of engines, its propellant (and the payload on the top one) */
+.rk-card .rk-stage {
+  padding: 10px 10px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(138, 162, 200, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+}
+.rk-card .rk-stage .rk-engine {
+  margin-bottom: 6px;
+}
+.rk-card .rk-stage input[type="range"] {
+  width: 100%;
+}
+
+/* the numbers card: two tiles, the bar, the status as a banner */
+.rk-stat-icon {
+  font-style: normal;
+  margin-right: 6px;
+}
+.rk-stat {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.rk-stat-v {
+  font-size: 1.15rem;
+  margin-top: 2px;
+}
+.rk-goal {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: #b8c7e4;
+}
+.rk-status {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.rk-status strong {
+  display: block;
+}
+.rk-status span {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.rk-status-icon {
+  flex: 0 0 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.16);
 }
