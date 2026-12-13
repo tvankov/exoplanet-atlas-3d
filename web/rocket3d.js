@@ -676,7 +676,13 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   let rocket = null;
   const placeRocket = (design) => {
-    rocket?.removeFromParent();
+    if (rocket) {
+      rocket.removeFromParent();
+      rocket.traverse((m) => {
+        m.geometry?.dispose();
+        for (const mat of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) mat.dispose();
+      });
+    }
     rocket = rocketModel(design);
     rocket.position.y = PAD_H + 3;
     rocket.traverse((m) => m.isMesh && m.material.type !== "MeshBasicMaterial" && (m.castShadow = m.receiveShadow = true));
