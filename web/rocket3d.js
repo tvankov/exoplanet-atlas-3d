@@ -555,7 +555,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // the Sun of the space picture: from the side of the island's place, so that the day side, the evening edge and the night with its lights all show
   const toIsland0 = new THREE.Vector3(0, 0.25, 1).normalize();
   const sunDirSpace = toIsland0.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.78, 0.2, 0)).normalize();
-  const bigScreen = Math.min(window.innerWidth, window.innerHeight) >= 1000; // the 8k pictures need much memory on the graphics card
+  const bigScreen = Math.min(window.innerWidth, window.innerHeight) >= 700 && renderer.capabilities.maxTextureSize >= 8192; // the 8k pictures need much memory on the graphics card
   const NOISE = `
     float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n31(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -654,11 +654,11 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (spacePictures) return;
     spacePictures = true;
     const day = load(bigScreen ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg");
-    day.anisotropy = 8;
+    day.anisotropy = renderer.capabilities.getMaxAnisotropy();
     earth.material.uniforms.uDay.value = day;
     earth.material.uniforms.uNight.value = load(bigScreen ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg");
     const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
-    cloudMap.anisotropy = 8;
+    cloudMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
     clouds.material.uniforms.uMap.value = cloudMap;
     new THREE.TextureLoader().load("textures/milkyway.jpg", (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
