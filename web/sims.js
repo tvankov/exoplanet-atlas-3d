@@ -130,21 +130,23 @@ export function simStore(explorer, id) {
 const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, station: 4 };
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
-export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, flyToPlace = null, diveTo = null, reopen = null }) {
+// how fast the height shrinks in the dive, as a share of itself per second (the same on the map and on the island)
+const DIVE_RATE = 1.3;
+
+export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null, reopen = null }) {
   const tx = simsText(lang);
-  const openSim = (id, quick, fromMap = false) => {
+  const openSim = (id, quick, fromMap = false, rate = DIVE_RATE) => {
     const sim = SIMS.find((x) => x.id === id);
     // a visit that began with the flight over the map ends back in this list (the panel was closed for the flight)
-    const back = fromMap ? () => (rerender(), reopen?.()) : rerender;
-    return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), back, { quick, fromMap }));
+    const back = fromMap ? () => (diveLeave?.(), rerender(), reopen?.()) : rerender;
+    return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), back, { quick, fromMap, rate }));
   };
-  // first the map flies to the place (the Earth, the Moon) with the panel out of the way, then the picture of the island melts in over it
+  // First the map flies in an arc round the Earth and down into it, without a stop; while it is still falling at its speed, the picture of the
+  // island melts in over it, and the camera of the island starts with the same speed (rate) and brakes gently.
   const visit = (sim) => {
-    if (!flyToPlace || !sim.place) return openSim(sim.id, false);
+    if (!diveTo || !sim.place) return openSim(sim.id, false);
     const pre = import(sim.island[0]); // the module loads while the camera flies
-    flyToPlace(sim.place); // the map flies to the planet, then deep into its face; the island melts in over that, high above, and settles down
-    setTimeout(() => diveTo?.(sim.place), 1500);
-    return new Promise((r) => setTimeout(r, diveTo ? 2900 : 1900)).then(() => pre).then(() => openSim(sim.id, false, true));
+    return diveTo(sim.place, DIVE_RATE).then((info) => pre.then(() => openSim(sim.id, false, true, info?.rate ?? DIVE_RATE)));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
   const nodes = [el("p", "hint", tx.intro)];

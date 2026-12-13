@@ -256,7 +256,7 @@ export const UNIVERSE_TEXT = {
 // explorer: the log module (explorer.js). daily: the discovery of the day (daily.js). explore(name): fly to a place. describe(name): what the map
 // knows of a place ({ kind: "solar" | "exo" | "star" | "sun", id, name, color, au, dist, temp, teff, planets }) or null. openSky(), openAtlas(),
 // openZoneQuiz(), closePanel(): open the events, the zodiac, the zone quiz, close the profile panel.
-export function initUniverse({ getLang, explorer, daily, journal, myStar, birthSky, flight, learn, discoveries, explore, diveTo, describe, openSky, openAtlas, openZoneQuiz, openPanel, closePanel, starsWithin }) {
+export function initUniverse({ getLang, explorer, daily, journal, myStar, birthSky, flight, learn, discoveries, explore, diveTo, diveLeave, describe, openSky, openAtlas, openZoneQuiz, openPanel, closePanel, starsWithin }) {
   const t = () => UNIVERSE_TEXT[getLang()] ?? UNIVERSE_TEXT.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -977,7 +977,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     const content =
       area === "explore" ? exploreArea(tx, last)
       : area === "learn" ? learnArea(tx)
-      : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id), flyToPlace: (name) => goTo(name), diveTo, reopen: () => ((area = "sims"), openPanel?.()) })
+      : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id), diveTo: diveTo ? (name, rate) => (closePanel?.(), diveTo(name, rate)) : null, diveLeave, reopen: () => ((area = "sims"), openPanel?.()) })
       : area === "self" ? selfArea(tx)
       : area === "collection" ? collectionArea(tx, p, state)
       : homeArea(tx, p, last);

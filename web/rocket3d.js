@@ -840,7 +840,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (began) return;
     began = true;
     if (!intro.done) finishIntro();
-    startDive(opts.quick ? 2.4 : 6.5, opts.quick ? 500 : 2600);
+    // from the map: the dive starts with the speed the map's camera has (its height shrinks by `rate` of itself per second, and brakes from there)
+    const dur = Math.min(9, Math.max(4, (Math.log(2600 / HOME.y) * 2.4) / (opts.rate ?? 1.3)));
+    startDive(opts.quick ? 2.4 : dur, opts.quick ? 500 : 2600);
     root.style.opacity = "1";
   };
   const made = renderer.compileAsync ? renderer.compileAsync(world, camera).catch(() => {}) : Promise.resolve();

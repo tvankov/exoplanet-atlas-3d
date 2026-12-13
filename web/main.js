@@ -4073,9 +4073,13 @@ function applyLanguage() {
 }
 
 // A manual drag takes over from a running flight.
-controls.addEventListener("start", () => (flight = null));
+controls.addEventListener("start", () => {
+  flight = null;
+  if (approach) releaseApproach(false);
+});
 
 function stepFlight() {
+  if (approach) return stepApproach();
   if (!flight || flight.hold) return; // a held flight waits (the first flight, until the pictures are on the graphics card)
   const u = Math.min(1, (performance.now() - flight.start) / (flight.ms ?? FLIGHT_MS));
   const e = u * u * (3 - 2 * u); // smoothstep, soft start and stop
@@ -4144,6 +4148,106 @@ function stepFlight() {
   }
   controls.target.lerpVectors(flight.fromTarget, target, e);
   if (u === 1) flight = null;
+}
+
+// The dive into a planet (the visit of an island on the Earth): one flight from wherever the camera is, in an arc round the planet, ever lower,
+// to the point of its surface where the island lies, and on without a stop. The camera is still falling when the picture of the island melts
+// in over it, and the island's camera starts with the same speed (rate: how fast the height shrinks, as a share of itself per second).
+let approach = null;
+const APPROACH_EARTH = { lon: -150, lat: 14 }; // the island, as in the picture of the island (rocket3d.js): 150° west, a little north of the equator
+const approachPos = new THREE.Vector3();
+const approachDir = new THREE.Vector3();
+const approachNorth = new THREE.Vector3();
+const approachQuat = new THREE.Quaternion();
+const approachLocal = new THREE.Vector3();
+function approachFrame(a) {
+  a.body.mesh.getWorldPosition(approachPos);
+  a.body.mesh.getWorldQuaternion(approachQuat);
+  const phi = ((APPROACH_EARTH.lon + 180) * Math.PI) / 180;
+  const lat = (APPROACH_EARTH.lat * Math.PI) / 180;
+  // the sphere's own map: longitude 0 at +x, east towards -z... as three.js lays a picture on a sphere
+  approachLocal.set(-Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat));
+  approachDir.copy(approachLocal).applyQuaternion(approachQuat).normalize();
+  approachNorth.set(0, 1, 0).applyQuaternion(approachQuat);
+}
+function approachPlanet(name, rate = 1.3) {
+  const body = solar.bodies.find((b) => b.name === name);
+  if (!body) return Promise.resolve({ rate });
+  if (approach) releaseApproach(false);
+  selectBody(solar, body, true); // the story and the menus as for any visit; its own flight is replaced below
+  flight = null;
+  const mesh = body.mesh;
+  const R = mesh.geometry.parameters.radius * mesh.scale.x;
+  approach = { body, R, start: performance.now(), minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
+  const a = approach;
+  mesh.getWorldPosition(approachPos);
+  const rel = camera.position.clone().sub(approachPos);
+  a.dir0 = rel.clone().normalize();
+  const h0 = Math.max(0.3, rel.length() / R - 1); // the height over the surface, in radii
+  const END = 0.035; // the height at which the picture of the island is whole (about 220 km)
+  const TAIL = 1.5; // seconds the dive goes on at an even speed, while the picture melts in
+  const hs = Math.min(END * Math.exp(rate * TAIL), h0 * 0.8);
+  a.lnH0 = Math.log(h0);
+  a.lnHs = Math.log(hs);
+  const span = a.lnH0 - a.lnHs;
+  a.T1 = THREE.MathUtils.clamp(2.6 + 0.3 * span, 2.6, 5);
+  a.k = Math.min(3, (rate * a.T1) / span);
+  a.rate = (a.k * span) / a.T1; // the speed the first part ends with, and the second part keeps
+  a.lnHmin = Math.log(0.004);
+  controls.minDistance = 1e-9;
+  return new Promise((resolve) => (a.resolve = resolve));
+}
+function stepApproach() {
+  const a = approach;
+  const t = (performance.now() - a.start) / 1000;
+  approachFrame(a);
+  let lnH;
+  let turn = 1;
+  if (t < a.T1) {
+    const u = t / a.T1;
+    const f = -2 * u ** 3 + 3 * u ** 2 + (u ** 3 - u ** 2) * a.k; // slow start, ends with the speed of the dive
+    lnH = a.lnH0 + (a.lnHs - a.lnH0) * f;
+    const w = Math.min(1, u / 0.8);
+    turn = w * w * (3 - 2 * w); // the arc round the planet is done before the last of the way down
+  } else {
+    lnH = Math.max(a.lnHmin, a.lnHs - a.rate * (t - a.T1));
+    if (!a.fired) {
+      a.fired = true;
+      a.resolve({ rate: a.rate });
+    }
+  }
+  a.turn = turn;
+  approachQuat.setFromUnitVectors(a.dir0, approachDir);
+  const dir = flightDir.copy(a.dir0).applyQuaternion(flightQ.identity().slerp(approachQuat, turn));
+  camera.position.copy(approachPos).addScaledVector(dir, a.R * (1 + Math.exp(lnH)));
+  controls.target.copy(approachPos);
+  if (!realScale) {
+    // the near plane follows the height, so that the planet's face is not cut away
+    const near = Math.min(0.01, Math.max(1e-7, a.R * Math.exp(lnH) * 0.3));
+    if (Math.abs(near - camera.near) > camera.near * 0.05) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+  }
+}
+// after the controls: the view turns so that north is up, as the picture of the island has it
+function stepApproachRoll() {
+  if (!approach) return;
+  approachFrame(approach);
+  camera.up.copy(approach.upFrom).lerp(approachNorth, approach.turn ?? 0).normalize();
+  camera.lookAt(controls.target);
+  camera.up.set(0, 1, 0);
+}
+function releaseApproach(flyOut = true) {
+  if (!approach) return;
+  controls.minDistance = approach.minDistance;
+  approach = null;
+  if (!realScale) {
+    camera.near = 0.01;
+    camera.updateProjectionMatrix();
+  }
+  camera.up.set(0, 1, 0);
+  if (flyOut && current?.follow) enterCloseup(true); // back out to the planet, not a jump
 }
 
 // Earth is not in the NASA exoplanet table, so it is added here as the reference point.
@@ -4993,6 +5097,7 @@ function animate() {
   stepKeys(dt);
   controls.update();
   stepJumpRoll(now, dt);
+  stepApproachRoll();
   stepNebula(now, dt);
   stepSgrA(now, dt);
   stepCrab(now);
@@ -17241,16 +17346,6 @@ daily = await initDaily({
     const place = resolvePlace(name);
     if (place) showPlace(place);
   },
-  // from the close-up of a planet on, deeper in, straight on its face (the picture of an island melts in over it)
-  diveTo: (name) => {
-    const body = solar.bodies.find((b) => b.name === name);
-    if (!body) return;
-    const follow = body.mesh;
-    const radius = follow.geometry.parameters.radius * follow.scale.x;
-    const direction = camera.position.clone().sub(follow.getWorldPosition(new THREE.Vector3())).normalize();
-    startFlight(() => follow.getWorldPosition(new THREE.Vector3()), radius * 1.22, direction, false);
-    flight.ms = 1900;
-  },
   onAnswer: () => explorer?.emit("answer"),
   flightLabel: () => (FLIGHT_TEXT[lang] ?? FLIGHT_TEXT.en).start,
   startFlight: () => dayFlight?.start(),
@@ -17625,6 +17720,8 @@ universe = initUniverse({
     const place = resolvePlace(name);
     if (place) showPlace(place);
   },
+  diveTo: approachPlanet,
+  diveLeave: () => releaseApproach(true),
   // what the map knows of a place, for the cards of My Universe
   describe: (name) => {
     const place = resolvePlace(name);
