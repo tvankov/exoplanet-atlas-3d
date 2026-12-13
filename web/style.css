@@ -6794,3 +6794,10 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   background: #7cffb2;
   border-color: #7cffb2;
 }
+
+/* the short intro of the simulations list takes room on a phone: away there */
+@media (max-width: 640px) {
+  .sims-intro {
+    display: none;
+  }
+}

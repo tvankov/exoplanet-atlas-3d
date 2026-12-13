@@ -155,7 +155,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     return Promise.race([built, new Promise((r) => setTimeout(r, 6000))]).then(() => diveTo(sim.place, DIVE_RATE).then(go));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
-  const nodes = [el("p", "hint", tx.intro)];
+  const nodes = [el("p", "hint sims-intro", tx.intro)];
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
     for (const sim of SIMS.filter((s) => s.kind === kind)) {
