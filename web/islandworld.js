@@ -35,6 +35,9 @@ export const SITES = [
   { id: "control", x: 100, z: 15, r: 18 },
   { id: "store", x: -92, z: -122, r: 22 },
   { id: "weather", x: 55, z: 118, r: 18 },
+  // the places of the other workshops: a satellite hall in the west and a test field for the rover in the north east (the hub of the island)
+  { id: "satlab", x: -165, z: -20, r: 22 },
+  { id: "rovfield", x: 95, z: -85, r: 30 },
 ];
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -996,6 +999,89 @@ export function buildings(tx) {
     plinth(b, 10, 8);
     windows(b, 10, 3, 4.1, 2, glass, frame);
     byId.harbour.h = 10;
+  }
+  // the satellite workshop: a clean hall with an annex, a dish on the roof, and a small satellite on a stand in front
+  {
+    const { b } = byId.satlab;
+    const hall = box(26, 10, 18, wall);
+    hall.position.y = 5;
+    plinth(b, 26, 18);
+    const ledge = box(26.8, 0.6, 18.8, trimMat);
+    ledge.position.y = 10;
+    const annex = box(12, 7, 16, sheet, 3.4);
+    annex.position.set(19, 3.5, -1);
+    const roofDish = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.6), metal);
+    roofDish.position.set(-6, 11.6, 0);
+    roofDish.rotation.set(-0.9, 0.5, 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2, 8), metal);
+    mast.position.set(-6, 10.8, 0);
+    b.add(hall, ledge, annex, mast, roofDish);
+    windows(b, 26, 5, 9.1, 4, glass, frame);
+    door(b, 13, 0.4, 0, woodDoor);
+    const gold = new THREE.MeshStandardMaterial({ color: "#d9a93f", roughness: 0.3, metalness: 0.9 });
+    const panel = new THREE.MeshStandardMaterial({ color: "#1b3a78", roughness: 0.25, metalness: 0.5 });
+    const stand = box(3, 1.4, 3, grey);
+    stand.position.set(0, 0.7, 15);
+    const body = box(2.2, 2.2, 2.2, gold);
+    body.position.set(0, 2.5, 15);
+    const wingL = box(5, 0.12, 2, panel);
+    wingL.position.set(-3.8, 2.5, 15);
+    const wingR = box(5, 0.12, 2, panel);
+    wingR.position.set(3.8, 2.5, 15);
+    b.add(stand, body, wingL, wingR);
+    byId.satlab.h = 15;
+  }
+  // the rover test field: red sand with rocks and a small rover, and a shed at its edge
+  {
+    const { b } = byId.rovfield;
+    const sandMat = new THREE.MeshStandardMaterial({ color: "#b8683f", roughness: 1 });
+    const field = new THREE.Mesh(new THREE.CircleGeometry(24, 40), sandMat);
+    field.rotation.x = -Math.PI / 2;
+    field.position.set(0, 0.12, 14);
+    field.receiveShadow = true;
+    b.add(field);
+    const rockMat = new THREE.MeshStandardMaterial({ color: "#7d4a33", roughness: 1, flatShading: true });
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const rocksI = new THREE.InstancedMesh(rockGeo, rockMat, 16);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    for (let i = 0; i < 16; i++) {
+      const a = hash(i, 4) * Math.PI * 2;
+      const rr = 5 + hash(i, 9) * 17;
+      const sc = 0.5 + hash(i, 13) * 1.3;
+      q.setFromEuler(new THREE.Euler(hash(i, 2) * 3, hash(i, 5) * 3, 0));
+      m4.compose(new THREE.Vector3(Math.cos(a) * rr, 0.3 * sc, 14 + Math.sin(a) * rr), q, new THREE.Vector3(sc, sc * 0.7, sc));
+      rocksI.setMatrixAt(i, m4);
+    }
+    b.add(rocksI);
+    const shed = box(12, 5, 8, wall);
+    shed.position.set(0, 2.5, -4);
+    const shedRoof = box(13, 0.6, 9, grey);
+    shedRoof.position.set(0, 5.3, -4);
+    b.add(shed, shedRoof);
+    windows(b, 12, 2.8, -4 + 4.05, 2, glass, frame);
+    const rover = new THREE.Group();
+    const white = new THREE.MeshStandardMaterial({ color: "#e9e6df", roughness: 0.5, metalness: 0.4 });
+    const dark = new THREE.MeshStandardMaterial({ color: "#2a2c30", roughness: 0.7 });
+    const body = box(3.2, 0.9, 2, white);
+    body.position.y = 1.5;
+    const deck = box(1.6, 0.4, 1.4, dark);
+    deck.position.set(-0.4, 2.15, 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6), white);
+    mast.position.set(1.0, 2.6, 0.5);
+    const head = box(0.5, 0.3, 0.3, dark);
+    head.position.set(1.0, 3.6, 0.5);
+    rover.add(body, deck, mast, head);
+    for (const x of [-1.3, 0, 1.3]) for (const z of [-1.25, 1.25]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 14), dark);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(x, 0.55, z);
+      rover.add(w);
+    }
+    rover.position.set(4, 0, 18);
+    rover.rotation.y = -0.5;
+    b.add(rover);
+    byId.rovfield.h = 8;
   }
   for (const k of Object.keys(byId)) byId[k].label.position.y = byId[k].h + 7;
   shadows(group);

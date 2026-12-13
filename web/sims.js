@@ -5,6 +5,8 @@
 // the others are listed as planned, so that the way ahead is visible, and are not clickable. Since then Satellite Designer and Mars Rover Engineer
 // (satellitesim.js, roversim.js, with a 3D picture of their own, sim3d.js) have been added.
 
+import { registerHub } from "./hub.js";
+
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
   { id: "satellite", kind: "build", ready: true, module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
@@ -130,6 +132,11 @@ const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, statio
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null }) {
   const tx = simsText(lang);
+  const openSim = (id, quick) => {
+    const sim = SIMS.find((x) => x.id === id);
+    return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender, { quick }));
+  };
+  registerHub(openSim); // the buttons inside the workshops switch from one to another through this
   const nodes = [el("p", "hint", tx.intro)];
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
@@ -145,7 +152,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
         // no page of its own: the card flies straight to the island, and closing it returns to this list
-        card.addEventListener("click", () => import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), rerender)));
+        card.addEventListener("click", () => openSim(sim.id, false));
       list.append(card);
     }
     nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);

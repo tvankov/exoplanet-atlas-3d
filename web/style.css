@@ -6594,6 +6594,27 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   background: rgba(10, 14, 24, 0.97);
   border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
+.island-hub {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.island-hub-btn {
+  flex: 1;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.island-hub-btn.on {
+  background: rgba(120, 220, 170, 0.18);
+  border-color: rgba(120, 220, 170, 0.7);
+  cursor: default;
+}
 .island-panel input[type="text"] {
   font: inherit;
   padding: 6px 8px;

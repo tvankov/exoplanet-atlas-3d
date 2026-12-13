@@ -24,6 +24,9 @@ const TEXT = {
     last: "Done",
     drag: "Drag to turn the view, scroll or pinch to zoom.",
     hideDust: "Hide the moon dust (look inside)",
+    iceBtn: "Show the crater with water ice",
+    iceLabel: "Shackleton crater: water ice in eternal shadow",
+    iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 380 m wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
     showDust: "Show the moon dust",
     test: "Run the test: a stay on the Moon",
     testing: "Test running…",
@@ -50,6 +53,9 @@ const TEXT = {
     last: "Fertig",
     drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     hideDust: "Mondstaub ausblenden (hineinschauen)",
+    iceBtn: "Krater mit Wassereis zeigen",
+    iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
+    iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 380 m breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
     showDust: "Mondstaub einblenden",
     test: "Test starten: ein Aufenthalt auf dem Mond",
     testing: "Test läuft…",
@@ -182,9 +188,10 @@ function regolithTexture() {
 }
 
 const SIZE = 1200;
+const ICE = { x: -300, z: -380, r: 190 };
 function makeMoon(rnd) {
   const craters = [
-    { x: -300, z: -380, r: 130, d: 30 },
+    { x: -300, z: -380, r: 190, d: 62 }, // the big crater with water ice (Shackleton): the floor lies in eternal shadow
     { x: 360, z: -300, r: 95, d: 22 },
     { x: -420, z: 180, r: 80, d: 16 },
     { x: 250, z: 330, r: 70, d: 14 },
@@ -222,9 +229,14 @@ function makeMoon(rnd) {
   for (let i = 0; i < pos.count; i++) {
     const slope = 1 - nor.getY(i);
     const k = Math.min(1.3, 0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope);
-    col[i * 3] = k;
-    col[i * 3 + 1] = k * 0.99;
-    col[i * 3 + 2] = k * 0.96;
+    // inside the big crater: dark, with a cold blue tint where the ice is
+    const ti = Math.hypot(pos.getX(i) - ICE.x, pos.getZ(i) - ICE.z) / ICE.r;
+    const inside = 1 - smooth(0.82, 1.0, ti);
+    const ice = inside * (0.5 + 0.5 * fbm(pos.getX(i) * 0.05, pos.getZ(i) * 0.05 + 3, 3));
+    const kk = k * (1 - 0.8 * inside);
+    col[i * 3] = kk * (1 - 0.18 * ice);
+    col[i * 3 + 1] = kk * (0.99 + 0.02 * ice);
+    col[i * 3 + 2] = kk * (0.96 + 0.5 * ice);
   }
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   const uv = geo.attributes.uv;
@@ -435,11 +447,70 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
   const regolith = regolithTexture();
   regolith.repeat.set(1, 1);
   const moon = makeMoon(rnd);
-  const ground = new THREE.Mesh(moon.geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 1.8, roughness: 1, metalness: 0 }));
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 1.8, roughness: 1, metalness: 0 });
+  // the tile of the texture repeats every 4 m; this patch breaks the repeat (a second, turned and stretched copy mixed in by wide patches) and
+  // adds grain and small bumps in three sizes that fade out with the distance, so that near the camera the dust has a surface of its own
+  groundMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = position;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vWp;
+        float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float vn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hh(i), hh(i + vec2(1,0)), f.x), mix(hh(i + vec2(0,1)), hh(i + vec2(1,1)), f.x), f.y); }
+        float fb(vec2 p){ return vn(p) * 0.55 + vn(p * 2.07) * 0.3 + vn(p * 4.3) * 0.15; }`
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        vec2 wp = vWp.xz;
+        float lo = fb(wp * 0.045);
+        vec3 c2 = texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.37 + 0.31).rgb;
+        diffuseColor.rgb = mix(diffuseColor.rgb, c2, 0.55 * smoothstep(0.35, 0.65, lo));
+        float vd0 = length(vViewPosition);
+        float near = 1.0 - smoothstep(8.0, 60.0, vd0);
+        float grain = vn(wp * 2.2) * 0.7 + vn(wp * 17.0) * 0.3 * (1.0 - smoothstep(4.0, 22.0, vd0));
+        diffuseColor.rgb *= (0.9 + 0.2 * lo) * mix(1.0, 0.8 + 0.4 * grain, 0.35 + 0.65 * near);`
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        float vd = length(vViewPosition);
+        float h0 = fb(wp * 1.7) * 1.0 + vn(wp * 8.0) * 0.5 * (1.0 - smoothstep(12.0, 70.0, vd)) + vn(wp * 31.0) * 0.3 * (1.0 - smoothstep(3.0, 18.0, vd));
+        normal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(h0), dFdy(h0)) * 0.5, faceDirection);`
+      );
+  };
+  const ground = new THREE.Mesh(moon.geo, groundMat);
   ground.receiveShadow = true;
   scene.add(ground);
   scene.add(makeRocks(moon.groundY, rnd, regolith));
   const groundY = moon.groundY;
+  // the name of the big crater, on a board that always faces the camera
+  const iceSign = (() => {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 112;
+    const g = c.getContext("2d");
+    g.fillStyle = "rgba(14,22,40,0.82)";
+    g.beginPath();
+    g.roundRect(4, 4, 1016, 104, 52);
+    g.fill();
+    g.fillStyle = "#bfe6ff";
+    g.font = "600 46px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(textOf(lang).iceLabel, 512, 58);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
+    sp.scale.set(0.36, 0.039, 1);
+    sp.renderOrder = 10;
+    sp.position.set(ICE.x, groundY(ICE.x, ICE.z) + 95, ICE.z);
+    return sp;
+  })();
+  scene.add(iceSign);
 
   // ---- materials
   const env = lunarEnv(renderer, dirOf(SUN_AZ, 12), earthDir);
@@ -980,7 +1051,7 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.minDistance = 8;
-  controls.maxDistance = 260;
+  controls.maxDistance = 700;
   controls.maxPolarAngle = 1.5;
   controls.target.copy(AIM);
   controls.enabled = false;
@@ -1052,6 +1123,23 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
     dustBtn.textContent = dustOn ? tx.hideDust : tx.showDust;
     for (const p of parts) if (p.g === moundGroup) setVisible(p, p.state !== "hidden");
   });
+  const iceBtn = document.createElement("button");
+  iceBtn.type = "button";
+  iceBtn.className = "uni-link";
+  iceBtn.textContent = tx.iceBtn;
+  const iceNote = document.createElement("p");
+  iceNote.className = "hint";
+  iceNote.textContent = tx.iceNote;
+  iceNote.hidden = true;
+  let fly = null; // the camera flying to the crater
+  let atIce = false;
+  iceBtn.addEventListener("click", () => {
+    iceNote.hidden = false;
+    atIce = !atIce; // a second click flies back to the base
+    const look = atIce ? new THREE.Vector3(ICE.x, groundY(ICE.x, ICE.z) - 10, ICE.z) : AIM.clone();
+    const to = atIce ? new THREE.Vector3(ICE.x + 300, groundY(ICE.x + 300, ICE.z + 300) + 150, ICE.z + 300) : HOME.clone();
+    fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
+  });
   const testBtn = document.createElement("button");
   testBtn.type = "button";
   testBtn.className = "uni-primary";
@@ -1073,7 +1161,7 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
     check() {},
   };
   const widget = moonbaseWidget(lang, store, hooks);
-  panel.append(guide, dustBtn, testBtn, widget.root, note);
+  panel.append(guide, dustBtn, iceBtn, iceNote, testBtn, widget.root, note);
 
   // ---- the test: a stay on the Moon in fast motion
   function endTest(silent) {
@@ -1163,6 +1251,13 @@ export function openMoonbaseIsland(lang, store, onClose = null) {
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.6));
       if (intro.t >= 5) finishIntro();
+    }
+    if (fly && intro.done) {
+      fly.t = Math.min(1, fly.t + dt / 2.4);
+      const e = ease(fly.t);
+      camera.position.lerpVectors(fly.from, fly.to, e);
+      controls.target.lerpVectors(fly.fromLook, fly.look, e);
+      if (fly.t >= 1) fly = null;
     }
     stepAnim(dt);
     if (test) stepTest(dt);

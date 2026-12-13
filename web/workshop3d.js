@@ -16,6 +16,7 @@ import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
 import { roverWidget } from "./roversim.js";
 import { readAloud, stopReading } from "./speak.js";
+import { hubBar, openHub } from "./hub.js";
 
 const TEXT = {
   en: {
@@ -766,7 +767,7 @@ const REST = { x: 0, z: 3, y: 14 };
 const SCALE_OF = { sat: 2, rov: 1.4 }; // the models are drawn larger than the hall's scale, to be seen
 
 // ---- the island with the hall
-export function openWorkshop(kind, lang, store, onClose = null) {
+export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const SCALE = SCALE_OF[kind];
   const txAll = textOf(lang);
   const tx = { ...txAll, ...txAll[kind] };
@@ -833,6 +834,7 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   const isle = islandWorld(islandText(lang));
   const world = isle.world;
   for (const b of Object.values(isle.town.byId)) b.label.visible = false; // the names of the rocket workshop's buildings are not needed here
+  isle.town.byId.satlab.b.visible = isle.town.byId.rovfield.b.visible = false; // the hall of this workshop stands at its own place
   mat = makeMats(reflectionRoom(renderer));
   scene.add(world);
   const HALL = { x: -10, z: 105, yaw: Math.atan2(0.8, 0.6) };
@@ -1011,7 +1013,9 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   controls.maxDistance = 700;
   controls.target.copy(AIM);
   controls.enabled = false;
-  camera.position.copy(HOME).add(new THREE.Vector3(60, 700, 120));
+  const INTRO_S = opts.quick ? 1.8 : 3.2; // coming from another workshop the way is short
+  const INTRO_UP = opts.quick ? new THREE.Vector3(40, 220, 80) : new THREE.Vector3(60, 700, 120);
+  camera.position.copy(HOME).add(INTRO_UP);
   const intro = { t: reducedMotion ? 99 : 0, done: false };
   const finishIntro = () => {
     intro.done = true;
@@ -1114,7 +1118,10 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent = `${tx.drag} ${tx.model}`;
-  panel.append(guide);
+  panel.append(hubBar(lang, kind === "sat" ? "satellite" : "rover", (id) => {
+    shut();
+    openHub(id, true);
+  }), guide);
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
   panel.append(widget, note);
@@ -1134,11 +1141,11 @@ export function openWorkshop(kind, lang, store, onClose = null) {
     const now = clock.elapsedTime;
     if (!intro.done) {
       intro.t += dt;
-      const e = ease(Math.min(1, intro.t / 3.2));
-      camera.position.lerpVectors(HOME.clone().add(new THREE.Vector3(60, 700, 120)), HOME, e);
+      const e = ease(Math.min(1, intro.t / INTRO_S));
+      camera.position.lerpVectors(HOME.clone().add(INTRO_UP), HOME, e);
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 2));
-      if (intro.t >= 3.2) finishIntro();
+      if (intro.t >= INTRO_S) finishIntro();
     }
     isle.update(now, camera);
 
@@ -1306,5 +1313,5 @@ export function openWorkshop(kind, lang, store, onClose = null) {
   return { close: shut };
 }
 
-export const openSatelliteIsland = (lang, store, onClose) => openWorkshop("sat", lang, store, onClose);
-export const openRoverIsland = (lang, store, onClose) => openWorkshop("rov", lang, store, onClose);
+export const openSatelliteIsland = (lang, store, onClose, opts) => openWorkshop("sat", lang, store, onClose, opts);
+export const openRoverIsland = (lang, store, onClose, opts) => openWorkshop("rov", lang, store, onClose, opts);

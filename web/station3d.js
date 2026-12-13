@@ -100,32 +100,114 @@ const xcyl = (r, len, material, x, y, z, parent, seg = 32, r2 = r) => {
 };
 
 // panels of a module: light grey plates with seams and rivets (colour and bump)
-function panelTexture() {
-  const t = plainTexture((g, S) => {
-    g.fillStyle = "#c9cbce";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 600; i++) {
-      const v = 175 + Math.random() * 60;
-      g.fillStyle = `rgba(${v},${v},${v + 3},0.35)`;
-      g.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 14, 2 + Math.random() * 6);
+// panels of a module: plates in slightly different greys with seams, rivets, scuffs and soot streaks. Colour, bump and roughness are drawn from one layout
+function panelMaps() {
+  const S = 1024;
+  const mk = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    return [c, c.getContext("2d")];
+  };
+  const [cc, g] = mk();
+  const [cb, b] = mk();
+  const [cr, r] = mk();
+  g.fillStyle = "#c4c7ca";
+  g.fillRect(0, 0, S, S);
+  b.fillStyle = "#808080";
+  b.fillRect(0, 0, S, S);
+  r.fillStyle = "#6a6a6a";
+  r.fillRect(0, 0, S, S);
+  const cols = 4;
+  const rows = 2;
+  const pw = S / cols;
+  const ph = S / rows;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      const tone = 190 + Math.random() * 26;
+      g.fillStyle = `rgb(${tone},${tone + 2},${tone + 5})`;
+      g.fillRect(i * pw, j * ph, pw, ph);
+      const lift = Math.random() * 14;
+      b.fillStyle = `rgb(${128 + lift},${128 + lift},${128 + lift})`;
+      b.fillRect(i * pw, j * ph, pw, ph);
+      const rough = 90 + Math.random() * 70;
+      r.fillStyle = `rgb(${rough},${rough},${rough})`;
+      r.fillRect(i * pw, j * ph, pw, ph);
     }
-    g.strokeStyle = "rgba(60,64,70,0.75)";
-    g.lineWidth = 2;
-    const n = 4;
-    for (let i = 0; i <= n; i++) {
-      g.beginPath();
-      g.moveTo((i * S) / n, 0);
-      g.lineTo((i * S) / n, S);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(0, (i * S) / 2);
-      g.lineTo(S, (i * S) / 2);
-      g.stroke();
+  // fine brushed grain
+  for (let n = 0; n < 9000; n++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const l = 6 + Math.random() * 40;
+    const v = 150 + Math.random() * 90;
+    g.fillStyle = `rgba(${v},${v},${v + 3},0.14)`;
+    g.fillRect(x, y, l, 1);
+    b.fillStyle = `rgba(${Math.random() < 0.5 ? 0 : 255},0,0,0.05)`;
+    b.fillRect(x, y, l, 1);
+  }
+  // soot and streaks running downwards from the seams
+  for (let n = 0; n < 60; n++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    const h = 40 + Math.random() * 160;
+    const gr = g.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, "rgba(60,58,54,0.22)");
+    gr.addColorStop(1, "rgba(60,58,54,0)");
+    g.fillStyle = gr;
+    g.fillRect(x, y, 2 + Math.random() * 6, h);
+  }
+  // scuffs
+  for (let n = 0; n < 220; n++) {
+    const x = Math.random() * S;
+    const y = Math.random() * S;
+    g.strokeStyle = `rgba(${Math.random() < 0.5 ? "250,250,250" : "70,72,76"},${0.15 + Math.random() * 0.25})`;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 14);
+    g.stroke();
+    r.strokeStyle = "rgba(40,40,40,0.5)";
+    r.beginPath();
+    r.moveTo(x, y);
+    r.lineTo(x + (Math.random() - 0.5) * 40, y + (Math.random() - 0.5) * 14);
+    r.stroke();
+  }
+  // seams (a groove with a light edge) and double rows of rivets
+  for (let i = 0; i <= cols; i++) {
+    const x = i * pw;
+    for (const [ctx, dark, light] of [[g, "rgba(40,44,50,0.85)", "rgba(255,255,255,0.35)"], [b, "rgba(0,0,0,0.9)", "rgba(255,255,255,0.7)"]]) {
+      ctx.fillStyle = dark;
+      ctx.fillRect(x - 2, 0, 4, S);
+      ctx.fillStyle = light;
+      ctx.fillRect(x + 2, 0, 1.5, S);
     }
-    g.fillStyle = "rgba(70,74,80,0.8)";
-    for (let i = 0; i < n * 14; i++) for (const y of [4, S / 2 - 4, S / 2 + 4, S - 4]) g.fillRect((i * S) / (n * 14) + 2, y, 2, 2);
-  }, 512, 1);
-  return t;
+    for (let y = 8; y < S; y += 16) for (const dx of [-9, 9]) {
+      b.fillStyle = "rgba(255,255,255,0.95)";
+      b.beginPath();
+      b.arc(x + dx, y, 2, 0, 7);
+      b.fill();
+      g.fillStyle = "rgba(90,94,100,0.9)";
+      g.beginPath();
+      g.arc(x + dx, y, 1.6, 0, 7);
+      g.fill();
+    }
+  }
+  for (let j = 0; j <= rows; j++) {
+    const y = j * ph;
+    for (const [ctx, dark, light] of [[g, "rgba(40,44,50,0.85)", "rgba(255,255,255,0.35)"], [b, "rgba(0,0,0,0.9)", "rgba(255,255,255,0.7)"]]) {
+      ctx.fillStyle = dark;
+      ctx.fillRect(0, y - 2, S, 4);
+      ctx.fillStyle = light;
+      ctx.fillRect(0, y + 2, S, 1.5);
+    }
+  }
+  const tex = (c, srgb) => {
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  return { map: tex(cc, true), bump: tex(cb, false), rough: tex(cr, false) };
 }
 function radiatorTexture() {
   return plainTexture((g, S) => {
@@ -158,7 +240,7 @@ float n31(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm3(vec3 p){ float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * n31(p); p *= 2.03; a *= 0.5; } return s; }
 `;
-function makeEarth(loader, sunUniform) {
+function makeEarth(loader, sunUniform, hi) {
   const root = new THREE.Group(); // rotates with the orbit
   const surfaceHolder = new THREE.Group(); // spins with the Earth
   root.add(surfaceHolder);
@@ -195,13 +277,13 @@ function makeEarth(loader, sunUniform) {
   const earth = new THREE.Mesh(geo, mat);
   earth.rotation.y = 0; // the poles lie along y
   surfaceHolder.add(earth);
-  loader.load("textures/earth_day_4k.jpg", (t) => {
+  loader.load(hi ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     mat.map = t;
     mat.needsUpdate = true;
   });
-  loader.load("textures/earth_lights_4k.jpg", (t) => {
+  loader.load(hi ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     mat.emissiveMap = t;
     mat.emissive.set(0xffffff);
@@ -405,7 +487,9 @@ export function openStationIsland(lang, store, onClose = null) {
   scene.add(sunDisc);
 
   // ---- the Earth below
-  const earth = makeEarth(loader, sunUniform);
+  // the 8k maps of NASA (Blue Marble: Next Generation, Black Marble 2016) where the graphics card and the screen can carry them, else the 4k ones
+  const hiRes = renderer.capabilities.maxTextureSize >= 8192 && Math.min(window.innerWidth, window.innerHeight) >= 700;
+  const earth = makeEarth(loader, sunUniform, hiRes);
   scene.add(earth.root);
   const placeEarth = () => {
     earth.root.position.set(0, -(R_EARTH + altM), 0);
@@ -432,16 +516,22 @@ export function openStationIsland(lang, store, onClose = null) {
     c.needsUpdate = true;
     return c;
   };
-  const panelT = panelTexture();
+  const pm = panelMaps();
+  const repT = (t, x, y) => {
+    const c = t.clone();
+    c.repeat.set(x, y);
+    c.needsUpdate = true;
+    return c;
+  };
   const goldT = foilTexture(224, 168, 64, 11);
   const M = {
-    module: e({ map: rep(panelT, 5, 3), bumpMap: rep(panelT, 5, 3), bumpScale: 0.8, color: 0xffffff, metalness: 0.45, roughness: 0.42 }),
-    gold: e({ map: rep(goldT, 3, 1), bumpMap: rep(goldT, 3, 1), bumpScale: 0.6, metalness: 0.95, roughness: 0.3 }),
+    module: e({ map: repT(pm.map, 3, 2), bumpMap: repT(pm.bump, 3, 2), bumpScale: 2.2, roughnessMap: repT(pm.rough, 3, 2), color: 0xffffff, metalness: 0.55, roughness: 1, envMapIntensity: 1.4 }),
+    gold: e({ map: rep(goldT, 3, 1), bumpMap: rep(goldT, 3, 1), bumpScale: 1.6, metalness: 0.95, roughness: 0.28, envMapIntensity: 1.5 }),
     white: e({ color: 0xeeeeea, metalness: 0.2, roughness: 0.5 }),
-    truss: e({ color: 0xb9bcc2, metalness: 0.85, roughness: 0.4 }),
+    truss: e({ color: 0xc4c7cc, metalness: 0.9, roughness: 0.32, envMapIntensity: 1.3 }),
     dark: e({ color: 0x26282d, metalness: 0.7, roughness: 0.5 }),
     steel: e({ color: 0x9a9da3, metalness: 0.9, roughness: 0.35 }),
-    solar: e({ map: null, metalness: 0.65, roughness: 0.2, emissive: 0x030a1c }),
+    solar: e({ map: null, metalness: 0.75, roughness: 0.16, emissive: 0x030a1c, envMapIntensity: 1.6 }),
     solarBack: e({ color: 0x8a6a3a, metalness: 0.4, roughness: 0.6 }),
     radiator: e({ map: radiatorTexture(), metalness: 0.2, roughness: 0.45 }),
     window: new THREE.MeshStandardMaterial({ color: 0x1a2a40, emissive: 0xffe2b0, emissiveIntensity: 0.1, roughness: 0.1, metalness: 0.3 }),
@@ -451,7 +541,8 @@ export function openStationIsland(lang, store, onClose = null) {
     black: e({ color: 0x0f1013, metalness: 0.2, roughness: 0.8 }),
   };
   const solT = solarTexture();
-  solT.repeat.set(3, 8);
+  solT.repeat.set(4, 12);
+  solT.anisotropy = renderer.capabilities.getMaxAnisotropy();
   solT.wrapS = solT.wrapT = THREE.RepeatWrapping;
   M.solar.map = solT;
   M.solar.needsUpdate = true;

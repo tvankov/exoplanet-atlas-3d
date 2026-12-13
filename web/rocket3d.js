@@ -3,6 +3,7 @@
 // space is NASA's Blue Marble (textures/earth_day.jpg and earth_clouds.jpg, see the README). Sizes and heights in the picture are not to scale:
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
+import { hubBar, openHub } from "./hub.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
@@ -14,7 +15,7 @@ const TEXT = {
     close: "Close",
     model: "Play model: the island is made up, and sizes and heights in the picture are not to scale. The numbers use real NASA values. The Earth from space: NASA Blue Marble.",
     skip: "Skip",
-    buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control", store: "Warehouse", weather: "Weather station", airport: "Airport", harbour: "Harbour" },
+    buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control", store: "Warehouse", weather: "Weather station", airport: "Airport", harbour: "Harbour", satlab: "Satellite workshop", rovfield: "Rover test field" },
     drag: "Drag to turn, pinch or scroll to zoom.",
     liftoff: "Liftoff!",
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
@@ -24,7 +25,7 @@ const TEXT = {
     close: "Schließen",
     model: "Spielmodell: Die Insel ist erfunden, Größen und Höhen im Bild sind nicht maßstäblich. Die Zahlen rechnen mit echten NASA-Werten. Die Erde aus dem All: NASA Blue Marble.",
     skip: "Überspringen",
-    buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle", store: "Lagerhaus", weather: "Wetterstation", airport: "Flughafen", harbour: "Hafen" },
+    buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle", store: "Lagerhaus", weather: "Wetterstation", airport: "Flughafen", harbour: "Hafen", satlab: "Satelliten-Werkstatt", rovfield: "Rover-Testfeld" },
     drag: "Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen.",
     liftoff: "Abheben!",
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
@@ -34,7 +35,7 @@ const TEXT = {
     close: "閉じる",
     model: "遊びのモデル：島は架空のもので、画像の大きさと高さは実際の比率ではありません。数値はNASAの実際の値で計算しています。宇宙から見た地球：NASA Blue Marble。",
     skip: "スキップ",
-    buildings: { assembly: "組立工場", engines: "エンジン工場", tanks: "タンク工場", payload: "ペイロード棟", control: "発射管制", store: "倉庫", weather: "気象観測所", airport: "空港", harbour: "港" },
+    buildings: { assembly: "組立工場", engines: "エンジン工場", tanks: "タンク工場", payload: "ペイロード棟", control: "発射管制", store: "倉庫", weather: "気象観測所", airport: "空港", harbour: "港", satlab: "衛星工房", rovfield: "ローバー試験場" },
     drag: "ドラッグで回転、2本指かマウスホイールでズーム。",
     liftoff: "リフトオフ！",
     orbit: "地球の軌道に乗りました！ロケットの残った部分が地球を回っています。ドラッグして見回しましょう。画像は実際の比率ではありません：ロケットはずっと大きく描かれています。",
@@ -44,7 +45,7 @@ const TEXT = {
     close: "Затвори",
     model: "Игрален модел: островът е измислен, а размерите и височините на картината не са в мащаб. Числата използват истински стойности на NASA. Земята от космоса: NASA Blue Marble.",
     skip: "Пропусни",
-    buildings: { assembly: "Монтажна зала", engines: "Завод за двигатели", tanks: "Завод за резервоари", payload: "Зала за полезния товар", control: "Стартов контрол", store: "Склад", weather: "Метеорологична станция", airport: "Летище", harbour: "Пристанище" },
+    buildings: { assembly: "Монтажна зала", engines: "Завод за двигатели", tanks: "Завод за резервоари", payload: "Зала за полезния товар", control: "Стартов контрол", store: "Склад", weather: "Метеорологична станция", airport: "Летище", harbour: "Пристанище", satlab: "Сателитна работилница", rovfield: "Поле за ровъра" },
     drag: "Влачи за завъртане, с два пръста или колелцето на мишката за мащабиране.",
     liftoff: "Излитане!",
     orbit: "В орбита около Земята! Каквото е останало от ракетата, сега обикаля планетата. Влачи, за да се огледаш. Картината не е в мащаб: ракетата е показана много по-голяма.",
@@ -469,7 +470,7 @@ function smokePool(scene) {
 }
 
 // ---------------------------------------------------------------- open the island
-export function openIsland(lang, store, onClose = null) {
+export function openIsland(lang, store, onClose = null, opts = {}) {
   const tx = textOf(lang);
   const root = document.createElement("div");
   root.className = "island";
@@ -553,7 +554,7 @@ export function openIsland(lang, store, onClose = null) {
     })
   );
   space.add(earth, clouds, glow);
-  earth.rotation.y = clouds.rotation.y = -Math.PI * 0.05; // an ocean faces the camera on its way down
+  earth.rotation.y = clouds.rotation.y = Math.PI / 3; // the Pacific (150° west) faces the camera: the way down leads over the ocean to the island
   const starGeo = new THREE.BufferGeometry();
   const starPos = [];
   for (let i = 0; i < 2500; i++) {
@@ -686,6 +687,12 @@ export function openIsland(lang, store, onClose = null) {
   }
   // someone who asked the system for less motion skips the way down
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) finishIntro();
+  // from another workshop: no trip down from space, only the glide in over the sea
+  if (opts.quick && !intro.done) {
+    finishIntro();
+    intro.down = 0;
+    intro.fast = true;
+  }
 
   const camFrom = new THREE.Vector3(0, 300, 4200);
   const onEarth = new THREE.Vector3(0, 0.25, 1).normalize().multiplyScalar(1000);
@@ -710,12 +717,29 @@ export function openIsland(lang, store, onClose = null) {
         intro.down = 0;
       }
     } else if (intro.down !== undefined && intro.down < 1) {
-      intro.down = Math.min(1, intro.down + dt / 3.5);
+      intro.down = Math.min(1, intro.down + dt / (intro.fast ? 2.4 : 5.5));
       const e = 1 - (1 - intro.down) ** 3;
-      camera.position.set(120 + (1 - e) * 200, 80 + (1 - e) * 2400, 150 + (1 - e) * 300);
+      // a glide in over the open sea: from far out and high up, low over the waves to the pad
+      const lo = Math.max(0, 1 - e);
+      camera.position.set(120 + lo * 1500, 80 + lo * lo * 900, 150 + lo * 2100);
       controls.target.set(0, 25, 0);
       fade.style.opacity = String(Math.max(0, 1 - intro.down * 3));
       controls.enabled = intro.down >= 1;
+    }
+    if (leaving) {
+      leaving.t += dt / 1.5;
+      const k = Math.min(1, leaving.t);
+      const e = k * k * (3 - 2 * k);
+      camera.position.lerpVectors(leaving.from, leaving.to, e);
+      controls.target.lerpVectors(leaving.fromLook, leaving.look, e);
+      fade.style.opacity = String(Math.max(0, (k - 0.6) / 0.4));
+      if (k >= 1) {
+        const id = leaving.id;
+        leaving = null;
+        shut();
+        openHub(id, true);
+        return;
+      }
     }
     isle.update(now, camera);
     for (const b of Object.values(town.byId)) {
@@ -876,7 +900,36 @@ export function openIsland(lang, store, onClose = null) {
     },
     reset,
   };
-  panel.append(rocketWidget(lang, store, hooks), note);
+  panel.append(hubBar(lang, "rocket", (id) => goTo(id)), rocketWidget(lang, store, hooks), note);
+
+  // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there
+  const SITE_OF = { satellite: "satlab", rover: "rovfield" };
+  let leaving = null;
+  function goTo(id) {
+    if (leaving || id === "rocket") return;
+    const site = town.byId[SITE_OF[id]];
+    if (!site || !intro.done || orbit || intro.down < 1 && intro.down !== undefined) {
+      shut();
+      openHub(id, true);
+      return;
+    }
+    const look = site.b.position.clone().add(new THREE.Vector3(0, 5, 0));
+    const front = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, site.b.rotation.y);
+    leaving = { id, t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: look.clone().addScaledVector(front, 48).add(new THREE.Vector3(0, 16, 0)), look };
+    controls.enabled = false;
+  }
+  // a tap on one of the two places does the same
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let down = null;
+  renderer.domElement.addEventListener("pointerdown", (ev) => (down = { x: ev.clientX, y: ev.clientY }));
+  renderer.domElement.addEventListener("pointerup", (ev) => {
+    if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6 || !intro.done || orbit || flight || leaving) return;
+    const rc = renderer.domElement.getBoundingClientRect();
+    ndc.set(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const [id, key] of Object.entries(SITE_OF)) if (ray.intersectObject(town.byId[key].b, true).length) return goTo(id);
+  });
 
   const shut = () => {
     running = false;
