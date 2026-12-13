@@ -546,7 +546,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // the Sun of the space picture: from the side of the island's place, so that the day side, the evening edge and the night with its lights all show
   const toIsland0 = new THREE.Vector3(0, 0.25, 1).normalize();
   const sunDirSpace = toIsland0.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.78, 0.2, 0)).normalize();
-  const bigScreen = Math.min(window.innerWidth, window.innerHeight) >= 700;
+  const bigScreen = Math.min(window.innerWidth, window.innerHeight) >= 1000; // the 8k pictures need much memory on the graphics card
   const NOISE = `
     float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n31(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -554,14 +554,11 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
                  mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
     float fbm3(vec3 p){ float s = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { s += a * n31(p); p *= 2.03; a *= 0.5; } return s; }`;
   const sunU = { value: sunDirSpace };
-  const dayTex = load(bigScreen ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg");
-  dayTex.anisotropy = 8;
-  const nightTex = load(bigScreen ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg");
   // the Earth: the photo map of the day side, the lights of the night side, a glint of the Sun on the sea, fine grain so that it does not blur close up
   const earth = new THREE.Mesh(
     new THREE.SphereGeometry(1000, 96, 64),
     new THREE.ShaderMaterial({
-      uniforms: { uDay: { value: dayTex }, uNight: { value: nightTex }, uSun: sunU },
+      uniforms: { uDay: { value: null }, uNight: { value: null }, uSun: sunU }, // the pictures come with the first orbit (loadSpacePictures)
       vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vL; void main(){ vUv = uv; vL = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
       fragmentShader: `uniform sampler2D uDay; uniform sampler2D uNight; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vL;
       ${NOISE}
@@ -593,14 +590,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     })
   );
   // clouds: the photo map decides where they are, noise draws their edges and grain, the Sun lights them from the side
-  const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
-  cloudMap.anisotropy = 8;
   const clouds = new THREE.Mesh(
     new THREE.SphereGeometry(1007, 96, 64),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uMap: { value: cloudMap }, uSun: sunU },
+      uniforms: { uMap: { value: null }, uSun: sunU },
       vertexShader: "varying vec3 vN; varying vec2 vUv; varying vec3 vL; void main(){ vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vL = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D uMap; uniform vec3 uSun; varying vec3 vN; varying vec2 vUv; varying vec3 vL;
       ${NOISE}
@@ -644,6 +639,19 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     })
   );
   glow.renderOrder = 3;
+  // the pictures of the Earth are only needed when a rocket reaches orbit: they load then (about 4 MB on a big screen), not with every visit
+  let spacePictures = false;
+  function loadSpacePictures() {
+    if (spacePictures) return;
+    spacePictures = true;
+    const day = load(bigScreen ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg");
+    day.anisotropy = 8;
+    earth.material.uniforms.uDay.value = day;
+    earth.material.uniforms.uNight.value = load(bigScreen ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg");
+    const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
+    cloudMap.anisotropy = 8;
+    clouds.material.uniforms.uMap.value = cloudMap;
+  }
   space.add(earth, clouds, glow);
   earth.rotation.y = clouds.rotation.y = Math.PI / 3; // the Pacific (150° west) faces the camera: the way down leads over the ocean to the island
   const starGeo = new THREE.BufferGeometry();
@@ -699,14 +707,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   // the camera: first the way down from space, then turning around the pad
   const controls = new OrbitControls(camera, renderer.domElement);
-  if (/[?&]dev(&|$)/.test(location.search)) window.__island = { camera, controls, scene, renderer }; // only for checking the view while developing
+  if (/[?&]dev(&|$)/.test(location.search)) window.__island = { camera, controls, scene, renderer, space, enterOrbit: () => enterOrbit() }; // only for checking the view while developing
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 30;
   controls.maxDistance = 1800;
   controls.target.set(0, 25, 0);
   controls.enabled = false;
-  const intro = { t: 0, done: false };
+  const intro = { done: false };
   const finishIntro = () => {
     intro.done = true;
     scene.remove(space);
@@ -723,7 +731,6 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   skip.addEventListener("click", () => {
     if (dive) dive.t = 1;
     else finishIntro();
-    snap.style.opacity = "0";
   });
 
   // ---- after a flight fast enough for an orbit: the rocket goes on into space and circles the Earth (the Earth of the way down)
@@ -740,6 +747,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     return p;
   }
   function enterOrbit() {
+    loadSpacePictures();
     orbit = { theta: Math.PI / 2, fade: 1 };
     scene.remove(world);
     scene.add(space);
@@ -786,43 +794,15 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   // ---- one flight from the picture of the page to the island: straight down on the island's place on the Earth (the Pacific), then, when the
   // ocean fills the screen, the picture of the last frame in space melts into the island's world, and the way down goes on to the pad
-  const toIsland = new THREE.Vector3(0, 0.25, 1).normalize(); // the direction from the centre of the Earth to the island
-  const SPACE_S = 6.5;
-  const lnFrom = Math.log(4300);
-  const lnTo = Math.log(1070); // 70 units over the ground: the ocean fills the screen
-  const snap = document.createElement("canvas"); // the last frame of space, melting away over the first of the island (a copy at half size: no slow encoding of an image)
-  snap.className = "island-fade";
-  snap.style.cssText = "width:100%;height:100%;background:none;opacity:0;transition:opacity 1.6s ease-in-out";
-  view.insertBefore(snap, bar);
   let dive = null; // { t, dur, from, fromLook } the way down in the island's world
   const startDive = (dur, height) => {
     dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };
     controls.enabled = false;
   };
-  function handOver() {
-    renderer.render(scene, camera); // the last frame of space, kept
-    try {
-      const w2 = Math.max(2, Math.round(renderer.domElement.width / 2));
-      const h2 = Math.max(2, Math.round(renderer.domElement.height / 2));
-      snap.width = w2;
-      snap.height = h2;
-      snap.getContext("2d").drawImage(renderer.domElement, 0, 0, w2, h2);
-      snap.style.transition = "none";
-      snap.style.opacity = "1";
-    } catch {
-      snap.style.opacity = "0";
-    }
-    finishIntro();
-    startDive(5.2, 2600);
-    void snap.offsetWidth; // so that the transition starts from here
-    snap.style.transition = "opacity 1.6s ease-in-out";
-    requestAnimationFrame(() => (snap.style.opacity = "0"));
-  }
   // the island's world is made ready while space is still on the screen (its shaders, pictures and shadow map), so that nothing stalls at the hand-over
-  let warmed = false;
   function warmUp() {
-    warmed = true;
     try {
+      scene.remove(space);
       scene.add(world);
       const rt = new THREE.WebGLRenderTarget(4, 4);
       renderer.setRenderTarget(rt);
@@ -856,7 +836,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       /* the first frame makes it ready instead */
     }
     opts.onReady?.();
-    return opts.go.then((info) => begin(info?.rate));
+    // (if the map never gives the signal, the island comes anyway after 15 s, so that nothing hidden stays over the page)
+    return Promise.race([opts.go, new Promise((res) => setTimeout(res, 15000))]).then((info) => begin(info?.rate));
   });
   const clock = new THREE.Clock();
   let running = true;
@@ -865,17 +846,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (!began) return requestAnimationFrame(frame); // the world is being made ready
     const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long
     const now = clock.elapsedTime;
-    if (!intro.done) {
-      intro.t += dt;
-      const k = Math.min(1, intro.t / SPACE_S);
-      const e = k * k * (3 - 2 * k);
-      // straight down on the island's place, ever closer (the distance falls with its logarithm, so that the zoom feels even)
-      camera.position.copy(toIsland).multiplyScalar(Math.exp(lnFrom + (lnTo - lnFrom) * e));
-      camera.lookAt(toIsland.x * 1000, toIsland.y * 1000, toIsland.z * 1000);
-      clouds.rotation.y += dt * 0.004;
-      if (!warmed && intro.t > SPACE_S * 0.45) warmUp();
-      if (intro.t >= SPACE_S) handOver();
-    } else if (dive) {
+    if (dive) {
       dive.t = Math.min(1, dive.t + dt / dive.dur);
       const e = 1 - (1 - dive.t) ** 2.4; // fast high up, braking gently towards the island
       // down by the same ratio every moment, and a little aside, to the place where the camera stands over the pad
