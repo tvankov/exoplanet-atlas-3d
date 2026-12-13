@@ -7223,3 +7223,10 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   font-size: 0.8rem;
   color: #b8c7e4;
 }
+.rk-goal-line {
+  margin: 0 0 8px;
+  color: #cfe0ff;
+}
+.rk-guide-text strong {
+  color: #fff;
+}

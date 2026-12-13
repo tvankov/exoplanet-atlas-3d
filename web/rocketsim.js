@@ -101,12 +101,13 @@ const TEXT = {
     slowSub: (v) => `${v} m/s are missing. Add propellant or another stage.`,
     weakHead: "Too weak to lift off",
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
-    guideTitle: "How it works",
+    guideTitle: "Quick guide",
+    guideGoal: "Build a rocket that is fast enough to circle the Earth.",
     steps: [
-      "Step 1: Pick an engine. Use the arrows. The engine pushes the rocket up. You can also keep the one that is there.",
-      "Step 2: Add propellant. More propellant makes the rocket faster, but also heavier. Set it with the slider “Propellant” under the engine.",
-      "Step 3: Press Launch. The bar shows whether the speed is enough to stay in orbit around the Earth.",
-      "Did it work? Choose the next mission at the top. If not, change the engine or the propellant and launch again.",
+      ["Pick an engine", "The engine pushes the rocket up. Use the arrows to take another one. The first one is fine."],
+      ["Set the propellant", "More propellant makes it faster, but also heavier. Move the slider and watch the bar."],
+      ["Launch", "When the bar reaches 100 %, the rocket stays in orbit. Then press Launch."],
+      ["Did it work?", "Then choose the next mission. If not, change something and launch again."],
     ],
     stageExplain: "A stage is a part of the rocket with its own engines and tanks. When it is empty, it is dropped.",
     goalLine: "Goal: 7,600 m/s. With that speed a rocket stays in orbit around the Earth.",
@@ -186,12 +187,13 @@ const TEXT = {
     slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder füge eine weitere Raketenstufe hinzu.`,
     weakHead: "Zu schwach zum Abheben",
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
-    guideTitle: "So geht's",
+    guideTitle: "Kurzanleitung",
+    guideGoal: "Baue eine Rakete, die schnell genug ist, um die Erde zu umkreisen.",
     steps: [
-      "Schritt 1: Wähle ein Triebwerk. Nimm die Pfeile. Das Triebwerk schiebt die Rakete nach oben. Du kannst auch das lassen, das schon da ist.",
-      "Schritt 2: Gib Treibstoff dazu. Mehr Treibstoff macht die Rakete schneller, aber auch schwerer. Stelle ihn unter dem Triebwerk mit dem Regler „Treibstoff“ ein.",
-      "Schritt 3: Drücke Starten. Der Balken zeigt, ob die Geschwindigkeit reicht, um um die Erde zu kreisen.",
-      "Geklappt? Wähle oben die nächste Mission. Wenn nicht, ändere Triebwerk oder Treibstoff und starte noch einmal.",
+      ["Triebwerk wählen", "Das Triebwerk schiebt die Rakete nach oben. Mit den Pfeilen wählst du ein anderes. Das erste passt schon."],
+      ["Treibstoff einstellen", "Mehr Treibstoff macht schneller, aber auch schwerer. Schiebe den Regler und schau auf den Balken."],
+      ["Starten", "Erreicht der Balken 100 %, bleibt die Rakete im Orbit. Dann drücke Starten."],
+      ["Geklappt?", "Dann wähle die nächste Mission. Sonst ändere etwas und starte noch einmal."],
     ],
     stageExplain: "Eine Raketenstufe ist ein Teil der Rakete mit eigenen Triebwerken und Tanks. Ist sie leer, wird sie abgeworfen.",
     goalLine: "Ziel: 7.600 m/s. Mit dieser Geschwindigkeit bleibt eine Rakete in der Umlaufbahn um die Erde.",
@@ -475,7 +477,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const guide = el("section", "rk-card rk-guide");
   const guideSteps = el("div", "rk-steps");
   const guideText = el("p", "rk-guide-text");
-  guide.append(el("h4", "", tx.guideTitle), guideSteps, guideText, el("p", "hint rk-explain", tx.stageExplain));
+  guide.append(el("h4", "", tx.guideTitle), el("p", "rk-goal-line", tx.guideGoal), guideSteps, guideText);
   const drawGuide = () => {
     guideSteps.replaceChildren(
       ...[1, 2, 3].map((n) => {
@@ -483,11 +485,12 @@ export function rocketWidget(lang, store, hooks = {}) {
           step = n;
           drawGuide();
         });
-        b.setAttribute("aria-label", tx.steps[n - 1]);
+        b.setAttribute("aria-label", tx.steps[n - 1][0]);
         return b;
       })
     );
-    guideText.textContent = tx.steps[Math.min(step, 4) - 1];
+    const [stepHead, stepText] = tx.steps[Math.min(step, 4) - 1];
+    guideText.replaceChildren(el("strong", "", `${stepHead}. `), stepText);
     stagesBox.classList.toggle("hot", step <= 2);
     go?.classList.toggle("hot", step === 3);
   };
@@ -637,7 +640,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   });
-  rocketCard.append(rhead, stagesBox, add);
+  rocketCard.append(rhead, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
   const stats = el("section", "rk-card rk-stats");
