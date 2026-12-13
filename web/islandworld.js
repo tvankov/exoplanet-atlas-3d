@@ -627,6 +627,50 @@ function sign(text) {
   return s;
 }
 // a box whose texture is measured in metres (one repeat every 4 m on every side), so that walls of all sizes show the same plaster
+// the wind of the island: one direction for the vane of the weather station and for every wind sock
+export const windAngle = (now) => 0.6 + Math.sin(now * 0.3) * 0.25;
+// a wind sock: a red and white striped bag on a ring at the top of a pole. It points downwind, hangs a little when the wind drops and ripples
+// along its length. base: where the pole stands (a Vector3 on the ground); returns { group, update(now) }
+const SOCK_RED = new THREE.MeshStandardMaterial({ color: "#e23a2c", roughness: 0.75, side: THREE.DoubleSide });
+const SOCK_WHITE = new THREE.MeshStandardMaterial({ color: "#f5f2ec", roughness: 0.75, side: THREE.DoubleSide });
+const SOCK_STEEL = new THREE.MeshStandardMaterial({ color: "#9aa0a6", roughness: 0.4, metalness: 0.7 });
+function windsock(base, height = 9) {
+  const group = new THREE.Group();
+  group.position.copy(base);
+  group.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, height, 0), 0.13, SOCK_STEEL, 6));
+  const head = new THREE.Group(); // turns with the wind
+  head.position.y = height;
+  group.add(head);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 6, 20), SOCK_STEEL);
+  ring.rotation.y = Math.PI / 2;
+  head.add(ring);
+  const segs = [];
+  let parent = head;
+  const N = 5, L = 0.95;
+  for (let i = 0; i < N; i++) {
+    const r0 = 0.85 - (i * 0.5) / N, r1 = 0.85 - ((i + 1) * 0.5) / N;
+    const g = new THREE.CylinderGeometry(r1, r0, L, 14, 1, true);
+    g.rotateZ(-Math.PI / 2);
+    g.translate(L / 2, 0, 0);
+    const seg = new THREE.Group();
+    seg.position.x = i === 0 ? 0 : L;
+    seg.add(new THREE.Mesh(g, i % 2 ? SOCK_WHITE : SOCK_RED));
+    parent.add(seg);
+    segs.push(seg);
+    parent = seg;
+  }
+  return {
+    group,
+    update(now) {
+      head.rotation.y = windAngle(now);
+      const gust = 0.5 + 0.5 * Math.sin(now * 0.7 + base.x); // the wind rises and falls: the sock lifts and sinks
+      segs.forEach((seg, i) => {
+        seg.rotation.z = -(0.1 + 0.22 * (1 - gust)) * (i === 0 ? 1.6 : 0.8) + Math.sin(now * 3.1 - i * 0.9) * 0.05 * (i / N + 0.3);
+        seg.rotation.y = Math.sin(now * 2.3 - i * 1.1) * 0.09 * (i / N + 0.3);
+      });
+    },
+  };
+}
 // frees the graphics memory of a group that is thrown away: the geometries only. The materials are kept and used again, so the graphics
 // card does not have to translate their shaders anew at every move of a slider (on a phone that can make the browser drop the page)
 export function disposeChildren(group) {
@@ -1224,6 +1268,20 @@ export function padAndTower() {
     const foot = new THREE.Vector3(wx + Math.cos(a) * 4, wy, wz + Math.sin(a) * 4);
     group.add(rod(foot, new THREE.Vector3(wx + Math.cos(a) * 3, wy + 19, wz + Math.sin(a) * 3), 0.3, grey));
   }
+  // a wind sock on the meadow in front of the pad (the camera comes from the south east)
+  const socks = [];
+  {
+    let best = Infinity, sx = 52, sz = 34;
+    for (let x = 20; x <= 110; x += 2) {
+      for (let z = 10; z <= 80; z += 2) {
+        const d = Math.hypot(x - 52, z - 34);
+        if (d < best && free(x, z) && Math.hypot(x - wx, z - wz) > 12) (best = d), (sx = x), (sz = z);
+      }
+    }
+    const sock = windsock(new THREE.Vector3(sx, heightAt(sx, sz), sz));
+    group.add(sock.group);
+    socks.push(sock);
+  }
   // fuel lines from the tower side to the launch table, low on the pad
   for (const [z, c] of [[1.2, "#e6e6e0"], [-1.2, "#7a8a3c"]]) {
     const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3 });
@@ -1255,7 +1313,7 @@ export function padAndTower() {
     const a = (i / 8) * Math.PI * 2;
     nozzles.push(new THREE.Vector3(Math.cos(a) * 7.5, top + 0.4, Math.sin(a) * 7.5));
   }
-  return { group, tower, steel, clamps, nozzles, trenchMouth: new THREE.Vector3(0, top, 21) };
+  return { group, socks, tower, steel, clamps, nozzles, trenchMouth: new THREE.Vector3(0, top, 21) };
 }
 // the service tower: four legs, cross braces in every storey, a platform with railing every 6 m, a lift shaft, swing arms to the
 // rocket (the top one with a closed walkway for the crew) and a lightning rod on top
@@ -1702,10 +1760,8 @@ function airfield() {
   taxi.rotation.y = yawAir;
   group.add(runway, apron, taxi);
   // a wind sock and runway lights
-  const sockPole = rod(W(360, -26, 0), W(360, -26, 7), 0.12, new THREE.MeshStandardMaterial({ color: "#ddd" }), 6);
-  const sock = new THREE.Mesh(new THREE.ConeGeometry(0.7, 4, 12, 1, true), new THREE.MeshStandardMaterial({ color: "#ff6a1f", side: THREE.DoubleSide, roughness: 0.7 }));
-  sock.position.copy(W(360, -26, 7));
-  group.add(sockPole, sock);
+  const airSock = windsock(W(360, -26, 0), 8);
+  group.add(airSock.group);
   const lamp = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#fff2c8", emissiveIntensity: 0.8 });
   for (let a = AIR.runFrom; a <= AIR.runTo; a += 30)
     for (const c of [-21.5, 21.5]) {
@@ -1738,6 +1794,7 @@ function airfield() {
   return {
     group,
     update(now) {
+      airSock.update(now);
       for (const p of planes) {
         let t = (now + p.offset) % period;
         let i = 0;
@@ -2114,7 +2171,8 @@ export function islandWorld(tx) {
       // the weather station: the cups turn in the wind, the vane swings, and a balloon rises every minute
       const wx = town.byId.weather;
       wx.cups.rotation.y = now * 6;
-      wx.vane.rotation.y = 0.6 + Math.sin(now * 0.3) * 0.25;
+      wx.vane.rotation.y = windAngle(now);
+      for (const sk of pad.socks) sk.update(now);
       const bt = (now % 60) / 60;
       wx.balloon.position.y = 7 + bt * bt * 420;
       wx.balloon.position.x = bt * 60;
