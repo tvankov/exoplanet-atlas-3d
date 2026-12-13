@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyse, meets, verdict, clean, solveDesign, CHALLENGES, ENGINES, G0, ORBIT_MS } from "../web/rocketsim.js";
+import { analyse, meets, verdict, clean, solveDesign, rating, CHALLENGES, ENGINES, G0, ORBIT_MS } from "../web/rocketsim.js";
 import { mergeSims } from "../web/state-merge.js";
 
 const one = (propT, count = 1, payloadT = 1) => ({ payloadT, stages: [{ engine: "F1", count, propT }] });
@@ -52,4 +52,20 @@ test("the automatic solution does every mission, with a margin", () => {
     assert.deepEqual(clean(d), d); // inside the limits of the workshop
     if (ch.id !== "liftoff") assert.ok(analyse(d, { gravityLoss: !!ch.gravityLoss }).dv >= ORBIT_MS * 1.05, ch.id);
   }
+});
+
+test("the stars: none when the mission is not done, three for a light rocket with a margin", () => {
+  const weak = { payloadT: 118, stages: [{ engine: "F1", count: 1, propT: 100 }] };
+  assert.equal(rating(weak, CHALLENGES[4]).stars, 0);
+  for (const ch of CHALLENGES) {
+    const best = rating(solveDesign(ch), ch);
+    assert.equal(best.stars, 3, ch.id); // the answer of the solver is the model for three stars
+  }
+  const heavy = { payloadT: 1, stages: [{ engine: "F1", count: 1, propT: 200 }] }; // lifts off, but far from light
+  const r = rating(heavy, CHALLENGES[0]);
+  assert.ok(r.stars >= 1 && r.stars < 3);
+});
+test("stars of a challenge: the best of both sides", () => {
+  const m = mergeSims({ rocket: { stars: { orbit: 2, heavy: 1 }, t: 1 } }, { rocket: { stars: { orbit: 3 }, t: 2 } }).rocket;
+  assert.deepEqual(m.stars, { orbit: 3, heavy: 1 });
 });

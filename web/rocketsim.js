@@ -109,6 +109,22 @@ export function solveDesign(ch) {
   for (const a of options) for (const b of upper) for (const c of upper) consider([a, b, c]);
   return best?.design ?? null;
 }
+// The stars for a design that does a mission: one for doing it, a second for doing it with a margin (5 % more speed than an orbit needs, or
+// a thrust of 1.5 times the weight for the liftoff), a third for a light rocket (at most 2.5 times the weight of the lightest one that
+// solveDesign finds). Returns { stars, reserve, light, limitKg, kg }; 0 stars when the mission is not done.
+const lightestKg = {};
+export function rating(design, ch) {
+  const r = analyse(design, { gravityLoss: !!ch.gravityLoss });
+  if (!meets(design, ch)) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: r.liftoffKg };
+  if (lightestKg[ch.id] === undefined) {
+    const found = solveDesign(ch);
+    lightestKg[ch.id] = found ? analyse(found, { gravityLoss: !!ch.gravityLoss }).liftoffKg : Infinity;
+  }
+  const limitKg = lightestKg[ch.id] * 2.5;
+  const reserve = ch.id === "liftoff" ? r.twr >= 1.5 : r.dv >= ORBIT_MS * 1.05;
+  const light = r.liftoffKg <= limitKg;
+  return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: r.liftoffKg };
+}
 export function clean(design) {
   const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const stages = (Array.isArray(design?.stages) ? design.stages : []).slice(0, 3).map((s) => ({
@@ -143,6 +159,12 @@ const TEXT = {
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "Quick guide",
     statsTitle: "Numbers of your rocket",
+    resultTitle: ["Not yet", "Mission done!", "Mission done, with a margin!", "Perfect: done, with a margin, and light!"],
+    star1: "Mission done",
+    star2: (ch) => (ch === "liftoff" ? "With a margin: thrust at least 1.5 times the weight" : "With a margin: at least 5 % more speed than an orbit needs"),
+    star3: (t) => `Built light: at most ${t} t at liftoff`,
+    resultNums: (dv, pay, t) => `Speed ${dv} m/s · payload ${pay} t · liftoff weight ${t} t`,
+    stars: (n) => `${n} of 3 stars`,
     solveBtn: "Solve",
     solveTitle: "Solve the open mission for me",
     solveNote: "This is one rocket that does the mission. Look at which engines and how much propellant it has, then press Launch.",
@@ -246,6 +268,12 @@ const TEXT = {
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "Kurzanleitung",
     statsTitle: "Zahlen deiner Rakete",
+    resultTitle: ["Noch nicht", "Mission geschafft!", "Mission geschafft, mit Reserve!", "Perfekt: geschafft, mit Reserve und leicht gebaut!"],
+    star1: "Mission geschafft",
+    star2: (ch) => (ch === "liftoff" ? "Mit Reserve: Schub mindestens das 1,5-Fache des Gewichts" : "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als eine Umlaufbahn braucht"),
+    star3: (t) => `Leicht gebaut: höchstens ${t} t beim Start`,
+    resultNums: (dv, pay, t) => `Geschwindigkeit ${dv} m/s · Nutzlast ${pay} t · Startgewicht ${t} t`,
+    stars: (n) => `${n} von 3 Sternen`,
     solveBtn: "Lösen",
     solveTitle: "Die offene Mission automatisch lösen",
     solveNote: "Das ist eine Rakete, die die Mission schafft. Schau dir an, welche Triebwerke und wie viel Treibstoff sie hat, und drücke dann Starten.",
@@ -612,7 +640,8 @@ export function rocketWidget(lang, store, hooks = {}) {
         const b = button(`rk-tile${c === challenge ? " on" : ""}${done ? " done" : ""}`, "", () => selectChallenge(c));
         const pic = el("span", "rk-tile-pic");
         pic.innerHTML = MISSION_ART[c.id] ?? ""; // (fixed markup)
-        b.append(pic, el("span", "rk-tile-name", tx.chShort[c.id]));
+        const got = store.get().stars?.[c.id] ?? (done ? 1 : 0);
+        b.append(pic, el("span", "rk-tile-name", tx.chShort[c.id]), el("span", "rk-tile-stars", "★".repeat(got) + "☆".repeat(done ? 3 - got : 0)));
         b.setAttribute("aria-label", `${tx.ch[c.id][0]}${done ? ` (${tx.done})` : ""}`);
         b.setAttribute("aria-pressed", String(c === challenge));
         return b;
@@ -800,6 +829,32 @@ export function rocketWidget(lang, store, hooks = {}) {
   statsHead.append(el("h4", "", tx.statsTitle));
   stats.append(statsHead, statRow, barRow, goalOut, twrOut, detail.d);
   foldable(stats, statsHead); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
+  // after a launch: how well the rocket did, in stars, and what the next star asks for
+  const result = el("section", "rk-card rk-result");
+  result.hidden = true;
+  const showResult = () => {
+    const rt = rating(design, challenge);
+    const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
+    const row = (ok, text) => {
+      const li = el("li", ok ? "ok" : "no");
+      li.append(el("i", "", ok ? "★" : "☆"), text);
+      return li;
+    };
+    const list = el("ul", "rk-check");
+    list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, tx.star2(challenge.id)));
+    list.append(row(rt.light, tx.star3(num(tx, Math.round(rt.limitKg / 1000)))));
+    const big = el("div", "rk-bigstars");
+    big.setAttribute("aria-label", tx.stars(rt.stars));
+    big.textContent = "★".repeat(rt.stars) + "☆".repeat(3 - rt.stars);
+    result.replaceChildren(big, el("h4", "", tx.resultTitle[rt.stars]), el("p", "hint", tx.resultNums(num(tx, Math.max(0, r.dv)), num(tx, design.payloadT, 1), num(tx, r.liftoffKg / 1000))), list);
+    result.hidden = false;
+    if (rt.stars > 0)
+      store.set((st) => {
+        st.stars ??= {};
+        st.stars[challenge.id] = Math.max(st.stars[challenge.id] ?? 0, rt.stars);
+      }, challenge.id);
+    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
@@ -901,6 +956,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       flight = null;
       go.textContent = tx.launch;
       verdictOut.textContent = "";
+      result.hidden = true;
       hooks.reset?.();
       return;
     }
@@ -917,6 +973,7 @@ export function rocketWidget(lang, store, hooks = {}) {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
       }, challenge.id);
+    showResult();
     drawChallenges();
   });
 
@@ -994,6 +1051,6 @@ export function rocketWidget(lang, store, hooks = {}) {
   launch.append(verdictOut, go);
   const flat = el("div", "rk-flat");
   flat.append(canvas);
-  root.append(head, guide, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
+  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
   return root;
 }

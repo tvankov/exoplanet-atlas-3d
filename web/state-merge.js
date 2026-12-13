@@ -69,10 +69,15 @@ export function mergeSims(a = {}, b = {}) {
       const v = [x.done?.[k], y.done?.[k]].map(number).filter((n) => n > 0);
       done[k] = v.length ? Math.min(...v) : 0;
     }
+    const stars = {}; // the stars of a challenge: the best of both sides
+    for (const k of new Set([...Object.keys(x.stars ?? {}), ...Object.keys(y.stars ?? {})])) {
+      stars[k] = Math.min(3, Math.max(number(x.stars?.[k]), number(y.stars?.[k])));
+    }
     const newer = number(x.t) >= number(y.t) ? x : y;
     out[id] = {
       projects: [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, PROJECTS_MAX),
       done,
+      ...(Object.keys(stars).length ? { stars } : {}),
       ...(newer.last ? { last: newer.last } : {}),
       t: Math.max(number(x.t), number(y.t)),
     };

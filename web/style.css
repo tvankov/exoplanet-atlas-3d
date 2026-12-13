@@ -7368,3 +7368,48 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   margin: 8px 0 0;
   color: #d6e2fa;
 }
+
+/* the result after a launch, and the stars at the missions */
+.rk-result {
+  text-align: center;
+  border-color: rgba(255, 210, 90, 0.5);
+  background: linear-gradient(180deg, rgba(255, 210, 90, 0.12), rgba(255, 255, 255, 0.03));
+}
+.rk-result[hidden] {
+  display: none;
+}
+.rk-result h4 {
+  margin: 4px 0;
+}
+.rk-bigstars {
+  font-size: 2.2rem;
+  letter-spacing: 6px;
+  color: #ffd25a;
+  text-shadow: 0 0 14px rgba(255, 210, 90, 0.6);
+}
+.rk-result .rk-check {
+  text-align: left;
+  margin-top: 10px;
+}
+.rk-result .rk-check .ok i {
+  background: rgba(255, 210, 90, 0.2);
+  color: #ffd25a;
+}
+.rk-result .rk-check .no i {
+  background: rgba(255, 255, 255, 0.08);
+  color: #9fb0cf;
+}
+.rk-result .rk-check .no {
+  color: #c4d0e6;
+}
+.rk-tile-stars {
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1;
+  margin-top: 2px;
+  color: #ffd25a;
+  min-height: 0.6rem;
+}
+.island-panel .rk-verdict {
+  display: none; /* the result card says it, with stars */
+}
