@@ -19,9 +19,10 @@
 // What the model leaves out is said on the page. Pure functions are exported and tested in tests/satellitesim.test.mjs. Saving: sims.js.
 
 import * as THREE from "three";
-import { el, button, part } from "./alphaplay.js";
-import { stage3d, numText, toLog, fromLog } from "./sim3d.js";
-import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks } from "./satellite-model.js";
+import { el, button } from "./alphaplay.js";
+import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
+import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
 export * from "./satellite-model.js";
 
 const TEXT = {
@@ -75,6 +76,31 @@ const TEXT = {
     left: "Left out: the drag of the thin air in a low orbit, the engine to hold the position, the heat, the radiation, the ground stations, and the flight up. The numbers of the panels, the battery and the launcher are assumptions for a small satellite.",
     sources: "Sources: NASA (Earth fact sheet; SORCE, 1,361 W/m²; geostationary orbit), IERS (GM of the Earth), gps.gov (GPS orbit). The panel, battery and launcher numbers are model assumptions.",
     hint: "Drag to turn the view, scroll or pinch to zoom.",
+    sub: "Orbit. Power. Mission.",
+    chShort: { leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
+    chGoal: { leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
+    guideGoal: "Build a satellite that does its mission: the right orbit, enough power, and light enough for the rocket.",
+    steps: [
+      ["Pick the orbit", "Move the two sliders for the height and the tilt. The mission tells you which ones fit."],
+      ["Power and instruments", "The panels and the battery must carry the satellite through the shadow of the Earth. Tick the instruments the mission needs."],
+      ["Check", "Look at the list of the mission: every line must be green. Then press the button below."],
+      ["Did it work?", "Then choose the next mission. If not, change what is red and check again."],
+    ],
+    star2: "With a margin: panels and battery at least 20 % above what is needed",
+    star3: (kg) => `Built light: at most ${kg} kg`,
+    resultNums: (kg, w, wh) => `Mass ${kg} kg · panels ${w} W · battery ${wh} Wh`,
+    solveIntro: "This is one satellite that does the mission. Look at the orbit and at what it carries, then press Check the mission.",
+    solveOrbit: {
+      leo: () => "Low orbits see the ground in detail, and the rocket lifts the most there.",
+      polar: (inc) => `At this height a tilt of ${inc}° makes the orbit turn with the Sun, so that the light below stays the same.`,
+      geo: () => "At this height one orbit takes one day, so the satellite stays above the same spot.",
+      nav: () => "This is the height and the tilt of the GPS satellites.",
+    },
+    solvePanels: (a, gen, need) => `${a} m² give ${gen} W, a little more than the ${need} W the satellite needs.`,
+    solveBattery: (wh, min) => `${wh} Wh, a little more than the ${min} Wh for the longest shadow.`,
+    solveInst: (list) => `${list}. Only what the mission needs: every instrument costs mass and power.`,
+    solveSum: (kg, limit) => `Together ${kg} kg. The launcher carries up to ${limit} kg to this height.`,
+    checklist: "The mission asks for",
   },
   de: {
     title: "Satelliten-Werkstatt",
@@ -126,9 +152,89 @@ const TEXT = {
     left: "Nicht enthalten: der Luftwiderstand in niedriger Bahn, das Triebwerk zum Halten der Position, die Wärme, die Strahlung, die Bodenstationen und der Flug nach oben. Die Zahlen für Solarzellen, Batterie und Rakete sind Annahmen für einen kleinen Satelliten.",
     sources: "Quellen: NASA (Erd-Datenblatt; SORCE, 1.361 W/m²; geostationäre Bahn), IERS (GM der Erde), gps.gov (GPS-Bahn). Die Zahlen für Solarzellen, Batterie und Rakete sind Modellannahmen.",
     hint: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
+    sub: "Bahn. Strom. Mission.",
+    chShort: { leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
+    chGoal: { leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
+    guideGoal: "Baue einen Satelliten, der seine Mission schafft: die richtige Bahn, genug Strom, und leicht genug für die Rakete.",
+    steps: [
+      ["Bahn wählen", "Stelle die beiden Regler für Höhe und Neigung ein. Die Mission sagt dir, welche Werte passen."],
+      ["Strom und Instrumente", "Die Solarzellen und die Batterie müssen den Satelliten durch den Erdschatten tragen. Hake die Instrumente an, die die Mission braucht."],
+      ["Prüfen", "Sieh dir die Liste der Mission an: Jede Zeile muss grün sein. Dann drücke den Knopf unten."],
+      ["Hat es geklappt?", "Dann wähle die nächste Mission. Wenn nicht, ändere, was rot ist, und prüfe noch einmal."],
+    ],
+    star2: "Mit Reserve: Solarzellen und Batterie mindestens 20 % über dem Bedarf",
+    star3: (kg) => `Leicht gebaut: höchstens ${kg} kg`,
+    resultNums: (kg, w, wh) => `Masse ${kg} kg · Solarzellen ${w} W · Batterie ${wh} Wh`,
+    solveIntro: "Das ist ein Satellit, der die Mission schafft. Sieh dir die Bahn an und was er trägt, und drücke dann Mission prüfen.",
+    solveOrbit: {
+      leo: () => "Niedrige Bahnen zeigen den Boden genau, und die Rakete trägt dort am meisten.",
+      polar: (inc) => `In dieser Höhe lässt eine Neigung von ${inc}° die Bahn mit der Sonne mitdrehen, sodass das Licht unten gleich bleibt.`,
+      geo: () => "In dieser Höhe dauert ein Umlauf einen Tag, der Satellit bleibt also über demselben Punkt.",
+      nav: () => "Das sind Höhe und Neigung der GPS-Satelliten.",
+    },
+    solvePanels: (a, gen, need) => `${a} m² liefern ${gen} W, etwas mehr als die ${need} W, die der Satellit braucht.`,
+    solveBattery: (wh, min) => `${wh} Wh, etwas mehr als die ${min} Wh für den längsten Schatten.`,
+    solveInst: (list) => `${list}. Nur, was die Mission braucht: Jedes Instrument kostet Masse und Strom.`,
+    solveSum: (kg, limit) => `Zusammen ${kg} kg. Die Rakete trägt bis zu ${limit} kg in diese Höhe.`,
+    checklist: "Die Mission verlangt",
+  },
+  ja: {
+    sub: "軌道。電力。ミッション。",
+    chShort: { leo: "地図", polar: "極", geo: "気象", nav: "測位" },
+    chGoal: { leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
+    guideGoal: "ミッションを達成する人工衛星を作ろう：正しい軌道、十分な電力、ロケットで運べる軽さ。",
+    steps: [
+      ["軌道を選ぶ", "高度と傾きの2つのスライダーを動かします。合う値はミッションに書いてあります。"],
+      ["電力と機器", "太陽電池とバッテリーで、地球の影の中を乗り切らなければなりません。ミッションに必要な機器にチェックを入れます。"],
+      ["確認", "ミッションのリストを見ます：すべての行が緑になるはずです。そうしたら下のボタンを押します。"],
+      ["うまくいった？", "それなら次のミッションを選びます。だめなら、赤いところを直してもう一度確認します。"],
+    ],
+    star2: "余裕あり：太陽電池とバッテリーが必要量より20 %以上多い",
+    star3: (kg) => `軽量：${kg} kg 以下`,
+    resultNums: (kg, w, wh) => `質量 ${kg} kg · 太陽電池 ${w} W · バッテリー ${wh} Wh`,
+    solveIntro: "ミッションを達成する人工衛星の一例です。軌道と積んでいるものを見てから、ミッションを確認を押してください。",
+    solveOrbit: {
+      leo: () => "低い軌道は地上が細かく見え、ロケットも最も多く運べます。",
+      polar: (inc) => `この高度では傾き${inc}°にすると軌道が太陽と一緒に回り、下の光の当たり方が変わりません。`,
+      geo: () => "この高度では1周が1日なので、衛星は同じ場所の上にとどまります。",
+      nav: () => "GPS衛星と同じ高度と傾きです。",
+    },
+    solvePanels: (a, gen, need) => `${a} m² で ${gen} W。衛星に必要な ${need} W より少し多めです。`,
+    solveBattery: (wh, min) => `${wh} Wh。いちばん長い影に必要な ${min} Wh より少し多めです。`,
+    solveInst: (list) => `${list}。ミッションに必要なものだけ：機器は質量も電力も使います。`,
+    solveSum: (kg, limit) => `合計 ${kg} kg。この高度までロケットは ${limit} kg まで運べます。`,
+    checklist: "ミッションの条件",
+    star1: "ミッション達成",
+  },
+  bg: {
+    sub: "Орбита. Ток. Мисия.",
+    chShort: { leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
+    chGoal: { leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
+    guideGoal: "Построй спътник, който изпълнява мисията си: точната орбита, достатъчно ток и достатъчно лек за ракетата.",
+    steps: [
+      ["Избери орбитата", "Мести двата плъзгача за височината и наклона. Мисията казва кои стойности пасват."],
+      ["Ток и уреди", "Слънчевите панели и батерията трябва да изкарат спътника през сянката на Земята. Отбележи уредите, които мисията изисква."],
+      ["Провери", "Погледни списъка на мисията: всеки ред трябва да е зелен. После натисни бутона отдолу."],
+      ["Получи ли се?", "Тогава избери следващата мисия. Ако не, промени червеното и провери пак."],
+    ],
+    star2: "Със запас: панелите и батерията поне с 20 % над нуждата",
+    star3: (kg) => `Лек: най-много ${kg} кг`,
+    resultNums: (kg, w, wh) => `Маса ${kg} кг · панели ${w} W · батерия ${wh} Wh`,
+    solveIntro: "Това е един спътник, който изпълнява мисията. Виж орбитата и какво носи, после натисни Провери мисията.",
+    solveOrbit: {
+      leo: () => "Ниските орбити виждат земята в детайли и ракетата вдига най-много там.",
+      polar: (inc) => `На тази височина наклон от ${inc}° кара орбитата да се върти със Слънцето и светлината отдолу остава една и съща.`,
+      geo: () => "На тази височина един оборот трае един ден и спътникът остава над една и съща точка.",
+      nav: () => "Това са височината и наклонът на GPS спътниците.",
+    },
+    solvePanels: (a, gen, need) => `${a} m² дават ${gen} W, малко повече от ${need} W, които спътникът изисква.`,
+    solveBattery: (wh, min) => `${wh} Wh, малко повече от ${min} Wh за най-дългата сянка.`,
+    solveInst: (list) => `${list}. Само каквото мисията изисква: всеки уред струва маса и ток.`,
+    solveSum: (kg, limit) => `Общо ${kg} кг. Ракетата вдига до ${limit} кг на тази височина.`,
+    checklist: "Мисията изисква",
   },
 };
-export const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+export const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -143,49 +249,75 @@ const slider = (min, max, step, value, text) => {
   return s;
 };
 
-// the model of the satellite in the picture: a body with two wings of solar panels, as big as the area says
-function satelliteModel(design) {
+// the pictures of the missions and of the head
+const MISSION_ART = {
+  leo: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="30" r="14" fill="#2f7fd8"/><path d="M15 25q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="30" rx="21" ry="7" transform="rotate(-20 24 30)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="35" y="9" width="9" height="4" rx="1" transform="rotate(-20 40 11)" fill="#ffd25a"/></svg>`,
+  polar: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M18 20q6-4 8 1t-3 8q-5 3-8-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="9" ry="21" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="21" y="1" width="7" height="4" rx="1" fill="#ffd25a"/><circle cx="6" cy="9" r="4" fill="#ffd25a"/><path d="M6 15v4M2 12l-2 1M12 11l3-1" stroke="#ffd25a" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+  geo: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8" fill="#2f7fd8"/><path d="M19 21q4-3 6 1t-2 6q-4 2-6-2z" fill="#4fb36a"/><circle cx="24" cy="24" r="20" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="40" y="21" width="7" height="5" rx="1" fill="#ffd25a"/><path d="M24 33q-3 6 0 8M20 31q-5 4-3 9" stroke="#8fd3ff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0"/><text x="24" y="46" text-anchor="middle" font-size="8" font-weight="800" fill="#cfe0ff">24 h</text></svg>`,
+  nav: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7" fill="#2f7fd8"/><circle cx="24" cy="24" r="19" fill="none" stroke="#cfe0ff" stroke-width="1.4" stroke-dasharray="3 3"/><g fill="#ffd25a"><rect x="21" y="2" width="6" height="4" rx="1"/><rect x="36" y="31" width="6" height="4" rx="1" transform="rotate(60 39 33)"/><rect x="6" y="31" width="6" height="4" rx="1" transform="rotate(-60 9 33)"/></g><path d="M24 7l-6 13M24 7l6 13M40 31l-14-5M8 31l14-5" stroke="#8fd3ff" stroke-width="1" fill="none" opacity=".7"/></svg>`,
+};
+const SAT_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="sh" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#4aa3ff" stop-opacity=".5"/><stop offset="1" stop-color="#4aa3ff" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#sh)"/><rect x="25" y="23" width="14" height="18" rx="2" fill="#c9ced6"/><rect x="3" y="26" width="19" height="12" rx="1" fill="#1c3a8a" stroke="#6cb2ff" stroke-width="1"/><rect x="42" y="26" width="19" height="12" rx="1" fill="#1c3a8a" stroke="#6cb2ff" stroke-width="1"/><path d="M22 32h3M39 32h3M9 26v12M15 26v12M48 26v12M54 26v12" stroke="#6cb2ff" stroke-width="1"/><path d="M32 23v-6M28 14q4-5 8 0" stroke="#f2f2f2" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="32" cy="46" r="3.5" fill="#20242c" stroke="#8795b3" stroke-width="1.5"/></svg>`;
+
+// the model of the satellite in the picture: a body with two wings of solar panels, as big as the area says. The materials are made once
+// (a new one at every slider move would be a new shader for the graphics card); the shapes are new at every change and are given back.
+function makeMaterials() {
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  return {
+    body: std({ color: 0xc9ced6, metalness: 0.6, roughness: 0.4 }),
+    panel: std({ color: 0x1c3a8a, metalness: 0.3, roughness: 0.35, emissive: 0x0a1a44 }),
+    arm: std({ color: 0x888888 }),
+    lens: std({ color: 0x20242c }),
+    dish: std({ color: 0xf2f2f2, side: THREE.DoubleSide }),
+    mast: std({ color: 0xffb347 }),
+    marker: new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false }),
+  };
+}
+function satelliteModel(design, mat) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1.4), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.6, roughness: 0.4 }));
-  g.add(body);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1.4), mat.body));
   const wing = Math.sqrt(design.areaM2 / 2); // one wing is a square-ish panel of half the area
-  const panelMat = new THREE.MeshStandardMaterial({ color: 0x1c3a8a, metalness: 0.3, roughness: 0.35, emissive: 0x0a1a44 });
   for (const side of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(wing * 1.4, 0.05, wing * 0.9), panelMat);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(wing * 1.4, 0.05, wing * 0.9), mat.panel);
     p.position.x = side * (0.5 + wing * 0.7 + 0.15);
     g.add(p);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3), new THREE.MeshStandardMaterial({ color: 0x888888 }));
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3), mat.arm);
     arm.rotation.z = Math.PI / 2;
     arm.position.x = side * 0.65;
     g.add(arm);
   }
   if (design.camera) {
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 16), new THREE.MeshStandardMaterial({ color: 0x20242c }));
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 16), mat.lens);
     lens.position.set(0, -0.7, 0);
     g.add(lens);
   }
   if (design.comms) {
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, side: THREE.DoubleSide }));
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), mat.dish);
     dish.position.set(0, 0.7, 0.2);
     g.add(dish);
   }
   if (design.science) {
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1), new THREE.MeshStandardMaterial({ color: 0xffb347 }));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1), mat.mast);
     mast.position.set(0.3, 0, 1.2);
     mast.rotation.x = Math.PI / 2;
     g.add(mast);
   }
+  // a soft marker round it, so that it can be found also in the shadow and from far away
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), mat.marker));
   return g;
 }
+const freeShapes = (g) => g.traverse((o) => o.geometry?.dispose?.());
 
-// store: { get() -> { last, projects, done }, set(mutate) }
+// store: { get() -> { last, projects, done, stars }, set(mutate) }
 // hooks (the workshop on the island, workshop3d.js): change(design, analysis) after every change, check(ok) after the mission check
 export function satelliteWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
+  const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
   const root = el("div", "sun-play rocket-sim sat-sim");
+  const foldable = folds("satellite-folds"); // the cards keep their state in this browser
+  const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
 
   // the picture
   const view = stage3d({ height: 300, label: tx.title });
@@ -211,6 +343,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false })));
   const orbitLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x9fe8ff }));
   scene.add(orbitLine);
+  const mat = makeMaterials();
   let sat = new THREE.Group();
   scene.add(sat);
   let simT = 0;
@@ -220,10 +353,9 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const orbitPos = (a, theta, inc) => new THREE.Vector3(a * Math.cos(theta), a * Math.sin(theta) * Math.sin(inc), a * Math.sin(theta) * Math.cos(inc));
   const rebuildSat = () => {
     scene.remove(sat);
-    sat = satelliteModel(design);
+    freeShapes(sat);
+    sat = satelliteModel(design, mat);
     const a = 1 + design.altKm / EARTH_KM;
-    // a soft marker round it, so that it can be found also in the shadow and from far away
-    sat.add(new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false })));
     sat.scale.setScalar(Math.max(0.03, a * 0.05));
     scene.add(sat);
   };
@@ -262,39 +394,51 @@ export function satelliteWidget(lang, store, hooks = {}) {
   });
   stateOut.textContent = `☀ ${tx.sun}`;
 
-  // the missions
-  const chPart = part(tx.challenges);
-  const chRow = el("div", "rocket-challenges");
-  const goal = el("p", "hint");
-  const checkList = el("ul", "sat-checks");
-  const verdictOut = el("p", "rocket-verdict");
-  const drawChallenges = () => {
-    chRow.replaceChildren(
-      ...CHALLENGES.map((c) => {
-        const done = store.get().done?.[c.id];
-        const b = button(`sun-layer${c === challenge ? " on" : ""}`, `${done ? "✓ " : ""}${tx.ch[c.id][0]}`, () => {
-          challenge = c;
-          verdictOut.textContent = "";
-          drawChallenges();
-          readout();
-        });
-        return b;
-      })
-    );
-    goal.textContent = tx.ch[challenge.id][1];
+  // ---- the cards: head, result, quick guide, missions, the orbit, the satellite, the numbers, the check at the foot
+  const head = headBar(SAT_SVG, tx.title, tx.sub);
+  const result = resultCard();
+  const orbitCard = card(tx.orbit, foldable, "orbit");
+  const craftCard = card(tx.craft, foldable, "craft");
+  const guide = guideCard({
+    kit,
+    goal: tx.guideGoal,
+    steps: tx.steps,
+    foldable,
+    shutAtFirst: hasPlayed,
+    onStep: (n) => {
+      orbitCard.card.classList.toggle("hot", n === 1);
+      craftCard.card.classList.toggle("hot", n === 2);
+      checkBtn?.classList.toggle("hot", n === 3);
+    },
+  });
+  let checkBtn = null;
+  const selectChallenge = (id) => {
+    solving.hide();
+    challenge = CHALLENGES.find((c) => c.id === id);
+    result.hide();
+    drawAll();
   };
-  chPart.append(chRow, goal);
+  const missions = missionCard({
+    kit,
+    ids: CHALLENGES.map((c) => c.id),
+    art: (id) => MISSION_ART[id],
+    shortName: (id) => tx.chShort[id],
+    fullName: (id) => tx.ch[id][0],
+    goalText: (id) => tx.chGoal[id],
+    store,
+    foldable,
+    select: selectChallenge,
+  });
 
   // the controls
-  const buildPart = part(tx.orbit);
   const altIn = slider(0, 1000, 1, toLog(design.altKm, 300, 40000), tx.alt);
   const incIn = slider(0, 110, 1, design.incDeg, tx.inc);
   const areaIn = slider(0, 1000, 1, toLog(design.areaM2, 0.2, 40), tx.area);
   const batIn = slider(0, 1000, 1, toLog(design.batteryWh, 20, 8000), tx.battery);
-  const altOut = el("p", "hint");
-  const incOut = el("p", "hint");
-  const areaOut = el("p", "hint");
-  const batOut = el("p", "hint");
+  const altOut = el("p", "rk-line");
+  const incOut = el("p", "rk-line");
+  const areaOut = el("p", "rk-line");
+  const batOut = el("p", "rk-line");
   const instRow = el("div", "sat-inst");
   const box = (key) => {
     const label = el("label", "sat-box");
@@ -303,6 +447,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
     c.checked = !!design[key];
     c.addEventListener("change", () => {
       design[key] = c.checked;
+      guide.to(3);
+      result.hide();
       changed(true);
     });
     label.append(c, " ", tx[key]);
@@ -330,60 +476,48 @@ export function satelliteWidget(lang, store, hooks = {}) {
       el("p", r.batteryOk ? "" : "rocket-warn", `${tx.battery}: ${nf(design.batteryWh)} Wh · ${nf(r.batteryNeedWh)} Wh ${tx.needBattery.toLowerCase()}`),
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
     );
+    // what the mission asks for, ticked off as the satellite changes
+    const sync = sunSyncDeg(design.altKm);
+    missions.tick(checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]));
     hooks.change?.(structuredClone(design), r);
   };
+  // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
+  const redraw = bundled(() => {
+    rebuildOrbit();
+    rebuildSat();
+  });
+  const redrawSat = bundled(rebuildSat);
   const changed = (rebuild) => {
     shape();
-    if (rebuild) rebuildSat();
+    if (rebuild) redrawSat();
     readout();
   };
   altIn.addEventListener("input", () => {
     shape();
-    rebuildOrbit();
-    rebuildSat();
+    guide.to(2);
+    result.hide();
+    redraw();
     readout();
   });
   incIn.addEventListener("input", () => {
     shape();
-    rebuildOrbit();
+    guide.to(2);
+    result.hide();
+    redraw();
     readout();
   });
-  areaIn.addEventListener("input", () => changed(true));
-  batIn.addEventListener("input", () => changed(false));
-
-  const checkBtn = button("uni-primary", tx.check, () => {
-    const list = checks(design, challenge);
-    const sync = sunSyncDeg(design.altKm);
-    checkList.replaceChildren(
-      ...list.map((c) => {
-        const text = c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "–" : nf(sync, 1)) : tx.rows[c.id];
-        return el("li", c.ok ? "sat-ok" : "sat-no", `${c.ok ? "✓" : "✗"} ${text}`);
-      })
-    );
-    const ok = list.every((c) => c.ok);
-    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
-    hooks.check?.(ok, verdictOut.textContent);
-    store.set((s) => (s.last = structuredClone(design)));
-    if (ok)
-      store.set((s) => {
-        s.done ??= {};
-        s.done[challenge.id] ??= Date.now();
-      });
-    drawChallenges();
+  areaIn.addEventListener("input", () => {
+    guide.to(3);
+    result.hide();
+    changed(true);
+  });
+  batIn.addEventListener("input", () => {
+    guide.to(3);
+    result.hide();
+    changed(false);
   });
 
-  const why = el("details", "rocket-why");
-  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
-  buildPart.append(view.canvas, stateOut, el("p", "hint", tx.hint), altIn, altOut, incIn, incOut, el("h4", "", tx.craft), areaIn, areaOut, batIn, batOut, el("h4", "", tx.inst), instRow, el("h4", "", tx.reads), readsOut, checkBtn, verdictOut, checkList, why, el("p", "hint", tx.left));
-
-  // saving
-  const savePart = part(tx.saveTitle);
-  const list = el("div", "rocket-list");
-  const name = el("input");
-  name.type = "text";
-  name.maxLength = 40;
-  name.placeholder = tx.saveName;
-  name.setAttribute("aria-label", tx.saveName);
+  // the solution of the open mission, explained part by part; the visitor's own design can be taken back
   const syncControls = () => {
     altIn.value = String(toLog(design.altKm, 300, 40000));
     incIn.value = String(design.incDeg);
@@ -392,6 +526,99 @@ export function satelliteWidget(lang, store, hooks = {}) {
     const boxes = instRow.querySelectorAll("input");
     ["camera", "comms", "science"].forEach((k, i) => (boxes[i].checked = design[k]));
   };
+  const apply = (d) => {
+    design = clean(d);
+    syncControls();
+    rebuildOrbit();
+    rebuildSat();
+    readout();
+  };
+  const solving = solver({
+    kit,
+    onChange: () => result.hide(),
+    solve: () => {
+      const found = solveDesign(challenge);
+      if (!found) return null;
+      const mine = structuredClone(design);
+      const a = analyse(found);
+      const names = ["camera", "comms", "science"].filter((k) => found[k]).map((k) => tx[k]);
+      return {
+        intro: tx.solveIntro,
+        lines: [
+          [tx.orbit, `${nf(found.altKm)} km, ${found.incDeg}°. ${tx.solveOrbit[challenge.id](found.incDeg)}`],
+          [tx.area, tx.solvePanels(nf(found.areaM2, 1), nf(a.generationW), nf(a.neededGenW))],
+          [tx.battery, tx.solveBattery(nf(found.batteryWh), nf(a.batteryNeedWh))],
+          [tx.inst, tx.solveInst(names.join(", "))],
+        ],
+        sum: tx.solveSum(nf(a.massKg), nf(a.limitKg)),
+        apply: () => {
+          apply(found);
+          guide.set(3);
+        },
+        undo: () => apply(mine),
+      };
+    },
+  });
+
+  const saveNow = () => {
+    store.set((s) => {
+      s.projects = [{ id: `s${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+    });
+    drawList();
+  };
+  orbitCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), orbitCard.head.querySelector(".rk-chev"));
+  orbitCard.card.append(solving.note, view.canvas, stateOut, el("p", "hint", tx.hint), altIn, altOut, incIn, incOut);
+  craftCard.card.append(areaIn, areaOut, batIn, batOut, el("h4", "", tx.inst), instRow);
+  const reads = card(tx.reads, foldable, "reads");
+  reads.card.append(readsOut);
+
+  // the check: stars for the test, and what each star asks for
+  const showResult = (ok) => {
+    const rt = rating(design, challenge);
+    const a = analyse(design);
+    result.show({
+      kit,
+      stars: rt.stars,
+      numbers: tx.resultNums(nf(a.massKg), nf(a.generationW), nf(design.batteryWh)),
+      rows: [
+        [rt.stars > 0, kit.star1],
+        [rt.reserve, tx.star2],
+        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
+      ],
+    });
+    saveStars(store, challenge.id, rt.stars);
+    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+    return ok;
+  };
+  const verdictOut = el("strong", "rk-verdict");
+  checkBtn = button("uni-primary rk-go", tx.check, () => {
+    const ok = meets(design, challenge);
+    verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
+    guide.set(4);
+    store.set((s) => (s.last = structuredClone(design)));
+    if (ok)
+      store.set((s) => {
+        s.done ??= {};
+        s.done[challenge.id] ??= Date.now();
+      });
+    if (ok) showResult(ok);
+    else {
+      result.hide();
+      missions.card.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    }
+    hooks.check?.(ok, verdictOut.textContent);
+    missions.draw(challenge.id);
+  });
+
+  // saving
+  const savePart = fold(tx.saveTitle);
+  savePart.classList.add("rk-card");
+  const list = el("div", "rocket-list");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = tx.saveName;
+  name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
     list.replaceChildren(
@@ -401,11 +628,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
             row.append(
               el("span", "", `${p.name} · ${nf(clean(p.design).altKm)} km`),
               button("uni-link", tx.load, () => {
-                design = clean(p.design);
-                syncControls();
-                rebuildOrbit();
-                rebuildSat();
-                readout();
+                result.hide();
+                apply(p.design);
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -431,11 +655,24 @@ export function satelliteWidget(lang, store, hooks = {}) {
   );
   savePart.append(saveRow, list, el("p", "hint", tx.saved));
 
+  // the rest of the text, in one fold
+  const why = el("details", "rocket-why");
+  why.append(el("summary", "", tx.why), ...tx.whyText.map((l) => el("p", "", l)));
+  const more = fold(kit.more);
+  more.classList.add("rk-card");
+  more.append(why, el("p", "hint", tx.left), el("p", "hint", tx.sources));
+
+  function drawAll() {
+    guide.draw();
+    missions.draw(challenge.id);
+    readout();
+  }
   rebuildOrbit();
   rebuildSat();
-  drawChallenges();
-  readout();
+  drawAll();
   drawList();
-  root.append(chPart, buildPart, savePart, el("p", "hint", tx.sources));
+  const launch = el("div", "rk-launch");
+  launch.append(verdictOut, checkBtn);
+  root.append(head, result.card, guide.card, missions.card, orbitCard.card, craftCard.card, reads.card, savePart, more, launch);
   return root;
 }

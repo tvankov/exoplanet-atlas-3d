@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { periodS, speedMs, eclipseShare, sunSyncDeg, launchLimitKg, analyse, checks, meets, clean, CHALLENGES, DEFAULT_DESIGN } from "../web/satellite-model.js";
+import { periodS, speedMs, eclipseShare, sunSyncDeg, launchLimitKg, analyse, checks, meets, clean, solveDesign, rating, CHALLENGES, DEFAULT_DESIGN } from "../web/satellite-model.js";
 
 test("orbits: the period of the geostationary orbit is one sidereal day, GPS about 12 hours", () => {
   assert.ok(Math.abs(periodS(35786) - 86164) < 100);
@@ -56,4 +56,27 @@ test("a saved design from outside is cleaned to sensible values", () => {
   assert.equal(d.batteryWh, 8000);
   assert.equal(d.camera, true);
   assert.equal(d.science, false);
+});
+
+test("the solve button: every mission has an answer, and it earns three stars", () => {
+  for (const ch of CHALLENGES) {
+    const d = solveDesign(ch);
+    assert.ok(d, ch.id);
+    assert.ok(meets(d, ch), ch.id);
+    assert.equal(rating(d, ch).stars, 3, ch.id);
+  }
+});
+
+test("stars: none for a failed mission, one for just enough, two with a margin, three when it is also light", () => {
+  const ch = CHALLENGES.find((c) => c.id === "leo");
+  assert.equal(rating(DEFAULT_DESIGN, { ...ch, altKm: [100, 200] }).stars, 0);
+  const lean = solveDesign(ch);
+  const tight = { ...lean, areaM2: 0.5, batteryWh: 70 }; // above the need, but not by 20 %
+  const t = rating(tight, ch);
+  assert.ok(meets(tight, ch) && !t.reserve);
+  assert.equal(t.stars, 1 + (t.light ? 1 : 0));
+  const heavy = { ...lean, areaM2: 6, batteryWh: 3000 }; // a margin, but far too heavy
+  const h = rating(heavy, ch);
+  assert.ok(h.reserve && !h.light);
+  assert.equal(h.stars, 2);
 });

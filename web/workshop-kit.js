@@ -1,0 +1,299 @@
+// The parts the workshops of the island share, taken from the rocket workshop (rocketsim.js): cards that fold up at a tap on their head (the state
+// is kept in this browser), a quick guide with a goal line and short steps, the missions as pictures with a name, stars and a live checklist,
+// the card with the stars after a test, and the "Solve" note with a button that takes the visitor's own design back. The satellite, rover, station
+// and moon base workshops (satellitesim.js, roversim.js, stationsim.js, moonbasesim.js) build their pages from it; what is particular to each
+// (the pictures, the steps, the explanation of a solution) stays in its own file. The styles are the rk- ones of style.css.
+
+import { el, button } from "./alphaplay.js";
+
+const KIT = {
+  en: {
+    guideTitle: "Quick guide",
+    chooseMission: "Choose a mission",
+    missionOf: (i, n) => `Mission ${i} of ${n}`,
+    done: "done",
+    solveBtn: "Solve",
+    solveTitle: "Solve the open mission for me",
+    undoSolve: "Take back my design",
+    solveNone: "No answer was found for this mission.",
+    resultTitle: ["Not yet", "Mission done!", "Mission done, with a margin!", "Perfect: done, with a margin, and light!"],
+    star1: "Mission done",
+    stars: (n) => `${n} of 3 stars`,
+    quickSave: "Save this design",
+    more: "More",
+  },
+  de: {
+    guideTitle: "Kurzanleitung",
+    chooseMission: "Wähle eine Mission",
+    missionOf: (i, n) => `Mission ${i} von ${n}`,
+    done: "geschafft",
+    solveBtn: "Lösen",
+    solveTitle: "Die offene Mission automatisch lösen",
+    undoSolve: "Meinen Entwurf zurückholen",
+    solveNone: "Für diese Mission wurde keine Lösung gefunden.",
+    resultTitle: ["Noch nicht", "Mission geschafft!", "Mission geschafft, mit Reserve!", "Perfekt: geschafft, mit Reserve, und leicht gebaut!"],
+    star1: "Mission geschafft",
+    stars: (n) => `${n} von 3 Sternen`,
+    quickSave: "Diesen Entwurf speichern",
+    more: "Mehr",
+  },
+  ja: {
+    guideTitle: "かんたんガイド",
+    chooseMission: "ミッションを選ぶ",
+    missionOf: (i, n) => `ミッション ${i} / ${n}`,
+    done: "達成",
+    solveBtn: "解く",
+    solveTitle: "開いているミッションを自動で解く",
+    undoSolve: "自分の設計を戻す",
+    solveNone: "このミッションの答えは見つかりませんでした。",
+    resultTitle: ["まだです", "ミッション達成！", "ミッション達成、余裕あり！", "完璧: 達成、余裕あり、しかも軽い！"],
+    star1: "ミッション達成",
+    stars: (n) => `星 ${n} / 3`,
+    quickSave: "この設計を保存",
+    more: "もっと見る",
+  },
+  bg: {
+    guideTitle: "Кратко ръководство",
+    chooseMission: "Избери мисия",
+    missionOf: (i, n) => `Мисия ${i} от ${n}`,
+    done: "готово",
+    solveBtn: "Реши",
+    solveTitle: "Реши отворената мисия вместо мен",
+    undoSolve: "Върни моя проект",
+    solveNone: "Не е намерен отговор за тази мисия.",
+    resultTitle: ["Още не", "Мисията е изпълнена!", "Мисията е изпълнена, със запас!", "Перфектно: изпълнена, със запас и лека!"],
+    star1: "Мисията е изпълнена",
+    stars: (n) => `${n} от 3 звезди`,
+    quickSave: "Запази този проект",
+    more: "Още",
+  },
+};
+export const kitText = (lang) => ({ ...KIT.en, ...(KIT[lang] ?? {}) });
+
+// a language without a new text uses the English one
+export const withEnglish = (all, lang) => ({ ...all.en, ...(all[lang] ?? {}) });
+
+// The folding of the cards: one store key for each workshop, the state of every card in it. Returns foldable(card, head, key, shutAtFirst).
+export function folds(storageKey) {
+  const saved = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  })();
+  return (card, head, key, shutAtFirst = false) => {
+    const arrow = el("i", "rk-chev");
+    arrow.textContent = "⌄";
+    head.append(arrow);
+    head.classList.add("rk-foldhead");
+    head.tabIndex = 0;
+    head.setAttribute("role", "button");
+    const shutNow = key in saved ? !!saved[key] : shutAtFirst;
+    card.classList.toggle("shut", shutNow);
+    head.setAttribute("aria-expanded", String(!shutNow));
+    const toggle = () => {
+      const shut = card.classList.toggle("shut");
+      head.setAttribute("aria-expanded", String(!shut));
+      saved[key] = shut;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+      } catch {
+        // storage blocked: it just is not kept
+      }
+    };
+    head.addEventListener("click", (ev) => {
+      if (ev.target.closest("button:not(.rk-foldhead)")) return; // the buttons in a head keep their own work
+      toggle();
+    });
+    head.addEventListener("keydown", (ev) => {
+      if (ev.target !== head || (ev.key !== "Enter" && ev.key !== " ")) return;
+      ev.preventDefault();
+      toggle();
+    });
+  };
+}
+
+// the head of the workshop: a picture, the name and a short line
+export function headBar(icon, title, sub) {
+  const head = el("div", "rk-head");
+  const text = el("div");
+  text.append(el("strong", "", title), el("span", "", sub));
+  const pic = el("span", "rk-head-icon");
+  pic.innerHTML = icon; // (fixed markup)
+  head.append(pic, text);
+  return head;
+}
+
+// a card with a head that folds: { card, head }
+export function card(title, foldable, key, extra = "", shutAtFirst = false) {
+  const c = el("section", `rk-card${extra ? ` ${extra}` : ""}`);
+  const head = el("div", "rk-card-head");
+  head.append(el("h4", "", title));
+  c.append(head);
+  foldable(c, head, key, shutAtFirst);
+  return { card: c, head };
+}
+
+// The quick guide: a goal line and numbered steps (the open one is lit); steps = [[head, text], ...]. onStep(n) tells the workshop which part to light.
+export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onStep = () => {} }) {
+  const c = el("section", "rk-card rk-guide");
+  const head = el("div", "rk-card-head");
+  head.append(el("h4", "", kit.guideTitle));
+  const row = el("div", "rk-steps");
+  const text = el("p", "rk-guide-text");
+  c.append(head, el("p", "rk-goal-line", goal), row, text);
+  foldable(c, head, "guide", shutAtFirst);
+  let step = 1;
+  const draw = () => {
+    row.replaceChildren(
+      ...steps.slice(0, 3).map((s, i) => {
+        const n = i + 1;
+        const b = button(`rk-step${n === step ? " on" : ""}${n < step ? " past" : ""}`, n < step ? "✓" : String(n), () => set(n));
+        b.setAttribute("aria-label", s[0]);
+        return b;
+      })
+    );
+    const [h, t] = steps[Math.min(step, steps.length) - 1];
+    text.replaceChildren(el("strong", "", `${h}. `), t);
+    onStep(step);
+  };
+  const set = (n) => {
+    step = n;
+    draw();
+  };
+  return { card: c, draw, set, to: (n) => step < n && set(n), get step() { return step; } };
+}
+
+// the stars of a mission as text: the ones earned, and the empty ones when it is done
+export const starsText = (got, done) => "★".repeat(got) + "☆".repeat(done ? 3 - got : 0);
+
+// The missions as pictures with a name and stars, the open one with its text, and a checklist. art(id) is fixed markup, names(id) the short name.
+export function missionCard({ kit, ids, art, shortName, fullName, goalText, store, foldable, select, columns = ids.length }) {
+  const c = el("section", "rk-card");
+  const head = el("div", "rk-card-head");
+  const count = el("span", "rk-count");
+  head.append(el("h4", "", kit.chooseMission), count);
+  const tiles = el("div", "rk-tiles");
+  tiles.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  const mission = el("div", "rk-mission");
+  const checklist = el("ul", "rk-check");
+  c.append(head, tiles, mission, checklist);
+  foldable(c, head, "missions");
+  const draw = (current) => {
+    count.textContent = kit.missionOf(ids.indexOf(current) + 1, ids.length);
+    tiles.replaceChildren(
+      ...ids.map((id) => {
+        const done = store.get().done?.[id];
+        const b = button(`rk-tile${id === current ? " on" : ""}${done ? " done" : ""}`, "", () => select(id));
+        const pic = el("span", "rk-tile-pic");
+        pic.innerHTML = art(id) ?? ""; // (fixed markup)
+        const got = store.get().stars?.[id] ?? (done ? 1 : 0);
+        b.append(pic, el("span", "rk-tile-name", shortName(id)), el("span", "rk-tile-stars", starsText(got, done)));
+        b.setAttribute("aria-label", `${fullName(id)}${done ? ` (${kit.done})` : ""}`);
+        b.setAttribute("aria-pressed", String(id === current));
+        return b;
+      })
+    );
+    const text = el("div", "rk-mission-text");
+    text.append(el("strong", "", fullName(current)), el("span", "", goalText(current)));
+    const icon = el("span", "rk-mission-icon");
+    icon.innerHTML = art(current) ?? ""; // (fixed markup)
+    mission.replaceChildren(icon, text);
+  };
+  // items: [[ok, text], ...]
+  const tick = (items) =>
+    checklist.replaceChildren(
+      ...items.map(([ok, text]) => {
+        const li = el("li", ok ? "ok" : "no");
+        li.append(el("i", "", ok ? "✓" : "✕"), text);
+        return li;
+      })
+    );
+  return { card: c, draw, tick };
+}
+
+// the card after a test: big stars, a title, a line of numbers and what each star asks for; rows = [[ok, text], ...]. Hidden until shown.
+export function resultCard() {
+  const c = el("section", "rk-card rk-result");
+  c.hidden = true;
+  const show = ({ kit, stars, numbers, rows }) => {
+    const list = el("ul", "rk-check");
+    for (const [ok, text] of rows) {
+      const li = el("li", ok ? "ok" : "no");
+      li.append(el("i", "", ok ? "★" : "☆"), text);
+      list.append(li);
+    }
+    const big = el("div", "rk-bigstars");
+    big.setAttribute("aria-label", kit.stars(stars));
+    big.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    c.replaceChildren(big, el("h4", "", kit.resultTitle[stars]), el("p", "hint", numbers), list);
+    c.hidden = false;
+  };
+  return { card: c, show, hide: () => (c.hidden = true) };
+}
+
+// Saves the stars of a mission (the best of all tests); the merge with the account takes the better of both sides (state-merge.js, mergeSims).
+export function saveStars(store, id, stars) {
+  if (stars > 0)
+    store.set((s) => {
+      s.stars ??= {};
+      s.stars[id] = Math.max(s.stars[id] ?? 0, stars);
+    });
+}
+
+// the "Solve" button and the note under it: solve() returns { lines: [text], sum: text, apply, undo } or null when nothing was found
+export function solver({ kit, solve, onChange }) {
+  const note = el("div", "hint rk-solve-note");
+  note.hidden = true;
+  const btn = button("rk-solve", `✨ ${kit.solveBtn}`, () => {
+    const found = solve();
+    note.hidden = false;
+    if (!found) return note.replaceChildren(el("p", "", kit.solveNone));
+    const back = button("uni-link", kit.undoSolve, () => {
+      found.undo();
+      note.hidden = true;
+      onChange();
+    });
+    const list = el("ul", "rk-why-list");
+    list.append(
+      ...found.lines.map(([name, text]) => {
+        const li = el("li");
+        li.append(el("strong", "", `${name}: `), text);
+        return li;
+      })
+    );
+    note.replaceChildren(el("p", "", found.intro), list, ...(found.sum ? [el("p", "", found.sum)] : []), back);
+    found.apply();
+    onChange();
+  });
+  btn.title = kit.solveTitle;
+  btn.setAttribute("aria-label", kit.solveTitle);
+  return { button: btn, note, hide: () => (note.hidden = true) };
+}
+
+// the buttons in a head: solve and save, together
+export function tools(...buttons) {
+  const span = el("span", "rk-tools");
+  span.append(...buttons);
+  return span;
+}
+
+// the 💾 button of a head
+export function quickSaveButton(kit, save) {
+  const b = button("rk-icon", "💾", () => {
+    save();
+    b.textContent = "✓";
+    setTimeout(() => (b.textContent = "💾"), 1400);
+  });
+  b.setAttribute("aria-label", kit.quickSave);
+  b.title = kit.quickSave;
+  return b;
+}
+
+// a fold (a details element) for the lesser parts
+export function fold(summaryText) {
+  const d = el("details", "rk-fold");
+  d.append(el("summary", "", summaryText));
+  return d;
+}

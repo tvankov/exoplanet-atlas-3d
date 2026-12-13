@@ -61,6 +61,12 @@ export function stage3d({ height = 300, label = "", fov = 45, clear = 0x05070d }
       if (disposed) return;
       disposed = true;
       controls.dispose();
+      // everything of the scene goes back to the graphics card's memory: the shapes, the pictures on them, the materials
+      scene.traverse((o) => {
+        o.geometry?.dispose?.();
+        const mm = o.material;
+        if (mm) for (const x of Array.isArray(mm) ? mm : [mm]) (x.map?.dispose?.(), x.dispose?.());
+      });
       renderer.dispose();
       renderer.forceContextLoss?.();
     },
@@ -75,3 +81,24 @@ export const numText = (lang, v, digits = 0) =>
 // a slider on a log scale: 0..1000 on the slider is lo..hi
 export const toLog = (v, lo, hi) => Math.round((Math.log(v / lo) / Math.log(hi / lo)) * 1000);
 export const fromLog = (x, lo, hi) => lo * (hi / lo) ** (x / 1000);
+
+// Changes of a slider come in dozens a second: this runs fn at most once every `ms` milliseconds, with the last change (the first one at once)
+export function bundled(fn, ms = 150) {
+  let wait = null;
+  let again = false;
+  const run = () => {
+    wait = setTimeout(() => {
+      wait = null;
+      if (again) {
+        again = false;
+        fn();
+        run();
+      }
+    }, ms);
+  };
+  return () => {
+    if (wait) return void (again = true);
+    fn();
+    run();
+  };
+}

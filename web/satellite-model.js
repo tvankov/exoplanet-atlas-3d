@@ -114,3 +114,42 @@ export function checks(design, ch) {
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);
 
+
+// A design that does a mission when somebody cannot find one: every height of the range of the mission in steps of 10 km, the tilt in the middle of
+// its range (or the sun-synchronous one), the instruments the mission needs, and panels and battery 25 % above what the budget asks for, rounded up.
+// The lightest of them that the launcher can lift wins. null when none does.
+export const SOLVE_MARGIN = 1.25;
+export function solveDesign(ch) {
+  let best = null;
+  for (let alt = Math.ceil(ch.altKm[0] / 10) * 10; alt <= ch.altKm[1]; alt += 10) {
+    const sync = ch.sunSync ? sunSyncDeg(alt) : null;
+    if (ch.sunSync && sync == null) continue;
+    const incDeg = ch.sunSync ? Math.round(sync) : ch.incDeg ? Math.round((ch.incDeg[0] + ch.incDeg[1]) / 2) : DEFAULT_DESIGN.incDeg;
+    const base = { altKm: alt, incDeg, areaM2: 1, batteryWh: 100, camera: false, comms: false, science: false };
+    for (const k of ch.needs) base[k] = true;
+    const a = analyse(base);
+    const d = clean({ ...base, areaM2: Math.ceil(((a.neededGenW * SOLVE_MARGIN) / SOLAR_W_M2) * 10) / 10, batteryWh: Math.ceil((a.batteryNeedWh * SOLVE_MARGIN) / 10) * 10 });
+    if (!meets(d, ch)) continue;
+    const kg = analyse(d).massKg;
+    if (!best || kg < best.kg) best = { kg, design: d };
+  }
+  return best?.design ?? null;
+}
+
+// The stars for a design that does a mission: one for doing it, a second for doing it with a margin (the panels and the battery 20 % above what
+// the budget asks for), a third for a light satellite (at most 1.2 times the mass of the one solveDesign finds).
+// Returns { stars, reserve, light, limitKg, kg }; 0 stars when the mission is not done.
+const lightestKg = {};
+export function rating(design, ch) {
+  const d = clean(design);
+  const a = analyse(d);
+  if (!meets(d, ch)) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: a.massKg };
+  if (lightestKg[ch.id] === undefined) {
+    const found = solveDesign(ch);
+    lightestKg[ch.id] = found ? analyse(found).massKg : Infinity;
+  }
+  const limitKg = lightestKg[ch.id] * 1.2;
+  const reserve = a.generationW >= a.neededGenW * 1.2 && d.batteryWh >= a.batteryNeedWh * 1.2;
+  const light = a.massKg <= limitKg;
+  return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: a.massKg };
+}
