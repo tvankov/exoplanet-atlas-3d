@@ -1886,7 +1886,7 @@ function traffic() {
     group,
     // send a truck for a part; at most two on the road for the same part, at most six in all
     send(kind) {
-      if (trips.filter((x) => x.kind === kind).length >= 2 || trips.length >= 9) return;
+      if (trips.filter((x) => x.kind === kind).length >= 2 || trips.length >= 6) return;
       const [from, to] = TRIPS[kind];
       const pts = route(from, to);
       // at the end it turns in a loop to the left and drives back the same way
@@ -2045,7 +2045,7 @@ export function islandWorld(tx) {
       idle -= dt;
       if (idle <= 0) {
         cars.send(kinds[Math.floor(Math.random() * kinds.length)]);
-        idle = 4 + Math.random() * 5; // the island is busy: a truck sets off every few seconds
+        idle = 7 + Math.random() * 6; // a truck sets off every now and then (not too busy)
       }
       // the dish of the launch control turns slowly
       town.byId.control.dish.rotation.y = now * 0.25;
