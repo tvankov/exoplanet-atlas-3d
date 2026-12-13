@@ -98,7 +98,7 @@ const TEXT = {
     readyHead: "Ready to launch",
     readySub: (m) => `Mission “${m}”: this rocket can do it.`,
     slowHead: "Not fast enough yet",
-    slowSub: (v) => `${v} m/s are missing. Add propellant or a stage on top.`,
+    slowSub: (v) => `${v} m/s are missing. Add propellant or another stage.`,
     weakHead: "Too weak to lift off",
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "How it works",
@@ -110,7 +110,7 @@ const TEXT = {
     ],
     goalLine: "Goal: 7,600 m/s. With that speed a rocket stays in orbit around the Earth.",
     statusWeak: "Too weak: the thrust is smaller than the weight, so the rocket stays on the pad. Use more engines or less propellant.",
-    statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage on top.",
+    statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage.",
     statusOk: "That is enough for this mission. Press Launch!",
     engineDesc: { F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
     twrLine: (x) => `Thrust ÷ weight: ${x} (must be above 1 to lift off)`,
@@ -144,7 +144,7 @@ const TEXT = {
     engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
     count: (n) => `Engines: ${n}`,
     prop: (t) => `Propellant: ${t} t`,
-    addStage: "Add a stage on top",
+    addStage: "+ Add another stage",
     remove: "Remove",
     launch: "Launch",
     again: "Back to the pad",
@@ -157,7 +157,7 @@ const TEXT = {
       ok: "Made it! The rocket reaches the speed for an orbit.",
       lifted: "It lifts off! The thrust is larger than the weight. Next challenge: into orbit.",
       heavy: "It does not lift off: the thrust is smaller than the weight. Use more or stronger engines, or less propellant and payload.",
-      slow: "It flies, but too slowly for an orbit. More propellant helps less and less, because it has to be lifted too. Try another stage on top: it leaves the empty tanks behind.",
+      slow: "It flies, but too slowly for an orbit. More propellant helps less and less, because it has to be lifted too. Try another stage: it leaves the empty tanks behind.",
       payload: "This challenge needs more payload.",
     },
     why: "Why?",
@@ -182,7 +182,7 @@ const TEXT = {
     readyHead: "Bereit zum Start",
     readySub: (m) => `Mission „${m}“: Das schafft diese Rakete.`,
     slowHead: "Noch zu langsam",
-    slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder setze eine Stufe obendrauf.`,
+    slowSub: (v) => `Es fehlen noch ${v} m/s. Gib Treibstoff dazu oder füge eine weitere Stufe hinzu.`,
     weakHead: "Zu schwach zum Abheben",
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "So geht's",
@@ -194,7 +194,7 @@ const TEXT = {
     ],
     goalLine: "Ziel: 7.600 m/s. Mit dieser Geschwindigkeit bleibt eine Rakete in der Umlaufbahn um die Erde.",
     statusWeak: "Zu schwach: Der Schub ist kleiner als das Gewicht, die Rakete bleibt am Boden. Nimm mehr Triebwerke oder weniger Treibstoff.",
-    statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder setze eine zweite Stufe obendrauf.",
+    statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder füge eine zweite Stufe hinzu.",
     statusOk: "Das reicht für diese Mission. Drücke Starten!",
     engineDesc: { F1: "Sehr kräftig. Gebaut für die erste Stufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Stufen." },
     twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
@@ -228,7 +228,7 @@ const TEXT = {
     engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
     count: (n) => `Triebwerke: ${n}`,
     prop: (t) => `Treibstoff: ${t} t`,
-    addStage: "Stufe obendrauf",
+    addStage: "+ Weitere Stufe hinzufügen",
     remove: "Entfernen",
     launch: "Starten",
     again: "Zurück zur Startrampe",
@@ -241,7 +241,7 @@ const TEXT = {
       ok: "Geschafft! Die Rakete erreicht die Geschwindigkeit für eine Erdbahn.",
       lifted: "Sie hebt ab! Der Schub ist größer als das Gewicht. Nächste Aufgabe: in den Orbit.",
       heavy: "Sie hebt nicht ab: Der Schub ist kleiner als das Gewicht. Nimm mehr oder stärkere Triebwerke, oder weniger Treibstoff und Nutzlast.",
-      slow: "Sie fliegt, aber zu langsam für eine Erdbahn. Mehr Treibstoff hilft immer weniger, weil er selbst mitgehoben werden muss. Versuch eine Stufe obendrauf: Sie lässt die leeren Tanks zurück.",
+      slow: "Sie fliegt, aber zu langsam für eine Erdbahn. Mehr Treibstoff hilft immer weniger, weil er selbst mitgehoben werden muss. Versuch eine weitere Stufe: Sie lässt die leeren Tanks zurück.",
       payload: "Für diese Aufgabe braucht es mehr Nutzlast.",
     },
     why: "Warum?",
@@ -367,6 +367,33 @@ const TEXT = {
     sources: "Източници: NASA (двигатели, Сатурн V, МКС), NASA Glenn (ракетно уравнение, Isp). Подробности в кода, rocketsim.js.",
   },
 };
+// the drawings: an engine (the bell, the chamber, the pipes of its pumps) and the rocket of the head, in the colour of the engine
+let svgId = 0;
+function engineArt(id, colour) {
+  const n = `eg${svgId++}`;
+  const bw = { F1: 27, RS25: 21, RL10: 15 }[id] ?? 20; // half the width of the bell
+  const top = 24;
+  const bottom = 70;
+  const half = (y) => 6 + (bw - 6) * ((y - top) / (bottom - top)) ** 1.5;
+  const rings = [38, 48, 58].map((y) => `<line x1="${32 - half(y)}" y1="${y}" x2="${32 + half(y)}" y2="${y}" stroke="#000" stroke-opacity=".28" stroke-width="1.4"/>`).join("");
+  const pipes =
+    id === "F1"
+      ? `<path d="M22 14 q-10 2 -9 14 q1 6 5 9" fill="none" stroke="#9aa7c4" stroke-width="3" stroke-linecap="round"/><path d="M42 14 q10 2 9 14 q-1 6 -5 9" fill="none" stroke="#9aa7c4" stroke-width="3" stroke-linecap="round"/>`
+      : id === "RS25"
+        ? `<rect x="14" y="10" width="9" height="16" rx="4" fill="#9aa7c4"/><rect x="41" y="10" width="9" height="16" rx="4" fill="#9aa7c4"/>`
+        : `<circle cx="32" cy="12" r="7" fill="#9aa7c4"/>`;
+  const svg = `<svg viewBox="0 0 64 80" width="100%" height="100%" aria-hidden="true">
+    <defs><linearGradient id="${n}" x1="0" x2="1"><stop offset="0" stop-color="${colour}" stop-opacity=".55"/><stop offset=".45" stop-color="${colour}"/><stop offset="1" stop-color="${colour}" stop-opacity=".5"/></linearGradient></defs>
+    ${pipes}
+    <rect x="19" y="3" width="26" height="7" rx="2.5" fill="#6b7a99"/>
+    <path d="M24 10h16l-2 14H26z" fill="#8795b3"/>
+    <path d="M26 ${top}h12Q${32 + bw * 0.5} 50 ${32 + bw} ${bottom}H${32 - bw}Q${32 - bw * 0.5} 50 26 ${top}z" fill="url(#${n})"/>
+    ${rings}
+    <ellipse cx="32" cy="${bottom + 2}" rx="${bw * 0.85}" ry="4.5" fill="${colour}" opacity=".3"/>
+  </svg>`;
+  return svg;
+}
+const ROCKET_SVG = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 3c7 6 10 15 9 27H15C14 18 17 9 24 3z" fill="#eef3ff"/><path d="M24 3c4 4 6 8 7 13H17c1-5 3-9 7-13z" fill="#ff6a5a"/><circle cx="24" cy="21" r="4" fill="#4aa3ff" stroke="#9fd0ff" stroke-width="1.5"/><path d="M15 24l-7 11 7-2zM33 24l7 11-7-2z" fill="#ff6a5a"/><path d="M18 30h12l-2 8h-8z" fill="#8795b3"/><path d="M20 38h8l-4 8z" fill="#ffb347"/></svg>`;
 const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) }); // a language without a new text uses the English one
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
@@ -402,7 +429,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   const head = el("div", "rk-head");
   const headText = el("div");
   headText.append(el("strong", "", tx.title), el("span", "", tx.sub));
-  head.append(el("span", "rk-head-icon", "🚀"), headText);
+  const headIcon = el("span", "rk-head-icon");
+  headIcon.innerHTML = ROCKET_SVG;
+  head.append(headIcon, headText);
 
   // the guide: three steps, the open one is lit and the part of the workshop it is about is marked
   let step = store.get().last ? 3 : 1; // someone who has built before can launch at once
@@ -507,7 +536,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       const info = el("div", "rk-eng-info");
       const show = () => {
         const e = ENGINES[st.engine];
-        art.style.setProperty("--c", e.colour);
+        art.innerHTML = engineArt(st.engine, e.colour); // (fixed markup, nothing the visitor typed)
         const isp = Math.round(e.ispSl) === Math.round(e.ispVac) ? num(tx, e.ispVac) : `${num(tx, e.ispSl)}–${num(tx, e.ispVac)}`;
         info.replaceChildren(el("strong", "", tx.engines[st.engine]), el("span", "rk-desc", tx.engineDesc[st.engine]), el("span", "", tx.isp(isp)), el("span", "", tx.thrust(num(tx, e.thrustVac / 1000))));
       };
