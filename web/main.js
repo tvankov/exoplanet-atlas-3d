@@ -17241,6 +17241,16 @@ daily = await initDaily({
     const place = resolvePlace(name);
     if (place) showPlace(place);
   },
+  // from the close-up of a planet on, deeper in, straight on its face (the picture of an island melts in over it)
+  diveTo: (name) => {
+    const body = solar.bodies.find((b) => b.name === name);
+    if (!body) return;
+    const follow = body.mesh;
+    const radius = follow.geometry.parameters.radius * follow.scale.x;
+    const direction = camera.position.clone().sub(follow.getWorldPosition(new THREE.Vector3())).normalize();
+    startFlight(() => follow.getWorldPosition(new THREE.Vector3()), radius * 1.22, direction, false);
+    flight.ms = 1900;
+  },
   onAnswer: () => explorer?.emit("answer"),
   flightLabel: () => (FLIGHT_TEXT[lang] ?? FLIGHT_TEXT.en).start,
   startFlight: () => dayFlight?.start(),

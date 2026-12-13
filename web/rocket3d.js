@@ -512,11 +512,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   view.append(fade, bar, message, count);
   root.append(view, panel);
   // the picture melts in over the page, with no cut
-  if (!opts.quick) {
-    root.style.opacity = "0";
-    root.style.transition = "opacity 0.9s ease-in-out";
-    requestAnimationFrame(() => requestAnimationFrame(() => (root.style.opacity = "1")));
-  }
+  root.style.opacity = opts.quick ? "1" : "0"; // from the map: invisible until the island is ready, then it melts in
+  root.style.transition = "opacity 1.1s ease-in-out";
   document.body.append(root);
 
   // the renderer
@@ -724,7 +721,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   scene.add(space);
   scene.background = new THREE.Color("#000");
   skip.addEventListener("click", () => {
-    finishIntro();
+    if (dive) dive.t = 1;
+    else finishIntro();
     snap.style.opacity = "0";
   });
 
@@ -836,14 +834,22 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     }
   }
   renderer.compileAsync?.(world, camera)?.catch?.(() => {});
-  if (opts.quick && !intro.done) {
-    finishIntro();
-    startDive(2.4, 500);
-  }
+  // no flight through space of its own: the map has flown deep into the Earth, and the island melts in over it, high above, and settles down
+  let began = false;
+  const begin = () => {
+    if (began) return;
+    began = true;
+    if (!intro.done) finishIntro();
+    startDive(opts.quick ? 2.4 : 6.5, opts.quick ? 500 : 2600);
+    root.style.opacity = "1";
+  };
+  const made = renderer.compileAsync ? renderer.compileAsync(world, camera).catch(() => {}) : Promise.resolve();
+  Promise.race([made, new Promise((res) => setTimeout(res, 2500))]).then(begin);
   const clock = new THREE.Clock();
   let running = true;
   const frame = () => {
     if (!running) return;
+    if (!began) return requestAnimationFrame(frame); // the world is being made ready
     const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long
     const now = clock.elapsedTime;
     if (!intro.done) {
@@ -858,7 +864,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       if (intro.t >= SPACE_S) handOver();
     } else if (dive) {
       dive.t = Math.min(1, dive.t + dt / dive.dur);
-      const e = dive.t * dive.t * (3 - 2 * dive.t);
+      const e = 1 - (1 - dive.t) ** 2.4; // fast high up, braking gently towards the island
       // down by the same ratio every moment, and a little aside, to the place where the camera stands over the pad
       const y = Math.exp(Math.log(dive.from.y) + (Math.log(HOME.y) - Math.log(dive.from.y)) * e);
       camera.position.set(dive.from.x + (HOME.x - dive.from.x) * e, y, dive.from.z + (HOME.z - dive.from.z) * e);

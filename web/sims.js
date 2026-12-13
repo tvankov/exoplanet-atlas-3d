@@ -130,7 +130,7 @@ export function simStore(explorer, id) {
 const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, station: 4 };
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
-export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, flyToPlace = null, reopen = null }) {
+export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, flyToPlace = null, diveTo = null, reopen = null }) {
   const tx = simsText(lang);
   const openSim = (id, quick, fromMap = false) => {
     const sim = SIMS.find((x) => x.id === id);
@@ -142,8 +142,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   const visit = (sim) => {
     if (!flyToPlace || !sim.place) return openSim(sim.id, false);
     const pre = import(sim.island[0]); // the module loads while the camera flies
-    flyToPlace(sim.place);
-    return new Promise((r) => setTimeout(r, 1900)).then(() => pre).then(() => openSim(sim.id, false, true));
+    flyToPlace(sim.place); // the map flies to the planet, then deep into its face; the island melts in over that, high above, and settles down
+    setTimeout(() => diveTo?.(sim.place), 1500);
+    return new Promise((r) => setTimeout(r, diveTo ? 2900 : 1900)).then(() => pre).then(() => openSim(sim.id, false, true));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
   const nodes = [el("p", "hint", tx.intro)];
