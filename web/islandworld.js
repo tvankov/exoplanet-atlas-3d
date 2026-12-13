@@ -634,12 +634,13 @@ export const windAngle = (now) => 0.6 + Math.sin(now * 0.3) * 0.25;
 const SOCK_RED = new THREE.MeshStandardMaterial({ color: "#e23a2c", roughness: 0.75, side: THREE.DoubleSide });
 const SOCK_WHITE = new THREE.MeshStandardMaterial({ color: "#f5f2ec", roughness: 0.75, side: THREE.DoubleSide });
 const SOCK_STEEL = new THREE.MeshStandardMaterial({ color: "#9aa0a6", roughness: 0.4, metalness: 0.7 });
-function windsock(base, height = 9) {
+function windsock(base, height = 27) {
   const group = new THREE.Group();
   group.position.copy(base);
-  group.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, height, 0), 0.13, SOCK_STEEL, 6));
+  group.add(rod(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, height, 0), 0.22, SOCK_STEEL, 6));
   const head = new THREE.Group(); // turns with the wind
   head.position.y = height;
+  head.scale.setScalar(1.6); // a bigger sock, so that it can be seen from far
   group.add(head);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 6, 20), SOCK_STEEL);
   ring.rotation.y = Math.PI / 2;
@@ -1760,7 +1761,7 @@ function airfield() {
   taxi.rotation.y = yawAir;
   group.add(runway, apron, taxi);
   // a wind sock and runway lights
-  const airSock = windsock(W(360, -26, 0), 8);
+  const airSock = windsock(W(360, -26, 0), 24);
   group.add(airSock.group);
   const lamp = new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#fff2c8", emissiveIntensity: 0.8 });
   for (let a = AIR.runFrom; a <= AIR.runTo; a += 30)
