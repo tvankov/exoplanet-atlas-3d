@@ -543,6 +543,8 @@ export function roverWidget(lang, store, hooks = {}) {
   const syncVisibility = () => {
     areaIn.style.display = areaOut.style.display = design.power === "solar" ? "" : "none";
   };
+  // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
+  const notify = bundled(() => hooks.change?.(structuredClone(design), run(design, challenge), challenge));
   const readout = () => {
     const r = run(design, challenge);
     const a = r.a;
@@ -558,7 +560,7 @@ export function roverWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the rover changes
     missions.tick(r.checks.map((c) => [c.ok, tx.rows[c.id]]));
-    hooks.change?.(structuredClone(design), r, challenge);
+    notify();
   };
   // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
   const redraw = bundled(rebuildRover);

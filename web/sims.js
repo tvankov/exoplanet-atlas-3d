@@ -146,8 +146,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   const visit = (sim) => {
     if (!diveTo || !sim.place) return openSim(sim.id, false);
     // the island is built first and waits hidden (the building is the heavy part); when it is ready the map starts its flight, and at the
-    // height where the picture melts in the flight hands over (go)
-    if (sim.island[0] !== "./rocket3d.js") return diveTo(sim.place, DIVE_RATE).then(() => openSim(sim.id, false, true)); // the others melt in once the dive is done
+    // height where the picture melts in the flight hands over (go): every island does it (rocket3d.js, workshop3d.js, station3d.js, moonbase3d.js)
     let go;
     const link = { go: new Promise((r) => (go = r)) };
     const built = new Promise((r) => (link.onReady = r));

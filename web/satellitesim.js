@@ -462,6 +462,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
     design.areaM2 = Math.round(fromLog(+areaIn.value, 0.2, 40) * 10) / 10;
     design.batteryWh = Math.round(fromLog(+batIn.value, 20, 8000) / 10) * 10;
   };
+  // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
+  const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design)));
   const readout = () => {
     const r = analyse(design);
     altOut.textContent = `${tx.alt}: ${nf(design.altKm)} km`;
@@ -479,7 +481,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     // what the mission asks for, ticked off as the satellite changes
     const sync = sunSyncDeg(design.altKm);
     missions.tick(checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]));
-    hooks.change?.(structuredClone(design), r);
+    notify();
   };
   // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
   const redraw = bundled(() => {

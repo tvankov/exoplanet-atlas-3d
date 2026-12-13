@@ -11,6 +11,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
 import { readAloud, stopReading } from "./speak.js";
+import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
   en: {
@@ -338,7 +339,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   message.setAttribute("role", "status");
   view.append(fade, bar, message);
   root.append(view, panel);
-  if (!opts.quick) {
+  if (opts.go) {
+    // from the map: invisible until the hall is ready and the map has dived to the height where the picture melts in (mapGate)
+    root.style.opacity = "0";
+    root.style.transition = "opacity 1.1s ease-in-out";
+  } else if (!opts.quick) {
     // the picture melts in over the map, with no cut
     root.style.opacity = "0";
     root.style.transition = "opacity 0.9s ease-in-out";
@@ -1063,7 +1068,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   controls.enabled = false;
   const START = new THREE.Vector3(160, 900, 1200);
   camera.position.copy(START);
-  const intro = { t: reducedMotion ? 99 : 0, done: false };
+  const intro = { t: reducedMotion ? 99 : 0, dur: 5, began: !opts.go, done: false };
+  const introStart = START.clone();
+  let introAt = (u) => camera.position.lerpVectors(START, HOME, ease(u));
   const finishIntro = () => {
     intro.done = true;
     camera.position.copy(HOME);
@@ -1248,15 +1255,15 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const tmpQ = new THREE.Quaternion();
   const frame = () => {
     if (!running) return;
+    if (!intro.began) return void requestAnimationFrame(frame); // from the map: the base waits hidden
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
     if (!intro.done) {
       intro.t += dt;
-      const k = ease(Math.min(1, intro.t / 5));
-      camera.position.lerpVectors(START, HOME, k);
+      introAt(Math.min(1, intro.t / intro.dur));
       controls.target.copy(AIM);
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.6));
-      if (intro.t >= 5) finishIntro();
+      if (intro.t >= intro.dur) finishIntro();
     }
     if (fly && intro.done) {
       fly.t = Math.min(1, fly.t + dt / 2.4);
@@ -1284,6 +1291,20 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);
+  // from the map the world is made ready first, and the flight of the map hands over to the camera with its own speed
+  mapGate(opts, {
+    compile: () => renderer.compileAsync?.(scene, camera),
+    warm: () => renderer.render(scene, camera),
+    begin: (rate) => {
+      if (rate && !intro.done) {
+        const path = diveIntro(introStart, HOME, AIM, rate);
+        intro.dur = path.dur;
+        introAt = (u) => camera.position.copy(path.at(u));
+      }
+      intro.began = true;
+      root.style.opacity = "1";
+    },
+  });
 
   const shut = () => {
     stopReading();

@@ -17,6 +17,7 @@ import { satelliteWidget } from "./satellitesim.js";
 import { roverWidget } from "./roversim.js";
 import { readAloud, stopReading } from "./speak.js";
 import { hubBar, openHub } from "./hub.js";
+import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
   en: {
@@ -561,6 +562,9 @@ function buildHall(kind, tx) {
   return { group: g, stand, racks, lamp, arm: { turret, lower, upper, base: arm }, crane, key };
 }
 const m0 = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+// a material the models need at every change of the design is made once (a new one each time would be a new shader for the graphics card)
+const once = {};
+const cached = (key, make) => (once[key] ??= make());
 
 // ---- the models, built in parts: every part has the step of the guide at which the crane sets it up
 function partOf(group, id, step, fin, on = true) {
@@ -597,7 +601,7 @@ function satModel(d) {
     [[[1.9, 0.3, 2.8], [3, -1.6, 3.2], [3.4, -3.8, 3.9], [5, -3.9, 5.5]], 0x9aa3ab],
   ]) {
     const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.14, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.2 }));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.14, 8), cached(`tube${col}`, () => new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.2 })));
     tube.castShadow = true;
     bus.add(tube);
   }
@@ -631,7 +635,7 @@ function satModel(d) {
   cyl(0.62, 0.15, mat.lens, 0, -0.95, 0, cam);
   root.add(partOf(cam, "camera", 4, new THREE.Vector3(0, 1.2, 1.6), d.camera));
   const dish = new THREE.Group();
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(2, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), new THREE.MeshStandardMaterial({ color: 0xf2f3f4, roughness: 0.38, metalness: 0.3, side: THREE.DoubleSide, envMap: mat.steel.envMap }));
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(2, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), cached("bowl", () => new THREE.MeshStandardMaterial({ color: 0xf2f3f4, roughness: 0.38, metalness: 0.3, side: THREE.DoubleSide, envMap: mat.steel.envMap })));
   bowl.rotation.x = Math.PI;
   bowl.position.y = 1.9;
   bowl.castShadow = true;
@@ -720,7 +724,7 @@ function roverModel(d) {
     bx(side, 0.12, side * 0.8, cellMat, 0, 0, 0, power).rotation.z = 0.1;
     cyl(0.18, 1.4, mat.steel, -0.6, -0.8, 0, power, 8);
   } else {
-    const rtg = cyl(0.9, 4.2, new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.4, metalness: 0.8, envMap: mat.steel.envMap }), 0, 0, 0, power);
+    const rtg = cyl(0.9, 4.2, cached("rtg", () => new THREE.MeshStandardMaterial({ color: 0x3b3e44, roughness: 0.4, metalness: 0.8, envMap: mat.steel.envMap })), 0, 0, 0, power);
     rtg.rotation.z = Math.PI / 2;
     for (let i = -4; i <= 4; i++) cyl(1.15, 0.1, mat.steel, i * 0.45, 0, 0, power).rotation.z = Math.PI / 2;
   }
@@ -802,7 +806,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   message.setAttribute("role", "status");
   view.append(fade, bar, message);
   root.append(view, panel);
-  if (!opts.quick) {
+  if (opts.go) {
+    // from the map: invisible until the hall is ready and the map has dived to the height where the picture melts in (mapGate)
+    root.style.opacity = "0";
+    root.style.transition = "opacity 1.1s ease-in-out";
+  } else if (!opts.quick) {
     // the picture melts in over the map, with no cut
     root.style.opacity = "0";
     root.style.transition = "opacity 0.9s ease-in-out";
@@ -842,6 +850,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   for (const b of Object.values(isle.town.byId)) b.label.visible = false; // the names of the rocket workshop's buildings are not needed here
   isle.town.byId.satlab.b.visible = isle.town.byId.rovfield.b.visible = false; // the hall of this workshop stands at its own place
   mat = makeMats(reflectionRoom(renderer));
+  for (const k of Object.keys(once)) delete once[k]; // the cached materials belong to one opening (they carry its reflections)
   scene.add(world);
   const HALL = { x: -10, z: 105, yaw: Math.atan2(0.8, 0.6) };
   const hall = buildHall(kind, tx);
@@ -951,6 +960,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   }
   function rebuildProduct() {
     const keep = prod ? { pos: prod.position.clone(), rot: prod.rotation.clone() } : null;
+    prod?.traverse((o) => o.geometry?.dispose?.()); // the shapes of the old model go back to the graphics memory (the materials are shared)
     prod?.removeFromParent();
     prod = kind === "sat" ? satModel(design) : roverModel(design);
     prod.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
@@ -1022,7 +1032,9 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const INTRO_S = opts.quick ? 1.8 : 3.2; // coming from another workshop the way is short
   const INTRO_UP = opts.quick ? new THREE.Vector3(40, 220, 80) : new THREE.Vector3(60, 700, 120);
   camera.position.copy(HOME).add(INTRO_UP);
-  const intro = { t: reducedMotion ? 99 : 0, done: false };
+  const intro = { t: reducedMotion ? 99 : 0, dur: INTRO_S, began: !opts.go, done: false };
+  const introStart = HOME.clone().add(INTRO_UP);
+  let introAt = (u) => camera.position.lerpVectors(introStart, HOME, ease(u));
   const finishIntro = () => {
     intro.done = true;
     camera.position.copy(HOME);
@@ -1143,15 +1155,15 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const tmp = new THREE.Vector3();
   const frame = () => {
     if (!running) return;
+    if (!intro.began) return void requestAnimationFrame(frame); // from the map: the hall waits hidden
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta()); // while developing in a slow software renderer the time steps may be long
     const now = clock.elapsedTime;
     if (!intro.done) {
       intro.t += dt;
-      const e = ease(Math.min(1, intro.t / INTRO_S));
-      camera.position.lerpVectors(HOME.clone().add(INTRO_UP), HOME, e);
+      introAt(Math.min(1, intro.t / intro.dur));
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 2));
-      if (intro.t >= INTRO_S) finishIntro();
+      if (intro.t >= intro.dur) finishIntro();
     }
     isle.update(now, camera);
 
@@ -1316,6 +1328,20 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   close.addEventListener("click", shut);
   resize();
   requestAnimationFrame(frame);
+  // from the map the world is made ready first, and the flight of the map hands over to the camera with its own speed
+  mapGate(opts, {
+    compile: () => renderer.compileAsync?.(scene, camera),
+    warm: () => composer.render(0),
+    begin: (rate) => {
+      if (rate && !intro.done) {
+        const path = diveIntro(introStart, HOME, AIM, rate);
+        intro.dur = path.dur;
+        introAt = (u) => camera.position.copy(path.at(u));
+      }
+      intro.began = true;
+      root.style.opacity = "1";
+    },
+  });
   close.focus();
   return { close: shut };
 }

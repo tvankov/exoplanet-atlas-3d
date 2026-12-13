@@ -12,6 +12,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { stationWidget, analyse, WING } from "./stationsim.js";
 import { readAloud, stopReading } from "./speak.js";
+import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
   en: {
@@ -410,7 +411,11 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   message.setAttribute("role", "status");
   view.append(fade, bar, message);
   root.append(view, panel);
-  if (!opts.quick) {
+  if (opts.go) {
+    // from the map: invisible until the hall is ready and the map has dived to the height where the picture melts in (mapGate)
+    root.style.opacity = "0";
+    root.style.transition = "opacity 1.1s ease-in-out";
+  } else if (!opts.quick) {
     // the picture melts in over the map, with no cut
     root.style.opacity = "0";
     root.style.transition = "opacity 0.9s ease-in-out";
@@ -948,7 +953,17 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   controls.enabled = false;
   const START = new THREE.Vector3(3.2e6, 1.6e6, 7.4e6);
   camera.position.copy(START);
-  const intro = { t: reducedMotion ? 99 : 0, done: false };
+  const intro = { t: reducedMotion ? 99 : 0, dur: 6, began: !opts.go, done: false };
+  const introStart = START.clone();
+  // the distance falls with the logarithm, the direction turns from the view of the whole Earth to the view of the station
+  let introAt = (u) => {
+    const k = ease(u);
+    const d0 = START.length();
+    const d1 = HOME.length();
+    const dist = Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * k);
+    const dir = tmpV.copy(START).normalize().lerp(HOME.clone().normalize(), k).normalize();
+    camera.position.copy(dir).multiplyScalar(dist);
+  };
   const finishIntro = () => {
     intro.done = true;
     camera.position.copy(HOME);
@@ -1109,20 +1124,15 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   const tmpV = new THREE.Vector3();
   const frame = () => {
     if (!running) return;
+    if (!intro.began) return void requestAnimationFrame(frame); // from the map: the station waits hidden
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
     if (!intro.done) {
       intro.t += dt;
-      const k = ease(Math.min(1, intro.t / 6));
-      // the distance falls with the logarithm, the direction turns from the view of the whole Earth to the view of the station
-      const d0 = START.length();
-      const d1 = HOME.length();
-      const dist = Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * k);
-      const dir = tmpV.copy(START).normalize().lerp(HOME.clone().normalize(), k).normalize();
-      camera.position.copy(dir).multiplyScalar(dist);
+      introAt(Math.min(1, intro.t / intro.dur));
       controls.target.copy(AIM);
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.8));
-      if (intro.t >= 6) finishIntro();
+      if (intro.t >= intro.dur) finishIntro();
     }
     if (!test) psi += dt * orbitW * SPEED;
     spin += dt * ((2 * Math.PI) / 86164) * SPEED;
@@ -1159,6 +1169,20 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   placeEarth();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);
+  // from the map the world is made ready first, and the flight of the map hands over to the camera with its own speed
+  mapGate(opts, {
+    compile: () => renderer.compileAsync?.(scene, camera),
+    warm: () => composer.render(0),
+    begin: (rate) => {
+      if (rate && !intro.done) {
+        const path = diveIntro(introStart, HOME, AIM, rate);
+        intro.dur = path.dur;
+        introAt = (u) => camera.position.copy(path.at(u));
+      }
+      intro.began = true;
+      root.style.opacity = "1";
+    },
+  });
 
   const shut = () => {
     stopReading();
