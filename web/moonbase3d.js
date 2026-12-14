@@ -8,6 +8,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { sunBall } from "./sunball.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
@@ -498,7 +499,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0x1c2a44, 0x0e0d0c, 0.45); // earthshine from above, the grey of the ground from below
   scene.add(hemi);
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(41, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 55, 48), toneMapped: false }));
+  const sunDisc = sunBall(41);
   scene.add(sunDisc);
   const setSun = (azDeg, elDeg, k) => {
     sunDir.copy(dirOf(azDeg, elDeg));
