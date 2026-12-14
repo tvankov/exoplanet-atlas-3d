@@ -7564,3 +7564,138 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* sliders of the rocket: smallest and largest value, and what the slider does */
+.rk-slide {
+  margin-bottom: 10px;
+}
+.rk-slide .rk-line {
+  margin: 0;
+}
+.rk-slide input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+}
+.rk-range {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #a3aec1;
+}
+.rk-slide-hint {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #b8c7e4;
+}
+/* a stage: its head folds it up */
+.rk-card .rk-stage .rk-stage-head {
+  gap: 8px;
+  margin: 0;
+}
+.island-panel button.rk-stage-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rk-stage-nr {
+  font-style: normal;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(214, 155, 255, 0.22);
+  color: #e3c2ff;
+}
+.rk-stage-sum {
+  display: none;
+  font-size: 0.8rem;
+  color: #a3aec1;
+}
+.rk-stage-chev {
+  font-style: normal;
+  margin-left: auto;
+}
+.rk-stage.shut .rk-stage-sum {
+  display: inline;
+}
+.rk-stage.shut .rk-stage-chev {
+  transform: rotate(-90deg);
+}
+.rk-stage.shut > :not(.rk-stage-head) {
+  display: none;
+}
+/* ready to fly, or why not */
+.rk-ready {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rk-ready.go {
+  color: #7cf0bd;
+  border-color: rgba(85, 221, 165, 0.6);
+  background: rgba(85, 221, 165, 0.12);
+}
+.rk-ready.almost {
+  color: #ffc77d;
+  border-color: rgba(255, 182, 92, 0.6);
+  background: rgba(255, 182, 92, 0.12);
+}
+.rk-ready.stop {
+  color: #ff9b9b;
+  border-color: rgba(255, 110, 110, 0.6);
+  background: rgba(255, 110, 110, 0.12);
+}
+
+/* touch: everything that is tapped in a workshop is at least 44 px high (phones and tablets) */
+@media (pointer: coarse), (max-width: 760px) {
+  .island-panel .rk-solve,
+  .island-panel .rk-icon,
+  .island-panel .rk-arrow,
+  .island-panel .rk-card button.uni-link,
+  .island-panel .rk-card input[type="range"],
+  .island-panel .rk-fold > summary,
+  .island-panel button.uni-primary.rk-go {
+    min-height: 44px;
+  }
+  .island-panel .rk-icon,
+  .island-panel .rk-arrow {
+    min-width: 44px;
+  }
+  .rk-tile-name {
+    font-size: 0.66rem;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-width: 420px) {
+  /* a narrow phone: the drawing of the stage gets smaller, the sliders wider */
+  .rk-stage-art {
+    flex-basis: 44px;
+    height: 70px;
+  }
+  .rk-stage-art svg {
+    max-width: 44px;
+  }
+}
+/* whether the rocket is ready is said also with the card folded up */
+.rk-card.shut > p.rk-ready {
+  display: block;
+}

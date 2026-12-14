@@ -159,7 +159,10 @@ const TEXT = {
     weakHead: "Too weak to lift off",
     orbitLine: "Orbit speed: 7,600 m/s. At this speed a rocket stays in orbit.",
     guideTitle: "Quick guide",
-    statsTitle: "Numbers of your rocket",
+    statsTitle: "Flight readiness",
+    countHint: "More engines: more thrust, but also more weight.",
+    propHint: "More propellant: more speed, but a heavier rocket.",
+    payloadHint: "The payload is what has to go up. Every tonne makes it harder.",
     resultTitle: ["Not yet", "Mission done!", "Mission done, with a margin!", "Perfect: done, with a margin, and light!"],
     star1: "Mission done",
     star2: (ch) => (ch === "liftoff" ? "With a margin: thrust at least 1.5 times the weight" : "With a margin: at least 5 % more speed than an orbit needs"),
@@ -272,7 +275,10 @@ const TEXT = {
     weakHead: "Zu schwach zum Abheben",
     orbitLine: "Umlaufbahn-Geschwindigkeit: 7.600 m/s. Damit bleibt eine Rakete im Orbit.",
     guideTitle: "Kurzanleitung",
-    statsTitle: "Zahlen deiner Rakete",
+    statsTitle: "Flugbereitschaft",
+    countHint: "Mehr Triebwerke: mehr Schub, aber auch mehr Gewicht.",
+    propHint: "Mehr Treibstoff: mehr Geschwindigkeit, aber eine schwerere Rakete.",
+    payloadHint: "Die Nutzlast ist das, was nach oben soll. Jede Tonne mehr macht es schwerer.",
     resultTitle: ["Noch nicht", "Mission geschafft!", "Mission geschafft, mit Reserve!", "Perfekt: geschafft, mit Reserve und leicht gebaut!"],
     star1: "Mission geschafft",
     star2: (ch) => (ch === "liftoff" ? "Mit Reserve: Schub mindestens das 1,5-Fache des Gewichts" : "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als eine Umlaufbahn braucht"),
@@ -400,7 +406,10 @@ const TEXT = {
     star3: (t) => `軽量: 打ち上げ時 ${t} t 以下`,
     stars: (n) => `星 ${n} / 3`,
     startMass: "打ち上げ時の重量",
-    statsTitle: "あなたのロケットの数値",
+    statsTitle: "打ち上げ準備",
+    countHint: "エンジンを増やすと推力が増えますが、重くもなります。",
+    propHint: "燃料を増やすと速くなりますが、ロケットは重くなります。",
+    payloadHint: "ペイロードは宇宙へ運ぶ荷物です。1トン増えるごとに難しくなります。",
     steps: [
       ["エンジンを選ぶ", "エンジンがロケットを押し上げます。矢印で別のエンジンに変えられます。最初のままでも大丈夫です。"],
       ["推進剤を決める", "推進剤が多いと速くなりますが、重くもなります。スライダーを動かして、バーを見てください。"],
@@ -501,7 +510,10 @@ const TEXT = {
     star3: (t) => `Лека конструкция: най-много ${t} t при старта`,
     stars: (n) => `${n} от 3 звезди`,
     startMass: "Тегло при старта",
-    statsTitle: "Числата на твоята ракета",
+    statsTitle: "Готовност за полет",
+    countHint: "Повече двигатели: повече тяга, но и повече тегло.",
+    propHint: "Повече гориво: повече скорост, но по-тежка ракета.",
+    payloadHint: "Полезният товар е това, което трябва да се качи. Всеки тон затруднява.",
     steps: [
       ["Избери двигател", "Двигателят тласка ракетата нагоре. Със стрелките избираш друг. Първият е добър."],
       ["Задай гориво", "Повече гориво дава по-голяма скорост, но и по-голямо тегло. Движи плъзгача и гледай лентата."],
@@ -850,6 +862,16 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     readout();
   });
+  // a slider with its smallest and largest value and a line that says what it does
+  const sliderBlock = (out, input, min, max, hint) => {
+    const range = el("div", "rk-range");
+    range.append(el("span", "", min), el("span", "", max));
+    const box = el("div", "rk-slide");
+    box.append(out, input, range, el("p", "rk-slide-hint", hint));
+    return box;
+  };
+  const payloadBlock = sliderBlock(payloadOut, payload, `${num(tx, 0.1, 1)} t`, `${num(tx, 150)} t`, tx.payloadHint);
+  const shutStages = new WeakSet(); // the stages the visitor folded up
   const artUpdaters = [];
   const drawStages = () => {
     const rows = [];
@@ -858,18 +880,29 @@ export function rocketWidget(lang, store, hooks = {}) {
     design.stages.forEach((st, i) => {
       const multi = design.stages.length > 1;
       const card = el("div", "rk-stage");
-      if (multi) {
-        const h = el("div", "rk-stage-head");
+      // the head of the stage folds it up; folded, it still says what is in it
+      const h = el("div", "rk-stage-head");
+      const sum = el("span", "rk-stage-sum");
+      const sumText = () => (sum.textContent = `${tx.engines[st.engine]} × ${st.count} · ${num(tx, st.propT, 1)} t`);
+      const toggle = button("rk-stage-toggle", "", () => {
+        const shut = card.classList.toggle("shut");
+        shut ? shutStages.add(st) : shutStages.delete(st);
+        toggle.setAttribute("aria-expanded", String(!shut));
+      });
+      toggle.append(el("i", "rk-stage-nr", String(i + 1)), el("strong", "", tx.stageN(i + 1, design.stages.length)), sum, el("i", "rk-stage-chev", "⌄"));
+      toggle.setAttribute("aria-expanded", String(!shutStages.has(st)));
+      card.classList.toggle("shut", shutStages.has(st));
+      sumText();
+      h.append(toggle);
+      if (multi)
         h.append(
-          el("strong", "", tx.stageN(i + 1, design.stages.length)),
           button("uni-link", tx.remove, () => {
             design.stages.splice(i, 1);
             flight = null;
             drawAll();
           })
         );
-        card.append(h);
-      }
+      card.append(h);
       const art = el("span", "rk-eng-art");
       const info = el("div", "rk-eng-info");
       const show = () => {
@@ -884,6 +917,7 @@ export function rocketWidget(lang, store, hooks = {}) {
         flight = null;
         art2.update();
         show();
+        sumText();
         readout();
       };
       const prev = button("rk-arrow", "‹", () => step(-1));
@@ -899,6 +933,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       count.addEventListener("input", () => {
         st.count = +count.value;
         countOut.textContent = tx.count(st.count);
+        sumText();
         art2.update();
         flight = null;
         readout();
@@ -909,6 +944,7 @@ export function rocketWidget(lang, store, hooks = {}) {
         st.propT = nice(fromLog(+prop.value, 1, 3000));
         toStep(3);
         propOut.textContent = tx.prop(num(tx, st.propT, 1));
+        sumText();
         art2.update();
         flight = null;
         readout();
@@ -917,9 +953,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       const art2 = stageArt(st, isTop);
       artUpdaters.push(art2.update);
       const side = el("div", "rk-stage-side");
-      side.append(countOut, count, propOut, prop);
-      // the payload rides on the top stage
-      if (isTop) side.append(payloadOut, payload);
+      side.append(sliderBlock(countOut, count, "1", "9", tx.countHint), sliderBlock(propOut, prop, `${num(tx, 1)} t`, `${num(tx, 3000)} t`, tx.propHint));
       const body = el("div", "rk-stage-body");
       body.append(art2.el, side);
       card.append(body);
@@ -934,7 +968,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   });
-  rocketCard.append(rhead, solveNote, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
+  rocketCard.append(rhead, solveNote, payloadBlock, stagesBox, add, el("p", "hint rk-explain", tx.stageExplain));
   foldable(rocketCard, rhead, "rocket");
 
   // the numbers: the mass, the speed against the speed of an orbit as a bar, a line when the thrust is too small, the stages in a fold
@@ -966,7 +1000,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   detail.d.append(numbers);
   const statsHead = el("div", "rk-card-head");
   statsHead.append(el("h4", "", tx.statsTitle));
-  stats.append(statsHead, statRow, barRow, goalOut, twrOut, detail.d);
+  const ready = el("p", "rk-ready");
+  ready.setAttribute("role", "status");
+  stats.append(statsHead, ready, statRow, barRow, goalOut, twrOut, detail.d);
   foldable(stats, statsHead, "stats"); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
   // after a launch: how well the rocket did, in stars, and what the next star asks for
   const result = el("section", "rk-card rk-result");
@@ -1008,7 +1044,14 @@ export function rocketWidget(lang, store, hooks = {}) {
     pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
     twrOut.textContent = `✕ ${tx.twrLine(num(tx, r.twr, 2))}`;
     twrOut.hidden = r.lifts;
-    twrOut.classList.toggle("rocket-warn", !r.lifts); // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
+    twrOut.classList.toggle("rocket-warn", !r.lifts);
+    const why = verdict(design, challenge);
+    ready.className = `rk-ready ${why === "ok" || why === "lifted" ? "go" : why === "heavy" ? "stop" : "almost"}`;
+    ready.textContent =
+      why === "payload" ? `${tx.verdicts.payload} (${tx.payload(num(tx, challenge.payloadT, 1))})`
+      : why === "heavy" ? tx.statusWeak
+      : why === "slow" ? tx.slowSub(num(tx, ORBIT_MS - dv))
+      : tx.statusOk; // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
