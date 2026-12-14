@@ -366,6 +366,11 @@ function makeMoon(rnd) {
         let even = crest * (1 - smooth(0, 175, Math.max(0, out))) + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 0.7;
         // and at three places the edge stands a little higher, as soft rises
         for (const [at, wide, up] of [[-165, 50, 13], [25, 36, 10], [190, 55, 14]]) even += up * Math.exp(-(((side - at) / wide) ** 2)) * Math.exp(-((out / 45) ** 2));
+        // the edge is broken and uneven, upwards only: knolls, blocks and notches, less where the rover's way meets it
+        const lively = (0.45 + 0.55 * smooth(12, 60, Math.abs(side))) * Math.exp(-((out / 65) ** 2));
+        even += lively * (Math.max(0, fbm(x * 0.017 + 3, z * 0.017 + 8, 4) - 0.38) * 75 + Math.max(0, fbm(x * 0.055 + 9, z * 0.055 + 2, 3) - 0.45) * 24);
+        // and the slope below it has flat swells
+        even += Math.max(0, fbm(x * 0.013 + 27, z * 0.013 + 5, 4) - 0.45) * 17 * smooth(175, 90, Math.max(0, out));
         if (e < 1) even -= 950 * ((1 - smooth(0.45, 1, e)) * 0.8 + (1 - e * e) * 0.2);
         h += (even - h) * w;
       }
