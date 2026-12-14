@@ -63,3 +63,13 @@ test("stars: none when the mission fails, a margin for the second, a light rover
   assert.ok(h.reserve && !h.light);
   assert.equal(h.stars, 2);
 });
+
+test("NASA's rovers: real values, and a changed part makes it an own design", () => {
+  const sojourner = clean({ type: "sojourner" });
+  assert.equal(sojourner.wheelCm, 13);
+  assert.equal(analyse(sojourner).massKg, 10.6);
+  assert.equal(analyse(clean({ type: "perseverance" })).massKg, 1025);
+  assert.equal(clean({ type: "nothing" }).type, undefined);
+  assert.equal(run(sojourner, ch("crater")).ok, false); // too slow for 300 m in 6 sols
+  assert.ok(meets({ type: "curiosity" }, ch("drill")) && meets({ type: "perseverance" }, ch("drill")));
+});

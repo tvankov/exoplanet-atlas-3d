@@ -21,12 +21,21 @@ import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
 import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
-import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
+import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
 export * from "./rover-model.js";
 
 const TEXT = {
   en: {
     title: "Mars Rover Engineer",
+    nasa: "NASA's rovers",
+    own: "Choose a real rover and send it over the missions. Change a part below and it becomes your own design.",
+    rov: {
+      sojourner: ["Sojourner", "Landed 1997 with Mars Pathfinder. 10.6 kg, 65 cm long, wheels of 13 cm, a small solar panel. The first rover on Mars: it worked 83 sols and drove about 100 m."],
+      mer: ["Spirit and Opportunity", "Landed 2004. 185 kg each, 1.6 m long, wheels of 25 cm, solar panels, a robot arm that grinds rock open. Spirit drove 7.7 km, Opportunity 45 km in almost 15 years."],
+      curiosity: ["Curiosity", "Landed 2012. 899 kg, 3 m long, wheels of 50 cm, a nuclear battery, a robot arm and a drill. It studies whether Mars could once support life."],
+      perseverance: ["Perseverance", "Landed 2021. 1,025 kg, 3 m long, wheels of 52.5 cm, a nuclear battery. It drills rock cores to be brought to Earth one day, and it carried the helicopter Ingenuity."],
+    },
+    rovNote: "Mass, size, wheels and power source are real; the energy use and the driving speed are model assumptions.",
     challenges: "Missions",
     ch: {
       crater: ["Crater floor", "300 m over fairly flat ground with small rocks. A camera is enough. 6 sols."],
@@ -66,7 +75,6 @@ const TEXT = {
     sub: "Wheels. Power. Mars.",
     chShort: { crater: "Crater", plain: "Plain", hill: "Hill", drill: "Drill" },
     chGoal: { crater: "300 m, a camera, 6 sols.", plain: "900 m, camera and spectrometer, 12 sols.", hill: "500 m up 22°, camera and arm, 10 sols.", drill: "700 m, drill a sample, 12 sols." },
-    guideGoal: "Build a rover that reaches the goal in time: wheels that roll over the rocks, enough energy, and the right instruments.",
     steps: [
       ["Pick the wheels", "Bigger wheels roll over bigger rocks and climb steeper slopes, but they weigh more. Six wheels climb better than four."],
       ["Energy and instruments", "Solar panels or a nuclear battery give the energy. Tick the instruments the mission needs."],
@@ -100,6 +108,15 @@ const TEXT = {
   },
   de: {
     title: "Mars-Rover",
+    nasa: "Die Rover der NASA",
+    own: "Wähle einen echten Rover und schick ihn durch die Missionen. Änderst du unten ein Teil, wird daraus dein eigener Entwurf.",
+    rov: {
+      sojourner: ["Sojourner", "1997 mit Mars Pathfinder gelandet. 10,6 kg, 65 cm lang, Räder von 13 cm, ein kleines Solarpaneel. Der erste Rover auf dem Mars: Er arbeitete 83 Sol und fuhr etwa 100 m."],
+      mer: ["Spirit und Opportunity", "2004 gelandet. Je 185 kg, 1,6 m lang, Räder von 25 cm, Solarpaneele, ein Roboterarm, der Gestein anschleift. Spirit fuhr 7,7 km, Opportunity 45 km in fast 15 Jahren."],
+      curiosity: ["Curiosity", "2012 gelandet. 899 kg, 3 m lang, Räder von 50 cm, eine Atombatterie, Roboterarm und Bohrer. Er untersucht, ob auf dem Mars einmal Leben möglich war."],
+      perseverance: ["Perseverance", "2021 gelandet. 1.025 kg, 3 m lang, Räder von 52,5 cm, eine Atombatterie. Er bohrt Gesteinskerne, die einmal zur Erde gebracht werden sollen, und hatte den Hubschrauber Ingenuity dabei."],
+    },
+    rovNote: "Masse, Größe, Räder und Stromquelle sind echt; Energieverbrauch und Fahrtempo sind Modellannahmen.",
     challenges: "Missionen",
     ch: {
       crater: ["Kraterboden", "300 m über ziemlich ebenen Boden mit kleinen Steinen. Eine Kamera genügt. 6 Sol."],
@@ -139,7 +156,6 @@ const TEXT = {
     sub: "Räder. Energie. Mars.",
     chShort: { crater: "Krater", plain: "Ebene", hill: "Hügel", drill: "Bohrer" },
     chGoal: { crater: "300 m, eine Kamera, 6 Sol.", plain: "900 m, Kamera und Spektrometer, 12 Sol.", hill: "500 m bergauf mit 22°, Kamera und Arm, 10 Sol.", drill: "700 m, eine Probe bohren, 12 Sol." },
-    guideGoal: "Baue einen Rover, der das Ziel rechtzeitig erreicht: Räder, die über die Steine rollen, genug Energie und die richtigen Instrumente.",
     steps: [
       ["Räder wählen", "Größere Räder rollen über größere Steine und schaffen steilere Hänge, wiegen aber mehr. Sechs Räder klettern besser als vier."],
       ["Energie und Instrumente", "Solarzellen oder eine Atombatterie liefern die Energie. Hake die Instrumente an, die die Mission braucht."],
@@ -173,6 +189,15 @@ const TEXT = {
   },
   ja: {
     title: "火星探査車",
+    nasa: "NASAの探査車",
+    own: "実際の探査車を選んでミッションに送り出そう。下の部品を変えると、あなた自身の設計になります。",
+    rov: {
+      sojourner: ["ソジャーナ", "1997年にマーズ・パスファインダーで着陸。10.6 kg、全長65 cm、車輪13 cm、小型の太陽電池。火星初の探査車で、83ソル活動し約100 m走りました。"],
+      mer: ["スピリットとオポチュニティ", "2004年着陸。各185 kg、全長1.6 m、車輪25 cm、太陽電池、岩の表面を削るロボットアーム。スピリットは7.7 km、オポチュニティは約15年で45 km走りました。"],
+      curiosity: ["キュリオシティ", "2012年着陸。899 kg、全長3 m、車輪50 cm、原子力電池、ロボットアームとドリル。火星がかつて生命を支えられたかを調べています。"],
+      perseverance: ["パーサヴィアランス", "2021年着陸。1,025 kg、全長3 m、車輪52.5 cm、原子力電池。いつか地球へ持ち帰る岩石コアを採取し、ヘリコプター「インジェニュイティ」を運びました。"],
+    },
+    rovNote: "質量・大きさ・車輪・電源は実際の値です。消費電力と走行速度はモデル上の仮定です。",
     challenges: "ミッション",
     ch: {
       crater: ["クレーターの底", "小さな岩のあるほぼ平らな地面を300 m。カメラだけで足ります。6ソル。"],
@@ -227,7 +252,6 @@ const TEXT = {
     sub: "車輪。エネルギー。火星。",
     chShort: { crater: "クレーター", plain: "平原", hill: "丘", drill: "掘削" },
     chGoal: { crater: "300 m、カメラ、6ソル。", plain: "900 m、カメラと分光計、12ソル。", hill: "傾斜22°を500 m、カメラとアーム、10ソル。", drill: "700 m、試料を掘る、12ソル。" },
-    guideGoal: "時間内にゴールへ着く探査車を作ろう：岩を乗り越える車輪、十分なエネルギー、正しい機器。",
     steps: [
       ["車輪を選ぶ", "大きな車輪は大きな岩を乗り越え、急な坂も登れますが、重くなります。6輪は4輪より登れます。"],
       ["エネルギーと機器", "太陽電池か原子力電池がエネルギーを出します。ミッションに必要な機器にチェックを入れます。"],
@@ -246,6 +270,15 @@ const TEXT = {
   },
   bg: {
     title: "Марсоход",
+    nasa: "Марсоходите на НАСА",
+    own: "Избери истински марсоход и го изпрати по мисиите. Смениш ли част отдолу, той става твой собствен проект.",
+    rov: {
+      sojourner: ["Sojourner", "Кацнал през 1997 г. с Mars Pathfinder. 10,6 кг, дълъг 65 см, колела 13 см, малък слънчев панел. Първият марсоход: работил 83 сола и изминал около 100 м."],
+      mer: ["Spirit и Opportunity", "Кацнали през 2004 г. По 185 кг, дълги 1,6 м, колела 25 см, слънчеви панели, роботизирана ръка, която шлайфа скалите. Spirit изминал 7,7 км, Opportunity 45 км за близо 15 години."],
+      curiosity: ["Curiosity", "Кацнал през 2012 г. 899 кг, дълъг 3 м, колела 50 см, ядрена батерия, роботизирана ръка и сонда. Проучва дали на Марс някога е могло да има живот."],
+      perseverance: ["Perseverance", "Кацнал през 2021 г. 1025 кг, дълъг 3 м, колела 52,5 см, ядрена батерия. Пробива скални проби, които един ден да бъдат донесени на Земята, и носеше хеликоптера Ingenuity."],
+    },
+    rovNote: "Масата, размерът, колелата и източникът на енергия са истински; разходът на енергия и скоростта са допускания на модела.",
     challenges: "Мисии",
     ch: {
       crater: ["Дъното на кратера", "300 м по доста равна земя с малки камъни. Камерата стига. 6 сола."],
@@ -300,7 +333,6 @@ const TEXT = {
     sub: "Колела. Енергия. Марс.",
     chShort: { crater: "Кратер", plain: "Равнина", hill: "Хълм", drill: "Сонда" },
     chGoal: { crater: "300 м, камера, 6 сола.", plain: "900 м, камера и спектрометър, 12 сола.", hill: "500 м нагоре с 22°, камера и ръка, 10 сола.", drill: "700 м, пробиване на проба, 12 сола." },
-    guideGoal: "Построй ровър, който стига целта навреме: колела, които минават през камъните, достатъчно енергия и точните уреди.",
     steps: [
       ["Избери колелата", "По-големите колела минават през по-големи камъни и изкачват по-стръмни склонове, но тежат повече. Шест колела катерят по-добре от четири."],
       ["Енергия и уреди", "Слънчеви панели или ядрена батерия дават енергията. Отбележи уредите, които мисията изисква."],
@@ -560,7 +592,6 @@ export function roverWidget(lang, store, hooks = {}) {
   let go = null;
   const guide = guideCard({
     kit,
-    goal: tx.guideGoal,
     steps: tx.steps,
     foldable,
     shutAtFirst: hasPlayed,
@@ -605,6 +636,7 @@ export function roverWidget(lang, store, hooks = {}) {
   const instRow = el("div", "sat-inst");
   const readsOut = el("div", "rocket-numbers");
   const touched = (n) => {
+    delete design.type; // a part was changed: from now on it is the visitor's own design
     guide.to(n);
     result.hide();
   };
@@ -650,6 +682,7 @@ export function roverWidget(lang, store, hooks = {}) {
   // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
   const notify = bundled(() => hooks.change?.(structuredClone(design), run(design, challenge), challenge));
   const readout = () => {
+    markType();
     const r = run(design, challenge);
     const a = r.a;
     wheelOut.textContent = `${tx.wheelCm}: ${design.wheelCm} cm`;
@@ -682,6 +715,28 @@ export function roverWidget(lang, store, hooks = {}) {
     touched(3);
     changed(true);
   });
+
+  // NASA's real rovers: one press puts it on the stand
+  const nasaCard = card(tx.nasa, foldable, "nasa");
+  const typeRow = el("div", "uni-actions");
+  const typeText = el("p", "rk-line");
+  const typeButtons = Object.keys(ROVERS).map((id) => {
+    const b = button("uni-link rov-type", `${tx.rov[id][0]} (${ROVERS[id].year})`, () => {
+      solving.hide();
+      result.hide();
+      verdictOut.textContent = "";
+      go.textContent = tx.go;
+      apply({ type: id });
+    });
+    b.dataset.id = id;
+    return b;
+  });
+  typeRow.append(...typeButtons);
+  nasaCard.card.append(el("p", "hint", tx.own), typeRow, typeText, el("p", "hint", tx.rovNote));
+  const markType = () => {
+    for (const b of typeButtons) b.setAttribute("aria-pressed", String(b.dataset.id === design.type));
+    typeText.textContent = design.type ? tx.rov[design.type][1] : "";
+  };
 
   // the solution of the open mission, explained part by part; the visitor's own design can be taken back
   const syncControls = () => {
@@ -847,6 +902,6 @@ export function roverWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, go);
-  root.append(head, result.card, guide.card, missions.card, wheelCard.card, energyCard.card, instCard.card, reads.card, savePart, more, launch);
+  root.append(head, result.card, guide.card, missions.card, nasaCard.card, wheelCard.card, energyCard.card, instCard.card, reads.card, savePart, more, launch);
   return root;
 }

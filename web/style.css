@@ -7454,3 +7454,24 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .island-msg-x:hover {
   background: rgba(255, 255, 255, 0.24);
 }
+
+/* the start/stop button of the reading, in the guides of the workshops */
+.island-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.speak-toggle {
+  flex: none;
+}
+.rk-guide .speak-toggle {
+  align-self: flex-start;
+}
+
+/* NASA's real rovers to choose from */
+.rov-type[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}

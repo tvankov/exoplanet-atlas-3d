@@ -15,9 +15,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
-import { roverWidget } from "./roversim.js";
-import { readAloud, stopReading } from "./speak.js";
-import { hubBar, openHub } from "./hub.js";
+import { roverWidget, ROVERS } from "./roversim.js";
+import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
@@ -674,6 +673,7 @@ function roverModel(d) {
   const clear = Math.max(dia * 0.7, 0.9);
   const L = 9, W = 5.2, H = 1.9;
   const bodyY = dia / 2 + clear + H / 2;
+  const name = d.type ? d.type.toUpperCase().replace("MER", "SPIRIT") : "MARS-01";
   // the body: white painted aluminium, the deck under gold foil, the frame of the suspension
   const body = new THREE.Group();
   bx(L, H, W, mat.white, 0, 0, 0, body);
@@ -683,7 +683,7 @@ function roverModel(d) {
     bx(L * 0.9, 0.4, 0.4, mat.steel, 0, -H / 2 - 0.2, s * (W / 2 + 0.4), body);
     for (const x of [-L * 0.4, L * 0.4]) bx(0.4, clear + H * 0.2, 0.4, mat.steel, x, -(clear + H * 0.2) / 2 - H / 2 + 0.3, s * (W / 2 + 0.4), body);
   }
-  sticker("MARS-01", "#e9e9e2", "#1a1a1a", 2.4, 0.7, -2.2, 0.1, W / 2 + 0.03, body);
+  sticker(name, "#e9e9e2", "#1a1a1a", 2.4, 0.7, -2.2, 0.1, W / 2 + 0.03, body);
   for (let k = 0; k < 10; k++) cyl(0.09, 0.08, mat.dark, -L / 2 + 0.5 + k * 1.0, H / 2 + 0.02, W / 2 - 0.3, body, 6); // fasteners along the edge
   root.add(partOf(body, "chassis", 1, new THREE.Vector3(0, bodyY, 0)));
   // the wheels: aluminium with ridges (grousers) across the tread
@@ -830,7 +830,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(kind === "sat" ? 70 : 50, 1, 0.5, 60000); // wider for the satellite: nearer with all of it in view
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.5, 60000); // wide: the camera can stand near and still see all of the model
   // a soft glow round the bright lamps (and the glints on the foil)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
@@ -966,9 +966,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     const keep = prod ? { pos: prod.position.clone(), rot: prod.rotation.clone() } : null;
     prod?.traverse((o) => o.geometry?.dispose?.()); // the shapes of the old model go back to the graphics memory (the materials are shared)
     prod?.removeFromParent();
-    prod = kind === "sat" ? satModel(design) : roverModel(design);
+    // a real rover is drawn at its true size: its wheels and panel are worked out so that they come out right after the scaling
+    const size = kind === "rov" ? ROVERS[design.type]?.size ?? 1 : 1;
+    prod = kind === "sat" ? satModel(design) : roverModel(size === 1 ? design : { ...design, wheelCm: design.wheelCm / size, areaM2: design.areaM2 / (size * size) });
     prod.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
-    prod.scale.setScalar(SCALE);
+    prod.scale.setScalar(SCALE * size);
     prodHolder.add(prod);
     if (keep && drive) {
       prod.position.copy(keep.pos);
@@ -1029,7 +1031,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
-  controls.minDistance = 14;
+  controls.minDistance = kind === "rov" ? 5 : 14; // the smallest rover, Sojourner, is looked at from near
   controls.maxDistance = 700;
   controls.target.copy(AIM);
   controls.enabled = false;
@@ -1041,6 +1043,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   let introAt = (u) => camera.position.lerpVectors(introStart, HOME, ease(u));
   const finishIntro = () => {
     intro.done = true;
+    speakStep(); // the guide reads by itself on arrival (only while the voice switch of the page is on)
     camera.position.copy(HOME);
     controls.target.copy(AIM);
     controls.enabled = true;
@@ -1066,6 +1069,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       const wasDriving = !!drive;
       rebuildProduct();
       if (wasDriving) applyVisibility();
+      // another rover, another size: the camera comes to it again
+      if (kind === "rov" && !first && (design.type ?? "") !== framedType) {
+        frameProduct();
+        camera.position.copy(HOME);
+      }
       if (first) {
         // a saved design is not built before the eyes: the parts stand ready for step 1
         applyVisibility();
@@ -1117,7 +1125,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle);
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
@@ -1140,10 +1148,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent = `${tx.drag} ${tx.model}`;
-  panel.append(hubBar(lang, kind === "sat" ? "satellite" : "rover", (id) => {
-    shut();
-    openHub(id, true);
-  }), guide);
+  panel.append(guide); // (no buttons Rocket / Satellite / Rover at the top, as in the rocket workshop)
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
   panel.append(widget, note);
@@ -1153,9 +1158,12 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
   applyVisibility();
 
-  // The satellite: the camera arrives as near as it can and still shows all of it, the unfolded solar wings too. How near that is depends on
+  // The camera arrives as near as it can and still shows all of the satellite or the rover, the unfolded solar wings too. How near that is depends on
   // the size of the design and on the shape of the picture (a tall phone needs more way than a wide screen), so it is worked out here.
-  if (kind === "sat" && prod) {
+  let framedType = "";
+  function frameProduct() {
+    if (!prod) return;
+    framedType = design?.type ?? "";
     world.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(prod); // the whole design, the parts not yet built too
     const centre = box.getCenter(new THREE.Vector3());
@@ -1180,8 +1188,9 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     HOME.copy(centre).addScaledVector(toCam, dist);
     controls.target.copy(AIM);
     introStart.copy(HOME).add(INTRO_UP);
-    camera.position.copy(introStart);
   }
+  frameProduct();
+  if (prod) camera.position.copy(introStart);
 
   const DEV = /[?&]dev(&|$)/.test(location.search);
   if (DEV) window.__ws = { camera, controls, hall, get prod() { return prod; }, get queue() { return queue; }, get carrying() { return carrying; }, get step() { return step; }, goStep }; // only for checking the view while developing

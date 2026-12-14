@@ -27,7 +27,19 @@ export const PARTS = { camera: { kg: 8, wh: 40 }, spectrometer: { kg: 25, wh: 12
 export const SCIENCE_SOLS = { camera: 0, spectrometer: 1, arm: 1, drill: 3 };
 export const DEFAULT_DESIGN = { wheelCm: 30, wheels: 6, power: "solar", areaM2: 4, camera: true, spectrometer: false, arm: false, drill: false };
 
+// The rovers NASA has driven on Mars (nasa.gov and science.nasa.gov rover facts; checked 14 December 2026). Real: the year of the landing, mass,
+// length, wheel diameter, the source of power and the instruments in broad groups. Model assumptions: the energy per sol of the two small ones,
+// what each uses before it drives (useWh) and the fixed power of driving (baseW). `size` draws each at its true size beside the others
+// (length / 2 m).
+export const ROVERS = {
+  sojourner: { year: 1997, kg: 10.6, lengthM: 0.65, size: 0.325, wh: 100, useWh: 60, baseW: 4, design: { wheelCm: 13, wheels: 6, power: "solar", areaM2: 0.22, camera: true, spectrometer: true, arm: false, drill: false } },
+  mer: { year: 2004, kg: 185, lengthM: 1.6, size: 0.8, wh: 900, useWh: 500, baseW: 40, design: { wheelCm: 25, wheels: 6, power: "solar", areaM2: 1.3, camera: true, spectrometer: true, arm: true, drill: false } },
+  curiosity: { year: 2012, kg: 899, lengthM: 3, size: 1.5, wh: RTG.wh, useWh: 970, baseW: 60, design: { wheelCm: 50, wheels: 6, power: "rtg", areaM2: 4, camera: true, spectrometer: true, arm: true, drill: true } },
+  perseverance: { year: 2021, kg: 1025, lengthM: 3, size: 1.5, wh: RTG.wh, useWh: 970, baseW: 60, design: { wheelCm: 52.5, wheels: 6, power: "rtg", areaM2: 4, camera: true, spectrometer: true, arm: true, drill: true } },
+};
+
 export function clean(d = {}) {
+  if (Object.hasOwn(ROVERS, d.type)) return { type: d.type, ...ROVERS[d.type].design }; // a real rover is what it is
   const num = (v, lo, hi, dflt) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : dflt);
   return {
     wheelCm: num(d.wheelCm, 15, 70, DEFAULT_DESIGN.wheelCm),
@@ -58,13 +70,15 @@ export function analyse(design, ground = { slopeDeg: 0, lengthM: 0 }) {
       massKg += PARTS[k].kg;
       useWh += PARTS[k].wh;
     }
-  const powerWh = d.power === "rtg" ? RTG.wh : d.areaM2 * SOLAR_WH_M2;
+  let powerWh = d.power === "rtg" ? RTG.wh : d.areaM2 * SOLAR_WH_M2;
   massKg += d.power === "rtg" ? RTG.kg : d.areaM2 * 4;
+  const real = ROVERS[d.type];
+  if (real) ({ kg: massKg, wh: powerWh, useWh } = real);
   const speed = 0.04 * (d.wheelCm / 50); // m/s
   const obstacleM = (d.wheels === 6 ? 1.3 : 0.8) * (d.wheelCm / 100);
   const maxSlopeDeg = 15 + 0.2 * d.wheelCm + (d.wheels === 6 ? 5 : 0);
   const sin = Math.sin((ground.slopeDeg * Math.PI) / 180);
-  const driveW = 60 + (massKg * MARS_G * (0.25 + sin) * speed) / 0.3;
+  const driveW = (real?.baseW ?? 60) + (massKg * MARS_G * (0.25 + sin) * speed) / 0.3;
   const driveWh = powerWh - useWh;
   const driveHours = Math.max(0, Math.min(1, driveWh / driveW));
   const metresPerSol = speed * driveHours * 3600;
