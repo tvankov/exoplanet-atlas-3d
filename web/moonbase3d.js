@@ -250,14 +250,15 @@ const PLAIN_CRATERS = (() => {
   const dice = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const far = Math.hypot(ICE.x, ICE.z);
   const list = [];
-  while (list.length < 340) {
+  for (let tries = 0; tries < 4000 && list.length < 120; tries++) {
     const a = dice() * Math.PI * 2;
-    const dist = 75 + Math.sqrt(dice()) * 650;
-    const r = 5 + Math.pow(dice(), 2.2) * 32;
+    const dist = 90 + Math.sqrt(dice()) * 660;
+    const r = 11 + Math.pow(dice(), 1.8) * 26 + dist * 0.012; // farther ones larger: the net is coarser there
     const x = Math.cos(a) * dist;
     const z = Math.sin(a) * dist;
-    const onWay = x * ICE.x + z * ICE.z > 0 && Math.abs(x * ICE.z - z * ICE.x) / far < r * 1.6 + 6;
-    if (!onWay && dist - r * 1.6 > 70) list.push({ x, z, r, d: r * (0.22 + dice() * 0.12) });
+    const onWay = x * ICE.x + z * ICE.z > 0 && Math.abs(x * ICE.z - z * ICE.x) / far < r * 1.5 + 6;
+    const crowded = list.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 1.7);
+    if (!onWay && !crowded && dist - r * 1.5 > 65) list.push({ x, z, r, d: r * (0.32 + dice() * 0.12) });
   }
   return list;
 })();
@@ -350,8 +351,10 @@ function makeMoon(rnd) {
           if (Math.abs(dx) > c.r * 2 || Math.abs(dz) > c.r * 2) continue;
           const u = Math.hypot(dx, dz) / c.r;
           if (u > 2) continue;
-          let dent = c.d * 0.38 * Math.exp(-(((u - 1) / 0.25) ** 2));
-          if (u < 1) dent -= c.d * (1 - u * u);
+          // a bowl with a steep wall, a narrow sharp crest and a short slope outside, its outline a little uneven
+          const v = u * (1 + (fbm(x * 0.07 + c.x, z * 0.07 + c.z, 3) - 0.5) * 0.22);
+          const crest = c.d * 0.28;
+          const dent = v < 1 ? -c.d + (c.d + crest) * Math.pow(v, 4) : crest * Math.exp(-(v - 1) / 0.17);
           h += dent * inside;
         }
     }
