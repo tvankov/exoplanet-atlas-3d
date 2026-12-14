@@ -532,7 +532,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the base changes
     const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
-    missions.tick(marks);
+    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
     ready.say(marks, tx.check);
     notify();
   };

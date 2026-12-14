@@ -292,12 +292,12 @@ export function missionCard({ kit, ids, art, shortName, fullName, goalText, stor
     icon.innerHTML = art(current) ?? ""; // (fixed markup)
     mission.replaceChildren(icon, text);
   };
-  // items: [[ok, text], ...]
+  // items: [[ok, text, fix], ...]; a missing one with fix() can be pressed and leads to where it is set
   const tick = (items) =>
     checklist.replaceChildren(
-      ...items.map(([ok, text]) => {
+      ...items.map(([ok, text, fix]) => {
         const li = el("li", ok ? "ok" : "no");
-        li.append(el("i", "", ok ? "✓" : "✕"), text);
+        li.append(el("i", "", ok ? "✓" : "✕"), !ok && fix ? button("rk-fix", text, fix) : text);
         return li;
       })
     );
