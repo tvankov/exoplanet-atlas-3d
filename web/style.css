@@ -7699,3 +7699,25 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-card.shut > p.rk-ready {
   display: block;
 }
+
+/* pictures to the sliders: one small drawing for each person, module and so on */
+.rk-pict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 28px;
+  margin: 6px 0 2px;
+}
+.rk-pict svg {
+  height: 24px;
+  width: auto;
+}
+.rk-pict-modules svg {
+  height: 22px;
+}
+.rk-pict svg.mb-shield {
+  height: 72px;
+  width: 100%;
+  max-width: 220px;
+}
