@@ -3,7 +3,7 @@
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, stationPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating } from "./station-model.js";
 export * from "./station-model.js";
@@ -488,6 +488,7 @@ export function stationWidget(lang, store, hooks = {}) {
   });
   armLabel.append(armBox, " ", tx.arm);
   const readsOut = el("div", "rocket-numbers");
+  const ready = readyLine(lang);
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 600) / 5) * 5;
     design.crew = +crewIn.value;
@@ -541,7 +542,9 @@ export function stationWidget(lang, store, hooks = {}) {
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg / 1000)} t · ${tx.limit} ${nf(r.limitKg / 1000)} t`)
     );
     // what the mission asks for, ticked off as the station changes
-    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]));
+    const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
+    missions.tick(marks);
+    ready.say(marks, tx.check);
     notify();
   };
   const touched = (n) => {
@@ -611,7 +614,7 @@ export function stationWidget(lang, store, hooks = {}) {
   modCard.card.append(boxes.hab, boxes.lab, boxes.ports, armLabel);
   energyCard.card.append(boxes.pairs, boxes.radiators, boxes.battery);
   const reads = card(tx.reads, foldable, "reads");
-  reads.card.append(readsOut);
+  reads.card.append(ready, readsOut);
 
   // the check: stars for the test, and what each star asks for
   const showResult = () => {

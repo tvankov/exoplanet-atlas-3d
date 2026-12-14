@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
 export * from "./satellite-model.js";
@@ -553,6 +553,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   };
   instRow.append(box("camera"), box("comms"), box("science"));
   const readsOut = el("div", "rocket-numbers");
+  const ready = readyLine(lang);
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 40000) / 10) * 10;
     design.incDeg = +incIn.value;
@@ -585,7 +586,9 @@ export function satelliteWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the satellite changes
     const sync = sunSyncDeg(design.altKm);
-    missions.tick(checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]));
+    const marks = checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]);
+    missions.tick(marks);
+    ready.say(marks, tx.check);
     notify();
   };
   // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
@@ -677,7 +680,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   orbitCard.card.append(solving.note, view.canvas, stateOut, el("p", "hint", tx.hint), altBox, incBox);
   craftCard.card.append(areaBox, batBox, el("h4", "", tx.inst), instRow);
   const reads = card(tx.reads, foldable, "reads");
-  reads.card.append(readsOut);
+  reads.card.append(ready, readsOut);
 
   // the check: stars for the test, and what each star asks for
   const showResult = (ok) => {

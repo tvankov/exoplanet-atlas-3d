@@ -199,6 +199,27 @@ export function pictSlider(out, input, min, max, hint) {
   return box;
 }
 
+// One sentence that says whether the design does the mission: green when it does, orange when one thing is missing, red when more are.
+// line.say(marks, button) takes the lines the mission card ticks off, [ok, text], and the name of the button to press next.
+const READY = {
+  en: { go: "This is enough for this mission. Press “%s”!", not: "Not ready yet: %s", more: "and %s more" },
+  de: { go: "Das reicht für diese Mission. Drücke „%s“!", not: "Noch nicht bereit: %s", more: "und %s weitere" },
+  ja: { go: "このミッションに必要なものはそろいました。「%s」を押してください。", not: "まだ準備できていません: %s", more: "ほか%s件" },
+  bg: { go: "Това стига за мисията. Натисни „%s“!", not: "Все още не е готово: %s", more: "и още %s" },
+};
+export function readyLine(lang) {
+  const t = READY[lang] ?? READY.en;
+  const line = el("p", "rk-ready");
+  line.setAttribute("role", "status");
+  line.say = (marks, buttonName) => {
+    const missing = marks.filter(([ok]) => !ok).map(([, text]) => text);
+    line.className = `rk-ready ${missing.length === 0 ? "go" : missing.length === 1 ? "almost" : "stop"}`;
+    const rest = missing.length > 2 ? ` ${t.more.replace("%s", missing.length - 2)}` : "";
+    line.textContent = missing.length === 0 ? t.go.replace("%s", buttonName) : t.not.replace("%s", missing.slice(0, 2).join(" · ") + rest);
+  };
+  return line;
+}
+
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
 export const starsText = (got, done) => "★".repeat(got) + "☆".repeat(done ? 3 - got : 0);
 

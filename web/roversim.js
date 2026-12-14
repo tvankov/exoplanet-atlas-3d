@@ -20,7 +20,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
 export * from "./rover-model.js";
@@ -640,6 +640,7 @@ export function roverWidget(lang, store, hooks = {}) {
   const areaOut = el("p", "rk-line");
   const instRow = el("div", "sat-inst");
   const readsOut = el("div", "rocket-numbers");
+  const ready = readyLine(lang);
   const touched = (n) => {
     delete design.type; // a part was changed: from now on it is the visitor's own design
     guide.to(n);
@@ -705,7 +706,9 @@ export function roverWidget(lang, store, hooks = {}) {
       el("p", r.sols <= challenge.maxSols ? "" : "rocket-warn", `${tx.sols}: ${Number.isFinite(r.sols) ? nf(r.sols) : "∞"} (${nf(challenge.maxSols)})`)
     );
     // what the mission asks for, ticked off as the rover changes
-    missions.tick(r.checks.map((c) => [c.ok, tx.rows[c.id]]));
+    const marks = r.checks.map((c) => [c.ok, tx.rows[c.id]]);
+    missions.tick(marks);
+    ready.say(marks, tx.go);
     notify();
   };
   // the picture follows the sliders at most every 150 ms (a new shape at every pixel of a drag would fill the graphics memory)
@@ -809,7 +812,7 @@ export function roverWidget(lang, store, hooks = {}) {
   energyCard.card.append(powerRow, areaBox);
   instCard.card.append(instRow);
   const reads = card(tx.reads, foldable, "reads");
-  reads.card.append(readsOut);
+  reads.card.append(ready, readsOut);
 
   // after the test: the stars, and what each star asks for
   const showResult = (r) => {

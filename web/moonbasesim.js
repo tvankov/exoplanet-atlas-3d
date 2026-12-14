@@ -3,7 +3,7 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
@@ -473,6 +473,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const toggles = el("div", "sat-inst");
   toggles.append(box("reactor"), box("mine"));
   const readsOut = el("div", "rocket-numbers");
+  const ready = readyLine(lang);
   const drawPicts = () => {
     boxes.crew.show(PICT.person, design.crew);
     boxes.modules.show(PICT.module, design.modules);
@@ -514,7 +515,9 @@ export function moonbaseWidget(lang, store, hooks = {}) {
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
     );
     // what the mission asks for, ticked off as the base changes
-    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]));
+    const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
+    missions.tick(marks);
+    ready.say(marks, tx.check);
     notify();
   };
   const changed = () => {
@@ -579,7 +582,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   baseCard.card.append(boxes.modules, boxes.cover);
   powerCard.card.append(boxes.area, boxes.battery, toggles);
   const reads = card(tx.reads, foldable, "reads");
-  reads.card.append(readsOut);
+  reads.card.append(ready, readsOut);
 
   // the check: stars for the test, and what each star asks for
   const showResult = () => {
