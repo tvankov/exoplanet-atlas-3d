@@ -243,6 +243,24 @@ const rimRaise = (x, z) => {
 };
 // the lowest places of the edge are filled up: a dip goes only a quarter as deep
 const lifted = (d) => (d < 0 ? d * 0.25 : d);
+// Craters on the plain out to the distance, small and large. They have their own dice, so the rest of the ground stays as it is,
+// and they keep clear of the landing place and of the rover's way.
+const PLAIN_CRATERS = (() => {
+  let seed = 7;
+  const dice = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const far = Math.hypot(ICE.x, ICE.z);
+  const list = [];
+  while (list.length < 340) {
+    const a = dice() * Math.PI * 2;
+    const dist = 75 + Math.sqrt(dice()) * 650;
+    const r = 5 + Math.pow(dice(), 2.2) * 32;
+    const x = Math.cos(a) * dist;
+    const z = Math.sin(a) * dist;
+    const onWay = x * ICE.x + z * ICE.z > 0 && Math.abs(x * ICE.z - z * ICE.x) / far < r * 1.6 + 6;
+    if (!onWay && dist - r * 1.6 > 70) list.push({ x, z, r, d: r * (0.22 + dice() * 0.12) });
+  }
+  return list;
+})();
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -322,6 +340,20 @@ function makeMoon(rnd) {
         if (e < 1) even -= 950 * ((1 - smooth(0.45, 1, e)) * 0.8 + (1 - e * e) * 0.2);
         h += (even - h) * w;
       }
+    }
+    if (dist < 800) {
+      const inside = smooth(20, 45, (t - 1) * ICE.r); // none on the edge itself or in the big crater
+      if (inside > 0)
+        for (const c of PLAIN_CRATERS) {
+          const dx = x - c.x;
+          const dz = z - c.z;
+          if (Math.abs(dx) > c.r * 2 || Math.abs(dz) > c.r * 2) continue;
+          const u = Math.hypot(dx, dz) / c.r;
+          if (u > 2) continue;
+          let dent = c.d * 0.38 * Math.exp(-(((u - 1) / 0.25) ** 2));
+          if (u < 1) dent -= c.d * (1 - u * u);
+          h += dent * inside;
+        }
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
