@@ -7728,3 +7728,40 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-pict:empty {
   min-height: 24px;
 }
+
+/* NASA's rovers: four pictures with their names, two by two */
+.rov-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 6px 0;
+}
+button.rov-type {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  text-align: center;
+  color: inherit;
+  font: inherit;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  cursor: pointer;
+}
+button.rov-type img {
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  border-radius: 8px;
+}
+button.rov-type img:not([src]) {
+  display: none;
+}
+button.rov-type span {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+button.rov-type[aria-pressed="true"] {
+  border-color: rgb(110, 240, 165);
+  background: rgba(110, 240, 165, 0.12);
+}

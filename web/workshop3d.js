@@ -1152,6 +1152,42 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
   panel.append(widget, note);
+  // a picture of each of NASA's rovers, taken from the same model that stands in the hall
+  if (kind === "rov") {
+    const studio = new THREE.Scene();
+    studio.background = new THREE.Color(0x1b2236);
+    const lamp = new THREE.DirectionalLight(0xfff1dc, 2.6);
+    lamp.position.set(8, 14, 10);
+    studio.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a3b30, 1.6), lamp);
+    const eye = new THREE.PerspectiveCamera(30, 320 / 220, 0.1, 2000);
+    const ratio = renderer.getPixelRatio();
+    renderer.setPixelRatio(1);
+    renderer.setSize(320, 220, false);
+    for (const [id, real] of Object.entries(ROVERS)) {
+      const img = widget.querySelector(`.rov-type[data-id="${id}"] img`);
+      if (!img) continue;
+      const d = { ...real.design, type: id };
+      const model = roverModel({ ...d, wheelCm: d.wheelCm / real.size, areaM2: d.areaM2 / (real.size * real.size) });
+      for (const part of model.children) {
+        part.position.copy(part.userData.fin);
+        part.visible = isIncluded(part);
+      }
+      studio.add(model);
+      const box = new THREE.Box3();
+      model.updateMatrixWorld(true);
+      for (const part of model.children) if (part.visible) box.expandByObject(part);
+      const middle = box.getCenter(new THREE.Vector3());
+      const radius = box.getSize(new THREE.Vector3()).length() / 2;
+      eye.position.set(0.62, 0.42, 0.66).normalize().multiplyScalar(radius * 2.95).add(middle);
+      eye.lookAt(middle);
+      renderer.render(studio, eye);
+      img.src = renderer.domElement.toDataURL("image/jpeg", 0.88); // read at once, before the next picture of the hall is drawn
+      studio.remove(model);
+      model.traverse((o) => o.geometry?.dispose?.());
+    }
+    renderer.setPixelRatio(ratio);
+    resize();
+  }
   const titleCard = widget.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   if (!design) return { close: () => root.remove() };

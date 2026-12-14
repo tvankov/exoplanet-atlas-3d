@@ -231,6 +231,14 @@ const RIM_AT = (() => {
   while (d < 900 && iceT((ICE.x / far) * d, (ICE.z / far) * d) > 1) d += 5;
   return d;
 })();
+// how much the edge is raised: by a fifth everywhere, and by two fifths at three places seen from the base (metres beside the way, width)
+const HIGH_SPOTS = [[-190, 70], [70, 35], [250, 80]];
+const rimRaise = (x, z) => {
+  const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
+  let spot = 0;
+  for (const [at, wide] of HIGH_SPOTS) spot += Math.exp(-(((side - at) / wide) ** 2));
+  return 1.2 + 0.2 * Math.min(1, spot);
+};
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -268,7 +276,7 @@ function makeMoon(rnd) {
         h += broadRough * 190 * smooth(0.45, 0.7, t) * (1 - smooth(0.85, 1, t));
         h += 24 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
-      h += 55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + (rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2));
+      h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + (rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z);
     }
     const way = clearWay(x, z);
     if (way > 0) {
@@ -284,7 +292,7 @@ function makeMoon(rnd) {
       if (e < 1) worn -= 950 * (wall * 0.8 + (1 - e * e) * 0.2);
       // a low broken lip, higher in some places than in others
       const lip = fbm(x * 0.022 + 3, z * 0.022 + 17, 4);
-      worn += (0.5 + 11 * lip * lip * (0.4 + 0.6 * track)) * Math.exp(-(((e - 1) / 0.018) ** 2));
+      worn += (0.5 + 11 * lip * lip * (0.4 + 0.6 * track)) * rimRaise(x, z) * Math.exp(-(((e - 1) / 0.018) ** 2));
       h += (worn - h) * way;
     }
     h *= smooth(48, 110, dist);

@@ -730,10 +730,10 @@ export function roverWidget(lang, store, hooks = {}) {
 
   // NASA's real rovers: one press puts it on the stand
   const nasaCard = card(tx.nasa, foldable, "nasa");
-  const typeRow = el("div", "uni-actions");
+  const typeRow = el("div", "rov-grid");
   const typeText = el("p", "rk-line");
   const typeButtons = Object.keys(ROVERS).map((id) => {
-    const b = button("uni-link rov-type", `${tx.rov[id][0]} (${ROVERS[id].year})`, () => {
+    const b = button("rov-type", "", () => {
       solving.hide();
       result.hide();
       verdictOut.textContent = "";
@@ -741,6 +741,10 @@ export function roverWidget(lang, store, hooks = {}) {
       apply({ type: id });
     });
     b.dataset.id = id;
+    // the picture is filled in by the workshop on the island, which has the model of the rover
+    const picture = el("img");
+    picture.alt = "";
+    b.append(picture, el("strong", "", tx.rov[id][0]), el("span", "", `${ROVERS[id].year} · ${nf(ROVERS[id].lengthM, 2)} m`));
     return b;
   });
   typeRow.append(...typeButtons);

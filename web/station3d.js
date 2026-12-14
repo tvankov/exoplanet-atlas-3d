@@ -549,7 +549,8 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     dark: e({ color: 0x26282d, metalness: 0.7, roughness: 0.5 }),
     steel: e({ color: 0x9a9da3, metalness: 0.9, roughness: 0.35 }),
     solar: e({ map: null, metalness: 0.75, roughness: 0.16, emissive: 0x030a1c, envMapIntensity: 1.6 }),
-    solarBack: e({ color: 0x8a6a3a, metalness: 0.4, roughness: 0.6 }),
+    // the back of a wing, as on the ISS: amber foil on which the rows of cells show through
+    solarBack: e({ color: 0xffffff, metalness: 0.35, roughness: 0.45, emissive: 0x4a3418 }),
     radiator: e({ map: radiatorTexture(), metalness: 0.2, roughness: 0.45 }),
     window: new THREE.MeshStandardMaterial({ color: 0x1a2a40, emissive: 0xffe2b0, emissiveIntensity: 0.1, roughness: 0.1, metalness: 0.3 }),
     glass: e({ color: 0x223048, metalness: 0.2, roughness: 0.05 }),
@@ -562,6 +563,19 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   solT.anisotropy = renderer.capabilities.getMaxAnisotropy();
   solT.wrapS = solT.wrapT = THREE.RepeatWrapping;
   M.solar.map = solT;
+  const backT = plainTexture((g, S) => {
+    g.fillStyle = "#a8702c";
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = "#e8b866";
+    for (let i = 0; i <= S; i += S / 16) {
+      g.lineWidth = i % (S / 4) === 0 ? 4 : 1;
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+    }
+  }, 256, 1);
+  backT.repeat.set(4, 12);
+  backT.wrapS = backT.wrapT = THREE.RepeatWrapping;
+  M.solarBack.map = M.solarBack.emissiveMap = backT;
+  M.solarBack.needsUpdate = true;
   M.solar.needsUpdate = true;
   const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
