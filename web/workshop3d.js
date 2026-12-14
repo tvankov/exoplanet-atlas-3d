@@ -369,19 +369,21 @@ const CH = { R: 20, AXIS: 8, Z0: -18, Z1: 18 };
 function buildHall(kind, tx) {
   const g = new THREE.Group();
   const acc = new THREE.MeshStandardMaterial({ color: kind === "sat" ? 0x2f6fd6 : 0xd9622b, roughness: 0.5, metalness: 0.3, envMap: mat.steel.envMap });
-  const len = CH.Z1 - CH.Z0;
+  const z0 = kind === "sat" ? -32 : CH.Z0; // the satellite's chamber reaches further back
+  const len = CH.Z1 - z0;
+  const zm = (z0 + CH.Z1) / 2; // the middle of the chamber
   // foundation and floor plates
-  bx(41, 12, 38, m0(0x55524c), 0, -6.5, 0, g);
-  bx(37, 0.8, len + 2, mat.floor, 0, -0.4, 0, g);
+  bx(41, 12, len + 2, m0(0x55524c), 0, -6.5, zm, g);
+  bx(37, 0.8, len + 2, mat.floor, 0, -0.4, zm, g);
   // the vault: a ribbed shell round the axis, cut at the floor, with a back wall
   const cut = Math.acos(-CH.AXIS / CH.R) ;
   const shellGeo = new THREE.CylinderGeometry(CH.R, CH.R, len, 72, 1, true, Math.PI - cut, cut * 2);
   shellGeo.rotateX(Math.PI / 2);
   const shell = new THREE.Mesh(shellGeo, mat.wall);
-  shell.position.set(0, CH.AXIS, 0);
+  shell.position.set(0, CH.AXIS, zm);
   shell.castShadow = shell.receiveShadow = true;
   g.add(shell);
-  for (let z = CH.Z0 + 3; z <= CH.Z1 - 1; z += 6) {
+  for (let z = z0 + 3; z <= CH.Z1 - 1; z += 6) {
     const rib = new THREE.Mesh(new THREE.TorusGeometry(CH.R - 0.2, 0.42, 8, 72, cut * 2), mat.dark);
     rib.rotation.z = Math.PI / 2 - cut;
     rib.position.set(0, CH.AXIS, z);
@@ -389,10 +391,10 @@ function buildHall(kind, tx) {
     g.add(rib);
   }
   const back = new THREE.Mesh(new THREE.CircleGeometry(CH.R, 72), mat.wall);
-  back.position.set(0, CH.AXIS, CH.Z0);
+  back.position.set(0, CH.AXIS, z0);
   back.receiveShadow = true;
   g.add(back);
-  for (const x of [-9, 0, 9]) bx(0.5, 24, 0.3, mat.dark, x, 12, CH.Z0 + 0.2, g); // seams of the back wall
+  for (const x of [-9, 0, 9]) bx(0.5, 24, 0.3, mat.dark, x, 12, z0 + 0.2, g); // seams of the back wall
   // the mouth: a heavy steel ring with the sign
   const ring = new THREE.Mesh(new THREE.TorusGeometry(CH.R + 0.8, 1.2, 12, 72, cut * 2), mat.steel);
   ring.rotation.z = Math.PI / 2 - cut;
@@ -404,14 +406,14 @@ function buildHall(kind, tx) {
   g.add(board);
   for (const x of [-10, 10]) bx(0.5, 3.4, 0.5, mat.steel, x, CH.AXIS + CH.R + 2.6, CH.Z1 + 0.5, g);
   // the lamps on the vault: rows of small bright diodes, as in the real chamber
-  const perRow = 14;
+  const perRow = Math.floor((len - 5) / 2.3) + 1;
   const leds = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.2, 0.9), mat.led, 4 * perRow);
   const dummy = new THREE.Object3D();
   let n = 0;
   for (const deg of [-62, -34, 34, 62]) {
     const a = (deg * Math.PI) / 180;
     for (let i = 0; i < perRow; i++) {
-      dummy.position.set(Math.sin(a) * (CH.R - 0.3), CH.AXIS + Math.cos(a) * (CH.R - 0.3), CH.Z0 + 3 + i * 2.3);
+      dummy.position.set(Math.sin(a) * (CH.R - 0.3), CH.AXIS + Math.cos(a) * (CH.R - 0.3), z0 + 3 + i * 2.3);
       dummy.rotation.set(0, 0, -a);
       dummy.updateMatrix();
       leds.setMatrixAt(n++, dummy.matrix);
@@ -443,13 +445,13 @@ function buildHall(kind, tx) {
   cable([[-3, 0.25, 5], [-9, 0.25, 9], [-15, 0.25, 11], [-18, 0.25, 8]], 0x2f72c8);
   cable([[-4, 0.25, 3], [-10, 0.25, 0], [-16, 0.25, -4]], 0x121316, 0.35);
   // a cable tray along the top of the vault and conduits along the walls
-  bx(1.8, 0.2, len - 2, mat.steel, 0, CH.AXIS + CH.R - 1.1, 0, g);
-  for (const x of [-0.5, 0, 0.5]) cyl(0.14, len - 2, mat.black, x, CH.AXIS + CH.R - 0.85, 0, g, 8).rotation.x = Math.PI / 2;
+  bx(1.8, 0.2, len - 2, mat.steel, 0, CH.AXIS + CH.R - 1.1, zm, g);
+  for (const x of [-0.5, 0, 0.5]) cyl(0.14, len - 2, mat.black, x, CH.AXIS + CH.R - 0.85, zm, g, 8).rotation.x = Math.PI / 2;
   for (const y of [2.5, 6, 11]) for (const s of [-1, 1]) {
     const half = Math.sqrt(CH.R * CH.R - (y - CH.AXIS) ** 2) - 0.5;
-    const pipe = cyl(0.3, len - 2, y === 6 ? mat.gold : mat.steel, s * half, y, 0, g, 12);
+    const pipe = cyl(0.3, len - 2, y === 6 ? mat.gold : mat.steel, s * half, y, zm, g, 12);
     pipe.rotation.x = Math.PI / 2;
-    for (let z = CH.Z0 + 4; z < CH.Z1 - 2; z += 6) bx(0.7, 0.7, 0.25, mat.dark, s * (half + 0.15), y, z, g); // brackets
+    for (let z = z0 + 4; z < CH.Z1 - 2; z += 6) bx(0.7, 0.7, 0.25, mat.dark, s * (half + 0.15), y, z, g); // brackets
   }
   // benches with flight cases (the parts the crane fetches)
   const crate = (x, z, colour, w = 5, h = 2.4, d = 3.4) => {
@@ -547,7 +549,7 @@ function buildHall(kind, tx) {
   bx(1.7, 0.9, 1.7, mat.dark, 0, 6.2, 0, upper);
   // the crane: a bridge across on rails along the walls, a trolley on the bridge, a hook on a rope
   const topY = 19;
-  for (const s of [-1, 1]) bx(0.9, 0.9, len - 2, mat.steel, s * 15.9, topY - 0.5, 0, g);
+  for (const s of [-1, 1]) bx(0.9, 0.9, len - 2, mat.steel, s * 15.9, topY - 0.5, zm, g);
   const bridge = new THREE.Group();
   bridge.position.set(0, topY, 0);
   g.add(bridge);
@@ -869,7 +871,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       if (g === hall.group || !g.isGroup || g.children.length < 15) continue;
       for (const c of g.children) {
         v.copy(c.position).applyMatrix4(g.matrixWorld).applyMatrix4(inv);
-        if (v.x > -34 && v.x < 34 && v.z > -24 && v.z < (kind === "rov" ? 80 : 40)) c.visible = false;
+        if (v.x > -34 && v.x < 34 && v.z > (kind === "sat" ? -38 : -24) && v.z < (kind === "rov" ? 80 : 40)) c.visible = false;
       }
     }
   }
@@ -1022,8 +1024,8 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
 
   world.updateMatrixWorld(true);
   // the camera: first a quick way down to the hall, then turning around it
-  const HOME = hall.group.localToWorld(new THREE.Vector3(22, 36, 56));
-  const AIM = hall.group.localToWorld(new THREE.Vector3(0, 5, kind === "rov" ? 14 : 3));
+  const HOME = hall.group.localToWorld(kind === "sat" ? new THREE.Vector3(14, 20, 40) : new THREE.Vector3(22, 36, 56)); // the satellite is looked at from close by
+  const AIM = hall.group.localToWorld(new THREE.Vector3(0, kind === "rov" ? 5 : 7, kind === "rov" ? 14 : 3));
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
