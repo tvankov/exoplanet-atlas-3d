@@ -11,7 +11,8 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { sunBall } from "./sunball.js";
 import { chapters } from "./workshop-kit.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
+import { plainTexture, labelTexture } from "./workshop3d.js";
+import { hullTextures, foilTextures, cellTexture, padTexture, bagTextures } from "./basetex.js";
 import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
 import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
@@ -290,6 +291,42 @@ for (const c of PLAIN_CRATERS)
       if (!CRATER_GRID.has(key)) CRATER_GRID.set(key, []);
       CRATER_GRID.get(key).push(c);
     }
+// The far mountains: single massifs, no two alike in height, breadth or distance, worn round as on the Moon. They have their own
+// dice, so that the rest of the ground stays as it is.
+const MASSIFS = (() => {
+  const dice = mulberry32(20260);
+  return Array.from({ length: 58 }, (_, i) => {
+    const a = ((i + dice() * 0.9) / 58) * Math.PI * 2;
+    const dist = 5600 + dice() * 1900;
+    const height = 70 + Math.pow(dice(), 2.1) * 520;
+    const long = 260 + height * 1.1 + dice() * 750; // along the horizon
+    const turn = a + Math.PI / 2 + (dice() - 0.5) * 1.1;
+    return { x: Math.cos(a) * dist, z: Math.sin(a) * dist, height, long, wide: long * (0.4 + dice() * 0.45), cos: Math.cos(turn), sin: Math.sin(turn), flat: 1.3 + dice() * 1.3 };
+  });
+})();
+const mountains = (x, z) => {
+  // bent out of shape, so that no outline is an even curve
+  const wx = x + (fbm(x * 0.0014 + 21, z * 0.0014 + 4, 4) - 0.5) * 900;
+  const wz = z + (fbm(x * 0.0014 + 7, z * 0.0014 + 33, 4) - 0.5) * 900;
+  let top = 0;
+  let sum = 0;
+  for (const m of MASSIFS) {
+    const dx = wx - m.x;
+    const dz = wz - m.z;
+    const u = (dx * m.cos + dz * m.sin) / m.long;
+    const v = (dz * m.cos - dx * m.sin) / m.wide;
+    const q = u * u + v * v;
+    if (q >= 1) continue;
+    const h = m.height * Math.pow(1 - q, m.flat);
+    sum += h;
+    if (h > top) top = h;
+  }
+  const hill = top + (sum - top) * 0.3; // where two meet, a ridge with a saddle
+  const worn = Math.min(1, hill / 160);
+  // spurs, gullies and benches on the slopes, and low ground between the massifs that is not level either
+  return hill + (fbm(x * 0.0042 + 2, z * 0.0042 + 11, 5) - 0.5) * 150 * worn + (fbm(x * 0.013, z * 0.013 + 29, 4) - 0.5) * 34 * worn + fbm(x * 0.0021 + 15, z * 0.0021 + 3, 4) * 70;
+};
+
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -399,9 +436,7 @@ function makeMoon(rnd) {
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
     if (dist > 4500) {
-      const a = Math.atan2(z, x);
-      const peak = 150 + 700 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
-      h += peak * Math.exp(-(((dist - 7200) / 1000) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
+      h += mountains(x, z) * smooth(4500, 5300, dist);
       h -= smooth(7800, 8700, dist) * 420;
     }
     return h;
@@ -432,7 +467,8 @@ function makeMoon(rnd) {
       const v = Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z) / c.r;
       if (v < 2) bright += 0.4 * Math.exp(-(((v - 1.05) / 0.45) ** 2)) * (0.4 + 1.2 * fbm(pos.getX(i) * 0.08, pos.getZ(i) * 0.08, 3));
     }
-    const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope) * bright);
+    const off = smooth(3800, 5600, Math.hypot(pos.getX(i), pos.getZ(i))); // far slopes would glare like snow: they are toned down
+    const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope * (1 - 0.75 * off)) * bright * (1 - 0.14 * off));
     // inside the big crater: dark, with a cold blue tint where the ice is
     const ti = iceT(pos.getX(i), pos.getZ(i));
     const inside = 1 - smooth(0.82, 1.0, ti);
@@ -836,15 +872,18 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     c.needsUpdate = true;
     return c;
   };
-  const silverT = foilTexture(226, 229, 233, 23);
-  const goldT = foilTexture(224, 168, 64, 11);
+  // the surfaces (basetex.js): hulls of bolted panels, crinkled foil, painted tanks and containers with seams and a film of dust
+  const hull = hullTextures();
+  const paint = hullTextures({ base: [230, 229, 224], cols: 2, rows: 2, seed: 12 });
+  const gilt = foilTextures([222, 166, 62], 11);
+  const surface = (t, x, y) => ({ map: rep(t.map, x, y), normalMap: rep(t.normalMap, x, y) });
   const M = {
-    silver: e({ map: rep(silverT, 6, 2), bumpMap: rep(silverT, 6, 2), bumpScale: 0.5, metalness: 0.85, roughness: 0.4 }),
-    gold: e({ map: rep(goldT, 2, 1), bumpMap: rep(goldT, 2, 1), bumpScale: 0.6, metalness: 0.95, roughness: 0.3 }),
-    white: e({ color: 0xe9e8e4, metalness: 0.15, roughness: 0.55 }),
-    dark: e({ color: 0x24262b, metalness: 0.7, roughness: 0.5 }),
-    steel: e({ color: 0x9a9da3, metalness: 0.9, roughness: 0.35 }),
-    solar: e({ map: solarTexture(), metalness: 0.6, roughness: 0.22, emissive: 0x040a1a }),
+    silver: e({ ...surface(hull, 3, 2), metalness: 0.45, roughness: 0.52 }),
+    gold: e({ ...surface(gilt, 3, 1), normalScale: new THREE.Vector2(1.8, 1.8), metalness: 1, roughness: 0.27 }),
+    white: e({ ...surface(paint, 2, 1), color: 0xf2f1ee, metalness: 0.2, roughness: 0.48 }),
+    dark: e({ ...surface(hull, 1, 1), color: 0x3a3d44, metalness: 0.75, roughness: 0.44 }),
+    steel: e({ color: 0xb4b7bd, metalness: 0.95, roughness: 0.28 }),
+    solar: e({ map: cellTexture(), metalness: 0.55, roughness: 0.16, emissive: 0x03070f }),
     glass: e({ color: 0xaed4e4, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false }),
     window: new THREE.MeshStandardMaterial({ color: 0x223040, emissive: 0xffd9a0, emissiveIntensity: 0.12, roughness: 0.2, metalness: 0.2 }),
     rubber: e({ color: 0x17181b, metalness: 0.1, roughness: 0.9 }),
@@ -852,14 +891,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     visor: e({ color: 0xd4a64a, metalness: 1, roughness: 0.08 }),
     green: new THREE.MeshStandardMaterial({ color: 0x3f8f3a, roughness: 0.8 }),
     dust: new THREE.MeshStandardMaterial({ color: 0xa8a69f, map: regolith, bumpMap: regolith, bumpScale: 1.6, roughness: 1, metalness: 0 }),
-    pad: new THREE.MeshStandardMaterial({ color: 0x4f4e4b, map: regolith, roughness: 1, metalness: 0 }),
+    pad: new THREE.MeshStandardMaterial({ map: padTexture(), bumpMap: regolith, bumpScale: 1.2, roughness: 0.95, metalness: 0 }),
     flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 3.2, 1.1), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   };
-  const dustT = asTexture(regolithCanvas(1)); // the pebbly one, so that the heaps have a surface that is seen
-  dustT.repeat.set(5, 2);
-  M.dust.map = dustT;
-  M.dust.bumpMap = dustT;
-  M.dust.bumpScale = 3;
+  const bags = surface(bagTextures(), 5, 2); // the heaps are bags of Moon soil
+  M.dust.map = bags.map;
+  M.dust.normalMap = bags.normalMap;
+  M.dust.bumpMap = null;
+  M.dust.color.set(0xc4c1ba);
   const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
     p.position.set(x, y, z);
@@ -945,6 +984,21 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       g.add(hatch);
       const band = cyl(R + 0.04, 1.1, M.gold, s * 2.6, 0, 0, g, 40);
       band.rotation.z = Math.PI / 2;
+    }
+    // stiffening rings, and handrails for the walks outside
+    for (const x of [-4.35, -1.55, 1.55, 4.35]) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(R + 0.03, 0.07, 8, 48), M.steel);
+      rib.rotation.y = Math.PI / 2;
+      rib.position.x = x;
+      rib.castShadow = rib.receiveShadow = true;
+      g.add(rib);
+    }
+    for (const s of [-1, 1]) {
+      const y = R * 0.78;
+      const z = s * R * 0.68;
+      const rail = cyl(0.035, L - 1.4, M.yellow, 0, y, z, g, 8);
+      rail.rotation.z = Math.PI / 2;
+      for (let p = -3; p <= 3; p += 2) cyl(0.03, 0.2, M.steel, p, y - 0.07, z - s * 0.06, g, 6);
     }
     for (let w = 0; w < 4; w++) for (const s of [-1, 1]) bx(0.75, 0.46, 0.12, M.window, -2.6 + w * 1.75, 0.55, s * (R - 0.02), g);
     for (let r = 0; r < 3; r++) bx(1.1, 0.5, 0.35, M.dark, -2 + r * 2.4, R - 0.05, 0.7, g);
@@ -1710,7 +1764,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       o.geometry?.dispose?.();
       const m = o.material;
       for (const mm of Array.isArray(m) ? m : m ? [m] : []) {
-        for (const k of ["map", "bumpMap", "alphaMap", "envMap"]) mm[k]?.dispose?.();
+        for (const k of ["map", "bumpMap", "normalMap", "alphaMap", "envMap"]) mm[k]?.dispose?.();
         mm.dispose?.();
       }
     });
