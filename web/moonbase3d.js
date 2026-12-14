@@ -1570,6 +1570,45 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const to = above ? new THREE.Vector3(6, 90, 44) : HOME.clone();
     fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   });
+  // A press on a building: the camera goes to it, and from then on a drag turns round that building. A press on the open ground
+  // goes back to the view of the whole base.
+  const ray = new THREE.Raycaster();
+  let held = null; // where the pointer went down
+  let round = null; // the building the view turns round
+  const flyTo = (to, look) => {
+    fly = { t: 0, dur: 1.4, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
+    above = atIce = false;
+    topBtn.textContent = tx.topBtn;
+  };
+  const buildingAt = (ev) => {
+    const box = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((ev.clientX - box.left) / box.width) * 2 - 1, 1 - ((ev.clientY - box.top) / box.height) * 2), camera);
+    const shown = (o) => !o || (o.visible && shown(o.parent));
+    const hit = ray.intersectObjects(parts.map((p) => p.g), true).find((h) => shown(h.object));
+    if (!hit) return null;
+    let o = hit.object; // up to the whole building: a part of the base, or one heap of dust
+    while (o.parent && o.parent !== base && o.parent !== moundGroup) o = o.parent;
+    return o;
+  };
+  renderer.domElement.addEventListener("pointerdown", (ev) => (held = ev.isPrimary ? { x: ev.clientX, y: ev.clientY, at: ev.timeStamp } : null));
+  renderer.domElement.addEventListener("pointerup", (ev) => {
+    const press = held;
+    held = null;
+    if (!press || !controls.enabled || ev.button > 0 || ev.timeStamp - press.at > 600 || Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 8) return;
+    const o = buildingAt(ev);
+    if (!o) {
+      if (round) flyTo(HOME.clone(), AIM.clone());
+      round = null;
+      return;
+    }
+    round = o;
+    const bounds = new THREE.Box3().setFromObject(o);
+    const look = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3()).length();
+    const away = camera.position.clone().sub(look).setY(0).normalize(); // from the same side as now, a little from above
+    const dist = Math.min(90, Math.max(12, size * 1.4));
+    flyTo(look.clone().addScaledVector(away, dist * 0.9).setY(look.y + dist * 0.45), look);
+  });
   const lookRow = document.createElement("div");
   lookRow.className = "mb-tools"; // the two ways to look closer, side by side
   lookRow.append(iceBtn, sunBtn);
@@ -1686,7 +1725,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (intro.t >= intro.dur) finishIntro();
     }
     if (fly && intro.done) {
-      fly.t = Math.min(1, fly.t + dt / 2.4);
+      fly.t = Math.min(1, fly.t + dt / (fly.dur ?? 2.4));
       const e = ease(fly.t);
       camera.position.lerpVectors(fly.from, fly.to, e);
       controls.target.lerpVectors(fly.fromLook, fly.look, e);
