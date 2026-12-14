@@ -12,7 +12,7 @@ export const SIMS = [
   { id: "satellite", kind: "build", ready: true, place: "Earth", module: ["./satellitesim.js", "satelliteWidget"], island: ["./workshop3d.js", "openSatelliteIsland"], paths: ["solar"] },
   { id: "rover", kind: "build", ready: true, place: "Earth", module: ["./roversim.js", "roverWidget"], island: ["./workshop3d.js", "openRoverIsland"], paths: ["solar"] },
   { id: "station", kind: "build", ready: true, place: "Earth", island: ["./station3d.js", "openStationIsland"], paths: ["solar"] },
-  { id: "moonbase", kind: "build", ready: true, place: "Earth", island: ["./moonbase3d.js", "openMoonbaseIsland"], paths: ["solar"] },
+  { id: "moonbase", kind: "build", ready: true, place: "Moon", island: ["./moonbase3d.js", "openMoonbaseIsland"], paths: ["solar"] },
   { id: "exohunter", kind: "research" },
   { id: "starlab", kind: "research" },
   { id: "blackhole", kind: "research" },

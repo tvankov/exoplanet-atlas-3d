@@ -4174,23 +4174,34 @@ const approachLocal = new THREE.Vector3();
 function approachFrame(a) {
   a.body.mesh.getWorldPosition(approachPos);
   a.body.mesh.getWorldQuaternion(approachQuat);
-  const phi = ((APPROACH_EARTH.lon + 180) * Math.PI) / 180;
-  const lat = (APPROACH_EARTH.lat * Math.PI) / 180;
+  const site = a.site ?? APPROACH_EARTH;
+  const phi = ((site.lon + 180) * Math.PI) / 180;
+  const lat = (site.lat * Math.PI) / 180;
   // the sphere's own map: longitude 0 at +x, east towards -z... as three.js lays a picture on a sphere
   approachLocal.set(-Math.cos(phi) * Math.cos(lat), Math.sin(lat), Math.sin(phi) * Math.cos(lat));
   approachDir.copy(approachLocal).applyQuaternion(approachQuat).normalize();
   approachNorth.set(0, 1, 0).applyQuaternion(approachQuat);
 }
 function approachPlanet(name, rate = 1.3) {
-  const body = solar.bodies.find((b) => b.name === name);
-  if (!body) return Promise.resolve({ rate });
+  let body = solar.bodies.find((b) => b.name === name);
+  let moon = null;
+  if (!body) {
+    // a moon (the Moon, for the moon base): the flight goes to it and lands at its south pole region
+    for (const b of solar.bodies) {
+      const m = b.moons?.find((x) => x.id === name);
+      if (m) moon = { parent: b, moon: m };
+    }
+    if (!moon) return Promise.resolve({ rate });
+    body = { name, mesh: moon.moon.mesh };
+  }
   if (approach) releaseApproach(false);
-  selectBody(solar, body, true); // the story and the menus as for any visit; its own flight is replaced below
+  if (moon) selectMoon(solar, moon.parent, moon.moon);
+  else selectBody(solar, body, true); // the story and the menus as for any visit; its own flight is replaced below
   tellOwnStory(); // the workshop is going to open: the text of the place (the Earth as the point of reference of the map) is not read over it
   flight = null;
   const mesh = body.mesh;
-  const R = mesh.geometry.parameters.radius * mesh.scale.x;
-  approach = { body, R, start: null, minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
+  const R = mesh.geometry.parameters.radius * mesh.scale.x * (moon ? moon.parent.mesh.scale.x : 1);
+  approach = { body, R, site: moon ? { lat: -84, lon: 0 } : null, start: null, minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
   const a = approach;
   mesh.getWorldPosition(approachPos);
   const rel = camera.position.clone().sub(approachPos);

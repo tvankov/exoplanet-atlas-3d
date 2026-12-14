@@ -146,10 +146,10 @@ function regolithTexture() {
   const wrapped = (x, y, r, draw) => {
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (x + ox > -r && x + ox < S + r && y + oy > -r && y + oy < S + r) draw(x + ox, y + oy);
   };
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 380; i++) {
     const x = Math.random() * S;
     const y = Math.random() * S;
-    const r = 12 + Math.random() * 70;
+    const r = 30 + Math.random() * 190; // broad soft patches, light and dark
     const k = Math.random() < 0.5 ? 0 : 255;
     wrapped(x, y, r, (px, py) => {
       const gr = g.createRadialGradient(px, py, 0, px, py, r);
@@ -159,10 +159,10 @@ function regolithTexture() {
       g.fillRect(px - r, py - r, r * 2, r * 2);
     });
   }
-  for (let i = 0; i < 70000; i++) {
+  for (let i = 0; i < 16000; i++) {
     const v = (60 + Math.random() * 170) | 0;
-    g.fillStyle = `rgba(${v},${v},${v - 4},${0.25 + Math.random() * 0.5})`;
-    const s = Math.random() < 0.9 ? 1 : 2;
+    g.fillStyle = `rgba(${v},${v},${v - 4},${0.12 + Math.random() * 0.25})`;
+    const s = Math.random() < 0.6 ? 2 : 3; // coarser grains that do not glitter
     g.fillRect(Math.random() * S, Math.random() * S, s, s);
   }
   for (let i = 0; i < 800; i++) {
@@ -458,7 +458,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const regolith = regolithTexture();
   regolith.repeat.set(1, 1);
   const moon = makeMoon(rnd);
-  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 1.8, roughness: 1, metalness: 0 });
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 0.7, roughness: 1, metalness: 0 });
   // the tile of the texture repeats every 4 m; this patch breaks the repeat (a second, turned and stretched copy mixed in by wide patches) and
   // adds grain and small bumps in three sizes that fade out with the distance, so that near the camera the dust has a surface of its own
   groundMat.onBeforeCompile = (sh) => {
@@ -478,18 +478,19 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         `#include <map_fragment>
         vec2 wp = vWp.xz;
         float lo = fb(wp * 0.045);
+        float broad = fb(wp * 0.011 + 5.0) * 0.6 + fb(wp * 0.16 + 2.0) * 0.4; // patches of 6 to 90 m
         vec3 c2 = texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.37 + 0.31).rgb;
         diffuseColor.rgb = mix(diffuseColor.rgb, c2, 0.55 * smoothstep(0.35, 0.65, lo));
         float vd0 = length(vViewPosition);
         float near = 1.0 - smoothstep(8.0, 60.0, vd0);
-        float grain = vn(wp * 2.2) * 0.7 + vn(wp * 17.0) * 0.3 * (1.0 - smoothstep(4.0, 22.0, vd0));
-        diffuseColor.rgb *= (0.9 + 0.2 * lo) * mix(1.0, 0.8 + 0.4 * grain, 0.35 + 0.65 * near);`
+        float grain = vn(wp * 2.2) * 0.7 * (1.0 - smoothstep(40.0, 160.0, vd0))+ 0.35 * (smoothstep(40.0, 160.0, vd0)) + vn(wp * 17.0) * 0.3 * (1.0 - smoothstep(4.0, 22.0, vd0));
+        diffuseColor.rgb *= (0.9 + 0.2 * lo) * (0.78 + 0.44 * broad) * mix(1.0, 0.8 + 0.4 * grain, 0.35 + 0.65 * near);`
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
         float vd = length(vViewPosition);
-        float h0 = fb(wp * 1.7) * 1.0 + vn(wp * 8.0) * 0.5 * (1.0 - smoothstep(12.0, 70.0, vd)) + vn(wp * 31.0) * 0.3 * (1.0 - smoothstep(3.0, 18.0, vd));
+        float h0 = fb(wp * 0.12) * 5.0 * (1.0 - smoothstep(200.0, 700.0, vd)) + fb(wp * 0.45) * 2.2 * (1.0 - smoothstep(60.0, 260.0, vd)) + fb(wp * 1.7) * 0.9 * (1.0 - smoothstep(14.0, 80.0, vd)) + vn(wp * 8.0) * 0.18 * (1.0 - smoothstep(12.0, 70.0, vd)) + vn(wp * 31.0) * 0.06 * (1.0 - smoothstep(3.0, 18.0, vd));
         normal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(h0), dFdy(h0)) * 0.5, faceDirection);`
       );
   };
