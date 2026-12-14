@@ -280,7 +280,7 @@ function makeMoon(rnd) {
         h += broadRough * 190 * smooth(0.45, 0.7, t) * (1 - smooth(0.85, 1, t));
         h += 24 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
-      h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + lifted(rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z);
+      h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + lifted(rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z) * (1 - smooth(1.02, 1.09, t)); // no hills far behind the edge
     }
     const way = clearWay(x, z);
     if (way > 0) {
@@ -305,6 +305,23 @@ function makeMoon(rnd) {
       const onEdge = Math.exp(-(((edgeT(x, z) - 1) / 0.022) ** 2)) * (0.6 + 0.8 * fbm(x * 0.03 + 5, z * 0.03 + 9, 4));
       h += 20 * Math.exp(-(((side - 50) / 150) ** 4)) * onEdge; // the low stretch in the middle of the edge
       for (const [at, wide, by] of HIGH_SPOTS) h += 48 * by * Math.exp(-(((side - at) / (wide * 0.7)) ** 2)) * onEdge;
+    }
+    // towards the base the whole front of the crater is one smooth rise: from the flat ground up to the edge, lowest in the middle
+    if (t < 1.4) {
+      const far = Math.hypot(ICE.x, ICE.z);
+      const along = (x * ICE.x + z * ICE.z) / far;
+      const side = (x * ICE.z - z * ICE.x) / far;
+      const e = t + (edgeT(x, z) - t) * 0.35; // the edge a little less broken than the wall below it
+      const out = (e - 1) * ICE.r; // metres from the edge, towards the base
+      const w = (1 - smooth(900, 1250, Math.abs(side))) * smooth(0, 60, along) * (1 - smooth(280, 420, out)) * smooth(0.9, 0.97, e);
+      if (w > 0) {
+        const crest = 7 + 22 * smooth(90, 320, Math.abs(side)) + (fbm(side * 0.006 + 41, 3.7, 3) - 0.5) * 7;
+        let even = crest * (1 - smooth(0, 175, Math.max(0, out))) + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 0.7;
+        // and at three places the edge stands a little higher, as soft rises
+        for (const [at, wide, up] of [[-165, 50, 13], [25, 36, 10], [190, 55, 14]]) even += up * Math.exp(-(((side - at) / wide) ** 2)) * Math.exp(-((out / 45) ** 2));
+        if (e < 1) even -= 950 * ((1 - smooth(0.45, 1, e)) * 0.8 + (1 - e * e) * 0.2);
+        h += (even - h) * w;
+      }
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
