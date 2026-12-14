@@ -25,12 +25,31 @@ function label(b, on) {
   b.setAttribute("aria-pressed", String(on));
 }
 
+// The start/stop buttons of the guides show whether something is being read, however it began.
+function mirror() {
+  for (const b of globalThis.document?.querySelectorAll(".speak-toggle") ?? []) label(b, !!reading);
+}
+export function readToggle(lang, texts) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "speak-button speak-toggle";
+  b.dataset.lang = lang;
+  b.title = (SPEAK_TEXT[lang] ?? SPEAK_TEXT.en).title;
+  label(b, !!reading);
+  const synth = window.speechSynthesis;
+  b.hidden = !localVoice(lang);
+  if (b.hidden && synth) synth.addEventListener("voiceschanged", () => (b.hidden = !localVoice(lang)), { once: true });
+  b.addEventListener("click", () => (reading ? stopReading() : readAloud(lang, texts(), null, true)));
+  return b;
+}
+
 export function stopReading() {
   token += 1;
   if (!reading) return;
   window.speechSynthesis?.cancel();
   label(reading, false);
   reading = null;
+  mirror();
 }
 
 // The reading on its own, after a flight to a discovery: a switch at the top of the page (on unless the visitor turned it off, kept in this
@@ -124,6 +143,7 @@ export function readAloud(lang, texts, onEnd, asked = false, onParagraph = null)
     if (mine !== token || ended) return;
     ended = true;
     reading = null;
+    mirror();
     onEnd?.();
   };
   const sayAll = () =>
@@ -140,6 +160,7 @@ export function readAloud(lang, texts, onEnd, asked = false, onParagraph = null)
       say(u);
     });
   sayAll();
+  mirror();
   // Some browsers drop a sentence without a word (after a cancel, say): not started after two seconds, then it is asked for once more.
   setTimeout(() => {
     if (started || ended || mine !== token) return;

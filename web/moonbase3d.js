@@ -11,7 +11,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
-import { readAloud, stopReading } from "./speak.js";
+import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
@@ -1001,6 +1001,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (n === step) return false;
     const forward = n > step;
     step = n;
+    lookAtStep(n);
     if (forward && !reducedMotion) {
       for (const p of parts) if (p.step <= step && p.state === "hidden") queue.push(p);
       queue.sort((a, b) => a.step - b.step);
@@ -1009,6 +1010,25 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     drawGuide();
     return true;
+  }
+  // While the guide speaks of the living modules (step 2) the camera flies close to them; leaving that step it goes back.
+  let closeUp = false;
+  function lookAtStep(n) {
+    if (!intro.done) return;
+    const box = new THREE.Box3();
+    if (n === 2) for (const p of parts) if (p.step === 2) box.expandByObject(p.g);
+    if (box.isEmpty()) {
+      if (closeUp) fly = { t: reducedMotion ? 1 : 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: HOME.clone(), look: AIM.clone() };
+      closeUp = false;
+      return;
+    }
+    const look = box.getCenter(new THREE.Vector3());
+    const ball = box.getSize(new THREE.Vector3()).length() / 2;
+    const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect));
+    const dist = Math.max(controls.minDistance, (ball / Math.sin(half)) * 0.85);
+    const to = look.clone().addScaledVector(new THREE.Vector3(0.5, 0.55, 0.67).normalize(), dist);
+    closeUp = true;
+    fly = { t: reducedMotion ? 1 : 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   }
   const bbox = new THREE.Box3();
   function startPart(p) {
@@ -1076,6 +1096,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let introAt = (u) => camera.position.lerpVectors(START, HOME, ease(u));
   const finishIntro = () => {
     intro.done = true;
+    speakStep(); // the guide reads by itself on arrival (only while the voice switch of the page is on)
     camera.position.copy(HOME);
     controls.target.copy(AIM);
     controls.enabled = true;
@@ -1109,7 +1130,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle);
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];

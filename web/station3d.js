@@ -12,7 +12,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { stationWidget, analyse, WING } from "./stationsim.js";
-import { readAloud, stopReading } from "./speak.js";
+import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
 
 const TEXT = {
@@ -305,6 +305,7 @@ function makeEarth(loader, sunUniform, hi) {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8, // never fights with the ground under it (flicker far away)
       uniforms: { uMap: cloudMap, uSun: sunUniform },
       vertexShader: "varying vec3 vN; varying vec2 vUv; varying vec3 vL; void main(){ vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D uMap; uniform vec3 uSun; varying vec3 vN; varying vec2 vUv; varying vec3 vL;
@@ -842,11 +843,12 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       ends[side] += 9.4;
       add(m, 2, "fly");
     });
-    // radiators on the truss, on both sides of the middle
+    // Radiators on the truss, on both sides of the middle, side by side across it. They stay within 7.2 m of the middle: the solar wings turn
+    // round the truss and sweep everything from 8 m outwards, so nothing may stand there.
     for (let i = 0; i < design.radiators; i++) {
       const r = makeRadiator();
       const side = i % 2 === 0 ? 1 : -1;
-      r.position.set(-3.5, TRUSS_Y + 2.1, side * (6 + Math.floor(i / 2) * 4.2));
+      r.position.set([-1.8, 1.8, -0.6, 0.6][Math.floor(i / 2)] ?? 0, TRUSS_Y + 2.1, side * 5.4);
       add(r, 3, "deploy");
     }
     // docking ports: the node's sides first, then the ends of the chain
@@ -904,6 +906,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     if (n === step) return false;
     const forward = n > step;
     step = n;
+    lookAtStep(n);
     if (forward && !reducedMotion) {
       for (const p of parts) if (p.step <= step && p.state === "hidden") queue.push(p);
       queue.sort((a, b) => a.step - b.step);
@@ -968,6 +971,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   };
   const finishIntro = () => {
     intro.done = true;
+    speakStep(); // the guide reads by itself on arrival (only while the voice switch of the page is on)
     camera.position.copy(HOME);
     controls.target.copy(AIM);
     controls.enabled = true;
@@ -1001,7 +1005,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle);
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
@@ -1105,6 +1109,40 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     }
   }
 
+  // ---- While the guide speaks of the modules, the radiators, the docking ports and the robot arm, the camera flies close to them
+  // (steps 2 to 4); for the other steps it goes back to the view of the whole station.
+  // The solar wings sweep everything from 8 m beside the middle of the truss, so the camera looks nearly across the truss: at the modules,
+  // the ports and the arm from below, at the radiators from the side they face.
+  const LOOK = { 2: new THREE.Vector3(0.45, -0.85, 0.12).normalize(), 3: new THREE.Vector3(0.9, 0.4, 0.1).normalize(), 4: new THREE.Vector3(0.5, -0.82, 0.12).normalize() };
+  let glide = null;
+  function lookAtStep(n) {
+    if (!intro.done) return;
+    let pos = HOME.clone();
+    let aim = AIM.clone();
+    const box = new THREE.Box3();
+    if (n >= 2 && n <= 4) {
+      st.updateMatrixWorld(true);
+      for (const p of parts) if (p.step === n) box.expandByObject(p.g);
+    }
+    if (!box.isEmpty()) {
+      const CLOSE_DIR = LOOK[n];
+      aim = box.getCenter(new THREE.Vector3());
+      const right = new THREE.Vector3().crossVectors(camera.up, CLOSE_DIR).normalize();
+      const up = new THREE.Vector3().crossVectors(CLOSE_DIR, right);
+      const tanV = Math.tan((camera.fov * Math.PI) / 360);
+      const tanH = tanV * camera.aspect;
+      let dist = controls.minDistance + 4;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(aim);
+        dist = Math.max(dist, v.dot(CLOSE_DIR) + 1.1 * Math.max(Math.abs(v.dot(right)) / tanH, Math.abs(v.dot(up)) / tanV));
+      }
+      pos = aim.clone().addScaledVector(CLOSE_DIR, dist);
+    }
+    glide = { t: reducedMotion ? 1 : 0, pos0: camera.position.clone(), aim0: controls.target.clone(), pos, aim };
+  }
+  controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
+
   // ---- the frame
   drawGuide();
   const clock = new THREE.Clock();
@@ -1137,6 +1175,12 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       camera.lookAt(AIM);
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.8));
       if (intro.t >= intro.dur) finishIntro();
+    } else if (glide) {
+      glide.t = Math.min(1, glide.t + dt / 1.6);
+      const k = ease(glide.t);
+      camera.position.lerpVectors(glide.pos0, glide.pos, k);
+      controls.target.lerpVectors(glide.aim0, glide.aim, k);
+      if (glide.t >= 1) glide = null;
     }
     if (!test) psi += dt * orbitW * SPEED;
     spin += dt * ((2 * Math.PI) / 86164) * SPEED;

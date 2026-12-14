@@ -79,7 +79,6 @@ const TEXT = {
     sub: "Orbit. Power. Mission.",
     chShort: { leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
     chGoal: { leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
-    guideGoal: "Build a satellite that does its mission: the right orbit, enough power, and light enough for the rocket.",
     steps: [
       ["Pick the orbit", "Move the two sliders for the height and the tilt. The mission tells you which ones fit."],
       ["Power and instruments", "The panels and the battery must carry the satellite through the shadow of the Earth. Tick the instruments the mission needs."],
@@ -155,7 +154,6 @@ const TEXT = {
     sub: "Bahn. Strom. Mission.",
     chShort: { leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
     chGoal: { leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
-    guideGoal: "Baue einen Satelliten, der seine Mission schafft: die richtige Bahn, genug Strom, und leicht genug für die Rakete.",
     steps: [
       ["Bahn wählen", "Stelle die beiden Regler für Höhe und Neigung ein. Die Mission sagt dir, welche Werte passen."],
       ["Strom und Instrumente", "Die Solarzellen und die Batterie müssen den Satelliten durch den Erdschatten tragen. Hake die Instrumente an, die die Mission braucht."],
@@ -231,7 +229,6 @@ const TEXT = {
     sub: "軌道。電力。ミッション。",
     chShort: { leo: "地図", polar: "極", geo: "気象", nav: "測位" },
     chGoal: { leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
-    guideGoal: "ミッションを達成する人工衛星を作ろう：正しい軌道、十分な電力、ロケットで運べる軽さ。",
     steps: [
       ["軌道を選ぶ", "高度と傾きの2つのスライダーを動かします。合う値はミッションに書いてあります。"],
       ["電力と機器", "太陽電池とバッテリーで、地球の影の中を乗り切らなければなりません。ミッションに必要な機器にチェックを入れます。"],
@@ -307,7 +304,6 @@ const TEXT = {
     sub: "Орбита. Ток. Мисия.",
     chShort: { leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
     chGoal: { leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
-    guideGoal: "Построй спътник, който изпълнява мисията си: точната орбита, достатъчно ток и достатъчно лек за ракетата.",
     steps: [
       ["Избери орбитата", "Мести двата плъзгача за височината и наклона. Мисията казва кои стойности пасват."],
       ["Ток и уреди", "Слънчевите панели и батерията трябва да изкарат спътника през сянката на Земята. Отбележи уредите, които мисията изисква."],
@@ -498,7 +494,6 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const craftCard = card(tx.craft, foldable, "craft");
   const guide = guideCard({
     kit,
-    goal: tx.guideGoal,
     steps: tx.steps,
     foldable,
     shutAtFirst: hasPlayed,

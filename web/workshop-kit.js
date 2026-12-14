@@ -142,7 +142,7 @@ export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onS
   head.append(el("h4", "", kit.guideTitle));
   const row = el("div", "rk-steps");
   const text = el("p", "rk-guide-text");
-  c.append(head, el("p", "rk-goal-line", goal), row, text);
+  c.append(head, ...(goal ? [el("p", "rk-goal-line", goal)] : []), row, text);
   foldable(c, head, "guide", shutAtFirst);
   let step = 1;
   const draw = () => {

@@ -133,12 +133,12 @@ const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, statio
 // how fast the height shrinks in the dive, as a share of itself per second (the same on the map and on the island)
 const DIVE_RATE = 1.3;
 
-export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null, reopen = null }) {
+export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null }) {
   const tx = simsText(lang);
   const openSim = (id, quick, fromMap = false, rate = DIVE_RATE, link = {}) => {
     const sim = SIMS.find((x) => x.id === id);
-    // a visit that began with the flight over the map ends back in this list (the panel was closed for the flight)
-    const back = fromMap ? () => (diveLeave?.(), rerender(), reopen?.()) : rerender;
+    // closing a scene ends at the map, never back in this list (the panel was closed for the flight)
+    const back = fromMap ? () => (diveLeave?.(), rerender()) : rerender;
     return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), back, { quick, fromMap, rate, ...link }));
   };
   // First the map flies in an arc round the Earth and down into it, without a stop; while it is still falling at its speed, the picture of the
@@ -168,7 +168,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       if (sim.ready && CHALLENGE_COUNT[sim.id]) text.append(el("small", "sims-card-count", tx.done(done, CHALLENGE_COUNT[sim.id])));
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
-        // no page of its own: the card flies straight to the island, and closing it returns to this list
+        // no page of its own: the card flies straight to the island, and closing it ends at the map
         card.addEventListener("click", () => visit(sim));
       list.append(card);
     }

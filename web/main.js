@@ -2006,6 +2006,7 @@ function addClouds(planetMesh, planetRadius) {
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
       depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8, // never fights with the ground under it (flicker far away)
     })
   );
   planetMesh.add(clouds);

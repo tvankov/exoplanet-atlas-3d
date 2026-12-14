@@ -5,7 +5,7 @@
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
 import { closableMessage } from "./msgclose.js";
 import { openHub } from "./hub.js";
-import { readAloud } from "./speak.js";
+import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -606,6 +606,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8, // never fights with the ground under it (flicker far away)
       uniforms: { uMap: { value: null }, uSun: sunU },
       vertexShader: "varying vec3 vN; varying vec2 vUv; varying vec3 vL; void main(){ vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vL = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform sampler2D uMap; uniform vec3 uSun; varying vec3 vN; varying vec2 vUv; varying vec3 vL;
@@ -1110,7 +1111,10 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     },
     reset,
   };
-  panel.append(rocketWidget(lang, store, hooks), note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
+  const widget = rocketWidget(lang, store, hooks);
+  const guideLine = widget.querySelector(".rk-guide-text");
+  guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide
+  panel.append(widget, note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
 
   // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there
   const SITE_OF = { satellite: "satlab", rover: "rovfield" };
@@ -1147,6 +1151,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     controls.dispose();
     clearTimeout(changeTimer);
     sound.stop();
+    stopReading();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once: a phone allows only a few, and takes the oldest (the map) otherwise
     for (const g of [space, world]) g.traverse((o) => {
