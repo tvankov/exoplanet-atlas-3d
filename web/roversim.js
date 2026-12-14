@@ -40,6 +40,7 @@ const TEXT = {
     pict: ["Bigger wheels roll over bigger stones, but weigh more.", "One panel here stands for 0.5 m² of solar cells."],
     challenges: "Missions",
     ch: {
+      mars: ["Ice on Mars", "1,000 m to a place where water ice lies just under the ground, and drill for it (camera, spectrometer and drill). 14 sols."],
       moon: ["Ice on the Moon", "1,200 m into a crater at the south pole and drill for water ice (camera, spectrometer and drill). On the Moon, 1.62 m/s². 14 days."],
       crater: ["Crater floor", "300 m over fairly flat ground with small rocks. A camera is enough. 6 sols."],
       plain: ["The rocky plain", "900 m with bigger rocks; the camera and a spectrometer to read the rocks. 12 sols."],
@@ -76,8 +77,8 @@ const TEXT = {
     notToScale: "The rover and the rocks are drawn bigger than the ground; the slope is true.",
     sub: "Wheels. Power. Mars.",
     earthDays: [[/\bSols\b/g, "Days"], [/\bsols\b/g, "days"], [/\bsol\b/g, "day"]],
-    chShort: { moon: "Moon", crater: "Crater", plain: "Plain", hill: "Hill", drill: "Drill" },
-    chGoal: { moon: "1,200 m to the ice on the Moon, 14 days.", crater: "300 m, a camera, 6 sols.", plain: "900 m, camera and spectrometer, 12 sols.", hill: "500 m up 22°, camera and arm, 10 sols.", drill: "700 m, drill a sample, 12 sols." },
+    chShort: { mars: "Ice", moon: "Moon", crater: "Crater", plain: "Plain", hill: "Hill", drill: "Drill" },
+    chGoal: { mars: "1,000 m to the ice on Mars, 14 sols.", moon: "1,200 m to the ice on the Moon, 14 days.", crater: "300 m, a camera, 6 sols.", plain: "900 m, camera and spectrometer, 12 sols.", hill: "500 m up 22°, camera and arm, 10 sols.", drill: "700 m, drill a sample, 12 sols." },
     steps: [
       ["Pick the wheels", "Bigger wheels roll over bigger rocks and climb steeper slopes, but they weigh more. Six wheels climb better than four."],
       ["Energy and instruments", "Solar panels or a nuclear battery give the energy. Tick the instruments the mission needs."],
@@ -123,6 +124,7 @@ const TEXT = {
     pict: ["Größere Räder rollen über größere Steine, wiegen aber mehr.", "Ein Feld hier steht für 0,5 m² Solarzellen."],
     challenges: "Missionen",
     ch: {
+      mars: ["Eis auf dem Mars", "1.000 m zu einem Ort, wo Wassereis dicht unter dem Boden liegt, und danach bohren (Kamera, Spektrometer und Bohrer). 14 Sol."],
       moon: ["Eis auf dem Mond", "1.200 m in einen Krater am Südpol und nach Wassereis bohren (Kamera, Spektrometer und Bohrer). Auf dem Mond, 1,62 m/s². 14 Tage."],
       crater: ["Kraterboden", "300 m über ziemlich ebenen Boden mit kleinen Steinen. Eine Kamera genügt. 6 Sol."],
       plain: ["Die steinige Ebene", "900 m mit größeren Steinen; Kamera und Spektrometer, um die Steine zu untersuchen. 12 Sol."],
@@ -159,8 +161,8 @@ const TEXT = {
     notToScale: "Rover und Steine sind größer gezeichnet als der Boden; die Neigung stimmt.",
     sub: "Räder. Energie. Mars.",
     earthDays: [[/pro Sol\b/g, "pro Tag"], [/an einem Sol\b/g, "an einem Tag"], [/\bSol\b/g, "Tage"]],
-    chShort: { moon: "Mond", crater: "Krater", plain: "Ebene", hill: "Hügel", drill: "Bohrer" },
-    chGoal: { moon: "1.200 m zum Eis auf dem Mond, 14 Tage.", crater: "300 m, eine Kamera, 6 Sol.", plain: "900 m, Kamera und Spektrometer, 12 Sol.", hill: "500 m bergauf mit 22°, Kamera und Arm, 10 Sol.", drill: "700 m, eine Probe bohren, 12 Sol." },
+    chShort: { mars: "Eis", moon: "Mond", crater: "Krater", plain: "Ebene", hill: "Hügel", drill: "Bohrer" },
+    chGoal: { mars: "1.000 m zum Eis auf dem Mars, 14 Sol.", moon: "1.200 m zum Eis auf dem Mond, 14 Tage.", crater: "300 m, eine Kamera, 6 Sol.", plain: "900 m, Kamera und Spektrometer, 12 Sol.", hill: "500 m bergauf mit 22°, Kamera und Arm, 10 Sol.", drill: "700 m, eine Probe bohren, 12 Sol." },
     steps: [
       ["Räder wählen", "Größere Räder rollen über größere Steine und schaffen steilere Hänge, wiegen aber mehr. Sechs Räder klettern besser als vier."],
       ["Energie und Instrumente", "Solarzellen oder eine Atombatterie liefern die Energie. Hake die Instrumente an, die die Mission braucht."],
@@ -206,6 +208,7 @@ const TEXT = {
     pict: ["大きい車輪は大きい石を越えられますが、重くなります。", "パネル1枚は太陽電池0.5m²を表します。"],
     challenges: "ミッション",
     ch: {
+      mars: ["火星の氷", "水の氷が地面のすぐ下にある場所まで1,000 m進み、掘る（カメラ、分光計、ドリル）。14ソル。"],
       moon: ["月の氷", "南極のクレーターへ1,200 m進み、水の氷を掘る（カメラ、分光計、ドリル）。月面は1.62 m/s²。14日。"],
       crater: ["クレーターの底", "小さな岩のあるほぼ平らな地面を300 m。カメラだけで足ります。6ソル。"],
       plain: ["岩だらけの平原", "大きめの岩のある地面を900 m。カメラと、岩を調べる分光計。12ソル。"],
@@ -257,8 +260,8 @@ const TEXT = {
     sources: "出典：NASA（火星のデータシート 3.71 m/s²、mars.nasa.govのキュリオシティ、パーセヴェランス、スピリット、オポチュニティの情報、RPS）。残りはモデルの仮定です。",
     sub: "車輪。エネルギー。火星。",
     earthDays: [[/ソル/g, "日"]],
-    chShort: { moon: "月", crater: "クレーター", plain: "平原", hill: "丘", drill: "掘削" },
-    chGoal: { moon: "月の氷まで1,200 m、14日。", crater: "300 m、カメラ、6ソル。", plain: "900 m、カメラと分光計、12ソル。", hill: "傾斜22°を500 m、カメラとアーム、10ソル。", drill: "700 m、試料を掘る、12ソル。" },
+    chShort: { mars: "氷", moon: "月", crater: "クレーター", plain: "平原", hill: "丘", drill: "掘削" },
+    chGoal: { mars: "火星の氷まで1,000 m、14ソル。", moon: "月の氷まで1,200 m、14日。", crater: "300 m、カメラ、6ソル。", plain: "900 m、カメラと分光計、12ソル。", hill: "傾斜22°を500 m、カメラとアーム、10ソル。", drill: "700 m、試料を掘る、12ソル。" },
     steps: [
       ["車輪を選ぶ", "大きな車輪は大きな岩を乗り越え、急な坂も登れますが、重くなります。6輪は4輪より登れます。"],
       ["エネルギーと機器", "太陽電池か原子力電池がエネルギーを出します。ミッションに必要な機器にチェックを入れます。"],
@@ -289,6 +292,7 @@ const TEXT = {
     pict: ["По-големите колела минават през по-големи камъни, но тежат повече.", "Един панел тук означава 0,5 м² слънчеви клетки."],
     challenges: "Мисии",
     ch: {
+      mars: ["Лед на Марс", "1 000 m до място, където водният лед е плитко под повърхността, и сондиране (камера, спектрометър и сонда). 14 сола."],
       moon: ["Лед на Луната", "1 200 m в кратер на южния полюс и сондиране за воден лед (камера, спектрометър и сонда). На Луната, 1,62 m/s². 14 дни."],
       crater: ["Дъното на кратера", "300 м по доста равна земя с малки камъни. Камерата стига. 6 сола."],
       plain: ["Каменистата равнина", "900 м с по-големи камъни; камера и спектрометър за изследване на камъните. 12 сола."],
@@ -340,8 +344,8 @@ const TEXT = {
     sources: "Източници: НАСА (таблица за Марс, 3,71 m/s²; факти за Curiosity, Perseverance, Spirit и Opportunity на mars.nasa.gov; RPS). Останалото са допускания на модела.",
     sub: "Колела. Енергия. Марс.",
     earthDays: [[/Сола(?![а-я])/g, "Дни"], [/сола(?![а-я])/g, "дни"], [/сол(?![а-я])/g, "ден"]],
-    chShort: { moon: "Луна", crater: "Кратер", plain: "Равнина", hill: "Хълм", drill: "Сонда" },
-    chGoal: { moon: "1 200 m до леда на Луната, 14 дни.", crater: "300 м, камера, 6 сола.", plain: "900 м, камера и спектрометър, 12 сола.", hill: "500 м нагоре с 22°, камера и ръка, 10 сола.", drill: "700 м, пробиване на проба, 12 сола." },
+    chShort: { mars: "Лед", moon: "Луна", crater: "Кратер", plain: "Равнина", hill: "Хълм", drill: "Сонда" },
+    chGoal: { mars: "1 000 m до леда на Марс, 14 сола.", moon: "1 200 m до леда на Луната, 14 дни.", crater: "300 м, камера, 6 сола.", plain: "900 м, камера и спектрометър, 12 сола.", hill: "500 м нагоре с 22°, камера и ръка, 10 сола.", drill: "700 м, пробиване на проба, 12 сола." },
     steps: [
       ["Избери колелата", "По-големите колела минават през по-големи камъни и изкачват по-стръмни склонове, но тежат повече. Шест колела катерят по-добре от четири."],
       ["Енергия и уреди", "Слънчеви панели или ядрена батерия дават енергията. Отбележи уредите, които мисията изисква."],
@@ -376,6 +380,7 @@ const slider = (min, max, step, value, text) => {
 
 // the pictures of the missions and of the head
 const MISSION_ART = {
+  mars: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q10-18 22-6t22-8v22H2z" fill="#b9603a"/><ellipse cx="24" cy="39" rx="11" ry="4" fill="#6e3320"/><path d="M20 38l3-7 3 7zM26 40l3-5 2 5z" fill="#bfe4ff"/><circle cx="37" cy="10" r="4" fill="#ffd9a0"/></svg>`,
   moon: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q10-18 22-6t22-8v22H2z" fill="#9aa1b0"/><ellipse cx="24" cy="39" rx="11" ry="4" fill="#3c4356"/><path d="M20 38l3-7 3 7zM26 40l3-5 2 5z" fill="#bfe4ff"/><circle cx="37" cy="10" r="6" fill="#2f7fd8"/><path d="M34 8q4-2 6 2t-3 4q-4-1-3-6z" fill="#4fb36a"/></svg>`,
   crater: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 36q22-10 44 0v8H2z" fill="#b8693f"/><ellipse cx="24" cy="36" rx="14" ry="4" fill="#8a4a2a"/><ellipse cx="24" cy="35" rx="11" ry="2.6" fill="#a2593a"/><circle cx="36" cy="14" r="5" fill="#ffd9a0"/><rect x="14" y="26" width="14" height="5" rx="1.5" fill="#d4d6da"/><circle cx="17" cy="33" r="2.4" fill="#2a2d33"/><circle cx="25" cy="33" r="2.4" fill="#2a2d33"/><path d="M24 26v-5h3" stroke="#d4d6da" stroke-width="1.5" fill="none"/></svg>`,
   plain: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 38q22-6 44 0v8H2z" fill="#b8693f"/><path d="M6 38l3-7 5 2 2 5zM30 39l3-9 6 1 3 8zM19 40l2-5 4 1 1 4z" fill="#6b4a38"/><rect x="14" y="21" width="13" height="5" rx="1.5" fill="#d4d6da"/><circle cx="17" cy="29" r="2.3" fill="#2a2d33"/><circle cx="24" cy="29" r="2.3" fill="#2a2d33"/><path d="M20 21v-4h3" stroke="#d4d6da" stroke-width="1.5" fill="none"/></svg>`,

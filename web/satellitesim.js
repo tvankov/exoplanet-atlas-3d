@@ -32,6 +32,7 @@ const TEXT = {
     pict: ["The Earth and the orbit, drawn to scale.", "The dashed line is the equator. More tilt: the satellite sees more of the Earth.", "One panel here stands for 2 m² of solar cells.", "One cell here stands for 300 Wh. It powers the satellite in the shadow of the Earth."],
     challenges: "Missions",
     ch: {
+      mars: ["Relay for Mars", "Rover and base cannot always see the Earth: a relay that stays over the same place of Mars passes their radio on."],
       moon: ["Relay for the Moon", "A base at the south pole often cannot see the Earth: a relay round the Moon passes its radio on."],
       leo: ["Map the Earth", "A camera satellite in a low orbit, 400 to 900 km up."],
       polar: ["Pole to pole", "Camera and instrument in a sun-synchronous orbit between 600 and 800 km: the same time of day below it on every pass."],
@@ -80,9 +81,13 @@ const TEXT = {
     sources: "Sources: NASA (Earth fact sheet; SORCE, 1,361 W/m²; geostationary orbit), IERS (GM of the Earth), gps.gov (GPS orbit). The panel, battery and launcher numbers are model assumptions.",
     sub: "Orbit. Power. Mission.",
     moonLimit: "As one relay to the Moon at most",
+    moonEclipse: "Longest time in the Moon's shadow per orbit",
+    marsEclipse: "Longest time in the shadow of Mars per orbit",
+    marsLimit: "As one relay to Mars at most",
+    marsShadow: "in the shadow of Mars",
     moonShadow: "in the Moon's shadow",
-    chShort: { moon: "Moon", leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
-    chGoal: { moon: "Round the Moon over its poles, 2,000 to 8,000 km.", leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
+    chShort: { mars: "Mars", moon: "Moon", leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
+    chGoal: { mars: "Stay over one place of Mars: about 17,000 km, over the equator.", moon: "Round the Moon over its poles, 2,000 to 8,000 km.", leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
     steps: [
       ["Pick the orbit", "Move the two sliders for the height and the tilt. The mission tells you which ones fit."],
       ["Power and instruments", "The panels and the battery must carry the satellite through the shadow of the Earth. Tick the instruments the mission needs."],
@@ -94,6 +99,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Mass ${kg} kg · panels ${w} W · battery ${wh} Wh`,
     solveIntro: "This is one satellite that does the mission. Look at the orbit and at what it carries, then press Test the mission.",
     solveOrbit: {
+      mars: () => "17,032 km over the equator of Mars one orbit takes as long as a day there, 24.6 hours. Real relays fly much lower; this height is a plan.",
       moon: () => "Round the Moon over the poles. Real relays use stretched orbits; this model knows circles only.",
       leo: () => "Low orbits see the ground in detail, and the rocket lifts the most there.",
       polar: (inc) => `At this height a tilt of ${inc}° makes the orbit turn with the Sun, so that the light below stays the same.`,
@@ -111,6 +117,7 @@ const TEXT = {
     pict: ["Erde und Bahn, maßstäblich gezeichnet.", "Die gestrichelte Linie ist der Äquator. Mehr Neigung: Der Satellit sieht mehr von der Erde.", "Ein Feld hier steht für 2 m² Solarzellen.", "Eine Zelle hier steht für 300 Wh. Sie versorgt den Satelliten im Schatten der Erde."],
     challenges: "Missionen",
     ch: {
+      mars: ["Relais am Mars", "Rover und Basis sehen die Erde nicht immer: Ein Relais, das über demselben Ort des Mars steht, leitet ihren Funk weiter."],
       moon: ["Relais am Mond", "Eine Basis am Südpol sieht die Erde oft nicht: Ein Relais um den Mond leitet ihren Funk weiter."],
       leo: ["Die Erde kartieren", "Ein Kamerasatellit in einer niedrigen Bahn, 400 bis 900 km hoch."],
       polar: ["Von Pol zu Pol", "Kamera und Instrument in einer sonnensynchronen Bahn zwischen 600 und 800 km: Unter ihm ist bei jedem Überflug dieselbe Uhrzeit."],
@@ -159,9 +166,13 @@ const TEXT = {
     sources: "Quellen: NASA (Erd-Datenblatt; SORCE, 1.361 W/m²; geostationäre Bahn), IERS (GM der Erde), gps.gov (GPS-Bahn). Die Zahlen für Solarzellen, Batterie und Rakete sind Modellannahmen.",
     sub: "Bahn. Strom. Mission.",
     moonLimit: "Als ein Relais zum Mond höchstens",
+    moonEclipse: "Längste Zeit im Mondschatten pro Umlauf",
+    marsEclipse: "Längste Zeit im Marsschatten pro Umlauf",
+    marsLimit: "Als ein Relais zum Mars höchstens",
+    marsShadow: "im Schatten des Mars",
     moonShadow: "im Schatten des Mondes",
-    chShort: { moon: "Mond", leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
-    chGoal: { moon: "Um den Mond über die Pole, 2.000 bis 8.000 km.", leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
+    chShort: { mars: "Mars", moon: "Mond", leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
+    chGoal: { mars: "Über einem Ort des Mars stehen: etwa 17.000 km, über dem Äquator.", moon: "Um den Mond über die Pole, 2.000 bis 8.000 km.", leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
     steps: [
       ["Bahn wählen", "Stelle die beiden Regler für Höhe und Neigung ein. Die Mission sagt dir, welche Werte passen."],
       ["Strom und Instrumente", "Die Solarzellen und die Batterie müssen den Satelliten durch den Erdschatten tragen. Hake die Instrumente an, die die Mission braucht."],
@@ -173,6 +184,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Masse ${kg} kg · Solarzellen ${w} W · Batterie ${wh} Wh`,
     solveIntro: "Das ist ein Satellit, der die Mission schafft. Sieh dir die Bahn an und was er trägt, und drücke dann Mission testen.",
     solveOrbit: {
+      mars: () => "17.032 km über dem Äquator des Mars dauert ein Umlauf so lange wie ein Tag dort, 24,6 Stunden. Heutige Relais fliegen viel tiefer; diese Höhe ist ein Plan.",
       moon: () => "Um den Mond über die Pole. Echte Relais nutzen gestreckte Bahnen; das Modell kennt nur Kreise.",
       leo: () => "Niedrige Bahnen zeigen den Boden genau, und die Rakete trägt dort am meisten.",
       polar: (inc) => `In dieser Höhe lässt eine Neigung von ${inc}° die Bahn mit der Sonne mitdrehen, sodass das Licht unten gleich bleibt.`,
@@ -190,6 +202,7 @@ const TEXT = {
     pict: ["地球と軌道を実際の比率で描いています。", "点線は赤道です。傾きが大きいほど、地球の広い範囲が見えます。", "パネル1枚は太陽電池2m²を表します。", "電池1個は300Whを表します。地球の影の中で衛星に電力を送ります。"],
     challenges: "ミッション",
     ch: {
+      mars: ["火星の中継衛星", "探査車や基地からは地球がいつも見えるわけではない。火星の同じ地点の上にとどまる中継衛星が電波を届けます。"],
       moon: ["月の中継衛星", "南極の基地からは地球が見えないことが多い。月を回る中継衛星が電波を届けます。"],
       leo: ["地球の地図を作る", "低い軌道（高度400〜900 km）のカメラ衛星。"],
       polar: ["極から極へ", "高度600〜800 kmの太陽同期軌道にカメラと観測機器：通過するたびに真下の時刻が同じになります。"],
@@ -238,9 +251,13 @@ const TEXT = {
     sources: "出典：NASA（地球のデータシート、SORCE 1,361 W/m²、静止軌道）、IERS（地球のGM）、gps.gov（GPS軌道）。太陽電池、バッテリー、ロケットの数値はモデルの仮定です。",
     sub: "軌道。電力。ミッション。",
     moonLimit: "月へ送る中継衛星は最大",
+    moonEclipse: "1周のうち月の影にいる最長時間",
+    marsEclipse: "1周のうち火星の影にいる最長時間",
+    marsLimit: "火星へ送る中継衛星は最大",
+    marsShadow: "火星の影の中",
     moonShadow: "月の影の中",
-    chShort: { moon: "月", leo: "地図", polar: "極", geo: "気象", nav: "測位" },
-    chGoal: { moon: "月の極を通る軌道、2,000〜8,000 km。", leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
+    chShort: { mars: "火星", moon: "月", leo: "地図", polar: "極", geo: "気象", nav: "測位" },
+    chGoal: { mars: "火星の一地点の上にとどまる：約17,000 km、赤道上。", moon: "月の極を通る軌道、2,000〜8,000 km。", leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
     steps: [
       ["軌道を選ぶ", "高度と傾きの2つのスライダーを動かします。合う値はミッションに書いてあります。"],
       ["電力と機器", "太陽電池とバッテリーで、地球の影の中を乗り切らなければなりません。ミッションに必要な機器にチェックを入れます。"],
@@ -252,6 +269,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `質量 ${kg} kg · 太陽電池 ${w} W · バッテリー ${wh} Wh`,
     solveIntro: "ミッションを達成する人工衛星の一例です。軌道と積んでいるものを見てから、ミッションをテストを押してください。",
     solveOrbit: {
+      mars: () => "火星の赤道上17,032 kmでは、1周が火星の1日（24.6時間）と同じです。今の中継衛星はもっと低く飛んでおり、この高度は構想です。",
       moon: () => "月の極を通る軌道。実際の中継衛星は細長い軌道を使いますが、このモデルは円だけです。",
       leo: () => "低い軌道は地上が細かく見え、ロケットも最も多く運べます。",
       polar: (inc) => `この高度では傾き${inc}°にすると軌道が太陽と一緒に回り、下の光の当たり方が変わりません。`,
@@ -269,6 +287,7 @@ const TEXT = {
     pict: ["Земята и орбитата, начертани в мащаб.", "Пунктирът е екваторът. По-голям наклон: спътникът вижда повече от Земята.", "Един панел тук означава 2 м² слънчеви клетки.", "Една клетка тук означава 300 Втч. Тя захранва спътника в сянката на Земята."],
     challenges: "Мисии",
     ch: {
+      mars: ["Реле при Марс", "Роувърът и базата не винаги виждат Земята: реле над едно и също място на Марс препредава радиото им."],
       moon: ["Реле при Луната", "База на южния полюс често не вижда Земята: реле около Луната препредава радиото ѝ."],
       leo: ["Картата на Земята", "Спътник с камера в ниска орбита, на 400 до 900 км."],
       polar: ["От полюс до полюс", "Камера и уред в слънчево-синхронна орбита между 600 и 800 км: под него е едно и също часът при всяко преминаване."],
@@ -317,9 +336,13 @@ const TEXT = {
     sources: "Източници: НАСА (таблица за Земята; SORCE, 1361 W/m²; геостационарна орбита), IERS (GM на Земята), gps.gov (орбитата на GPS). Числата за панелите, батерията и ракетата са допускания на модела.",
     sub: "Орбита. Ток. Мисия.",
     moonLimit: "Като реле към Луната най-много",
+    moonEclipse: "Най-дълго време в сянката на Луната за оборот",
+    marsEclipse: "Най-дълго време в сянката на Марс за оборот",
+    marsLimit: "Като реле към Марс най-много",
+    marsShadow: "в сянката на Марс",
     moonShadow: "в сянката на Луната",
-    chShort: { moon: "Луна", leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
-    chGoal: { moon: "Около Луната над полюсите, 2 000 до 8 000 km.", leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
+    chShort: { mars: "Марс", moon: "Луна", leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
+    chGoal: { mars: "Над едно място на Марс: около 17 000 km, над екватора.", moon: "Около Луната над полюсите, 2 000 до 8 000 km.", leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
     steps: [
       ["Избери орбитата", "Мести двата плъзгача за височината и наклона. Мисията казва кои стойности пасват."],
       ["Ток и уреди", "Слънчевите панели и батерията трябва да изкарат спътника през сянката на Земята. Отбележи уредите, които мисията изисква."],
@@ -331,6 +354,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Маса ${kg} кг · панели ${w} W · батерия ${wh} Wh`,
     solveIntro: "Това е един спътник, който изпълнява мисията. Виж орбитата и какво носи, после натисни Тествай мисията.",
     solveOrbit: {
+      mars: () => "На 17 032 km над екватора на Марс една обиколка трае колкото денонощието там, 24,6 часа. Днешните релета летят много по-ниско; тази височина е план.",
       moon: () => "Около Луната над полюсите. Истинските релета ползват издължени орбити; моделът знае само кръгови.",
       leo: () => "Ниските орбити виждат земята в детайли и ракетата вдига най-много там.",
       polar: (inc) => `На тази височина наклон от ${inc}° кара орбитата да се върти със Слънцето и светлината отдолу остава една и съща.`,
@@ -361,6 +385,7 @@ const slider = (min, max, step, value, text) => {
 
 // the pictures of the missions and of the head
 const MISSION_ART = {
+  mars: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#d9774a"/><path d="M15 22q8-3 18 2M16 30q8 2 14-1" stroke="#a54f2c" stroke-width="2.2" fill="none"/><ellipse cx="24" cy="25" rx="21" ry="8" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="38" y="20" width="8" height="5" rx="1" fill="#ffd25a"/></svg>`,
   moon: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#c9ced9"/><circle cx="20" cy="21" r="2.6" fill="#99a1b3"/><circle cx="28" cy="29" r="2.2" fill="#99a1b3"/><ellipse cx="24" cy="25" rx="9" ry="21" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="28" y="4" width="8" height="5" rx="1" fill="#ffd25a"/></svg>`,
   leo: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="30" r="14" fill="#2f7fd8"/><path d="M15 25q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="30" rx="21" ry="7" transform="rotate(-20 24 30)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="35" y="9" width="9" height="4" rx="1" transform="rotate(-20 40 11)" fill="#ffd25a"/></svg>`,
   polar: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M18 20q6-4 8 1t-3 8q-5 3-8-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="9" ry="21" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="21" y="1" width="7" height="4" rx="1" fill="#ffd25a"/><circle cx="6" cy="9" r="4" fill="#ffd25a"/><path d="M6 15v4M2 12l-2 1M12 11l3-1" stroke="#ffd25a" stroke-width="1.4" stroke-linecap="round"/></svg>`,
@@ -441,7 +466,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }));
   const skins = {}; // the Earth, and the Moon for the mission round it
   const wear = () => {
-    const file = challenge.body === "moon" ? "textures/moon.jpg" : "textures/earth_day.jpg";
+    const file = challenge.body ? `textures/${challenge.body}.jpg` : "textures/earth_day.jpg";
     skins[file] ??= new THREE.TextureLoader().load(file, () => (earth.material.needsUpdate = true));
     skins[file].colorSpace = THREE.SRGBColorSpace;
     earth.material.map = skins[file];
@@ -497,7 +522,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     const inc = (design.incDeg * Math.PI) / 180;
     const T = periodS(design.altKm, BODIES[challenge.body]);
     simT += dt * (T / 12); // one orbit in 12 seconds, the Earth turns with the real ratio
-    earth.rotation.y = (simT * 2 * Math.PI) / (challenge.body === "moon" ? 27.32 * 86400 : SIDEREAL_DAY_S);
+    earth.rotation.y = (simT * 2 * Math.PI) / ({ moon: 27.32 * 86400, mars: 88643 }[challenge.body] ?? SIDEREAL_DAY_S);
     const p = orbitPos(a, (simT * 2 * Math.PI) / T, inc);
     sat.position.copy(p);
     sat.lookAt(0, 0, 0);
@@ -505,7 +530,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     const inShadow = along < 0 && p.clone().addScaledVector(SUN, -along).length() < 1;
     if (inShadow !== shadowNow) {
       shadowNow = inShadow;
-      stateOut.textContent = shadowNow ? `🌑 ${challenge.body === "moon" ? tx.moonShadow : tx.shadow}` : `☀ ${tx.sun}`;
+      stateOut.textContent = shadowNow ? `🌑 ${challenge.body ? tx[`${challenge.body}Shadow`] : tx.shadow}` : `☀ ${tx.sun}`;
     }
   });
   stateOut.textContent = `☀ ${tx.sun}`;
@@ -601,10 +626,10 @@ export function satelliteWidget(lang, store, hooks = {}) {
     const hrs = r.period / 3600;
     readsOut.replaceChildren(
       el("p", "", `${tx.period}: ${hrs >= 2 ? `${nf(hrs, 1)} h` : `${nf(r.period / 60)} min`} · ${tx.speed}: ${nf(r.speed / 1000, 2)} km/s`),
-      el("p", "", `${tx.eclipse}: ${nf(r.eclipseS / 60)} min (${nf(r.share * 100)} %)`),
+      el("p", "", `${challenge.body ? tx[`${challenge.body}Eclipse`] : tx.eclipse}: ${nf(r.eclipseS / 60)} min (${nf(r.share * 100)} %)`),
       el("p", r.powerOk ? "" : "rocket-warn", `${tx.power}: ${nf(r.generationW)} W · ${nf(r.neededGenW)} W ${tx.needPower}`),
       el("p", r.batteryOk ? "" : "rocket-warn", `${tx.battery}: ${nf(design.batteryWh)} Wh · ${nf(r.batteryNeedWh)} Wh ${tx.needBattery.toLowerCase()}`),
-      el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${challenge.body === "moon" ? tx.moonLimit : tx.limit} ${nf(r.limitKg)} kg`)
+      el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${challenge.body ? tx[`${challenge.body}Limit`] : tx.limit} ${nf(r.limitKg)} kg`)
     );
     // what the mission asks for, ticked off as the satellite changes
     const sync = sunSyncDeg(design.altKm);

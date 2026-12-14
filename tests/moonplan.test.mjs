@@ -57,3 +57,28 @@ test("the saved designs that passed are kept when two devices meet", () => {
   const b = { rocket: { done: {}, built: { moon: { payloadT: 30 }, orbit: { payloadT: 1 } }, t: 20 } };
   assert.deepEqual(mergeSims(a, b).rocket.built, { moon: { payloadT: 30 }, orbit: { payloadT: 1 } });
 });
+
+test("the Mars programme: every mission can be done, and its steps open one after the other", async () => {
+  const base = await import("../web/moonbase-model.js");
+  const mars = (list) => list.find((c) => c.id === "mars");
+  for (const [list, solve, stars] of [
+    [ROCKET, solveRocket, rocketRating],
+    [SAT, solveSat, satRating],
+    [ROVER, solveRover, roverRating],
+    [base.CHALLENGES, base.solveDesign, base.rating],
+  ]) {
+    const d = solve(mars(list));
+    assert.ok(d, "a design is found");
+    assert.ok(stars(d, mars(list)).stars >= 2);
+  }
+  // Kepler: at 17,032 km one orbit takes a sol, 24.6 hours
+  assert.ok(Math.abs(periodS(17032, BODIES.mars) / 3600 - 24.62) < 0.05);
+  assert.deepEqual(base.missionsOf("mars").map((c) => c.id), ["mars"]);
+  assert.equal(base.missionsOf("moon").length, 4);
+  // on Mars the radiation is weaker than on the Moon, and the night is short
+  const d = base.solveDesign(mars(base.CHALLENGES));
+  assert.equal(d.site, "mars");
+  assert.equal(base.analyse(d).nightH, base.SOL_H / 2);
+  assert.deepEqual(progress({ moonbase: { done: { mars: 1 } } }, "moon").map((s) => s.done), [false, false, false, false]);
+  assert.deepEqual(progress({ rocket: { done: { mars: 1 } } }, "mars").map((s) => s.open), [true, true, false, false]);
+});

@@ -318,6 +318,7 @@ export function leadTo(at, showBuild) {
 // The Moon programme opens a workshop with its mission chosen, and the Moon base looks at what the other workshops saved (sims.js sets both).
 let wanted = null;
 export const wantMission = (id) => (wanted = id);
+export const peekMission = () => wanted;
 export function takeMission() {
   const id = wanted;
   wanted = null;

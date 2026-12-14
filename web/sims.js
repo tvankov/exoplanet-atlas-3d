@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
-import { progress } from "./moonplan-model.js";
+import { progress, PROGRAMMES } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -129,14 +129,35 @@ export function simStore(explorer, id) {
   };
 }
 
-const CHALLENGE_COUNT = { rocket: 6, satellite: 5, rover: 5, moonbase: 4, station: 4 };
+const CHALLENGE_COUNT = { rocket: 7, satellite: 6, rover: 6, moonbase: 4, station: 4 };
 
-// the Moon programme over the list: four steps, each opens when the one before is done
-const PLAN = {
-  en: { title: "Moon programme", sub: "What you build and pass is saved and opens the next step.", done: "done", locked: "locked", steps: { rocket: "Rocket to the Moon", relay: "Relay round the Moon", rover: "Rover to the ice", base: "Moon base" } },
-  de: { title: "Mondprogramm", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", done: "geschafft", locked: "gesperrt", steps: { rocket: "Rakete zum Mond", relay: "Funkrelais am Mond", rover: "Rover zum Eis", base: "Mondbasis" } },
-  ja: { title: "月面計画", sub: "作って合格したものは保存され、次の段階が開きます。", done: "達成", locked: "未開放", steps: { rocket: "月へのロケット", relay: "月の中継衛星", rover: "氷へ向かう探査車", base: "月面基地" } },
-  bg: { title: "Лунна програма", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", done: "готово", locked: "заключено", steps: { rocket: "Ракета към Луната", relay: "Реле при Луната", rover: "Роувър към леда", base: "Лунна база" } },
+// The two groups of the list: the programmes, step by step, and everything to explore freely.
+// A programme that is not built yet stands there as "soon".
+const PROGRAMS = {
+  en: {
+    programmes: "Programmes", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", done: "done", locked: "locked",
+    moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Relay round the Moon", rover: "Rover to the ice", base: "Moon base" } },
+    mars: { title: "Mars programme", steps: { rocket: "Rocket to Mars", relay: "Relay round Mars", rover: "Rover to the ice", base: "Mars base" } },
+    soon: { titan: ["Titan programme", "A flying drone on Saturn's largest moon."], europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
+  },
+  de: {
+    programmes: "Programme", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", done: "geschafft", locked: "gesperrt",
+    moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkrelais am Mond", rover: "Rover zum Eis", base: "Mondbasis" } },
+    mars: { title: "Marsprogramm", steps: { rocket: "Rakete zum Mars", relay: "Funkrelais am Mars", rover: "Rover zum Eis", base: "Marsbasis" } },
+    soon: { titan: ["Titanprogramm", "Eine Flugdrohne auf dem größten Mond des Saturn."], europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
+  },
+  ja: {
+    programmes: "プログラム", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", done: "達成", locked: "未開放",
+    moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "月の中継衛星", rover: "氷へ向かう探査車", base: "月面基地" } },
+    mars: { title: "火星計画", steps: { rocket: "火星へのロケット", relay: "火星の中継衛星", rover: "氷へ向かう探査車", base: "火星基地" } },
+    soon: { titan: ["タイタン計画", "土星最大の衛星を飛ぶドローン。"], europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
+  },
+  bg: {
+    programmes: "Програми", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", done: "готово", locked: "заключено",
+    moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Реле при Луната", rover: "Роувър към леда", base: "Лунна база" } },
+    mars: { title: "Марсианска програма", steps: { rocket: "Ракета към Марс", relay: "Реле при Марс", rover: "Роувър към леда", base: "Марсианска база" } },
+    soon: { titan: ["Програма Титан", "Летящ дрон на най-голямата луна на Сатурн."], europa: ["Програма Европа", "Орбитална сонда и спускаем апарат, който пробива леда."], asteroid: ["Програма Астероиди", "Откриване, отклоняване и добив от астероиди."] },
+  },
 };
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
@@ -177,21 +198,43 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       node.removeAttribute("aria-busy");
     });
   };
-  const plan = PLAN[lang] ?? PLAN.en;
-  const moon = el("section", "sims-plan");
-  const rows = progress(explorer.getState().sims).map((step, i) => {
-    const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
-    row.type = "button";
-    row.disabled = !step.open;
-    row.append(el("i", "", step.done ? "✓" : String(i + 1)), el("span", "", plan.steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
-    row.addEventListener("click", () => {
-      wantMission(step.mission);
-      enter(row, SIMS.find((x) => x.id === step.sim));
+  const plan = PROGRAMS[lang] ?? PROGRAMS.en;
+  const nodes = [el("p", "hint sims-intro", tx.intro), el("h2", "sims-group", plan.programmes), el("p", "hint sims-intro", plan.sub)];
+  // one box per programme; the first one that is not finished stands open
+  let openOne = true;
+  for (const id of Object.keys(PROGRAMMES)) {
+    const steps = progress(explorer.getState().sims, id);
+    const count = steps.filter((x) => x.done).length;
+    const box = el("details", "sims-plan");
+    box.open = openOne && count < steps.length;
+    if (box.open) openOne = false;
+    const head = el("summary", "");
+    head.append(el("strong", "", plan[id].title), el("small", "", `${count} / ${steps.length}`));
+    box.append(head);
+    steps.forEach((step, i) => {
+      const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
+      row.type = "button";
+      row.disabled = !step.open;
+      row.append(el("i", "", step.done ? "✓" : String(i + 1)), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
+      row.addEventListener("click", () => {
+        wantMission(step.mission);
+        enter(row, SIMS.find((x) => x.id === step.sim));
+      });
+      box.append(row);
     });
-    return row;
-  });
-  moon.append(el("strong", "", plan.title), el("p", "hint", plan.sub), ...rows);
-  const nodes = [el("p", "hint sims-intro", tx.intro), moon];
+    nodes.push(box);
+  }
+  const later = el("div", "sims-list sims-later");
+  for (const [name, sub] of Object.values(plan.soon)) {
+    const card = el("button", "sims-card soon");
+    card.type = "button";
+    card.disabled = true;
+    const text = el("span", "sims-card-text");
+    text.append(el("strong", "", name), el("small", "", sub));
+    card.append(text, el("span", "sims-card-tag", tx.soon));
+    later.append(card);
+  }
+  nodes.push(later, el("h2", "sims-group", plan.free));
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
     for (const sim of SIMS.filter((s) => s.kind === kind)) {
@@ -201,7 +244,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       card.disabled = !sim.ready;
       const text = el("span", "sims-card-text");
       text.append(el("strong", "", name), el("small", "", sub));
-      const done = Object.keys(explorer.getState().sims?.[sim.id]?.done ?? {}).length;
+      const done = Object.keys(explorer.getState().sims?.[sim.id]?.done ?? {}).filter((k) => sim.id !== "moonbase" || k !== "mars").length;
       if (sim.ready && CHALLENGE_COUNT[sim.id]) text.append(el("small", "sims-card-count", tx.done(done, CHALLENGE_COUNT[sim.id])));
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)

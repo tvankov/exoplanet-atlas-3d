@@ -9,12 +9,12 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
-import { chapters } from "./workshop-kit.js";
+import { chapters, peekMission } from "./workshop-kit.js";
 import { onPress } from "./presspick.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { plainTexture, labelTexture } from "./workshop3d.js";
 import { hullTextures, foilTextures, cellTexture, padTexture, bagTextures } from "./basetex.js";
-import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
+import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR, SOL_H } from "./moonbasesim.js";
 import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
 
@@ -82,7 +82,43 @@ const TEXT = {
     ],
   },
 };
-const textOf = (lang) => TEXT[lang] ?? TEXT.en;
+// the same place on Mars: its own words
+const MARS_TEXT = {
+  en: {
+    title: "Mars base",
+    iceBtn: "Show the crater with ice",
+    iceLabel: "A crater with ice",
+    iceNote: "On Mars water ice lies under the ground over wide areas, and in some craters near the poles it is open all year: Korolev crater is filled with it (seen by ESA's Mars Express). The crater on the horizon stands for such a place.",
+    sunNote: "A day on Mars lasts 24 hours and 40 minutes, almost like on the Earth. The sky is butterscotch from the fine dust in the air (in the picture much faster).",
+    steps: [
+      ["Landing site and lander", "Coming down on Mars is hard: a heat shield, a parachute and at last engines brake the lander. The base stands on a plain where water ice lies just under the ground."],
+      ["Power", "Solar panels get less than half the light they would get at the Earth, and dust settles on them. The white containers are batteries for the night; the small nuclear reactor works day and night, also in a dust storm."],
+      ["Habitat modules", "Pressurised tubes where people live and work: a hub in the middle and modules like rooms. The air of Mars is thin and nearly all carbon dioxide, so the shell holds the pressure."],
+      ["Soil shield", "Mars has thin air and no magnetic field, so cosmic rays reach the ground. Robots pile soil over the modules. Press the button below to hide it and look inside."],
+      ["Air and water", "The airlock lets people in and out. The mine takes ice out of the ground, and the plant cleans it. Water is drunk and also split into oxygen and hydrogen. The greenhouse is a garden under glass."],
+      ["Radio, rover, test", "The dish sends to the relay round Mars and on to the Earth, 55 to 400 million km away: a radio signal needs 3 to 22 minutes. Now press the test: the stay runs fast, and you see whether the power lasts."],
+    ],
+  },
+  de: {
+    title: "Marsbasis",
+    iceBtn: "Krater mit Eis zeigen",
+    iceLabel: "Ein Krater mit Eis",
+    iceNote: "Auf dem Mars liegt in weiten Gebieten Wassereis unter dem Boden, und in manchen Kratern nahe den Polen liegt es das ganze Jahr offen: Der Krater Korolev ist damit gefüllt (gesehen von der ESA-Sonde Mars Express). Der Krater am Horizont steht für so einen Ort.",
+    sunNote: "Ein Tag auf dem Mars dauert 24 Stunden und 40 Minuten, fast wie auf der Erde. Der Himmel ist wegen des feinen Staubs in der Luft ockerfarben (im Bild viel schneller).",
+    steps: [
+      ["Landeplatz und Lander", "Die Landung auf dem Mars ist schwer: Hitzeschild, Fallschirm und zuletzt Triebwerke bremsen den Lander. Die Basis steht auf einer Ebene, wo Wassereis dicht unter dem Boden liegt."],
+      ["Strom", "Solarzellen bekommen weniger als halb so viel Licht wie bei der Erde, und Staub setzt sich auf sie. Die weißen Container sind Batterien für die Nacht; der kleine Kernreaktor arbeitet Tag und Nacht, auch im Staubsturm."],
+      ["Wohnmodule", "Röhren unter Druck, in denen Menschen leben und arbeiten: in der Mitte ein Knoten, daran Module wie Zimmer. Die Luft des Mars ist dünn und fast nur Kohlendioxid, darum hält die Hülle den Druck."],
+      ["Schutz aus Marsboden", "Der Mars hat dünne Luft und kein Magnetfeld, darum erreicht kosmische Strahlung den Boden. Roboter schütten Erde über die Module. Mit dem Knopf unten blendest du sie aus und schaust hinein."],
+      ["Luft und Wasser", "Die Schleuse lässt Menschen hinaus und hinein. Die Mine holt Eis aus dem Boden, die Anlage reinigt das Wasser. Es wird getrunken und auch in Sauerstoff und Wasserstoff gespalten. Das Gewächshaus ist ein Garten unter Glas."],
+      ["Funk, Rover, Test", "Die Schüssel sendet zum Relais am Mars und weiter zur Erde, 55 bis 400 Millionen km entfernt: Ein Funksignal braucht 3 bis 22 Minuten. Starte jetzt den Test: Der Aufenthalt läuft im Zeitraffer, und du siehst, ob der Strom reicht."],
+    ],
+  },
+};
+const textOf = (lang, mars = false) => {
+  const tx = TEXT[lang] ?? TEXT.en;
+  return mars ? { ...tx, ...(MARS_TEXT[lang] ?? MARS_TEXT.en) } : tx;
+};
 
 // ---------------------------------------------------------------- small helpers
 const ease = (t) => t * t * (3 - 2 * t);
@@ -542,7 +578,8 @@ function lunarEnv(renderer, sunDir, earthDir) {
 
 // ---------------------------------------------------------------- the open island: the Moon base
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
-  const tx = textOf(lang);
+  const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
+  const tx = textOf(lang, mars);
   const steps = tx.steps;
   const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const DEV = /[?&]dev(&|$)/.test(location.search);
@@ -665,7 +702,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     shown.k += (want.k - shown.k) * a;
     setSun(shown.az, shown.el, shown.k);
     const night = 1 - Math.min(1, Math.max(0, shown.k));
-    hemi.intensity = 0.45 + 0.85 * night;
+    hemi.intensity = mars ? 1.1 : 0.45 + 0.85 * night;
+    if (mars) {
+      scene.background.lerpColors(marsDay, marsNight, night);
+      scene.fog.color.copy(scene.background);
+      starDots.visible = night > 0.8;
+    }
     hemi.color.lerpColors(daySky, nightSky, night);
     hemi.groundColor.lerpColors(dayGround, nightGround, night);
   };
@@ -682,7 +724,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
   starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })));
+  const starDots = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
+  scene.add(starDots);
   const loader = new THREE.TextureLoader();
   const milky = new THREE.Mesh(new THREE.SphereGeometry(12500, 48, 32), new THREE.MeshBasicMaterial({ color: 0xc8c8c8, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }));
   // The bright middle of the band (at +x in the photo's sphere) stands above the mountains where the first view looks, and the band
@@ -723,6 +766,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   );
   glow.position.copy(earth.position);
   scene.add(glow);
+
+  // ---- Mars: a butterscotch sky with haze, no Earth and no stars by day, a smaller Sun
+  if (mars) {
+    scene.background = new THREE.Color(0xc4976f);
+    scene.fog = new THREE.Fog(0xc4976f, 500, 11000);
+    daySky.set(0xd8ab84);
+    nightSky.set(0x6f7390);
+    dayGround.set(0x6b3a22);
+    nightGround.set(0x2a1c18);
+    hemi.color.copy(daySky);
+    hemi.groundColor.copy(dayGround);
+    hemi.intensity = 1.1;
+    for (const o of [milky, earth, glow]) o.visible = false;
+    sunDisc.scale.setScalar(0.66);
+  }
+  const marsDay = new THREE.Color(0xc4976f);
+  const marsNight = new THREE.Color(0x0b0a10);
 
   // ---- the ground
   const rnd = mulberry32(20261212);
@@ -816,7 +876,13 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const ground = new THREE.Mesh(moon.geo, groundMat);
   ground.receiveShadow = true;
   scene.add(ground);
-  scene.add(makeRocks(moon.groundY, rnd, regolith));
+  const rocks = makeRocks(moon.groundY, rnd, regolith);
+  scene.add(rocks);
+  if (mars) {
+    // the same ground and rocks, in the rust colour of Mars
+    groundMat.color.set(0xd4815a);
+    rocks.traverse((o) => o.isMesh && o.material.color.set(0x9a5a3e));
+  }
   const groundY = moon.groundY;
   // the name of the big crater, on a board that always faces the camera
   const iceSign = (() => {
@@ -832,7 +898,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.font = "600 46px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(textOf(lang).iceLabel, 512, 58);
+    g.fillText(tx.iceLabel, 512, 58);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
@@ -871,7 +937,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     yellow: e({ color: 0xdfb21c, metalness: 0.3, roughness: 0.5 }),
     visor: e({ color: 0xd4a64a, metalness: 1, roughness: 0.08 }),
     green: new THREE.MeshStandardMaterial({ color: 0x3f8f3a, roughness: 0.8 }),
-    dust: new THREE.MeshStandardMaterial({ color: 0xa8a69f, map: regolith, bumpMap: regolith, bumpScale: 1.6, roughness: 1, metalness: 0 }),
+    dust: new THREE.MeshStandardMaterial({ color: mars ? 0xb5714c : 0xa8a69f, map: regolith, bumpMap: regolith, bumpScale: 1.6, roughness: 1, metalness: 0 }),
     pad: new THREE.MeshStandardMaterial({ map: padTexture(), bumpMap: regolith, bumpScale: 1.2, roughness: 0.95, metalness: 0 }),
     flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 3.2, 1.1), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   };
@@ -1289,7 +1355,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // 5
     add(makeAirlock(), 4, "land");
     add(makePlant(), 4, "land");
-    if (design.mine && design.site === "pole") add(makeMine(), 4, "land");
+    if (design.mine && SITES[design.site].ice) add(makeMine(), 4, "land");
     add(makeGreenhouse(), 4, "land");
     // 6
     add(makeDish(), 5, "land");
@@ -1517,6 +1583,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let analysis = null;
   let book = null; // the chapters of the panel
   const hooks = {
+    world: mars ? "mars" : "moon",
     change(d, r) {
       design = d;
       analysis = r;
@@ -1660,7 +1727,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     let az;
     let el;
     let f;
-    if (T.d.site === "equator") {
+    if (mars) {
+      T.shown = (T.shown ?? 0) + dt / 6; // one sol of the picture in six seconds
+      const p = T.shown % 1;
+      const day = p < 0.5;
+      el = day ? 40 * Math.sin(p * 2 * Math.PI) : -10;
+      az = 90 + Math.min(1, p / 0.5) * 180;
+      f = day && el > 0 ? Math.min(1, Math.sin((el * Math.PI) / 180) * 3) : 0;
+    } else if (T.d.site === "equator") {
       const day = phase < 0.5;
       el = day ? 85 * Math.sin(phase * 2 * Math.PI) : -12;
       az = 90 + Math.min(1, phase / 0.5) * 180;
@@ -1674,11 +1748,22 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     Object.assign(want, { az, el, k: f });
     M.window.emissiveIntensity = f > 0.2 ? 0.12 : 1.4;
     const hours = days * 24;
-    const net = T.a.solarW * f + (T.d.reactor ? REACTOR.w : 0) - T.a.loadW;
-    if (net >= 0) T.soc = Math.min(T.cap, T.soc + (net * hours * 0.85) / 1000);
-    else T.soc = Math.max(0, T.soc + (net * hours) / 1000);
+    const fill = (sun, h) => {
+      const net = T.a.solarW * sun + (T.d.reactor ? REACTOR.w : 0) - T.a.loadW;
+      T.soc = net >= 0 ? Math.min(T.cap, T.soc + (net * h * 0.85) / 1000) : Math.max(0, T.soc + (net * h) / 1000);
+      T.minPct = Math.min(T.minPct, T.cap > 0 ? Math.round((T.soc / T.cap) * 100) : 0);
+      return net;
+    };
+    let net;
+    if (mars) {
+      // half of each sol is light (the same rule as the budget), in steps of at most one hour
+      for (let left = hours; left > 0; left -= 1) {
+        T.hour = (T.hour ?? 0) + Math.min(1, left);
+        net = fill(T.hour % SOL_H < SOL_H - site.nightH ? 1 : 0, Math.min(1, left));
+      }
+      net ??= 0;
+    } else net = fill(f, hours);
     const pct = T.cap > 0 ? Math.round((T.soc / T.cap) * 100) : 0;
-    T.minPct = Math.min(T.minPct, pct);
     const day = Math.min(T.d.days, Math.floor(T.tDay) + 1);
     message.textContent = tx.testDay(day, T.d.days, (Math.max(0, net + T.a.loadW) / 1000).toFixed(1), pct);
     if (T.soc <= 1e-6 && net < 0) {
@@ -1727,7 +1812,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (sunRun !== null && !test) {
       sunRun += dt; // one lunar day in half a minute
       const phase = (sunRun / 30) % 1;
-      Object.assign(want, { az: SUN_AZ + phase * 360, el: 4 + 3 * Math.sin(phase * 12.56), k: 1 });
+      if (mars) {
+        const up = 40 * Math.sin(phase * 2 * Math.PI);
+        Object.assign(want, { az: 90 + phase * 360, el: up > 0 ? up : -10, k: up > 0 ? Math.min(1, up / 15) : 0 });
+      } else Object.assign(want, { az: SUN_AZ + phase * 360, el: 4 + 3 * Math.sin(phase * 12.56), k: 1 });
     }
     easeLight(dt);
     for (const p of parts) {

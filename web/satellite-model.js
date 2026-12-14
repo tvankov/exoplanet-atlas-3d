@@ -27,11 +27,12 @@ export const PARTS = { camera: { kg: 15, w: 40 }, comms: { kg: 10, w: 30 }, scie
 export const DEFAULT_DESIGN = { altKm: 700, incDeg: 98, areaM2: 3, batteryWh: 400, camera: true, comms: true, science: false };
 
 // the two bodies a satellite can go round (NASA fact sheets)
-export const BODIES = { earth: { gm: GM, km: EARTH_KM }, moon: { gm: 4.9028e12, km: 1737.4 } };
+export const BODIES = { earth: { gm: GM, km: EARTH_KM }, moon: { gm: 4.9028e12, km: 1737.4 }, mars: { gm: 4.2828e13, km: 3389.5, sun: 0.43 } }; // sun: the share of the sunlight at the Earth
 export const radiusM = (altKm, body = BODIES.earth) => (body.km + altKm) * 1000;
 export const periodS = (altKm, body = BODIES.earth) => 2 * Math.PI * Math.sqrt(radiusM(altKm, body) ** 3 / body.gm);
 export const speedMs = (altKm, body = BODIES.earth) => Math.sqrt(body.gm / radiusM(altKm, body));
 export const eclipseShare = (altKm, body = BODIES.earth) => Math.asin(body.km / (body.km + altKm)) / Math.PI;
+export const MARS_RELAY_KG = 900; // the same for Mars (model assumption)
 export const MOON_RELAY_KG = 1200; // what goes to the Moon as one relay (model assumption, about the size of China's Queqiao-2)
 // the inclination (degrees) at which the orbit keeps the same time of day below it
 export function sunSyncDeg(altKm) {
@@ -71,12 +72,12 @@ export function analyse(design, ch) {
       consumptionW += PARTS[k].w;
       massKg += PARTS[k].kg;
     }
-  const generationW = d.areaM2 * SOLAR_W_M2;
+  const generationW = d.areaM2 * SOLAR_W_M2 * (body.sun ?? 1);
   // in the sunlight the panels must feed the satellite and charge the battery for the eclipse (it gives back 85 % of what it takes)
   const neededGenW = (consumptionW * (1 - share + share / BUS.charge)) / (1 - share);
   const eclipseS = period * share;
   const batteryNeedWh = (consumptionW * eclipseS) / 3600 / BUS.depth;
-  const limitKg = ch?.body === "moon" ? MOON_RELAY_KG : launchLimitKg(d.altKm);
+  const limitKg = ch?.body === "moon" ? MOON_RELAY_KG : ch?.body === "mars" ? MARS_RELAY_KG : launchLimitKg(d.altKm);
   return {
     period,
     speed: speedMs(d.altKm, body),
@@ -103,6 +104,8 @@ export const CHALLENGES = [
   // the second step of the Moon programme: a relay over the poles, high enough to be seen from the south pole for hours
   // (real relays use stretched "frozen" orbits; this model knows circles only)
   { id: "moon", body: "moon", altKm: [2000, 8000], incDeg: [80, 100], needs: ["comms"] },
+  // the Mars programme: at 17,032 km over the equator of Mars a satellite stays over the same place
+  { id: "mars", body: "mars", altKm: [16900, 17200], incDeg: [0, 5], needs: ["comms"] },
 ];
 
 // each demand of a mission with its answer: [{ id, ok }]
@@ -136,7 +139,7 @@ export function solveDesign(ch) {
     const base = { altKm: alt, incDeg, areaM2: 1, batteryWh: 100, camera: false, comms: false, science: false };
     for (const k of ch.needs) base[k] = true;
     const a = analyse(base, ch);
-    const d = clean({ ...base, areaM2: Math.ceil(((a.neededGenW * SOLVE_MARGIN) / SOLAR_W_M2) * 10) / 10, batteryWh: Math.ceil((a.batteryNeedWh * SOLVE_MARGIN) / 10) * 10 });
+    const d = clean({ ...base, areaM2: Math.ceil(((a.neededGenW * SOLVE_MARGIN) / (SOLAR_W_M2 * (BODIES[ch.body]?.sun ?? 1))) * 10) / 10, batteryWh: Math.ceil((a.batteryNeedWh * SOLVE_MARGIN) / 10) * 10 });
     if (!meets(d, ch)) continue;
     const kg = analyse(d, ch).massKg;
     if (!best || kg < best.kg) best = { kg, design: d };

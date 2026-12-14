@@ -27,7 +27,8 @@ export const LBF_N = 4.4482216152605; // one pound force in newtons (exact by de
 export const LB_KG = 0.45359237; // one pound in kilograms (exact by definition)
 export const TANK_SHARE = 0.1;
 export const ORBIT_MS = 7600;
-export const MOON_MS = ORBIT_MS + 3150; // and from there about 3.15 km/s more on the way to the Moon (trans-lunar injection)
+export const MOON_MS = ORBIT_MS + 3150;
+export const MARS_MS = ORBIT_MS + 3600; // from a low orbit onto the way to Mars, in a good launch window // and from there about 3.15 km/s more on the way to the Moon (trans-lunar injection)
 export const needMs = (ch) => ch?.dvMs ?? ORBIT_MS;
 export const ENGINES = {
   F1: { thrustSl: 1522000 * LBF_N, thrustVac: 1748200 * LBF_N, ispSl: 265.4, ispVac: 304.1, kg: 18000 * LB_KG, colour: "#ff9a4a" },
@@ -71,6 +72,7 @@ export const CHALLENGES = [
   { id: "gravity", payloadT: 5, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   { id: "saturn", payloadT: 118, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   // the first step of the Moon programme: about what SLS Block 1 sends towards the Moon (27 t, NASA)
+  { id: "mars", payloadT: 20, dvMs: MARS_MS, need: (r) => r.lifts && r.dv >= MARS_MS },
   { id: "moon", payloadT: 27, dvMs: MOON_MS, need: (r) => r.lifts && r.dv >= MOON_MS },
 ];
 // the challenge counts only with at least its payload
@@ -145,12 +147,17 @@ export function clean(design) {
 
 const TEXT = {
   en: {
+    marsLine: "To Mars: 7,600 m/s into orbit and about 3,600 m/s more, 11,200 m/s together.",
+    marsOk: "Done! The rocket is fast enough for the way to Mars.",
+    marsSlow: "It flies, but is too slow for Mars. It needs 11,200 m/s: try another stage with a thrifty engine.",
+    marsReserve: "With a margin: at least 5 % more speed than the way to Mars needs",
     moonLine: "To the Moon: 7,600 m/s into orbit and about 3,150 m/s more, 10,750 m/s together.",
     moonOk: "Done! The rocket is fast enough for the way to the Moon.",
     moonSlow: "It flies, but is too slow for the Moon. It needs 10,750 m/s: try another stage with a thrifty engine.",
     moonReserve: "With a margin: at least 5 % more speed than the way to the Moon needs",
-    chShort: { moon: "Moon", liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
+    chShort: { mars: "Mars", moon: "Moon", liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
     chGoal: {
+      mars: "Send 20 t towards Mars.",
       moon: "Send 27 t towards the Moon.",
       liftoff: "Lift off with 1 t of payload.",
       orbit: "Bring 1 t into orbit.",
@@ -219,6 +226,7 @@ const TEXT = {
     intro: "Build a rocket from real engines. Will it lift off, and is it fast enough for an orbit around the Earth?",
     challenges: "Challenges",
     ch: {
+      mars: ["To Mars", "20 t towards Mars: 3.6 km/s more than an orbit. A launch window opens about every 26 months."],
       moon: ["To the Moon", "27 t towards the Moon: 3.15 km/s more than an orbit, about what SLS Block 1 carries."],
       liftoff: ["Lift off", "1 t payload: the thrust must be larger than the weight."],
       orbit: ["Into orbit", "1 t payload to 7.6 km/s (ideal, without losses)."],
@@ -267,12 +275,17 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
+    marsLine: "Zum Mars: 7.600 m/s in die Umlaufbahn und noch etwa 3.600 m/s dazu, zusammen 11.200 m/s.",
+    marsOk: "Geschafft! Die Rakete ist schnell genug für den Weg zum Mars.",
+    marsSlow: "Sie fliegt, ist aber zu langsam für den Mars. Sie braucht 11.200 m/s: Versuch eine weitere Raketenstufe mit sparsamem Triebwerk.",
+    marsReserve: "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als der Weg zum Mars braucht",
     moonLine: "Zum Mond: 7.600 m/s in die Umlaufbahn und noch etwa 3.150 m/s dazu, zusammen 10.750 m/s.",
     moonOk: "Geschafft! Die Rakete ist schnell genug für den Weg zum Mond.",
     moonSlow: "Sie fliegt, ist aber zu langsam für den Mond. Sie braucht 10.750 m/s: Versuch eine weitere Raketenstufe mit sparsamem Triebwerk.",
     moonReserve: "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als der Weg zum Mond braucht",
-    chShort: { moon: "Mond", liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
+    chShort: { mars: "Mars", moon: "Mond", liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
     chGoal: {
+      mars: "Schicke 20 t auf den Weg zum Mars.",
       moon: "Schicke 27 t auf den Weg zum Mond.",
       liftoff: "Hebe mit 1 t Nutzlast ab.",
       orbit: "Bringe 1 t in die Umlaufbahn.",
@@ -341,6 +354,7 @@ const TEXT = {
     intro: "Bau eine Rakete aus echten Triebwerken. Hebt sie ab, und ist sie schnell genug für eine Bahn um die Erde?",
     challenges: "Aufgaben",
     ch: {
+      mars: ["Zum Mars", "20 t auf den Weg zum Mars: 3,6 km/s mehr als für eine Umlaufbahn. Ein Startfenster öffnet sich etwa alle 26 Monate."],
       moon: ["Zum Mond", "27 t auf den Weg zum Mond: 3,15 km/s mehr als für eine Umlaufbahn, etwa so viel wie SLS Block 1 schafft."],
       liftoff: ["Abheben", "1 t Nutzlast: Der Schub muss größer sein als das Gewicht."],
       orbit: ["In den Orbit", "1 t Nutzlast auf 7,6 km/s (ideal, ohne Verluste)."],
@@ -389,12 +403,17 @@ const TEXT = {
     sources: "Quellen: NASA (Triebwerke, Saturn V, ISS), NASA Glenn (Raketengleichung, Isp). Einzelheiten im Code, rocketsim.js.",
   },
   ja: {
+    marsLine: "火星へ：軌道まで7,600 m/s、さらに約3,600 m/s、合計11,200 m/s。",
+    marsOk: "成功！火星へ向かうのに十分な速さです。",
+    marsSlow: "飛びますが、火星には遅すぎます。11,200 m/sが必要です。燃費のよいエンジンの段を追加してみよう。",
+    marsReserve: "余裕あり：火星へ必要な速さより5 %以上速い",
     moonLine: "月へ：軌道まで7,600 m/s、さらに約3,150 m/s、合計10,750 m/s。",
     moonOk: "成功！月へ向かうのに十分な速さです。",
     moonSlow: "飛びますが、月には遅すぎます。10,750 m/sが必要です。燃費のよいエンジンの段を追加してみよう。",
     moonReserve: "余裕あり：月へ必要な速さより5 %以上速い",
-    chShort: { moon: "月", liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV" },
+    chShort: { mars: "火星", moon: "月", liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV" },
     chGoal: {
+      mars: "20 tを火星へ向けて送る。",
       moon: "27 tを月へ向けて送る。",
       liftoff: "ペイロード1 tで離陸しよう。",
       orbit: "1 tを軌道に乗せよう。",
@@ -451,6 +470,7 @@ const TEXT = {
     intro: "本物のエンジンでロケットを作りましょう。打ち上がるでしょうか。地球を回る軌道に乗れるほど速くなるでしょうか。",
     challenges: "課題",
     ch: {
+      mars: ["火星へ", "20 tを火星へ。軌道より3.6 km/s多く必要。打ち上げの好機は約26か月ごとです。"],
       moon: ["月へ", "27 tを月へ。軌道より3.15 km/s多く必要で、SLS Block 1の能力とほぼ同じ。"],
       liftoff: ["打ち上げ", "ペイロード1 t：推力が重さより大きくなければなりません。"],
       orbit: ["軌道へ", "ペイロード1 tを秒速7.6 kmに（理想値、損失なし）。"],
@@ -499,12 +519,17 @@ const TEXT = {
     sources: "出典：NASA（エンジン、サターンV、ISS）、NASA Glenn（ロケット方程式、Isp）。詳しくはコードrocketsim.jsにあります。",
   },
   bg: {
+    marsLine: "Към Марс: 7 600 m/s до орбита и още около 3 600 m/s, общо 11 200 m/s.",
+    marsOk: "Успех! Ракетата е достатъчно бърза за пътя към Марс.",
+    marsSlow: "Лети, но е твърде бавна за Марс. Трябват 11 200 m/s: добави степен с пестелив двигател.",
+    marsReserve: "С резерв: поне 5 % по-висока скорост от нужната за Марс",
     moonLine: "Към Луната: 7 600 m/s до орбита и още около 3 150 m/s, общо 10 750 m/s.",
     moonOk: "Успех! Ракетата е достатъчно бърза за пътя към Луната.",
     moonSlow: "Лети, но е твърде бавна за Луната. Трябват 10 750 m/s: добави степен с пестелив двигател.",
     moonReserve: "С резерв: поне 5 % по-висока скорост от нужната за Луната",
-    chShort: { moon: "Луна", liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V" },
+    chShort: { mars: "Марс", moon: "Луна", liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V" },
     chGoal: {
+      mars: "Изпрати 20 t към Марс.",
       moon: "Изпрати 27 t към Луната.",
       liftoff: "Излети с 1 t полезен товар.",
       orbit: "Изведи 1 t в орбита.",
@@ -561,6 +586,7 @@ const TEXT = {
     intro: "Построй ракета от истински двигатели. Ще излети ли и ще бъде ли достатъчно бърза за орбита около Земята?",
     challenges: "Задачи",
     ch: {
+      mars: ["Към Марс", "20 t към Марс: с 3,6 km/s повече от орбита. Прозорец за старт се отваря на около 26 месеца."],
       moon: ["Към Луната", "27 t към Луната: с 3,15 km/s повече от орбита, колкото носи SLS Block 1."],
       liftoff: ["Излитане", "1 t полезен товар: тягата трябва да е по-голяма от теглото."],
       orbit: ["В орбита", "1 t полезен товар до 7,6 km/s (идеално, без загуби)."],
@@ -665,6 +691,7 @@ function stageArt(st, isTop) {
 }
 // the pictures of the missions
 const MISSION_ART = {
+  mars: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="31" cy="17" r="13" fill="#d9774a"/><path d="M22 14q8-3 17 2M24 23q8 2 14-1" stroke="#a54f2c" stroke-width="2.4" fill="none"/><ellipse cx="31" cy="6" rx="5" ry="2" fill="#f2ece4"/><path d="M5 45q2-14 15-22" stroke="#7fb8ff" stroke-width="2" stroke-dasharray="3 3" fill="none"/><path d="M22 20l-1 8-3-3-4 1z" fill="#ffb347"/></svg>`,
   moon: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="31" cy="17" r="13" fill="#c9ced9"/><circle cx="27" cy="13" r="3" fill="#99a1b3"/><circle cx="36" cy="21" r="2.4" fill="#99a1b3"/><circle cx="34" cy="10" r="1.6" fill="#99a1b3"/><path d="M5 45q2-14 15-22" stroke="#7fb8ff" stroke-width="2" stroke-dasharray="3 3" fill="none"/><path d="M22 20l-1 8-3-3-4 1z" fill="#ffb347"/></svg>`,
   liftoff: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="43" rx="15" ry="3.5" fill="#8795b3" opacity=".55"/><path d="M24 4c6 5 8 13 7 24H17C16 17 18 9 24 4z" fill="#eef3ff"/><path d="M24 4c3 3 5 6 5 10H19c0-4 2-7 5-10z" fill="#ff5a4a"/><circle cx="24" cy="19" r="3.2" fill="#4aa3ff"/><path d="M17 22l-5 8 5-2zM31 22l5 8-5-2z" fill="#ff5a4a"/><path d="M20 28h8l-4 11z" fill="#ffb347"/><path d="M12 40q4-3 7 0M29 40q4-3 7 0" stroke="#cfd8ea" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
   orbit: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M17 20q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="21" ry="8" transform="rotate(-24 24 25)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="38" y="9" width="7" height="4" rx="1" transform="rotate(-24 41 11)" fill="#ffd25a"/></svg>`,
@@ -1056,7 +1083,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     };
     const list = el("ul", "rk-check");
     if (ok) {
-      list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, challenge.dvMs ? tx.moonReserve : tx.star2(challenge.id), "speed"));
+      list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, challenge.dvMs ? tx[`${challenge.id}Reserve`] : tx.star2(challenge.id), "speed"));
       list.append(row(rt.light, tx.star3(num(tx, Math.round(rt.limitKg / 1000))), "mass"));
     } else {
       list.append(row(r.lifts, tx.chkLift, "lift"));
@@ -1085,7 +1112,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     const dv = Math.max(0, r.dv);
     dvV.textContent = `${num(tx, dv)} / ${num(tx, needMs(challenge))} m/s`;
     const share = Math.min(1, dv / needMs(challenge));
-    goalOut.textContent = challenge.dvMs ? tx.moonLine : tx.orbitLine;
+    goalOut.textContent = challenge.dvMs ? tx[`${challenge.id}Line`] : tx.orbitLine;
     fill.style.width = `${Math.round(share * 100)}%`;
     bar.classList.toggle("full", dv >= needMs(challenge));
     pct.textContent = `${Math.round((dv / needMs(challenge)) * 100)} %`;
@@ -1195,7 +1222,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
-    const words = challenge.dvMs && v === "ok" ? tx.moonOk : challenge.dvMs && v === "slow" ? tx.moonSlow : tx.verdicts[v];
+    const words = challenge.dvMs && v === "ok" ? tx[`${challenge.id}Ok`] : challenge.dvMs && v === "slow" ? tx[`${challenge.id}Slow`] : tx.verdicts[v];
     hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, words);
     verdictOut.textContent = words;
     if (meets(design, challenge))

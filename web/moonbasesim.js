@@ -3,10 +3,10 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves } from "./workshop-kit.js";
-import { launches } from "./moonplan-model.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { launches, PROGRAMMES } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
-import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, SITES, missionsOf, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
 
 const TEXT = {
@@ -382,7 +382,108 @@ const LAUNCH = {
   ja: { some: (n, t) => `あなたの月ロケット（月へ${t} t）なら打ち上げ${n}回。`, none: "まず月へのロケットを作ろう（ロケット工房、ミッション「月」）。打ち上げ回数がここに出ます。" },
   bg: { some: (n, t) => `С твоята лунна ракета (${t} t към Луната): ${n} старта.`, none: "Първо построй ракетата към Луната (Ракетна работилница, мисия Луна): тогава тук ще се появи броят стартове." },
 };
-const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
+// on Mars the same workshop, with its own words where the Moon does not fit
+const MARS = {
+  en: {
+    title: "Mars Base",
+    sub: "Ice. Power. Shelter.",
+    pictCover: "The thicker the layer of soil, the less radiation gets through.",
+    pictDays: "One moon here stands for one month.",
+    ch: { mars: ["Until the way home", "Four people stay 500 days on Mars, until the planets stand right for the flight home, with a dose under 250 mSv."] },
+    chShort: { mars: "Mars" },
+    chGoal: { mars: "4 people, 500 days, under 250 mSv." },
+    mars: "Plain with ice under the ground",
+    cover: "Mars soil over the habitat",
+    verdictOk: "Mission accomplished: the people live and work on Mars.",
+    guideGoal: "Build a base where the crew can live on Mars: power by day and night, room, shelter from radiation, and a lander that can bring it.",
+    solveSum: (kg, limit) => `Together ${kg} kg. A big lander puts up to ${limit} kg on Mars.`,
+    whyText: [
+      "A day on Mars, a sol, lasts 24 hours and 40 minutes. Mars is about one and a half times as far from the Sun as the Earth, so less light arrives, and dust in the air takes more of it away. Under the ground in many places there is water ice.",
+      "Mars has only a thin air of carbon dioxide and no magnetic field. The Curiosity rover measured about 0.67 mSv a day on the surface, half as much as on the Moon. A layer of soil over the habitat takes much of it away: here every 1.5 m cuts it by a factor of 2.7.",
+      "A way home opens only about every 26 months, so a crew stays about 500 days. A person needs about 0.84 kg of oxygen a day and several kilograms of water: every kilogram from the ice saves a rocket's load.",
+    ],
+    left: "Left out: big dust storms that can last for weeks, the cold, the weak gravity on the body, the repairs, making fuel and oxygen from the air and the way there. The numbers of panels, battery, reactor, mine, modules and lander are model assumptions.",
+    sources: "Sources: NASA (Mars fact sheet), Curiosity's radiation detector (Hassler et al., Science 2014), Baseline Values and Assumptions Document for oxygen and water; Kilopower and Fission Surface Power. Mass and power of the parts are model assumptions.",
+  },
+  de: {
+    title: "Marsbasis",
+    sub: "Eis. Strom. Schutz.",
+    pictCover: "Je dicker die Schicht aus Marsboden, desto weniger Strahlung kommt durch.",
+    pictDays: "Ein Mond hier steht für einen Monat.",
+    ch: { mars: ["Bis zur Heimreise", "Vier Menschen bleiben 500 Tage auf dem Mars, bis die Planeten für den Rückflug richtig stehen, mit einer Dosis unter 250 mSv."] },
+    chShort: { mars: "Mars" },
+    chGoal: { mars: "4 Menschen, 500 Tage, unter 250 mSv." },
+    mars: "Ebene mit Eis im Boden",
+    cover: "Marsboden über dem Wohnbereich",
+    verdictOk: "Mission geschafft: Die Menschen leben und arbeiten auf dem Mars.",
+    guideGoal: "Baue eine Basis, in der die Besatzung auf dem Mars leben kann: Strom bei Tag und Nacht, Platz, Schutz vor Strahlung und ein Lander, der alles bringen kann.",
+    solveSum: (kg, limit) => `Zusammen ${kg} kg. Ein großer Lander setzt bis zu ${limit} kg auf den Mars.`,
+    whyText: [
+      "Ein Tag auf dem Mars, ein Sol, dauert 24 Stunden und 40 Minuten. Der Mars ist etwa anderthalbmal so weit von der Sonne wie die Erde, darum kommt weniger Licht an, und Staub in der Luft nimmt noch mehr davon weg. An vielen Orten liegt Wassereis im Boden.",
+      "Der Mars hat nur eine dünne Luft aus Kohlendioxid und kein Magnetfeld. Der Rover Curiosity hat an der Oberfläche etwa 0,67 mSv am Tag gemessen, halb so viel wie auf dem Mond. Eine Schicht Boden über dem Wohnbereich nimmt viel davon weg: Hier senkt jeder Meter und ein halber sie auf etwa ein Drittel.",
+      "Ein Weg nach Hause öffnet sich nur etwa alle 26 Monate, darum bleibt eine Besatzung etwa 500 Tage. Ein Mensch braucht am Tag etwa 0,84 kg Sauerstoff und mehrere Kilogramm Wasser: Jedes Kilogramm aus dem Eis spart Raketenladung.",
+    ],
+    left: "Nicht enthalten: große Staubstürme, die Wochen dauern können, die Kälte, die schwache Schwerkraft für den Körper, die Reparaturen, Treibstoff und Sauerstoff aus der Luft und der Weg dorthin. Die Zahlen für Solarzellen, Batterie, Reaktor, Mine, Module und Lander sind Modellannahmen.",
+    sources: "Quellen: NASA (Mars-Datenblatt), Strahlungsmesser von Curiosity (Hassler u. a., Science 2014), Baseline Values and Assumptions Document für Sauerstoff und Wasser; Kilopower und Fission Surface Power. Masse und Leistung der Teile sind Modellannahmen.",
+  },
+  ja: {
+    title: "火星基地",
+    sub: "氷。電力。防護。",
+    pictCover: "土の層が厚いほど、通り抜ける放射線は減ります。",
+    pictDays: "月1つは1か月を表します。",
+    ch: { mars: ["帰れる日まで", "4人が帰りの好機まで火星に500日滞在。被ばくは250 mSv未満。"] },
+    chShort: { mars: "火星" },
+    chGoal: { mars: "4人、500日、250 mSv未満。" },
+    mars: "地下に氷がある平原",
+    cover: "居住区を覆う火星の土",
+    verdictOk: "ミッション成功：人々は火星で暮らし、働いています。",
+    guideGoal: "乗組員が火星で暮らせる基地を作ろう：昼夜の電力、広さ、放射線からの防護、そして全部を運べる着陸船。",
+    solveSum: (kg, limit) => `合計 ${kg} kg。大型着陸船は火星に最大 ${limit} kg を降ろせます。`,
+    whyText: [
+      "火星の1日（ソル）は24時間40分です。太陽からの距離は地球の約1.5倍で光は弱く、大気の塵がさらに光を減らします。多くの場所の地下に水の氷があります。",
+      "火星の大気は薄い二酸化炭素で、磁場もありません。探査車キュリオシティは地表で1日約0.67 mSvを測定しました（月の約半分）。土の層で覆うと大きく減ります。ここでは1.5 mごとに約3分の1になります。",
+      "帰れる好機は約26か月ごとなので、乗組員は約500日滞在します。氷から水を得れば、その分ロケットの荷物が減ります。",
+    ],
+    left: "含まないもの：数週間続く大砂嵐、寒さ、弱い重力の体への影響、修理、大気からの燃料や酸素の製造、そして行き帰り。太陽電池、電池、原子炉、採掘機、モジュール、着陸船の数値はモデルの仮定です。",
+    sources: "出典：NASA（火星データ、Baseline Values and Assumptions Document、Kilopower / Fission Surface Power）、キュリオシティの放射線測定器（Hassler ら、Science 2014）。部品の質量と出力はモデルの仮定です。",
+  },
+  bg: {
+    title: "Марсианска база",
+    sub: "Лед. Ток. Защита.",
+    pictCover: "Колкото по-дебел е слоят почва, толкова по-малко радиация минава.",
+    pictDays: "Една луна тук е един месец.",
+    ch: { mars: ["До пътя към дома", "Четирима остават 500 дни на Марс, докато планетите се подредят за обратния полет, с доза под 250 mSv."] },
+    chShort: { mars: "Марс" },
+    chGoal: { mars: "4 души, 500 дни, под 250 mSv." },
+    mars: "Равнина с лед под повърхността",
+    cover: "Марсианска почва над жилищата",
+    verdictOk: "Мисията е изпълнена: хората живеят и работят на Марс.",
+    guideGoal: "Построй база, в която екипажът може да живее на Марс: ток денем и нощем, място, защита от радиация и апарат за кацане, който носи всичко.",
+    solveSum: (kg, limit) => `Общо ${kg} кг. Голям апарат за кацане сваля до ${limit} кг на Марс.`,
+    whyText: [
+      "Денонощието на Марс (сол) трае 24 часа и 40 минути. Марс е около един път и половина по-далеч от Слънцето от Земята, затова пристига по-малко светлина, а прахът във въздуха отнема още. На много места под повърхността има воден лед.",
+      "Марс има само тънка атмосфера от въглероден диоксид и няма магнитно поле. Роувърът Curiosity измери около 0,67 mSv на ден на повърхността, наполовина колкото на Луната. Слой почва над жилищата спира голяма част: тук всеки метър и половина я намалява около три пъти.",
+      "Път към дома се отваря на около 26 месеца, затова екипажът остава около 500 дни. Всеки килограм вода от леда спестява товар за ракетата.",
+    ],
+    left: "Не е включено: големите прашни бури, студът, слабата гравитация за тялото, ремонтите, производството на гориво и кислород от въздуха и пътят дотам. Числата за панелите, батерията, реактора, мината, модулите и апарата за кацане са допускания на модела.",
+    sources: "Източници: NASA (данни за Марс, Baseline Values and Assumptions Document, Kilopower / Fission Surface Power), уредът за радиация на Curiosity (Hassler и др., Science 2014). Масата и мощността на частите са допускания на модела.",
+  },
+};
+const MARS_LAUNCH = {
+  en: { some: (n, t) => `With your Mars rocket (${t} t towards Mars): ${n} launches.`, none: "Build the rocket to Mars first (Rocket Engineer, mission Mars): then the number of launches shows here." },
+  de: { some: (n, t) => `Mit deiner Marsrakete (${t} t zum Mars): ${n} Starts.`, none: "Baue zuerst die Marsrakete (Raketen-Werkstatt, Mission Mars): Dann steht hier die Zahl der Starts." },
+  ja: { some: (n, t) => `あなたの火星ロケット（火星へ${t} t）なら打ち上げ${n}回。`, none: "まず火星へのロケットを作ろう（ロケット工房、ミッション「火星」）。打ち上げ回数がここに出ます。" },
+  bg: { some: (n, t) => `С твоята марсианска ракета (${t} t към Марс): ${n} старта.`, none: "Първо построй ракетата към Марс (Ракетна работилница, мисия Марс): тогава тук ще се появи броят стартове." },
+};
+const textOf = (lang, world = "moon") => {
+  const tx = withEnglish(TEXT, lang); // a language without a new text uses the English one
+  if (world !== "mars") return tx;
+  const m = MARS[lang] ?? MARS.en;
+  const pict = tx.pict.slice();
+  pict[2] = m.pictCover;
+  pict[5] = m.pictDays;
+  return { ...tx, ...m, pict, ch: { ...tx.ch, ...m.ch }, chShort: { ...tx.chShort, ...m.chShort }, chGoal: { ...tx.chGoal, ...m.chGoal } };
+};
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -399,33 +500,42 @@ const slider = (min, max, step, value, text) => {
 
 // the pictures of the missions and of the head
 const MISSION_ART = {
+  mars: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#b9603a"/><path d="M8 38q0-16 14-16t14 16z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><rect x="18" y="30" width="8" height="8" rx="1" fill="#4aa3ff" opacity=".8"/><circle cx="39" cy="10" r="5" fill="#ffd9a0"/></svg>`,
   camp: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#8c8f98"/><path d="M12 38l10-18 10 18z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><path d="M22 38v-8h4v8" fill="#2a3552"/><circle cx="38" cy="10" r="5" fill="#cfd4de"/><circle cx="36" cy="9" r="1.2" fill="#aab1c2"/></svg>`,
   base: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#8c8f98"/><path d="M8 38q0-16 14-16t14 16z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><rect x="18" y="30" width="8" height="8" rx="1" fill="#4aa3ff" opacity=".8"/><rect x="38" y="30" width="8" height="5" fill="#1c3a8a" stroke="#6cb2ff"/><path d="M42 35v5" stroke="#8795b3" stroke-width="1.5"/></svg>`,
   night: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#5a606e"/><path d="M24 6a18 18 0 0 1 0 36a14 18 0 0 0 0-36z" fill="#14181f"/><circle cx="17" cy="19" r="3" fill="#464b57"/><circle cx="14" cy="31" r="2" fill="#464b57"/><path d="M36 6l1.4 3 3-1.4-1.4 3 3 1.4-3.2.8" stroke="#ffd25a" stroke-width="1.2" fill="none"/><circle cx="40" cy="8" r="2" fill="#ffd25a"/></svg>`,
   safe: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 44q22-8 44 0v4H2z" fill="#8c8f98"/><path d="M4 42q6-22 20-22t20 22z" fill="#a39888"/><path d="M12 42q4-12 12-12t12 12z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.4"/><path d="M24 4l9 3v8q0 8-9 12q-9-4-9-12V7z" fill="#2f8cff" opacity=".85" stroke="#cfe6ff" stroke-width="1.4"/><path d="M20 15l3 3 6-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
+const MARS_DEFAULT = { ...DEFAULT_DESIGN, site: "mars", days: 500, coverM: 0.5 };
 const MOON_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="mbg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#cfd4de" stop-opacity=".45"/><stop offset="1" stop-color="#cfd4de" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#mbg)"/><path d="M4 50q28-14 56 0v10H4z" fill="#8c8f98"/><path d="M14 48q0-20 18-20t18 20z" fill="#dfe6f5" stroke="#8795b3" stroke-width="2"/><rect x="28" y="38" width="8" height="10" rx="1" fill="#4aa3ff" opacity=".8"/><circle cx="50" cy="12" r="6" fill="#cfd4de"/><circle cx="48" cy="11" r="1.5" fill="#aab1c2"/></svg>`;
 
 // store: { get() -> { last, projects, done, stars }, set(mutate) }
 // hooks (the base on the Moon, moonbase3d.js): change(design, analysis) after every change, check(ok, text) after the mission check
 export function moonbaseWidget(lang, store, hooks = {}) {
+  const world = hooks.world ?? "moon";
+  const missionsHere = missionsOf(world);
   const way = (massKg) => {
-    const t = LAUNCH[lang] ?? LAUNCH.en;
-    const rocket = otherSaves().rocket?.built?.moon;
-    const n = launches(massKg, rocket);
+    const t = (world === "mars" ? MARS_LAUNCH : LAUNCH)[lang] ?? (world === "mars" ? MARS_LAUNCH : LAUNCH).en;
+    const rocket = otherSaves().rocket?.built?.[world];
+    const n = launches(massKg, rocket, PROGRAMMES[world].cargo);
     return n ? t.some(n.toLocaleString(lang), Number(rocket.payloadT).toLocaleString(lang)) : t.none;
   };
-  const tx = textOf(lang);
+  const tx = textOf(lang, world);
   const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
-  let design = clean(store.get().last ?? DEFAULT_DESIGN);
-  let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  // the two worlds keep their own last design
+  const lastKey = world === "mars" ? "lastMars" : "last";
+  const ofWorld = (d) => (SITES[clean(d).site].body ?? "moon") === world;
+  const saved = store.get()[lastKey];
+  let design = clean(saved && ofWorld(saved) ? saved : world === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN);
+  takeMission(); // the programme asked for this world; the mission is one of its own
+  let challenge = missionsHere.find((c) => !store.get().done?.[c.id]) ?? missionsHere[0];
   const root = el("div", "sun-play rocket-sim sat-sim");
   const foldable = folds("moonbase-folds"); // the cards keep their state in this browser
-  const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
+  const hasPlayed = !!saved && Object.keys(store.get().done ?? {}).length > 0;
 
   // ---- the cards: head, result, quick guide, missions, place and people, the base, power and water, the numbers, the check at the foot
-  const head = headBar(MOON_SVG, tx.title, tx.sub);
+  const head = headBar(world === "mars" ? MISSION_ART.mars : MOON_SVG, tx.title, tx.sub);
   const result = resultCard();
   const placeCard = card(tx.cardPlace, foldable, "place");
   const baseCard = card(tx.cardBase, foldable, "base");
@@ -447,14 +557,14 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const verdictOut = el("strong", "rk-verdict");
   const selectChallenge = (id) => {
     solving.hide();
-    challenge = CHALLENGES.find((c) => c.id === id);
+    challenge = missionsHere.find((c) => c.id === id);
     verdictOut.textContent = "";
     result.hide();
     drawAll();
   };
   const missions = missionCard({
     kit,
-    ids: CHALLENGES.map((c) => c.id),
+    ids: missionsHere.map((c) => c.id),
     art: (id) => MISSION_ART[id],
     shortName: (id) => tx.chShort[id],
     fullName: (id) => tx.ch[id][0],
@@ -471,7 +581,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const siteRow = el("div", "rocket-challenges");
   const drawSite = () =>
     siteRow.replaceChildren(
-      ...["pole", "equator"].map((k) =>
+      ...(world === "mars" ? ["mars"] : ["pole", "equator"]).map((k) =>
         button(`sun-layer${design.site === k ? " on" : ""}`, tx[k], () => {
           design.site = k;
           touched(2);
@@ -541,7 +651,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
       el("p", r.nightOk ? "" : "rocket-warn", `${tx.night}: ${nf(r.nightH)} h · ${tx.nightNeed}: ${nf(r.batteryNeedKwh)} kWh · ${tx.battery}: ${nf(design.batteryKwh)} kWh`),
       el("p", r.roomOk ? "" : "rocket-warn", `${tx.room}: ${nf(r.roomM3)} m³ · ${nf(r.roomNeedM3)} m³ ${tx.roomNeed}`),
       el("p", "", `${tx.water}: ${tx.waterMine} ${nf(r.mineKgDay)} kg · ${nf(r.waterNeedKgDay, 1)} kg ${tx.waterNeed}`),
-      el("p", r.dose <= challenge.doseMsv ? "" : "rocket-warn", `${tx.dose}: ${nf(r.dose)} mSv · ${tx.doseNote} ${nf(doseMsv(design.days, 0))} mSv`),
+      el("p", r.dose <= challenge.doseMsv ? "" : "rocket-warn", `${tx.dose}: ${nf(r.dose)} mSv · ${tx.doseNote} ${nf(doseMsv(design.days, 0, SITES[design.site].msvDay))} mSv`),
       el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
     );
     // what the mission asks for, ticked off as the base changes
@@ -667,7 +777,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     const ok = meets(design, challenge);
     verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
     guide.set(4);
-    store.set((s) => (s.last = structuredClone(design)));
+    store.set((s) => (s[lastKey] = structuredClone(design)));
     if (ok)
       store.set((s) => {
         s.done ??= {};
@@ -688,7 +798,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   name.placeholder = tx.saveName;
   name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
-    const projects = store.get().projects ?? [];
+    const projects = (store.get().projects ?? []).filter((p) => ofWorld(p.design));
     nameSaved(savePart, kit, projects.length);
     list.replaceChildren(
       ...(projects.length
@@ -749,6 +859,9 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     parts: [[guide.card, more], [missions.card], build, [launch, result.card]],
     get design() {
       return structuredClone(design);
+    },
+    get title() {
+      return tx.title;
     },
     get challenge() {
       return challenge;

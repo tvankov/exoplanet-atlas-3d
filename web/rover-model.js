@@ -62,6 +62,8 @@ export const CHALLENGES = [
   { id: "hill", lengthM: 500, slopeDeg: 22, obstacleM: 0.35, needs: ["camera", "arm"], maxSols: 10 },
   { id: "drill", lengthM: 700, slopeDeg: 12, obstacleM: 0.5, needs: ["camera", "arm", "drill"], maxSols: 12 },
   // the third step of the Moon programme: to the ice in the shadow of a polar crater (a "sol" is here an Earth day)
+  // the third step of the Mars programme: to a place where ice lies just under the ground, and drill for it
+  { id: "mars", lengthM: 1000, slopeDeg: 18, obstacleM: 0.45, needs: ["camera", "spectrometer", "drill"], maxSols: 14 },
   { id: "moon", body: "moon", lengthM: 1200, slopeDeg: 20, obstacleM: 0.45, needs: ["camera", "spectrometer", "drill"], maxSols: 14 },
 ];
 

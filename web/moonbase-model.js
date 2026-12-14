@@ -18,6 +18,9 @@
 // - Mass: a module has 4,000 kg and holds 40 cubic metres (assumption). Panels 3 kg per square metre, a battery 130 Wh per kilogram, a small
 //   fission reactor 10 kW for 3,500 kg (the target of NASA's Kilopower and Fission Surface Power work), an ice mine 800 kg and 3 kW. Stock of
 //   air, water and food has to come from the Earth in the first part of a mission. A big lander puts about 40,000 kg on the Moon (assumption).
+// - Mars: a sol lasts 24.66 hours, about half of it dark. The Sun is about 1.5 times as far as from the Earth, and dust in the air takes more of
+//   the light away: we count a quarter less than half of the Moon's panel power, 62 W per square metre by day (a model assumption). The Curiosity
+//   rover measured about 0.67 mSv a day on the surface (Hassler et al., Science 2014). Big dust storms are left out.
 // What the model leaves out is said on the page. Pure functions are exported and tested in tests/moonbasesim.test.mjs. Saving: sims.js.
 
 export const SOLAR_W_M2 = 250;
@@ -30,6 +33,8 @@ export const H2O_KG_DAY = 6.5;
 export const FOOD_KG_DAY = 0.62;
 export const ROOM_M3 = 25;
 export const LANDER_KG = 40000;
+export const MARS_MSV_DAY = 0.67;
+export const SOL_H = 24.66;
 export const MODULE = { kg: 4000, m3: 40, w: 1500 };
 export const CREW_W = 1200; // power for each person: lights, computers, kitchen, heat, pumps (assumption)
 export const PANEL_KG_M2 = 3;
@@ -40,13 +45,14 @@ export const KWH_PER_KG_O2 = 6;
 export const SITES = {
   pole: { ice: true, nightH: 100, factor: 0.75 }, // the rim of a crater at the south pole: low Sun, mostly light, the longest dark spell a few days (assumption: 100 hours)
   equator: { ice: false, nightH: NIGHT_H, factor: 1 },
+  mars: { body: "mars", ice: true, nightH: SOL_H / 2, periodH: SOL_H, factor: 0.25, msvDay: MARS_MSV_DAY }, // a place with ice just under the ground
 };
 export const DEFAULT_DESIGN = { site: "pole", crew: 4, modules: 2, coverM: 1, areaM2: 120, batteryKwh: 200, reactor: false, mine: true, days: 30 };
 
 export function clean(d = {}) {
   const num = (v, lo, hi, dflt) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : dflt);
   return {
-    site: d.site === "equator" ? "equator" : "pole",
+    site: Object.hasOwn(SITES, d.site) ? d.site : "pole",
     crew: Math.round(num(d.crew, 1, 12, DEFAULT_DESIGN.crew)),
     modules: Math.round(num(d.modules, 1, 8, DEFAULT_DESIGN.modules)),
     coverM: num(d.coverM, 0, 4, DEFAULT_DESIGN.coverM),
@@ -59,7 +65,7 @@ export function clean(d = {}) {
 }
 
 // the dose in mSv for the stay, with the dust cover over the habitat
-export const doseMsv = (days, coverM) => SURFACE_MSV_DAY * Math.exp(-coverM / SHIELD_E_M) * days;
+export const doseMsv = (days, coverM, msvDay = SURFACE_MSV_DAY) => msvDay * Math.exp(-coverM / SHIELD_E_M) * days;
 
 export function analyse(design) {
   const d = clean(design);
@@ -80,7 +86,7 @@ export function analyse(design) {
   const nightNeedKwh = Math.max(0, (loadW - reactorW) * site.nightH) / 1000;
   const batteryNeedKwh = nightNeedKwh / 0.8;
   // by day the surplus also fills the battery again for the next dark spell (it gives back 85 % of what it takes)
-  const litH = MONTH_H - site.nightH;
+  const litH = (site.periodH ?? MONTH_H) - site.nightH;
   const rechargeW = (nightNeedKwh * 1000) / 0.85 / litH;
   const roomM3 = d.modules * MODULE.m3;
   const roomNeedM3 = d.crew * ROOM_M3;
@@ -94,7 +100,7 @@ export function analyse(design) {
     (d.reactor ? REACTOR.kg : 0) +
     (mineW ? MINE.kg : 0) +
     stockKg;
-  const dose = doseMsv(d.days, d.coverM);
+  const dose = doseMsv(d.days, d.coverM, site.msvDay);
   return {
     loadW,
     solarW,
@@ -130,6 +136,8 @@ export const CHALLENGES = [
   { id: "base", site: "pole", crew: 4, days: 180, doseMsv: 100 },
   { id: "night", site: "equator", crew: 4, days: 60, doseMsv: 100 },
   { id: "safe", site: "pole", crew: 6, days: 365, doseMsv: 100 },
+  // the last step of the Mars programme: the long stay until the way home opens again
+  { id: "mars", site: "mars", crew: 4, days: 500, doseMsv: 250 },
 ];
 
 export function checks(design, ch) {
@@ -147,6 +155,8 @@ export function checks(design, ch) {
   ];
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);
+// the missions of one world: "moon" or "mars"
+export const missionsOf = (world) => CHALLENGES.filter((c) => (SITES[c.site].body ?? "moon") === world);
 
 // A base for a mission when somebody cannot find one: the place, the people and the stay as the mission asks; the modules, the cover of dust, the
 // reactor and the ice mine searched; the panels and the battery as small as the budget allows with a margin (the panels 10 % and the battery
