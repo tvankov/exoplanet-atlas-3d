@@ -7857,13 +7857,17 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
 .ch-off {
   display: none !important;
 }
-.mb-test-hint {
-  display: none;
-}
-.island-panel button:disabled + .mb-test-hint:not(.ch-off) {
-  display: block;
-}
 /* with tabs, the tab says which area it is */
 .island-panel:has(.ch-tabs) .rk-area-title {
   display: none;
+}
+
+/* without buttons the bar was left standing as a small dark dot */
+#body-bar:empty {
+  display: none;
+}
+
+/* with chapters the test button stands still, and its report follows under it */
+.island-panel:has(.ch-tabs) .rk-launch {
+  position: static;
 }

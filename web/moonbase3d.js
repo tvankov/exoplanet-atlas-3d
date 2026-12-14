@@ -31,8 +31,6 @@ const TEXT = {
     iceLabel: "Shackleton crater: water ice in eternal shadow",
     iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 5 km wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
     showDust: "Show the moon dust",
-    test: "Run the test: a stay on the Moon",
-    testing: "Test running…",
     testDay: (d, n, kw, pct) => `Day ${d} of ${n} · power ${kw} kW · battery ${pct} %`,
     blackout: (d) => `Blackout on day ${d}: the battery is empty and the base goes dark. See the lines in the panel.`,
     survived: (n, pct) => `The base lived through ${n} days. The battery was down to ${pct} % at its lowest.`,
@@ -59,8 +57,6 @@ const TEXT = {
     iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
     iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 5 km breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
     showDust: "Mondstaub einblenden",
-    test: "Test starten: ein Aufenthalt auf dem Mond",
-    testing: "Test läuft…",
     testDay: (d, n, kw, pct) => `Tag ${d} von ${n} · Strom ${kw} kW · Batterie ${pct} %`,
     blackout: (d) => `Stromausfall an Tag ${d}: Die Batterie ist leer und die Basis wird dunkel. Sieh dir die Zeilen im Feld an.`,
     survived: (n, pct) => `Die Basis hat ${n} Tage überstanden. Die Batterie war am tiefsten Punkt bei ${pct} %.`,
@@ -1443,7 +1439,6 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         return d;
       })
     );
-    testBtn.disabled = step !== steps.length - 1 || !!test;
   }
   const dustBtn = document.createElement("button");
   dustBtn.type = "button";
@@ -1471,12 +1466,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const to = atIce ? new THREE.Vector3(ICE.x + 2500, 2100, ICE.z + 2500) : HOME.clone();
     fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   });
-  const testBtn = document.createElement("button");
-  testBtn.type = "button";
-  testBtn.className = "uni-primary";
-  testBtn.textContent = tx.test;
-
-  let test = null;
+  let test = null; // the stay that is running as a film
   let design = null;
   let analysis = null;
   const hooks = {
@@ -1487,45 +1477,49 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       buildParts(d);
     },
     check() {},
+    run(done) {
+      startTest(done);
+    },
+    skip() {
+      endTest(true, true);
+    },
   };
   const widget = moonbaseWidget(lang, store, hooks);
   const lookRow = document.createElement("div");
   lookRow.className = "mb-tools"; // the two ways to look closer, side by side
   lookRow.append(dustBtn, iceBtn);
-  panel.append(guide, lookRow, iceNote, testBtn, widget.root);
+  panel.append(guide, lookRow, iceNote, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    const hint = document.createElement("p");
-    hint.className = "hint mb-test-hint";
-    testBtn.after(hint);
-    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [lookRow, iceNote, ...build], [testBtn, hint, ...check]]);
+    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [lookRow, iceNote, ...build], [...check]]);
     guide.before(book.bar);
-    hint.textContent = book.testHint;
   }
 
   // ---- the test: a stay on the Moon in fast motion
-  function endTest(silent) {
+  // what the film showed: how far the base came, and how low the battery fell
+  const filmOf = (T) => ({ days: Math.min(T.d.days, T.dark ? Math.floor(T.tDay) + 1 : T.d.days), minPct: Math.max(0, T.minPct), dark: !!T.dark });
+  function endTest(silent, judge = false) {
+    const done = test?.done;
     test = null;
     Object.assign(want, DAY_LIGHT);
     M.window.emissiveIntensity = 0.12;
     if (silent) message.hidden = true;
-    testBtn.textContent = tx.test;
     drawGuide();
+    done?.(judge);
   }
-  testBtn.addEventListener("click", () => {
-    if (!design || test) return;
+  function startTest(done) {
+    if (!design || test) return done(true);
+    goStep(steps.length - 1); // the whole base stands there for its stay
     const cap = 0.8 * design.batteryKwh;
-    test = { D: Math.min(40, Math.max(12, design.days * 0.25)), tDay: 0, soc: cap, cap, minPct: 100, d: design, a: analysis, over: false, since: 0 };
-    testBtn.textContent = tx.testing;
-    testBtn.disabled = true;
+    test = { D: Math.min(40, Math.max(12, design.days * 0.25)), tDay: 0, soc: cap, cap, minPct: 100, d: design, a: analysis, over: false, since: 0, done };
     message.hidden = false;
     message.textContent = "";
     camera.position.lerp(HOME, 1);
     controls.target.copy(AIM);
-  });
+  }
   function stepTest(dt) {
     const T = test;
     if (T.over) {
@@ -1570,6 +1564,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     message.textContent = tx.testDay(day, T.d.days, (Math.max(0, net + T.a.loadW) / 1000).toFixed(1), pct);
     if (T.soc <= 1e-6 && net < 0) {
       T.over = true;
+      T.dark = true;
       message.textContent = tx.blackout(day);
       M.window.emissiveIntensity = 0.0;
     } else if (T.tDay >= T.d.days) {
@@ -1577,6 +1572,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       message.textContent = tx.survived(T.d.days, T.minPct);
       Object.assign(want, DAY_LIGHT);
       M.window.emissiveIntensity = 0.12;
+    }
+    if (T.over) {
+      T.done?.(true, filmOf(T)); // the film is over: now the mission is judged
+      T.done = null;
     }
   }
 
@@ -1620,7 +1619,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__mb = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => testBtn.click(), finishIntro };
+  if (DEV) window.__mb = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);

@@ -44,7 +44,11 @@ const TEXT = {
     doseNote: "without cover it would be",
     mass: "Mass to land",
     limit: "A big lander puts up to",
-    check: "Check the mission",
+    check: "Test the mission",
+    skip: "Show the result now",
+    filmLived: (d) => `The base lived through all ${d} days of the stay.`,
+    filmDark: (d) => `In the film the battery was empty on day ${d}: the base went dark.`,
+    filmLow: (p) => `Lowest battery level in the film: ${p} %.`,
     verdictOk: "Mission accomplished: the people live and work on the Moon.",
     verdictNo: "Not yet: see the lines that are marked.",
     rows: {
@@ -88,7 +92,7 @@ const TEXT = {
     star2: "With a margin: panels 10 % and battery 20 % above the need, and a dose of at most four fifths of the limit",
     star3: (t) => `Built light: at most ${t} kg to land`,
     resultNums: (kg, dose, d) => `Mass ${kg} kg · dose ${dose} mSv · stay ${d} days`,
-    solveIntro: "This is one base that does the mission. Look at its modules, its dust cover and its power, then press Check the mission.",
+    solveIntro: "This is one base that does the mission. Look at its modules, its dust cover and its power, then press Test the mission.",
     solveRoom: (n, m3, need) => `Number: ${n}. Together ${m3} m³ of room, and the crew needs ${need} m³.`,
     solveCover: (m, dose, limit) => `Layer: ${m} m. The dose for the whole stay is ${dose} mSv, and the limit of the mission is ${limit} mSv.`,
     solvePower: (a, kw, need, reactor) => `${a} m² of panels give ${kw} kW in sunlight, and the base needs ${need} kW.${reactor ? " The reactor adds 10 kW day and night." : ""}`,
@@ -131,7 +135,11 @@ const TEXT = {
     doseNote: "ohne Abdeckung wären es",
     mass: "Masse, die landen muss",
     limit: "Ein großer Lander setzt bis zu",
-    check: "Mission prüfen",
+    check: "Mission testen",
+    skip: "Ergebnis sofort zeigen",
+    filmLived: (d) => `Die Basis hat alle ${d} Tage des Aufenthalts überstanden.`,
+    filmDark: (d) => `Im Film war die Batterie an Tag ${d} leer: Die Basis wurde dunkel.`,
+    filmLow: (p) => `Niedrigster Batteriestand im Film: ${p} %.`,
     verdictOk: "Mission geschafft: Die Menschen leben und arbeiten auf dem Mond.",
     verdictNo: "Noch nicht: Sieh dir die markierten Zeilen an.",
     rows: {
@@ -175,7 +183,7 @@ const TEXT = {
     star2: "Mit Reserve: Solarzellen 10 % und Batterie 20 % über dem Bedarf, und eine Dosis von höchstens vier Fünfteln der Grenze",
     star3: (t) => `Leicht gebaut: höchstens ${t} kg zu landen`,
     resultNums: (kg, dose, d) => `Masse ${kg} kg · Dosis ${dose} mSv · Aufenthalt ${d} Tage`,
-    solveIntro: "Das ist eine Basis, die die Mission schafft. Sieh dir ihre Module, ihre Staubschicht und ihren Strom an, und drücke dann Mission prüfen.",
+    solveIntro: "Das ist eine Basis, die die Mission schafft. Sieh dir ihre Module, ihre Staubschicht und ihren Strom an, und drücke dann Mission testen.",
     solveRoom: (n, m3, need) => `Anzahl: ${n}. Zusammen ${m3} m³ Platz, und die Besatzung braucht ${need} m³.`,
     solveCover: (m, dose, limit) => `Schicht: ${m} m. Die Dosis für den ganzen Aufenthalt beträgt ${dose} mSv, und die Grenze der Mission ist ${limit} mSv.`,
     solvePower: (a, kw, need, reactor) => `${a} m² Solarzellen geben ${kw} kW im Sonnenlicht, und die Basis braucht ${need} kW.${reactor ? " Der Reaktor liefert Tag und Nacht 10 kW dazu." : ""}`,
@@ -218,7 +226,11 @@ const TEXT = {
     doseNote: "覆いなしでは",
     mass: "着陸させる質量",
     limit: "大型着陸機が降ろせるのは最大",
-    check: "ミッションを確認",
+    check: "ミッションをテスト",
+    skip: "結果をすぐ表示",
+    filmLived: (d) => `基地は滞在の${d}日間をすべて乗り切りました。`,
+    filmDark: (d) => `映像では${d}日目にバッテリーが空になり、基地は暗くなりました。`,
+    filmLow: (p) => `映像でのバッテリー最低残量: ${p} %。`,
     verdictOk: "ミッション達成：人々が月で暮らし、働きます。",
     verdictNo: "まだです：印のついた行を見てください。",
     rows: {
@@ -262,7 +274,7 @@ const TEXT = {
     star2: "余裕あり：パネル10 %、バッテリー20 %が必要量より多く、線量が上限の5分の4以下",
     star3: (t) => `軽量：着陸質量 ${t} kg 以下`,
     resultNums: (kg, dose, d) => `質量 ${kg} kg · 線量 ${dose} mSv · 滞在 ${d} 日`,
-    solveIntro: "ミッションを達成する基地の一例です。モジュール、砂の層、電力を見てから、ミッションを確認を押してください。",
+    solveIntro: "ミッションを達成する基地の一例です。モジュール、砂の層、電力を見てから、ミッションをテストを押してください。",
     solveRoom: (n, m3, need) => `数：${n}つ。合計${m3} m³の広さで、乗員には${need} m³が必要です。`,
     solveCover: (m, dose, limit) => `層：${m} m。滞在全体の線量は${dose} mSvで、ミッションの上限は${limit} mSvです。`,
     solvePower: (a, kw, need, reactor) => `${a} m²のパネルが日光で${kw} kW出し、基地には${need} kW必要です。${reactor ? "原子炉が昼も夜も10 kWを足します。" : ""}`,
@@ -305,7 +317,11 @@ const TEXT = {
     doseNote: "без прах би била",
     mass: "Маса за кацане",
     limit: "Голям спускаем апарат оставя до",
-    check: "Провери мисията",
+    check: "Тествай мисията",
+    skip: "Покажи резултата веднага",
+    filmLived: (d) => `Базата издържа всичките ${d} дни от престоя.`,
+    filmDark: (d) => `Във филма батерията се изтощи на ден ${d}: базата потъна в тъмнина.`,
+    filmLow: (p) => `Най-ниско ниво на батерията във филма: ${p} %.`,
     verdictOk: "Мисията е изпълнена: хората живеят и работят на Луната.",
     verdictNo: "Още не: виж отбелязаните редове.",
     rows: {
@@ -349,7 +365,7 @@ const TEXT = {
     star2: "Със запас: панели с 10 % и батерия с 20 % над нуждата, и доза най-много четири пети от границата",
     star3: (t) => `Лека: най-много ${t} кг за кацане`,
     resultNums: (kg, dose, d) => `Маса ${kg} кг · доза ${dose} mSv · престой ${d} дни`,
-    solveIntro: "Това е една база, която изпълнява мисията. Виж модулите, праха отгоре и тока ѝ, после натисни Провери мисията.",
+    solveIntro: "Това е една база, която изпълнява мисията. Виж модулите, праха отгоре и тока ѝ, после натисни Тествай мисията.",
     solveRoom: (n, m3, need) => `Брой: ${n}. Заедно ${m3} m³ място, а екипажът изисква ${need} m³.`,
     solveCover: (m, dose, limit) => `Пласт: ${m} м. Дозата за целия престой е ${dose} mSv, а границата на мисията е ${limit} mSv.`,
     solvePower: (a, kw, need, reactor) => `${a} m² панели дават ${kw} kW на слънце, а базата изисква ${need} kW.${reactor ? " Реакторът добавя 10 kW денонощно." : ""}`,
@@ -585,23 +601,41 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   reads.card.append(ready, readsOut);
 
   // the check: stars for the test, and what each star asks for
-  const showResult = () => {
+  const showResult = (ok, film) => {
     const rt = rating(design, challenge);
     const a = analyse(design);
+    const told = film ? (film.dark ? [tx.filmDark(film.days)] : [tx.filmLived(film.days), tx.filmLow(film.minPct)]) : [];
     result.show({
       kit,
-      stars: rt.stars,
-      numbers: tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)),
-      rows: [
-        [rt.stars > 0, kit.star1],
-        [rt.reserve, tx.star2],
-        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
-      ],
+      stars: ok ? rt.stars : 0,
+      numbers: [tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)), ...told].join(" "),
+      rows: ok
+        ? [
+            [rt.stars > 0, kit.star1],
+            [rt.reserve, tx.star2],
+            [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
+          ]
+        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]), // what the mission asks for, and what is missing
     });
-    saveStars(store, challenge.id, rt.stars);
-    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+    if (ok) saveStars(store, challenge.id, rt.stars);
+    result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
+  // one button: the stay runs as a film in the 3D view, and when it is over the mission is judged
+  let running = false;
   checkBtn = button("uni-primary rk-go", tx.check, () => {
+    if (running) return void hooks.skip?.();
+    if (!hooks.run) return judge();
+    running = true;
+    checkBtn.textContent = tx.skip;
+    verdictOut.textContent = "";
+    result.hide();
+    hooks.run((finished, film) => {
+      running = false;
+      checkBtn.textContent = tx.check;
+      if (finished) judge(film); // not when the design was changed in the middle of the film
+    });
+  });
+  function judge(film) {
     const ok = meets(design, challenge);
     verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
     guide.set(4);
@@ -611,11 +645,10 @@ export function moonbaseWidget(lang, store, hooks = {}) {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
       });
-    if (ok) showResult();
-    else result.hide();
+    showResult(ok, film); // the report under the button, passed or not
     hooks.check?.(ok, verdictOut.textContent);
     missions.draw(challenge.id);
-  });
+  }
 
   // saving
   const savePart = fold(tx.saveTitle);
@@ -681,7 +714,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
   const build = buildArea(kit, savePart, placeCard.card, baseCard.card, powerCard.card, reads.card);
-  root.append(head, result.card, guide.card, more, missions.card, ...build, launch);
+  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
   return {
     root,
     // the parts of the panel by chapter: understand, mission, build, test

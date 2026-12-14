@@ -223,10 +223,10 @@ export function readyLine(lang) {
 // The chapters of a workshop: four tabs on top of the panel, one area at a time. groups holds the parts of each chapter; every chapter
 // but the last ends with a button to the next one. Returns the row of tabs and show(n).
 const CHAPTERS = {
-  en: { names: ["Understand", "Mission", "Build", "Test"], next: "Next: %s", testHint: "The test starts after the building guide: go through it up to step 6 in chapter 1." },
-  de: { names: ["Verstehen", "Mission", "Bauen", "Testen"], next: "Weiter: %s", testHint: "Der Test startet nach der Bauanleitung: Gehe sie in Kapitel 1 bis Schritt 6 durch." },
-  ja: { names: ["理解", "ミッション", "組み立て", "テスト"], next: "次へ: %s", testHint: "テストは組み立てガイドの後に始まります。第1章でステップ6まで進んでください。" },
-  bg: { names: ["Разбери", "Мисия", "Строй", "Тествай"], next: "Напред: %s", testHint: "Тестът започва след ръководството: мини го до стъпка 6 в глава 1." },
+  en: { names: ["Understand", "Mission", "Build", "Test"], next: "Next: %s" },
+  de: { names: ["Verstehen", "Mission", "Bauen", "Testen"], next: "Weiter: %s" },
+  ja: { names: ["理解", "ミッション", "組み立て", "テスト"], next: "次へ: %s" },
+  bg: { names: ["Разбери", "Мисия", "Строй", "Тествай"], next: "Напред: %s" },
 };
 export function chapters(lang, panel, groups) {
   const t = CHAPTERS[lang] ?? CHAPTERS.en;
@@ -253,7 +253,7 @@ export function chapters(lang, panel, groups) {
     if (moved) panel.scrollTop = 0;
   };
   show(0);
-  return { bar, show, testHint: t.testHint };
+  return { bar, show };
 }
 
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
