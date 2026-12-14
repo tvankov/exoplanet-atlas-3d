@@ -41,6 +41,7 @@ test("every mission can be met by some design, and not by the default one at onc
     polar: { altKm: 700, incDeg: sunSyncDeg(700), areaM2: 4, batteryWh: 500, camera: true, comms: false, science: true },
     geo: { altKm: 35786, incDeg: 0, areaM2: 3, batteryWh: 400, camera: true, comms: true, science: false },
     nav: { altKm: 20200, incDeg: 55, areaM2: 3, batteryWh: 400, camera: false, comms: true, science: false },
+    moon: { altKm: 4000, incDeg: 90, areaM2: 3, batteryWh: 400, camera: false, comms: true, science: false },
   };
   for (const ch of CHALLENGES) {
     assert.ok(meets(solutions[ch.id], ch), `mission ${ch.id}: ${JSON.stringify(checks(solutions[ch.id], ch).filter((c) => !c.ok))}`);

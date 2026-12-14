@@ -3,7 +3,8 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves } from "./workshop-kit.js";
+import { launches } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
@@ -374,7 +375,14 @@ const TEXT = {
     solveSum: (kg, limit) => `Общо ${kg} кг. Голям спускаем апарат оставя до ${limit} кг на Луната.`,
   },
 };
-export const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
+export // how the base gets there: with the rocket to the Moon that was built and passed
+const LAUNCH = {
+  en: { some: (n, t) => `With your Moon rocket (${t} t towards the Moon): ${n} launches.`, none: "Build the rocket to the Moon first (Rocket Engineer, mission Moon): then the number of launches shows here." },
+  de: { some: (n, t) => `Mit deiner Mondrakete (${t} t zum Mond): ${n} Starts.`, none: "Baue zuerst die Mondrakete (Raketen-Werkstatt, Mission Mond): Dann steht hier die Zahl der Starts." },
+  ja: { some: (n, t) => `あなたの月ロケット（月へ${t} t）なら打ち上げ${n}回。`, none: "まず月へのロケットを作ろう（ロケット工房、ミッション「月」）。打ち上げ回数がここに出ます。" },
+  bg: { some: (n, t) => `С твоята лунна ракета (${t} t към Луната): ${n} старта.`, none: "Първо построй ракетата към Луната (Ракетна работилница, мисия Луна): тогава тук ще се появи броят стартове." },
+};
+const textOf = (lang) => withEnglish(TEXT, lang); // a language without a new text uses the English one
 
 const MAX_PROJECTS = 20;
 const slider = (min, max, step, value, text) => {
@@ -401,6 +409,12 @@ const MOON_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidde
 // store: { get() -> { last, projects, done, stars }, set(mutate) }
 // hooks (the base on the Moon, moonbase3d.js): change(design, analysis) after every change, check(ok, text) after the mission check
 export function moonbaseWidget(lang, store, hooks = {}) {
+  const way = (massKg) => {
+    const t = LAUNCH[lang] ?? LAUNCH.en;
+    const rocket = otherSaves().rocket?.built?.moon;
+    const n = launches(massKg, rocket);
+    return n ? t.some(n.toLocaleString(lang), Number(rocket.payloadT).toLocaleString(lang)) : t.none;
+  };
   const tx = textOf(lang);
   const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
@@ -622,7 +636,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     result.show({
       kit,
       stars: ok ? rt.stars : 0,
-      numbers: told.length ? `${tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days))}. ${told.join(" ")}` : tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)),
+      numbers: [`${tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days))}.`, ...told, way(a.massKg)].join(" "),
       rows: ok
         ? [
             [rt.stars > 0, kit.star1],

@@ -26,10 +26,13 @@ export const BUS = { kg: 60, w: 40, kgPerM2: 4, whPerKg: 130, depth: 0.8, charge
 export const PARTS = { camera: { kg: 15, w: 40 }, comms: { kg: 10, w: 30 }, science: { kg: 25, w: 50 } };
 export const DEFAULT_DESIGN = { altKm: 700, incDeg: 98, areaM2: 3, batteryWh: 400, camera: true, comms: true, science: false };
 
-export const radiusM = (altKm) => (EARTH_KM + altKm) * 1000;
-export const periodS = (altKm) => 2 * Math.PI * Math.sqrt(radiusM(altKm) ** 3 / GM);
-export const speedMs = (altKm) => Math.sqrt(GM / radiusM(altKm));
-export const eclipseShare = (altKm) => Math.asin(EARTH_KM / (EARTH_KM + altKm)) / Math.PI;
+// the two bodies a satellite can go round (NASA fact sheets)
+export const BODIES = { earth: { gm: GM, km: EARTH_KM }, moon: { gm: 4.9028e12, km: 1737.4 } };
+export const radiusM = (altKm, body = BODIES.earth) => (body.km + altKm) * 1000;
+export const periodS = (altKm, body = BODIES.earth) => 2 * Math.PI * Math.sqrt(radiusM(altKm, body) ** 3 / body.gm);
+export const speedMs = (altKm, body = BODIES.earth) => Math.sqrt(body.gm / radiusM(altKm, body));
+export const eclipseShare = (altKm, body = BODIES.earth) => Math.asin(body.km / (body.km + altKm)) / Math.PI;
+export const MOON_RELAY_KG = 1200; // what goes to the Moon as one relay (model assumption, about the size of China's Queqiao-2)
 // the inclination (degrees) at which the orbit keeps the same time of day below it
 export function sunSyncDeg(altKm) {
   const c = -(((EARTH_KM + altKm) / 12352) ** 3.5);
@@ -55,10 +58,12 @@ export function clean(d = {}) {
   };
 }
 
-export function analyse(design) {
+// ch: the mission, which may say that the orbit goes round the Moon (body: "moon")
+export function analyse(design, ch) {
   const d = clean(design);
-  const period = periodS(d.altKm);
-  const share = eclipseShare(d.altKm);
+  const body = BODIES[ch?.body] ?? BODIES.earth;
+  const period = periodS(d.altKm, body);
+  const share = eclipseShare(d.altKm, body);
   let consumptionW = BUS.w;
   let massKg = BUS.kg + d.areaM2 * BUS.kgPerM2 + d.batteryWh / BUS.whPerKg;
   for (const k of ["camera", "comms", "science"])
@@ -71,10 +76,10 @@ export function analyse(design) {
   const neededGenW = (consumptionW * (1 - share + share / BUS.charge)) / (1 - share);
   const eclipseS = period * share;
   const batteryNeedWh = (consumptionW * eclipseS) / 3600 / BUS.depth;
-  const limitKg = launchLimitKg(d.altKm);
+  const limitKg = ch?.body === "moon" ? MOON_RELAY_KG : launchLimitKg(d.altKm);
   return {
     period,
-    speed: speedMs(d.altKm),
+    speed: speedMs(d.altKm, body),
     share,
     eclipseS,
     consumptionW,
@@ -95,12 +100,15 @@ export const CHALLENGES = [
   { id: "polar", altKm: [600, 800], sunSync: 1, needs: ["camera", "science"] },
   { id: "geo", altKm: [35486, 36086], incDeg: [0, 5], needs: ["camera", "comms"] },
   { id: "nav", altKm: [19600, 20800], incDeg: [52, 58], needs: ["comms"] },
+  // the second step of the Moon programme: a relay over the poles, high enough to be seen from the south pole for hours
+  // (real relays use stretched "frozen" orbits; this model knows circles only)
+  { id: "moon", body: "moon", altKm: [2000, 8000], incDeg: [80, 100], needs: ["comms"] },
 ];
 
 // each demand of a mission with its answer: [{ id, ok }]
 export function checks(design, ch) {
   const d = clean(design);
-  const a = analyse(d);
+  const a = analyse(d, ch);
   const out = [];
   out.push({ id: "alt", ok: d.altKm >= ch.altKm[0] && d.altKm <= ch.altKm[1] });
   if (ch.incDeg) out.push({ id: "inc", ok: d.incDeg >= ch.incDeg[0] && d.incDeg <= ch.incDeg[1] });
@@ -127,10 +135,10 @@ export function solveDesign(ch) {
     const incDeg = ch.sunSync ? Math.round(sync) : ch.incDeg ? Math.round((ch.incDeg[0] + ch.incDeg[1]) / 2) : DEFAULT_DESIGN.incDeg;
     const base = { altKm: alt, incDeg, areaM2: 1, batteryWh: 100, camera: false, comms: false, science: false };
     for (const k of ch.needs) base[k] = true;
-    const a = analyse(base);
+    const a = analyse(base, ch);
     const d = clean({ ...base, areaM2: Math.ceil(((a.neededGenW * SOLVE_MARGIN) / SOLAR_W_M2) * 10) / 10, batteryWh: Math.ceil((a.batteryNeedWh * SOLVE_MARGIN) / 10) * 10 });
     if (!meets(d, ch)) continue;
-    const kg = analyse(d).massKg;
+    const kg = analyse(d, ch).massKg;
     if (!best || kg < best.kg) best = { kg, design: d };
   }
   return best?.design ?? null;
@@ -142,11 +150,11 @@ export function solveDesign(ch) {
 const lightestKg = {};
 export function rating(design, ch) {
   const d = clean(design);
-  const a = analyse(d);
+  const a = analyse(d, ch);
   if (!meets(d, ch)) return { stars: 0, reserve: false, light: false, limitKg: 0, kg: a.massKg };
   if (lightestKg[ch.id] === undefined) {
     const found = solveDesign(ch);
-    lightestKg[ch.id] = found ? analyse(found).massKg : Infinity;
+    lightestKg[ch.id] = found ? analyse(found, ch).massKg : Infinity;
   }
   const limitKg = lightestKg[ch.id] * 1.2;
   const reserve = a.generationW >= a.neededGenW * 1.2 && d.batteryWh >= a.batteryNeedWh * 1.2;

@@ -6,6 +6,8 @@
 // (satellitesim.js, roversim.js, with a 3D picture of their own, sim3d.js) have been added.
 
 import { registerHub } from "./hub.js";
+import { wantMission, setSaves } from "./workshop-kit.js";
+import { progress } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -127,7 +129,15 @@ export function simStore(explorer, id) {
   };
 }
 
-const CHALLENGE_COUNT = { rocket: 5, satellite: 4, rover: 4, moonbase: 4, station: 4 };
+const CHALLENGE_COUNT = { rocket: 6, satellite: 5, rover: 5, moonbase: 4, station: 4 };
+
+// the Moon programme over the list: four steps, each opens when the one before is done
+const PLAN = {
+  en: { title: "Moon programme", sub: "What you build and pass is saved and opens the next step.", done: "done", locked: "locked", steps: { rocket: "Rocket to the Moon", relay: "Relay round the Moon", rover: "Rover to the ice", base: "Moon base" } },
+  de: { title: "Mondprogramm", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", done: "geschafft", locked: "gesperrt", steps: { rocket: "Rakete zum Mond", relay: "Funkrelais am Mond", rover: "Rover zum Eis", base: "Mondbasis" } },
+  ja: { title: "月面計画", sub: "作って合格したものは保存され、次の段階が開きます。", done: "達成", locked: "未開放", steps: { rocket: "月へのロケット", relay: "月の中継衛星", rover: "氷へ向かう探査車", base: "月面基地" } },
+  bg: { title: "Лунна програма", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", done: "готово", locked: "заключено", steps: { rocket: "Ракета към Луната", relay: "Реле при Луната", rover: "Роувър към леда", base: "Лунна база" } },
+};
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
 // how fast the height shrinks in the dive, as a share of itself per second (the same on the map and on the island)
@@ -154,7 +164,34 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     return Promise.race([built, new Promise((r) => setTimeout(r, 6000))]).then(() => diveTo(sim.place, DIVE_RATE).then(go));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
-  const nodes = [el("p", "hint sims-intro", tx.intro)];
+  setSaves(() => explorer.getState().sims ?? {});
+  // while the island is built only the pressed thing stays, so it is seen that something happens
+  const enter = (node, sim) => {
+    const area = node.closest(".uni-area");
+    area?.classList.add("sims-opening");
+    node.classList.add("chosen");
+    node.setAttribute("aria-busy", "true");
+    Promise.resolve(visit(sim)).finally(() => {
+      area?.classList.remove("sims-opening");
+      node.classList.remove("chosen");
+      node.removeAttribute("aria-busy");
+    });
+  };
+  const plan = PLAN[lang] ?? PLAN.en;
+  const moon = el("section", "sims-plan");
+  const rows = progress(explorer.getState().sims).map((step, i) => {
+    const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
+    row.type = "button";
+    row.disabled = !step.open;
+    row.append(el("i", "", step.done ? "✓" : String(i + 1)), el("span", "", plan.steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
+    row.addEventListener("click", () => {
+      wantMission(step.mission);
+      enter(row, SIMS.find((x) => x.id === step.sim));
+    });
+    return row;
+  });
+  moon.append(el("strong", "", plan.title), el("p", "hint", plan.sub), ...rows);
+  const nodes = [el("p", "hint sims-intro", tx.intro), moon];
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
     for (const sim of SIMS.filter((s) => s.kind === kind)) {
@@ -169,18 +206,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
         // no page of its own: the card flies straight to the island, and closing it ends at the map
-        card.addEventListener("click", () => {
-          // while the island is built only the chosen card stays, so it is seen that something happens
-          const area = card.closest(".uni-area");
-          area?.classList.add("sims-opening");
-          card.classList.add("chosen");
-          card.setAttribute("aria-busy", "true");
-          Promise.resolve(visit(sim)).finally(() => {
-            area?.classList.remove("sims-opening");
-            card.classList.remove("chosen");
-            card.removeAttribute("aria-busy");
-          });
-        });
+        card.addEventListener("click", () => enter(card, sim));
       list.append(card);
     }
     nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);

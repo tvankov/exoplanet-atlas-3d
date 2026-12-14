@@ -938,6 +938,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     flag.position.set(0, slopeY(FIELD.len - 1.5, ch), FIELD.z0 + FIELD.len - 1.5);
     field.add(flag);
     hall.group.add(field);
+    // the Moon: the same ground and rocks, grey in place of red
+    if (ch.body === "moon") {
+      const grey = new THREE.MeshStandardMaterial({ color: 0x8b8d92, bumpMap: sandTexture(), bumpScale: 3, roughness: 1, side: THREE.DoubleSide });
+      field.traverse((o) => o.isMesh && (o.material = grey));
+    }
   }
 
   // ---- state: the design, the step reached, the product, the crane

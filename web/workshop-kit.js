@@ -315,6 +315,18 @@ export function leadTo(at, showBuild) {
   requestAnimationFrame(() => at.scrollIntoView({ behavior: "smooth", block: "center" }));
 }
 
+// The Moon programme opens a workshop with its mission chosen, and the Moon base looks at what the other workshops saved (sims.js sets both).
+let wanted = null;
+export const wantMission = (id) => (wanted = id);
+export function takeMission() {
+  const id = wanted;
+  wanted = null;
+  return id;
+}
+let saves = () => ({});
+export const setSaves = (read) => (saves = read);
+export const otherSaves = () => saves() ?? {};
+
 export function resultCard() {
   const c = el("section", "rk-card rk-result");
   c.hidden = true;

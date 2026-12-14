@@ -7959,3 +7959,55 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
   border-color: rgba(150, 215, 255, 0.95);
   box-shadow: 0 0 0 1px rgba(150, 215, 255, 0.55) inset;
 }
+
+/* the Moon programme: the steps one under the other; the locked ones are pale */
+.sims-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(160, 200, 255, 0.3);
+  border-radius: 14px;
+  background: rgba(20, 30, 55, 0.6);
+}
+.sims-plan > p {
+  margin: 0;
+}
+.sims-step {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(160, 200, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sims-step i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-style: normal;
+}
+.sims-step.open {
+  border-color: rgba(150, 215, 255, 0.9);
+}
+.sims-step.done i {
+  border-color: #6fe3a1;
+  color: #6fe3a1;
+}
+.sims-step.locked {
+  opacity: 0.55;
+  cursor: default;
+}
+.uni-area.sims-opening .sims-plan > :not(.chosen) {
+  display: none;
+}

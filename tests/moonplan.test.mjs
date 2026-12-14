@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CHALLENGES as ROCKET, analyse as rocket, solveDesign as solveRocket, meets as rocketMeets, verdict, rating as rocketRating, MOON_MS } from "../web/rocketsim.js";
+import { CHALLENGES as SAT, analyse as sat, solveDesign as solveSat, meets as satMeets, rating as satRating, periodS, BODIES } from "../web/satellite-model.js";
+import { CHALLENGES as ROVER, run, solveDesign as solveRover, rating as roverRating } from "../web/rover-model.js";
+import { STEPS, progress, launches } from "../web/moonplan-model.js";
+import { mergeSims } from "../web/state-merge.js";
+
+const moon = (list) => list.find((c) => c.id === "moon");
+
+test("the Moon rocket: 27 t at the speed for the way to the Moon can be built, an orbit rocket is too slow", () => {
+  const ch = moon(ROCKET);
+  const d = solveRocket(ch);
+  assert.ok(d, "a rocket is found");
+  assert.ok(rocketMeets(d, ch));
+  assert.ok(rocket(d, { gravityLoss: false }).dv >= MOON_MS);
+  assert.ok(rocketRating(d, ch).stars >= 2);
+  const orbit = solveRocket(ROCKET.find((c) => c.id === "orbit"));
+  assert.equal(verdict({ ...orbit, payloadT: 27 }, ch) === "ok", false);
+});
+
+test("the Moon relay: orbits the Moon, so it is slower and the mission can be done", () => {
+  const ch = moon(SAT);
+  // Kepler: 2 pi sqrt(r^3 / GM) with the Moon's values, at 4,000 km about 10.8 hours
+  assert.ok(Math.abs(periodS(4000, BODIES.moon) / 3600 - 10.83) < 0.2);
+  const d = solveSat(ch);
+  assert.ok(d, "a relay is found");
+  assert.ok(satMeets(d, ch));
+  assert.ok(sat(d, ch).massKg <= 1200);
+  assert.ok(satRating(d, ch).stars >= 2);
+});
+
+test("the Moon rover: a design is found that reaches the ice, and it must have a drill", () => {
+  const ch = moon(ROVER);
+  const d = solveRover(ch);
+  assert.ok(d, "a rover is found");
+  assert.ok(run(d, ch).ok);
+  assert.equal(run({ ...d, drill: false }, ch).ok, false);
+  assert.ok(roverRating(d, ch).stars >= 2);
+});
+
+test("a step opens only when the one before is done", () => {
+  assert.deepEqual(STEPS.map((s) => s.id), ["rocket", "relay", "rover", "base"]);
+  assert.deepEqual(progress({}).map((s) => s.open), [true, false, false, false]);
+  const some = { rocket: { done: { moon: 1 } }, rover: { done: { moon: 1 } } };
+  assert.deepEqual(progress(some).map((s) => [s.done, s.open]), [[true, true], [false, true], [true, true], [false, false]]);
+});
+
+test("the launches the base needs come from the saved Moon rocket", () => {
+  assert.equal(launches(40000, null), null);
+  assert.equal(launches(40000, { payloadT: 27 }), 5); // 8.1 t of cargo arrive with each launch
+  assert.equal(launches(100, { payloadT: 27 }), 1);
+});
+
+test("the saved designs that passed are kept when two devices meet", () => {
+  const a = { rocket: { done: { moon: 5 }, built: { moon: { payloadT: 27 } }, t: 10 } };
+  const b = { rocket: { done: {}, built: { moon: { payloadT: 30 }, orbit: { payloadT: 1 } }, t: 20 } };
+  assert.deepEqual(mergeSims(a, b).rocket.built, { moon: { payloadT: 30 }, orbit: { payloadT: 1 } });
+});

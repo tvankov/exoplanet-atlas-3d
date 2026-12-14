@@ -21,9 +21,9 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission } from "./workshop-kit.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
-import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
+import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating, BODIES } from "./satellite-model.js";
 export * from "./satellite-model.js";
 
 const TEXT = {
@@ -32,6 +32,7 @@ const TEXT = {
     pict: ["The Earth and the orbit, drawn to scale.", "The dashed line is the equator. More tilt: the satellite sees more of the Earth.", "One panel here stands for 2 m² of solar cells.", "One cell here stands for 300 Wh. It powers the satellite in the shadow of the Earth."],
     challenges: "Missions",
     ch: {
+      moon: ["Relay for the Moon", "A base at the south pole often cannot see the Earth: a relay round the Moon passes its radio on."],
       leo: ["Map the Earth", "A camera satellite in a low orbit, 400 to 900 km up."],
       polar: ["Pole to pole", "Camera and instrument in a sun-synchronous orbit between 600 and 800 km: the same time of day below it on every pass."],
       geo: ["Weather watch", "Stay above one spot of the equator: the geostationary orbit, 35,786 km up, with camera and radio."],
@@ -78,8 +79,10 @@ const TEXT = {
     left: "Left out: the drag of the thin air in a low orbit, the engine to hold the position, the heat, the radiation, the ground stations, and the flight up. The numbers of the panels, the battery and the launcher are assumptions for a small satellite.",
     sources: "Sources: NASA (Earth fact sheet; SORCE, 1,361 W/m²; geostationary orbit), IERS (GM of the Earth), gps.gov (GPS orbit). The panel, battery and launcher numbers are model assumptions.",
     sub: "Orbit. Power. Mission.",
-    chShort: { leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
-    chGoal: { leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
+    moonLimit: "As one relay to the Moon at most",
+    moonShadow: "in the Moon's shadow",
+    chShort: { moon: "Moon", leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
+    chGoal: { moon: "Round the Moon over its poles, 2,000 to 8,000 km.", leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
     steps: [
       ["Pick the orbit", "Move the two sliders for the height and the tilt. The mission tells you which ones fit."],
       ["Power and instruments", "The panels and the battery must carry the satellite through the shadow of the Earth. Tick the instruments the mission needs."],
@@ -91,6 +94,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Mass ${kg} kg · panels ${w} W · battery ${wh} Wh`,
     solveIntro: "This is one satellite that does the mission. Look at the orbit and at what it carries, then press Test the mission.",
     solveOrbit: {
+      moon: () => "Round the Moon over the poles. Real relays use stretched orbits; this model knows circles only.",
       leo: () => "Low orbits see the ground in detail, and the rocket lifts the most there.",
       polar: (inc) => `At this height a tilt of ${inc}° makes the orbit turn with the Sun, so that the light below stays the same.`,
       geo: () => "At this height one orbit takes one day, so the satellite stays above the same spot.",
@@ -107,6 +111,7 @@ const TEXT = {
     pict: ["Erde und Bahn, maßstäblich gezeichnet.", "Die gestrichelte Linie ist der Äquator. Mehr Neigung: Der Satellit sieht mehr von der Erde.", "Ein Feld hier steht für 2 m² Solarzellen.", "Eine Zelle hier steht für 300 Wh. Sie versorgt den Satelliten im Schatten der Erde."],
     challenges: "Missionen",
     ch: {
+      moon: ["Relais am Mond", "Eine Basis am Südpol sieht die Erde oft nicht: Ein Relais um den Mond leitet ihren Funk weiter."],
       leo: ["Die Erde kartieren", "Ein Kamerasatellit in einer niedrigen Bahn, 400 bis 900 km hoch."],
       polar: ["Von Pol zu Pol", "Kamera und Instrument in einer sonnensynchronen Bahn zwischen 600 und 800 km: Unter ihm ist bei jedem Überflug dieselbe Uhrzeit."],
       geo: ["Wetterwache", "Über einem Punkt des Äquators bleiben: die geostationäre Bahn, 35.786 km hoch, mit Kamera und Funk."],
@@ -153,8 +158,10 @@ const TEXT = {
     left: "Nicht enthalten: der Luftwiderstand in niedriger Bahn, das Triebwerk zum Halten der Position, die Wärme, die Strahlung, die Bodenstationen und der Flug nach oben. Die Zahlen für Solarzellen, Batterie und Rakete sind Annahmen für einen kleinen Satelliten.",
     sources: "Quellen: NASA (Erd-Datenblatt; SORCE, 1.361 W/m²; geostationäre Bahn), IERS (GM der Erde), gps.gov (GPS-Bahn). Die Zahlen für Solarzellen, Batterie und Rakete sind Modellannahmen.",
     sub: "Bahn. Strom. Mission.",
-    chShort: { leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
-    chGoal: { leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
+    moonLimit: "Als ein Relais zum Mond höchstens",
+    moonShadow: "im Schatten des Mondes",
+    chShort: { moon: "Mond", leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
+    chGoal: { moon: "Um den Mond über die Pole, 2.000 bis 8.000 km.", leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
     steps: [
       ["Bahn wählen", "Stelle die beiden Regler für Höhe und Neigung ein. Die Mission sagt dir, welche Werte passen."],
       ["Strom und Instrumente", "Die Solarzellen und die Batterie müssen den Satelliten durch den Erdschatten tragen. Hake die Instrumente an, die die Mission braucht."],
@@ -166,6 +173,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Masse ${kg} kg · Solarzellen ${w} W · Batterie ${wh} Wh`,
     solveIntro: "Das ist ein Satellit, der die Mission schafft. Sieh dir die Bahn an und was er trägt, und drücke dann Mission testen.",
     solveOrbit: {
+      moon: () => "Um den Mond über die Pole. Echte Relais nutzen gestreckte Bahnen; das Modell kennt nur Kreise.",
       leo: () => "Niedrige Bahnen zeigen den Boden genau, und die Rakete trägt dort am meisten.",
       polar: (inc) => `In dieser Höhe lässt eine Neigung von ${inc}° die Bahn mit der Sonne mitdrehen, sodass das Licht unten gleich bleibt.`,
       geo: () => "In dieser Höhe dauert ein Umlauf einen Tag, der Satellit bleibt also über demselben Punkt.",
@@ -182,6 +190,7 @@ const TEXT = {
     pict: ["地球と軌道を実際の比率で描いています。", "点線は赤道です。傾きが大きいほど、地球の広い範囲が見えます。", "パネル1枚は太陽電池2m²を表します。", "電池1個は300Whを表します。地球の影の中で衛星に電力を送ります。"],
     challenges: "ミッション",
     ch: {
+      moon: ["月の中継衛星", "南極の基地からは地球が見えないことが多い。月を回る中継衛星が電波を届けます。"],
       leo: ["地球の地図を作る", "低い軌道（高度400〜900 km）のカメラ衛星。"],
       polar: ["極から極へ", "高度600〜800 kmの太陽同期軌道にカメラと観測機器：通過するたびに真下の時刻が同じになります。"],
       geo: ["気象の見張り", "赤道上の一点にとどまる：高度35,786 kmの静止軌道で、カメラと無線。"],
@@ -228,8 +237,10 @@ const TEXT = {
     left: "省いたもの：低い軌道の薄い空気の抵抗、位置を保つエンジン、熱、放射線、地上局、打ち上げ。太陽電池、バッテリー、ロケットの数値は小型衛星のための仮定です。",
     sources: "出典：NASA（地球のデータシート、SORCE 1,361 W/m²、静止軌道）、IERS（地球のGM）、gps.gov（GPS軌道）。太陽電池、バッテリー、ロケットの数値はモデルの仮定です。",
     sub: "軌道。電力。ミッション。",
-    chShort: { leo: "地図", polar: "極", geo: "気象", nav: "測位" },
-    chGoal: { leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
+    moonLimit: "月へ送る中継衛星は最大",
+    moonShadow: "月の影の中",
+    chShort: { moon: "月", leo: "地図", polar: "極", geo: "気象", nav: "測位" },
+    chGoal: { moon: "月の極を通る軌道、2,000〜8,000 km。", leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
     steps: [
       ["軌道を選ぶ", "高度と傾きの2つのスライダーを動かします。合う値はミッションに書いてあります。"],
       ["電力と機器", "太陽電池とバッテリーで、地球の影の中を乗り切らなければなりません。ミッションに必要な機器にチェックを入れます。"],
@@ -241,6 +252,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `質量 ${kg} kg · 太陽電池 ${w} W · バッテリー ${wh} Wh`,
     solveIntro: "ミッションを達成する人工衛星の一例です。軌道と積んでいるものを見てから、ミッションをテストを押してください。",
     solveOrbit: {
+      moon: () => "月の極を通る軌道。実際の中継衛星は細長い軌道を使いますが、このモデルは円だけです。",
       leo: () => "低い軌道は地上が細かく見え、ロケットも最も多く運べます。",
       polar: (inc) => `この高度では傾き${inc}°にすると軌道が太陽と一緒に回り、下の光の当たり方が変わりません。`,
       geo: () => "この高度では1周が1日なので、衛星は同じ場所の上にとどまります。",
@@ -257,6 +269,7 @@ const TEXT = {
     pict: ["Земята и орбитата, начертани в мащаб.", "Пунктирът е екваторът. По-голям наклон: спътникът вижда повече от Земята.", "Един панел тук означава 2 м² слънчеви клетки.", "Една клетка тук означава 300 Втч. Тя захранва спътника в сянката на Земята."],
     challenges: "Мисии",
     ch: {
+      moon: ["Реле при Луната", "База на южния полюс често не вижда Земята: реле около Луната препредава радиото ѝ."],
       leo: ["Картата на Земята", "Спътник с камера в ниска орбита, на 400 до 900 км."],
       polar: ["От полюс до полюс", "Камера и уред в слънчево-синхронна орбита между 600 и 800 км: под него е едно и също часът при всяко преминаване."],
       geo: ["Следене на времето", "Остава над една точка на екватора: геостационарната орбита, на 35 786 км, с камера и радио."],
@@ -303,8 +316,10 @@ const TEXT = {
     left: "Пропуснато: съпротивлението на тънкия въздух в ниска орбита, двигателят за задържане на позицията, топлината, радиацията, наземните станции и полетът нагоре. Числата за панелите, батерията и ракетата са допускания за малък спътник.",
     sources: "Източници: НАСА (таблица за Земята; SORCE, 1361 W/m²; геостационарна орбита), IERS (GM на Земята), gps.gov (орбитата на GPS). Числата за панелите, батерията и ракетата са допускания на модела.",
     sub: "Орбита. Ток. Мисия.",
-    chShort: { leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
-    chGoal: { leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
+    moonLimit: "Като реле към Луната най-много",
+    moonShadow: "в сянката на Луната",
+    chShort: { moon: "Луна", leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
+    chGoal: { moon: "Около Луната над полюсите, 2 000 до 8 000 km.", leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
     steps: [
       ["Избери орбитата", "Мести двата плъзгача за височината и наклона. Мисията казва кои стойности пасват."],
       ["Ток и уреди", "Слънчевите панели и батерията трябва да изкарат спътника през сянката на Земята. Отбележи уредите, които мисията изисква."],
@@ -316,6 +331,7 @@ const TEXT = {
     resultNums: (kg, w, wh) => `Маса ${kg} кг · панели ${w} W · батерия ${wh} Wh`,
     solveIntro: "Това е един спътник, който изпълнява мисията. Виж орбитата и какво носи, после натисни Тествай мисията.",
     solveOrbit: {
+      moon: () => "Около Луната над полюсите. Истинските релета ползват издължени орбити; моделът знае само кръгови.",
       leo: () => "Ниските орбити виждат земята в детайли и ракетата вдига най-много там.",
       polar: (inc) => `На тази височина наклон от ${inc}° кара орбитата да се върти със Слънцето и светлината отдолу остава една и съща.`,
       geo: () => "На тази височина един оборот трае един ден и спътникът остава над една и съща точка.",
@@ -345,6 +361,7 @@ const slider = (min, max, step, value, text) => {
 
 // the pictures of the missions and of the head
 const MISSION_ART = {
+  moon: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#c9ced9"/><circle cx="20" cy="21" r="2.6" fill="#99a1b3"/><circle cx="28" cy="29" r="2.2" fill="#99a1b3"/><ellipse cx="24" cy="25" rx="9" ry="21" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="28" y="4" width="8" height="5" rx="1" fill="#ffd25a"/></svg>`,
   leo: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="30" r="14" fill="#2f7fd8"/><path d="M15 25q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="30" rx="21" ry="7" transform="rotate(-20 24 30)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="35" y="9" width="9" height="4" rx="1" transform="rotate(-20 40 11)" fill="#ffd25a"/></svg>`,
   polar: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M18 20q6-4 8 1t-3 8q-5 3-8-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="9" ry="21" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="21" y="1" width="7" height="4" rx="1" fill="#ffd25a"/><circle cx="6" cy="9" r="4" fill="#ffd25a"/><path d="M6 15v4M2 12l-2 1M12 11l3-1" stroke="#ffd25a" stroke-width="1.4" stroke-linecap="round"/></svg>`,
   geo: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8" fill="#2f7fd8"/><path d="M19 21q4-3 6 1t-2 6q-4 2-6-2z" fill="#4fb36a"/><circle cx="24" cy="24" r="20" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="40" y="21" width="7" height="5" rx="1" fill="#ffd25a"/><path d="M24 33q-3 6 0 8M20 31q-5 4-3 9" stroke="#8fd3ff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0"/><text x="24" y="46" text-anchor="middle" font-size="8" font-weight="800" fill="#cfe0ff">24 h</text></svg>`,
@@ -408,7 +425,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const kit = kitText(lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
-  let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  const wish = takeMission(); // the Moon programme asks for its mission
+  let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
   const root = el("div", "sun-play rocket-sim sat-sim");
   const foldable = folds("satellite-folds"); // the cards keep their state in this browser
   const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
@@ -421,11 +439,14 @@ export function satelliteWidget(lang, store, hooks = {}) {
   light.position.copy(SUN).multiplyScalar(50);
   scene.add(light, new THREE.AmbientLight(0x223355, 0.5));
   const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }));
-  new THREE.TextureLoader().load("textures/earth_day.jpg", (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
-    earth.material.map = t;
+  const skins = {}; // the Earth, and the Moon for the mission round it
+  const wear = () => {
+    const file = challenge.body === "moon" ? "textures/moon.jpg" : "textures/earth_day.jpg";
+    skins[file] ??= new THREE.TextureLoader().load(file, () => (earth.material.needsUpdate = true));
+    skins[file].colorSpace = THREE.SRGBColorSpace;
+    earth.material.map = skins[file];
     earth.material.needsUpdate = true;
-  });
+  };
   scene.add(earth);
   const starPos = new Float32Array(900);
   for (let i = 0; i < 300; i++) {
@@ -444,17 +465,18 @@ export function satelliteWidget(lang, store, hooks = {}) {
   let shadowNow = false;
   const stateOut = el("p", "sat-state");
 
+  const bodyKm = () => (BODIES[challenge.body] ?? BODIES.earth).km;
   const orbitPos = (a, theta, inc) => new THREE.Vector3(a * Math.cos(theta), a * Math.sin(theta) * Math.sin(inc), a * Math.sin(theta) * Math.cos(inc));
   const rebuildSat = () => {
     scene.remove(sat);
     freeShapes(sat);
     sat = satelliteModel(design, mat);
-    const a = 1 + design.altKm / EARTH_KM;
+    const a = 1 + design.altKm / bodyKm();
     sat.scale.setScalar(Math.max(0.03, a * 0.05));
     scene.add(sat);
   };
   const rebuildOrbit = () => {
-    const a = 1 + design.altKm / EARTH_KM;
+    const a = 1 + design.altKm / bodyKm();
     const inc = (design.incDeg * Math.PI) / 180;
     const pts = [];
     for (let i = 0; i <= 180; i++) pts.push(orbitPos(a, (i / 180) * Math.PI * 2, inc));
@@ -471,11 +493,11 @@ export function satelliteWidget(lang, store, hooks = {}) {
     view.controls.minDistance = 1.3;
   };
   view.onFrame((dt) => {
-    const a = 1 + design.altKm / EARTH_KM;
+    const a = 1 + design.altKm / bodyKm();
     const inc = (design.incDeg * Math.PI) / 180;
-    const T = periodS(design.altKm);
+    const T = periodS(design.altKm, BODIES[challenge.body]);
     simT += dt * (T / 12); // one orbit in 12 seconds, the Earth turns with the real ratio
-    earth.rotation.y = (simT * 2 * Math.PI) / SIDEREAL_DAY_S;
+    earth.rotation.y = (simT * 2 * Math.PI) / (challenge.body === "moon" ? 27.32 * 86400 : SIDEREAL_DAY_S);
     const p = orbitPos(a, (simT * 2 * Math.PI) / T, inc);
     sat.position.copy(p);
     sat.lookAt(0, 0, 0);
@@ -483,7 +505,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     const inShadow = along < 0 && p.clone().addScaledVector(SUN, -along).length() < 1;
     if (inShadow !== shadowNow) {
       shadowNow = inShadow;
-      stateOut.textContent = shadowNow ? `🌑 ${tx.shadow}` : `☀ ${tx.sun}`;
+      stateOut.textContent = shadowNow ? `🌑 ${challenge.body === "moon" ? tx.moonShadow : tx.shadow}` : `☀ ${tx.sun}`;
     }
   });
   stateOut.textContent = `☀ ${tx.sun}`;
@@ -509,6 +531,9 @@ export function satelliteWidget(lang, store, hooks = {}) {
     solving.hide();
     challenge = CHALLENGES.find((c) => c.id === id);
     result.hide();
+    wear();
+    rebuildOrbit();
+    rebuildSat();
     drawAll();
   };
   const missions = missionCard({
@@ -521,6 +546,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     store,
     foldable,
     select: selectChallenge,
+    columns: 3,
   });
 
   // the controls
@@ -557,7 +583,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     design.batteryWh = Math.round(fromLog(+batIn.value, 20, 8000) / 10) * 10;
   };
   // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
-  const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design)));
+  const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design, challenge)));
   const altBox = pictSlider(altOut, altIn, "300 km", `${nf(40000)} km`, tx.pict[0]);
   const incBox = pictSlider(incOut, incIn, "0°", "110°", tx.pict[1]);
   const areaBox = pictSlider(areaOut, areaIn, `${nf(0.2, 1)} m²`, "40 m²", tx.pict[2]);
@@ -567,7 +593,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     incBox.show(tiltPicture(design.incDeg));
     areaBox.show(PICT.panel, Math.max(1, design.areaM2 / 2));
     batBox.show(PICT.battery, Math.max(1, design.batteryWh / 300));
-    const r = analyse(design);
+    const r = analyse(design, challenge);
     altOut.textContent = `${tx.alt}: ${nf(design.altKm)} km`;
     incOut.textContent = `${tx.inc}: ${design.incDeg}°`;
     areaOut.textContent = `${tx.area}: ${nf(design.areaM2, 1)} m²`;
@@ -578,7 +604,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
       el("p", "", `${tx.eclipse}: ${nf(r.eclipseS / 60)} min (${nf(r.share * 100)} %)`),
       el("p", r.powerOk ? "" : "rocket-warn", `${tx.power}: ${nf(r.generationW)} W · ${nf(r.neededGenW)} W ${tx.needPower}`),
       el("p", r.batteryOk ? "" : "rocket-warn", `${tx.battery}: ${nf(design.batteryWh)} Wh · ${nf(r.batteryNeedWh)} Wh ${tx.needBattery.toLowerCase()}`),
-      el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${tx.limit} ${nf(r.limitKg)} kg`)
+      el("p", r.massOk ? "" : "rocket-warn", `${tx.mass}: ${nf(r.massKg)} kg · ${challenge.body === "moon" ? tx.moonLimit : tx.limit} ${nf(r.limitKg)} kg`)
     );
     // what the mission asks for, ticked off as the satellite changes
     const sync = sunSyncDeg(design.altKm);
@@ -646,7 +672,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
       const found = solveDesign(challenge);
       if (!found) return null;
       const mine = structuredClone(design);
-      const a = analyse(found);
+      const a = analyse(found, challenge);
       const names = ["camera", "comms", "science"].filter((k) => found[k]).map((k) => tx[k]);
       return {
         intro: tx.solveIntro,
@@ -694,7 +720,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   // the report under the button: stars for the test, and what each star asks for, or what is missing
   const showResult = (ok) => {
     const rt = rating(design, challenge);
-    const a = analyse(design);
+    const a = analyse(design, challenge);
     const sync = sunSyncDeg(design.altKm);
     result.show({
       kit,
@@ -721,6 +747,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
+        s.built ??= {};
+        s.built[challenge.id] = structuredClone(design);
       });
     showResult(ok);
     hooks.check?.(ok, verdictOut.textContent);
@@ -785,6 +813,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     missions.draw(challenge.id);
     readout();
   }
+  wear();
   rebuildOrbit();
   rebuildSat();
   drawAll();

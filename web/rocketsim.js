@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea, nameSaved, pictSlider, leadTo } from "./workshop-kit.js";
+import { kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission } from "./workshop-kit.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
@@ -27,6 +27,8 @@ export const LBF_N = 4.4482216152605; // one pound force in newtons (exact by de
 export const LB_KG = 0.45359237; // one pound in kilograms (exact by definition)
 export const TANK_SHARE = 0.1;
 export const ORBIT_MS = 7600;
+export const MOON_MS = ORBIT_MS + 3150; // and from there about 3.15 km/s more on the way to the Moon (trans-lunar injection)
+export const needMs = (ch) => ch?.dvMs ?? ORBIT_MS;
 export const ENGINES = {
   F1: { thrustSl: 1522000 * LBF_N, thrustVac: 1748200 * LBF_N, ispSl: 265.4, ispVac: 304.1, kg: 18000 * LB_KG, colour: "#ff9a4a" },
   RS25: { thrustSl: 491000 * LBF_N, thrustVac: 491000 * LBF_N, ispSl: 450, ispVac: 450, kg: 7775 * LB_KG, colour: "#9fd0ff" },
@@ -68,6 +70,8 @@ export const CHALLENGES = [
   { id: "heavy", payloadT: 50, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   { id: "gravity", payloadT: 5, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   { id: "saturn", payloadT: 118, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
+  // the first step of the Moon programme: about what SLS Block 1 sends towards the Moon (27 t, NASA)
+  { id: "moon", payloadT: 27, dvMs: MOON_MS, need: (r) => r.lifts && r.dv >= MOON_MS },
 ];
 // the challenge counts only with at least its payload
 export function meets(design, ch) {
@@ -80,7 +84,7 @@ export function verdict(design, ch) {
   if (ch && design.payloadT < ch.payloadT) return "payload";
   if (!r.lifts) return "heavy";
   if (ch?.id === "liftoff") return "lifted";
-  if (r.dv < ORBIT_MS) return "slow";
+  if (r.dv < needMs(ch)) return "slow";
   return "ok";
 }
 // The workshop finds a rocket for a mission when somebody cannot: the lightest one of a coarse grid that still does the mission (one stage,
@@ -99,7 +103,7 @@ export function solveDesign(ch) {
     const r = analyse(d, { gravityLoss: !!ch.gravityLoss });
     // with a margin, and with thrust enough in every stage (a stage that could hardly move its load would be no answer)
     if (r.twr < 1.2 || r.stages.some((x) => x.twr < 0.25)) return;
-    if (ch.id !== "liftoff" && r.dv < ORBIT_MS * 1.05) return;
+    if (ch.id !== "liftoff" && r.dv < needMs(ch) * 1.05) return;
     if (!best || r.liftoffKg < best.kg) best = { kg: r.liftoffKg, design: d };
   };
   for (const a of options) consider([a]);
@@ -123,7 +127,7 @@ export function rating(design, ch) {
     lightestKg[ch.id] = found ? analyse(found, { gravityLoss: !!ch.gravityLoss }).liftoffKg : Infinity;
   }
   const limitKg = lightestKg[ch.id] * 2.5;
-  const reserve = ch.id === "liftoff" ? r.twr >= 1.5 : r.dv >= ORBIT_MS * 1.05;
+  const reserve = ch.id === "liftoff" ? r.twr >= 1.5 : r.dv >= needMs(ch) * 1.05;
   const light = r.liftoffKg <= limitKg;
   return { stars: 1 + (reserve ? 1 : 0) + (light ? 1 : 0), reserve, light, limitKg, kg: r.liftoffKg };
 }
@@ -141,8 +145,13 @@ export function clean(design) {
 
 const TEXT = {
   en: {
-    chShort: { liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
+    moonLine: "To the Moon: 7,600 m/s into orbit and about 3,150 m/s more, 10,750 m/s together.",
+    moonOk: "Done! The rocket is fast enough for the way to the Moon.",
+    moonSlow: "It flies, but is too slow for the Moon. It needs 10,750 m/s: try another stage with a thrifty engine.",
+    moonReserve: "With a margin: at least 5 % more speed than the way to the Moon needs",
+    chShort: { moon: "Moon", liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
     chGoal: {
+      moon: "Send 27 t towards the Moon.",
       liftoff: "Lift off with 1 t of payload.",
       orbit: "Bring 1 t into orbit.",
       heavy: "Bring 50 t into orbit.",
@@ -210,6 +219,7 @@ const TEXT = {
     intro: "Build a rocket from real engines. Will it lift off, and is it fast enough for an orbit around the Earth?",
     challenges: "Challenges",
     ch: {
+      moon: ["To the Moon", "27 t towards the Moon: 3.15 km/s more than an orbit, about what SLS Block 1 carries."],
       liftoff: ["Lift off", "1 t payload: the thrust must be larger than the weight."],
       orbit: ["Into orbit", "1 t payload to 7.6 km/s (ideal, without losses)."],
       heavy: ["Heavy load", "50 t payload to 7.6 km/s (ideal)."],
@@ -257,8 +267,13 @@ const TEXT = {
     sources: "Sources: NASA (engines, Saturn V, ISS), NASA Glenn (rocket equation, Isp). Details in the code, rocketsim.js.",
   },
   de: {
-    chShort: { liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
+    moonLine: "Zum Mond: 7.600 m/s in die Umlaufbahn und noch etwa 3.150 m/s dazu, zusammen 10.750 m/s.",
+    moonOk: "Geschafft! Die Rakete ist schnell genug für den Weg zum Mond.",
+    moonSlow: "Sie fliegt, ist aber zu langsam für den Mond. Sie braucht 10.750 m/s: Versuch eine weitere Raketenstufe mit sparsamem Triebwerk.",
+    moonReserve: "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als der Weg zum Mond braucht",
+    chShort: { moon: "Mond", liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
     chGoal: {
+      moon: "Schicke 27 t auf den Weg zum Mond.",
       liftoff: "Hebe mit 1 t Nutzlast ab.",
       orbit: "Bringe 1 t in die Umlaufbahn.",
       heavy: "Bringe 50 t in die Umlaufbahn.",
@@ -326,6 +341,7 @@ const TEXT = {
     intro: "Bau eine Rakete aus echten Triebwerken. Hebt sie ab, und ist sie schnell genug für eine Bahn um die Erde?",
     challenges: "Aufgaben",
     ch: {
+      moon: ["Zum Mond", "27 t auf den Weg zum Mond: 3,15 km/s mehr als für eine Umlaufbahn, etwa so viel wie SLS Block 1 schafft."],
       liftoff: ["Abheben", "1 t Nutzlast: Der Schub muss größer sein als das Gewicht."],
       orbit: ["In den Orbit", "1 t Nutzlast auf 7,6 km/s (ideal, ohne Verluste)."],
       heavy: ["Schwere Last", "50 t Nutzlast auf 7,6 km/s (ideal)."],
@@ -373,8 +389,13 @@ const TEXT = {
     sources: "Quellen: NASA (Triebwerke, Saturn V, ISS), NASA Glenn (Raketengleichung, Isp). Einzelheiten im Code, rocketsim.js.",
   },
   ja: {
-    chShort: { liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV" },
+    moonLine: "月へ：軌道まで7,600 m/s、さらに約3,150 m/s、合計10,750 m/s。",
+    moonOk: "成功！月へ向かうのに十分な速さです。",
+    moonSlow: "飛びますが、月には遅すぎます。10,750 m/sが必要です。燃費のよいエンジンの段を追加してみよう。",
+    moonReserve: "余裕あり：月へ必要な速さより5 %以上速い",
+    chShort: { moon: "月", liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV" },
     chGoal: {
+      moon: "27 tを月へ向けて送る。",
       liftoff: "ペイロード1 tで離陸しよう。",
       orbit: "1 tを軌道に乗せよう。",
       heavy: "50 tを軌道に乗せよう。",
@@ -430,6 +451,7 @@ const TEXT = {
     intro: "本物のエンジンでロケットを作りましょう。打ち上がるでしょうか。地球を回る軌道に乗れるほど速くなるでしょうか。",
     challenges: "課題",
     ch: {
+      moon: ["月へ", "27 tを月へ。軌道より3.15 km/s多く必要で、SLS Block 1の能力とほぼ同じ。"],
       liftoff: ["打ち上げ", "ペイロード1 t：推力が重さより大きくなければなりません。"],
       orbit: ["軌道へ", "ペイロード1 tを秒速7.6 kmに（理想値、損失なし）。"],
       heavy: ["重い荷物", "ペイロード50 tを秒速7.6 kmに（理想値）。"],
@@ -477,8 +499,13 @@ const TEXT = {
     sources: "出典：NASA（エンジン、サターンV、ISS）、NASA Glenn（ロケット方程式、Isp）。詳しくはコードrocketsim.jsにあります。",
   },
   bg: {
-    chShort: { liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V" },
+    moonLine: "Към Луната: 7 600 m/s до орбита и още около 3 150 m/s, общо 10 750 m/s.",
+    moonOk: "Успех! Ракетата е достатъчно бърза за пътя към Луната.",
+    moonSlow: "Лети, но е твърде бавна за Луната. Трябват 10 750 m/s: добави степен с пестелив двигател.",
+    moonReserve: "С резерв: поне 5 % по-висока скорост от нужната за Луната",
+    chShort: { moon: "Луна", liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V" },
     chGoal: {
+      moon: "Изпрати 27 t към Луната.",
       liftoff: "Излети с 1 t полезен товар.",
       orbit: "Изведи 1 t в орбита.",
       heavy: "Изведи 50 t в орбита.",
@@ -534,6 +561,7 @@ const TEXT = {
     intro: "Построй ракета от истински двигатели. Ще излети ли и ще бъде ли достатъчно бърза за орбита около Земята?",
     challenges: "Задачи",
     ch: {
+      moon: ["Към Луната", "27 t към Луната: с 3,15 km/s повече от орбита, колкото носи SLS Block 1."],
       liftoff: ["Излитане", "1 t полезен товар: тягата трябва да е по-голяма от теглото."],
       orbit: ["В орбита", "1 t полезен товар до 7,6 km/s (идеално, без загуби)."],
       heavy: ["Тежък товар", "50 t полезен товар до 7,6 km/s (идеално)."],
@@ -637,6 +665,7 @@ function stageArt(st, isTop) {
 }
 // the pictures of the missions
 const MISSION_ART = {
+  moon: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="31" cy="17" r="13" fill="#c9ced9"/><circle cx="27" cy="13" r="3" fill="#99a1b3"/><circle cx="36" cy="21" r="2.4" fill="#99a1b3"/><circle cx="34" cy="10" r="1.6" fill="#99a1b3"/><path d="M5 45q2-14 15-22" stroke="#7fb8ff" stroke-width="2" stroke-dasharray="3 3" fill="none"/><path d="M22 20l-1 8-3-3-4 1z" fill="#ffb347"/></svg>`,
   liftoff: `<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="43" rx="15" ry="3.5" fill="#8795b3" opacity=".55"/><path d="M24 4c6 5 8 13 7 24H17C16 17 18 9 24 4z" fill="#eef3ff"/><path d="M24 4c3 3 5 6 5 10H19c0-4 2-7 5-10z" fill="#ff5a4a"/><circle cx="24" cy="19" r="3.2" fill="#4aa3ff"/><path d="M17 22l-5 8 5-2zM31 22l5 8-5-2z" fill="#ff5a4a"/><path d="M20 28h8l-4 11z" fill="#ffb347"/><path d="M12 40q4-3 7 0M29 40q4-3 7 0" stroke="#cfd8ea" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
   orbit: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M17 20q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="21" ry="8" transform="rotate(-24 24 25)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="38" y="9" width="7" height="4" rx="1" transform="rotate(-24 41 11)" fill="#ffd25a"/></svg>`,
   heavy: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 18h28l4 24H6z" fill="#8a96b3"/><path d="M14 18c1-6 4-9 10-9s9 3 10 9" fill="none" stroke="#cfd8ea" stroke-width="3.5" stroke-linecap="round"/><text x="24" y="37" text-anchor="middle" font-size="12" font-weight="800" fill="#0e1424">50t</text></svg>`,
@@ -669,7 +698,8 @@ const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) 
 export function rocketWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
-  let challenge = CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  const wish = takeMission(); // the Moon programme asks for its mission
+  let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
   if (design.payloadT < challenge.payloadT) design.payloadT = challenge.payloadT; // the challenge that is open needs at least its payload
   let flight = null; // { start, result } while a launch is shown
   const root = el("div", "sun-play rocket-sim");
@@ -760,6 +790,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const missionCount = el("span", "rk-count");
   chHead.append(el("h4", "", tx.chooseMission), missionCount);
   const nums = el("div", "rk-tiles");
+  nums.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
   const mission = el("div", "rk-mission");
   const checklist = el("ul", "rk-check");
   const selectChallenge = (c) => {
@@ -793,7 +824,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   // what the mission needs, ticked off as the rocket changes
   const drawChecklist = (r) => {
     const items = [[r.lifts, tx.chkLift, "lift"]];
-    if (challenge.id !== "liftoff") items.push([r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS)), "speed"]);
+    if (challenge.id !== "liftoff") items.push([r.dv >= needMs(challenge), tx.chkSpeed(num(tx, needMs(challenge))), "speed"]);
     items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"]);
     checklist.replaceChildren(
       ...items.map(([ok, text, id]) => {
@@ -825,7 +856,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       solveNote.hidden = true;
       drawAll();
     });
-    solveNote.replaceChildren(el("p", "", tx.solveNote), el("ul", "rk-why-list", ""), el("p", "", tx.whySum(num(tx, Math.max(0, r.dv)), num(tx, ORBIT_MS))), back);
+    solveNote.replaceChildren(el("p", "", tx.solveNote), el("ul", "rk-why-list", ""), el("p", "", tx.whySum(num(tx, Math.max(0, r.dv)), num(tx, needMs(challenge)))), back);
     solveNote.querySelector("ul").replaceChildren(...lines);
     flight = null;
     step = 3;
@@ -1025,11 +1056,11 @@ export function rocketWidget(lang, store, hooks = {}) {
     };
     const list = el("ul", "rk-check");
     if (ok) {
-      list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, tx.star2(challenge.id), "speed"));
+      list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, challenge.dvMs ? tx.moonReserve : tx.star2(challenge.id), "speed"));
       list.append(row(rt.light, tx.star3(num(tx, Math.round(rt.limitKg / 1000))), "mass"));
     } else {
       list.append(row(r.lifts, tx.chkLift, "lift"));
-      if (challenge.id !== "liftoff") list.append(row(r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS)), "speed"));
+      if (challenge.id !== "liftoff") list.append(row(r.dv >= needMs(challenge), tx.chkSpeed(num(tx, needMs(challenge))), "speed"));
       list.append(row(design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"));
     }
     const big = el("div", "rk-bigstars");
@@ -1052,11 +1083,12 @@ export function rocketWidget(lang, store, hooks = {}) {
     massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
     drawChecklist(r);
     const dv = Math.max(0, r.dv);
-    dvV.textContent = `${num(tx, dv)} / ${num(tx, ORBIT_MS)} m/s`;
-    const share = Math.min(1, dv / ORBIT_MS);
+    dvV.textContent = `${num(tx, dv)} / ${num(tx, needMs(challenge))} m/s`;
+    const share = Math.min(1, dv / needMs(challenge));
+    goalOut.textContent = challenge.dvMs ? tx.moonLine : tx.orbitLine;
     fill.style.width = `${Math.round(share * 100)}%`;
-    bar.classList.toggle("full", dv >= ORBIT_MS);
-    pct.textContent = `${Math.round((dv / ORBIT_MS) * 100)} %`;
+    bar.classList.toggle("full", dv >= needMs(challenge));
+    pct.textContent = `${Math.round((dv / needMs(challenge)) * 100)} %`;
     twrOut.textContent = `✕ ${tx.twrLine(num(tx, r.twr, 2))}`;
     twrOut.hidden = r.lifts;
     twrOut.classList.toggle("rocket-warn", !r.lifts);
@@ -1065,7 +1097,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     ready.textContent =
       why === "payload" ? `${tx.verdicts.payload} (${tx.payload(num(tx, challenge.payloadT, 1))})`
       : why === "heavy" ? tx.statusWeak
-      : why === "slow" ? tx.slowSub(num(tx, ORBIT_MS - dv))
+      : why === "slow" ? tx.slowSub(num(tx, needMs(challenge) - dv))
       : tx.statusOk; // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
@@ -1163,12 +1195,15 @@ export function rocketWidget(lang, store, hooks = {}) {
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
-    hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, tx.verdicts[v]);
-    verdictOut.textContent = tx.verdicts[v];
+    const words = challenge.dvMs && v === "ok" ? tx.moonOk : challenge.dvMs && v === "slow" ? tx.moonSlow : tx.verdicts[v];
+    hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, words);
+    verdictOut.textContent = words;
     if (meets(design, challenge))
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
+        s.built ??= {};
+        s.built[challenge.id] = structuredClone(design);
       }, challenge.id);
     showResult();
     drawChallenges();

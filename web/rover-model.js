@@ -18,6 +18,8 @@
 // Pure functions are exported and tested in tests/roversim.test.mjs. Saving: sims.js.
 
 export const MARS_G = 3.71;
+export const MOON_G = 1.62; // NASA Moon fact sheet
+export const MOON_SOLAR_WH_M2 = 1200; // a day near the south pole: the Sun low but long above the horizon, with shadows on the way (model assumption)
 export const SOL_H = 24.66;
 export const LANDING_KG = 1100;
 export const HOUSEKEEPING_WH = 600;
@@ -59,10 +61,13 @@ export const CHALLENGES = [
   { id: "plain", lengthM: 900, slopeDeg: 8, obstacleM: 0.4, needs: ["camera", "spectrometer"], maxSols: 12 },
   { id: "hill", lengthM: 500, slopeDeg: 22, obstacleM: 0.35, needs: ["camera", "arm"], maxSols: 10 },
   { id: "drill", lengthM: 700, slopeDeg: 12, obstacleM: 0.5, needs: ["camera", "arm", "drill"], maxSols: 12 },
+  // the third step of the Moon programme: to the ice in the shadow of a polar crater (a "sol" is here an Earth day)
+  { id: "moon", body: "moon", lengthM: 1200, slopeDeg: 20, obstacleM: 0.45, needs: ["camera", "spectrometer", "drill"], maxSols: 14 },
 ];
 
 export function analyse(design, ground = { slopeDeg: 0, lengthM: 0 }) {
   const d = clean(design);
+  const moon = ground.body === "moon";
   let massKg = 80 + d.wheels * 0.2 * d.wheelCm;
   let useWh = HOUSEKEEPING_WH;
   for (const k of Object.keys(PARTS))
@@ -70,15 +75,15 @@ export function analyse(design, ground = { slopeDeg: 0, lengthM: 0 }) {
       massKg += PARTS[k].kg;
       useWh += PARTS[k].wh;
     }
-  let powerWh = d.power === "rtg" ? RTG.wh : d.areaM2 * SOLAR_WH_M2;
+  let powerWh = d.power === "rtg" ? RTG.wh : d.areaM2 * (moon ? MOON_SOLAR_WH_M2 : SOLAR_WH_M2);
   massKg += d.power === "rtg" ? RTG.kg : d.areaM2 * 4;
   const real = ROVERS[d.type];
-  if (real) ({ kg: massKg, wh: powerWh, useWh } = real);
+  if (real) ({ kg: massKg, wh: powerWh, useWh } = real); // (their energy is the one they have on Mars)
   const speed = 0.04 * (d.wheelCm / 50); // m/s
   const obstacleM = (d.wheels === 6 ? 1.3 : 0.8) * (d.wheelCm / 100);
   const maxSlopeDeg = 15 + 0.2 * d.wheelCm + (d.wheels === 6 ? 5 : 0);
   const sin = Math.sin((ground.slopeDeg * Math.PI) / 180);
-  const driveW = (real?.baseW ?? 60) + (massKg * MARS_G * (0.25 + sin) * speed) / 0.3;
+  const driveW = (real?.baseW ?? 60) + (massKg * (moon ? MOON_G : MARS_G) * (0.25 + sin) * speed) / 0.3;
   const driveWh = powerWh - useWh;
   const driveHours = Math.max(0, Math.min(1, driveWh / driveW));
   const metresPerSol = speed * driveHours * 3600;

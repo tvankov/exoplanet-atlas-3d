@@ -74,11 +74,14 @@ export function mergeSims(a = {}, b = {}) {
       stars[k] = Math.min(3, Math.max(number(x.stars?.[k]), number(y.stars?.[k])));
     }
     const newer = number(x.t) >= number(y.t) ? x : y;
+    const older = newer === x ? y : x;
+    const built = { ...(older.built ?? {}), ...(newer.built ?? {}) }; // the design that passed a mission, the newer side first
     out[id] = {
       projects: [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, PROJECTS_MAX),
       done,
       ...(Object.keys(stars).length ? { stars } : {}),
       ...(newer.last ? { last: newer.last } : {}),
+      ...(Object.keys(built).length ? { built } : {}),
       t: Math.max(number(x.t), number(y.t)),
     };
   }
