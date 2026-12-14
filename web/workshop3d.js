@@ -830,7 +830,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 60000);
+  const camera = new THREE.PerspectiveCamera(kind === "sat" ? 70 : 50, 1, 0.5, 60000); // wider for the satellite: nearer with all of it in view
   // a soft glow round the bright lamps (and the glints on the foil)
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
@@ -1152,6 +1152,36 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   if (!design) return { close: () => root.remove() };
   // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
   applyVisibility();
+
+  // The satellite: the camera arrives as near as it can and still shows all of it, the unfolded solar wings too. How near that is depends on
+  // the size of the design and on the shape of the picture (a tall phone needs more way than a wide screen), so it is worked out here.
+  if (kind === "sat" && prod) {
+    world.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(prod); // the whole design, the parts not yet built too
+    const centre = box.getCenter(new THREE.Vector3());
+    const toCam = hall.group.localToWorld(new THREE.Vector3(7, 12, 38)).sub(hall.group.localToWorld(new THREE.Vector3())).normalize();
+    const right = new THREE.Vector3().crossVectors(camera.up, toCam).normalize();
+    const up = new THREE.Vector3().crossVectors(toCam, right);
+    const tanV = Math.tan((camera.fov * Math.PI) / 360);
+    const tanH = tanV * (view.clientWidth / Math.max(1, view.clientHeight));
+    let dist = controls.minDistance;
+    const p = new THREE.Vector3();
+    // every single part by the corners of its own box (one box round everything has corners far out where nothing is)
+    prod.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox;
+      for (let i = 0; i < 8; i++) {
+        p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).sub(centre);
+        dist = Math.max(dist, p.dot(toCam) + Math.max(Math.abs(p.dot(right)) / tanH, Math.abs(p.dot(up)) / tanV));
+      }
+    });
+    AIM.copy(centre);
+    HOME.copy(centre).addScaledVector(toCam, dist);
+    controls.target.copy(AIM);
+    introStart.copy(HOME).add(INTRO_UP);
+    camera.position.copy(introStart);
+  }
 
   const DEV = /[?&]dev(&|$)/.test(location.search);
   if (DEV) window.__ws = { camera, controls, hall, get prod() { return prod; }, get queue() { return queue; }, get carrying() { return carrying; }, get step() { return step; }, goStep }; // only for checking the view while developing
