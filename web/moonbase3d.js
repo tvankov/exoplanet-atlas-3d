@@ -28,6 +28,11 @@ const TEXT = {
     last: "Done",
     hideDust: "Hide the moon dust (look inside)",
     iceBtn: "Show the crater with water ice",
+    sunBtn: "Show the Sun's path",
+    sunStop: "Stop the Sun",
+    sunNote: "At the south pole the Sun does not rise and set as on Earth: in about 29.5 days it goes once round, low over the horizon. Shadows are long, and it never reaches the floor of the big crater (in the picture much faster).",
+    topBtn: "See the base from above",
+    topBack: "Back to the landing place",
     iceLabel: "Shackleton crater: water ice in eternal shadow",
     iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 5 km wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
     showDust: "Show the moon dust",
@@ -35,12 +40,12 @@ const TEXT = {
     blackout: (d) => `Blackout on day ${d}: the battery is empty and the base goes dark. See the lines in the panel.`,
     survived: (n, pct) => `The base lived through ${n} days. The battery was down to ${pct} % at its lowest.`,
     steps: [
-      ["The landing site and the lander", "The lander brought everything and stands on a flat landing pad. Where you build matters most. At the rim of a crater near the south pole the Sun stays low and shines almost all the time, and the craters that never see the Sun hold water ice. On the equator you get 14 days of light and then 14 days of night."],
+      ["Landing site and lander", "The lander brought everything and stands on a flat landing pad. Where you build matters most. At the rim of a crater near the south pole the Sun stays low and shines almost all the time, and the craters that never see the Sun hold water ice. On the equator you get 14 days of light and then 14 days of night."],
       ["Power", "Solar panels turn sunlight into electricity, the white containers are batteries that keep it for the dark. The small nuclear reactor, the tower with the umbrella of plates, works day and night. The plates throw its waste heat into space, because on the Moon there is no air to carry it away."],
-      ["The habitat modules", "Pressurised tubes where people live and work: a hub in the middle with a hatch on every side, and modules like rooms. Inside the air is as thick as on Earth, outside there is none, so the shell is strong and wrapped in silver and gold foil that reflects the heat of the Sun."],
-      ["Moon dust as a shield", "Cosmic rays and storms of the Sun hit the Moon with no air and no magnetic field to stop them. Robots pile moon dust over the modules: the thicker the layer, the less radiation reaches the people. Press the button below to hide the dust and look inside."],
+      ["Habitat modules", "Pressurised tubes where people live and work: a hub in the middle with a hatch on every side, and modules like rooms. Inside the air is as thick as on Earth, outside there is none, so the shell is strong and wrapped in silver and gold foil that reflects the heat of the Sun."],
+      ["Dust shield", "Cosmic rays and storms of the Sun hit the Moon with no air and no magnetic field to stop them. Robots pile moon dust over the modules: the thicker the layer, the less radiation reaches the people. Press the button below to hide the dust and look inside."],
       ["Air and water", "The airlock lets people in and out without losing the air. The ice mine digs frozen water out of the dark crater, and the plant cleans it. Water is drunk and also split into oxygen and hydrogen: 9 kg of water give 8 kg of oxygen. The greenhouse is a garden under glass."],
-      ["Radio, rover and the test", "The dish points at the Earth, 384,000 km away: a radio signal needs 1.3 seconds for the way. The pressurised rover takes people far from the base. Now press the test: a stay on the Moon runs fast, with day and night, and you see whether the power lasts."],
+      ["Radio, rover, test", "The dish points at the Earth, 384,000 km away: a radio signal needs 1.3 seconds for the way. The pressurised rover takes people far from the base. Now press the test: a stay on the Moon runs fast, with day and night, and you see whether the power lasts."],
     ],
   },
   de: {
@@ -54,6 +59,11 @@ const TEXT = {
     last: "Fertig",
     hideDust: "Mondstaub ausblenden (hineinschauen)",
     iceBtn: "Krater mit Wassereis zeigen",
+    sunBtn: "Sonnenlauf zeigen",
+    sunStop: "Sonne anhalten",
+    sunNote: "Am Südpol geht die Sonne nicht auf und unter wie auf der Erde: In etwa 29,5 Tagen läuft sie einmal flach um den Horizont. Die Schatten sind lang, und den Boden des großen Kraters erreicht sie nie (im Bild viel schneller).",
+    topBtn: "Basis von oben ansehen",
+    topBack: "Zurück zum Landeplatz",
     iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
     iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 5 km breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
     showDust: "Mondstaub einblenden",
@@ -61,12 +71,12 @@ const TEXT = {
     blackout: (d) => `Stromausfall an Tag ${d}: Die Batterie ist leer und die Basis wird dunkel. Sieh dir die Zeilen im Feld an.`,
     survived: (n, pct) => `Die Basis hat ${n} Tage überstanden. Die Batterie war am tiefsten Punkt bei ${pct} %.`,
     steps: [
-      ["Der Landeplatz und der Lander", "Der Lander hat alles gebracht und steht auf einem ebenen Landeplatz. Der Ort ist die wichtigste Entscheidung. Am Rand eines Kraters nahe dem Südpol steht die Sonne tief und scheint fast immer, und die Krater, die nie Sonne sehen, enthalten Wassereis. Am Äquator gibt es 14 Tage Licht und dann 14 Tage Nacht."],
+      ["Landeplatz und Lander", "Der Lander hat alles gebracht und steht auf einem ebenen Landeplatz. Der Ort ist die wichtigste Entscheidung. Am Rand eines Kraters nahe dem Südpol steht die Sonne tief und scheint fast immer, und die Krater, die nie Sonne sehen, enthalten Wassereis. Am Äquator gibt es 14 Tage Licht und dann 14 Tage Nacht."],
       ["Strom", "Solarzellen machen aus Sonnenlicht Strom, die weißen Container sind Batterien, die ihn für die Dunkelheit aufheben. Der kleine Kernreaktor, der Turm mit dem Schirm aus Platten, arbeitet Tag und Nacht. Die Platten geben seine Abwärme in den Weltraum ab, denn auf dem Mond gibt es keine Luft, die sie wegträgt."],
-      ["Die Wohnmodule", "Röhren unter Druck, in denen Menschen leben und arbeiten: in der Mitte ein Knoten mit einer Luke auf jeder Seite, daran Module wie Zimmer. Innen ist die Luft so dicht wie auf der Erde, außen gibt es keine, darum ist die Hülle stark und in Silber- und Goldfolie gewickelt, die die Hitze der Sonne zurückwirft."],
-      ["Mondstaub als Schutzschild", "Kosmische Strahlung und Stürme der Sonne treffen den Mond, ohne dass Luft oder Magnetfeld sie aufhalten. Roboter schütten Mondstaub über die Module: Je dicker die Schicht, desto weniger Strahlung erreicht die Menschen. Mit dem Knopf unten blendest du den Staub aus und schaust hinein."],
+      ["Wohnmodule", "Röhren unter Druck, in denen Menschen leben und arbeiten: in der Mitte ein Knoten mit einer Luke auf jeder Seite, daran Module wie Zimmer. Innen ist die Luft so dicht wie auf der Erde, außen gibt es keine, darum ist die Hülle stark und in Silber- und Goldfolie gewickelt, die die Hitze der Sonne zurückwirft."],
+      ["Schutz aus Mondstaub", "Kosmische Strahlung und Stürme der Sonne treffen den Mond, ohne dass Luft oder Magnetfeld sie aufhalten. Roboter schütten Mondstaub über die Module: Je dicker die Schicht, desto weniger Strahlung erreicht die Menschen. Mit dem Knopf unten blendest du den Staub aus und schaust hinein."],
       ["Luft und Wasser", "Die Schleuse lässt Menschen hinaus und hinein, ohne dass Luft verloren geht. Die Eismine holt gefrorenes Wasser aus dem dunklen Krater, die Anlage reinigt es. Wasser wird getrunken und auch in Sauerstoff und Wasserstoff gespalten: 9 kg Wasser geben 8 kg Sauerstoff. Das Gewächshaus ist ein Garten unter Glas."],
-      ["Funk, Rover und der Test", "Die Schüssel zeigt auf die Erde, 384.000 km entfernt: Ein Funksignal braucht 1,3 Sekunden für den Weg. Der Rover mit Druckkabine bringt Menschen weit von der Basis weg. Starte jetzt den Test: Ein Aufenthalt auf dem Mond läuft im Zeitraffer, mit Tag und Nacht, und du siehst, ob der Strom reicht."],
+      ["Funk, Rover, Test", "Die Schüssel zeigt auf die Erde, 384.000 km entfernt: Ein Funksignal braucht 1,3 Sekunden für den Weg. Der Rover mit Druckkabine bringt Menschen weit von der Basis weg. Starte jetzt den Test: Ein Aufenthalt auf dem Mond läuft im Zeitraffer, mit Tag und Nacht, und du siehst, ob der Strom reicht."],
     ],
   },
 };
@@ -1424,7 +1434,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
-    gTitle.textContent = `${tx.guide}: ${tx.step} ${step + 1}/${steps.length}, ${name}`;
+    gTitle.textContent = `${tx.step} ${step + 1}/${steps.length}: ${name}`;
     gText.textContent = text;
     prev.disabled = step === 0;
     next.disabled = step === steps.length - 1;
@@ -1467,6 +1477,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   });
   let test = null; // the stay that is running as a film
+  let sunRun = null; // seconds since the Sun was set going round
   let design = null;
   let analysis = null;
   const hooks = {
@@ -1485,16 +1496,55 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     },
   };
   const widget = moonbaseWidget(lang, store, hooks);
+  const tile = (cls, text) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `mb-tool ${cls}`;
+    b.textContent = text;
+    return b;
+  };
+  // the Sun going once round, low over the horizon, as it does at the south pole
+  const sunBtn = tile("mb-sun", tx.sunBtn);
+  const sunNote = document.createElement("p");
+  sunNote.className = "hint";
+  sunNote.textContent = tx.sunNote;
+  sunNote.hidden = true;
+  const stopSun = () => {
+    if (sunRun === null) return;
+    sunRun = null;
+    sunBtn.textContent = tx.sunBtn;
+    Object.assign(want, DAY_LIGHT);
+  };
+  sunBtn.addEventListener("click", () => {
+    if (test) return;
+    if (sunRun !== null) return stopSun();
+    sunRun = 0;
+    sunNote.hidden = false;
+    sunBtn.textContent = tx.sunStop;
+  });
+  // a look straight down on the base
+  const topBtn = tile("mb-top", tx.topBtn);
+  let above = false;
+  topBtn.addEventListener("click", () => {
+    above = !above;
+    topBtn.textContent = above ? tx.topBack : tx.topBtn;
+    const look = above ? new THREE.Vector3(0, 0, 0) : AIM.clone();
+    const to = above ? new THREE.Vector3(6, 90, 44) : HOME.clone();
+    fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
+  });
   const lookRow = document.createElement("div");
   lookRow.className = "mb-tools"; // the two ways to look closer, side by side
-  lookRow.append(dustBtn, iceBtn);
-  panel.append(guide, lookRow, iceNote, widget.root);
+  lookRow.append(iceBtn, sunBtn);
+  const buildRow = document.createElement("div");
+  buildRow.className = "mb-tools";
+  buildRow.append(dustBtn, topBtn);
+  panel.append(guide, lookRow, iceNote, sunNote, buildRow, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [lookRow, iceNote, ...build], [...check]]);
+    const book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]]);
     guide.before(book.bar);
   }
 
@@ -1513,6 +1563,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   function startTest(done) {
     if (!design || test) return done(true);
     goStep(steps.length - 1); // the whole base stands there for its stay
+    stopSun();
     const cap = 0.8 * design.batteryKwh;
     test = { D: Math.min(40, Math.max(12, design.days * 0.25)), tDay: 0, soc: cap, cap, minPct: 100, d: design, a: analysis, over: false, since: 0, done };
     message.hidden = false;
@@ -1605,6 +1656,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     stepAnim(dt);
     if (test) stepTest(dt);
+    if (sunRun !== null && !test) {
+      sunRun += dt; // one lunar day in half a minute
+      const phase = (sunRun / 30) % 1;
+      Object.assign(want, { az: SUN_AZ + phase * 360, el: 4 + 3 * Math.sin(phase * 12.56), k: 1 });
+    }
     easeLight(dt);
     for (const p of parts) {
       if (p.g.children[0]?.userData?.sway !== undefined && p.state !== "hidden") {

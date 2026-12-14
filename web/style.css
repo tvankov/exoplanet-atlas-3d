@@ -7871,3 +7871,50 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
 .island-panel:has(.ch-tabs) .rk-launch {
   position: static;
 }
+
+.mb-sun::before {
+  content: "☀";
+  color: #ffd27a;
+}
+.mb-top::before {
+  content: "⌖";
+  color: #d69bff;
+}
+
+/* with chapters everything in the panel stands the same distance apart */
+.island-panel:has(.ch-tabs) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.island-panel:has(.ch-tabs) > .rocket-sim {
+  display: contents;
+}
+.island-panel:has(.ch-tabs) > *,
+.island-panel:has(.ch-tabs) > .rocket-sim > * {
+  flex: none;
+  margin: 0 !important;
+}
+.island-panel:has(.ch-tabs) .rk-launch {
+  padding: 0;
+}
+.island-panel:has(.ch-tabs) .mb-tools {
+  gap: 10px;
+}
+
+/* "Back" looks like "Next", in the building guides and on the stations of a discovery */
+.island-panel .island-guide-row button.uni-link,
+#universe-body .disc-nav > button.uni-link:first-child {
+  min-height: 40px;
+  padding: 9px 16px;
+  font: inherit;
+  font-weight: 600;
+  color: #06130c;
+  background: #7cffb2;
+  border: 0;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.island-panel .island-guide-row .uni-primary {
+  min-height: 40px;
+}
