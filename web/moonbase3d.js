@@ -239,7 +239,7 @@ const rimRaise = (x, z) => {
   const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
   let more = 0;
   for (const [at, wide, by] of HIGH_SPOTS) more += by * Math.exp(-(((side - at) / wide) ** 2));
-  return 1.2 * (1 + Math.min(0.4, more));
+  return 1.68 * (1 + Math.min(0.4, more)); // 1.2, and the whole edge 40 % higher again
 };
 function makeMoon(rnd) {
   const craters = [
@@ -301,7 +301,7 @@ function makeMoon(rnd) {
     if (t < 1.6) {
       const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
       const onEdge = Math.exp(-(((edgeT(x, z) - 1) / 0.022) ** 2)) * (0.6 + 0.8 * fbm(x * 0.03 + 5, z * 0.03 + 9, 4));
-      for (const [at, wide, by] of HIGH_SPOTS) h += 34 * by * Math.exp(-(((side - at) / (wide * 0.7)) ** 2)) * onEdge;
+      for (const [at, wide, by] of HIGH_SPOTS) h += 48 * by * Math.exp(-(((side - at) / (wide * 0.7)) ** 2)) * onEdge;
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
