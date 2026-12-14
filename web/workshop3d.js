@@ -1143,6 +1143,8 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
   panel.append(widget, note);
+  const titleCard = widget.querySelector(":scope > .rk-head");
+  if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   if (!design) return { close: () => root.remove() };
   // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
   applyVisibility();

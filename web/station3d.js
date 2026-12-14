@@ -1045,6 +1045,8 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   };
   const widget = stationWidget(lang, store, hooks);
   panel.append(guide, testBtn, widget.root, note);
+  const titleCard = widget.root.querySelector(":scope > .rk-head");
+  if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
 
   // ---- the test: four orbits with the shadow of the Earth
   const ORBITS = 4;

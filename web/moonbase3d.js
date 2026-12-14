@@ -1175,6 +1175,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   };
   const widget = moonbaseWidget(lang, store, hooks);
   panel.append(guide, dustBtn, iceBtn, iceNote, testBtn, widget.root, note);
+  const titleCard = widget.root.querySelector(":scope > .rk-head");
+  if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
 
   // ---- the test: a stay on the Moon in fast motion
   function endTest(silent) {
