@@ -3,7 +3,7 @@
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea } from "./workshop-kit.js";
 import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating } from "./station-model.js";
 export * from "./station-model.js";
 
@@ -686,6 +686,6 @@ export function stationWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, peopleCard.card, modCard.card, energyCard.card, reads.card, savePart, more, launch);
+  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, peopleCard.card, modCard.card, energyCard.card, reads.card), savePart, more, launch);
   return { root };
 }

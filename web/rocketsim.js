@@ -18,6 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
+import { kitText, buildArea } from "./workshop-kit.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
 export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
@@ -188,7 +189,7 @@ const TEXT = {
     engineDesc: { F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
     twrLine: (x) => `Thrust ÷ weight: ${x} (must be above 1 to lift off)`,
     sub: "Build. Test. Launch.",
-    chooseMission: "Choose a mission",
+    chooseMission: "Missions",
     nextMission: "Next mission",
     yourRocket: "Rocket type",
     config: "Configuration",
@@ -301,7 +302,7 @@ const TEXT = {
     engineDesc: { F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
     twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
     sub: "Baue. Teste. Starte.",
-    chooseMission: "Mission wählen",
+    chooseMission: "Missionen",
     nextMission: "Nächste Mission",
     yourRocket: "Raketen-Typ",
     config: "Konfiguration",
@@ -376,7 +377,7 @@ const TEXT = {
     chkLift: "ロケットが離陸する",
     chkPayload: (t) => `ペイロード ${t} t 以上`,
     chkSpeed: (v) => `速度 ${v} m/s 以上`,
-    chooseMission: "ミッションを選ぶ",
+    chooseMission: "ミッション",
     detailsTitle: "段ごとの数値",
     dvTotal: "速度 (Δv)",
     engineDesc: { F1: "とても強力。最下段用。", RS25: "強力で燃費が良い。大型ロケット用。", RL10: "非力だが非常に燃費が良い。上段用。" },
@@ -477,7 +478,7 @@ const TEXT = {
     chkLift: "Ракетата излита",
     chkPayload: (t) => `Полезен товар поне ${t} t`,
     chkSpeed: (v) => `Скорост поне ${v} m/s`,
-    chooseMission: "Избери мисия",
+    chooseMission: "Мисии",
     detailsTitle: "Числа по степени",
     dvTotal: "Скорост (Δv)",
     engineDesc: { F1: "Много мощен. Създаден за най-долната степен.", RS25: "Мощен и икономичен. За големи ракети.", RL10: "Слаб, но много икономичен. За горните степени." },
@@ -710,7 +711,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   // the guide: three steps, the open one is lit and the part of the workshop it is about is marked
   let step = store.get().last ? 3 : 1; // someone who has built before can launch at once
-  const guide = el("section", "rk-card rk-guide");
+  const guide = el("section", "rk-card rk-guide area-quick");
   const guideSteps = el("div", "rk-steps");
   const guideText = el("p", "rk-guide-text");
   const guideHead = el("div", "rk-card-head");
@@ -741,7 +742,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
 
   // the missions: five numbers, and the open one as a card
-  const chPart = el("section", "rk-card");
+  const chPart = el("section", "rk-card area-mission");
   const chHead = el("div", "rk-card-head");
   const missionCount = el("span", "rk-count");
   chHead.append(el("h4", "", tx.chooseMission), missionCount);
@@ -1189,6 +1190,6 @@ export function rocketWidget(lang, store, hooks = {}) {
   launch.append(verdictOut, go);
   const flat = el("div", "rk-flat");
   flat.append(canvas);
-  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), rocketCard, stats, savePart.d, more.d, launch);
+  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), ...buildArea(kitText(lang), rocketCard, stats), savePart.d, more.d, launch);
   return root;
 }

@@ -7516,3 +7516,46 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   content: "❄";
   color: #9fd4ff;
 }
+
+/* the four parts of a workshop page, each with its colour: step guide (green), quick guide (blue), missions (amber), build and test (violet) */
+.area-guide {
+  --area: 110, 240, 165;
+}
+.area-quick {
+  --area: 110, 180, 255;
+}
+.area-mission {
+  --area: 255, 193, 94;
+}
+.area-build,
+.rk-area-title,
+.rk-launch {
+  --area: 214, 155, 255;
+}
+.island-guide.area-guide,
+.rk-card.area-quick,
+.rk-card.area-mission,
+.rk-card.area-build {
+  border: 1px solid rgba(var(--area), 0.45);
+  border-left: 5px solid rgb(var(--area));
+  background: linear-gradient(120deg, rgba(var(--area), 0.11), rgba(20, 28, 46, 0.72) 65%);
+}
+.area-guide .island-guide-head h3,
+.area-quick .rk-card-head h4,
+.area-mission .rk-card-head h4,
+.area-build .rk-card-head h4,
+.rk-area-title {
+  color: rgb(var(--area));
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.rk-area-title {
+  margin: 18px 2px 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(var(--area), 0.6);
+}
+.island-panel .rk-launch button.uni-primary.rk-go {
+  background: rgb(var(--area));
+  color: #1b0f29;
+}

@@ -1229,7 +1229,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   // ---- the panel: guide, dust switch, test, simulation
   const guide = document.createElement("div");
-  guide.className = "island-guide";
+  guide.className = "island-guide area-guide";
   const gHead = document.createElement("div");
   gHead.className = "island-guide-head";
   const gTitle = document.createElement("h3");

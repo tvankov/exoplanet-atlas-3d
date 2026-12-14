@@ -982,7 +982,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
 
   // ---- the panel
   const guide = document.createElement("div");
-  guide.className = "island-guide";
+  guide.className = "island-guide area-guide";
   const gHead = document.createElement("div");
   gHead.className = "island-guide-head";
   const gTitle = document.createElement("h3");

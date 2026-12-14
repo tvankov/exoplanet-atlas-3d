@@ -9,7 +9,8 @@ import { el, button } from "./alphaplay.js";
 const KIT = {
   en: {
     guideTitle: "Quick guide",
-    chooseMission: "Choose a mission",
+    chooseMission: "Missions",
+    buildTitle: "Build and test",
     missionOf: (i, n) => `Mission ${i} of ${n}`,
     done: "done",
     solveBtn: "Solve",
@@ -24,7 +25,8 @@ const KIT = {
   },
   de: {
     guideTitle: "Kurzanleitung",
-    chooseMission: "Wähle eine Mission",
+    chooseMission: "Missionen",
+    buildTitle: "Bauen und testen",
     missionOf: (i, n) => `Mission ${i} von ${n}`,
     done: "geschafft",
     solveBtn: "Lösen",
@@ -39,7 +41,8 @@ const KIT = {
   },
   ja: {
     guideTitle: "かんたんガイド",
-    chooseMission: "ミッションを選ぶ",
+    chooseMission: "ミッション",
+    buildTitle: "作ってテスト",
     missionOf: (i, n) => `ミッション ${i} / ${n}`,
     done: "達成",
     solveBtn: "解く",
@@ -54,7 +57,8 @@ const KIT = {
   },
   bg: {
     guideTitle: "Кратко ръководство",
-    chooseMission: "Избери мисия",
+    chooseMission: "Мисии",
+    buildTitle: "Построй и изпробвай",
     missionOf: (i, n) => `Мисия ${i} от ${n}`,
     done: "готово",
     solveBtn: "Реши",
@@ -137,7 +141,7 @@ export function card(title, foldable, key, extra = "", shutAtFirst = false) {
 
 // The quick guide: a goal line and numbered steps (the open one is lit); steps = [[head, text], ...]. onStep(n) tells the workshop which part to light.
 export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onStep = () => {} }) {
-  const c = el("section", "rk-card rk-guide");
+  const c = el("section", "rk-card rk-guide area-quick");
   const head = el("div", "rk-card-head");
   head.append(el("h4", "", kit.guideTitle));
   const row = el("div", "rk-steps");
@@ -165,12 +169,19 @@ export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onS
   return { card: c, draw, set, to: (n) => step < n && set(n), get step() { return step; } };
 }
 
+// The four parts of a workshop page have their own colour (style.css, area-*): the step guide, the quick guide, the missions, and this last one,
+// where the visitor builds and tests. It gets a title of its own over its cards.
+export function buildArea(kit, ...cards) {
+  for (const c of cards) c.classList.add("area-build");
+  return [el("h3", "rk-area-title", kit.buildTitle), ...cards];
+}
+
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
 export const starsText = (got, done) => "★".repeat(got) + "☆".repeat(done ? 3 - got : 0);
 
 // The missions as pictures with a name and stars, the open one with its text, and a checklist. art(id) is fixed markup, names(id) the short name.
 export function missionCard({ kit, ids, art, shortName, fullName, goalText, store, foldable, select, columns = ids.length }) {
-  const c = el("section", "rk-card");
+  const c = el("section", "rk-card area-mission");
   const head = el("div", "rk-card-head");
   const count = el("span", "rk-count");
   head.append(el("h4", "", kit.chooseMission), count);
