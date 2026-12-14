@@ -169,7 +169,18 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       card.append(text, el("span", "sims-card-tag", sim.ready ? "›" : tx.soon));
       if (sim.ready)
         // no page of its own: the card flies straight to the island, and closing it ends at the map
-        card.addEventListener("click", () => visit(sim));
+        card.addEventListener("click", () => {
+          // while the island is built only the chosen card stays, so it is seen that something happens
+          const area = card.closest(".uni-area");
+          area?.classList.add("sims-opening");
+          card.classList.add("chosen");
+          card.setAttribute("aria-busy", "true");
+          Promise.resolve(visit(sim)).finally(() => {
+            area?.classList.remove("sims-opening");
+            card.classList.remove("chosen");
+            card.removeAttribute("aria-busy");
+          });
+        });
       list.append(card);
     }
     nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);

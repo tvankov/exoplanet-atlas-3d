@@ -7765,3 +7765,25 @@ button.rov-type[aria-pressed="true"] {
   border-color: rgb(110, 240, 165);
   background: rgba(110, 240, 165, 0.12);
 }
+
+/* a simulation was chosen: the other cards are put away until it has opened */
+.uni-area.sims-opening .sims-list button.sims-card:not(.chosen),
+.uni-area.sims-opening .sims-list:not(:has(.chosen)),
+.uni-area.sims-opening .sims-kind,
+.uni-area.sims-opening .sims-intro {
+  display: none !important;
+}
+.sims-card.chosen {
+  border-color: rgb(110, 240, 165);
+  animation: sims-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes sims-wait {
+  to {
+    background: rgba(110, 240, 165, 0.16);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sims-card.chosen {
+    animation: none;
+  }
+}
