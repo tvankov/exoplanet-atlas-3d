@@ -266,8 +266,23 @@ const PLAIN_CRATERS = (() => {
     const dist = 90 + Math.pow(dice(), 0.75) * 2500; // farther ones larger: the net is coarser there
     place(dist, 9 + Math.pow(dice(), 1.8) * 24 + dist * 0.012, 0.3 + dice() * 0.12);
   }
+  // and on over the whole ground, out to the far mountains: much larger ones, as the net is wide out there
+  for (let tries = 0; tries < 20000 && list.length < 800; tries++) {
+    const dist = 2400 + Math.pow(dice(), 0.8) * 4200;
+    place(dist, 25 + dist * 0.014 + Math.pow(dice(), 2) * 90, 0.2 + dice() * 0.1);
+  }
   return list;
 })();
+// which craters reach into which square of 500 m, so that each point of the ground looks at a few only
+const CRATER_GRID = new Map();
+const craterCell = (x, z) => Math.floor(x / 500) + "," + Math.floor(z / 500);
+for (const c of PLAIN_CRATERS)
+  for (let i = Math.floor((c.x - c.r * 2) / 500); i <= Math.floor((c.x + c.r * 2) / 500); i++)
+    for (let j = Math.floor((c.z - c.r * 2) / 500); j <= Math.floor((c.z + c.r * 2) / 500); j++) {
+      const key = i + "," + j;
+      if (!CRATER_GRID.has(key)) CRATER_GRID.set(key, []);
+      CRATER_GRID.get(key).push(c);
+    }
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -348,10 +363,10 @@ function makeMoon(rnd) {
         h += (even - h) * w;
       }
     }
-    if (dist < 3000) {
+    if (dist < 7200) {
       const inside = smooth(20, 45, (t - 1) * ICE.r); // none on the edge itself or in the big crater
       if (inside > 0)
-        for (const c of PLAIN_CRATERS) {
+        for (const c of CRATER_GRID.get(craterCell(x, z)) ?? []) {
           const dx = x - c.x;
           const dz = z - c.z;
           if (Math.abs(dx) > c.r * 2 || Math.abs(dz) > c.r * 2) continue;
