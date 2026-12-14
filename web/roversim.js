@@ -20,7 +20,8 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
 export * from "./rover-model.js";
 
@@ -36,6 +37,7 @@ const TEXT = {
       perseverance: ["Perseverance", "Landed 2021. 1,025 kg, 3 m long, wheels of 52.5 cm, a nuclear battery. It drills rock cores to be brought to Earth one day, and it carried the helicopter Ingenuity."],
     },
     rovNote: "Mass, size, wheels and power source are real; the energy use and the driving speed are model assumptions.",
+    pict: ["Bigger wheels roll over bigger stones, but weigh more.", "One panel here stands for 0.5 m² of solar cells."],
     challenges: "Missions",
     ch: {
       crater: ["Crater floor", "300 m over fairly flat ground with small rocks. A camera is enough. 6 sols."],
@@ -117,6 +119,7 @@ const TEXT = {
       perseverance: ["Perseverance", "2021 gelandet. 1.025 kg, 3 m lang, Räder von 52,5 cm, eine Atombatterie. Er bohrt Gesteinskerne, die einmal zur Erde gebracht werden sollen, und hatte den Hubschrauber Ingenuity dabei."],
     },
     rovNote: "Masse, Größe, Räder und Stromquelle sind echt; Energieverbrauch und Fahrtempo sind Modellannahmen.",
+    pict: ["Größere Räder rollen über größere Steine, wiegen aber mehr.", "Ein Feld hier steht für 0,5 m² Solarzellen."],
     challenges: "Missionen",
     ch: {
       crater: ["Kraterboden", "300 m über ziemlich ebenen Boden mit kleinen Steinen. Eine Kamera genügt. 6 Sol."],
@@ -198,6 +201,7 @@ const TEXT = {
       perseverance: ["パーサヴィアランス", "2021年着陸。1,025 kg、全長3 m、車輪52.5 cm、原子力電池。いつか地球へ持ち帰る岩石コアを採取し、ヘリコプター「インジェニュイティ」を運びました。"],
     },
     rovNote: "質量・大きさ・車輪・電源は実際の値です。消費電力と走行速度はモデル上の仮定です。",
+    pict: ["大きい車輪は大きい石を越えられますが、重くなります。", "パネル1枚は太陽電池0.5m²を表します。"],
     challenges: "ミッション",
     ch: {
       crater: ["クレーターの底", "小さな岩のあるほぼ平らな地面を300 m。カメラだけで足ります。6ソル。"],
@@ -279,6 +283,7 @@ const TEXT = {
       perseverance: ["Perseverance", "Кацнал през 2021 г. 1025 кг, дълъг 3 м, колела 52,5 см, ядрена батерия. Пробива скални проби, които един ден да бъдат донесени на Земята, и носеше хеликоптера Ingenuity."],
     },
     rovNote: "Масата, размерът, колелата и източникът на енергия са истински; разходът на енергия и скоростта са допускания на модела.",
+    pict: ["По-големите колела минават през по-големи камъни, но тежат повече.", "Един панел тук означава 0,5 м² слънчеви клетки."],
     challenges: "Мисии",
     ch: {
       crater: ["Дъното на кратера", "300 м по доста равна земя с малки камъни. Камерата стига. 6 сола."],
@@ -677,11 +682,15 @@ export function roverWidget(lang, store, hooks = {}) {
   powerRow.append(...radio(`${uid}p`, [["solar", tx.solar], ["rtg", tx.rtg]], () => design.power, (v) => (design.power = v), 2));
   instRow.append(box("camera"), box("spectrometer"), box("arm"), box("drill"));
   const syncVisibility = () => {
-    areaIn.style.display = areaOut.style.display = design.power === "solar" ? "" : "none";
+    areaBox.style.display = design.power === "solar" ? "" : "none";
   };
   // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
   const notify = bundled(() => hooks.change?.(structuredClone(design), run(design, challenge), challenge));
+  const wheelBox = pictSlider(wheelOut, wheelIn, "15 cm", "70 cm", tx.pict[0]);
+  const areaBox = pictSlider(areaOut, areaIn, `${nf(0.5, 1)} m²`, "10 m²", tx.pict[1]);
   const readout = () => {
+    wheelBox.show(wheelPicture(design.wheelCm));
+    areaBox.show(PICT.panel, design.areaM2 * 2);
     markType();
     const r = run(design, challenge);
     const a = r.a;
@@ -796,8 +805,8 @@ export function roverWidget(lang, store, hooks = {}) {
     drawList();
   };
   wheelCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), wheelCard.head.querySelector(".rk-chev"));
-  wheelCard.card.append(solving.note, view.canvas, el("p", "hint", tx.hint), el("p", "hint", tx.notToScale), wheelIn, wheelOut, wheelsRow);
-  energyCard.card.append(powerRow, areaIn, areaOut);
+  wheelCard.card.append(solving.note, view.canvas, el("p", "hint", tx.hint), el("p", "hint", tx.notToScale), wheelBox, wheelsRow);
+  energyCard.card.append(powerRow, areaBox);
   instCard.card.append(instRow);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(readsOut);

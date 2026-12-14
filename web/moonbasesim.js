@@ -3,7 +3,8 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
 
@@ -372,20 +373,6 @@ const slider = (min, max, step, value, text) => {
   return s;
 };
 
-// The pictures of the sliders: one small drawing for each person, module, field of cells and so on (fixed markup).
-const PICT = {
-  crew: '<svg viewBox="0 0 16 24"><circle cx="8" cy="5" r="4.2" fill="#f2f4fa"/><rect x="3" y="10" width="10" height="9" rx="4" fill="#f2f4fa"/><rect x="4" y="17" width="3" height="7" rx="1.5" fill="#c9d2e4"/><rect x="9" y="17" width="3" height="7" rx="1.5" fill="#c9d2e4"/><rect x="5" y="3.4" width="6" height="3" rx="1.5" fill="#d4a64a"/></svg>',
-  modules: '<svg viewBox="0 0 40 22"><rect x="1" y="4" width="38" height="14" rx="7" fill="#d9dee8"/><rect x="9" y="4" width="4" height="14" fill="#d9a63a"/><rect x="27" y="4" width="4" height="14" fill="#d9a63a"/><circle cx="17" cy="11" r="2.2" fill="#6fb0ff"/><circle cx="23" cy="11" r="2.2" fill="#6fb0ff"/></svg>',
-  area: '<svg viewBox="0 0 24 22"><path d="M3 2h18l2 13H1z" fill="#2d5fb8" stroke="#9fc0ff" stroke-width="1"/><path d="M9 2 8 15M15 2l1 13M2 8.5h20" stroke="#9fc0ff" stroke-width=".8" fill="none"/><path d="M12 15v6M8 21h8" stroke="#c9d2e4" stroke-width="1.6"/></svg>',
-  battery: '<svg viewBox="0 0 14 22"><rect x="4" y="0" width="6" height="3" fill="#c9d2e4"/><rect x="1" y="3" width="12" height="18" rx="2.5" fill="#55dda5"/><path d="M8 6 4 13h3l-1 5 4-7H7z" fill="#0d1a14"/></svg>',
-  days: '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#cfd3da"/><circle cx="7" cy="8" r="2.6" fill="#a7adb8"/><circle cx="14" cy="14" r="3.2" fill="#a7adb8"/><circle cx="15" cy="6" r="1.5" fill="#a7adb8"/></svg>',
-};
-// a module cut open with its heap of dust on it, as thick as chosen (0 to 4 m); rays from the Sun stop in it
-const shieldPicture = (m, label) => {
-  const t = m * 6.5;
-  return `<svg class="mb-shield" viewBox="0 0 120 56"><path d="M0 52h120" stroke="#8d8b86" stroke-width="2"/>${m > 0.05 ? `<path d="M${60 - 15 - t * 0.9} 52A${15 + t * 0.9} ${14 + t} 0 0 1 ${60 + 15 + t * 0.9} 52z" fill="#8f8b82"/>` : ""}<circle cx="60" cy="42" r="10" fill="#d9dee8"/><circle cx="60" cy="42" r="4" fill="#6fb0ff"/><path d="M8 4 ${38 - t * 0.4} ${30 - t * 0.6}M30 2 ${50 - t * 0.2} ${24 - t * 0.6}" stroke="#ffc15e" stroke-width="2" stroke-dasharray="4 3" fill="none"/><text x="118" y="14" text-anchor="end" fill="#a3aec1" font-size="10">${label}</text></svg>`;
-};
-
 // the pictures of the missions and of the head
 const MISSION_ART = {
   camp: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 40q22-6 44 0v8H2z" fill="#8c8f98"/><path d="M12 38l10-18 10 18z" fill="#dfe6f5" stroke="#8795b3" stroke-width="1.5"/><path d="M22 38v-8h4v8" fill="#2a3552"/><circle cx="38" cy="10" r="5" fill="#cfd4de"/><circle cx="36" cy="9" r="1.2" fill="#aab1c2"/></svg>`,
@@ -486,18 +473,18 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const toggles = el("div", "sat-inst");
   toggles.append(box("reactor"), box("mine"));
   const readsOut = el("div", "rocket-numbers");
-  const picts = Object.fromEntries(["crew", "modules", "cover", "area", "battery", "days"].map((k) => [k, el("div", `rk-pict rk-pict-${k}`)]));
   const drawPicts = () => {
-    const many = { crew: design.crew, modules: design.modules, area: Math.round(design.areaM2 / 50), battery: Math.round(design.batteryKwh / 250), days: Math.ceil(design.days / 29.53) };
-    for (const [k, n] of Object.entries(many)) picts[k].innerHTML = PICT[k].repeat(Math.max(0, Math.min(30, n))); // (fixed markup, only the number varies)
-    picts.cover.innerHTML = shieldPicture(design.coverM, `${nf(design.coverM, 1)} m`);
+    boxes.crew.show(PICT.person, design.crew);
+    boxes.modules.show(PICT.module, design.modules);
+    boxes.area.show(PICT.panel, design.areaM2 / 50);
+    boxes.battery.show(PICT.battery, design.batteryKwh / 250);
+    boxes.days.show(PICT.moon, Math.ceil(design.days / 29.53));
+    boxes.cover.show(shieldPicture(design.coverM, `${nf(design.coverM, 1)} m`));
   };
-  // the value, its picture, the slider and a line that says what it means
-  const pictSlider = (k, i, input) => {
-    const box = el("div", "rk-slide");
-    box.append(outs[k], picts[k], input, el("p", "rk-slide-hint", tx.pict[i]));
-    return box;
-  };
+  const inputs = { crew: crewIn, modules: modIn, cover: coverIn, area: areaIn, battery: batIn, days: daysIn };
+  const ends = { crew: ["1", "12"], modules: ["1", "8"], cover: ["0 m", "4 m"], area: ["10 m²", "1200 m²"], battery: ["0 kWh", "5000 kWh"], days: ["7 d", "730 d"] };
+  const hint = { crew: 0, modules: 1, cover: 2, area: 3, battery: 4, days: 5 };
+  const boxes = Object.fromEntries(Object.keys(inputs).map((k) => [k, pictSlider(outs[k], inputs[k], ends[k][0], ends[k][1], tx.pict[hint[k]])]));
   const shape = () => {
     design.crew = +crewIn.value;
     design.modules = +modIn.value;
@@ -588,9 +575,9 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     drawList();
   };
   placeCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), placeCard.head.querySelector(".rk-chev"));
-  placeCard.card.append(solving.note, el("h4", "", tx.site), siteRow, pictSlider("crew", 0, crewIn), pictSlider("days", 5, daysIn));
-  baseCard.card.append(pictSlider("modules", 1, modIn), pictSlider("cover", 2, coverIn));
-  powerCard.card.append(pictSlider("area", 3, areaIn), pictSlider("battery", 4, batIn), toggles);
+  placeCard.card.append(solving.note, el("h4", "", tx.site), siteRow, boxes.crew, boxes.days);
+  baseCard.card.append(boxes.modules, boxes.cover);
+  powerCard.card.append(boxes.area, boxes.battery, toggles);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(readsOut);
 

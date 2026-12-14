@@ -21,13 +21,15 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
 export * from "./satellite-model.js";
 
 const TEXT = {
   en: {
     title: "Satellite Designer",
+    pict: ["The Earth and the orbit, drawn to scale.", "The dashed line is the equator. More tilt: the satellite sees more of the Earth.", "One panel here stands for 2 m² of solar cells.", "One cell here stands for 300 Wh. It powers the satellite in the shadow of the Earth."],
     challenges: "Missions",
     ch: {
       leo: ["Map the Earth", "A camera satellite in a low orbit, 400 to 900 km up."],
@@ -103,6 +105,7 @@ const TEXT = {
   },
   de: {
     title: "Satelliten-Werkstatt",
+    pict: ["Erde und Bahn, maßstäblich gezeichnet.", "Die gestrichelte Linie ist der Äquator. Mehr Neigung: Der Satellit sieht mehr von der Erde.", "Ein Feld hier steht für 2 m² Solarzellen.", "Eine Zelle hier steht für 300 Wh. Sie versorgt den Satelliten im Schatten der Erde."],
     challenges: "Missionen",
     ch: {
       leo: ["Die Erde kartieren", "Ein Kamerasatellit in einer niedrigen Bahn, 400 bis 900 km hoch."],
@@ -178,6 +181,7 @@ const TEXT = {
   },
   ja: {
     title: "人工衛星工房",
+    pict: ["地球と軌道を実際の比率で描いています。", "点線は赤道です。傾きが大きいほど、地球の広い範囲が見えます。", "パネル1枚は太陽電池2m²を表します。", "電池1個は300Whを表します。地球の影の中で衛星に電力を送ります。"],
     challenges: "ミッション",
     ch: {
       leo: ["地球の地図を作る", "低い軌道（高度400〜900 km）のカメラ衛星。"],
@@ -253,6 +257,7 @@ const TEXT = {
   },
   bg: {
     title: "Работилница за спътници",
+    pict: ["Земята и орбитата, начертани в мащаб.", "Пунктирът е екваторът. По-голям наклон: спътникът вижда повече от Земята.", "Един панел тук означава 2 м² слънчеви клетки.", "Една клетка тук означава 300 Втч. Тя захранва спътника в сянката на Земята."],
     challenges: "Мисии",
     ch: {
       leo: ["Картата на Земята", "Спътник с камера в ниска орбита, на 400 до 900 км."],
@@ -556,7 +561,15 @@ export function satelliteWidget(lang, store, hooks = {}) {
   };
   // the model in the hall is told of a change at most every 150 ms (it builds its parts anew each time)
   const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design)));
+  const altBox = pictSlider(altOut, altIn, "300 km", `${nf(40000)} km`, tx.pict[0]);
+  const incBox = pictSlider(incOut, incIn, "0°", "110°", tx.pict[1]);
+  const areaBox = pictSlider(areaOut, areaIn, `${nf(0.2, 1)} m²`, "40 m²", tx.pict[2]);
+  const batBox = pictSlider(batOut, batIn, "20 Wh", `${nf(8000)} Wh`, tx.pict[3]);
   const readout = () => {
+    altBox.show(orbitPicture(design.altKm));
+    incBox.show(tiltPicture(design.incDeg));
+    areaBox.show(PICT.panel, Math.max(1, design.areaM2 / 2));
+    batBox.show(PICT.battery, Math.max(1, design.batteryWh / 300));
     const r = analyse(design);
     altOut.textContent = `${tx.alt}: ${nf(design.altKm)} km`;
     incOut.textContent = `${tx.inc}: ${design.incDeg}°`;
@@ -661,8 +674,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
     drawList();
   };
   orbitCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), orbitCard.head.querySelector(".rk-chev"));
-  orbitCard.card.append(solving.note, view.canvas, stateOut, el("p", "hint", tx.hint), altIn, altOut, incIn, incOut);
-  craftCard.card.append(areaIn, areaOut, batIn, batOut, el("h4", "", tx.inst), instRow);
+  orbitCard.card.append(solving.note, view.canvas, stateOut, el("p", "hint", tx.hint), altBox, incBox);
+  craftCard.card.append(areaBox, batBox, el("h4", "", tx.inst), instRow);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(readsOut);
 

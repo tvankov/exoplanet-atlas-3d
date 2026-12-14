@@ -18,7 +18,8 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea, nameSaved } from "./workshop-kit.js";
+import { kitText, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
 export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
@@ -863,14 +864,8 @@ export function rocketWidget(lang, store, hooks = {}) {
     readout();
   });
   // a slider with its smallest and largest value and a line that says what it does
-  const sliderBlock = (out, input, min, max, hint) => {
-    const range = el("div", "rk-range");
-    range.append(el("span", "", min), el("span", "", max));
-    const box = el("div", "rk-slide");
-    box.append(out, input, range, el("p", "rk-slide-hint", hint));
-    return box;
-  };
-  const payloadBlock = sliderBlock(payloadOut, payload, `${num(tx, 0.1, 1)} t`, `${num(tx, 150)} t`, tx.payloadHint);
+  const payloadBlock = pictSlider(payloadOut, payload, `${num(tx, 0.1, 1)} t`, `${num(tx, 150)} t`, tx.payloadHint);
+  const drawPayload = () => payloadBlock.show(PICT.cargo, Math.max(1, design.payloadT / 5));
   const shutStages = new WeakSet(); // the stages the visitor folded up
   const artUpdaters = [];
   const drawStages = () => {
@@ -953,7 +948,16 @@ export function rocketWidget(lang, store, hooks = {}) {
       const art2 = stageArt(st, isTop);
       artUpdaters.push(art2.update);
       const side = el("div", "rk-stage-side");
-      side.append(sliderBlock(countOut, count, "1", "9", tx.countHint), sliderBlock(propOut, prop, `${num(tx, 1)} t`, `${num(tx, 3000)} t`, tx.propHint));
+      const countBox = pictSlider(countOut, count, "1", "9", tx.countHint);
+      const propBox = pictSlider(propOut, prop, `${num(tx, 1)} t`, `${num(tx, 3000)} t`, tx.propHint);
+      const drawStagePicts = () => {
+        countBox.show(PICT.engine, st.count);
+        propBox.show(PICT.tank, Math.max(1, st.propT / 100));
+      };
+      drawStagePicts();
+      count.addEventListener("input", drawStagePicts);
+      prop.addEventListener("input", drawStagePicts);
+      side.append(countBox, propBox);
       const body = el("div", "rk-stage-body");
       body.append(art2.el, side);
       card.append(body);
@@ -1033,6 +1037,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
+    drawPayload();
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
     massV.textContent = `${num(tx, r.liftoffKg / 1000)} t`;
     drawChecklist(r);

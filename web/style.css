@@ -7716,8 +7716,15 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .rk-pict-modules svg {
   height: 22px;
 }
-.rk-pict svg.mb-shield {
-  height: 72px;
+.rk-pict svg.rk-mid,
+.rk-pict svg.rk-wide {
+  height: 76px;
   width: 100%;
-  max-width: 220px;
+  max-width: 240px;
+}
+.rk-pict svg.rk-wide {
+  height: 92px;
+}
+.rk-pict:empty {
+  min-height: 24px;
 }

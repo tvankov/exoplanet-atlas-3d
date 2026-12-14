@@ -185,6 +185,20 @@ export function buildArea(kit, ...cards) {
   return [el("h3", "rk-area-title", kit.buildTitle), ...cards];
 }
 
+// A slider with its value, a small picture of the amount, its smallest and largest value and a line that says what it does.
+// box.show(drawing, n) puts the drawing there n times (fixed markup from picts.js).
+export function pictSlider(out, input, min, max, hint) {
+  const pict = el("div", "rk-pict");
+  const range = el("div", "rk-range");
+  range.append(el("span", "", min), el("span", "", max));
+  const box = el("div", "rk-slide");
+  box.append(out, pict, input, range, el("p", "rk-slide-hint", hint));
+  box.show = (drawing, n = 1) => {
+    pict.innerHTML = drawing.repeat(Math.max(0, Math.min(30, Math.round(n))));
+  };
+  return box;
+}
+
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
 export const starsText = (got, done) => "★".repeat(got) + "☆".repeat(done ? 3 - got : 0);
 

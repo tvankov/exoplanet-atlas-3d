@@ -3,13 +3,15 @@
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { PICT, stationPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating } from "./station-model.js";
 export * from "./station-model.js";
 
 const TEXT = {
   en: {
     title: "Space Station",
+    pict: ["Height drawn enlarged. Higher up there is less air to brake the station.", "Each figure is one astronaut.", "Each tube is one living module: sleeping and eating.", "Each tube is one laboratory for experiments.", "One pair is two solar wings. They make the power.", "Each white panel gives off heat into space.", "One cell here stands for 20 kWh. It carries the station through the shadow of the Earth.", "Each ring is a docking port for a spacecraft.", "One sheet here stands for one month."],
     challenges: "Missions",
     ch: {
       first: ["The first outpost", "Three people stay 90 days. One docking port is enough."],
@@ -104,6 +106,7 @@ const TEXT = {
   },
   de: {
     title: "Raumstation",
+    pict: ["Höhe vergrößert gezeichnet. Weiter oben bremst weniger Luft die Station.", "Jede Figur ist eine Person an Bord.", "Jede Röhre ist ein Wohnmodul: Schlafen und Essen.", "Jede Röhre ist ein Labor für Versuche.", "Ein Paar sind zwei Solarflügel. Sie liefern den Strom.", "Jede weiße Fläche gibt Wärme ins All ab.", "Eine Zelle hier steht für 20 kWh. Sie trägt die Station durch den Erdschatten.", "Jeder Ring ist ein Andockplatz für ein Raumschiff.", "Ein Blatt hier steht für einen Monat."],
     challenges: "Missionen",
     ch: {
       first: ["Der erste Außenposten", "Drei Menschen bleiben 90 Tage. Ein Andockstutzen genügt."],
@@ -198,6 +201,7 @@ const TEXT = {
   },
   ja: {
     title: "宇宙ステーション",
+    pict: ["高さは大きく描いています。高いほど空気が少なく、ステーションは減速しにくくなります。", "人の形1つが宇宙飛行士1人です。", "筒1つが居住モジュール1つです。寝たり食べたりします。", "筒1つが実験室1つです。", "1組は太陽電池の翼2枚で、電力を作ります。", "白いパネルは熱を宇宙へ逃がします。", "電池1個は20kWhを表します。地球の影の中のステーションを支えます。", "輪1つは宇宙船のドッキング口1つです。", "紙1枚は1か月を表します。"],
     challenges: "ミッション",
     ch: {
       first: ["最初の前哨基地", "3人が90日間滞在します。ドッキングポートは1つで足ります。"],
@@ -292,6 +296,7 @@ const TEXT = {
   },
   bg: {
     title: "Космическа станция",
+    pict: ["Височината е начертана увеличена. По-високо въздухът спира станцията по-малко.", "Всяка фигура е един астронавт.", "Всяка тръба е един жилищен модул: за сън и хранене.", "Всяка тръба е една лаборатория за опити.", "Един чифт са две слънчеви крила. Те дават тока.", "Всяка бяла плоскост отдава топлина в космоса.", "Една клетка тук означава 20 кВтч. Тя държи станцията в сянката на Земята.", "Всеки пръстен е място за скачване на кораб.", "Един лист тук означава един месец."],
     challenges: "Мисии",
     ch: {
       first: ["Първият пост", "Трима души остават 90 дни. Един докинг порт стига."],
@@ -496,7 +501,23 @@ export function stationWidget(lang, store, hooks = {}) {
   };
   // the picture over the Earth is told of a change at most every 150 ms (it builds the parts anew each time)
   const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design), challenge));
+  const inputs = { alt: altIn, crew: crewIn, hab: habIn, lab: labIn, pairs: pairsIn, radiators: radIn, battery: batIn, ports: portIn, days: daysIn };
+  const ends = { alt: ["300 km", "600 km"], crew: ["1", "12"], hab: ["0", "6"], lab: ["0", "4"], pairs: ["1", "4"], radiators: ["0", "8"], battery: ["5 kWh", "400 kWh"], ports: ["1", "6"], days: ["30 d", "730 d"] };
+  const order = ["alt", "crew", "hab", "lab", "pairs", "radiators", "battery", "ports", "days"];
+  const boxes = Object.fromEntries(order.map((k, i) => [k, pictSlider(outs[k], inputs[k], ends[k][0], ends[k][1], tx.pict[i])]));
+  const drawPicts = () => {
+    boxes.alt.show(stationPicture(design.altKm));
+    boxes.crew.show(PICT.person, design.crew);
+    boxes.hab.show(PICT.module, design.hab);
+    boxes.lab.show(PICT.lab, design.lab);
+    boxes.pairs.show(PICT.wings, design.pairs);
+    boxes.radiators.show(PICT.radiator, design.radiators);
+    boxes.battery.show(PICT.battery, Math.max(1, design.batteryKwh / 20));
+    boxes.ports.show(PICT.port, design.ports);
+    boxes.days.show(PICT.month, Math.ceil(design.days / 30.4));
+  };
   const readout = () => {
+    drawPicts();
     const r = analyse(design);
     outs.alt.textContent = `${tx.alt}: ${nf(design.altKm)} km`;
     outs.crew.textContent = `${tx.crew}: ${design.crew}`;
@@ -586,9 +607,9 @@ export function stationWidget(lang, store, hooks = {}) {
     drawList();
   };
   peopleCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), peopleCard.head.querySelector(".rk-chev"));
-  peopleCard.card.append(solving.note, crewIn, outs.crew, daysIn, outs.days, altIn, outs.alt);
-  modCard.card.append(habIn, outs.hab, labIn, outs.lab, portIn, outs.ports, armLabel);
-  energyCard.card.append(pairsIn, outs.pairs, radIn, outs.radiators, batIn, outs.battery);
+  peopleCard.card.append(solving.note, boxes.crew, boxes.days, boxes.alt);
+  modCard.card.append(boxes.hab, boxes.lab, boxes.ports, armLabel);
+  energyCard.card.append(boxes.pairs, boxes.radiators, boxes.battery);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(readsOut);
 
