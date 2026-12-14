@@ -291,42 +291,6 @@ for (const c of PLAIN_CRATERS)
       if (!CRATER_GRID.has(key)) CRATER_GRID.set(key, []);
       CRATER_GRID.get(key).push(c);
     }
-// The far mountains: single massifs, no two alike in height, breadth or distance, worn round as on the Moon. They have their own
-// dice, so that the rest of the ground stays as it is.
-const MASSIFS = (() => {
-  const dice = mulberry32(20260);
-  return Array.from({ length: 58 }, (_, i) => {
-    const a = ((i + dice() * 0.9) / 58) * Math.PI * 2;
-    const dist = 5600 + dice() * 1900;
-    const height = 70 + Math.pow(dice(), 2.1) * 520;
-    const long = 260 + height * 1.1 + dice() * 750; // along the horizon
-    const turn = a + Math.PI / 2 + (dice() - 0.5) * 1.1;
-    return { x: Math.cos(a) * dist, z: Math.sin(a) * dist, height, long, wide: long * (0.4 + dice() * 0.45), cos: Math.cos(turn), sin: Math.sin(turn), flat: 1.3 + dice() * 1.3 };
-  });
-})();
-const mountains = (x, z) => {
-  // bent out of shape, so that no outline is an even curve
-  const wx = x + (fbm(x * 0.0014 + 21, z * 0.0014 + 4, 4) - 0.5) * 900;
-  const wz = z + (fbm(x * 0.0014 + 7, z * 0.0014 + 33, 4) - 0.5) * 900;
-  let top = 0;
-  let sum = 0;
-  for (const m of MASSIFS) {
-    const dx = wx - m.x;
-    const dz = wz - m.z;
-    const u = (dx * m.cos + dz * m.sin) / m.long;
-    const v = (dz * m.cos - dx * m.sin) / m.wide;
-    const q = u * u + v * v;
-    if (q >= 1) continue;
-    const h = m.height * Math.pow(1 - q, m.flat);
-    sum += h;
-    if (h > top) top = h;
-  }
-  const hill = top + (sum - top) * 0.3; // where two meet, a ridge with a saddle
-  const worn = Math.min(1, hill / 160);
-  // spurs, gullies and benches on the slopes, and low ground between the massifs that is not level either
-  return hill + (fbm(x * 0.0042 + 2, z * 0.0042 + 11, 5) - 0.5) * 150 * worn + (fbm(x * 0.013, z * 0.013 + 29, 4) - 0.5) * 34 * worn + fbm(x * 0.0021 + 15, z * 0.0021 + 3, 4) * 70;
-};
-
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -436,7 +400,9 @@ function makeMoon(rnd) {
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
     if (dist > 4500) {
-      h += mountains(x, z) * smooth(4500, 5300, dist);
+      const a = Math.atan2(z, x);
+      const peak = 150 + 700 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
+      h += peak * Math.exp(-(((dist - 7200) / 1000) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
       h -= smooth(7800, 8700, dist) * 420;
     }
     return h;
@@ -467,8 +433,7 @@ function makeMoon(rnd) {
       const v = Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z) / c.r;
       if (v < 2) bright += 0.4 * Math.exp(-(((v - 1.05) / 0.45) ** 2)) * (0.4 + 1.2 * fbm(pos.getX(i) * 0.08, pos.getZ(i) * 0.08, 3));
     }
-    const off = smooth(3800, 5600, Math.hypot(pos.getX(i), pos.getZ(i))); // far slopes would glare like snow: they are toned down
-    const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope * (1 - 0.75 * off)) * bright * (1 - 0.14 * off));
+    const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope) * bright);
     // inside the big crater: dark, with a cold blue tint where the ice is
     const ti = iceT(pos.getX(i), pos.getZ(i));
     const inside = 1 - smooth(0.82, 1.0, ti);
