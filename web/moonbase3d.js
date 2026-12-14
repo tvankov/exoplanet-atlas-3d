@@ -1480,6 +1480,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let sunRun = null; // seconds since the Sun was set going round
   let design = null;
   let analysis = null;
+  let book = null; // the chapters of the panel
   const hooks = {
     change(d, r) {
       design = d;
@@ -1488,6 +1489,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       buildParts(d);
     },
     check() {},
+    showBuild() {
+      book?.show(2);
+    },
     run(done) {
       startTest(done);
     },
@@ -1544,7 +1548,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    const book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]]);
+    book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]]);
     guide.before(book.bar);
   }
 

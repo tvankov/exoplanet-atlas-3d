@@ -7918,3 +7918,35 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
 .island-panel .island-guide-row .uni-primary {
   min-height: 40px;
 }
+
+/* a missing line of a test report leads to the place where it is set */
+.island-panel .rk-check button.rk-fix {
+  flex: 1;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 193, 94, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 193, 94, 0.1);
+  cursor: pointer;
+}
+.island-panel .rk-check button.rk-fix::after {
+  content: "›";
+  float: right;
+  margin-left: 10px;
+  font-weight: 700;
+  color: #ffc15e;
+}
+.island-panel .rk-look {
+  border-radius: 10px;
+  outline: 2px solid #ffc15e;
+  outline-offset: 4px;
+  background: rgba(255, 193, 94, 0.12);
+  animation: rk-look 1s ease-in-out 3;
+}
+@keyframes rk-look {
+  50% {
+    outline-color: rgba(255, 193, 94, 0.25);
+  }
+}

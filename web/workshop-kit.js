@@ -310,9 +310,10 @@ export function resultCard() {
   c.hidden = true;
   const show = ({ kit, stars, numbers, rows }) => {
     const list = el("ul", "rk-check");
-    for (const [ok, text] of rows) {
+    for (const [ok, text, fix] of rows) {
       const li = el("li", ok ? "ok" : "no");
-      li.append(el("i", "", ok ? "★" : "☆"), text);
+      // what is missing can be pressed: fix() takes the visitor to where it is set
+      li.append(el("i", "", ok ? "★" : "☆"), !ok && fix ? button("rk-fix", text, fix) : text);
       list.append(li);
     }
     const big = el("div", "rk-bigstars");

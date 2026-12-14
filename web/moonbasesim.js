@@ -5,7 +5,7 @@ import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
 import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, shieldPicture } from "./picts.js";
-import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
 
 const TEXT = {
@@ -601,6 +601,28 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   reads.card.append(ready, readsOut);
 
   // the check: stars for the test, and what each star asks for
+  // from a missing line of the report to where it is set: open the building chapter and its card, and light the place up
+  const places = {
+    site: () => siteRow,
+    crew: () => boxes.crew,
+    days: () => boxes.days,
+    power: () => boxes.area,
+    night: () => boxes.battery,
+    room: () => boxes.modules,
+    dose: () => boxes.cover,
+    mass: () => readsOut.lastElementChild,
+  };
+  const goTo = (id) => {
+    const at = places[id]();
+    hooks.showBuild?.();
+    const box = at.closest(".rk-card");
+    if (box?.classList.contains("shut")) box.querySelector(".rk-foldhead")?.click();
+    at.classList.add("rk-look");
+    setTimeout(() => at.classList.remove("rk-look"), 4000);
+    requestAnimationFrame(() => at.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+  // the margin star is missed by the first of the three that is too tight: panels, battery, cover
+  const tight = (a) => (a.supplyDayW < (a.loadW + a.rechargeW) * MARGIN.power ? "power" : design.batteryKwh < a.batteryNeedKwh * MARGIN.battery ? "night" : "dose");
   const showResult = (ok, film) => {
     const rt = rating(design, challenge);
     const a = analyse(design);
@@ -612,10 +634,10 @@ export function moonbaseWidget(lang, store, hooks = {}) {
       rows: ok
         ? [
             [rt.stars > 0, kit.star1],
-            [rt.reserve, tx.star2],
-            [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
+            [rt.reserve, tx.star2, () => goTo(tight(a))],
+            [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
           ]
-        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]), // what the mission asks for, and what is missing
+        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), // what the mission asks for, and what is missing
     });
     if (ok) saveStars(store, challenge.id, rt.stars);
     result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
