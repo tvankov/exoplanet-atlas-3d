@@ -241,6 +241,8 @@ const rimRaise = (x, z) => {
   for (const [at, wide, by] of HIGH_SPOTS) more += by * Math.exp(-(((side - at) / wide) ** 2));
   return 1.68 * (1 + Math.min(0.4, more)); // 1.2, and the whole edge 40 % higher again
 };
+// the lowest places of the edge are filled up: a dip goes only a quarter as deep
+const lifted = (d) => (d < 0 ? d * 0.25 : d);
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -278,7 +280,7 @@ function makeMoon(rnd) {
         h += broadRough * 190 * smooth(0.45, 0.7, t) * (1 - smooth(0.85, 1, t));
         h += 24 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
-      h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + (rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z);
+      h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + lifted(rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z);
     }
     const way = clearWay(x, z);
     if (way > 0) {
@@ -290,11 +292,11 @@ function makeMoon(rnd) {
       const track = smooth(8, 40, across); // smoother where the rover drives
       // the ground rounds over towards the edge: ever a little steeper, never a step, with gentle swells
       let worn = (fbm(x * 0.008 + 10, z * 0.008) - 0.5) * (4 + 7 * track) + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 1.6 + (fbm(x * 0.25, z * 0.25, 3) - 0.5) * 0.14;
-      worn -= 22 * Math.pow(Math.min(1, Math.max(0, along - 40) / (RIM_AT - 40)), 1.5);
+      worn -= 9 * Math.pow(Math.min(1, Math.max(0, along - 40) / (RIM_AT - 40)), 1.5);
       if (e < 1) worn -= 950 * (wall * 0.8 + (1 - e * e) * 0.2);
       // a low broken lip, higher in some places than in others
       const lip = fbm(x * 0.022 + 3, z * 0.022 + 17, 4);
-      worn += (0.5 + 11 * lip * lip * (0.4 + 0.6 * track)) * rimRaise(x, z) * Math.exp(-(((e - 1) / 0.018) ** 2));
+      worn += (3 + 11 * lip * lip * (0.4 + 0.6 * track)) * rimRaise(x, z) * Math.exp(-(((e - 1) / 0.018) ** 2));
       h += (worn - h) * way;
     }
     // at those four places a hump stands on the edge itself, high enough to be seen from the base (the rover's way stays clear)
