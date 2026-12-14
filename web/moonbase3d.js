@@ -303,6 +303,7 @@ function makeMoon(rnd) {
     if (t < 1.6) {
       const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
       const onEdge = Math.exp(-(((edgeT(x, z) - 1) / 0.022) ** 2)) * (0.6 + 0.8 * fbm(x * 0.03 + 5, z * 0.03 + 9, 4));
+      h += 20 * Math.exp(-(((side - 50) / 150) ** 4)) * onEdge; // the low stretch in the middle of the edge
       for (const [at, wide, by] of HIGH_SPOTS) h += 48 * by * Math.exp(-(((side - at) / (wide * 0.7)) ** 2)) * onEdge;
     }
     h *= smooth(48, 110, dist);
