@@ -209,7 +209,8 @@ const ICE = { x: -1686, z: -2134, r: 2500 }; // the big crater, 5 km across; the
 // how far a point is from the middle of the big crater, in radii (the rim is not a perfect circle)
 const iceT = (x, z) => {
   const a = Math.atan2(z - ICE.z, x - ICE.x);
-  const r = ICE.r * (1 + 0.14 * (fbm(Math.cos(a) * 2.3 + 9, Math.sin(a) * 2.3 + 4, 4) - 0.5));
+  const away = smooth(0.25, 0.7, Math.abs(a - Math.atan2(-ICE.z, -ICE.x))); // as seen from the base the edge stays as it is
+  const r = ICE.r * (1 + 0.14 * (fbm(Math.cos(a) * 2.3 + 9, Math.sin(a) * 2.3 + 4, 4) - 0.5) + 0.13 * (fbm(Math.cos(a) * 7 + 2, Math.sin(a) * 7 + 6, 4) - 0.5) * away);
   return Math.hypot(x - ICE.x, z - ICE.z) / r;
 };
 // The open way from the base to the edge of the big crater: 1 in the middle, fading out over hundreds of metres to both sides. There the
@@ -250,26 +251,28 @@ const PLAIN_CRATERS = (() => {
   const dice = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const far = Math.hypot(ICE.x, ICE.z);
   const list = [];
-  // one crater at a place that is free: off the rover's way, whole (not cut by the edge of the big crater) and not crowding another
-  const place = (dist, r, deep) => {
+  // As on the Moon: many small ones and few large ones, lying over each other as chance has it. A few are young (deep, a sharp
+  // crest, bright rubble around them), most are old (shallow and soft).
+  const place = (dist, r) => {
     const a = dice() * Math.PI * 2;
     const x = Math.cos(a) * dist;
     const z = Math.sin(a) * dist;
+    const young = dice() < 0.12;
+    const deep = young ? 0.3 + dice() * 0.1 : 0.04 + Math.pow(dice(), 1.7) * 0.2;
     const onWay = x * ICE.x + z * ICE.z > 0 && Math.abs(x * ICE.z - z * ICE.x) / far < r * 1.5 + 6;
     const cut = Math.hypot(x - ICE.x, z - ICE.z) - ICE.r < r * 1.4 + 30;
-    const crowded = list.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 1.9);
-    if (!onWay && !cut && !crowded && dist - r * 1.5 > 65) list.push({ x, z, r, d: r * deep });
+    const crowded = list.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 0.45);
+    if (!onWay && !cut && !crowded && dist - r * 1.5 > 65) list.push({ x, z, r, d: r * deep, young });
   };
-  // a few large ones first, 100 to 200 m across, then smaller ones all over the plain
-  for (let tries = 0; tries < 2000 && list.length < 26; tries++) place(230 + dice() * 1700, 50 + dice() * 50, 0.2 + dice() * 0.07);
-  for (let tries = 0; tries < 9000 && list.length < 280; tries++) {
+  const size = (least) => least * Math.pow(1 - dice() * 0.985, -0.55);
+  for (let tries = 0; tries < 2000 && list.length < 14; tries++) place(260 + dice() * 1900, 55 + dice() * 55);
+  for (let tries = 0; tries < 9000 && list.length < 520; tries++) {
     const dist = 90 + Math.pow(dice(), 0.75) * 2500; // farther ones larger: the net is coarser there
-    place(dist, 9 + Math.pow(dice(), 1.8) * 24 + dist * 0.012, 0.3 + dice() * 0.12);
+    place(dist, Math.min(70, size(7)) + dist * 0.01);
   }
-  // and on over the whole ground, out to the far mountains: much larger ones, as the net is wide out there
-  for (let tries = 0; tries < 20000 && list.length < 800; tries++) {
+  for (let tries = 0; tries < 20000 && list.length < 1000; tries++) {
     const dist = 2400 + Math.pow(dice(), 0.8) * 4200;
-    place(dist, 25 + dist * 0.014 + Math.pow(dice(), 2) * 90, 0.2 + dice() * 0.1);
+    place(dist, Math.min(190, size(22 + dist * 0.012)));
   }
   return list;
 })();
@@ -299,6 +302,7 @@ function makeMoon(rnd) {
   const groundY = (x, z) => {
     const dist = Math.hypot(x, z);
     let h = (fbm(x * 0.008 + 10, z * 0.008) - 0.5) * 14 + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 1.6 + (fbm(x * 0.25, z * 0.25, 3) - 0.5) * 0.14;
+    h += (fbm(x * 0.0017 + 4, z * 0.0017 + 9, 4) - 0.5) * 75 * smooth(450, 1600, dist) * smooth(1.05, 1.25, iceT(x, z)); // the land rolls
     for (const c of craters) {
       const dx = x - c.x;
       if (dx > c.r * 2 || dx < -c.r * 2) continue;
@@ -317,6 +321,9 @@ function makeMoon(rnd) {
       if (t < 1) {
         const wall = 1 - smooth(0.45, 1, t); // 1 on the floor
         h -= 950 * (wall * 0.8 + (1 - t * t) * 0.2); // 5 km across and 950 m deep, the shape of Shackleton (21 km, 4 km)
+        const a = Math.atan2(z - ICE.z, x - ICE.x); // spurs and gullies running down the wall, rubble and small hills on the floor
+        h += (fbm(Math.cos(a) * 17 + t * 3, Math.sin(a) * 17 + 5, 4) - 0.5) * 170 * smooth(0.45, 0.7, t) * (1 - smooth(0.9, 1, t));
+        h += (fbm(x * 0.006 + 8, z * 0.006 + 2, 5) - 0.5) * 90 * (1 - smooth(0.45, 0.65, t));
         h += broadRough * 190 * smooth(0.45, 0.7, t) * (1 - smooth(0.85, 1, t));
         h += 24 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
@@ -372,10 +379,11 @@ function makeMoon(rnd) {
           if (Math.abs(dx) > c.r * 2 || Math.abs(dz) > c.r * 2) continue;
           const u = Math.hypot(dx, dz) / c.r;
           if (u > 2) continue;
-          // a bowl with a steep wall, a narrow sharp crest and a short slope outside, its outline a little uneven
-          const v = u * (1 + (fbm(x * 0.07 + c.x, z * 0.07 + c.z, 3) - 0.5) * 0.22);
-          const crest = c.d * 0.28;
-          const dent = v < 1 ? -c.d + (c.d + crest) * Math.pow(v, 4) : crest * Math.exp(-(v - 1) / 0.17);
+          // a young one: a steep bowl, a sharp crest; an old one: a flat dish with a soft, low edge. The outline is never a circle.
+          const v = u * (1 + (fbm(x * (1.4 / c.r) + c.x, z * (1.4 / c.r) + c.z, 3) - 0.5) * 0.45 + (fbm(x * 0.09, z * 0.09, 3) - 0.5) * 0.12);
+          const crest = c.d * (c.young ? 0.3 : 0.16);
+          const dent =
+            v < 1 ? Math.max(-c.d * 0.82, -c.d + (c.d + crest) * Math.pow(v, c.young ? 3.4 : 2.2)) : crest * Math.exp(-(v - 1) / (c.young ? 0.22 : 0.42));
           h += dent * inside;
         }
     }
@@ -409,7 +417,13 @@ function makeMoon(rnd) {
   const nor = geo.attributes.normal;
   for (let i = 0; i < pos.count; i++) {
     const slope = 1 - nor.getY(i);
-    const k = Math.min(1.3, 0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope);
+    let bright = 0.8 + 0.4 * fbm(pos.getX(i) * 0.0022 + 12, pos.getZ(i) * 0.0022 + 1, 4); // darker and lighter stretches of ground
+    for (const c of CRATER_GRID.get(craterCell(pos.getX(i), pos.getZ(i))) ?? []) {
+      if (!c.young) continue;
+      const v = Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z) / c.r;
+      if (v < 2) bright += 0.4 * Math.exp(-(((v - 1.05) / 0.45) ** 2)) * (0.4 + 1.2 * fbm(pos.getX(i) * 0.08, pos.getZ(i) * 0.08, 3));
+    }
+    const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope) * bright);
     // inside the big crater: dark, with a cold blue tint where the ice is
     const ti = iceT(pos.getX(i), pos.getZ(i));
     const inside = 1 - smooth(0.82, 1.0, ti);
