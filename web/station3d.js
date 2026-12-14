@@ -26,7 +26,6 @@ const TEXT = {
     prev: "Back",
     next: "Next",
     last: "Done",
-    drag: "Drag to turn the view, scroll or pinch to zoom.",
     test: "Run the test: four orbits",
     testing: "Test running…",
     sun: "in sunlight",
@@ -52,7 +51,6 @@ const TEXT = {
     prev: "Zurück",
     next: "Weiter",
     last: "Fertig",
-    drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     test: "Test starten: vier Umläufe",
     testing: "Test läuft…",
     sun: "im Sonnenlicht",
@@ -1045,9 +1043,6 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   testBtn.type = "button";
   testBtn.className = "uni-primary";
   testBtn.textContent = tx.test;
-  const note = document.createElement("p");
-  note.className = "hint";
-  note.textContent = tx.drag;
 
   let test = null;
   let design = null;
@@ -1065,7 +1060,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     check() {},
   };
   const widget = stationWidget(lang, store, hooks);
-  panel.append(guide, testBtn, widget.root, note);
+  panel.append(guide, testBtn, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
 

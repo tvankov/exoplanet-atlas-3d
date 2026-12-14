@@ -73,7 +73,6 @@ const TEXT = {
     stuckAt: "The rover is stuck.",
     rows: { camera: "Camera on board", spectrometer: "Spectrometer on board", arm: "Robot arm on board", drill: "Drill on board", obstacle: "Wheels big enough for the rocks", slope: "Wheels grip on the slope", power: "Enough energy to drive", time: "In time", mass: "Light enough for the landing system (1,100 kg)" },
     notToScale: "The rover and the rocks are drawn bigger than the ground; the slope is true.",
-    hint: "Drag to turn the view, scroll or pinch to zoom.",
     sub: "Wheels. Power. Mars.",
     chShort: { crater: "Crater", plain: "Plain", hill: "Hill", drill: "Drill" },
     chGoal: { crater: "300 m, a camera, 6 sols.", plain: "900 m, camera and spectrometer, 12 sols.", hill: "500 m up 22°, camera and arm, 10 sols.", drill: "700 m, drill a sample, 12 sols." },
@@ -155,7 +154,6 @@ const TEXT = {
     stuckAt: "Der Rover steckt fest.",
     rows: { camera: "Kamera an Bord", spectrometer: "Spektrometer an Bord", arm: "Roboterarm an Bord", drill: "Bohrer an Bord", obstacle: "Räder groß genug für die Steine", slope: "Räder greifen am Hang", power: "Genug Energie zum Fahren", time: "Rechtzeitig", mass: "Leicht genug für das Landesystem (1.100 kg)" },
     notToScale: "Rover und Steine sind größer gezeichnet als der Boden; die Neigung stimmt.",
-    hint: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     sub: "Räder. Energie. Mars.",
     chShort: { crater: "Krater", plain: "Ebene", hill: "Hügel", drill: "Bohrer" },
     chGoal: { crater: "300 m, eine Kamera, 6 Sol.", plain: "900 m, Kamera und Spektrometer, 12 Sol.", hill: "500 m bergauf mit 22°, Kamera und Arm, 10 Sol.", drill: "700 m, eine Probe bohren, 12 Sol." },
@@ -237,7 +235,6 @@ const TEXT = {
     stuckAt: "探査車が動けなくなりました。",
     rows: { camera: "カメラを搭載", spectrometer: "分光計を搭載", arm: "ロボットアームを搭載", drill: "ドリルを搭載", obstacle: "岩に対して十分な大きさの車輪", slope: "坂で車輪がつかむ", power: "走るのに十分なエネルギー", time: "時間内", mass: "着陸システムで運べる軽さ（1,100 kg）" },
     notToScale: "探査車と岩は地面より大きく描いてあります。坂の角度は本物です。",
-    hint: "ドラッグで視点を回し、スクロールかピンチで拡大します。",
     saveTitle: "保存",
     saveName: "設計の名前",
     save: "保存",
@@ -319,7 +316,6 @@ const TEXT = {
     stuckAt: "Роувърът заседна.",
     rows: { camera: "Камера на борда", spectrometer: "Спектрометър на борда", arm: "Роботизирана ръка на борда", drill: "Сонда на борда", obstacle: "Колелата са достатъчно големи за камъните", slope: "Колелата държат на склона", power: "Достатъчно енергия за каране", time: "Навреме", mass: "Достатъчно лек за системата за кацане (1100 кг)" },
     notToScale: "Роувърът и камъните са нарисувани по-големи от земята; наклонът е верен.",
-    hint: "Влачи, за да завъртиш изгледа; скролирай или събери пръсти за увеличение.",
     saveTitle: "Запази",
     saveName: "Име на проекта",
     save: "Запази",
@@ -812,7 +808,7 @@ export function roverWidget(lang, store, hooks = {}) {
     drawList();
   };
   wheelCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), wheelCard.head.querySelector(".rk-chev"));
-  wheelCard.card.append(solving.note, view.canvas, el("p", "hint", tx.hint), el("p", "hint", tx.notToScale), wheelBox, wheelsRow);
+  wheelCard.card.append(solving.note, view.canvas, el("p", "hint", tx.notToScale), wheelBox, wheelsRow);
   energyCard.card.append(powerRow, areaBox);
   instCard.card.append(instRow);
   const reads = card(tx.reads, foldable, "reads");

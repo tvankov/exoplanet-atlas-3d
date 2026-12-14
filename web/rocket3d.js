@@ -20,7 +20,6 @@ const TEXT = {
     model: "Play model: the island is made up, and sizes and heights in the picture are not to scale. The numbers use real NASA values. The Earth from space: NASA Blue Marble.",
     skip: "Skip",
     buildings: { assembly: "Assembly hall", engines: "Engine works", tanks: "Tank factory", payload: "Payload hall", control: "Launch control", store: "Warehouse", weather: "Weather station", airport: "Airport", harbour: "Harbour", satlab: "Satellite workshop", rovfield: "Rover test field" },
-    drag: "Drag to turn, pinch or scroll to zoom.",
     liftoff: "Liftoff!",
     orbit: "In orbit around the Earth! What is left of the rocket now circles the planet. Drag to look around. The picture is not to scale: the rocket is shown much larger.",
   },
@@ -31,7 +30,6 @@ const TEXT = {
     model: "Spielmodell: Die Insel ist erfunden, Größen und Höhen im Bild sind nicht maßstäblich. Die Zahlen rechnen mit echten NASA-Werten. Die Erde aus dem All: NASA Blue Marble.",
     skip: "Überspringen",
     buildings: { assembly: "Montagehalle", engines: "Triebwerkswerk", tanks: "Tankfabrik", payload: "Nutzlasthalle", control: "Startkontrolle", store: "Lagerhaus", weather: "Wetterstation", airport: "Flughafen", harbour: "Hafen", satlab: "Satelliten-Werkstatt", rovfield: "Rover-Testfeld" },
-    drag: "Ziehen zum Drehen, zwei Finger oder Mausrad zum Zoomen.",
     liftoff: "Abheben!",
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
   },
@@ -41,7 +39,6 @@ const TEXT = {
     model: "遊びのモデル：島は架空のもので、画像の大きさと高さは実際の比率ではありません。数値はNASAの実際の値で計算しています。宇宙から見た地球：NASA Blue Marble。",
     skip: "スキップ",
     buildings: { assembly: "組立工場", engines: "エンジン工場", tanks: "タンク工場", payload: "ペイロード棟", control: "発射管制", store: "倉庫", weather: "気象観測所", airport: "空港", harbour: "港", satlab: "衛星工房", rovfield: "ローバー試験場" },
-    drag: "ドラッグで回転、2本指かマウスホイールでズーム。",
     liftoff: "リフトオフ！",
     orbit: "地球の軌道に乗りました！ロケットの残った部分が地球を回っています。ドラッグして見回しましょう。画像は実際の比率ではありません：ロケットはずっと大きく描かれています。",
   },
@@ -51,7 +48,6 @@ const TEXT = {
     model: "Игрален модел: островът е измислен, а размерите и височините на картината не са в мащаб. Числата използват истински стойности на NASA. Земята от космоса: NASA Blue Marble.",
     skip: "Пропусни",
     buildings: { assembly: "Монтажна зала", engines: "Завод за двигатели", tanks: "Завод за резервоари", payload: "Зала за полезния товар", control: "Стартов контрол", store: "Склад", weather: "Метеорологична станция", airport: "Летище", harbour: "Пристанище", satlab: "Сателитна работилница", rovfield: "Поле за ровъра" },
-    drag: "Влачи за завъртане, с два пръста или колелцето на мишката за мащабиране.",
     liftoff: "Излитане!",
     orbit: "В орбита около Земята! Каквото е останало от ракетата, сега обикаля планетата. Влачи, за да се огледаш. Картината не е в мащаб: ракетата е показана много по-голяма.",
   },
@@ -508,7 +504,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   panel.className = "island-panel";
   const note = document.createElement("p");
   note.className = "hint";
-  note.textContent = `${tx.drag} ${tx.model}`;
+  note.textContent = tx.model;
   // what the launch came to, over the picture (the same words as in the panel, which may be scrolled away)
   const message = document.createElement("div");
   message.className = "island-msg";

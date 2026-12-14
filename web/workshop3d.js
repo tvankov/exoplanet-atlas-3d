@@ -25,7 +25,6 @@ const TEXT = {
     rov: { title: "Mars rover workshop on the island", sign: "MARS ROVER WORKSHOP" },
     close: "Close",
     skip: "Skip",
-    drag: "Drag to turn, pinch or scroll to zoom.",
     model: "Play model: the island and the hall are made up, and sizes in the picture are not to scale. The numbers use real NASA values and model assumptions (see the simulation).",
     guide: "Building guide",
     step: "Step",
@@ -55,7 +54,6 @@ const TEXT = {
     rov: { title: "Mars-Rover-Werkstatt auf der Insel", sign: "MARS-ROVER-WERKSTATT" },
     close: "Schließen",
     skip: "Überspringen",
-    drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     model: "Spielmodell: Die Insel und die Halle sind erfunden, Größen im Bild sind nicht maßstäblich. Die Zahlen nutzen echte NASA-Werte und Modellannahmen (siehe Simulation).",
     guide: "Bauanleitung",
     step: "Schritt",
@@ -1147,7 +1145,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   }
   const note = document.createElement("p");
   note.className = "hint";
-  note.textContent = `${tx.drag} ${tx.model}`;
+  note.textContent = tx.model;
   panel.append(guide); // (no buttons Rocket / Satellite / Rover at the top, as in the rocket workshop)
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);

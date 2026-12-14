@@ -26,7 +26,6 @@ const TEXT = {
     prev: "Back",
     next: "Next",
     last: "Done",
-    drag: "Drag to turn the view, scroll or pinch to zoom.",
     hideDust: "Hide the moon dust (look inside)",
     iceBtn: "Show the crater with water ice",
     iceLabel: "Shackleton crater: water ice in eternal shadow",
@@ -55,7 +54,6 @@ const TEXT = {
     prev: "Zurück",
     next: "Weiter",
     last: "Fertig",
-    drag: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     hideDust: "Mondstaub ausblenden (hineinschauen)",
     iceBtn: "Krater mit Wassereis zeigen",
     iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
@@ -1477,9 +1475,6 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   testBtn.type = "button";
   testBtn.className = "uni-primary";
   testBtn.textContent = tx.test;
-  const note = document.createElement("p");
-  note.className = "hint";
-  note.textContent = tx.drag;
 
   let test = null;
   let design = null;
@@ -1497,7 +1492,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const lookRow = document.createElement("div");
   lookRow.className = "mb-tools"; // the two ways to look closer, side by side
   lookRow.append(dustBtn, iceBtn);
-  panel.append(guide, lookRow, iceNote, testBtn, widget.root, note);
+  panel.append(guide, lookRow, iceNote, testBtn, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   // the panel in four chapters: understand, mission, build, test
@@ -1506,7 +1501,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const hint = document.createElement("p");
     hint.className = "hint mb-test-hint";
     testBtn.after(hint);
-    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [...build], [testBtn, hint, ...check]]);
+    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [lookRow, iceNote, ...build], [testBtn, hint, ...check]]);
     guide.before(book.bar);
     hint.textContent = book.testHint;
   }

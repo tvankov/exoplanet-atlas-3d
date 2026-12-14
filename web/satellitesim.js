@@ -77,7 +77,6 @@ const TEXT = {
     ],
     left: "Left out: the drag of the thin air in a low orbit, the engine to hold the position, the heat, the radiation, the ground stations, and the flight up. The numbers of the panels, the battery and the launcher are assumptions for a small satellite.",
     sources: "Sources: NASA (Earth fact sheet; SORCE, 1,361 W/m²; geostationary orbit), IERS (GM of the Earth), gps.gov (GPS orbit). The panel, battery and launcher numbers are model assumptions.",
-    hint: "Drag to turn the view, scroll or pinch to zoom.",
     sub: "Orbit. Power. Mission.",
     chShort: { leo: "Map", polar: "Poles", geo: "Weather", nav: "Navigation" },
     chGoal: { leo: "A camera, 400 to 900 km up.", polar: "Sun-synchronous, 600 to 800 km.", geo: "35,786 km up, over the equator.", nav: "About 20,200 km, tilted by 55°." },
@@ -153,7 +152,6 @@ const TEXT = {
     ],
     left: "Nicht enthalten: der Luftwiderstand in niedriger Bahn, das Triebwerk zum Halten der Position, die Wärme, die Strahlung, die Bodenstationen und der Flug nach oben. Die Zahlen für Solarzellen, Batterie und Rakete sind Annahmen für einen kleinen Satelliten.",
     sources: "Quellen: NASA (Erd-Datenblatt; SORCE, 1.361 W/m²; geostationäre Bahn), IERS (GM der Erde), gps.gov (GPS-Bahn). Die Zahlen für Solarzellen, Batterie und Rakete sind Modellannahmen.",
-    hint: "Ziehen dreht die Ansicht, Scrollen oder Zwei-Finger-Zoom vergrößert.",
     sub: "Bahn. Strom. Mission.",
     chShort: { leo: "Karte", polar: "Pole", geo: "Wetter", nav: "Navigation" },
     chGoal: { leo: "Eine Kamera, 400 bis 900 km hoch.", polar: "Sonnensynchron, 600 bis 800 km.", geo: "35.786 km hoch, über dem Äquator.", nav: "Etwa 20.200 km, 55° geneigt." },
@@ -229,7 +227,6 @@ const TEXT = {
     ],
     left: "省いたもの：低い軌道の薄い空気の抵抗、位置を保つエンジン、熱、放射線、地上局、打ち上げ。太陽電池、バッテリー、ロケットの数値は小型衛星のための仮定です。",
     sources: "出典：NASA（地球のデータシート、SORCE 1,361 W/m²、静止軌道）、IERS（地球のGM）、gps.gov（GPS軌道）。太陽電池、バッテリー、ロケットの数値はモデルの仮定です。",
-    hint: "ドラッグで視点を回し、スクロールかピンチで拡大します。",
     sub: "軌道。電力。ミッション。",
     chShort: { leo: "地図", polar: "極", geo: "気象", nav: "測位" },
     chGoal: { leo: "カメラ、高度400〜900 km。", polar: "太陽同期、600〜800 km。", geo: "高度35,786 km、赤道の上。", nav: "約20,200 km、傾き55°。" },
@@ -305,7 +302,6 @@ const TEXT = {
     ],
     left: "Пропуснато: съпротивлението на тънкия въздух в ниска орбита, двигателят за задържане на позицията, топлината, радиацията, наземните станции и полетът нагоре. Числата за панелите, батерията и ракетата са допускания за малък спътник.",
     sources: "Източници: НАСА (таблица за Земята; SORCE, 1361 W/m²; геостационарна орбита), IERS (GM на Земята), gps.gov (орбитата на GPS). Числата за панелите, батерията и ракетата са допускания на модела.",
-    hint: "Влачи, за да завъртиш изгледа; скролирай или събери пръсти за увеличение.",
     sub: "Орбита. Ток. Мисия.",
     chShort: { leo: "Карта", polar: "Полюси", geo: "Времето", nav: "Навигация" },
     chGoal: { leo: "Камера, на 400 до 900 км.", polar: "Слънчево-синхронна, 600 до 800 км.", geo: "На 35 786 км, над екватора.", nav: "Около 20 200 км, наклон 55°." },
@@ -677,7 +673,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     drawList();
   };
   orbitCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), orbitCard.head.querySelector(".rk-chev"));
-  orbitCard.card.append(solving.note, view.canvas, stateOut, el("p", "hint", tx.hint), altBox, incBox);
+  orbitCard.card.append(solving.note, view.canvas, stateOut, altBox, incBox);
   craftCard.card.append(areaBox, batBox, el("h4", "", tx.inst), instRow);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(ready, readsOut);
