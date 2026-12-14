@@ -250,15 +250,21 @@ const PLAIN_CRATERS = (() => {
   const dice = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const far = Math.hypot(ICE.x, ICE.z);
   const list = [];
-  for (let tries = 0; tries < 4000 && list.length < 120; tries++) {
+  // one crater at a place that is free: off the rover's way, whole (not cut by the edge of the big crater) and not crowding another
+  const place = (dist, r, deep) => {
     const a = dice() * Math.PI * 2;
-    const dist = 90 + Math.sqrt(dice()) * 660;
-    const r = 11 + Math.pow(dice(), 1.8) * 26 + dist * 0.012; // farther ones larger: the net is coarser there
     const x = Math.cos(a) * dist;
     const z = Math.sin(a) * dist;
     const onWay = x * ICE.x + z * ICE.z > 0 && Math.abs(x * ICE.z - z * ICE.x) / far < r * 1.5 + 6;
-    const crowded = list.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 1.7);
-    if (!onWay && !crowded && dist - r * 1.5 > 65) list.push({ x, z, r, d: r * (0.32 + dice() * 0.12) });
+    const cut = Math.hypot(x - ICE.x, z - ICE.z) - ICE.r < r * 1.4 + 30;
+    const crowded = list.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 1.9);
+    if (!onWay && !cut && !crowded && dist - r * 1.5 > 65) list.push({ x, z, r, d: r * deep });
+  };
+  // a few large ones first, 100 to 200 m across, then smaller ones all over the plain
+  for (let tries = 0; tries < 2000 && list.length < 26; tries++) place(230 + dice() * 1700, 50 + dice() * 50, 0.2 + dice() * 0.07);
+  for (let tries = 0; tries < 9000 && list.length < 280; tries++) {
+    const dist = 90 + Math.pow(dice(), 0.75) * 2500; // farther ones larger: the net is coarser there
+    place(dist, 9 + Math.pow(dice(), 1.8) * 24 + dist * 0.012, 0.3 + dice() * 0.12);
   }
   return list;
 })();
@@ -342,7 +348,7 @@ function makeMoon(rnd) {
         h += (even - h) * w;
       }
     }
-    if (dist < 800) {
+    if (dist < 3000) {
       const inside = smooth(20, 45, (t - 1) * ICE.r); // none on the edge itself or in the big crater
       if (inside > 0)
         for (const c of PLAIN_CRATERS) {
