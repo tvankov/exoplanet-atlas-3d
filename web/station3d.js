@@ -10,6 +10,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
+import { chapters } from "./workshop-kit.js";
+import { onPress } from "./presspick.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { stationWidget, analyse, WING } from "./stationsim.js";
@@ -26,19 +28,17 @@ const TEXT = {
     prev: "Back",
     next: "Next",
     last: "Done",
-    test: "Run the test: four orbits",
-    testing: "Test running…",
     sun: "in sunlight",
     shadow: "in the Earth's shadow",
     testOrbit: (o, n, kw, pct, sh) => `Orbit ${o} of ${n} · ${sh} · wings ${kw} kW · battery ${pct} %`,
     blackout: (o) => `Blackout in orbit ${o}: the battery is empty in the shadow and the station goes dark. See the lines in the panel.`,
     survived: (n, pct) => `The station lived through ${n} orbits. The battery was down to ${pct} % at its lowest.`,
     steps: [
-      ["The backbone: truss and node", "The truss is the long frame that carries everything: the solar wings, the radiators and the batteries sit on it. The ISS truss is 109 m long, as long as a football pitch. In the middle is the node, a hub with hatches on all sides, and the cupola, a dome of windows that looks down on the Earth."],
-      ["Solar wings and batteries", "Eight huge solar wings, each 35 m long, make the power. They turn to follow the Sun: one joint turns them round the truss, another turns each wing. 16 times a day the station flies into the shadow of the Earth, for up to 36 minutes, and then the batteries on the truss take over."],
-      ["Living and laboratory modules", "Pressurised tubes where people live and work. Inside the air is as thick as on Earth, outside there is none. Living modules hold beds, a kitchen and the machines that clean the air. In the laboratories researchers study how things grow, burn and heal when nothing falls. Each module weighs about 15 tonnes."],
+      ["Truss and node", "The truss is the long frame that carries everything: the solar wings, the radiators and the batteries sit on it. The ISS truss is 109 m long, as long as a football pitch. In the middle is the node, a hub with hatches on all sides, and the cupola, a dome of windows that looks down on the Earth."],
+      ["Wings and batteries", "Eight huge solar wings, each 35 m long, make the power. They turn to follow the Sun: one joint turns them round the truss, another turns each wing. 16 times a day the station flies into the shadow of the Earth, for up to 36 minutes, and then the batteries on the truss take over."],
+      ["Habitat and lab modules", "Pressurised tubes where people live and work. Inside the air is as thick as on Earth, outside there is none. Living modules hold beds, a kitchen and the machines that clean the air. In the laboratories researchers study how things grow, burn and heal when nothing falls. Each module weighs about 15 tonnes."],
       ["Radiators", "Every watt of power ends as heat, and in space heat can only leave as light: infrared radiation. Ammonia in pipes carries the heat from the modules to the big white radiators, which glow it away into space. They are white so that they do not take up the heat of the Sun."],
-      ["Docking ports and the robot arm", "Ships arrive at the docking ports: capsules bring people, cargo ships bring food and equipment. The robot arm is 17.6 m long and moves cargo and even astronauts at its tip. It can walk end over end along the truss."],
+      ["Docking ports and arm", "Ships arrive at the docking ports: capsules bring people, cargo ships bring food and equipment. The robot arm is 17.6 m long and moves cargo and even astronauts at its tip. It can walk end over end along the truss."],
       ["People and the test", "The crew lives in microgravity: everything floats. They orbit the Earth at 7.7 km a second. Now press the test: four orbits run fast, with sunlight and the shadow of the Earth, and you see whether the power lasts."],
     ],
   },
@@ -51,20 +51,18 @@ const TEXT = {
     prev: "Zurück",
     next: "Weiter",
     last: "Fertig",
-    test: "Test starten: vier Umläufe",
-    testing: "Test läuft…",
     sun: "im Sonnenlicht",
     shadow: "im Erdschatten",
     testOrbit: (o, n, kw, pct, sh) => `Umlauf ${o} von ${n} · ${sh} · Flügel ${kw} kW · Batterie ${pct} %`,
     blackout: (o) => `Stromausfall im Umlauf ${o}: Die Batterie ist im Schatten leer und die Station wird dunkel. Sieh dir die Zeilen im Feld an.`,
     survived: (n, pct) => `Die Station hat ${n} Umläufe überstanden. Die Batterie war am tiefsten Punkt bei ${pct} %.`,
     steps: [
-      ["Das Rückgrat: Gitterträger und Knoten", "Der Gitterträger ist das lange Gerüst, das alles trägt: Die Solarflügel, die Radiatoren und die Batterien sitzen auf ihm. Der Träger der ISS ist 109 m lang, so lang wie ein Fußballfeld. In der Mitte ist der Knoten, ein Verteiler mit Luken auf allen Seiten, und die Cupola, eine Kuppel aus Fenstern, die auf die Erde hinabschaut."],
-      ["Solarflügel und Batterien", "Acht riesige Solarflügel, jeder 35 m lang, machen den Strom. Sie drehen sich mit der Sonne: Ein Gelenk dreht sie um den Träger, ein anderes dreht jeden Flügel. 16-mal am Tag fliegt die Station in den Schatten der Erde, bis zu 36 Minuten lang, und dann übernehmen die Batterien am Träger."],
+      ["Gerüst und Knoten", "Der Gitterträger ist das lange Gerüst, das alles trägt: Die Solarflügel, die Radiatoren und die Batterien sitzen auf ihm. Der Träger der ISS ist 109 m lang, so lang wie ein Fußballfeld. In der Mitte ist der Knoten, ein Verteiler mit Luken auf allen Seiten, und die Cupola, eine Kuppel aus Fenstern, die auf die Erde hinabschaut."],
+      ["Solarflügel, Batterien", "Acht riesige Solarflügel, jeder 35 m lang, machen den Strom. Sie drehen sich mit der Sonne: Ein Gelenk dreht sie um den Träger, ein anderes dreht jeden Flügel. 16-mal am Tag fliegt die Station in den Schatten der Erde, bis zu 36 Minuten lang, und dann übernehmen die Batterien am Träger."],
       ["Wohn- und Labormodule", "Röhren unter Druck, in denen Menschen leben und arbeiten. Innen ist die Luft so dicht wie auf der Erde, außen gibt es keine. Die Wohnmodule haben Betten, eine Küche und die Geräte, die die Luft reinigen. In den Laboren erforschen Menschen, wie Dinge wachsen, brennen und heilen, wenn nichts fällt. Jedes Modul wiegt etwa 15 Tonnen."],
       ["Radiatoren", "Jedes Watt Strom endet als Wärme, und im Weltraum kann Wärme nur als Licht abgegeben werden: als Infrarotstrahlung. Ammoniak in Rohren trägt die Wärme von den Modulen zu den großen weißen Radiatoren, die sie in den Weltraum strahlen. Sie sind weiß, damit sie die Wärme der Sonne nicht aufnehmen."],
-      ["Andockstutzen und Roboterarm", "An den Andockstutzen kommen die Schiffe an: Kapseln bringen Menschen, Frachter bringen Essen und Geräte. Der Roboterarm ist 17,6 m lang und bewegt Fracht und sogar Astronauten an seiner Spitze. Er kann sich Hand über Hand am Träger entlang bewegen."],
-      ["Menschen und der Test", "Die Besatzung lebt in Schwerelosigkeit: Alles schwebt. Sie umrundet die Erde mit 7,7 km in der Sekunde. Starte jetzt den Test: Vier Umläufe laufen im Zeitraffer, mit Sonnenlicht und Erdschatten, und du siehst, ob der Strom reicht."],
+      ["Andocken und Roboterarm", "An den Andockstutzen kommen die Schiffe an: Kapseln bringen Menschen, Frachter bringen Essen und Geräte. Der Roboterarm ist 17,6 m lang und bewegt Fracht und sogar Astronauten an seiner Spitze. Er kann sich Hand über Hand am Träger entlang bewegen."],
+      ["Menschen und Test", "Die Besatzung lebt in Schwerelosigkeit: Alles schwebt. Sie umrundet die Erde mit 7,7 km in der Sekunde. Starte jetzt den Test: Vier Umläufe laufen im Zeitraffer, mit Sonnenlicht und Erdschatten, und du siehst, ob der Strom reicht."],
     ],
   },
 };
@@ -1022,7 +1020,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
-    gTitle.textContent = `${tx.guide}: ${tx.step} ${step + 1}/${steps.length}, ${name}`;
+    gTitle.textContent = `${tx.step} ${step + 1}/${steps.length}: ${name}`;
     gText.textContent = text;
     prev.disabled = step === 0;
     next.disabled = step === steps.length - 1;
@@ -1037,16 +1035,11 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
         return d;
       })
     );
-    testBtn.disabled = step !== steps.length - 1 || !!test;
   }
-  const testBtn = document.createElement("button");
-  testBtn.type = "button";
-  testBtn.className = "uni-primary";
-  testBtn.textContent = tx.test;
-
   let test = null;
   let design = null;
   let analysis = null;
+  let book = null; // the chapters of the panel
   const hooks = {
     change(d, r) {
       design = d;
@@ -1058,36 +1051,57 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       buildParts(d);
     },
     check() {},
+    showBuild() {
+      book?.show(2);
+    },
+    run(done) {
+      startTest(done);
+    },
+    skip() {
+      endTest(true, true);
+    },
   };
   const widget = stationWidget(lang, store, hooks);
-  panel.append(guide, testBtn, widget.root);
+  panel.append(guide, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
+  // the panel in four chapters: understand, mission, build, test
+  {
+    const [understand, mission, build, check] = widget.parts;
+    book = chapters(lang, panel, [[guide, ...understand], [...mission], [...build], [...check]]);
+    guide.before(book.bar);
+  }
 
   // ---- the test: four orbits with the shadow of the Earth
   const ORBITS = 4;
   const SIM_ORBIT_S = 10; // seconds for an orbit while the test runs
-  function endTest(silent) {
+  // what the film showed: how many orbits the station came through, and how low the battery fell
+  const filmOf = (T) => ({ orbits: Math.min(ORBITS, T.dark ? Math.floor(T.done / (2 * Math.PI)) + 1 : ORBITS), minPct: Math.max(0, T.minPct), dark: !!T.dark });
+  function endTest(silent, judge = false) {
+    const done = test?.report;
     test = null;
     M.window.emissiveIntensity = 0.1;
     if (silent) message.hidden = true;
-    testBtn.textContent = tx.test;
     drawGuide();
+    done?.(judge);
   }
-  testBtn.addEventListener("click", () => {
-    if (!design || test) return;
+  function startTest(done) {
+    if (!design || test) return done(true);
+    goStep(steps.length - 1); // the whole station flies for its test
     const cap = 0.8 * design.batteryKwh;
-    test = { psi0: psi, done: 0, soc: cap, cap, minPct: 100, a: analysis, d: design, over: false, since: 0 };
-    testBtn.textContent = tx.testing;
-    testBtn.disabled = true;
+    test = { psi0: psi, done: 0, soc: cap, cap, minPct: 100, a: analysis, d: design, over: false, since: 0, report: done };
     message.hidden = false;
     message.textContent = "";
-  });
+  }
   const halfShadow = () => Math.asin(R_EARTH / (R_EARTH + altM));
   const wrapPi = (x) => ((((x + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
   function stepTest(dt) {
     const T = test;
     if (T.over) {
+      if (T.report) {
+        T.report(true, filmOf(T)); // the film is over: now the mission is judged
+        T.report = null;
+      }
       T.since += dt;
       if (T.since > 9) {
         endTest(false);
@@ -1111,6 +1125,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     message.textContent = tx.testOrbit(orbit, ORBITS, gen.toFixed(0), pct, inShadow ? tx.shadow : tx.sun);
     if (T.soc <= 1e-6 && net < 0) {
       T.over = true;
+      T.dark = true;
       message.textContent = tx.blackout(orbit);
       M.window.emissiveIntensity = 0;
     } else if (T.done >= ORBITS * 2 * Math.PI) {
@@ -1152,6 +1167,28 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     glide = { t: reducedMotion ? 1 : 0, pos0: camera.position.clone(), aim0: controls.target.clone(), pos, aim };
   }
   controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
+  // A press on a part of the station: the camera goes to it, and a drag turns round it. A press on empty space goes back.
+  let round = false;
+  onPress({
+    dom: renderer.domElement,
+    camera,
+    controls,
+    objects: () => parts.map((p) => p.g),
+    whole: (o) => o.parent === st,
+    picked(o) {
+      if (!o) {
+        if (round) glide = { t: 0, pos0: camera.position.clone(), aim0: controls.target.clone(), pos: HOME.clone(), aim: AIM.clone() };
+        round = false;
+        return;
+      }
+      round = true;
+      const bounds = new THREE.Box3().setFromObject(o);
+      const aim = bounds.getCenter(new THREE.Vector3());
+      const dist = Math.min(150, Math.max(controls.minDistance + 4, bounds.getSize(new THREE.Vector3()).length() * 1.2));
+      const pos = aim.clone().addScaledVector(camera.position.clone().sub(aim).normalize(), dist); // from the same side as now
+      glide = { t: 0, pos0: camera.position.clone(), aim0: controls.target.clone(), pos, aim };
+    },
+  });
 
   // ---- the frame
   drawGuide();
@@ -1222,7 +1259,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__st = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => testBtn.click(), finishIntro, setPsi: (v) => (psi = v), setSpin: (v) => (spin = v) };
+  if (DEV) window.__st = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro, setPsi: (v) => (psi = v), setSpin: (v) => (spin = v) };
   resize();
   placeEarth();
   if (reducedMotion) finishIntro();

@@ -630,7 +630,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     result.show({
       kit,
       stars: ok ? rt.stars : 0,
-      numbers: [tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)), ...told].join(" "),
+      numbers: told.length ? `${tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days))}. ${told.join(" ")}` : tx.resultNums(nf(a.massKg), nf(a.dose), nf(design.days)),
       rows: ok
         ? [
             [rt.stars > 0, kit.star1],

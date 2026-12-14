@@ -5,7 +5,7 @@ import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
 import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
 import { PICT, stationPicture } from "./picts.js";
-import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating } from "./station-model.js";
+import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating, MARGIN } from "./station-model.js";
 export * from "./station-model.js";
 
 const TEXT = {
@@ -48,7 +48,11 @@ const TEXT = {
     fuelNote: "most that can be brought",
     mass: "Mass",
     limit: "the budget allows up to",
-    check: "Check the mission",
+    check: "Test the mission",
+    skip: "Show the result now",
+    filmLived: (n) => `The station lived through all ${n} orbits of the film.`,
+    filmDark: (o) => `In the film the battery was empty in orbit ${o}: the station went dark.`,
+    filmLow: (p) => `Lowest battery level in the film: ${p} %.`,
     verdictOk: "Mission accomplished: the people live and work in space.",
     verdictNo: "Not yet: see the lines that are marked.",
     rows: {
@@ -96,7 +100,7 @@ const TEXT = {
     star2: "With a margin: wings 10 %, radiators 15 % and battery 20 % above what is needed",
     star3: (t) => `Built light: at most ${t} t`,
     resultNums: (t, kw, d) => `Mass ${t} t · wings ${kw} kW · stay ${d} days`,
-    solveIntro: "This is one station that does the mission. Look at its orbit, its modules and its power, then press Check the mission.",
+    solveIntro: "This is one station that does the mission. Look at its orbit, its modules and its power, then press Test the mission.",
     solveOrbit: (alt, dose, fuel) => `${alt} km. The radiation is ${dose} mSv a day (the limit is 0.85), and holding the height takes ${fuel} kg of fuel a year.`,
     solveRoom: (hab, lab, m3, need) => `Living modules: ${hab}, laboratories: ${lab}. With the node that is ${m3} m³ of room, and the crew needs ${need} m³.`,
     solvePower: (pairs, gen, need) => `${pairs} pairs of wings give ${gen} kW. The station needs ${need} kW, also for charging the battery.`,
@@ -143,7 +147,11 @@ const TEXT = {
     fuelNote: "höchstens hinaufzubringen",
     mass: "Masse",
     limit: "das Budget erlaubt bis zu",
-    check: "Mission prüfen",
+    check: "Mission testen",
+    skip: "Ergebnis sofort zeigen",
+    filmLived: (n) => `Die Station hat im Film alle ${n} Umläufe überstanden.`,
+    filmDark: (o) => `Im Film war die Batterie im Umlauf ${o} leer: Die Station wurde dunkel.`,
+    filmLow: (p) => `Niedrigster Batteriestand im Film: ${p} %.`,
     verdictOk: "Mission geschafft: Die Menschen leben und arbeiten im Weltraum.",
     verdictNo: "Noch nicht: Sieh dir die markierten Zeilen an.",
     rows: {
@@ -191,7 +199,7 @@ const TEXT = {
     star2: "Mit Reserve: Flügel 10 %, Radiatoren 15 % und Batterie 20 % über dem Bedarf",
     star3: (t) => `Leicht gebaut: höchstens ${t} t`,
     resultNums: (t, kw, d) => `Masse ${t} t · Flügel ${kw} kW · Aufenthalt ${d} Tage`,
-    solveIntro: "Das ist eine Station, die die Mission schafft. Sieh dir ihre Bahn, ihre Module und ihren Strom an, und drücke dann Mission prüfen.",
+    solveIntro: "Das ist eine Station, die die Mission schafft. Sieh dir ihre Bahn, ihre Module und ihren Strom an, und drücke dann Mission testen.",
     solveOrbit: (alt, dose, fuel) => `${alt} km. Die Strahlung beträgt ${dose} mSv pro Tag (die Grenze ist 0,85), und die Höhe zu halten kostet ${fuel} kg Treibstoff im Jahr.`,
     solveRoom: (hab, lab, m3, need) => `Wohnmodule: ${hab}, Labore: ${lab}. Mit dem Knoten sind das ${m3} m³ Platz, und die Besatzung braucht ${need} m³.`,
     solvePower: (pairs, gen, need) => `${pairs} Paar Flügel liefern ${gen} kW. Die Station braucht ${need} kW, auch zum Laden der Batterie.`,
@@ -238,7 +246,11 @@ const TEXT = {
     fuelNote: "運べる最大",
     mass: "質量",
     limit: "予算で許される最大",
-    check: "ミッションを確認",
+    check: "ミッションをテスト",
+    skip: "結果をすぐ表示",
+    filmLived: (n) => `映像でステーションは${n}周すべてを乗り切りました。`,
+    filmDark: (o) => `映像では${o}周目にバッテリーが空になり、ステーションは暗くなりました。`,
+    filmLow: (p) => `映像でのバッテリー最低残量: ${p} %。`,
     verdictOk: "ミッション達成：人々が宇宙で暮らし、働きます。",
     verdictNo: "まだです：印のついた行を見てください。",
     rows: {
@@ -286,7 +298,7 @@ const TEXT = {
     star2: "余裕あり：パネル10 %、ラジエーター15 %、バッテリー20 %が必要量より多い",
     star3: (t) => `軽量：${t} t 以下`,
     resultNums: (t, kw, d) => `質量 ${t} t · パネル ${kw} kW · 滞在 ${d} 日`,
-    solveIntro: "ミッションを達成するステーションの一例です。軌道、モジュール、電力を見てから、ミッションを確認を押してください。",
+    solveIntro: "ミッションを達成するステーションの一例です。軌道、モジュール、電力を見てから、ミッションをテストを押してください。",
     solveOrbit: (alt, dose, fuel) => `${alt} km。放射線は1日${dose} mSv（上限は0.85）、高度の維持には年に${fuel} kgの燃料が必要です。`,
     solveRoom: (hab, lab, m3, need) => `居住モジュール${hab}つと実験室${lab}つ、ノードを入れて${m3} m³の広さ。乗員には${need} m³が必要です。`,
     solvePower: (pairs, gen, need) => `パネル${pairs}組で${gen} kW。ステーションは、バッテリーの充電も含めて${need} kW必要です。`,
@@ -333,7 +345,11 @@ const TEXT = {
     fuelNote: "най-много може да се достави",
     mass: "Маса",
     limit: "бюджетът позволява до",
-    check: "Провери мисията",
+    check: "Тествай мисията",
+    skip: "Покажи резултата веднага",
+    filmLived: (n) => `Станцията издържа всичките ${n} обиколки във филма.`,
+    filmDark: (o) => `Във филма батерията се изтощи в обиколка ${o}: станцията потъна в тъмнина.`,
+    filmLow: (p) => `Най-ниско ниво на батерията във филма: ${p} %.`,
     verdictOk: "Мисията е изпълнена: хората живеят и работят в космоса.",
     verdictNo: "Още не: виж отбелязаните редове.",
     rows: {
@@ -381,7 +397,7 @@ const TEXT = {
     star2: "Със запас: крила с 10 %, радиатори с 15 % и батерия с 20 % над нуждата",
     star3: (t) => `Лека: най-много ${t} т`,
     resultNums: (t, kw, d) => `Маса ${t} т · крила ${kw} kW · престой ${d} дни`,
-    solveIntro: "Това е една станция, която изпълнява мисията. Виж орбитата, модулите и тока ѝ, после натисни Провери мисията.",
+    solveIntro: "Това е една станция, която изпълнява мисията. Виж орбитата, модулите и тока ѝ, после натисни Тествай мисията.",
     solveOrbit: (alt, dose, fuel) => `${alt} км. Радиацията е ${dose} mSv на ден (границата е 0,85), а за поддържане на височината са нужни ${fuel} кг гориво годишно.`,
     solveRoom: (hab, lab, m3, need) => `Жилищни модули: ${hab}, лаборатории: ${lab}. Заедно с възела това са ${m3} m³ място, а екипажът изисква ${need} m³.`,
     solvePower: (pairs, gen, need) => `${pairs} двойки крила дават ${gen} kW. Станцията изисква ${need} kW, включително за зареждане на батерията.`,
@@ -543,7 +559,7 @@ export function stationWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the station changes
     const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
-    missions.tick(marks);
+    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
     ready.say(marks, tx.check);
     notify();
   };
@@ -616,24 +632,68 @@ export function stationWidget(lang, store, hooks = {}) {
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(ready, readsOut);
 
-  // the check: stars for the test, and what each star asks for
-  const showResult = () => {
+  // from a missing line to where it is set: open the building chapter and its card, and light the place up
+  const places = {
+    crew: () => boxes.crew,
+    days: () => boxes.days,
+    lab: () => boxes.lab,
+    ports: () => boxes.ports,
+    arm: () => armLabel,
+    power: () => boxes.pairs,
+    battery: () => boxes.battery,
+    heat: () => boxes.radiators,
+    room: () => boxes.hab,
+    dose: () => boxes.alt,
+    fuel: () => boxes.alt,
+    mass: () => readsOut.lastElementChild,
+  };
+  const goTo = (id) => {
+    const at = places[id]();
+    hooks.showBuild?.();
+    const box = at.closest(".rk-card");
+    if (box?.classList.contains("shut")) box.querySelector(".rk-foldhead")?.click();
+    at.classList.add("rk-look");
+    setTimeout(() => at.classList.remove("rk-look"), 4000);
+    requestAnimationFrame(() => at.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+  // the margin star is missed by the first of the three that is too tight: wings, radiators, battery
+  const tight = (a) => (a.genKw < a.neededKw * MARGIN.power ? "power" : a.heatRejectKw < a.loadKw * MARGIN.heat ? "heat" : "battery");
+
+  // the report under the button: stars for the test, and what each star asks for, or what is missing
+  const showResult = (ok, film) => {
     const rt = rating(design, challenge);
     const a = analyse(design);
+    const told = film ? (film.dark ? [tx.filmDark(film.orbits)] : [tx.filmLived(film.orbits), tx.filmLow(film.minPct)]) : [];
     result.show({
       kit,
-      stars: rt.stars,
-      numbers: tx.resultNums(nf(a.massKg / 1000), nf(a.genKw, 1), nf(design.days)),
-      rows: [
-        [rt.stars > 0, kit.star1],
-        [rt.reserve, tx.star2],
-        [rt.light, tx.star3(nf(Math.round(rt.limitKg / 1000)))],
-      ],
+      stars: ok ? rt.stars : 0,
+      numbers: told.length ? `${tx.resultNums(nf(a.massKg / 1000), nf(a.genKw, 1), nf(design.days))}. ${told.join(" ")}` : tx.resultNums(nf(a.massKg / 1000), nf(a.genKw, 1), nf(design.days)),
+      rows: ok
+        ? [
+            [rt.stars > 0, kit.star1],
+            [rt.reserve, tx.star2, () => goTo(tight(a))],
+            [rt.light, tx.star3(nf(Math.round(rt.limitKg / 1000))), () => goTo("mass")],
+          ]
+        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]),
     });
-    saveStars(store, challenge.id, rt.stars);
-    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+    if (ok) saveStars(store, challenge.id, rt.stars);
+    result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
+  let running = false;
   checkBtn = button("uni-primary rk-go", tx.check, () => {
+    if (running) return void hooks.skip?.();
+    if (!hooks.run) return judge();
+    running = true;
+    checkBtn.textContent = tx.skip;
+    verdictOut.textContent = "";
+    result.hide();
+    hooks.run((finished, film) => {
+      running = false;
+      checkBtn.textContent = tx.check;
+      if (finished) judge(film); // not when the design was changed in the middle of the film
+    });
+  });
+  function judge(film) {
     const ok = meets(design, challenge);
     verdictOut.textContent = ok ? tx.verdictOk : tx.verdictNo;
     guide.set(4);
@@ -643,11 +703,10 @@ export function stationWidget(lang, store, hooks = {}) {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
       });
-    if (ok) showResult();
-    else result.hide();
+    showResult(ok, film);
     hooks.check?.(ok, verdictOut.textContent);
     missions.draw(challenge.id);
-  });
+  }
 
   // saving
   const savePart = fold(tx.saveTitle);
@@ -711,6 +770,7 @@ export function stationWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, peopleCard.card, modCard.card, energyCard.card, reads.card), more, launch);
-  return { root };
+  const build = buildArea(kit, savePart, peopleCard.card, modCard.card, energyCard.card, reads.card);
+  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  return { root, parts: [[guide.card, more], [missions.card], build, [launch, result.card]] }; // by chapter: understand, mission, build, test
 }
