@@ -28,7 +28,7 @@ const TEXT = {
     hideDust: "Hide the moon dust (look inside)",
     iceBtn: "Show the crater with water ice",
     iceLabel: "Shackleton crater: water ice in eternal shadow",
-    iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 380 m wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
+    iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 1 km wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
     showDust: "Show the moon dust",
     test: "Run the test: a stay on the Moon",
     testing: "Test running…",
@@ -57,7 +57,7 @@ const TEXT = {
     hideDust: "Mondstaub ausblenden (hineinschauen)",
     iceBtn: "Krater mit Wassereis zeigen",
     iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
-    iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 380 m breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
+    iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 1 km breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
     showDust: "Mondstaub einblenden",
     test: "Test starten: ein Aufenthalt auf dem Mond",
     testing: "Test läuft…",
@@ -202,20 +202,25 @@ function packedRegolith() {
   return { map: asTexture(c), mean: new THREE.Vector3(...mean.map((m) => m / (S * S))) };
 }
 
-const SIZE = 1200;
-const ICE = { x: -300, z: -380, r: 190 };
+const SIZE = 6000; // the ground reaches 3 km to every side; its edge lies behind the far mountains
+const ICE = { x: -446, z: -565, r: 500 }; // the big crater, 1 km across; the base stands near its rim
+// how far a point is from the middle of the big crater, in radii (the rim is not a perfect circle)
+const iceT = (x, z) => {
+  const a = Math.atan2(z - ICE.z, x - ICE.x);
+  const r = ICE.r * (1 + 0.14 * (fbm(Math.cos(a) * 2.3 + 9, Math.sin(a) * 2.3 + 4, 4) - 0.5));
+  return Math.hypot(x - ICE.x, z - ICE.z) / r;
+};
 function makeMoon(rnd) {
   const craters = [
-    { x: -300, z: -380, r: 190, d: 62 }, // the big crater with water ice (Shackleton): the floor lies in eternal shadow
     { x: 360, z: -300, r: 95, d: 22 },
     { x: -420, z: 180, r: 80, d: 16 },
     { x: 250, z: 330, r: 70, d: 14 },
     { x: 120, z: -520, r: 60, d: 12 },
   ];
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 520; i++) {
     const r = 2.5 + Math.pow(rnd(), 3.2) * 48;
     const a = rnd() * Math.PI * 2;
-    const dist = 70 + r + Math.sqrt(rnd()) * 520;
+    const dist = 70 + r + (i < 220 ? Math.sqrt(rnd()) * 520 : 500 + rnd() * 1300);
     craters.push({ x: Math.cos(a) * dist, z: Math.sin(a) * dist, r, d: r * (0.14 + rnd() * 0.08) });
   }
   const groundY = (x, z) => {
@@ -231,13 +236,41 @@ function makeMoon(rnd) {
       h += c.d * 0.22 * Math.exp(-(((t - 1) / 0.22) ** 2));
       if (t > 1) h += c.d * 0.06 * Math.exp(-(t - 1) / 0.8);
     }
-    return h * smooth(48, 110, dist);
+    // the big crater (it stands for Shackleton): a deep bowl with a broken rim, slumped steps on the wall and rubble
+    const t = iceT(x, z);
+    if (t < 1.8) {
+      const rough = fbm(x * 0.022 + 31, z * 0.022 + 5, 5) - 0.5;
+      if (t < 1) {
+        const wall = 1 - smooth(0.45, 1, t); // 1 on the floor
+        h -= 120 * (wall * 0.75 + (1 - t * t) * 0.25);
+        h += 7 * Math.sin((t + rough * 0.25) * 34) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
+      }
+      h += 22 * Math.exp(-(((t - 1) / 0.13) ** 2)) + rough * 16 * Math.exp(-(((t - 0.95) / 0.35) ** 2));
+    }
+    h *= smooth(48, 110, dist);
+    // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
+    if (dist > 1300) {
+      const a = Math.atan2(z, x);
+      const peak = 45 + 190 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
+      h += peak * Math.exp(-(((dist - 2300) / 380) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
+      h -= smooth(2500, 2950, dist) * 120;
+    }
+    return h;
   };
-  const SEG = 300;
+  const SEG = 420;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, groundY(pos.getX(i), pos.getZ(i)));
+  // the net is fine around the base (under 4 m) and wider far off
+  const spread = (v) => {
+    const u = v / (SIZE / 2);
+    return (SIZE / 2) * (0.25 * u + 0.75 * u * u * u);
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const x = spread(pos.getX(i));
+    const z = spread(pos.getZ(i));
+    pos.setXYZ(i, x, groundY(x, z), z);
+  }
   geo.computeVertexNormals();
   const col = new Float32Array(pos.count * 3);
   const nor = geo.attributes.normal;
@@ -245,7 +278,7 @@ function makeMoon(rnd) {
     const slope = 1 - nor.getY(i);
     const k = Math.min(1.3, 0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope);
     // inside the big crater: dark, with a cold blue tint where the ice is
-    const ti = Math.hypot(pos.getX(i) - ICE.x, pos.getZ(i) - ICE.z) / ICE.r;
+    const ti = iceT(pos.getX(i), pos.getZ(i));
     const inside = 1 - smooth(0.82, 1.0, ti);
     const ice = inside * (0.5 + 0.5 * fbm(pos.getX(i) * 0.05, pos.getZ(i) * 0.05 + 3, 3));
     const kk = k * (1 - 0.8 * inside);
@@ -255,12 +288,12 @@ function makeMoon(rnd) {
   }
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   const uv = geo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 300, uv.getY(i) * 300);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 4, -pos.getZ(i) / 4); // a picture of 4 m
   return { geo, groundY };
 }
 
 function makeRocks(groundY, rnd, tex) {
-  const N = 900;
+  const N = 1700; // the last 800 lie along the rim of the big crater
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -281,11 +314,19 @@ function makeRocks(groundY, rnd, tex) {
     const a = rnd() * Math.PI * 2;
     const dist = 4 + Math.pow(rnd(), 0.8) * 470;
     const near = dist < 34 && r > 0.22;
-    const x = Math.cos(a) * (near ? dist + 40 : dist);
-    const z = Math.sin(a) * (near ? dist + 40 : dist);
+    let x = Math.cos(a) * (near ? dist + 40 : dist);
+    let z = Math.sin(a) * (near ? dist + 40 : dist);
+    let size = r;
+    if (i >= 900) {
+      const out = ICE.r * (0.8 + rnd() * 0.45);
+      x = ICE.x + Math.cos(a) * out;
+      z = ICE.z + Math.sin(a) * out;
+      size = 0.5 + Math.pow(rnd(), 3) * 6;
+      if (Math.hypot(x, z) < 90) size = 0.02; // the base stays clear
+    }
     e.set(rnd() * 6, rnd() * 6, rnd() * 6);
     q.setFromEuler(e);
-    m.compose(new THREE.Vector3(x, groundY(x, z) - r * 0.25, z), q, new THREE.Vector3(r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.4), r * (0.8 + rnd() * 0.5)));
+    m.compose(new THREE.Vector3(x, groundY(x, z) - size * 0.25, z), q, new THREE.Vector3(size * (0.8 + rnd() * 0.5), size * (0.55 + rnd() * 0.4), size * (0.8 + rnd() * 0.5)));
     mesh.setMatrixAt(i, m);
   }
   mesh.castShadow = mesh.receiveShadow = true;
@@ -602,7 +643,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
     sp.scale.set(0.36, 0.039, 1);
     sp.renderOrder = 10;
-    sp.position.set(ICE.x, groundY(ICE.x, ICE.z) + 95, ICE.z);
+    sp.position.set(ICE.x, 95, ICE.z);
     return sp;
   })();
   scene.add(iceSign);
@@ -1166,7 +1207,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.minDistance = 8;
-  controls.maxDistance = 700;
+  controls.maxDistance = 1300;
   controls.maxPolarAngle = 1.5;
   controls.target.copy(AIM);
   controls.enabled = false;
@@ -1255,7 +1296,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     iceNote.hidden = false;
     atIce = !atIce; // a second click flies back to the base
     const look = atIce ? new THREE.Vector3(ICE.x, groundY(ICE.x, ICE.z) - 10, ICE.z) : AIM.clone();
-    const to = atIce ? new THREE.Vector3(ICE.x + 300, groundY(ICE.x + 300, ICE.z + 300) + 150, ICE.z + 300) : HOME.clone();
+    const to = atIce ? new THREE.Vector3(ICE.x + 560, 420, ICE.z + 560) : HOME.clone();
     fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   });
   const testBtn = document.createElement("button");
