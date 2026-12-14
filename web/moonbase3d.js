@@ -398,6 +398,11 @@ function makeMoon(rnd) {
         }
     }
     h *= smooth(48, 110, dist);
+    // two humps on the edge that stood out as a pair: each taken down, not by the same amount
+    for (const [hx, hz, wide, by] of [[-545, 52, 75, 17], [-316, -68, 55, 25]]) {
+      const q = ((x - hx) ** 2 + (z - hz) ** 2) / (wide * wide);
+      if (q < 6) h -= by * Math.exp(-q);
+    }
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
     if (dist > 4500) {
       const a = Math.atan2(z, x);
