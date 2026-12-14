@@ -15,6 +15,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
+import { chapters } from "./workshop-kit.js";
+import { onPress } from "./presspick.js";
 import { roverWidget, ROVERS } from "./roversim.js";
 import { readAloud, stopReading, readToggle } from "./speak.js";
 import { diveIntro, mapGate } from "./dive-intro.js";
@@ -1049,10 +1051,39 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     skip.hidden = true;
   };
   skip.addEventListener("click", finishIntro);
+  // A press on the satellite or the rover, or on a machine of the hall: the camera goes to it, and a drag turns round it.
+  // A press on empty floor goes back.
+  let glide = null;
+  let round = false;
+  const flyTo = (pos, aim) => (glide = { t: 0, pos0: camera.position.clone(), aim0: controls.target.clone(), pos, aim });
+  controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
+  onPress({
+    dom: renderer.domElement,
+    camera,
+    controls,
+    objects: () => (prod ? [prod] : []),
+    whole: (o) => o === prod || o.parent === prod,
+    picked(o) {
+      if (!o) {
+        if (round) flyTo(HOME.clone(), AIM.clone());
+        round = false;
+        return;
+      }
+      round = true;
+      const bounds = new THREE.Box3().setFromObject(o);
+      const aim = bounds.getCenter(new THREE.Vector3());
+      const dist = Math.min(90, Math.max(controls.minDistance + 1, bounds.getSize(new THREE.Vector3()).length() * 1.5));
+      flyTo(aim.clone().addScaledVector(camera.position.clone().sub(aim).normalize(), dist), aim); // from the same side as now
+    },
+  });
   if (reducedMotion) finishIntro();
 
   // ---- the hooks of the panel
+  let book = null; // the chapters of the panel
   const hooks = {
+    showBuild() {
+      book?.show(2);
+    },
     flat: kind === "sat" ? undefined : false,
     change(d, _r, ch) {
       const first = !design;
@@ -1127,7 +1158,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
-    gTitle.textContent = `${tx.guide}: ${tx.step} ${step + 1}/${steps.length}, ${name}`;
+    gTitle.textContent = `${tx.step} ${step + 1}/${steps.length}: ${name}`;
     gText.textContent = text;
     prev.disabled = step === 0;
     next.disabled = step === steps.length - 1;
@@ -1188,6 +1219,12 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   }
   const titleCard = widget.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
+  // the panel in four chapters: understand, mission, build, test
+  {
+    const [understand, mission, build, check] = widget.parts;
+    book = chapters(lang, panel, [[guide, ...understand, note], [...mission], [...build], [...check]]);
+    guide.before(book.bar);
+  }
   if (!design) return { close: () => root.remove() };
   // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
   applyVisibility();
@@ -1337,6 +1374,13 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     // a passed satellite is lifted a little by the crane (like for the launch)
     if (kind === "sat" && prod) prodHolder.position.y += ((hall.stand.userData.top + (now < lampUntil && lampColour === 0x3cff7a ? 1.6 : 0)) - prodHolder.position.y) * Math.min(1, dt * 2);
 
+    if (glide && !drive) {
+      glide.t = Math.min(1, glide.t + dt / 1.4);
+      const e = ease(glide.t);
+      camera.position.lerpVectors(glide.pos0, glide.pos, e);
+      controls.target.lerpVectors(glide.aim0, glide.aim, e);
+      if (glide.t >= 1) glide = null;
+    }
     // the rover on its test drive
     if (drive && prod) {
       drive.t += dt;

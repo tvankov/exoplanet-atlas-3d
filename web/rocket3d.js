@@ -9,6 +9,8 @@ import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { chapters } from "./workshop-kit.js";
+import { onPress } from "./presspick.js";
 import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
 import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
 
@@ -711,6 +713,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   // the flight
   let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
+  let glide = null; // the camera on its way to a pressed thing
   const HOME = new THREE.Vector3(120, 80, 150); // where the camera stands over the pad
   const reset = () => {
     message.hidden = true;
@@ -918,6 +921,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
         camera.position.copy(HOME);
       }
     }
+    if (glide && (orbit || flight || leaving)) glide = null;
+    if (glide) {
+      glide.t = Math.min(1, glide.t + dt / 1.4);
+      const e = glide.t * glide.t * (3 - 2 * glide.t);
+      camera.position.lerpVectors(glide.from, glide.to, e);
+      controls.target.lerpVectors(glide.fromLook, glide.look, e);
+      if (glide.t >= 1) glide = null;
+    }
     if (leaving) {
       leaving.t += dt / 1.5;
       const k = Math.min(1, leaving.t);
@@ -1107,10 +1118,20 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     },
     reset,
   };
+  let book = null; // the chapters of the panel
+  hooks.showBuild = () => book?.show(2);
   const widget = rocketWidget(lang, store, hooks);
   const guideLine = widget.querySelector(".rk-guide-text");
   guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide
   panel.append(widget, note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
+  // the panel in four chapters: understand, mission, build, test
+  {
+    const titleCard = widget.querySelector(":scope > .rk-head");
+    if (titleCard) panel.prepend(titleCard);
+    const [understand, mission, build, check] = widget.parts;
+    book = chapters(lang, panel, [[...understand, note], [...mission], [...build], [...check]]);
+    (titleCard ?? widget).after(book.bar);
+  }
 
   // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there
   const SITE_OF = { satellite: "satlab", rover: "rovfield" };
@@ -1128,18 +1149,33 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     leaving = { id, t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: look.clone().addScaledVector(front, 48).add(new THREE.Vector3(0, 16, 0)), look };
     controls.enabled = false;
   }
-  // a tap on one of the two places does the same
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
-  let down = null;
-  renderer.domElement.addEventListener("pointerdown", (ev) => (down = { x: ev.clientX, y: ev.clientY }));
-  renderer.domElement.addEventListener("pointerup", (ev) => {
-    if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6 || !intro.done || orbit || flight || leaving) return;
-    const rc = renderer.domElement.getBoundingClientRect();
-    ndc.set(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    for (const [id, key] of Object.entries(SITE_OF)) if (ray.intersectObject(town.byId[key].b, true).length) return goTo(id);
+  // A press on one of the two places does the same. A press on the rocket or on another building: the camera goes to it,
+  // and a drag turns round it. A press on the open ground goes back to the view over the pad.
+  let round = false;
+  onPress({
+    dom: renderer.domElement,
+    camera,
+    controls,
+    objects: () => [...(rocket ? [rocket] : []), ...Object.values(town.byId).map((b) => b.b)],
+    whole: (o) => o === rocket || Object.values(town.byId).some((b) => b.b === o),
+    picked(o) {
+      if (!intro.done || orbit || flight || leaving) return;
+      const place = Object.entries(SITE_OF).find(([, key]) => town.byId[key].b === o);
+      if (place) return goTo(place[0]);
+      if (!o) {
+        if (round) glide = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: HOME.clone(), look: new THREE.Vector3(0, 25, 0) };
+        round = false;
+        return;
+      }
+      round = true;
+      const bounds = new THREE.Box3().setFromObject(o);
+      const look = bounds.getCenter(new THREE.Vector3());
+      const dist = Math.min(260, Math.max(controls.minDistance + 4, bounds.getSize(new THREE.Vector3()).length() * 1.4));
+      const away = camera.position.clone().sub(look).setY(0).normalize(); // from the same side as now, a little from above
+      glide = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: look.clone().addScaledVector(away, dist * 0.9).setY(look.y + dist * 0.45), look };
+    },
   });
+  controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
 
   const shut = () => {
     running = false;

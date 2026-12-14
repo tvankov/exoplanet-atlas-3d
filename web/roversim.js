@@ -20,9 +20,9 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
 import { PICT, wheelPicture } from "./picts.js";
-import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating } from "./rover-model.js";
+import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating, MARGIN } from "./rover-model.js";
 export * from "./rover-model.js";
 
 const TEXT = {
@@ -703,7 +703,7 @@ export function roverWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the rover changes
     const marks = r.checks.map((c) => [c.ok, tx.rows[c.id]]);
-    missions.tick(marks);
+    missions.tick(r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
     ready.say(marks, tx.go);
     notify();
   };
@@ -814,21 +814,36 @@ export function roverWidget(lang, store, hooks = {}) {
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(ready, readsOut);
 
-  // after the test: the stars, and what each star asks for
+  const places = {
+    camera: () => instRow,
+    spectrometer: () => instRow,
+    arm: () => instRow,
+    drill: () => instRow,
+    obstacle: () => wheelBox,
+    slope: () => wheelBox,
+    power: () => powerRow,
+    time: () => (design.power === "solar" ? areaBox : powerRow),
+    mass: () => readsOut.firstElementChild,
+  };
+  const goTo = (id) => leadTo(places[id](), hooks.showBuild);
+
+  // the report under the button: stars for the test, and what each star asks for, or what is missing
   const showResult = (r) => {
     const rt = rating(design, challenge);
     result.show({
       kit,
-      stars: rt.stars,
-      numbers: tx.resultNums(nf(r.a.massKg), nf(r.sols), nf(challenge.maxSols)),
-      rows: [
-        [rt.stars > 0, kit.star1],
-        [rt.reserve, tx.star2],
-        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
-      ],
+      stars: r.ok ? rt.stars : 0,
+      numbers: tx.resultNums(nf(r.a.massKg), Number.isFinite(r.sols) ? nf(r.sols) : "∞", nf(challenge.maxSols)),
+      rows: r.ok
+        ? [
+            [rt.stars > 0, kit.star1],
+            [rt.reserve, tx.star2, () => goTo(r.a.obstacleM < challenge.obstacleM * MARGIN.obstacle ? "obstacle" : "time")],
+            [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
+          ]
+        : r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]),
     });
-    saveStars(store, challenge.id, rt.stars);
-    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+    if (r.ok) saveStars(store, challenge.id, rt.stars);
+    result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   go = button("uni-primary rk-go", tx.go, () => {
     const r = run(design, challenge);
@@ -845,8 +860,7 @@ export function roverWidget(lang, store, hooks = {}) {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
       });
-    if (r.ok) showResult(r);
-    else result.hide();
+    showResult(r);
     missions.draw(challenge.id);
   });
 
@@ -915,6 +929,8 @@ export function roverWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, go);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, nasaCard.card, wheelCard.card, energyCard.card, instCard.card, reads.card), more, launch);
+  const build = buildArea(kit, savePart, nasaCard.card, wheelCard.card, energyCard.card, instCard.card, reads.card);
+  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.parts = [[guide.card, more], [missions.card], build, [launch, result.card]]; // by chapter: understand, mission, build, test
   return root;
 }

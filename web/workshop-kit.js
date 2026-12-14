@@ -305,6 +305,16 @@ export function missionCard({ kit, ids, art, shortName, fullName, goalText, stor
 }
 
 // the card after a test: big stars, a title, a line of numbers and what each star asks for; rows = [[ok, text], ...]. Hidden until shown.
+// From a missing line to where it is set: show the building chapter, open the card and light the place up.
+export function leadTo(at, showBuild) {
+  showBuild?.();
+  const box = at.closest(".rk-card");
+  if (box?.classList.contains("shut")) box.querySelector(".rk-foldhead")?.click();
+  at.classList.add("rk-look");
+  setTimeout(() => at.classList.remove("rk-look"), 4000);
+  requestAnimationFrame(() => at.scrollIntoView({ behavior: "smooth", block: "center" }));
+}
+
 export function resultCard() {
   const c = el("section", "rk-card rk-result");
   c.hidden = true;

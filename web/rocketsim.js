@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea, nameSaved, pictSlider } from "./workshop-kit.js";
+import { kitText, buildArea, nameSaved, pictSlider, leadTo } from "./workshop-kit.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
@@ -792,13 +792,13 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   // what the mission needs, ticked off as the rocket changes
   const drawChecklist = (r) => {
-    const items = [[r.lifts, tx.chkLift]];
-    if (challenge.id !== "liftoff") items.push([r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS))]);
-    items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT))]);
+    const items = [[r.lifts, tx.chkLift, "lift"]];
+    if (challenge.id !== "liftoff") items.push([r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS)), "speed"]);
+    items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"]);
     checklist.replaceChildren(
-      ...items.map(([ok, text]) => {
+      ...items.map(([ok, text, id]) => {
         const li = el("li", ok ? "ok" : "no");
-        li.append(el("i", "", ok ? "✓" : "✕"), text);
+        li.append(el("i", "", ok ? "✓" : "✕"), ok ? text : button("rk-fix", text, () => goTo(id)));
         return li;
       })
     );
@@ -1011,17 +1011,27 @@ export function rocketWidget(lang, store, hooks = {}) {
   // after a launch: how well the rocket did, in stars, and what the next star asks for
   const result = el("section", "rk-card rk-result");
   result.hidden = true;
+  // from a missing line to where it is set: the engines and tanks of the stages, or the payload
+  const places = { lift: () => stagesBox, speed: () => stagesBox, payload: () => payloadBlock, mass: () => stagesBox };
+  const goTo = (id) => leadTo(places[id](), hooks.showBuild);
   const showResult = () => {
     const rt = rating(design, challenge);
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
-    const row = (ok, text) => {
-      const li = el("li", ok ? "ok" : "no");
-      li.append(el("i", "", ok ? "★" : "☆"), text);
+    const ok = meets(design, challenge);
+    const row = (got, text, id) => {
+      const li = el("li", got ? "ok" : "no");
+      li.append(el("i", "", got ? "★" : "☆"), !got && id ? button("rk-fix", text, () => goTo(id)) : text);
       return li;
     };
     const list = el("ul", "rk-check");
-    list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, tx.star2(challenge.id)));
-    list.append(row(rt.light, tx.star3(num(tx, Math.round(rt.limitKg / 1000)))));
+    if (ok) {
+      list.append(row(rt.stars > 0, tx.star1), row(rt.reserve, tx.star2(challenge.id), "speed"));
+      list.append(row(rt.light, tx.star3(num(tx, Math.round(rt.limitKg / 1000))), "mass"));
+    } else {
+      list.append(row(r.lifts, tx.chkLift, "lift"));
+      if (challenge.id !== "liftoff") list.append(row(r.dv >= ORBIT_MS, tx.chkSpeed(num(tx, ORBIT_MS)), "speed"));
+      list.append(row(design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"));
+    }
     const big = el("div", "rk-bigstars");
     big.setAttribute("aria-label", tx.stars(rt.stars));
     big.textContent = "★".repeat(rt.stars) + "☆".repeat(3 - rt.stars);
@@ -1032,7 +1042,7 @@ export function rocketWidget(lang, store, hooks = {}) {
         st.stars ??= {};
         st.stars[challenge.id] = Math.max(st.stars[challenge.id] ?? 0, rt.stars);
       }, challenge.id);
-    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
@@ -1239,6 +1249,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   launch.append(verdictOut, go);
   const flat = el("div", "rk-flat");
   flat.append(canvas);
-  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), ...buildArea(kitText(lang), savePart.d, rocketCard, stats), more.d, launch);
+  const build = buildArea(kitText(lang), savePart.d, rocketCard, stats);
+  const flats = hooks.flat === false ? [] : [flat];
+  root.append(head, guide, more.d, chPart, ...flats, ...build, launch, result);
+  root.parts = [[guide, more.d], [chPart], [...flats, ...build], [launch, result]]; // by chapter: understand, mission, build, test
   return root;
 }

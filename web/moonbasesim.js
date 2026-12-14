@@ -3,7 +3,7 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
@@ -612,15 +612,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     dose: () => boxes.cover,
     mass: () => readsOut.lastElementChild,
   };
-  const goTo = (id) => {
-    const at = places[id]();
-    hooks.showBuild?.();
-    const box = at.closest(".rk-card");
-    if (box?.classList.contains("shut")) box.querySelector(".rk-foldhead")?.click();
-    at.classList.add("rk-look");
-    setTimeout(() => at.classList.remove("rk-look"), 4000);
-    requestAnimationFrame(() => at.scrollIntoView({ behavior: "smooth", block: "center" }));
-  };
+  const goTo = (id) => leadTo(places[id](), hooks.showBuild);
   // the margin star is missed by the first of the three that is too tight: panels, battery, cover
   const tight = (a) => (a.supplyDayW < (a.loadW + a.rechargeW) * MARGIN.power ? "power" : design.batteryKwh < a.batteryNeedKwh * MARGIN.battery ? "night" : "dose");
   const showResult = (ok, film) => {

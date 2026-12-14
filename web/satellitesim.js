@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
 export * from "./satellite-model.js";
@@ -58,7 +58,7 @@ const TEXT = {
     limit: "A middle-class launcher carries up to",
     sun: "in sunlight",
     shadow: "in the Earth's shadow",
-    check: "Check the mission",
+    check: "Test the mission",
     verdictOk: "Mission accomplished: the satellite does what it was built for.",
     verdictNo: "Not yet: see the lines that are marked.",
     rows: { alt: "Orbit height", inc: "Orbit tilt", sun: "Sun-synchronous tilt (right to ±1°, here %s°)", camera: "Camera on board", comms: "Radio on board", science: "Science instrument on board", power: "Panels give enough power", battery: "Battery lasts through the shadow", mass: "Light enough for the launcher" },
@@ -89,7 +89,7 @@ const TEXT = {
     star2: "With a margin: panels and battery at least 20 % above what is needed",
     star3: (kg) => `Built light: at most ${kg} kg`,
     resultNums: (kg, w, wh) => `Mass ${kg} kg · panels ${w} W · battery ${wh} Wh`,
-    solveIntro: "This is one satellite that does the mission. Look at the orbit and at what it carries, then press Check the mission.",
+    solveIntro: "This is one satellite that does the mission. Look at the orbit and at what it carries, then press Test the mission.",
     solveOrbit: {
       leo: () => "Low orbits see the ground in detail, and the rocket lifts the most there.",
       polar: (inc) => `At this height a tilt of ${inc}° makes the orbit turn with the Sun, so that the light below stays the same.`,
@@ -133,7 +133,7 @@ const TEXT = {
     limit: "Eine Rakete der mittleren Klasse trägt bis zu",
     sun: "im Sonnenlicht",
     shadow: "im Erdschatten",
-    check: "Mission prüfen",
+    check: "Mission testen",
     verdictOk: "Mission geschafft: Der Satellit tut, wofür er gebaut ist.",
     verdictNo: "Noch nicht: Sieh dir die markierten Zeilen an.",
     rows: { alt: "Bahnhöhe", inc: "Bahnneigung", sun: "Sonnensynchrone Neigung (richtig auf ±1°, hier %s°)", camera: "Kamera an Bord", comms: "Funk an Bord", science: "Wissenschaftliches Instrument an Bord", power: "Solarzellen liefern genug Strom", battery: "Batterie hält durch den Schatten", mass: "Leicht genug für die Rakete" },
@@ -164,7 +164,7 @@ const TEXT = {
     star2: "Mit Reserve: Solarzellen und Batterie mindestens 20 % über dem Bedarf",
     star3: (kg) => `Leicht gebaut: höchstens ${kg} kg`,
     resultNums: (kg, w, wh) => `Masse ${kg} kg · Solarzellen ${w} W · Batterie ${wh} Wh`,
-    solveIntro: "Das ist ein Satellit, der die Mission schafft. Sieh dir die Bahn an und was er trägt, und drücke dann Mission prüfen.",
+    solveIntro: "Das ist ein Satellit, der die Mission schafft. Sieh dir die Bahn an und was er trägt, und drücke dann Mission testen.",
     solveOrbit: {
       leo: () => "Niedrige Bahnen zeigen den Boden genau, und die Rakete trägt dort am meisten.",
       polar: (inc) => `In dieser Höhe lässt eine Neigung von ${inc}° die Bahn mit der Sonne mitdrehen, sodass das Licht unten gleich bleibt.`,
@@ -208,7 +208,7 @@ const TEXT = {
     limit: "中型ロケットが運べるのは最大",
     sun: "日なた",
     shadow: "地球の影の中",
-    check: "ミッションを確認",
+    check: "ミッションをテスト",
     verdictOk: "ミッション達成：衛星は目的どおりに働きます。",
     verdictNo: "まだです：印のついた行を見てください。",
     rows: { alt: "軌道の高さ", inc: "軌道の傾き", sun: "太陽同期の傾き（±1°以内、ここでは%s°）", camera: "カメラを搭載", comms: "無線を搭載", science: "科学観測機器を搭載", power: "太陽電池の電力が足りる", battery: "バッテリーが影を乗り切れる", mass: "ロケットで運べる軽さ" },
@@ -239,7 +239,7 @@ const TEXT = {
     star2: "余裕あり：太陽電池とバッテリーが必要量より20 %以上多い",
     star3: (kg) => `軽量：${kg} kg 以下`,
     resultNums: (kg, w, wh) => `質量 ${kg} kg · 太陽電池 ${w} W · バッテリー ${wh} Wh`,
-    solveIntro: "ミッションを達成する人工衛星の一例です。軌道と積んでいるものを見てから、ミッションを確認を押してください。",
+    solveIntro: "ミッションを達成する人工衛星の一例です。軌道と積んでいるものを見てから、ミッションをテストを押してください。",
     solveOrbit: {
       leo: () => "低い軌道は地上が細かく見え、ロケットも最も多く運べます。",
       polar: (inc) => `この高度では傾き${inc}°にすると軌道が太陽と一緒に回り、下の光の当たり方が変わりません。`,
@@ -283,7 +283,7 @@ const TEXT = {
     limit: "Ракета от средния клас вдига до",
     sun: "на слънце",
     shadow: "в сянката на Земята",
-    check: "Провери мисията",
+    check: "Тествай мисията",
     verdictOk: "Мисията е изпълнена: спътникът прави това, за което е построен.",
     verdictNo: "Още не: виж отбелязаните редове.",
     rows: { alt: "Височина на орбитата", inc: "Наклон на орбитата", sun: "Слънчево-синхронен наклон (вярно до ±1°, тук %s°)", camera: "Камера на борда", comms: "Радио на борда", science: "Научен уред на борда", power: "Панелите дават достатъчно ток", battery: "Батерията издържа сянката", mass: "Достатъчно лек за ракетата" },
@@ -314,7 +314,7 @@ const TEXT = {
     star2: "Със запас: панелите и батерията поне с 20 % над нуждата",
     star3: (kg) => `Лек: най-много ${kg} кг`,
     resultNums: (kg, w, wh) => `Маса ${kg} кг · панели ${w} W · батерия ${wh} Wh`,
-    solveIntro: "Това е един спътник, който изпълнява мисията. Виж орбитата и какво носи, после натисни Провери мисията.",
+    solveIntro: "Това е един спътник, който изпълнява мисията. Виж орбитата и какво носи, после натисни Тествай мисията.",
     solveOrbit: {
       leo: () => "Ниските орбити виждат земята в детайли и ракетата вдига най-много там.",
       polar: (inc) => `На тази височина наклон от ${inc}° кара орбитата да се върти със Слънцето и светлината отдолу остава една и съща.`,
@@ -583,7 +583,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     // what the mission asks for, ticked off as the satellite changes
     const sync = sunSyncDeg(design.altKm);
     const marks = checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]);
-    missions.tick(marks);
+    missions.tick(checks(design, challenge).map((c, i) => [...marks[i], () => goTo(c.id)]));
     ready.say(marks, tx.check);
     notify();
   };
@@ -678,23 +678,38 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(ready, readsOut);
 
-  // the check: stars for the test, and what each star asks for
+  const places = {
+    alt: () => altBox,
+    inc: () => incBox,
+    sun: () => incBox,
+    camera: () => instRow,
+    comms: () => instRow,
+    science: () => instRow,
+    power: () => areaBox,
+    battery: () => batBox,
+    mass: () => readsOut.lastElementChild,
+  };
+  const goTo = (id) => leadTo(places[id](), hooks.showBuild);
+
+  // the report under the button: stars for the test, and what each star asks for, or what is missing
   const showResult = (ok) => {
     const rt = rating(design, challenge);
     const a = analyse(design);
+    const sync = sunSyncDeg(design.altKm);
     result.show({
       kit,
-      stars: rt.stars,
+      stars: ok ? rt.stars : 0,
       numbers: tx.resultNums(nf(a.massKg), nf(a.generationW), nf(design.batteryWh)),
-      rows: [
-        [rt.stars > 0, kit.star1],
-        [rt.reserve, tx.star2],
-        [rt.light, tx.star3(nf(Math.round(rt.limitKg)))],
-      ],
+      rows: ok
+        ? [
+            [rt.stars > 0, kit.star1],
+            [rt.reserve, tx.star2, () => goTo(a.generationW < a.neededGenW * 1.2 ? "power" : "battery")],
+            [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
+          ]
+        : checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id], () => goTo(c.id)]),
     });
-    saveStars(store, challenge.id, rt.stars);
-    root.closest(".island-panel")?.scrollTo({ top: 0, behavior: "smooth" });
-    return ok;
+    if (ok) saveStars(store, challenge.id, rt.stars);
+    result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   const verdictOut = el("strong", "rk-verdict");
   checkBtn = button("uni-primary rk-go", tx.check, () => {
@@ -707,11 +722,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
       });
-    if (ok) showResult(ok);
-    else {
-      result.hide();
-      missions.card.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-    }
+    showResult(ok);
     hooks.check?.(ok, verdictOut.textContent);
     missions.draw(challenge.id);
   });
@@ -780,6 +791,8 @@ export function satelliteWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, orbitCard.card, craftCard.card, reads.card), more, launch);
+  const build = buildArea(kit, savePart, orbitCard.card, craftCard.card, reads.card);
+  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.parts = [[guide.card, more], [missions.card], build, [launch, result.card]]; // by chapter: understand, mission, build, test
   return root;
 }
