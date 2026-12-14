@@ -7475,3 +7475,44 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   font-weight: 700;
   text-decoration: underline;
 }
+
+/* moon base: "hide the dust" and "show the crater" as two tiles side by side */
+.mb-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mb-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid rgba(140, 180, 255, 0.28);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(60, 90, 150, 0.35), rgba(20, 30, 52, 0.55));
+  color: #e8eefc;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.mb-tool:hover,
+.mb-tool:focus-visible {
+  border-color: rgba(160, 200, 255, 0.75);
+  transform: translateY(-1px);
+}
+.mb-tool::before {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.mb-dust::before {
+  content: "👁";
+}
+.mb-ice::before {
+  content: "❄";
+  color: #9fd4ff;
+}

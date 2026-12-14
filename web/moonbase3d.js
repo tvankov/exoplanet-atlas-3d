@@ -137,8 +137,9 @@ const ball = (r, material, x = 0, y = 0, z = 0, parent = null, seg = 24) => {
 };
 
 // ---------------------------------------------------------------- the ground of the Moon
-function regolithTexture() {
-  const S = 1024;
+// Three surfaces of lunar ground, drawn as heights in grey (dark low, light high), each seamless: 0 fine dust with tiny craters, 1 strewn with
+// pebbles, 2 old craters with low rims. No baked shadows: the pictures are turned at random on the ground, the light comes from the bumps.
+function regolithCanvas(kind, S = 1024) {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d");
@@ -147,46 +148,58 @@ function regolithTexture() {
   const wrapped = (x, y, r, draw) => {
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) if (x + ox > -r && x + ox < S + r && y + oy > -r && y + oy < S + r) draw(x + ox, y + oy);
   };
-  for (let i = 0; i < 380; i++) {
-    const x = Math.random() * S;
-    const y = Math.random() * S;
-    const r = 30 + Math.random() * 190; // broad soft patches, light and dark
-    const k = Math.random() < 0.5 ? 0 : 255;
+  const spot = (x, y, r, stops) =>
     wrapped(x, y, r, (px, py) => {
       const gr = g.createRadialGradient(px, py, 0, px, py, r);
-      gr.addColorStop(0, `rgba(${k},${k},${k},0.08)`);
-      gr.addColorStop(1, `rgba(${k},${k},${k},0)`);
+      for (const [at, k, a] of stops) gr.addColorStop(at, `rgba(${k},${k},${k},${a})`);
       g.fillStyle = gr;
       g.fillRect(px - r, py - r, r * 2, r * 2);
     });
-  }
-  for (let i = 0; i < 16000; i++) {
-    const v = (60 + Math.random() * 170) | 0;
+  for (let i = 0; i < [14000, 9000, 11000][kind]; i++) {
+    const v = (65 + Math.random() * 165) | 0;
     g.fillStyle = `rgba(${v},${v},${v - 4},${0.12 + Math.random() * 0.25})`;
-    const s = Math.random() < 0.6 ? 2 : 3; // coarser grains that do not glitter
+    const s = Math.random() < 0.6 ? 2 : 3; // coarse grains that do not glitter
     g.fillRect(Math.random() * S, Math.random() * S, s, s);
   }
-  for (let i = 0; i < 800; i++) {
-    const x = Math.random() * S;
-    const y = Math.random() * S;
-    const r = 2 + Math.pow(Math.random(), 2) * 16;
-    wrapped(x, y, r + 2, (px, py) => {
-      g.fillStyle = "rgba(0,0,0,0.17)";
-      g.beginPath();
-      g.arc(px + r * 0.12, py + r * 0.12, r * 0.8, 0, 7);
-      g.fill();
-      g.strokeStyle = "rgba(255,255,255,0.2)";
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.arc(px, py, r, 0, 7);
-      g.stroke();
-    });
+  const crater = (r, strength) =>
+    spot(Math.random() * S, Math.random() * S, r, [[0, 20, 0.42 * strength], [0.55, 40, 0.3 * strength], [0.76, 255, 0.34 * strength], [1, 255, 0]]);
+  if (kind === 0) for (let i = 0; i < 650; i++) crater(3 + Math.pow(Math.random(), 3) * 20, 0.8);
+  if (kind === 1) {
+    for (let i = 0; i < 2600; i++) spot(Math.random() * S, Math.random() * S, 2 + Math.pow(Math.random(), 4) * 17, [[0, 235, 0.9], [0.6, 205, 0.75], [1, 40, 0]]);
+    for (let i = 0; i < 120; i++) crater(4 + Math.random() * 14, 0.7);
   }
+  if (kind === 2) {
+    for (let i = 0; i < 70; i++) crater(18 + Math.pow(Math.random(), 2) * 85, 1);
+    for (let i = 0; i < 380; i++) crater(4 + Math.random() * 14, 0.9);
+  }
+  return c;
+}
+const asTexture = (c, colorSpace = THREE.SRGBColorSpace) => {
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = colorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
   return t;
+};
+// the three surfaces in the red, green and blue of one picture (one look-up gives all three); mean: the middle grey of each, for the mixing
+function packedRegolith() {
+  const S = 1024;
+  const layers = [0, 1, 2].map((k) => regolithCanvas(k, S).getContext("2d").getImageData(0, 0, S, S));
+  const out = new ImageData(S, S);
+  const mean = [0, 0, 0];
+  const linear = Float32Array.from({ length: 256 }, (_, v) => Math.pow(v / 255, 2.2));
+  for (let i = 0; i < out.data.length; i += 4) {
+    for (let k = 0; k < 3; k++) {
+      const v = layers[k].data[i];
+      out.data[i + k] = v;
+      mean[k] += linear[v];
+    }
+    out.data[i + 3] = 255;
+  }
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  c.getContext("2d").putImageData(out, 0, 0);
+  return { map: asTexture(c), mean: new THREE.Vector3(...mean.map((m) => m / (S * S))) };
 }
 
 const SIZE = 1200;
@@ -410,6 +423,26 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sunDisc.visible = k > 0.02 && elDeg > -0.5;
   };
   setSun(SUN_AZ, 12, 1);
+  // The test changes the light over fast days and nights. What is seen follows the Sun of the test softly, and the night is never black:
+  // the light of the Earth on the ground is drawn stronger than it really is, so that the base can still be seen.
+  const DAY_LIGHT = { az: SUN_AZ, el: 12, k: 1 };
+  const want = { ...DAY_LIGHT };
+  const shown = { ...DAY_LIGHT };
+  const daySky = new THREE.Color(0x1c2a44);
+  const nightSky = new THREE.Color(0x7d99d6);
+  const dayGround = new THREE.Color(0x0e0d0c);
+  const nightGround = new THREE.Color(0x222a3a);
+  const easeLight = (dt) => {
+    const a = 1 - Math.exp(-dt * 2.5);
+    shown.az = want.az; // round the sky at its own pace
+    shown.el += (want.el - shown.el) * a;
+    shown.k += (want.k - shown.k) * a;
+    setSun(shown.az, shown.el, shown.k);
+    const night = 1 - Math.min(1, Math.max(0, shown.k));
+    hemi.intensity = 0.45 + 0.85 * night;
+    hemi.color.lerpColors(daySky, nightSky, night);
+    hemi.groundColor.lerpColors(dayGround, nightGround, night);
+  };
 
   const starPos = new Float32Array(3000 * 3);
   const starCol = new Float32Array(3000 * 3);
@@ -457,13 +490,31 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   // ---- the ground
   const rnd = mulberry32(20261212);
-  const regolith = regolithTexture();
-  regolith.repeat.set(1, 1);
+  const regolith = asTexture(regolithCanvas(0));
+  const packed = packedRegolith();
+  // the large shapes come from the real Moon: a piece of the highlands out of NASA's LRO map (textures/moon.jpg), its grey around the mean
+  const lro = { value: asTexture(document.createElement("canvas"), THREE.NoColorSpace) };
+  const lroMean = { value: 0 };
+  loader.load("textures/moon.jpg", (t) => {
+    const S = 512;
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    g.drawImage(t.image, t.image.width * 0.03, t.image.height * 0.3, t.image.width * 0.22, t.image.height * 0.44, 0, 0, S, S);
+    const d = g.getImageData(0, 0, S, S).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i] / 255;
+    lro.value.dispose();
+    lro.value = asTexture(c, THREE.NoColorSpace);
+    lroMean.value = sum / (S * S);
+    t.dispose();
+  });
   const moon = makeMoon(rnd);
-  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: regolith, bumpMap: regolith, bumpScale: 0.7, roughness: 1, metalness: 0 });
-  // the tile of the texture repeats every 4 m; this patch breaks the repeat (a second, turned and stretched copy mixed in by wide patches) and
-  // adds grain and small bumps in three sizes that fade out with the distance, so that near the camera the dust has a surface of its own
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: packed.map, roughness: 1, metalness: 0 });
+  // No repeating: the ground is cut into a net of triangles, at every corner the picture is turned and shifted by chance and the three are
+  // blended (hex tiling after Heitz and Neyret). Wide noise masks choose which of the three surfaces shows where.
   groundMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uMean: { value: packed.mean }, uLro: lro, uLroMean: lroMean });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWp = position;");
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -473,27 +524,57 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float vn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(hh(i), hh(i + vec2(1,0)), f.x), mix(hh(i + vec2(0,1)), hh(i + vec2(1,1)), f.x), f.y); }
-        float fb(vec2 p){ return vn(p) * 0.55 + vn(p * 2.07) * 0.3 + vn(p * 4.3) * 0.15; }`
+        float fb(vec2 p){ return vn(p) * 0.55 + vn(p * 2.07) * 0.3 + vn(p * 4.3) * 0.15; }
+        uniform vec3 uMean; uniform sampler2D uLro; uniform float uLroMean;
+        float surf; // the height of the ground out of the pictures (set with the colour, used again for the bumps)
+        vec3 bumped(vec3 p, vec3 n, vec2 dh, float face){ // tilts the normal by the slope of a height (Mikkelsen)
+          vec3 sx = dFdx(p), sy = dFdy(p); vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1) * face;
+          return normalize(abs(det) * n - sign(det) * (dh.x * r1 + dh.y * r2));
+        }
+        vec3 hexTile(sampler2D tex, vec2 uv, vec3 mid){
+          vec2 sk = mat2(1.0, 0.0, -0.57735027, 1.15470054) * uv * 1.7;
+          vec2 id = floor(sk); vec2 f = fract(sk); float z = 1.0 - f.x - f.y;
+          vec3 w; vec2 a, b, c;
+          if (z > 0.0) { w = vec3(z, f.y, f.x); a = id; b = id + vec2(0, 1); c = id + vec2(1, 0); }
+          else { w = vec3(-z, 1.0 - f.y, 1.0 - f.x); a = id + vec2(1, 1); b = id + vec2(1, 0); c = id + vec2(0, 1); }
+          w = w * w * w; w /= w.x + w.y + w.z;
+          vec2 dx = dFdx(uv), dy = dFdy(uv);
+          vec3 sum = vec3(0.0);
+          for (int i = 0; i < 3; i++) {
+            vec2 v = i == 0 ? a : i == 1 ? b : c;
+            float an = hh(v + 7.3) * 6.2831853;
+            mat2 r = mat2(cos(an), sin(an), -sin(an), cos(an));
+            sum += w[i] * (textureGrad(tex, r * uv + vec2(hh(v + 1.7), hh(v + 4.1)), r * dx, r * dy).rgb - mid);
+          }
+          return mid + sum / sqrt(dot(w, w)); // the contrast stays where the pictures overlap
+        }`
       )
       .replace(
         "#include <map_fragment>",
-        `#include <map_fragment>
-        vec2 wp = vWp.xz;
+        `vec2 wp = vWp.xz;
         float lo = fb(wp * 0.045);
         float broad = fb(wp * 0.011 + 5.0) * 0.6 + fb(wp * 0.16 + 2.0) * 0.4; // patches of 6 to 90 m
-        vec3 c2 = texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.37 + 0.31).rgb;
-        diffuseColor.rgb = mix(diffuseColor.rgb, c2, 0.55 * smoothstep(0.35, 0.65, lo));
+        // which surface lies where: three masks of noise, sharpened so that each has its own places
+        vec3 mask = vec3(fb(wp * 0.07 + 3.0), fb(wp * 0.055 + 17.0), fb(wp * 0.045 + 41.0));
+        mask = pow(mask, vec3(7.0)); mask /= mask.r + mask.g + mask.b + 1e-5;
+        float fine = dot(hexTile(map, vMapUv, uMean), mask); // a picture of 4 m
+        float coarse = hexTile(map, mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.13 + 0.31, uMean).b - uMean.b; // the old craters again, 30 m
+        float real = hexTile(uLro, vWp.xz / 210.0, vec3(uLroMean)).r - uLroMean; // the highlands of the real Moon, 210 m
+        // far away the small picture fades to its mean, so that nothing glitters; the large shapes stay
+        fine = mix(fine, dot(uMean, mask), 0.75 * smoothstep(25.0, 130.0, length(vViewPosition)));
+        surf = max(mix(dot(uMean, mask), fine, 0.8) + coarse * 0.6, 0.0);
+        diffuseColor.rgb *= surf * clamp(1.0 + real * 1.2, 0.6, 1.4);
         float vd0 = length(vViewPosition);
         float near = 1.0 - smoothstep(8.0, 60.0, vd0);
         float grain = vn(wp * 2.2) * 0.7 * (1.0 - smoothstep(40.0, 160.0, vd0))+ 0.35 * (smoothstep(40.0, 160.0, vd0)) + vn(wp * 17.0) * 0.3 * (1.0 - smoothstep(4.0, 22.0, vd0));
-        diffuseColor.rgb *= (0.9 + 0.2 * lo) * (0.78 + 0.44 * broad) * mix(1.0, 0.8 + 0.4 * grain, 0.35 + 0.65 * near);`
+        diffuseColor.rgb *= (0.9 + 0.2 * lo) * (0.78 + 0.44 * broad) * mix(1.0, 0.8 + 0.4 * grain, 0.15 + 0.5 * near);`
       )
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
         float vd = length(vViewPosition);
-        float h0 = fb(wp * 0.12) * 5.0 * (1.0 - smoothstep(200.0, 700.0, vd)) + fb(wp * 0.45) * 2.2 * (1.0 - smoothstep(60.0, 260.0, vd)) + fb(wp * 1.7) * 0.9 * (1.0 - smoothstep(14.0, 80.0, vd)) + vn(wp * 8.0) * 0.18 * (1.0 - smoothstep(12.0, 70.0, vd)) + vn(wp * 31.0) * 0.06 * (1.0 - smoothstep(3.0, 18.0, vd));
-        normal = perturbNormalArb(-vViewPosition, normal, vec2(dFdx(h0), dFdy(h0)) * 0.5, faceDirection);`
+        float h0 = fb(wp * 0.12) * 5.0 * (1.0 - smoothstep(200.0, 700.0, vd)) + fb(wp * 0.45) * 2.2 * (1.0 - smoothstep(60.0, 260.0, vd)) + fb(wp * 1.7) * 0.6 * (1.0 - smoothstep(12.0, 60.0, vd)) + vn(wp * 8.0) * 0.1 * (1.0 - smoothstep(12.0, 70.0, vd)) + vn(wp * 31.0) * 0.06 * (1.0 - smoothstep(3.0, 18.0, vd)) + surf * 0.22 * (1.0 - smoothstep(15.0, 70.0, vd));
+        normal = bumped(-vViewPosition, normal, vec2(dFdx(h0), dFdy(h0)) * mix(0.3, 0.12, smoothstep(15.0, 150.0, vd)), faceDirection); // gentle far off: the low Sun would draw dark stripes`
       );
   };
   const ground = new THREE.Mesh(moon.geo, groundMat);
@@ -1153,7 +1234,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   }
   const dustBtn = document.createElement("button");
   dustBtn.type = "button";
-  dustBtn.className = "uni-link";
+  dustBtn.className = "mb-tool mb-dust";
   dustBtn.textContent = tx.hideDust;
   dustBtn.addEventListener("click", () => {
     dustOn = !dustOn;
@@ -1162,7 +1243,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
   const iceBtn = document.createElement("button");
   iceBtn.type = "button";
-  iceBtn.className = "uni-link";
+  iceBtn.className = "mb-tool mb-ice";
   iceBtn.textContent = tx.iceBtn;
   const iceNote = document.createElement("p");
   iceNote.className = "hint";
@@ -1198,14 +1279,17 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     check() {},
   };
   const widget = moonbaseWidget(lang, store, hooks);
-  panel.append(guide, dustBtn, iceBtn, iceNote, testBtn, widget.root, note);
+  const lookRow = document.createElement("div");
+  lookRow.className = "mb-tools"; // the two ways to look closer, side by side
+  lookRow.append(dustBtn, iceBtn);
+  panel.append(guide, lookRow, iceNote, testBtn, widget.root, note);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
 
   // ---- the test: a stay on the Moon in fast motion
   function endTest(silent) {
     test = null;
-    setSun(SUN_AZ, 12, 1);
+    Object.assign(want, DAY_LIGHT);
     M.window.emissiveIntensity = 0.12;
     if (silent) message.hidden = true;
     testBtn.textContent = tx.test;
@@ -1226,6 +1310,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const T = test;
     if (T.over) {
       T.since += dt;
+      if (T.since > 3) {
+        Object.assign(want, DAY_LIGHT); // the next morning
+        M.window.emissiveIntensity = 0.12;
+      }
       if (T.since > 9) {
         endTest(false);
         message.hidden = true;
@@ -1250,8 +1338,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       az = phase * 360 - 95;
       f = dark ? 0 : 1;
     }
-    setSun(az, el, f);
-    hemi.intensity = f > 0 ? 0.45 : 0.2;
+    Object.assign(want, { az, el, k: f });
     M.window.emissiveIntensity = f > 0.2 ? 0.12 : 1.4;
     const hours = days * 24;
     const net = T.a.solarW * f + (T.d.reactor ? REACTOR.w : 0) - T.a.loadW;
@@ -1264,12 +1351,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (T.soc <= 1e-6 && net < 0) {
       T.over = true;
       message.textContent = tx.blackout(day);
-      setSun(az, -10, 0);
       M.window.emissiveIntensity = 0.0;
     } else if (T.tDay >= T.d.days) {
       T.over = true;
       message.textContent = tx.survived(T.d.days, T.minPct);
-      setSun(SUN_AZ, 12, 1);
+      Object.assign(want, DAY_LIGHT);
       M.window.emissiveIntensity = 0.12;
     }
   }
@@ -1300,6 +1386,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     stepAnim(dt);
     if (test) stepTest(dt);
+    easeLight(dt);
     for (const p of parts) {
       if (p.g.children[0]?.userData?.sway !== undefined && p.state !== "hidden") {
         for (const a of p.g.children) a.rotation.z = Math.sin(performance.now() / 1500 + a.userData.sway) * 0.02;
