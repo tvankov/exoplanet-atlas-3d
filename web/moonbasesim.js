@@ -680,9 +680,12 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, placeCard.card, baseCard.card, powerCard.card, reads.card), more, launch);
+  const build = buildArea(kit, savePart, placeCard.card, baseCard.card, powerCard.card, reads.card);
+  root.append(head, result.card, guide.card, more, missions.card, ...build, launch);
   return {
     root,
+    // the parts of the panel by chapter: understand, mission, build, test
+    parts: [[guide.card, more], [missions.card], build, [launch, result.card]],
     get design() {
       return structuredClone(design);
     },

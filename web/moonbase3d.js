@@ -9,6 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
+import { chapters } from "./workshop-kit.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
 import { moonbaseWidget, analyse, SITES, MONTH_H, REACTOR } from "./moonbasesim.js";
@@ -231,13 +232,14 @@ const RIM_AT = (() => {
   while (d < 900 && iceT((ICE.x / far) * d, (ICE.z / far) * d) > 1) d += 5;
   return d;
 })();
-// how much the edge is raised: by a fifth everywhere, and by two fifths at three places seen from the base (metres beside the way, width)
-const HIGH_SPOTS = [[-190, 70], [70, 35], [250, 80]];
+// How much the edge is raised: by a fifth everywhere, and at four places seen from the base by a further 30 to 40 %
+// (metres beside the way, width, how much more).
+const HIGH_SPOTS = [[-270, 90, 0.35], [-110, 45, 0.3], [85, 40, 0.4], [280, 95, 0.38]];
 const rimRaise = (x, z) => {
   const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
-  let spot = 0;
-  for (const [at, wide] of HIGH_SPOTS) spot += Math.exp(-(((side - at) / wide) ** 2));
-  return 1.2 + 0.2 * Math.min(1, spot);
+  let more = 0;
+  for (const [at, wide, by] of HIGH_SPOTS) more += by * Math.exp(-(((side - at) / wide) ** 2));
+  return 1.2 * (1 + Math.min(0.4, more));
 };
 function makeMoon(rnd) {
   const craters = [
@@ -294,6 +296,12 @@ function makeMoon(rnd) {
       const lip = fbm(x * 0.022 + 3, z * 0.022 + 17, 4);
       worn += (0.5 + 11 * lip * lip * (0.4 + 0.6 * track)) * rimRaise(x, z) * Math.exp(-(((e - 1) / 0.018) ** 2));
       h += (worn - h) * way;
+    }
+    // at those four places a hump stands on the edge itself, high enough to be seen from the base (the rover's way stays clear)
+    if (t < 1.6) {
+      const side = (x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
+      const onEdge = Math.exp(-(((edgeT(x, z) - 1) / 0.022) ** 2)) * (0.6 + 0.8 * fbm(x * 0.03 + 5, z * 0.03 + 9, 4));
+      for (const [at, wide, by] of HIGH_SPOTS) h += 34 * by * Math.exp(-(((side - at) / (wide * 0.7)) ** 2)) * onEdge;
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
@@ -1397,6 +1405,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   panel.append(guide, lookRow, iceNote, testBtn, widget.root, note);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
+  // the panel in four chapters: understand, mission, build, test
+  {
+    const [understand, mission, build, check] = widget.parts;
+    const hint = document.createElement("p");
+    hint.className = "hint mb-test-hint";
+    testBtn.after(hint);
+    const book = chapters(lang, panel, [[guide, ...understand], [...mission], [...build], [testBtn, hint, ...check]]);
+    guide.before(book.bar);
+    hint.textContent = book.testHint;
+  }
 
   // ---- the test: a stay on the Moon in fast motion
   function endTest(silent) {

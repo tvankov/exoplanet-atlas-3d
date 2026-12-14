@@ -220,6 +220,42 @@ export function readyLine(lang) {
   return line;
 }
 
+// The chapters of a workshop: four tabs on top of the panel, one area at a time. groups holds the parts of each chapter; every chapter
+// but the last ends with a button to the next one. Returns the row of tabs and show(n).
+const CHAPTERS = {
+  en: { names: ["Understand", "Mission", "Build", "Test"], next: "Next: %s", testHint: "The test starts after the building guide: go through it up to step 6 in chapter 1." },
+  de: { names: ["Verstehen", "Mission", "Bauen", "Testen"], next: "Weiter: %s", testHint: "Der Test startet nach der Bauanleitung: Gehe sie in Kapitel 1 bis Schritt 6 durch." },
+  ja: { names: ["理解", "ミッション", "組み立て", "テスト"], next: "次へ: %s", testHint: "テストは組み立てガイドの後に始まります。第1章でステップ6まで進んでください。" },
+  bg: { names: ["Разбери", "Мисия", "Строй", "Тествай"], next: "Напред: %s", testHint: "Тестът започва след ръководството: мини го до стъпка 6 в глава 1." },
+};
+export function chapters(lang, panel, groups) {
+  const t = CHAPTERS[lang] ?? CHAPTERS.en;
+  const bar = el("div", "ch-tabs");
+  bar.setAttribute("role", "tablist");
+  const tabs = t.names.map((name, i) => {
+    const b = button(`ch-tab ch-${i + 1}`, "", () => show(i));
+    b.setAttribute("role", "tab");
+    b.append(el("span", "ch-nr", String(i + 1)), el("span", "", name));
+    return b;
+  });
+  bar.append(...tabs);
+  const nexts = t.names.slice(1).map((name, i) => button(`ch-next ch-${i + 2}`, `${t.next.replace("%s", name)} →`, () => show(i + 1)));
+  nexts.forEach((next, i) => {
+    groups[i].at(-1).after(next);
+    groups[i].push(next);
+  });
+  let now = 0;
+  const show = (n) => {
+    const moved = n !== now;
+    now = n;
+    tabs.forEach((b, i) => b.setAttribute("aria-selected", String(i === n)));
+    groups.forEach((group, i) => group.forEach((node) => node.classList.toggle("ch-off", i !== n)));
+    if (moved) panel.scrollTop = 0;
+  };
+  show(0);
+  return { bar, show, testHint: t.testHint };
+}
+
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
 export const starsText = (got, done) => "★".repeat(got) + "☆".repeat(done ? 3 - got : 0);
 
