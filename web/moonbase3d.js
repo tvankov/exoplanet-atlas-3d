@@ -683,7 +683,17 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })));
   const loader = new THREE.TextureLoader();
-  const milky = new THREE.Mesh(new THREE.SphereGeometry(12500, 32, 16), new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.BackSide, depthWrite: false, fog: false }));
+  const milky = new THREE.Mesh(new THREE.SphereGeometry(12500, 48, 32), new THREE.MeshBasicMaterial({ color: 0xc8c8c8, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false }));
+  // The bright middle of the band (at +x in the photo's sphere) stands above the mountains where the first view looks, and the band
+  // climbs across the sky at a slant. Pressed flat a little, so that it is a narrower, smaller band.
+  {
+    const to = dirOf(205, 9);
+    const level = new THREE.Vector3().crossVectors(to, new THREE.Vector3(0, 1, 0)).normalize();
+    const along = level.applyAxisAngle(to, 0.42);
+    const pole = new THREE.Vector3().crossVectors(along, to).normalize();
+    milky.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(to, pole, along));
+    milky.scale.y = 0.62;
+  }
   scene.add(milky);
   loader.load("textures/milkyway.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
