@@ -7950,3 +7950,12 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
     outline-color: rgba(255, 193, 94, 0.25);
   }
 }
+
+/* the two "show me" buttons of the workshops: the sign comes from data-icon, the one that is on is lit */
+.mb-tool[data-icon]::before {
+  content: attr(data-icon);
+}
+.mb-tool[aria-pressed="true"] {
+  border-color: rgba(150, 215, 255, 0.95);
+  box-shadow: 0 0 0 1px rgba(150, 215, 255, 0.55) inset;
+}

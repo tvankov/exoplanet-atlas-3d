@@ -16,6 +16,8 @@ import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
 import { chapters } from "./workshop-kit.js";
+import { peeks } from "./peeks.js";
+import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
 import { roverWidget, ROVERS } from "./roversim.js";
 import { readAloud, stopReading, readToggle } from "./speak.js";
@@ -39,7 +41,7 @@ const TEXT = {
       ["The solar wings", "Two wings fold out at the sides. Use the slider for the panel area: more area gives more power (about 300 W per m² in sunlight) but also more mass, and the rocket carries less the higher it goes."],
       ["The battery", "The battery feeds the satellite in the shadow of the Earth. Set it so that it covers the shadow time shown below. A low orbit spends about a third of every lap in shadow."],
       ["The instruments", "Tick the camera, the radio and the science instrument. Each adds mass and uses power, and the mission says which ones it needs."],
-      ["Orbit and test", "Set the height and the tilt of the orbit, then press the check button. If the satellite passes, the lamp turns green and the crane lifts it for the launch. If not, the lamp is red: fix the marked lines."],
+      ["Orbit and test", "Set the height and the tilt of the orbit, then press Test the mission. If the satellite passes, the lamp turns green and the crane lifts it for the launch. If not, the lamp is red: fix the marked lines."],
     ],
     rovSteps: [
       ["Plan the mission", "Pick a mission below. It says how far the rover must go, over what ground, and what it must carry. The hall is empty, and you build the rover step by step."],
@@ -68,7 +70,7 @@ const TEXT = {
       ["Die Solarflügel", "Zwei Flügel klappen an den Seiten aus. Mit dem Regler stellst du die Fläche ein: mehr Fläche gibt mehr Strom (etwa 300 W pro m² im Sonnenlicht), aber auch mehr Masse, und die Rakete trägt weniger, je höher es geht."],
       ["Die Batterie", "Die Batterie versorgt den Satelliten im Erdschatten. Stelle sie so ein, dass sie die unten gezeigte Schattenzeit abdeckt. Eine niedrige Bahn liegt etwa ein Drittel jeder Runde im Schatten."],
       ["Die Instrumente", "Hake Kamera, Funk und Forschungsgerät an. Jedes bringt Masse und braucht Strom, und die Mission sagt, welche sie braucht."],
-      ["Bahn und Test", "Stelle Höhe und Neigung der Bahn ein und drücke dann den Prüfen-Knopf. Besteht der Satellit, wird die Lampe grün und der Kran hebt ihn für den Start an. Sonst ist sie rot: bessere die markierten Zeilen nach."],
+      ["Bahn und Test", "Stelle Höhe und Neigung der Bahn ein und drücke dann den Knopf „Mission testen“. Besteht der Satellit, wird die Lampe grün und der Kran hebt ihn für den Start an. Sonst ist sie rot: bessere die markierten Zeilen nach."],
     ],
     rovSteps: [
       ["Mission planen", "Wähle unten eine Mission. Sie sagt, wie weit der Rover muss, über welchen Boden und was er mitbringen soll. Die Halle ist leer, und du baust den Rover Schritt für Schritt."],
@@ -963,6 +965,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     for (const p of prod.children) p.visible = isIncluded(p) && (p.userData.placed || p === carrying?.part);
   }
   function rebuildProduct() {
+    peek?.off();
     const keep = prod ? { pos: prod.position.clone(), rot: prod.rotation.clone() } : null;
     prod?.traverse((o) => o.geometry?.dispose?.()); // the shapes of the old model go back to the graphics memory (the materials are shared)
     prod?.removeFromParent();
@@ -984,6 +987,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   function goStep(n) {
     n = Math.max(0, Math.min(steps.length - 1, n));
     if (n === step) return;
+    peek?.off();
     const forward = n > step;
     step = n;
     if (design) {
@@ -1080,6 +1084,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
 
   // ---- the hooks of the panel
   let book = null; // the chapters of the panel
+  let peek = null; // the two "show me" buttons
   const hooks = {
     showBuild() {
       book?.show(2);
@@ -1117,6 +1122,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       if (ok) goStep(steps.length - 1);
     },
     run(r, words) {
+      peek?.off();
       if (kind !== "rov" || !prod) return;
       jumpTo(steps.length - 1);
       resetRover();
@@ -1219,11 +1225,99 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   }
   const titleCard = widget.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
+  // two things to look at in the chapter "Verstehen"
+  const pk = peekText(lang, kind);
+  let apart = null; // the parts pulled away from the middle
+  let folded = 1; // where the solar wings of the satellite go: 1 open, 0.18 folded
+  let person = null;
+  const whole = () => {
+    if (!intro.done || !prod || drive) return false;
+    jumpTo(steps.length - 1);
+    return true;
+  };
+  const pullApart = {
+    icon: "🧩",
+    label: pk.apart,
+    note: () => pk.apartNote,
+    start() {
+      if (!whole()) return false;
+      prodHolder.updateMatrixWorld(true);
+      const pieces = prod.children.filter((p) => isIncluded(p) && p.userData.id !== "cradle");
+      const mid = new THREE.Box3();
+      for (const p of pieces) mid.expandByObject(p);
+      const centre = prod.worldToLocal(mid.getCenter(new THREE.Vector3()));
+      apart = { k: 0, to: 1, list: pieces.map((p) => {
+        const c = prod.worldToLocal(new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()));
+        const way = c.sub(centre).multiplyScalar(0.9);
+        way.y += 2.5; // nothing goes into the floor
+        return [p, way];
+      }) };
+      flyTo(AIM.clone().add(HOME.clone().sub(AIM).multiplyScalar(1.25)), AIM.clone());
+    },
+    stop() {
+      for (const [p] of apart?.list ?? []) p.position.copy(p.userData.fin);
+      apart = null;
+      flyTo(HOME.clone(), AIM.clone());
+    },
+  };
+  const second =
+    kind === "sat"
+      ? {
+          icon: "🚀",
+          label: pk.fold,
+          note: () => pk.foldNote,
+          start() {
+            if (!whole()) return false;
+            folded = 0.18;
+          },
+          stop: () => (folded = 1),
+        }
+      : {
+          icon: "🧍",
+          label: pk.man,
+          note() {
+            const b = new THREE.Box3().setFromObject(prod);
+            const s = b.getSize(new THREE.Vector3());
+            return pk.manNote((Math.max(s.x, s.z) / (RU * SCALE)).toLocaleString(lang, { maximumFractionDigits: 1 }));
+          },
+          start() {
+            if (!whole()) return false;
+            const tall = 1.75 * RU * SCALE; // 1.75 m in the measure of the drawn rover
+            person = new THREE.Group();
+            const skin = new THREE.MeshStandardMaterial({ color: 0x3f7fd0, roughness: 0.7 });
+            const add = (geo, x, y) => {
+              const m = new THREE.Mesh(geo, skin);
+              m.position.set(x * tall, y * tall, 0);
+              m.castShadow = true;
+              person.add(m);
+            };
+            add(new THREE.SphereGeometry(0.065 * tall, 20, 14), 0, 0.935);
+            add(new THREE.CapsuleGeometry(0.095 * tall, 0.24 * tall, 6, 14), 0, 0.66);
+            for (const side of [-1, 1]) {
+              add(new THREE.CapsuleGeometry(0.047 * tall, 0.38 * tall, 4, 10), side * 0.055, 0.24);
+              add(new THREE.CapsuleGeometry(0.03 * tall, 0.3 * tall, 4, 10), side * 0.14, 0.62);
+            }
+            prodHolder.updateMatrixWorld(true);
+            const b = new THREE.Box3().setFromObject(prod);
+            const at = prodHolder.worldToLocal(new THREE.Vector3(b.max.x + 0.22 * tall, b.min.y, (b.min.z + b.max.z) / 2));
+            person.position.copy(at);
+            prodHolder.add(person);
+            flyTo(AIM.clone().add(HOME.clone().sub(AIM).multiplyScalar(1.35)), AIM.clone()); // both in the picture
+          },
+          stop() {
+            person?.traverse((o) => o.geometry?.dispose?.());
+            person?.removeFromParent();
+            person = null;
+            flyTo(HOME.clone(), AIM.clone());
+          },
+        };
+  peek = peeks([pullApart, second]);
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, ...understand, note], [...mission], [...build], [...check]]);
+    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
     guide.before(book.bar);
+    guide.after(...peek.nodes);
   }
   if (!design) return { close: () => root.remove() };
   // a saved design that is already complete is still built in the guide: step 0 shows an empty hall
@@ -1374,6 +1468,14 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     // a passed satellite is lifted a little by the crane (like for the launch)
     if (kind === "sat" && prod) prodHolder.position.y += ((hall.stand.userData.top + (now < lampUntil && lampColour === 0x3cff7a ? 1.6 : 0)) - prodHolder.position.y) * Math.min(1, dt * 2);
 
+    if (apart) {
+      apart.k = Math.min(1, apart.k + dt / 1.2);
+      for (const [p, way] of apart.list) p.position.copy(p.userData.fin).addScaledVector(way, ease(apart.k));
+    }
+    if (kind === "sat" && prod) {
+      const wings = prod.children.find((p) => p.userData.id === "panels");
+      if (wings) wings.scale.x += (folded - wings.scale.x) * Math.min(1, dt * 2.5);
+    }
     if (glide && !drive) {
       glide.t = Math.min(1, glide.t + dt / 1.4);
       const e = ease(glide.t);

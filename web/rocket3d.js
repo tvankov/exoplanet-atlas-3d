@@ -10,8 +10,10 @@ import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { chapters } from "./workshop-kit.js";
+import { peeks } from "./peeks.js";
+import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
-import { rocketWidget, ENGINES, ORBIT_MS } from "./rocketsim.js";
+import { rocketWidget, ENGINES, ORBIT_MS, analyse } from "./rocketsim.js";
 import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
 
 const TEXT = {
@@ -714,6 +716,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // the flight
   let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
   let glide = null; // the camera on its way to a pressed thing
+  let apart = null; // the stages pulled apart
+  let peek = null; // the two "show me" buttons
   const HOME = new THREE.Vector3(120, 80, 150); // where the camera stands over the pad
   const reset = () => {
     message.hidden = true;
@@ -921,6 +925,10 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
         camera.position.copy(HOME);
       }
     }
+    if (apart) {
+      apart.k = Math.min(1, apart.k + dt / 1.2);
+      for (const a of apart.list) a.part.position.y = a.y + a.up * apart.k * apart.k * (3 - 2 * apart.k);
+    }
     if (glide && (orbit || flight || leaving)) glide = null;
     if (glide) {
       glide.t = Math.min(1, glide.t + dt / 1.4);
@@ -1099,6 +1107,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const hooks = {
     flat: false,
     change(design) {
+      peek?.off();
       // a slider sends many changes a second: the island is built anew at most every 150 ms, with the last state
       pendingDesign = structuredClone(design);
       if (!lastDesign) return applyChange(); // the first one (the rocket on the pad when the island opens) at once
@@ -1106,6 +1115,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       changeTimer = setTimeout(applyChange, 150);
     },
     launch(analysis, verdict, words) {
+      peek?.off();
       if (changeTimer) (clearTimeout(changeTimer), applyChange()); // the last move of a slider is on the pad before the countdown
       message.textContent = words ?? "";
       message.hidden = !words || analysis.lifts; // a rocket that flies shows its result at the end of the flight
@@ -1124,13 +1134,56 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const guideLine = widget.querySelector(".rk-guide-text");
   guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide
   panel.append(widget, note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
+  // two things to look at in the chapter "Verstehen": the stages pulled apart, and the way it looks up in orbit
+  const pk = peekText(lang, "rocket");
+  const free = () => intro.done && rocket && !orbit && !flight && !leaving;
+  peek = peeks([
+    {
+      icon: "🧩",
+      label: pk.apart,
+      note() {
+        const d = lastDesign;
+        const lines = d.stages.map((st, i) => pk.stage(i + 1, st.count, st.engine, st.propT.toLocaleString(lang))).join(" ");
+        const r = analyse(d);
+        return pk.apartNote(lines, Math.round((d.stages.reduce((sum, st) => sum + st.propT, 0) * 1000 * 100) / r.liftoffKg));
+      },
+      start() {
+        if (!free()) return false;
+        const { stages, fairing, height } = rocket.userData;
+        const gap = height * (stages.length > 1 ? 0.14 : 0.3); // with one stage only the nose with the payload comes off
+        apart = { k: 0, list: [...stages, fairing].map((part, i) => ({ part, y: part.position.y, up: i * gap })) };
+        const top = height + stages.length * gap;
+        const look = new THREE.Vector3(0, rocket.position.y + top / 2, 0);
+        const away = camera.position.clone().sub(look).setY(0).normalize();
+        glide = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: look.clone().addScaledVector(away, Math.max(50, top * 1.45)).setY(look.y + top * 0.15), look };
+      },
+      stop() {
+        for (const a of apart?.list ?? []) a.part.position.y = a.y;
+        apart = null;
+        glide = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: HOME.clone(), look: new THREE.Vector3(0, 25, 0) };
+      },
+    },
+    {
+      icon: "🛰",
+      label: pk.orbit,
+      note: () => pk.orbitNote,
+      start() {
+        if (!free()) return false;
+        glide = null;
+        rocket.userData.stages.slice(0, -1).forEach((st) => (st.visible = false)); // only the last stage gets up there
+        enterOrbit();
+        message.hidden = true;
+      },
+      stop: () => reset(),
+    },
+  ]);
   // the panel in four chapters: understand, mission, build, test
   {
     const titleCard = widget.querySelector(":scope > .rk-head");
     if (titleCard) panel.prepend(titleCard);
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[...understand, note], [...mission], [...build], [...check]]);
-    (titleCard ?? widget).after(book.bar);
+    book = chapters(lang, panel, [[...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
+    (titleCard ?? widget).after(book.bar, ...peek.nodes);
   }
 
   // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there

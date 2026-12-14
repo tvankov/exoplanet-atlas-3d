@@ -11,6 +11,8 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
 import { chapters } from "./workshop-kit.js";
+import { peeks } from "./peeks.js";
+import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { foilTexture, plainTexture, solarTexture, labelTexture } from "./workshop3d.js";
@@ -915,6 +917,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   function goStep(n) {
     n = Math.max(0, Math.min(steps.length - 1, n));
     if (n === step) return false;
+    peek?.off();
     const forward = n > step;
     step = n;
     lookAtStep(n);
@@ -1040,8 +1043,12 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   let design = null;
   let analysis = null;
   let book = null; // the chapters of the panel
+  let peek = null; // the two "show me" buttons
+  let fast = false; // day and night in fast motion
+  let far = null; // the way out to see the orbit to scale
   const hooks = {
     change(d, r) {
+      peek?.off();
       design = d;
       analysis = r;
       altM = d.altKm * 1000;
@@ -1065,11 +1072,71 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   panel.append(guide, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
+  // two things to look at in the chapter "Verstehen": day and night in fast motion, and the orbit to scale
+  const pk = peekText(lang, "station");
+  const ring = new THREE.Group(); // the orbit and the place of the station on it
+  {
+    const pts = [];
+    for (let i = 0; i < 256; i++) pts.push(new THREE.Vector3(Math.cos((i / 256) * 2 * Math.PI), Math.sin((i / 256) * 2 * Math.PI), 0));
+    ring.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8fe6ff, fog: false, toneMapped: false, depthTest: true })));
+    const dot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1, 0)]), new THREE.PointsMaterial({ color: 0xffd27a, size: 11, sizeAttenuation: false, toneMapped: false }));
+    ring.add(dot);
+    ring.visible = false;
+    scene.add(ring);
+  }
+  const num = (v) => Math.round(v).toLocaleString(lang);
+  const inShadowNow = () => Math.abs(wrapPi(psi - Math.PI)) < halfShadow();
+  peek = peeks([
+    {
+      icon: "🌓",
+      label: pk.day,
+      note: () => pk.dayNote(num(analysis.period / 60), num(86400 / analysis.period), num(analysis.eclipseS / 60), inShadowNow()),
+      start() {
+        if (!intro.done || test) return false;
+        fast = true;
+      },
+      stop: () => (fast = false),
+    },
+    {
+      icon: "🌍",
+      label: pk.high,
+      note: () => pk.highNote(num(design.altKm), ((design.altKm * 1000 * 100) / R_EARTH).toLocaleString(lang, { maximumFractionDigits: 1 })),
+      start() {
+        if (!intro.done || test) return false;
+        const centre = new THREE.Vector3(0, -(R_EARTH + altM), 0);
+        // from far away with a long lens: from near by the Earth itself would hide the orbit, which is only 6 % wider
+        camera.fov = 14;
+        const half = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect);
+        const dist = ((R_EARTH + altM) / half) * 1.15;
+        ring.position.copy(centre);
+        ring.scale.setScalar(R_EARTH + altM);
+        ring.visible = true;
+        glide = null;
+        controls.enabled = false;
+        far = { t: reducedMotion ? 1 : 0, from: camera.position.clone(), aim0: controls.target.clone(), pos: centre.clone().add(new THREE.Vector3(0, 0, dist)), aim: centre };
+        camera.near = 100000;
+        camera.far = 3e8;
+        camera.updateProjectionMatrix();
+      },
+      stop() {
+        ring.visible = false;
+        far = null;
+        camera.fov = 48;
+        camera.near = 4;
+        camera.far = 4e7;
+        camera.updateProjectionMatrix();
+        camera.position.copy(HOME);
+        controls.target.copy(AIM);
+        controls.enabled = true;
+      },
+    },
+  ]);
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, ...understand], [...mission], [...build], [...check]]);
+    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand], [...mission], [...build], [...check]]);
     guide.before(book.bar);
+    guide.after(...peek.nodes);
   }
 
   // ---- the test: four orbits with the shadow of the Earth
@@ -1087,6 +1154,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   }
   function startTest(done) {
     if (!design || test) return done(true);
+    peek?.off();
     goStep(steps.length - 1); // the whole station flies for its test
     const cap = 0.8 * design.batteryKwh;
     test = { psi0: psi, done: 0, soc: cap, cap, minPct: 100, a: analysis, d: design, over: false, since: 0, report: done };
@@ -1229,7 +1297,8 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       controls.target.lerpVectors(glide.aim0, glide.aim, k);
       if (glide.t >= 1) glide = null;
     }
-    if (!test) psi += dt * orbitW * SPEED;
+    if (!test) psi += dt * (fast ? (2 * Math.PI) / 14 : orbitW * SPEED);
+    if (fast) peek.tell();
     spin += dt * ((2 * Math.PI) / 86164) * SPEED;
     stepAnim(dt);
     if (test) stepTest(dt);
@@ -1255,7 +1324,15 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
           a.rotation.x += Math.sin(tt * 0.4 + k) * 0.001;
           a.rotation.y += 0.0008 * k;
         }
-    controls.update();
+    if (far) {
+      far.t = Math.min(1, far.t + dt / 2.6);
+      const k = ease(far.t);
+      const d0 = Math.max(1, far.from.distanceTo(far.aim));
+      const d1 = far.pos.distanceTo(far.aim);
+      const dir = far.from.clone().sub(far.aim).normalize().lerp(far.pos.clone().sub(far.aim).normalize(), k).normalize();
+      camera.position.copy(far.aim).addScaledVector(dir, Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * k));
+      camera.lookAt(far.aim0.clone().lerp(far.aim, Math.min(1, k * 2)));
+    } else controls.update();
     composer.render(dt);
     requestAnimationFrame(frame);
   };
