@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating } from "./satellite-model.js";
 export * from "./satellite-model.js";
 
@@ -715,6 +715,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
+    nameSaved(savePart, kit, projects.length);
     list.replaceChildren(
       ...(projects.length
         ? projects.map((p) => {
@@ -767,6 +768,6 @@ export function satelliteWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, orbitCard.card, craftCard.card, reads.card), savePart, more, launch);
+  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, orbitCard.card, craftCard.card, reads.card), more, launch);
   return root;
 }

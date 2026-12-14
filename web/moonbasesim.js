@@ -3,7 +3,7 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea } from "./workshop-kit.js";
+import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved } from "./workshop-kit.js";
 import { DEFAULT_DESIGN, CHALLENGES, SITES, clean, analyse, checks, meets, doseMsv, solveDesign, rating } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
 
@@ -607,6 +607,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   name.setAttribute("aria-label", tx.saveName);
   const drawList = () => {
     const projects = store.get().projects ?? [];
+    nameSaved(savePart, kit, projects.length);
     list.replaceChildren(
       ...(projects.length
         ? projects.map((p) => {
@@ -658,7 +659,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   drawList();
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
-  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, placeCard.card, baseCard.card, powerCard.card, reads.card), savePart, more, launch);
+  root.append(head, result.card, guide.card, missions.card, ...buildArea(kit, savePart, placeCard.card, baseCard.card, powerCard.card, reads.card), more, launch);
   return {
     root,
     get design() {

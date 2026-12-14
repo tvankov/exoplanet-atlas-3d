@@ -7559,3 +7559,8 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   background: rgb(var(--area));
   color: #1b0f29;
 }
+.rk-card.area-build > summary {
+  color: rgb(var(--area));
+  font-weight: 700;
+  cursor: pointer;
+}

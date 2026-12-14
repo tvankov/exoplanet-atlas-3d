@@ -11,6 +11,7 @@ const KIT = {
     guideTitle: "Quick guide",
     chooseMission: "Missions",
     buildTitle: "Build and test",
+    myDesigns: "My designs",
     missionOf: (i, n) => `Mission ${i} of ${n}`,
     done: "done",
     solveBtn: "Solve",
@@ -27,6 +28,7 @@ const KIT = {
     guideTitle: "Kurzanleitung",
     chooseMission: "Missionen",
     buildTitle: "Bauen und testen",
+    myDesigns: "Meine Entwürfe",
     missionOf: (i, n) => `Mission ${i} von ${n}`,
     done: "geschafft",
     solveBtn: "Lösen",
@@ -43,6 +45,7 @@ const KIT = {
     guideTitle: "かんたんガイド",
     chooseMission: "ミッション",
     buildTitle: "作ってテスト",
+    myDesigns: "保存した設計",
     missionOf: (i, n) => `ミッション ${i} / ${n}`,
     done: "達成",
     solveBtn: "解く",
@@ -59,6 +62,7 @@ const KIT = {
     guideTitle: "Кратко ръководство",
     chooseMission: "Мисии",
     buildTitle: "Построй и изпробвай",
+    myDesigns: "Моите проекти",
     missionOf: (i, n) => `Мисия ${i} от ${n}`,
     done: "готово",
     solveBtn: "Реши",
@@ -167,6 +171,11 @@ export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onS
     draw();
   };
   return { card: c, draw, set, to: (n) => step < n && set(n), get step() { return step; } };
+}
+
+// the head of the fold with the saved designs, with how many there are
+export function nameSaved(details, kit, n) {
+  details.querySelector("summary").textContent = `💾 ${kit.myDesigns} (${n})`;
 }
 
 // The four parts of a workshop page have their own colour (style.css, area-*): the step guide, the quick guide, the missions, and this last one,

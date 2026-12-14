@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea } from "./workshop-kit.js";
+import { kitText, buildArea, nameSaved } from "./workshop-kit.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
 export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
@@ -1138,6 +1138,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   const drawList = () => {
     const projects = store.get().projects ?? [];
+    nameSaved(savePart.d, kitText(lang), projects.length);
     list.replaceChildren(
       ...(projects.length
         ? projects.map((p) => {
@@ -1190,6 +1191,6 @@ export function rocketWidget(lang, store, hooks = {}) {
   launch.append(verdictOut, go);
   const flat = el("div", "rk-flat");
   flat.append(canvas);
-  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), ...buildArea(kitText(lang), rocketCard, stats), savePart.d, more.d, launch);
+  root.append(head, result, guide, chPart, ...(hooks.flat === false ? [] : [flat]), ...buildArea(kitText(lang), savePart.d, rocketCard, stats), more.d, launch);
   return root;
 }
