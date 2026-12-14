@@ -28,7 +28,7 @@ const TEXT = {
     hideDust: "Hide the moon dust (look inside)",
     iceBtn: "Show the crater with water ice",
     iceLabel: "Shackleton crater: water ice in eternal shadow",
-    iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 1 km wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
+    iceNote: "The big crater on the horizon stands for Shackleton at the south pole: 21 km wide and 4 km deep (in the picture it is only 3 km wide). Its floor has not seen the Sun for billions of years, and water ice probably lies there. Water was shown directly in 2009 in the crater Cabeus, where a probe of NASA (LCROSS) flew into the shadow.",
     showDust: "Show the moon dust",
     test: "Run the test: a stay on the Moon",
     testing: "Test running…",
@@ -57,7 +57,7 @@ const TEXT = {
     hideDust: "Mondstaub ausblenden (hineinschauen)",
     iceBtn: "Krater mit Wassereis zeigen",
     iceLabel: "Shackleton-Krater: Wassereis im ewigen Schatten",
-    iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 1 km breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
+    iceNote: "Der große Krater am Horizont steht für Shackleton am Südpol: 21 km breit und 4 km tief (im Bild nur 3 km breit). Sein Boden hat seit Milliarden Jahren keine Sonne gesehen, und dort liegt wahrscheinlich Wassereis. Direkt nachgewiesen wurde Wasser 2009 im Krater Cabeus, in den eine Sonde der NASA (LCROSS) in den Schatten flog.",
     showDust: "Mondstaub einblenden",
     test: "Test starten: ein Aufenthalt auf dem Mond",
     testing: "Test läuft…",
@@ -202,8 +202,8 @@ function packedRegolith() {
   return { map: asTexture(c), mean: new THREE.Vector3(...mean.map((m) => m / (S * S))) };
 }
 
-const SIZE = 6000; // the ground reaches 3 km to every side; its edge lies behind the far mountains
-const ICE = { x: -446, z: -565, r: 500 }; // the big crater, 1 km across; the base stands near its rim
+const SIZE = 11000; // the ground reaches 5.5 km to every side; its edge lies behind the far mountains
+const ICE = { x: -1066, z: -1352, r: 1500 }; // the big crater, 3 km across; the base stands near its rim
 // how far a point is from the middle of the big crater, in radii (the rim is not a perfect circle)
 const iceT = (x, z) => {
   const a = Math.atan2(z - ICE.z, x - ICE.x);
@@ -217,10 +217,10 @@ function makeMoon(rnd) {
     { x: 250, z: 330, r: 70, d: 14 },
     { x: 120, z: -520, r: 60, d: 12 },
   ];
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 800; i++) {
     const r = 2.5 + Math.pow(rnd(), 3.2) * 48;
     const a = rnd() * Math.PI * 2;
-    const dist = 70 + r + (i < 220 ? Math.sqrt(rnd()) * 520 : 500 + rnd() * 1300);
+    const dist = 70 + r + (i < 220 ? Math.sqrt(rnd()) * 520 : 500 + rnd() * 3600);
     craters.push({ x: Math.cos(a) * dist, z: Math.sin(a) * dist, r, d: r * (0.14 + rnd() * 0.08) });
   }
   const groundY = (x, z) => {
@@ -240,24 +240,26 @@ function makeMoon(rnd) {
     const t = iceT(x, z);
     if (t < 1.8) {
       const rough = fbm(x * 0.022 + 31, z * 0.022 + 5, 5) - 0.5;
+      const broadRough = fbm(x * 0.004 + 3, z * 0.004 + 19, 4) - 0.5; // gullies and spurs, hundreds of metres
       if (t < 1) {
         const wall = 1 - smooth(0.45, 1, t); // 1 on the floor
-        h -= 120 * (wall * 0.75 + (1 - t * t) * 0.25);
-        h += 7 * Math.sin((t + rough * 0.25) * 34) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
+        h -= 570 * (wall * 0.8 + (1 - t * t) * 0.2); // 3 km across and 570 m deep, the shape of Shackleton (21 km, 4 km)
+        h += broadRough * 110 * smooth(0.45, 0.7, t) * (1 - smooth(0.85, 1, t));
+        h += 16 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
-      h += 22 * Math.exp(-(((t - 1) / 0.13) ** 2)) + rough * 16 * Math.exp(-(((t - 0.95) / 0.35) ** 2));
+      h += 34 * Math.exp(-(((t - 1) / 0.08) ** 2)) + (rough * 16 + broadRough * 50) * Math.exp(-(((t - 1) / 0.2) ** 2));
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
-    if (dist > 1300) {
+    if (dist > 2600) {
       const a = Math.atan2(z, x);
-      const peak = 45 + 190 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
-      h += peak * Math.exp(-(((dist - 2300) / 380) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
-      h -= smooth(2500, 2950, dist) * 120;
+      const peak = 90 + 420 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
+      h += peak * Math.exp(-(((dist - 4400) / 650) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
+      h -= smooth(4700, 5400, dist) * 260;
     }
     return h;
   };
-  const SEG = 420;
+  const SEG = 520;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -416,7 +418,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 12000);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 32000);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0));
@@ -453,13 +455,13 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight(0x1c2a44, 0x0e0d0c, 0.45); // earthshine from above, the grey of the ground from below
   scene.add(hemi);
-  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(16, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 55, 48), toneMapped: false }));
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(41, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 55, 48), toneMapped: false }));
   scene.add(sunDisc);
   const setSun = (azDeg, elDeg, k) => {
     sunDir.copy(dirOf(azDeg, elDeg));
     sun.position.copy(sunDir).multiplyScalar(320);
     sun.intensity = 4.4 * k;
-    sunDisc.position.copy(sunDir).multiplyScalar(3500);
+    sunDisc.position.copy(sunDir).multiplyScalar(9000);
     sunDisc.lookAt(0, 0, 0);
     sunDisc.visible = k > 0.02 && elDeg > -0.5;
   };
@@ -488,8 +490,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const starPos = new Float32Array(3000 * 3);
   const starCol = new Float32Array(3000 * 3);
   for (let i = 0; i < 3000; i++) {
-    const v = new THREE.Vector3().randomDirection().multiplyScalar(5000);
-    if (v.y < -800) v.y = -v.y;
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(13000);
+    if (v.y < -2000) v.y = -v.y;
     starPos.set([v.x, v.y, v.z], i * 3);
     const b = 0.35 + Math.random() * 0.65;
     starCol.set([b, b * (0.9 + Math.random() * 0.1), b * (0.85 + Math.random() * 0.15)], i * 3);
@@ -499,16 +501,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   starGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })));
   const loader = new THREE.TextureLoader();
-  const milky = new THREE.Mesh(new THREE.SphereGeometry(4800, 32, 16), new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.BackSide, depthWrite: false, fog: false }));
+  const milky = new THREE.Mesh(new THREE.SphereGeometry(12500, 32, 16), new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.BackSide, depthWrite: false, fog: false }));
   scene.add(milky);
   loader.load("textures/milkyway.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     milky.material.map = t;
     milky.material.needsUpdate = true;
   });
-  // the Earth is 1.9° wide in the lunar sky: a sphere of 25 m radius at 1,500 m has the same size
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(25, 64, 48), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, color: 0xffffff }));
-  earth.position.copy(earthDir).multiplyScalar(1500);
+  // the Earth is 1.9° wide in the lunar sky: a sphere of 117 m radius at 7,000 m has the same size
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(117, 64, 48), new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, color: 0xffffff }));
+  earth.position.copy(earthDir).multiplyScalar(7000);
   scene.add(earth);
   loader.load("textures/earth_day.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
@@ -516,7 +518,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     earth.material.needsUpdate = true;
   });
   const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(26.6, 48, 32),
+    new THREE.SphereGeometry(124.5, 48, 32),
     new THREE.ShaderMaterial({
       transparent: true,
       side: THREE.BackSide,
@@ -643,7 +645,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
     sp.scale.set(0.36, 0.039, 1);
     sp.renderOrder = 10;
-    sp.position.set(ICE.x, 95, ICE.z);
+    sp.position.set(ICE.x, 140, ICE.z);
     return sp;
   })();
   scene.add(iceSign);
@@ -1207,7 +1209,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.minDistance = 8;
-  controls.maxDistance = 1300;
+  controls.maxDistance = 4000;
   controls.maxPolarAngle = 1.5;
   controls.target.copy(AIM);
   controls.enabled = false;
@@ -1296,7 +1298,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     iceNote.hidden = false;
     atIce = !atIce; // a second click flies back to the base
     const look = atIce ? new THREE.Vector3(ICE.x, groundY(ICE.x, ICE.z) - 10, ICE.z) : AIM.clone();
-    const to = atIce ? new THREE.Vector3(ICE.x + 560, 420, ICE.z + 560) : HOME.clone();
+    const to = atIce ? new THREE.Vector3(ICE.x + 1500, 1250, ICE.z + 1500) : HOME.clone();
     fly = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   });
   const testBtn = document.createElement("button");
