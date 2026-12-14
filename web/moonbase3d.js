@@ -210,6 +210,24 @@ const iceT = (x, z) => {
   const r = ICE.r * (1 + 0.14 * (fbm(Math.cos(a) * 2.3 + 9, Math.sin(a) * 2.3 + 4, 4) - 0.5));
   return Math.hypot(x - ICE.x, z - ICE.z) / r;
 };
+// The open way from the base to the edge of the big crater: 1 on it, 0 away from it. The ground there is even, without boulders, with only
+// a small lip at the edge, so that the crater is seen from the base and a rover can drive out to it.
+const clearWay = (x, z) => {
+  const far = Math.hypot(ICE.x, ICE.z);
+  const along = (x * ICE.x + z * ICE.z) / far;
+  if (along < -10 || along > 1100) return 0;
+  const across = Math.abs(x * ICE.z - z * ICE.x) / far;
+  const half = 45 + Math.max(0, along) * 0.45;
+  if (across > half + 110) return 0;
+  return (1 - smooth(half, half + 110, across)) * smooth(-10, 40, along) * smooth(0.86, 0.93, iceT(x, z));
+};
+// how far it is from the base to the edge of the big crater, on the open way
+const RIM_AT = (() => {
+  const far = Math.hypot(ICE.x, ICE.z);
+  let d = 0;
+  while (d < 900 && iceT((ICE.x / far) * d, (ICE.z / far) * d) > 1) d += 5;
+  return d;
+})();
 function makeMoon(rnd) {
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
@@ -248,6 +266,17 @@ function makeMoon(rnd) {
         h += 24 * Math.sin((t + rough * 0.12 + broadRough * 0.2) * 48) * smooth(0.5, 0.7, t) * (1 - smooth(0.88, 1, t));
       }
       h += 55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + (rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2));
+    }
+    const way = clearWay(x, z);
+    if (way > 0) {
+      const wall = 1 - smooth(0.45, 1, Math.min(t, 1));
+      // it goes gently down to the edge (about 1 in 7), so that from the base one looks far into the crater
+      const along = (x * ICE.x + z * ICE.z) / Math.hypot(ICE.x, ICE.z);
+      let even = (fbm(x * 0.008 + 10, z * 0.008) - 0.5) * 2 + (fbm(x * 0.25, z * 0.25, 3) - 0.5) * 0.14 - 26 * smooth(55, RIM_AT, along);
+      if (t < 1) even -= 950 * (wall * 0.8 + (1 - t * t) * 0.2);
+      const across = Math.abs(x * ICE.z - z * ICE.x) / Math.hypot(ICE.x, ICE.z);
+      even += (4 + 4 * smooth(8, 35, across)) * Math.exp(-(((t - 1) / 0.012) ** 2)); // lower where the rover's track meets the edge // the edge: a lip a few metres high
+      h += (even - h) * way;
     }
     h *= smooth(48, 110, dist);
     // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
@@ -326,6 +355,19 @@ function makeRocks(groundY, rnd, tex) {
       z = ICE.z + Math.sin(a) * out;
       size = 0.5 + Math.pow(rnd(), 3) * 6;
       if (Math.hypot(x, z) < 90) size = 0.02; // the base stays clear
+    }
+    if (clearWay(x, z) > 0.3) size = Math.min(size, 0.14); // only small stones on the way to the edge
+    if (i >= 830 && i < 900) {
+      // a broken row of boulders marks the edge, with a gap of 20 m for the rover
+      const far = Math.hypot(ICE.x, ICE.z);
+      const side = (10 + Math.pow((i - 830) / 70, 1.3) * 150 + rnd() * 6) * (i % 2 ? 1 : -1);
+      let along = 0;
+      do {
+        along += 3;
+        x = (ICE.x * along - ICE.z * side) / far;
+        z = (ICE.z * along + ICE.x * side) / far;
+      } while (along < 900 && iceT(x, z) > 1.004);
+      size = 0.9 + Math.pow(rnd(), 2) * 3.4;
     }
     e.set(rnd() * 6, rnd() * 6, rnd() * 6);
     q.setFromEuler(e);
