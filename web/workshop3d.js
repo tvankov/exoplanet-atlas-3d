@@ -5,6 +5,7 @@
 // result), and the rover rolls out of the hall onto a test field with rocks and a slope like the mission's.
 // Loaded only when it is opened (sims.js). The island is made up (a play model); sizes in the picture are not to scale, and the numbers are those
 // of the simulations (NASA values and model assumptions, see there).
+import { closableMessage } from "./msgclose.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -802,6 +803,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   panel.className = "island-panel";
   const message = document.createElement("div");
   message.className = "island-msg";
+  closableMessage(message, lang);
   message.hidden = true;
   message.setAttribute("role", "status");
   view.append(fade, bar, message);

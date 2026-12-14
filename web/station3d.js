@@ -3,6 +3,7 @@
 // as the station goes round. The station is built step by step with a guide (truss and node, solar wings and batteries, living and laboratory
 // modules, radiators, docking ports and robot arm, people); the parts fly in from far. At the end a test: four orbits in fast motion, with the
 // shadow of the Earth, and the battery shows whether the power lasts. Sizes are real: the truss of the ISS is 109 m long, a solar wing 35 m.
+import { closableMessage } from "./msgclose.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -407,6 +408,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   panel.className = "island-panel";
   const message = document.createElement("div");
   message.className = "island-msg";
+  closableMessage(message, lang);
   message.hidden = true;
   message.setAttribute("role", "status");
   view.append(fade, bar, message);

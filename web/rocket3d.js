@@ -3,6 +3,7 @@
 // space is NASA's Blue Marble (textures/earth_day.jpg and earth_clouds.jpg, see the README). Sizes and heights in the picture are not to scale:
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
+import { closableMessage } from "./msgclose.js";
 import { openHub } from "./hub.js";
 import { readAloud } from "./speak.js";
 import { islandSound } from "./islandsound.js";
@@ -511,6 +512,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // what the launch came to, over the picture (the same words as in the panel, which may be scrolled away)
   const message = document.createElement("div");
   message.className = "island-msg";
+  closableMessage(message, lang);
   message.hidden = true;
   message.setAttribute("role", "status");
   // the countdown, large in the middle of the picture

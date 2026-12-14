@@ -2,6 +2,7 @@
 // is built step by step with a guide (landing site, power, habitat modules, a shield of moon dust, air and water, radio and rover); the parts come
 // down from the sky on cargo landers. Over it lies the panel of the simulation (moonbasesim.js), and at the end a test: a stay on the Moon runs fast,
 // with day and night, and the battery shows whether the power lasts. Sizes are real: a module is 9 m long, the Earth is 1.9° wide in the sky.
+import { closableMessage } from "./msgclose.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -335,6 +336,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   panel.className = "island-panel";
   const message = document.createElement("div");
   message.className = "island-msg";
+  closableMessage(message, lang);
   message.hidden = true;
   message.setAttribute("role", "status");
   view.append(fade, bar, message);

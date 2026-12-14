@@ -7426,3 +7426,31 @@ body:has(#dpath:not([hidden])) #exhibit-button {
 .island-panel button.uni-primary.rk-go {
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
+
+/* a message over the 3D picture can be closed with the × at its top right */
+.island-msg {
+  padding-right: 46px;
+}
+.island-msg.closed {
+  display: none;
+}
+.island-msg-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.island-msg-x::before {
+  content: "✕";
+}
+.island-msg-x:hover {
+  background: rgba(255, 255, 255, 0.24);
+}

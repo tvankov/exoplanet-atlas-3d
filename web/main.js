@@ -2651,7 +2651,7 @@ function stepDrift(now) {
 }
 for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => (drift = null), { passive: true });
 const orbitLineMaterial = new THREE.ShaderMaterial({
-  uniforms: { uFade: SOFT_FADE, uShow: ORBIT_SHOW },
+  uniforms: { uFade: SOFT_FADE, uShow: ORBIT_SHOW, uAway: { value: 1 } },
   vertexShader: `
     varying float vDistance;
     void main() {
@@ -2662,9 +2662,10 @@ const orbitLineMaterial = new THREE.ShaderMaterial({
   fragmentShader: `
     uniform float uFade;
     uniform float uShow;
+    uniform float uAway; // 0 close to a planet, 1 in the view of the system
     varying float vDistance;
     void main() {
-      float a = 0.22 * clamp(2.0 / vDistance, 0.3, 1.0) * uFade * uShow;
+      float a = 0.22 * clamp(2.0 / vDistance, 0.3, 1.0) * uFade * uShow * uAway;
       if (a < 0.002) discard;
       gl_FragColor = vec4(vec3(0.8, 0.85, 1.0), a);
       #include <colorspace_fragment>
@@ -5079,7 +5080,21 @@ function stepHoleZones() {
   holeHidZones = atHole;
   for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = !atHole && zoneOn && !quiet && !(closeup && current?.system === s);
 }
+// Close to a planet the lines of the orbits are gone; on the way back out to the whole system they come back. It goes by the distance, so
+// that zooming out with the wheel or two fingers brings them back too.
+function stepOrbitsAway() {
+  let want = 1;
+  const follow = closeup && current?.follow;
+  if (follow?.geometry?.parameters?.radius) {
+    const radius = follow.geometry.parameters.radius * follow.scale.x * (follow.userData.moon ? follow.parent.scale.x : 1);
+    want = THREE.MathUtils.smoothstep(camera.position.distanceTo(controls.target) / radius, 14, 40);
+  }
+  const u = orbitLineMaterial.uniforms.uAway;
+  u.value += (want - u.value) * 0.12;
+}
+
 function animate() {
+  stepOrbitsAway();
   requestAnimationFrame(animate);
   if (window.__hero?.open) return; // the first screen (hero.js) covers the map: nothing to draw behind it
   const now = performance.now() / 1000;
