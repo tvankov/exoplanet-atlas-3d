@@ -3,7 +3,7 @@
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
+import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, stationPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating, MARGIN } from "./station-model.js";
@@ -508,6 +508,7 @@ export function stationWidget(lang, store, hooks = {}) {
   armLabel.append(armBox, " ", tx.arm);
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
+  const next = nextBar(lang);
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 600) / 5) * 5;
     design.crew = +crewIn.value;
@@ -565,6 +566,7 @@ export function stationWidget(lang, store, hooks = {}) {
     const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
     missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
     ready.say(marks, tx.check);
+    next.say(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), () => leadTo(checkBtn, hooks.showTest));
     notify();
   };
   const touched = (n) => {
@@ -778,6 +780,6 @@ export function stationWidget(lang, store, hooks = {}) {
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
   const build = buildArea(kit, savePart, peopleCard.card, modCard.card, energyCard.card, reads.card);
-  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.append(head, next, guide.card, more, missions.card, ...build, launch, result.card);
   return { root, parts: [[guide.card, more], [missions.card], build, [launch, result.card]] }; // by chapter: understand, mission, build, test
 }

@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating, BODIES } from "./satellite-model.js";
@@ -604,6 +604,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   instRow.append(box("camera"), box("comms"), box("science"));
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
+  const next = nextBar(lang);
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 40000) / 10) * 10;
     design.incDeg = +incIn.value;
@@ -727,6 +728,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     marks.push([saved(), savedText(lang).row]);
     missions.tick(marks.map((m, i) => [...m, () => goTo(checks(design, challenge)[i]?.id ?? "saved")]));
     ready.say(marks, tx.check);
+    next.say(marks.map((m, i) => [...m, () => goTo(checks(design, challenge)[i]?.id ?? "saved")]), () => leadTo(checkBtn, hooks.showTest));
   }
   const saveNow = () => {
     if (!act.id) {
@@ -875,7 +877,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
   const build = buildArea(kit, savePart, orbitCard.card, craftCard.card, reads.card);
-  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.append(head, next, guide.card, more, missions.card, ...build, launch, result.card);
   root.parts = [[guide.card, more], [missions.card], build, [launch, result.card]]; // by chapter: understand, mission, build, test
   return root;
 }

@@ -1130,6 +1130,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   };
   let book = null; // the chapters of the panel
   hooks.showBuild = () => book?.show(2);
+  hooks.showTest = () => book?.show(3);
   const widget = rocketWidget(lang, store, hooks);
   const guideLine = widget.querySelector(".rk-guide-text");
   guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide

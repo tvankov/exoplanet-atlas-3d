@@ -3,7 +3,7 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { launches, PROGRAMMES } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
@@ -617,6 +617,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   toggles.append(box("reactor"), box("mine"));
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
+  const next = nextBar(lang);
   const drawPicts = () => {
     boxes.crew.show(PICT.person, design.crew);
     boxes.modules.show(PICT.module, design.modules);
@@ -662,6 +663,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
     missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
     ready.say(marks, tx.check);
+    next.say(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), () => leadTo(checkBtn, hooks.showTest));
     notify();
   };
   const changed = () => {
@@ -867,7 +869,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, checkBtn);
   const build = buildArea(kit, savePart, placeCard.card, baseCard.card, powerCard.card, reads.card);
-  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.append(head, next, guide.card, more, missions.card, ...build, launch, result.card);
   return {
     root,
     // the parts of the panel by chapter: understand, mission, build, test

@@ -76,7 +76,7 @@ const KIT = {
     more: "Още",
   },
 };
-export const kitText = (lang) => ({ ...KIT.en, ...(KIT[lang] ?? {}) });
+export const kitText = (lang) => ({ ...KIT.en, ...(KIT[lang] ?? {}), lang });
 
 // a language without a new text uses the English one
 export const withEnglish = (all, lang) => ({ ...all.en, ...(all[lang] ?? {}) });
@@ -393,6 +393,33 @@ export function activeSave(store, clean, lang) {
   };
 }
 
+// ---- "what next": a line that stays on top of the panel and always names the one thing to do now
+const NEXT = {
+  en: { now: "Next", left: (n) => `${n} open`, ready: "Ready", press: "Go to the test", todo: "What to do now", fix: "Go there" },
+  de: { now: "Als Nächstes", left: (n) => `${n} offen`, ready: "Bereit", press: "Zum Test", todo: "So geht es weiter", fix: "Dorthin" },
+  ja: { now: "次にやること", left: (n) => `残り${n}`, ready: "準備完了", press: "テストへ", todo: "次にすること", fix: "そこへ" },
+  bg: { now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", todo: "Какво да направиш", fix: "Натам" },
+};
+export const nextText = (lang) => NEXT[lang] ?? NEXT.en;
+// items: [[ok, text, fix], ...] as the mission list has them; press() takes the visitor to the test
+export function nextBar(lang) {
+  const t = nextText(lang);
+  const box = el("div", "rk-next");
+  box.hidden = true;
+  box.say = (items, press) => {
+    const open = items.filter(([ok]) => !ok);
+    box.hidden = false;
+    box.className = `rk-next ${open.length === 0 ? "go" : open.length === 1 ? "almost" : "stop"}`;
+    if (open.length === 0) {
+      box.replaceChildren(el("small", "", t.ready), button("rk-next-go", `${t.press} →`, press));
+      return;
+    }
+    const [, text, fix] = open[0];
+    box.replaceChildren(el("small", "", `${t.now} · ${t.left(open.length)}`), fix ? button("rk-next-go", `${text} →`, fix) : el("strong", "", text));
+  };
+  return box;
+}
+
 export function resultCard() {
   const c = el("section", "rk-card rk-result");
   c.hidden = true;
@@ -408,6 +435,14 @@ export function resultCard() {
     big.setAttribute("aria-label", kit.stars(stars));
     big.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
     c.replaceChildren(big, el("h4", "", kit.resultTitle[stars]), el("p", "hint", numbers), list);
+    // what to change first: one sentence and one button, so that nobody has to work it out from the list
+    const miss = rows.find(([ok, , fix]) => !ok && fix);
+    if (miss) {
+      const t = nextText(kit.lang);
+      const todo = el("div", "rk-todo");
+      todo.append(el("strong", "", `${t.todo}: `), el("span", "", miss[1]), button("rk-next-go", `${t.fix} →`, miss[2]));
+      c.append(todo);
+    }
     c.hidden = false;
   };
   return { card: c, show, hide: () => (c.hidden = true) };

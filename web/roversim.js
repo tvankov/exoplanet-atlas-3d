@@ -20,7 +20,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating, MARGIN } from "./rover-model.js";
@@ -658,6 +658,7 @@ export function roverWidget(lang, store, hooks = {}) {
   const instRow = el("div", "sat-inst");
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
+  const next = nextBar(lang);
   const touched = (n) => {
     delete design.type; // a part was changed: from now on it is the visitor's own design
     guide.to(n);
@@ -829,6 +830,7 @@ export function roverWidget(lang, store, hooks = {}) {
     marks.push([saved(), savedText(lang).row]);
     missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved")]));
     ready.say(marks, tx.go);
+    next.say(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved")]), () => leadTo(go, hooks.showTest));
   }
   const saveNow = () => {
     if (!act.id) {
@@ -979,7 +981,7 @@ export function roverWidget(lang, store, hooks = {}) {
   const launch = el("div", "rk-launch");
   launch.append(verdictOut, go);
   const build = buildArea(kit, savePart, nasaCard.card, wheelCard.card, energyCard.card, instCard.card, reads.card);
-  root.append(head, guide.card, more, missions.card, ...build, launch, result.card);
+  root.append(head, next, guide.card, more, missions.card, ...build, launch, result.card);
   root.parts = [[guide.card, more], [missions.card], build, [launch, result.card]]; // by chapter: understand, mission, build, test
   return root;
 }

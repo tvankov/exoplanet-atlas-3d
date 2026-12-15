@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { nextBar, activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
@@ -857,6 +857,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     if (challenge.id !== "liftoff") items.push([r.dv >= needMs(challenge), tx.chkSpeed(num(tx, needMs(challenge))), "speed"]);
     items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"]);
     items.push([saved(), savedText(lang).row, "saved"]);
+    next.say(items.map(([ok, text, id]) => [ok, text, () => goTo(id)]), () => leadTo(go, hooks.showTest));
     checklist.replaceChildren(
       ...items.map(([ok, text, id]) => {
         const li = el("li", ok ? "ok" : "no");
@@ -1067,6 +1068,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const statsHead = el("div", "rk-card-head");
   statsHead.append(el("h4", "", tx.statsTitle));
   const ready = el("p", "rk-ready");
+  const next = nextBar(lang);
   ready.setAttribute("role", "status");
   stats.append(statsHead, ready, statRow, barRow, goalOut, twrOut, detail.d);
   foldable(stats, statsHead, "stats"); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
@@ -1336,7 +1338,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   flat.append(canvas);
   const build = buildArea(kitText(lang), savePart.d, rocketCard, stats);
   const flats = hooks.flat === false ? [] : [flat];
-  root.append(head, guide, more.d, chPart, ...flats, ...build, launch, result);
+  root.append(head, next, guide, more.d, chPart, ...flats, ...build, launch, result);
   root.parts = [[guide, more.d], [chPart], [...flats, ...build], [launch, result]]; // by chapter: understand, mission, build, test
   return root;
 }

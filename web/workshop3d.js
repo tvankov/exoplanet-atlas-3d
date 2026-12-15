@@ -1145,6 +1145,9 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     showBuild() {
       book?.show(2);
     },
+    showTest() {
+      book?.show(3);
+    },
     flat: kind === "sat" ? undefined : false,
     change(d, _r, ch) {
       const first = !design;

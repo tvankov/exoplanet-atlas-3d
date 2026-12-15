@@ -1073,6 +1073,9 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     showBuild() {
       book?.show(2);
     },
+    showTest() {
+      book?.show(3);
+    },
     run(done) {
       startTest(done);
     },

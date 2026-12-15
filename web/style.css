@@ -8115,3 +8115,64 @@ body.diving #dock {
   display: grid;
   place-items: center;
 }
+
+/* the line on top of the panel: what to do next */
+.rk-next {
+  position: sticky;
+  top: 68px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgb(26, 32, 52);
+}
+.rk-next[hidden] {
+  display: none;
+}
+.rk-next small {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.rk-next.stop {
+  border-color: rgba(255, 150, 110, 0.7);
+}
+.rk-next.almost {
+  border-color: rgba(255, 205, 100, 0.8);
+}
+.rk-next.go {
+  border-color: rgba(124, 255, 178, 0.8);
+  background: rgb(20, 44, 36);
+}
+button.rk-next-go {
+  align-self: flex-start;
+  text-align: left;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: #2a6df4;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rk-next.go button.rk-next-go {
+  background: #35c97c;
+  color: #05281a;
+}
+.rk-todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(42, 109, 244, 0.14);
+  border: 1px solid rgba(42, 109, 244, 0.5);
+}
