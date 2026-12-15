@@ -15,7 +15,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { islandWorld, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
-import { chapters } from "./workshop-kit.js";
+import { chapters, startLevel } from "./workshop-kit.js";
 import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
@@ -1046,6 +1046,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     peek?.off();
     const forward = n > step;
     step = n;
+    if (step === steps.length - 1) book?.unlock(1); // the tour is through: the missions open up
     if (design) {
       if (forward && !reducedMotion) {
         // the crane brings the parts of the steps passed, one after the other
@@ -1374,7 +1375,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
+    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand, note], [...mission], [...build], [...check]], kind, startLevel(store));
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
     guide.after(...peek.nodes);
   }

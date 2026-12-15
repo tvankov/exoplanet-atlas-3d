@@ -9,7 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
-import { chapters, peekMission } from "./workshop-kit.js";
+import { chapters, startLevel, peekMission } from "./workshop-kit.js";
 import { onPress } from "./presspick.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { plainTexture, labelTexture } from "./workshop3d.js";
@@ -1402,6 +1402,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (n === step) return false;
     const forward = n > step;
     step = n;
+    if (step === steps.length - 1) book?.unlock(1); // the tour is through: the missions open up
     lookAtStep(n);
     if (forward && !reducedMotion) {
       for (const p of parts) if (p.step <= step && p.state === "hidden") queue.push(p);
@@ -1687,7 +1688,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]]);
+    book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]], "moonbase", startLevel(store));
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
   }
 

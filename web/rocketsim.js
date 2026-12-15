@@ -803,6 +803,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       })
     );
     const [stepHead, stepText] = tx.steps[Math.min(step, 4) - 1];
+    if (step >= 3) hooks.guideEnd?.(); // the quick guide is through: the missions open up
     guideText.replaceChildren(el("strong", "", `${stepHead}. `), stepText);
     stagesBox.classList.toggle("hot", step <= 2);
     go?.classList.toggle("hot", step === 3);

@@ -10,7 +10,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
-import { chapters } from "./workshop-kit.js";
+import { chapters, startLevel } from "./workshop-kit.js";
 import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
@@ -932,6 +932,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     peek?.off();
     const forward = n > step;
     step = n;
+    if (step === steps.length - 1) book?.unlock(1); // the tour is through: the missions open up
     lookAtStep(n);
     if (forward && !reducedMotion) {
       for (const p of parts) if (p.step <= step && p.state === "hidden") queue.push(p);
@@ -1149,7 +1150,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand], [...mission], [...build], [...check]]);
+    book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand], [...mission], [...build], [...check]], "station", startLevel(store));
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
     guide.after(...peek.nodes);
   }

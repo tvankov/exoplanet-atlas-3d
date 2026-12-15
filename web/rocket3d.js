@@ -9,7 +9,7 @@ import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { chapters } from "./workshop-kit.js";
+import { chapters, startLevel } from "./workshop-kit.js";
 import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
@@ -1131,6 +1131,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   let book = null; // the chapters of the panel
   hooks.showBuild = () => book?.show(2);
   hooks.showTest = () => book?.show(3);
+  hooks.guideEnd = () => book?.unlock(1);
   const widget = rocketWidget(lang, store, hooks);
   const guideLine = widget.querySelector(".rk-guide-text");
   guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide
@@ -1183,7 +1184,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     const titleCard = widget.querySelector(":scope > .rk-head");
     if (titleCard) panel.prepend(titleCard);
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
+    book = chapters(lang, panel, [[...peek.nodes, ...understand, note], [...mission], [...build], [...check]], "rocket", startLevel(store));
     (titleCard ?? widget).after(...peek.nodes);
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
   }

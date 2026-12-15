@@ -228,7 +228,18 @@ const CHAPTERS = {
   ja: { names: ["理解", "ミッション", "組み立て", "テスト"], next: "次へ: %s" },
   bg: { names: ["Разбери", "Мисия", "Строй", "Тествай"], next: "Напред: %s" },
 };
-export function chapters(lang, panel, groups) {
+// What a first visit may open: 0 = only "Understand" is bright, 1 = also "Mission" (the tour is through), 2 = all four (a mission is chosen).
+// The tabs are only dimmed, never locked. The level is kept for every workshop; somebody who has built something starts at 2.
+const levelKey = (key) => `ws-level-${key}`;
+const readLevel = (key) => {
+  try {
+    return Math.min(2, Math.max(0, +localStorage.getItem(levelKey(key)) || 0));
+  } catch {
+    return 0;
+  }
+};
+export const startLevel = (store) => (store.get().last || Object.keys(store.get().done ?? {}).length ? 2 : 0);
+export function chapters(lang, panel, groups, key = "ws", start = 0) {
   const t = CHAPTERS[lang] ?? CHAPTERS.en;
   const bar = el("div", "ch-tabs");
   bar.setAttribute("role", "tablist");
@@ -240,6 +251,22 @@ export function chapters(lang, panel, groups) {
   });
   bar.append(...tabs);
   // (no "Next: …" button at the end of a chapter any more: the tabs and the line "what next" lead on, and every pixel counts)
+  let level = Math.max(readLevel(key), start);
+  const dim = () => tabs.forEach((b, i) => b.classList.toggle("soon", i > (level >= 2 ? 3 : level >= 1 ? 1 : 0)));
+  const unlock = (n) => {
+    if (n <= level) return;
+    level = n;
+    try {
+      localStorage.setItem(levelKey(key), String(level));
+    } catch {}
+    dim();
+    tabs[level >= 2 ? 2 : 1].classList.add("nudge");
+    setTimeout(() => tabs.forEach((b) => b.classList.remove("nudge")), 2400);
+  };
+  panel.addEventListener("click", (ev) => {
+    if (ev.target.closest?.(".rk-tile")) unlock(2); // a mission is chosen: building and testing open up
+  });
+  dim();
   let now = 0;
   const show = (n) => {
     const moved = n !== now;
@@ -249,7 +276,7 @@ export function chapters(lang, panel, groups) {
     if (moved) panel.scrollTop = 0;
   };
   show(0);
-  return { bar, show };
+  return { bar, show, unlock };
 }
 
 // the stars of a mission as text: the ones earned, and the empty ones when it is done
