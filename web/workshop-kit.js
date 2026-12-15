@@ -478,10 +478,23 @@ export const builtFor = (store, design, clean) => {
   const now = JSON.stringify(clean(design));
   return (store.get().projects ?? []).find((p) => JSON.stringify(clean(p.design)) === now)?.id ?? null;
 };
-export function dropLost(store) {
+export function dropLost(store, clean) {
   const s0 = store.get();
-  const lost = Object.keys(s0.builtOf ?? {}).filter((id) => !(s0.projects ?? []).some((p) => p.id === s0.builtOf[id]));
-  if (!lost.length) return false;
+  const ids = (s0.projects ?? []).map((p) => p.id);
+  const lost = [];
+  const link = {};
+  for (const id of Object.keys(s0.built ?? {})) {
+    const known = s0.builtOf?.[id];
+    if (known) {
+      if (!ids.includes(known)) lost.push(id);
+    } else if (clean) {
+      // a mission passed before the saved design was written down: find it by what it looks like (none left: lost)
+      const found = builtFor(store, s0.built[id], clean);
+      if (found) link[id] = found;
+      else lost.push(id);
+    }
+  }
+  if (!lost.length && !Object.keys(link).length) return false;
   store.set((s) => {
     for (const id of lost) {
       delete s.done?.[id];
@@ -489,8 +502,9 @@ export function dropLost(store) {
       delete s.built?.[id];
       delete s.builtOf?.[id];
     }
+    for (const [id, pid] of Object.entries(link)) (s.builtOf ??= {})[id] = pid;
   });
-  return true;
+  return lost.length > 0;
 }
 
 export function resultCard() {

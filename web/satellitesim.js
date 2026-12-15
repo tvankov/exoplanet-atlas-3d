@@ -450,7 +450,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const kit = kitText(lang);
   const act = activeSave(store, clean, lang);
-  dropLost(store);
+  dropLost(store, clean);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
@@ -846,7 +846,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
-                if (dropLost(store)) missions.draw(challenge.id);
+                if (dropLost(store, clean)) missions.draw(challenge.id);
                 drawList();
                 drawMarks();
               })

@@ -602,7 +602,7 @@ export function roverWidget(lang, store, hooks = {}) {
   // ---- the cards: head, result, quick guide, missions, the rover (wheels), energy, instruments, the numbers, the send button at the foot
   const kit = kitText(lang);
   const act = activeSave(store, clean, lang);
-  dropLost(store);
+  dropLost(store, clean);
   const foldable = folds("rover-folds"); // the cards keep their state in this browser
   const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
   const head = headBar(ROVER_SVG, tx.title, tx.sub);
@@ -949,7 +949,7 @@ export function roverWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
-                if (dropLost(store)) missions.draw(challenge.id);
+                if (dropLost(store, clean)) missions.draw(challenge.id);
                 drawList();
                 drawMarks();
               })

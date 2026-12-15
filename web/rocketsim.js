@@ -726,7 +726,7 @@ const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) 
 export function rocketWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const act = activeSave(store, clean, lang);
-  dropLost(store);
+  dropLost(store, clean);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
   let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
@@ -1306,7 +1306,7 @@ export function rocketWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
-                if (dropLost(store)) drawChallenges();
+                if (dropLost(store, clean)) drawChallenges();
                 drawList();
                 redrawSaved();
               })
