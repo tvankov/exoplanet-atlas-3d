@@ -112,18 +112,18 @@ export function checks(design, ch) {
   const d = clean(design);
   const a = analyse(d);
   return [
-    { id: "crew", ok: d.crew >= ch.crew },
-    { id: "days", ok: d.days >= ch.days },
-    { id: "lab", ok: d.lab >= ch.lab },
-    { id: "ports", ok: d.ports >= ch.ports },
+    { id: "crew", ok: d.crew >= ch.crew, goal: { min: ch.crew } },
+    { id: "days", ok: d.days >= ch.days, goal: { min: ch.days, unit: "d" } },
+    { id: "lab", ok: d.lab >= ch.lab, goal: { min: ch.lab } },
+    { id: "ports", ok: d.ports >= ch.ports, goal: { min: ch.ports } },
     { id: "arm", ok: !ch.arm || d.arm },
-    { id: "power", ok: a.powerOk },
-    { id: "battery", ok: a.batteryOk },
-    { id: "heat", ok: a.heatOk },
-    { id: "room", ok: a.roomOk },
-    { id: "dose", ok: a.doseOk },
+    { id: "power", ok: a.powerOk, goal: { min: Math.ceil(a.neededKw * 10) / 10, unit: "kW", digits: 1 } },
+    { id: "battery", ok: a.batteryOk, goal: { min: Math.ceil(a.batteryNeedKwh), unit: "kWh" } },
+    { id: "heat", ok: a.heatOk, goal: { min: Math.ceil(a.loadKw * 10) / 10, unit: "kW", digits: 1 } },
+    { id: "room", ok: a.roomOk, goal: { min: Math.ceil(a.roomNeedM3), unit: "m³" } },
+    { id: "dose", ok: a.doseOk, goal: { max: DOSE_LIMIT_DAY, unit: "mSv/d", digits: 2 } },
     { id: "fuel", ok: a.fuelOk },
-    { id: "mass", ok: a.massOk },
+    { id: "mass", ok: a.massOk, goal: { max: Math.floor(a.limitKg), unit: "kg" } },
   ];
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);

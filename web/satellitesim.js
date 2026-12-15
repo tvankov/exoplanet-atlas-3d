@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating, BODIES } from "./satellite-model.js";
@@ -730,12 +730,13 @@ export function satelliteWidget(lang, store, hooks = {}) {
   // what the mission asks for, ticked off; also after saving or deleting
   function drawMarks() {
     if (act.follow(design)) drawList();
+    const cs = checks(design, challenge);
     const sync = sunSyncDeg(design.altKm);
     const marks = checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id]]);
     marks.push([saved(), savedText(lang).row]);
-    missions.tick(marks.map((m, i) => [...m, () => goTo(checks(design, challenge)[i]?.id ?? "saved")]));
+    missions.tick(marks.map((m, i) => [...m, () => goTo(cs[i]?.id ?? "saved"), goalText(cs[i], nf)]));
     ready.say(marks, tx.check);
-    next.say(marks.map((m, i) => [...m, () => goTo(checks(design, challenge)[i]?.id ?? "saved")]), () => leadTo(checkBtn, hooks.showTest));
+    next.say(marks.map((m, i) => [...m, () => goTo(cs[i]?.id ?? "saved"), goalText(cs[i], nf)]), () => leadTo(checkBtn, hooks.showTest));
   }
   const saveNow = () => {
     if (!act.id) {
@@ -785,7 +786,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
             [rt.reserve, tx.star2, () => goTo(a.generationW < a.neededGenW * 1.2 ? "power" : "battery")],
             [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
           ]
-        : [...checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id], () => goTo(c.id)]), [saved(), savedText(lang).row, () => goTo("saved")]],
+        : [...checks(design, challenge).map((c) => [c.ok, c.id === "sun" ? tx.rows.sun.replace("%s", sync == null ? "-" : nf(sync, 1)) : tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]), [saved(), savedText(lang).row, () => goTo("saved")]],
     });
     if (ok) saveStars(store, challenge.id, rt.stars);
     result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });

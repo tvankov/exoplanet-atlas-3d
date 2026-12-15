@@ -295,9 +295,10 @@ export function missionCard({ kit, ids, art, shortName, fullName, goalText, stor
   // items: [[ok, text, fix], ...]; a missing one with fix() can be pressed and leads to where it is set
   const tick = (items) =>
     checklist.replaceChildren(
-      ...items.map(([ok, text, fix]) => {
+      ...items.map(([ok, text, fix, goal]) => {
         const li = el("li", ok ? "ok" : "no");
-        li.append(el("i", "", ok ? "✓" : "✕"), !ok && fix ? button("rk-fix", text, fix) : text);
+        const label = withGoal(text, goal);
+        li.append(el("i", "", ok ? "✓" : "✕"), !ok && fix ? fixButton(label, fix) : label);
         return li;
       })
     );
@@ -406,7 +407,28 @@ const NEXT = {
   bg: { now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", todo: "Какво да направиш", fix: "Натам" },
 };
 export const nextText = (lang) => NEXT[lang] ?? NEXT.en;
-// items: [[ok, text, fix], ...] as the mission list has them; press() takes the visitor to the test
+// What a row asks for, as text: "500–600 km", "≥ 420 W", "≤ 1,200 kg". c.goal comes from the checks of the model; nothing when it has none.
+export function goalText(c, nf) {
+  const g = c?.goal;
+  if (!g || g.min === 0) return ""; // "at least 0" says nothing
+  const n = (v) => nf(v, g.digits ?? 0);
+  const body = g.lo != null ? `${n(g.lo)}–${n(g.hi)}` : g.min != null ? `≥ ${n(g.min)}` : `≤ ${n(g.max)}`;
+  return g.unit ? `${body} ${g.unit}` : body;
+}
+// the text of a row with what it asks for at the right (inside a button or beside the text)
+const fixButton = (label, go) => {
+  const b = button("rk-fix", "", go);
+  b.append(label);
+  return b;
+};
+export const withGoal = (text, goal) => {
+  const f = document.createDocumentFragment();
+  f.append(el("span", "", text));
+  if (goal) f.append(el("b", "rk-goalv", goal));
+  return f;
+};
+
+// items: [[ok, text, fix, goal], ...] as the mission list has them; press() takes the visitor to the test
 export function nextBar(lang) {
   const t = nextText(lang);
   const box = el("div", "rk-next");
@@ -419,8 +441,9 @@ export function nextBar(lang) {
       box.replaceChildren(el("small", "", t.ready), button("rk-next-go", `${t.press} →`, press));
       return;
     }
-    const [, text, fix] = open[0];
-    box.replaceChildren(el("small", "", `${t.now} · ${t.left(open.length)}`), fix ? button("rk-next-go", `${text} →`, fix) : el("strong", "", text));
+    const [, text, fix, goal] = open[0];
+    const label = goal ? `${text}: ${goal}` : text;
+    box.replaceChildren(el("small", "", `${t.now} · ${t.left(open.length)}`), fix ? button("rk-next-go", `${label} →`, fix) : el("strong", "", label));
   };
   return box;
 }
@@ -430,10 +453,11 @@ export function resultCard() {
   c.hidden = true;
   const show = ({ kit, stars, numbers, rows }) => {
     const list = el("ul", "rk-check");
-    for (const [ok, text, fix] of rows) {
+    for (const [ok, text, fix, goal] of rows) {
       const li = el("li", ok ? "ok" : "no");
       // what is missing can be pressed: fix() takes the visitor to where it is set
-      li.append(el("i", "", ok ? "★" : "☆"), !ok && fix ? button("rk-fix", text, fix) : text);
+      const label = withGoal(text, goal);
+      li.append(el("i", "", ok ? "★" : "☆"), !ok && fix ? fixButton(label, fix) : label);
       list.append(li);
     }
     const big = el("div", "rk-bigstars");
@@ -445,7 +469,7 @@ export function resultCard() {
     if (miss) {
       const t = nextText(kit.lang);
       const todo = el("div", "rk-todo");
-      todo.append(el("strong", "", `${t.todo}: `), el("span", "", miss[1]), button("rk-next-go", `${t.fix} →`, miss[2]));
+      todo.append(el("strong", "", `${t.todo}: `), el("span", "", miss[3] ? `${miss[1]}: ${miss[3]}` : miss[1]), button("rk-next-go", `${t.fix} →`, miss[2]));
       c.append(todo);
     }
     c.hidden = false;

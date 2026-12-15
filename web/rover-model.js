@@ -101,10 +101,10 @@ export function run(design, ch) {
   const sols = driveSols + science;
   const checks = [
     ...ch.needs.map((k) => ({ id: k, ok: d[k] })),
-    { id: "obstacle", ok: a.obstacleM >= ch.obstacleM },
-    { id: "slope", ok: a.maxSlopeDeg >= ch.slopeDeg },
+    { id: "obstacle", ok: a.obstacleM >= ch.obstacleM, goal: { min: Math.round(ch.obstacleM * 100), unit: "cm" } },
+    { id: "slope", ok: a.maxSlopeDeg >= ch.slopeDeg, goal: { min: ch.slopeDeg, unit: "°" } },
     { id: "power", ok: a.driveWh > 0 && a.driveHours > 0 },
-    { id: "time", ok: sols <= ch.maxSols },
+    { id: "time", ok: sols <= ch.maxSols, goal: { max: ch.maxSols, unit: "sols" } },
     { id: "mass", ok: a.massKg <= LANDING_KG },
   ];
   // where it stops in the picture: at a rock too high (45 % of the way), at a slope too steep (65 %), without power at the start

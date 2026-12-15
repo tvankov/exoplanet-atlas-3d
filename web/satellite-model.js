@@ -113,14 +113,19 @@ export function checks(design, ch) {
   const d = clean(design);
   const a = analyse(d, ch);
   const out = [];
-  out.push({ id: "alt", ok: d.altKm >= ch.altKm[0] && d.altKm <= ch.altKm[1] });
-  if (ch.incDeg) out.push({ id: "inc", ok: d.incDeg >= ch.incDeg[0] && d.incDeg <= ch.incDeg[1] });
+  // goal: what the row asks for (the range, the least or the most), with its unit; the page writes it at the right of the row
+  out.push({ id: "alt", ok: d.altKm >= ch.altKm[0] && d.altKm <= ch.altKm[1], goal: { lo: ch.altKm[0], hi: ch.altKm[1], unit: "km" } });
+  if (ch.incDeg) out.push({ id: "inc", ok: d.incDeg >= ch.incDeg[0] && d.incDeg <= ch.incDeg[1], goal: { lo: ch.incDeg[0], hi: ch.incDeg[1], unit: "°" } });
   if (ch.sunSync) {
     const s = sunSyncDeg(d.altKm);
     out.push({ id: "sun", ok: s != null && Math.abs(d.incDeg - s) <= 1 });
   }
   for (const k of ch.needs) out.push({ id: k, ok: d[k] });
-  out.push({ id: "power", ok: a.powerOk }, { id: "battery", ok: a.batteryOk }, { id: "mass", ok: a.massOk });
+  out.push(
+    { id: "power", ok: a.powerOk, goal: { min: Math.ceil(a.neededGenW), unit: "W" } },
+    { id: "battery", ok: a.batteryOk, goal: { min: Math.ceil(a.batteryNeedWh), unit: "Wh" } },
+    { id: "mass", ok: a.massOk, goal: { max: Math.floor(a.limitKg), unit: "kg" } }
+  );
   return out;
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);

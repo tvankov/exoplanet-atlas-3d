@@ -20,7 +20,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating, MARGIN } from "./rover-model.js";
@@ -835,9 +835,9 @@ export function roverWidget(lang, store, hooks = {}) {
     if (act.follow(design)) drawList();
     const marks = r.checks.map((c) => [c.ok, tx.rows[c.id]]);
     marks.push([saved(), savedText(lang).row]);
-    missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved")]));
+    missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalText(r.checks[i], nf)]));
     ready.say(marks, tx.go);
-    next.say(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved")]), () => leadTo(go, hooks.showTest));
+    next.say(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalText(r.checks[i], nf)]), () => leadTo(go, hooks.showTest));
   }
   const saveNow = () => {
     if (!act.id) {
@@ -887,7 +887,7 @@ export function roverWidget(lang, store, hooks = {}) {
             [rt.reserve, tx.star2, () => goTo(r.a.obstacleM < challenge.obstacleM * MARGIN.obstacle ? "obstacle" : "time")],
             [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
           ]
-        : [...r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), [saved(), savedText(lang).row, () => goTo("saved")]],
+        : [...r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]), [saved(), savedText(lang).row, () => goTo("saved")]],
     });
     if (ok) saveStars(store, challenge.id, rt.stars);
     result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });

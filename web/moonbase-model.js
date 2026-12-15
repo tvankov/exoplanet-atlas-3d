@@ -145,13 +145,13 @@ export function checks(design, ch) {
   const a = analyse(d);
   return [
     { id: "site", ok: d.site === ch.site },
-    { id: "crew", ok: d.crew >= ch.crew },
-    { id: "days", ok: d.days >= ch.days },
-    { id: "power", ok: a.dayOk },
-    { id: "night", ok: a.nightOk },
-    { id: "room", ok: a.roomOk },
-    { id: "dose", ok: a.dose <= ch.doseMsv },
-    { id: "mass", ok: a.massOk },
+    { id: "crew", ok: d.crew >= ch.crew, goal: { min: ch.crew } },
+    { id: "days", ok: d.days >= ch.days, goal: { min: ch.days, unit: "d" } },
+    { id: "power", ok: a.dayOk, goal: { min: Math.ceil(a.loadW + a.rechargeW), unit: "W" } },
+    { id: "night", ok: a.nightOk, goal: { min: Math.ceil(a.batteryNeedKwh), unit: "kWh" } },
+    { id: "room", ok: a.roomOk, goal: { min: Math.ceil(a.roomNeedM3), unit: "m³" } },
+    { id: "dose", ok: a.dose <= ch.doseMsv, goal: { max: ch.doseMsv, unit: "mSv" } },
+    { id: "mass", ok: a.massOk, goal: { max: Math.floor(a.limitKg), unit: "kg" } },
   ];
 }
 export const meets = (design, ch) => checks(design, ch).every((c) => c.ok);

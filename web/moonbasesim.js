@@ -3,7 +3,7 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { launches, PROGRAMMES } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
@@ -661,9 +661,9 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     );
     // what the mission asks for, ticked off as the base changes
     const marks = checks(design, challenge).map((c) => [c.ok, tx.rows[c.id]]);
-    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]));
+    missions.tick(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]));
     ready.say(marks, tx.check);
-    next.say(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), () => leadTo(checkBtn, hooks.showTest));
+    next.say(checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]), () => leadTo(checkBtn, hooks.showTest));
     notify();
   };
   const changed = () => {
@@ -763,7 +763,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
             [rt.reserve, tx.star2, () => goTo(tight(a))],
             [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
           ]
-        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id)]), // what the mission asks for, and what is missing
+        : checks(design, challenge).map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]), // what the mission asks for, and what is missing
     });
     if (ok) saveStars(store, challenge.id, rt.stars);
     result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });

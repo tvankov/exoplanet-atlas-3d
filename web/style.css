@@ -8176,3 +8176,26 @@ button.rk-next-go {
   background: rgba(42, 109, 244, 0.14);
   border: 1px solid rgba(42, 109, 244, 0.5);
 }
+
+/* what a row of the mission asks for, at the right of the same line */
+.rk-check li > span:first-of-type {
+  flex: 1;
+}
+.rk-goalv {
+  margin-left: auto;
+  padding-left: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #cfe0ff;
+}
+.island-panel .rk-check button.rk-fix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.island-panel .rk-check button.rk-fix > span {
+  flex: 1;
+}
+.island-panel .rk-check button.rk-fix::after {
+  float: none;
+}
