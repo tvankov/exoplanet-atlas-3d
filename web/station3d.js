@@ -256,8 +256,18 @@ function makeEarth(loader, sunUniform, hi) {
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
+        #ifdef USE_MAP
+          // the photo of the Earth is blurred when seen from 400 km (one pixel is about 5 km): the edges are sharpened a little
+          vec2 ts = 1.0 / vec2(textureSize(map, 0));
+          vec3 blurred = 0.25 * (texture2D(map, vMapUv + vec2(ts.x * 1.5, 0.0)).rgb + texture2D(map, vMapUv - vec2(ts.x * 1.5, 0.0)).rgb + texture2D(map, vMapUv + vec2(0.0, ts.y * 1.5)).rgb + texture2D(map, vMapUv - vec2(0.0, ts.y * 1.5)).rgb);
+          diffuseColor.rgb = clamp(diffuseColor.rgb + (sampledDiffuseColor.rgb - blurred) * 1.3, 0.0, 1.0);
+        #endif
         float fine = fbm3(normalize(vLocalP) * 900.0) * 0.65 + fbm3(normalize(vLocalP) * 3300.0) * 0.35;
+        // on land finer grain still (fields, woods, rock: 450 m and 100 m), where the photo has none
+        float landM = 1.0 - smoothstep(0.0, 0.07, diffuseColor.b - diffuseColor.r) * (1.0 - smoothstep(0.5, 0.8, diffuseColor.g + diffuseColor.r));
+        float finer = fbm3(normalize(vLocalP) * 14000.0) * 0.6 + fbm3(normalize(vLocalP) * 60000.0) * 0.4;
         diffuseColor.rgb *= 0.74 + 0.52 * fine;
+        diffuseColor.rgb *= mix(1.0, 0.62 + 0.76 * finer, landM * 0.85);
         vec3 dc = diffuseColor.rgb;`
       )
       .replace(
@@ -761,10 +771,12 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   }
   function makeArm() {
     const g = new THREE.Group();
-    g.position.set(7.5, TRUSS_Y + 2.1, 0);
-    bx(1.0, 0.6, 1.0, M.dark, 0, 0.3, 0, g);
+    // the foot rests on the two upper beams of the truss (they lie 4.2 m apart, 0.17 m thick) and stands in the middle of it
+    g.position.set(0, TRUSS_Y + 2.1, 0);
+    bx(4.7, 0.2, 1.4, M.dark, 0, 0.27, 0, g);
+    bx(1.0, 0.6, 1.0, M.dark, 0, 0.67, 0, g);
     const shoulder = new THREE.Group();
-    shoulder.position.y = 0.7;
+    shoulder.position.y = 1.07;
     g.add(shoulder);
     ball(0.45, M.dark, 0, 0, 0, shoulder, 16);
     const b1 = new THREE.Group();

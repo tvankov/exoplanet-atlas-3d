@@ -759,17 +759,68 @@ function roverModel(d) {
   return root;
 }
 
-// sand: fine noise in the colours of Mars, used as colour and bump
-function sandTexture() {
-  return plainTexture((g, S) => {
-    g.fillStyle = "#b8683f";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 5000; i++) {
-      const k = 0.7 + Math.random() * 0.6;
-      g.fillStyle = `rgba(${Math.round(184 * k)},${Math.round(104 * k)},${Math.round(63 * k)},0.55)`;
-      g.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 3, 1 + Math.random() * 3);
+// sand and gravel of Mars: a seamless texture of several sizes of noise (patches, drifts, ripples, grit and pebbles), for the colour and,
+// as grey values, for the bump. One of each is made and shared.
+let sandMaps = null;
+function sandTexture(asBump = false) {
+  if (!sandMaps) sandMaps = { map: makeSand(false), bump: makeSand(true) };
+  return asBump ? sandMaps.bump : sandMaps.map;
+}
+function makeSand(bump) {
+  const S = 1024;
+  // value noise on a grid that wraps round, so that the tiles meet without a seam
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const grids = {};
+  const grid = (n) => (grids[n] ??= Float32Array.from({ length: n * n }, rnd));
+  const noise = (x, y, n) => {
+    const g = grid(n);
+    const xi = Math.floor(x * n);
+    const yi = Math.floor(y * n);
+    const fx = x * n - xi;
+    const fy = y * n - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const at = (a, b) => g[(((b % n) + n) % n) * n + (((a % n) + n) % n)];
+    return at(xi, yi) * (1 - u) * (1 - v) + at(xi + 1, yi) * u * (1 - v) + at(xi, yi + 1) * (1 - u) * v + at(xi + 1, yi + 1) * u * v;
+  };
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d");
+  const img = g.createImageData(S, S);
+  const lo = [104, 52, 30];
+  const mid = [184, 104, 63];
+  const hi = [222, 160, 112];
+  for (let py = 0; py < S; py++) {
+    for (let px = 0; px < S; px++) {
+      const x = px / S;
+      const y = py / S;
+      const patch = noise(x, y, 4) * 0.5 + noise(x, y, 8) * 0.3 + noise(x, y, 16) * 0.2; // big patches of darker and lighter ground
+      const ripple = Math.sin((x * 6 + noise(x, y, 6) * 1.6) * Math.PI * 2) * 0.5 + 0.5; // low drifts all one way
+      const grit = noise(x, y, 64) * 0.5 + noise(x, y, 128) * 0.3 + noise(x, y, 256) * 0.2;
+      const stone = Math.max(0, noise(x, y, 96) - 0.74) * 4; // a few small stones
+      const h = patch * 0.45 + ripple * 0.15 + grit * 0.3 + stone * 0.35;
+      const o = (py * S + px) * 4;
+      if (bump) {
+        const k = Math.max(0, Math.min(1, h)) * 255;
+        img.data[o] = img.data[o + 1] = img.data[o + 2] = k;
+      } else {
+        const t = Math.max(0, Math.min(1, (patch - 0.25) * 1.6 + (grit - 0.5) * 0.5 + stone * 0.4));
+        const a = t < 0.5 ? lo : mid;
+        const b = t < 0.5 ? mid : hi;
+        const f = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+        const shade = 0.82 + grit * 0.36 - stone * 0.25;
+        for (let k = 0; k < 3; k++) img.data[o + k] = Math.max(0, Math.min(255, (a[k] + (b[k] - a[k]) * f) * shade));
+      }
+      img.data[o + 3] = 255;
     }
-  }, 256, 6);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = bump ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
 }
 // the way a part travels: from its crate over the stand to its place
 const REST = { x: 0, z: 3, y: 14 };
@@ -890,7 +941,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   function buildField(ch) {
     field?.removeFromParent();
     field = new THREE.Group();
-    const sand = new THREE.MeshStandardMaterial({ color: 0xffffff, map: sandTexture(), bumpMap: sandTexture(), bumpScale: 2.5, roughness: 1, side: THREE.DoubleSide });
+    const sand = new THREE.MeshStandardMaterial({ color: 0xffffff, map: sandTexture(), bumpMap: sandTexture(true), bumpScale: 4, roughness: 1, side: THREE.DoubleSide });
     const N = 46;
     const pos = [];
     const uv = [];
@@ -917,7 +968,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     const base = bx(18, 9, FIELD.len, m0(0x6e6a63), 0, -4.6, FIELD.z0 + FIELD.len / 2, field);
     base.castShadow = false;
     // the rocks: a row of the highest of the mission across the way at 45 %, small ones elsewhere
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b4a38, roughness: 1, flatShading: true });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x86604a, map: sandTexture(), bumpMap: sandTexture(true), bumpScale: 6, roughness: 1, flatShading: true });
     const hRock = (ch?.obstacleM ?? 0.3) * RU * SCALE_OF.rov;
     const rock = (x, zp, h) => {
       const r = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.max(0.3, h * 0.75), 0), rockMat);
@@ -940,7 +991,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     hall.group.add(field);
     // the Moon: the same ground and rocks, grey in place of red
     if (ch.body === "moon") {
-      const grey = new THREE.MeshStandardMaterial({ color: 0x8b8d92, bumpMap: sandTexture(), bumpScale: 3, roughness: 1, side: THREE.DoubleSide });
+      const grey = new THREE.MeshStandardMaterial({ color: 0x8b8d92, bumpMap: sandTexture(true), bumpScale: 5, roughness: 1, side: THREE.DoubleSide });
       field.traverse((o) => o.isMesh && (o.material = grey));
     }
   }

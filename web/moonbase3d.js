@@ -1590,7 +1590,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (test) endTest(true);
       buildParts(d);
     },
-    check() {},
+    check(ok, text) {
+      // the film is over and the mission is judged: a miss is told on red, as the blackout is
+      if (ok) return;
+      message.classList.add("bad");
+      if (!message.classList.contains("bad-told")) message.textContent = `${message.textContent} ${text}`.trim();
+    },
     showBuild() {
       book?.show(2);
     },
@@ -1692,6 +1697,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     Object.assign(want, DAY_LIGHT);
     M.window.emissiveIntensity = 0.12;
     if (silent) message.hidden = true;
+    message.classList.remove("bad", "bad-told");
     drawGuide();
     done?.(judge);
   }
@@ -1702,6 +1708,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const cap = 0.8 * design.batteryKwh;
     test = { D: Math.min(40, Math.max(12, design.days * 0.25)), tDay: 0, soc: cap, cap, minPct: 100, d: design, a: analysis, over: false, since: 0, done };
     message.hidden = false;
+    message.classList.remove("bad", "bad-told");
     message.textContent = "";
     camera.position.lerp(HOME, 1);
     controls.target.copy(AIM);
@@ -1717,6 +1724,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (T.since > 9) {
         endTest(false);
         message.hidden = true;
+        message.classList.remove("bad", "bad-told");
       }
       return;
     }
@@ -1770,6 +1778,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       T.over = true;
       T.dark = true;
       message.textContent = tx.blackout(day);
+      message.classList.add("bad", "bad-told");
       M.window.emissiveIntensity = 0.0;
     } else if (T.tDay >= T.d.days) {
       T.over = true;

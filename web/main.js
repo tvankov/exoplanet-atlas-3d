@@ -4201,6 +4201,7 @@ function approachPlanet(name, rate = 1.3) {
   else selectBody(solar, body, true); // the story and the menus as for any visit; its own flight is replaced below
   tellOwnStory(); // the workshop is going to open: the text of the place (the Earth as the point of reference of the map) is not read over it
   flight = null;
+  document.body.classList.add("diving"); // the shortcut cards step aside while the flight goes down to a workshop
   const mesh = body.mesh;
   const R = mesh.geometry.parameters.radius * mesh.scale.x * (moon ? moon.parent.mesh.scale.x : 1);
   approach = { body, R, site: moon ? { lat: -84, lon: 0 } : null, start: null, minDistance: controls.minDistance, upFrom: new THREE.Vector3(0, 1, 0), fired: false };
@@ -4283,6 +4284,7 @@ function releaseApproach(flyOut = true) {
   if (!approach) return;
   controls.minDistance = approach.minDistance;
   approach = null;
+  document.body.classList.remove("diving");
   if (!realScale) {
     camera.near = 0.01;
     camera.updateProjectionMatrix();
