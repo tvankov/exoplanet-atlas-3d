@@ -239,11 +239,7 @@ export function chapters(lang, panel, groups) {
     return b;
   });
   bar.append(...tabs);
-  const nexts = t.names.slice(1).map((name, i) => button(`ch-next ch-${i + 2}`, `${t.next.replace("%s", name)} →`, () => show(i + 1)));
-  nexts.forEach((next, i) => {
-    groups[i].at(-1).after(next);
-    groups[i].push(next);
-  });
+  // (no "Next: …" button at the end of a chapter any more: the tabs and the line "what next" lead on, and every pixel counts)
   let now = 0;
   const show = (n) => {
     const moved = n !== now;
