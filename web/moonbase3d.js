@@ -1688,7 +1688,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   {
     const [understand, mission, build, check] = widget.parts;
     book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]]);
-    guide.before(book.bar);
+    panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
   }
 
   // ---- the test: a stay on the Moon in fast motion

@@ -1375,7 +1375,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   {
     const [understand, mission, build, check] = widget.parts;
     book = chapters(lang, panel, [[guide, ...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
-    guide.before(book.bar);
+    panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
     guide.after(...peek.nodes);
   }
   if (!design) return { close: () => root.remove() };

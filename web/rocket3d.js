@@ -1184,7 +1184,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (titleCard) panel.prepend(titleCard);
     const [understand, mission, build, check] = widget.parts;
     book = chapters(lang, panel, [[...peek.nodes, ...understand, note], [...mission], [...build], [...check]]);
-    (titleCard ?? widget).after(book.bar, ...peek.nodes);
+    (titleCard ?? widget).after(...peek.nodes);
+    panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
   }
 
   // ---- the other workshops are places of this island: the camera flies to the hall or the field, and the workshop opens there

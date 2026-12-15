@@ -8216,3 +8216,24 @@ button.rk-next-go {
   font-size: 12.5px;
   line-height: 1.25;
 }
+
+/* the chapter tabs at the very top of the panel, one slim row */
+.island-panel:has(> .ch-tabs) {
+  padding-top: 4px;
+}
+.island-panel > .ch-tabs {
+  top: 0;
+  margin-bottom: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+.island-panel > .ch-tabs button.ch-tab {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 2px;
+}
+.rk-next {
+  top: 46px;
+}
