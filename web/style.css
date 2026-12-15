@@ -7960,10 +7960,20 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
   box-shadow: 0 0 0 1px rgba(150, 215, 255, 0.55) inset;
 }
 
-/* the two groups of the simulations and the programmes: the steps one under the other; the locked ones are pale */
-.sims-group {
-  margin: 18px 0 8px;
-  font-size: 1.15em;
+/* the two sub-menus of the simulations and the programmes: the steps one under the other; the locked ones are pale */
+.ch-tabs.sims-tabs {
+  position: static;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 10px;
+}
+.sims-tab-art {
+  width: 44px;
+  height: 44px;
+}
+.sims-tab-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .sims-plan {
   margin: 0 0 10px;
@@ -8018,6 +8028,6 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
 .uni-area.sims-opening .sims-plan > :not(.chosen),
 .uni-area.sims-opening .sims-plan:not(:has(.chosen)),
 .uni-area.sims-opening .sims-later,
-.uni-area.sims-opening .sims-group {
+.uni-area.sims-opening .sims-tabs {
   display: none;
 }

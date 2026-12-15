@@ -160,6 +160,13 @@ const PROGRAMS = {
   },
 };
 
+const MENU_KEY = "sims-menu"; // which of the two sub-menus was open last
+// the pictures of the two sub-menus: a rocket on its way to a moon, and a compass
+const MENU_ART = [
+  `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="35" cy="13" r="10" fill="#c9ced9"/><circle cx="32" cy="10" r="2.4" fill="#99a1b3"/><circle cx="39" cy="16" r="2" fill="#99a1b3"/><path d="M29 19Q14 23 12 37" stroke="#7fb8ff" stroke-width="2" stroke-dasharray="3 3" fill="none"/><g transform="rotate(42 17 29)"><path d="M17 16q6 6 6 15v7H11v-7q0-9 6-15z" fill="#f2f5fb"/><circle cx="17" cy="27" r="3" fill="#2f8cff"/><path d="M11 32l-5 8h5zM23 32l5 8h-5z" fill="#ff6b6b"/><path d="M13 39h8l-4 8z" fill="#ffb347"/></g></svg>`,
+  `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#16305c" stroke="#8fd0ff" stroke-width="2.5"/><path d="M33 15l-6 12-12 6 6-12z" fill="#f2f5fb"/><path d="M33 15l-6 12-6-6z" fill="#ff6b6b"/><circle cx="24" cy="24" r="2.4" fill="#16305c"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4" stroke="#8fd0ff" stroke-width="2" stroke-linecap="round"/></svg>`,
+];
+
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
 // how fast the height shrinks in the dive, as a share of itself per second (the same on the map and on the island)
 const DIVE_RATE = 1.3;
@@ -199,7 +206,10 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     });
   };
   const plan = PROGRAMS[lang] ?? PROGRAMS.en;
-  const nodes = [el("p", "hint sims-intro", tx.intro), el("h2", "sims-group", plan.programmes), el("p", "hint sims-intro", plan.sub)];
+  // two sub-menus, as the chapters of a workshop: the programmes and everything to explore freely
+  const programmes = el("div", "sims-menu");
+  const free = el("div", "sims-menu");
+  programmes.append(el("p", "hint sims-intro", plan.sub));
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
   for (const id of Object.keys(PROGRAMMES)) {
@@ -222,7 +232,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       });
       box.append(row);
     });
-    nodes.push(box);
+    programmes.append(box);
   }
   const later = el("div", "sims-list sims-later");
   for (const [name, sub] of Object.values(plan.soon)) {
@@ -234,7 +244,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     card.append(text, el("span", "sims-card-tag", tx.soon));
     later.append(card);
   }
-  nodes.push(later, el("h2", "sims-group", plan.free));
+  programmes.append(later);
   for (const kind of Object.keys(tx.kinds)) {
     const list = el("div", "sims-list");
     for (const sim of SIMS.filter((s) => s.kind === kind)) {
@@ -252,7 +262,29 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         card.addEventListener("click", () => enter(card, sim));
       list.append(card);
     }
-    nodes.push(el("h3", "sims-kind", tx.kinds[kind]), list);
+    free.append(el("h3", "sims-kind", tx.kinds[kind]), list);
   }
-  return nodes;
+  const bar = el("div", "ch-tabs sims-tabs");
+  bar.setAttribute("role", "tablist");
+  const menus = [programmes, free];
+  const tabs = [plan.programmes, plan.free].map((name, i) => {
+    const b = el("button", `ch-tab ch-${i + 1}`);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    const art = el("span", "sims-tab-art");
+    art.innerHTML = MENU_ART[i];
+    b.append(art, el("span", "", name));
+    b.addEventListener("click", () => {
+      localStorage.setItem(MENU_KEY, String(i));
+      show(i);
+    });
+    return b;
+  });
+  const show = (n) => {
+    tabs.forEach((b, i) => b.setAttribute("aria-selected", String(i === n)));
+    menus.forEach((menu, i) => menu.classList.toggle("ch-off", i !== n));
+  };
+  bar.append(...tabs);
+  show(localStorage.getItem(MENU_KEY) === "1" ? 1 : 0);
+  return [el("p", "hint sims-intro", tx.intro), bar, ...menus];
 }
