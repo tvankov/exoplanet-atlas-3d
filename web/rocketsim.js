@@ -726,6 +726,7 @@ const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) 
 export function rocketWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const act = activeSave(store, clean, lang);
+  dropLost(store);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
   let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
@@ -835,7 +836,10 @@ export function rocketWidget(lang, store, hooks = {}) {
     flight = null;
     drawAll();
   };
+  const next = nextBar(lang);
+  next.mission = nextMission(store, CHALLENGES.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], (id) => selectChallenge(CHALLENGES.find((c) => c.id === id)));
   const drawChallenges = () => {
+    next.refresh();
     missionCount.textContent = tx.missionOf(CHALLENGES.indexOf(challenge) + 1, CHALLENGES.length);
     nums.replaceChildren(
       ...CHALLENGES.map((c) => {
@@ -1074,7 +1078,6 @@ export function rocketWidget(lang, store, hooks = {}) {
   const statsHead = el("div", "rk-card-head");
   statsHead.append(el("h4", "", tx.statsTitle));
   const ready = el("p", "rk-ready");
-  const next = nextBar(lang);
   ready.setAttribute("role", "status");
   stats.append(statsHead, ready, statRow, barRow, goalOut, twrOut, detail.d);
   foldable(stats, statsHead, "stats"); // (whether it lifts off and is fast enough is in the checklist of the mission above; the reason shows only when it does not lift off)
@@ -1245,12 +1248,15 @@ export function rocketWidget(lang, store, hooks = {}) {
     const words = passed && !saved() ? savedText(lang).unsaved : challenge.dvMs && v === "ok" ? tx[`${challenge.id}Ok`] : challenge.dvMs && v === "slow" ? tx[`${challenge.id}Slow`] : tx.verdicts[v];
     hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, words);
     verdictOut.textContent = words;
+    const pid = builtFor(store, design, clean);
     if (passed && saved())
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
         s.built ??= {};
         s.built[challenge.id] = structuredClone(design);
+        s.builtOf ??= {};
+        s.builtOf[challenge.id] = pid;
       }, challenge.id);
     showResult();
     drawChallenges();
@@ -1270,11 +1276,11 @@ export function rocketWidget(lang, store, hooks = {}) {
   name.placeholder = tx.saveName;
   name.setAttribute("aria-label", tx.saveName);
   const saveDesign = (given) => {
-    const label = given.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+    const label = `${given.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`} · ${tx.chShort[challenge.id]}`;
     const id = `r${Date.now().toString(36)}`;
     act.pick(id);
     store.set((s) => {
-      s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+      s.projects = [{ id, name: label, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
     });
     drawList();
     redrawSaved();
@@ -1300,6 +1306,7 @@ export function rocketWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
+                if (dropLost(store)) drawChallenges();
                 drawList();
                 redrawSaved();
               })

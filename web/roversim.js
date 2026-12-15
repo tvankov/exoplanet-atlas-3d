@@ -20,7 +20,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating, MARGIN } from "./rover-model.js";
@@ -602,6 +602,7 @@ export function roverWidget(lang, store, hooks = {}) {
   // ---- the cards: head, result, quick guide, missions, the rover (wheels), energy, instruments, the numbers, the send button at the foot
   const kit = kitText(lang);
   const act = activeSave(store, clean, lang);
+  dropLost(store);
   const foldable = folds("rover-folds"); // the cards keep their state in this browser
   const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
   const head = headBar(ROVER_SVG, tx.title, tx.sub);
@@ -666,6 +667,12 @@ export function roverWidget(lang, store, hooks = {}) {
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
   const next = nextBar(lang);
+  next.mission = nextMission(store, CHALLENGES.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], selectChallenge);
+  const draw0 = missions.draw;
+  missions.draw = (id) => {
+    draw0(id);
+    next.refresh();
+  };
   const touched = (n) => {
     delete design.type; // a part was changed: from now on it is the visitor's own design
     guide.to(n);
@@ -843,7 +850,7 @@ export function roverWidget(lang, store, hooks = {}) {
     if (!act.id) {
       const id = `m${Date.now().toString(36)}`;
       store.set((s) => {
-        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1} · ${tx.chShort[challenge.id]}`, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       act.pick(id);
     }
@@ -902,12 +909,15 @@ export function roverWidget(lang, store, hooks = {}) {
     verdictOut.textContent = r.ok && !saved() ? savedText(lang).unsaved : r.ok ? tx.verdictOk : r.stuck != null ? `${tx.stuckAt} ${tx.verdictNo}` : tx.verdictNo;
     hooks.run?.(r, verdictOut.textContent);
     store.set((s) => (s.last = structuredClone(design)));
+    const pid = builtFor(store, design, clean);
     if (r.ok && saved())
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
         s.built ??= {};
         s.built[challenge.id] = structuredClone(design);
+        s.builtOf ??= {};
+        s.builtOf[challenge.id] = pid;
       });
     showResult(r);
     missions.draw(challenge.id);
@@ -939,6 +949,7 @@ export function roverWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
+                if (dropLost(store)) missions.draw(challenge.id);
                 drawList();
                 drawMarks();
               })
@@ -955,11 +966,11 @@ export function roverWidget(lang, store, hooks = {}) {
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
-      const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      const label = `${name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`} · ${tx.chShort[challenge.id]}`;
       const id = `m${Date.now().toString(36)}`;
       act.pick(id);
       store.set((s) => {
-        s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: label, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       name.value = "";
       drawList();

@@ -3,7 +3,7 @@
 // (station3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in station-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
+import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, stationPicture } from "./picts.js";
 import { DEFAULT_DESIGN, CHALLENGES, clean, analyse, checks, meets, solveDesign, rating, MARGIN } from "./station-model.js";
@@ -509,6 +509,12 @@ export function stationWidget(lang, store, hooks = {}) {
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
   const next = nextBar(lang);
+  next.mission = nextMission(store, CHALLENGES.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], selectChallenge);
+  const draw0 = missions.draw;
+  missions.draw = (id) => {
+    draw0(id);
+    next.refresh();
+  };
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 600) / 5) * 5;
     design.crew = +crewIn.value;
@@ -629,7 +635,7 @@ export function stationWidget(lang, store, hooks = {}) {
     if (!act.id) {
       const id = `r${Date.now().toString(36)}`;
       store.set((s) => {
-        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1} · ${tx.chShort[challenge.id]}`, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       act.pick(id);
     }
@@ -751,11 +757,11 @@ export function stationWidget(lang, store, hooks = {}) {
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
-      const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      const label = `${name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`} · ${tx.chShort[challenge.id]}`;
       const id = `r${Date.now().toString(36)}`;
       act.pick(id);
       store.set((s) => {
-        s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: label, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       name.value = "";
       drawList();

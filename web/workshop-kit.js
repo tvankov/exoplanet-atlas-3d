@@ -401,10 +401,10 @@ export function activeSave(store, clean, lang) {
 
 // ---- "what next": a line that stays on top of the panel and always names the one thing to do now
 const NEXT = {
-  en: { now: "Next", left: (n) => `${n} open`, ready: "Ready", press: "Go to the test", todo: "What to do now", fix: "Go there" },
-  de: { now: "Als Nächstes", left: (n) => `${n} offen`, ready: "Bereit", press: "Zum Test", todo: "So geht es weiter", fix: "Dorthin" },
-  ja: { now: "次にやること", left: (n) => `残り${n}`, ready: "準備完了", press: "テストへ", todo: "次にすること", fix: "そこへ" },
-  bg: { now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", todo: "Какво да направиш", fix: "Натам" },
+  en: { now: "Next", left: (n) => `${n} open`, ready: "Ready", press: "Go to the test", nextM: "Mission done", todo: "What to do now", fix: "Go there" },
+  de: { now: "Als Nächstes", left: (n) => `${n} offen`, ready: "Bereit", press: "Zum Test", nextM: "Mission geschafft", todo: "So geht es weiter", fix: "Dorthin" },
+  ja: { now: "次にやること", left: (n) => `残り${n}`, ready: "準備完了", press: "テストへ", nextM: "ミッション達成", todo: "次にすること", fix: "そこへ" },
+  bg: { now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", nextM: "Мисията е изпълнена", todo: "Какво да направиш", fix: "Натам" },
 };
 export const nextText = (lang) => NEXT[lang] ?? NEXT.en;
 // What a row asks for, as text: "500–600 km", "≥ 420 W", "≤ 1,200 kg". c.goal comes from the checks of the model; nothing when it has none.
@@ -433,9 +433,23 @@ export function nextBar(lang) {
   const t = nextText(lang);
   const box = el("div", "rk-next");
   box.hidden = true;
+  let last = null;
+  box.mission = null; // () => null | "all" | { name, go }: where the mission list stands (set by the workshop)
+  box.refresh = () => last && box.say(...last);
   box.say = (items, press) => {
+    last = [items, press];
     const open = items.filter(([ok]) => !ok);
+    const m = box.mission?.();
+    if (m === "all") {
+      box.hidden = true; // every mission is done: nothing left to point at
+      return;
+    }
     box.hidden = false;
+    if (m) {
+      box.className = "rk-next go";
+      box.replaceChildren(el("small", "", t.nextM), button("rk-next-go", `${m.name} →`, m.go));
+      return;
+    }
     box.className = `rk-next ${open.length === 0 ? "go" : open.length === 1 ? "almost" : "stop"}`;
     if (open.length === 0) {
       box.replaceChildren(el("small", "", t.ready), button("rk-next-go", `${t.press} →`, press));
@@ -446,6 +460,37 @@ export function nextBar(lang) {
     box.replaceChildren(el("small", "", `${t.now} · ${t.left(open.length)}`), fix ? button("rk-next-go", `${label} →`, fix) : el("strong", "", label));
   };
   return box;
+}
+
+// the mission that is next: the first one after this one that is not done (null while this one is open, "all" when none is left)
+export function nextMission(store, ids, current, nameOf, select) {
+  return () => {
+    const now = current();
+    if (!store.get().done?.[now]) return null;
+    const i = ids.indexOf(now);
+    const nxt = [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((id) => !store.get().done?.[id]);
+    return nxt ? { name: nameOf(nxt), go: () => select(nxt) } : "all";
+  };
+}
+
+// A mission counts only while the design that did it still exists: a deleted one takes its mission back (its stars with it).
+export const builtFor = (store, design, clean) => {
+  const now = JSON.stringify(clean(design));
+  return (store.get().projects ?? []).find((p) => JSON.stringify(clean(p.design)) === now)?.id ?? null;
+};
+export function dropLost(store) {
+  const s0 = store.get();
+  const lost = Object.keys(s0.builtOf ?? {}).filter((id) => !(s0.projects ?? []).some((p) => p.id === s0.builtOf[id]));
+  if (!lost.length) return false;
+  store.set((s) => {
+    for (const id of lost) {
+      delete s.done?.[id];
+      delete s.stars?.[id];
+      delete s.built?.[id];
+      delete s.builtOf?.[id];
+    }
+  });
+  return true;
 }
 
 export function resultCard() {

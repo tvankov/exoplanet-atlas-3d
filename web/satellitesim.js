@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating, BODIES } from "./satellite-model.js";
@@ -450,6 +450,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
   const kit = kitText(lang);
   const act = activeSave(store, clean, lang);
+  dropLost(store);
   const nf = (v, d = 0) => numText(lang, v, d);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
@@ -612,6 +613,12 @@ export function satelliteWidget(lang, store, hooks = {}) {
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
   const next = nextBar(lang);
+  next.mission = nextMission(store, CHALLENGES.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], selectChallenge);
+  const draw0 = missions.draw;
+  missions.draw = (id) => {
+    draw0(id);
+    next.refresh();
+  };
   const shape = () => {
     design.altKm = Math.round(fromLog(+altIn.value, 300, 40000) / 10) * 10;
     design.incDeg = +incIn.value;
@@ -742,7 +749,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     if (!act.id) {
       const id = `s${Date.now().toString(36)}`;
       store.set((s) => {
-        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1} · ${tx.chShort[challenge.id]}`, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       act.pick(id);
     }
@@ -798,12 +805,15 @@ export function satelliteWidget(lang, store, hooks = {}) {
     verdictOut.textContent = ok ? tx.verdictOk : passed ? savedText(lang).unsaved : tx.verdictNo;
     guide.set(4);
     store.set((s) => (s.last = structuredClone(design)));
+    const pid = builtFor(store, design, clean);
     if (ok)
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
         s.built ??= {};
         s.built[challenge.id] = structuredClone(design);
+        s.builtOf ??= {};
+        s.builtOf[challenge.id] = pid;
       });
     showResult(ok);
     hooks.check?.(ok, verdictOut.textContent);
@@ -836,6 +846,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
+                if (dropLost(store)) missions.draw(challenge.id);
                 drawList();
                 drawMarks();
               })
@@ -852,11 +863,11 @@ export function satelliteWidget(lang, store, hooks = {}) {
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
-      const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      const label = `${name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`} · ${tx.chShort[challenge.id]}`;
       const id = `s${Date.now().toString(36)}`;
       act.pick(id);
       store.set((s) => {
-        s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: label, mission: challenge.id, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       name.value = "";
       drawList();

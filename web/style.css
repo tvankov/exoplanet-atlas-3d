@@ -8199,3 +8199,20 @@ button.rk-next-go {
 .island-panel .rk-check button.rk-fix::after {
   float: none;
 }
+
+/* the line "what next" is small: a third of the width, at the right */
+.rk-next {
+  width: 36%;
+  min-width: 150px;
+  margin-left: auto;
+  padding: 6px 8px;
+  gap: 3px;
+}
+.rk-next small {
+  font-size: 10px;
+}
+button.rk-next-go {
+  padding: 5px 8px;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
