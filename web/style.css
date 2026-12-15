@@ -7962,13 +7962,14 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
 
 /* the two sub-menus of the simulations and the programmes: the steps one under the other; the locked ones are pale */
 .ch-tabs.sims-tabs {
-  position: static;
+  top: 52px; /* stays in sight under the areas of the panel while the list is scrolled */
+  z-index: 2;
   grid-template-columns: repeat(2, 1fr);
   margin-bottom: 10px;
 }
 .sims-tab-art {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
 }
 .sims-tab-art svg {
   display: block;
