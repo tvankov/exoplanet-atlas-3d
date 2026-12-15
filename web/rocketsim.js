@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission } from "./workshop-kit.js";
+import { kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
@@ -849,10 +849,12 @@ export function rocketWidget(lang, store, hooks = {}) {
     mission.replaceChildren(icon, text);
   };
   // what the mission needs, ticked off as the rocket changes
+  const saved = () => isSaved(store, design, clean);
   const drawChecklist = (r) => {
     const items = [[r.lifts, tx.chkLift, "lift"]];
     if (challenge.id !== "liftoff") items.push([r.dv >= needMs(challenge), tx.chkSpeed(num(tx, needMs(challenge))), "speed"]);
     items.push([design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"]);
+    items.push([saved(), savedText(lang).row, "saved"]);
     checklist.replaceChildren(
       ...items.map(([ok, text, id]) => {
         const li = el("li", ok ? "ok" : "no");
@@ -1070,12 +1072,16 @@ export function rocketWidget(lang, store, hooks = {}) {
   const result = el("section", "rk-card rk-result");
   result.hidden = true;
   // from a missing line to where it is set: the engines and tanks of the stages, or the payload
-  const places = { lift: () => stagesBox, speed: () => stagesBox, payload: () => payloadBlock, mass: () => stagesBox };
-  const goTo = (id) => leadTo(places[id](), hooks.showBuild);
+  const places = { lift: () => stagesBox, speed: () => stagesBox, payload: () => payloadBlock, mass: () => stagesBox, saved: () => saveRow };
+  const goTo = (id) => {
+    if (id === "saved") savePart.d.open = true;
+    leadTo(places[id](), hooks.showBuild);
+  };
   const showResult = () => {
     const rt = rating(design, challenge);
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
-    const ok = meets(design, challenge);
+    const ok = meets(design, challenge) && saved();
+    const stars = ok ? rt.stars : 0;
     const row = (got, text, id) => {
       const li = el("li", got ? "ok" : "no");
       li.append(el("i", "", got ? "★" : "☆"), !got && id ? button("rk-fix", text, () => goTo(id)) : text);
@@ -1089,13 +1095,14 @@ export function rocketWidget(lang, store, hooks = {}) {
       list.append(row(r.lifts, tx.chkLift, "lift"));
       if (challenge.id !== "liftoff") list.append(row(r.dv >= needMs(challenge), tx.chkSpeed(num(tx, needMs(challenge))), "speed"));
       list.append(row(design.payloadT >= challenge.payloadT, tx.chkPayload(num(tx, challenge.payloadT)), "payload"));
+      list.append(row(saved(), savedText(lang).row, "saved"));
     }
     const big = el("div", "rk-bigstars");
-    big.setAttribute("aria-label", tx.stars(rt.stars));
-    big.textContent = "★".repeat(rt.stars) + "☆".repeat(3 - rt.stars);
-    result.replaceChildren(big, el("h4", "", tx.resultTitle[rt.stars]), el("p", "hint", tx.resultNums(num(tx, Math.max(0, r.dv)), num(tx, design.payloadT, 1), num(tx, r.liftoffKg / 1000))), list);
+    big.setAttribute("aria-label", tx.stars(stars));
+    big.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    result.replaceChildren(big, el("h4", "", tx.resultTitle[stars]), el("p", "hint", tx.resultNums(num(tx, Math.max(0, r.dv)), num(tx, design.payloadT, 1), num(tx, r.liftoffKg / 1000))), list);
     result.hidden = false;
-    if (rt.stars > 0)
+    if (stars > 0)
       store.set((st) => {
         st.stars ??= {};
         st.stars[challenge.id] = Math.max(st.stars[challenge.id] ?? 0, rt.stars);
@@ -1125,7 +1132,8 @@ export function rocketWidget(lang, store, hooks = {}) {
       why === "payload" ? `${tx.verdicts.payload} (${tx.payload(num(tx, challenge.payloadT, 1))})`
       : why === "heavy" ? tx.statusWeak
       : why === "slow" ? tx.slowSub(num(tx, needMs(challenge) - dv))
-      : tx.statusOk; // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
+      : saved() ? tx.statusOk
+      : savedText(lang).unsaved; // thrust smaller than weight: in red, it is the reason the rocket stays on the pad
     const lines = [...r.stages.map((s, i) => tx.dvStage(i + 1, num(tx, s.dv), num(tx, s.burn)))];
     if (challenge.gravityLoss && r.lifts) lines.push(tx.loss(num(tx, r.stages[0].loss))); // a rocket that does not lift off has no flight to lose speed in
     numbers.replaceChildren(...lines.map((l) => el("p", "", l)));
@@ -1222,10 +1230,11 @@ export function rocketWidget(lang, store, hooks = {}) {
     store.set((s) => (s.last = structuredClone(design))); // the last rocket comes back at the next visit
     go.textContent = tx.again;
     const v = verdict(design, challenge);
-    const words = challenge.dvMs && v === "ok" ? tx[`${challenge.id}Ok`] : challenge.dvMs && v === "slow" ? tx[`${challenge.id}Slow`] : tx.verdicts[v];
+    const passed = meets(design, challenge);
+    const words = passed && !saved() ? savedText(lang).unsaved : challenge.dvMs && v === "ok" ? tx[`${challenge.id}Ok`] : challenge.dvMs && v === "slow" ? tx[`${challenge.id}Slow`] : tx.verdicts[v];
     hooks.launch?.(analyse(design, { gravityLoss: !!challenge.gravityLoss }), v, words);
     verdictOut.textContent = words;
-    if (meets(design, challenge))
+    if (passed && saved())
       store.set((s) => {
         s.done ??= {};
         s.done[challenge.id] ??= Date.now();
@@ -1255,7 +1264,10 @@ export function rocketWidget(lang, store, hooks = {}) {
       s.projects = [{ id: `r${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
     });
     drawList();
+    redrawSaved();
   };
+  // after saving or deleting: the list of the mission is ticked anew (without building the rocket again in the middle of a flight)
+  const redrawSaved = () => (flight ? drawChecklist(analyse(design, { gravityLoss: !!challenge.gravityLoss })) : readout());
   const drawList = () => {
     const projects = store.get().projects ?? [];
     nameSaved(savePart.d, kitText(lang), projects.length);
@@ -1274,6 +1286,7 @@ export function rocketWidget(lang, store, hooks = {}) {
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
                 drawList();
+                redrawSaved();
               })
             );
             return row;

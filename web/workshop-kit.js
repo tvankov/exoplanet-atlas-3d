@@ -328,6 +328,20 @@ let saves = () => ({});
 export const setSaves = (read) => (saves = read);
 export const otherSaves = () => saves() ?? {};
 
+// In the rocket, satellite and rover workshops a mission counts only when the design that does it is saved.
+const SAVED = {
+  en: { row: "Design saved", unsaved: "Almost: save your design first (“Save”), then try again." },
+  de: { row: "Entwurf gespeichert", unsaved: "Fast geschafft: Speichere zuerst deinen Entwurf („Speichern“) und versuch es dann noch einmal." },
+  ja: { row: "設計を保存した", unsaved: "あと少し：まず設計を保存してから、もう一度試そう。" },
+  bg: { row: "Проектът е запазен", unsaved: "Почти: първо запази проекта си („Запази“) и опитай пак." },
+};
+export const savedText = (lang) => SAVED[lang] ?? SAVED.en;
+// is exactly this design among the saved ones?
+export function isSaved(store, design, clean) {
+  const now = JSON.stringify(clean(design));
+  return (store.get().projects ?? []).some((p) => JSON.stringify(clean(p.design)) === now);
+}
+
 export function resultCard() {
   const c = el("section", "rk-card rk-result");
   c.hidden = true;
