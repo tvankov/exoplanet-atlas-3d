@@ -559,6 +559,13 @@ export function satelliteWidget(lang, store, hooks = {}) {
     solving.hide();
     challenge = CHALLENGES.find((c) => c.id === id);
     result.hide();
+    const built = store.get().built?.[id]; // what was built for this mission before comes back, and its saved design is chosen
+    if (built) {
+      design = clean(built);
+      syncControls();
+      act.match(design);
+      queueMicrotask(drawList);
+    }
     wear();
     rebuildOrbit();
     rebuildSat();

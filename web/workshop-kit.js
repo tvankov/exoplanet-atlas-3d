@@ -360,6 +360,11 @@ export function activeSave(store, clean, lang) {
     pick(v) {
       id = v;
     },
+    // a design that was built for a mission comes back: the saved one that is the same is chosen (none, when it was deleted)
+    match(design) {
+      const now = JSON.stringify(clean(design));
+      id = (store.get().projects ?? []).find((p) => JSON.stringify(clean(p.design)) === now)?.id ?? null;
+    },
     // the design has changed: the chosen one follows it; true when something was written
     follow(design) {
       const p = mine();

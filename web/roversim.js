@@ -627,6 +627,13 @@ export function roverWidget(lang, store, hooks = {}) {
   const selectChallenge = (id) => {
     solving.hide();
     challenge = CHALLENGES.find((c) => c.id === id);
+    const built = store.get().built?.[id]; // what was built for this mission before comes back, and its saved design is chosen
+    if (built) {
+      design = clean(built);
+      syncControls();
+      act.match(design);
+      queueMicrotask(drawList);
+    }
     progress = 0;
     run_ = null;
     verdictOut.textContent = "";

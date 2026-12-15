@@ -825,6 +825,12 @@ export function rocketWidget(lang, store, hooks = {}) {
   const selectChallenge = (c) => {
     solveNote.hidden = true;
     challenge = c;
+    const built = store.get().built?.[c.id]; // what was built for this mission before comes back, and its saved design is chosen
+    if (built) {
+      design = clean(built);
+      act.match(design);
+      queueMicrotask(drawList);
+    }
     if (design.payloadT < c.payloadT) design.payloadT = c.payloadT;
     flight = null;
     drawAll();
