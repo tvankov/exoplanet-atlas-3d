@@ -3,7 +3,8 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { partsFigure } from "./guide-parts.js";
 import { launches, PROGRAMMES } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, SITES, missionsOf, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
@@ -522,6 +523,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   };
   const tx = textOf(lang, world);
   const kit = kitText(lang);
+  const act = activeSave(store, clean, lang);
   const nf = (v, d = 0) => numText(lang, v, d);
   // the two worlds keep their own last design
   const lastKey = world === "mars" ? "lastMars" : "last";
@@ -543,6 +545,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   let checkBtn = null;
   const guide = guideCard({
     kit,
+    parts: partsFigure("moonbase", lang),
     goal: tx.guideGoal,
     steps: tx.steps,
     foldable,
@@ -637,6 +640,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   // the picture on the Moon is told of a change at most every 150 ms (it builds the parts anew each time)
   const notify = bundled(() => hooks.change?.(structuredClone(design), analyse(design), challenge));
   const readout = () => {
+    if (act.follow(design)) drawList();
     drawPicts();
     const r = analyse(design);
     outs.crew.textContent = `${tx.crew}: ${design.crew}`;
@@ -712,9 +716,13 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   });
 
   const saveNow = () => {
-    store.set((s) => {
-      s.projects = [{ id: `m${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
-    });
+    if (!act.id) {
+      const id = `m${Date.now().toString(36)}`;
+      store.set((s) => {
+        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+      });
+      act.pick(id);
+    }
     drawList();
   };
   placeCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), placeCard.head.querySelector(".rk-chev"));
@@ -808,25 +816,32 @@ export function moonbaseWidget(lang, store, hooks = {}) {
               el("span", "", `${p.name} · ${clean(p.design).crew} · ${nf(clean(p.design).days)} d`),
               button("uni-link", tx.load, () => {
                 result.hide();
+                act.pick(p.id);
                 apply(p.design);
+                drawList();
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
                 drawList();
               })
             );
+            act.mark(row, p, drawList);
             return row;
           })
         : [el("p", "hint", tx.none)])
     );
+    const on = act.note();
+    if (on) list.append(on);
   };
   const saveRow = el("div", "uni-actions");
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
       const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      const id = `m${Date.now().toString(36)}`;
+      act.pick(id);
       store.set((s) => {
-        s.projects = [{ id: `m${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       name.value = "";
       drawList();

@@ -20,7 +20,8 @@
 import * as THREE from "three";
 import { el, button } from "./alphaplay.js";
 import { stage3d, numText, bundled } from "./sim3d.js";
-import { kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { partsFigure } from "./guide-parts.js";
 import { PICT, wheelPicture } from "./picts.js";
 import { LANDING_KG, DEFAULT_DESIGN, CHALLENGES, ROVERS, clean, analyse, run, solveDesign, rating, MARGIN } from "./rover-model.js";
 export * from "./rover-model.js";
@@ -600,6 +601,7 @@ export function roverWidget(lang, store, hooks = {}) {
 
   // ---- the cards: head, result, quick guide, missions, the rover (wheels), energy, instruments, the numbers, the send button at the foot
   const kit = kitText(lang);
+  const act = activeSave(store, clean, lang);
   const foldable = folds("rover-folds"); // the cards keep their state in this browser
   const hasPlayed = !!store.get().last && Object.keys(store.get().done ?? {}).length > 0;
   const head = headBar(ROVER_SVG, tx.title, tx.sub);
@@ -610,6 +612,7 @@ export function roverWidget(lang, store, hooks = {}) {
   let go = null;
   const guide = guideCard({
     kit,
+    parts: partsFigure("rover", lang),
     steps: tx.steps,
     foldable,
     shutAtFirst: hasPlayed,
@@ -821,15 +824,20 @@ export function roverWidget(lang, store, hooks = {}) {
   const saved = () => isSaved(store, design, clean);
   // what the mission asks for, ticked off; also after saving or deleting
   function drawMarks(r = run(design, challenge)) {
+    if (act.follow(design)) drawList();
     const marks = r.checks.map((c) => [c.ok, tx.rows[c.id]]);
     marks.push([saved(), savedText(lang).row]);
     missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved")]));
     ready.say(marks, tx.go);
   }
   const saveNow = () => {
-    store.set((s) => {
-      s.projects = [{ id: `m${Date.now().toString(36)}`, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
-    });
+    if (!act.id) {
+      const id = `m${Date.now().toString(36)}`;
+      store.set((s) => {
+        s.projects = [{ id, name: `${tx.title} ${(s.projects?.length ?? 0) + 1}`, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+      });
+      act.pick(id);
+    }
     drawList();
     drawMarks();
   };
@@ -916,7 +924,9 @@ export function roverWidget(lang, store, hooks = {}) {
               el("span", "", `${p.name} · ${nf(analyse(clean(p.design)).massKg)} kg`),
               button("uni-link", tx.load, () => {
                 result.hide();
+                act.pick(p.id);
                 apply(p.design);
+                drawList();
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -924,18 +934,23 @@ export function roverWidget(lang, store, hooks = {}) {
                 drawMarks();
               })
             );
+            act.mark(row, p, drawList);
             return row;
           })
         : [el("p", "hint", tx.none)])
     );
+    const on = act.note();
+    if (on) list.append(on);
   };
   const saveRow = el("div", "uni-actions");
   saveRow.append(
     name,
     button("uni-primary", tx.save, () => {
       const label = name.value.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+      const id = `m${Date.now().toString(36)}`;
+      act.pick(id);
       store.set((s) => {
-        s.projects = [{ id: `m${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+        s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
       });
       name.value = "";
       drawList();

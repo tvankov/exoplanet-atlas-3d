@@ -18,7 +18,8 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { partsFigure } from "./guide-parts.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
 
@@ -724,6 +725,7 @@ const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) 
 // with hooks.flat === false the flat picture is left out, because the island shows the rocket.
 export function rocketWidget(lang, store, hooks = {}) {
   const tx = textOf(lang);
+  const act = activeSave(store, clean, lang);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
   let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
@@ -786,7 +788,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const guideText = el("p", "rk-guide-text");
   const guideHead = el("div", "rk-card-head");
   guideHead.append(el("h4", "", tx.guideTitle));
-  guide.append(guideHead, el("p", "rk-goal-line", tx.guideGoal), guideSteps, guideText);
+  guide.append(guideHead, el("p", "rk-goal-line", tx.guideGoal), partsFigure("rocket", lang), guideSteps, guideText);
   foldable(guide, guideHead, "guide", !!store.get().last && Object.keys(store.get().done ?? {}).length > 0);
   const drawGuide = () => {
     guideSteps.replaceChildren(
@@ -900,7 +902,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const rocketCard = el("section", "rk-card");
   const rhead = el("div", "rk-card-head");
   const quickSave = button("rk-icon", "💾", () => {
-    saveDesign("");
+    if (!act.id) saveDesign("");
     quickSave.textContent = "✓";
     setTimeout(() => (quickSave.textContent = "💾"), 1400);
   });
@@ -1111,6 +1113,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   const verdictOut = el("strong", "rk-verdict");
   const readout = () => {
+    if (act.follow(design)) drawList();
     payloadOut.textContent = tx.payload(num(tx, design.payloadT, 1));
     drawPayload();
     const r = analyse(design, { gravityLoss: !!challenge.gravityLoss });
@@ -1260,8 +1263,10 @@ export function rocketWidget(lang, store, hooks = {}) {
   name.setAttribute("aria-label", tx.saveName);
   const saveDesign = (given) => {
     const label = given.trim().slice(0, 40) || `${tx.title} ${(store.get().projects?.length ?? 0) + 1}`;
+    const id = `r${Date.now().toString(36)}`;
+    act.pick(id);
     store.set((s) => {
-      s.projects = [{ id: `r${Date.now().toString(36)}`, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
+      s.projects = [{ id, name: label, t: Date.now(), design: structuredClone(design) }, ...(s.projects ?? [])].slice(0, MAX_PROJECTS);
     });
     drawList();
     redrawSaved();
@@ -1279,9 +1284,11 @@ export function rocketWidget(lang, store, hooks = {}) {
             row.append(
               el("span", "", `${p.name} · ${num(tx, r.dv / 1000, 1)} km/s · ${num(tx, p.design.payloadT, 1)} t`),
               button("uni-link", tx.load, () => {
+                act.pick(p.id);
                 design = clean(p.design);
                 flight = null;
                 drawAll();
+                drawList();
               }),
               button("uni-link", tx.del, () => {
                 store.set((s) => (s.projects = (s.projects ?? []).filter((x) => x.id !== p.id)));
@@ -1289,10 +1296,13 @@ export function rocketWidget(lang, store, hooks = {}) {
                 redrawSaved();
               })
             );
+            act.mark(row, p, drawList);
             return row;
           })
         : [el("p", "hint", tx.none)])
     );
+    const on = act.note();
+    if (on) list.append(on);
   };
   const saveRow = el("div", "uni-actions");
   saveRow.append(

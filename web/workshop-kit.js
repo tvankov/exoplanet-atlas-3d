@@ -144,13 +144,13 @@ export function card(title, foldable, key, extra = "", shutAtFirst = false) {
 }
 
 // The quick guide: a goal line and numbered steps (the open one is lit); steps = [[head, text], ...]. onStep(n) tells the workshop which part to light.
-export function guideCard({ kit, goal, steps, foldable, shutAtFirst = false, onStep = () => {} }) {
+export function guideCard({ kit, goal, parts = null, steps, foldable, shutAtFirst = false, onStep = () => {} }) {
   const c = el("section", "rk-card rk-guide area-quick");
   const head = el("div", "rk-card-head");
   head.append(el("h4", "", kit.guideTitle));
   const row = el("div", "rk-steps");
   const text = el("p", "rk-guide-text");
-  c.append(head, ...(goal ? [el("p", "rk-goal-line", goal)] : []), row, text);
+  c.append(head, ...(goal ? [el("p", "rk-goal-line", goal)] : []), ...(parts ? [parts] : []), row, text);
   foldable(c, head, "guide", shutAtFirst);
   let step = 1;
   const draw = () => {
@@ -340,6 +340,57 @@ export const savedText = (lang) => SAVED[lang] ?? SAVED.en;
 export function isSaved(store, design, clean) {
   const now = JSON.stringify(clean(design));
   return (store.get().projects ?? []).some((p) => JSON.stringify(clean(p.design)) === now);
+}
+
+// ---- a saved design can be chosen: from then on every change goes into it, so no new one has to be made
+const ACTIVE = {
+  en: { on: "✓ selected", off: "Release", note: (n) => `“${n}” is selected: every change is saved to it automatically.` },
+  de: { on: "✓ ausgewählt", off: "Lösen", note: (n) => `„${n}“ ist ausgewählt: jede Änderung wird dort automatisch gespeichert.` },
+  ja: { on: "✓ 選択中", off: "解除", note: (n) => `「${n}」を選択中です。変更はすべて自動で保存されます。` },
+  bg: { on: "✓ избран", off: "Откажи", note: (n) => `„${n}“ е избран: всяка промяна се записва в него автоматично.` },
+};
+export function activeSave(store, clean, lang) {
+  const T = ACTIVE[lang] ?? ACTIVE.en;
+  let id = null;
+  const mine = () => (store.get().projects ?? []).find((p) => p.id === id);
+  return {
+    get id() {
+      return id;
+    },
+    pick(v) {
+      id = v;
+    },
+    // the design has changed: the chosen one follows it; true when something was written
+    follow(design) {
+      const p = mine();
+      if (!p) {
+        id = null;
+        return false;
+      }
+      if (JSON.stringify(clean(p.design)) === JSON.stringify(clean(design))) return false;
+      store.set((s) => {
+        const q = (s.projects ?? []).find((x) => x.id === id);
+        if (q) {
+          q.design = structuredClone(design);
+          q.t = Date.now();
+        }
+      });
+      return true;
+    },
+    // the row of a saved design in the list: the chosen one is marked and can be released
+    mark(row, p, redraw) {
+      if (p.id !== id) return;
+      row.classList.add("on");
+      row.append(el("b", "rk-on", T.on), button("uni-link", T.off, () => {
+        id = null;
+        redraw();
+      }));
+    },
+    note() {
+      const p = mine();
+      return p ? el("p", "hint rk-on-note", T.note(p.name)) : null;
+    },
+  };
 }
 
 export function resultCard() {

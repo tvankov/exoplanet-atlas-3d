@@ -287,8 +287,13 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   bar.append(...tabs);
   // down the list the small menu goes out of the way, with the first move up it is back
   let lastTop = 0;
+  let seen = false;
   const onScroll = (ev) => {
-    if (!bar.isConnected) return document.removeEventListener("scroll", onScroll, true);
+    if (!bar.isConnected) {
+      if (seen) document.removeEventListener("scroll", onScroll, true); // the list was drawn anew: this menu is gone
+      return;
+    }
+    seen = true;
     const box = ev.target;
     if (!(box instanceof Element) || !box.contains(bar)) return;
     const top = box.scrollTop;

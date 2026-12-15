@@ -8055,3 +8055,63 @@ body.diving #dock {
   opacity: 0;
   pointer-events: none;
 }
+
+/* the chosen saved design */
+.rocket-row.on {
+  border-color: rgba(124, 255, 178, 0.6);
+  background: rgba(124, 255, 178, 0.08);
+}
+.rk-on {
+  color: #7cffb2;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rk-on-note {
+  color: #9be7bb;
+}
+
+/* the drawing of the parts in the quick guide */
+.rk-parts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 4px;
+}
+.rk-parts-art {
+  flex: 0 0 150px;
+  max-width: 45%;
+}
+.rk-parts-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rk-parts ol {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: part;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.rk-parts li {
+  counter-increment: part;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 3px 0;
+}
+.rk-parts li::before {
+  content: counter(part);
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #2a6df4;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
