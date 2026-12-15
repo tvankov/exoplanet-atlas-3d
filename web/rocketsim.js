@@ -18,7 +18,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { nextBar, activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { builtFor, dropLost, nextMission, nextBar, activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
