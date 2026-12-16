@@ -1624,10 +1624,10 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   // ---- free driving on the Moon (rover only): the island is hidden, the rover stands on a field of craters under a black sky, and the
   // visitor drives it with W A S D or the arrow keys, or with the stick on the screen of a phone.
   const MOON_TEXT = {
-    en: ["Drive on the Moon", "Drive with W A S D or the arrow keys; on a phone use the stick on the screen. Craters tilt the rover, and the wheels turn with the way. Press the button again to leave."],
-    de: ["Auf dem Mond fahren", "Mit W A S D oder den Pfeiltasten fahren, am Handy mit dem Steuerkreis auf dem Bildschirm. Krater neigen den Rover, die Räder drehen sich mit. Den Knopf nochmal drücken zum Beenden."],
-    ja: ["月面を走る", "W A S D または矢印キーで走行。スマホでは画面のスティックを使います。クレーターで車体が傾き、車輪が回ります。もう一度押すと終了。"],
-    bg: ["Карай по Луната", "Карай с W A S D или със стрелките; на телефон — с кръга на екрана. Кратерите накланят ровъра, колелата се въртят. Натисни пак бутона, за да излезеш."],
+    en: ["Drive on the Moon", "Drive with W A S D; the arrow keys turn the view round the rover. On a phone use the stick on the screen. Craters tilt the rover, and the wheels turn with the way. Press the button again to leave."],
+    de: ["Auf dem Mond fahren", "Mit W A S D fahren, mit den Pfeiltasten drehst du die Ansicht um den Rover. Am Handy mit dem Steuerkreis auf dem Bildschirm. Krater neigen den Rover, die Räder drehen sich mit. Den Knopf nochmal drücken zum Beenden."],
+    ja: ["月面を走る", "W A S D で走行、矢印キーでローバーの周りの視点を回します。スマホでは画面のスティックを使います。クレーターで車体が傾き、車輪が回ります。もう一度押すと終了。"],
+    bg: ["Карай по Луната", "Карай с W A S D; стрелките въртят гледната точка около ровъра. На телефон — с кръга на екрана. Кратерите накланят ровъра, колелата се въртят. Натисни пак бутона, за да излезеш."],
   };
   // the ice mission on the Moon: drive to the crater with the blue marker, drill there (stand still), and bring the ice back to the landing place
   const ICE_TEXT = {
@@ -1750,7 +1750,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     const size = new THREE.Box3().setFromObject(prod).getSize(new THREE.Vector3());
     group.add(prod);
     const wheelsOf = prod.children.find((p) => p.userData.id === "wheels");
-    moon = { group, sun, home, keys: new Set(), stick: { x: 0, y: 0 }, x: 0, z: 0, yaw: 0, v: 0, turn: 0, dist: 0, len: Math.max(size.x, size.z), wheelsOf, bg: scene.background, fog: scene.fog, hud: null, onKey: null, onUp: null };
+    moon = { group, sun, home, keys: new Set(), stick: { x: 0, y: 0 }, orbit: { az: 0, el: 0.3 }, x: 0, z: 0, yaw: 0, v: 0, turn: 0, dist: 0, len: Math.max(size.x, size.z), wheelsOf, bg: scene.background, fog: scene.fog, hud: null, onKey: null, onUp: null };
     scene.background = new THREE.Color(0x000000);
     scene.fog = null;
     world.visible = false;
@@ -1760,7 +1760,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     const hud = document.createElement("div");
     hud.className = "moon-hud";
     hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span><i></i></div><div class="moon-keys"></div><div class="moon-stick" hidden><i></i></div>';
-    hud.querySelector(".moon-keys").textContent = "W A S D";
+    hud.querySelector(".moon-keys").textContent = "W A S D · ← → ↑ ↓";
     view.append(hud);
     moon.hud = hud;
     moon.ice = { phase: !design?.drill ? "nodrill" : "go", drill: 0, told: 0 };
@@ -1838,10 +1838,13 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   // one step of the drive: the keys or the stick set speed and turn, the rover follows the ground, the camera follows the rover
   function stepMoon(dt) {
     const m = moon;
-    const up = m.keys.has("w") || m.keys.has("arrowup");
-    const down = m.keys.has("s") || m.keys.has("arrowdown");
-    const left = m.keys.has("a") || m.keys.has("arrowleft");
-    const right = m.keys.has("d") || m.keys.has("arrowright");
+    const up = m.keys.has("w");
+    const down = m.keys.has("s");
+    const left = m.keys.has("a");
+    const right = m.keys.has("d");
+    // the arrow keys turn the view round the rover (left and right) and raise or lower it (up and down); W A S D drive
+    m.orbit.az += ((m.keys.has("arrowleft") ? 1 : 0) - (m.keys.has("arrowright") ? 1 : 0)) * 1.7 * dt;
+    m.orbit.el = Math.max(-0.2, Math.min(1, m.orbit.el + ((m.keys.has("arrowup") ? 1 : 0) - (m.keys.has("arrowdown") ? 1 : 0)) * 0.8 * dt));
     const thr = Math.max(-1, Math.min(1, (up ? 1 : 0) - (down ? 1 : 0) + m.stick.y));
     const str = Math.max(-1, Math.min(1, (left ? 1 : 0) - (right ? 1 : 0) - m.stick.x));
     const top = m.len * 0.55; // body lengths per second
@@ -1871,7 +1874,9 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     if (m.wheelsOf?.userData.rad) for (const w of m.wheelsOf.children) w.rotation.z = -(m.dist / prod.scale.x) / m.wheelsOf.userData.rad;
     // the camera behind and above, looking at the rover
     const back = m.len * 2.1;
-    const want = new THREE.Vector3(m.x - fx * back, y + m.len * 0.85 + Math.max(0, hf, hb) * 0.2, m.z - fz * back);
+    const ca = Math.cos(m.orbit.az);
+    const sa = Math.sin(m.orbit.az);
+    const want = new THREE.Vector3(m.x + (-fx * ca + fz * sa) * back, y + m.len * (0.4 + m.orbit.el * 1.2) + Math.max(0, hf, hb) * 0.2, m.z + (-fx * sa - fz * ca) * back);
     const gh = moonHeight(want.x, want.z) + 2;
     if (want.y < gh) want.y = gh;
     if (dt === 0) camera.position.copy(want);

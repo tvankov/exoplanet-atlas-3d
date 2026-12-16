@@ -1874,12 +1874,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     scene.add(marker);
     const hud = document.createElement("div");
     hud.className = "moon-hud";
-    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-keys">W A S D</div><div class="moon-stick" hidden><i></i></div>';
+    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-stick" hidden><i></i></div>';
     view.append(hud);
     const stickEl = hud.querySelector(".moon-stick");
     const knob = stickEl.querySelector("i");
     if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
-    drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, goal, marker, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
+    drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, orbit: { az: 0, el: 0.3 }, goal, marker, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
     const setStick = (ev) => {
       const r = stickEl.getBoundingClientRect();
       let dx = (ev.clientX - (r.left + r.width / 2)) / (r.width / 2);
@@ -1940,10 +1940,13 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   }
   function stepDrive(dt) {
     const d = drive;
-    const up = d.keys.has("w") || d.keys.has("arrowup");
-    const down = d.keys.has("s") || d.keys.has("arrowdown");
-    const left = d.keys.has("a") || d.keys.has("arrowleft");
-    const right = d.keys.has("d") || d.keys.has("arrowright");
+    const up = d.keys.has("w");
+    const down = d.keys.has("s");
+    const left = d.keys.has("a");
+    const right = d.keys.has("d");
+    // the arrow keys turn the view round the rover (left and right) and raise or lower it (up and down); W A S D drive
+    d.orbit.az += ((d.keys.has("arrowleft") ? 1 : 0) - (d.keys.has("arrowright") ? 1 : 0)) * 1.7 * dt;
+    d.orbit.el = Math.max(-0.3, Math.min(1, d.orbit.el + ((d.keys.has("arrowup") ? 1 : 0) - (d.keys.has("arrowdown") ? 1 : 0)) * 0.8 * dt));
     const thr = Math.max(-1, Math.min(1, (up ? 1 : 0) - (down ? 1 : 0) + d.stick.y));
     const str = Math.max(-1, Math.min(1, (left ? 1 : 0) - (right ? 1 : 0) - d.stick.x));
     d.v += ((thr > 0 ? thr * 16 : thr * 6) - d.v) * (1 - Math.exp(-dt * 1.5));
@@ -1966,7 +1969,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     rover.rotation.set(-Math.atan2(hf - hb, 3.6), d.yaw, Math.atan2(hl - hr, 3.5), "YXZ");
     for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / (rover.userData.wheelR ?? 0.62);
     // the camera behind and above
-    const want = new THREE.Vector3(d.x - fx * 14, rover.position.y + 6.8, d.z - fz * 14);
+    const ca = Math.cos(d.orbit.az);
+    const sa = Math.sin(d.orbit.az);
+    const want = new THREE.Vector3(d.x + (-fx * ca + fz * sa) * 14, rover.position.y + 3.4 + d.orbit.el * 12, d.z + (-fx * sa - fz * ca) * 14);
     const gy = groundY(want.x, want.z) + 2.5;
     if (want.y < gy) want.y = gy;
     d.cam.lerp(want, 1 - Math.exp(-dt * 3));
