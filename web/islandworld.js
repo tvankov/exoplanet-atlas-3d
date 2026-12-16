@@ -804,7 +804,7 @@ export function buildings(tx) {
     show.position.z = s.r * 0.55;
     b.add(show);
     const label = sign(tx.buildings[s.id]);
-    b.add(label);
+    // (no name boards on the island: they hid the rocket)
     byId[s.id] = { b, show, label, glow: 0, h: 0 };
   }
   // the assembly hall: tall, with a high door towards the pad (where the stages are put together)
@@ -1563,6 +1563,7 @@ function harbour() {
     pier.add(sh.m);
   }
   const anchored = shipModel("tanker", 3);
+  anchored.scale.setScalar(2); // the ship at anchor far out: twice as big, it was too small against the island
   anchored.position.set(430, 0, -190);
   pier.add(anchored);
   shadows(group);

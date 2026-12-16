@@ -366,7 +366,39 @@ const ball = (r, material, x = 0, y = 0, z = 0, parent = null) => {
 };
 
 // the chamber in its own frame: the mouth is at +z (z = 18), the floor at y = 0, the axis of the vault at y = 8; returns the crane and the parts that move
-const CH = { R: 20, AXIS: 8, Z0: -18, Z1: 18 };
+// the names written at the parts of the exploded drawing
+const PART_NAMES = {
+  en: { "sat.bus": "Bus (frame)", "sat.panels": "Solar wings", "sat.battery": "Battery", "sat.camera": "Camera", "sat.comms": "Antenna", "sat.science": "Instruments", "rov.chassis": "Body and frame", "rov.wheels": "Wheels", "rov.power": "Power supply", "rov.camera": "Mast camera", "rov.spectrometer": "Spectrometer", "rov.arm": "Robot arm", "rov.drill": "Drill" },
+  de: { "sat.bus": "Bus (Rahmen)", "sat.panels": "Solarflügel", "sat.battery": "Batterie", "sat.camera": "Kamera", "sat.comms": "Antenne", "sat.science": "Messgeräte", "rov.chassis": "Körper und Gestell", "rov.wheels": "Räder", "rov.power": "Energie", "rov.camera": "Mastkamera", "rov.spectrometer": "Spektrometer", "rov.arm": "Roboterarm", "rov.drill": "Bohrer" },
+  ja: { "sat.bus": "バス(本体)", "sat.panels": "太陽電池パネル", "sat.battery": "バッテリー", "sat.camera": "カメラ", "sat.comms": "アンテナ", "sat.science": "観測機器", "rov.chassis": "車体", "rov.wheels": "車輪", "rov.power": "電源", "rov.camera": "マストカメラ", "rov.spectrometer": "分光計", "rov.arm": "ロボットアーム", "rov.drill": "ドリル" },
+  bg: { "sat.bus": "Корпус", "sat.panels": "Слънчеви панели", "sat.battery": "Батерия", "sat.camera": "Камера", "sat.comms": "Антена", "sat.science": "Уреди", "rov.chassis": "Корпус и рама", "rov.wheels": "Колела", "rov.power": "Захранване", "rov.camera": "Камера на мачтата", "rov.spectrometer": "Спектрометър", "rov.arm": "Роботизирана ръка", "rov.drill": "Бургия" },
+};
+function tagTexture(text) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(12,20,38,0.9)";
+  g.strokeStyle = "#7db8ff";
+  g.lineWidth = 6;
+  g.beginPath();
+  g.roundRect(6, 6, 500, 116, 26);
+  g.fill();
+  g.stroke();
+  g.fillStyle = "#ffffff";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  let px = 62;
+  g.font = `700 ${px}px system-ui, sans-serif`;
+  while (g.measureText(text).width > 460 && px > 22) g.font = `700 ${(px -= 3)}px system-ui, sans-serif`;
+  g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// the robot arm: the height of its shoulder above the floor and the lengths of its two links
+const ARM = { shoulderY: 2.8, L1: 8, L2: 7, grip: 2.4 };
+const CH = { R: 21.6, AXIS: 8, Z0: -18, Z1: 18 }; // a little wider than first (about 3 m more floor), for more room round the stand
 function buildHall(kind, tx) {
   const g = new THREE.Group();
   const acc = new THREE.MeshStandardMaterial({ color: kind === "sat" ? 0x2f6fd6 : 0xd9622b, roughness: 0.5, metalness: 0.3, envMap: mat.steel.envMap });
@@ -374,8 +406,8 @@ function buildHall(kind, tx) {
   const len = CH.Z1 - z0;
   const zm = (z0 + CH.Z1) / 2; // the middle of the chamber
   // foundation and floor plates
-  bx(41, 12, len + 2, m0(0x55524c), 0, -6.5, zm, g);
-  bx(37, 0.8, len + 2, mat.floor, 0, -0.4, zm, g);
+  bx(44.2, 12, len + 2, m0(0x55524c), 0, -6.5, zm, g);
+  bx(40.2, 0.8, len + 2, mat.floor, 0, -0.4, zm, g);
   // the vault: a ribbed shell round the axis, cut at the floor, with a back wall
   const cut = Math.acos(-CH.AXIS / CH.R) ;
   const shellGeo = new THREE.CylinderGeometry(CH.R, CH.R, len, 72, 1, true, Math.PI - cut, cut * 2);
@@ -402,10 +434,7 @@ function buildHall(kind, tx) {
   ring.position.set(0, CH.AXIS, CH.Z1);
   ring.castShadow = true;
   g.add(ring);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(26, 3.25), new THREE.MeshBasicMaterial({ map: signTexture(tx.sign, kind === "sat" ? "#1c4aa0" : "#b54a18") }));
-  board.position.set(0, CH.AXIS + CH.R + 4.2, CH.Z1 + 0.6);
-  g.add(board);
-  for (const x of [-10, 10]) bx(0.5, 3.4, 0.5, mat.steel, x, CH.AXIS + CH.R + 2.6, CH.Z1 + 0.5, g);
+  // (no sign board on the roof)
   // the lamps on the vault: rows of small bright diodes, as in the real chamber
   const perRow = Math.floor((len - 5) / 2.3) + 1;
   const leds = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.2, 0.9), mat.led, 4 * perRow);
@@ -529,25 +558,58 @@ function buildHall(kind, tx) {
   lamp.position.set(12.5, 9.5, 11);
   cyl(0.25, 9, mat.dark, 12.5, 4.5, 11, g, 8);
   g.add(lamp);
-  // the robot arm beside the stand, wrapped in gold foil
+  // the robot arm beside the stand, wrapped in gold foil: a pedestal, a turret, a shoulder, an elbow, a wrist and a two-finger gripper.
+  // It is moved by inverse kinematics (see ARM below), so its gripper really goes to the part the crane brings.
   const arm = new THREE.Group();
   arm.position.set(14, 0, 4);
   g.add(arm);
-  cyl(2, 1.2, mat.dark, 0, 0.6, 0, arm);
+  cyl(2.5, 0.8, mat.dark, 0, 0.4, 0, arm, 8);
+  cyl(2.1, 0.5, mat.steel, 0, 1.05, 0, arm, 8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    cyl(0.14, 0.2, mat.dark, Math.sin(a) * 2.3, 0.9, Math.cos(a) * 2.3, arm, 6); // bolts of the foot plate
+  }
   const turret = new THREE.Group();
-  turret.position.y = 1.2;
+  turret.position.y = 1.3;
   arm.add(turret);
-  cyl(1.0, 1.6, mat.gold, 0, 0.8, 0, turret);
+  cyl(1.5, 0.5, mat.dark, 0, 0.25, 0, turret, 24);
+  cyl(1.25, 1.3, mat.gold, 0, 1.15, 0, turret, 24);
+  bx(1.1, 1.1, 1.6, mat.dark, -1.0, 1.0, 0, turret); // the motor housing at the back
+  bx(0.25, 0.25, 0.25, mat.yellow, -1.58, 1.15, 0.45, turret); // its lamp
   const lower = new THREE.Group();
-  lower.position.y = 1.4;
+  lower.position.y = ARM.shoulderY - 1.3;
   turret.add(lower);
-  bx(1.3, 7, 1.3, mat.gold, 0, 3.5, 0, lower);
-  ball(0.95, mat.gold, 0, 7, 0, lower);
+  for (const s2 of [-1, 1]) bx(1.6, 1.9, 0.35, mat.gold, 0, 0.2, s2 * 0.95, lower); // the two cheeks of the shoulder
+  cyl(0.8, 2.6, mat.steel, 0, 0.2, 0, lower, 20).rotation.x = Math.PI / 2; // the shoulder joint
+  cyl(0.35, 2.9, mat.dark, 0, 0.2, 0, lower, 12).rotation.x = Math.PI / 2;
+  for (const s2 of [-1, 1]) bx(0.8, ARM.L1, 0.35, mat.gold, 0, 0.2 + ARM.L1 / 2, s2 * 0.62, lower); // the lower link: two struts with cross braces
+  for (let k = 1; k < 5; k++) bx(0.5, 0.3, 1.2, mat.steel, 0, 0.2 + (ARM.L1 * k) / 5, 0, lower);
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.65, 0.8, 0), new THREE.Vector3(0.95, ARM.L1 * 0.45, 0.2), new THREE.Vector3(0.65, ARM.L1 - 0.6, 0)]), 16, 0.1, 6), mat.black);
+  lower.add(hose); // a cable along the link
   const upper = new THREE.Group();
-  upper.position.y = 7;
+  upper.position.y = 0.2 + ARM.L1;
   lower.add(upper);
-  bx(1.1, 6, 1.1, mat.gold, 0, 3, 0, upper);
-  bx(1.7, 0.9, 1.7, mat.dark, 0, 6.2, 0, upper);
+  cyl(0.75, 1.9, mat.steel, 0, 0, 0, upper, 20).rotation.x = Math.PI / 2; // the elbow joint
+  cyl(0.3, 2.2, mat.dark, 0, 0, 0, upper, 12).rotation.x = Math.PI / 2;
+  bx(1.0, ARM.L2, 1.0, mat.gold, 0, ARM.L2 / 2, 0, upper); // the upper link in gold foil with dark rings
+  for (const k of [0.2, 0.5, 0.8]) bx(1.15, 0.25, 1.15, mat.dark, 0, ARM.L2 * k, 0, upper);
+  sticker("ARM-2", "#e9e9e2", "#1a1a1a", 0.9, 0.35, 0, ARM.L2 * 0.65, 0.53, upper);
+  const wrist = new THREE.Group();
+  wrist.position.y = ARM.L2;
+  upper.add(wrist);
+  cyl(0.5, 1.3, mat.steel, 0, 0, 0, wrist, 16).rotation.x = Math.PI / 2; // the wrist joint
+  cyl(0.45, 0.7, mat.dark, 0, 0.55, 0, wrist, 16); // the roll ring
+  bx(1.5, 0.5, 1.2, mat.dark, 0, 1.05, 0, wrist); // the palm of the gripper
+  const fingers = [];
+  for (const s2 of [-1, 1]) {
+    const f = new THREE.Group();
+    bx(0.22, 1.1, 0.45, mat.steel, 0, 0.55, 0, f);
+    bx(0.5, 0.25, 0.45, mat.yellow, s2 * -0.14, 1.05, 0, f).rotation.z = 0; // the grip pad
+    f.userData.dir = s2;
+    wrist.add(f);
+    f.position.set(0, 1.3, 0);
+    fingers.push(f);
+  }
   // the crane: a bridge across on rails along the walls, a trolley on the bridge, a hook on a rope
   const topY = 19;
   for (const s of [-1, 1]) bx(0.9, 0.9, len - 2, mat.steel, s * 15.9, topY - 0.5, zm, g);
@@ -563,7 +625,7 @@ function buildHall(kind, tx) {
   g.add(hook);
   bx(0.9, 0.9, 0.9, mat.yellow, 0, 0, 0, hook);
   const crane = { bridge, trolley, rope, hook, topY, x: 0, z: 3, y: 14, tx: 0, tz: 3, ty: 14 };
-  return { group: g, stand, racks, lamp, arm: { turret, lower, upper, base: arm }, crane, key };
+  return { group: g, stand, racks, lamp, arm: { turret, lower, upper, wrist, fingers, base: arm, q: { yaw: 0, a1: -0.4, a2: 0.9, a3: 0, open: 0.55 } }, crane, key };
 }
 const m0 = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
 // a material the models need at every change of the design is made once (a new one each time would be a new shader for the graphics card)
@@ -716,7 +778,9 @@ function roverModel(d) {
       wheels.add(wheel);
     }
   }
-  root.add(partOf(wheels, "wheels", 2, new THREE.Vector3(0, 0, 0)));
+  const wheelPart = partOf(wheels, "wheels", 2, new THREE.Vector3(0, 0, 0));
+  wheelPart.userData.rad = dia / 2; // for the turning of the wheels on the test drive
+  root.add(wheelPart);
   // the power: solar panel on top, or the RTG at the back
   const power = new THREE.Group();
   if (d.power === "solar") {
@@ -765,6 +829,86 @@ let sandMaps = null;
 function sandTexture(asBump = false) {
   if (!sandMaps) sandMaps = { map: makeSand(false), bump: makeSand(true) };
   return asBump ? sandMaps.bump : sandMaps.map;
+}
+// the ground of the rover's test field: one picture for the whole field, so that nothing repeats. Red sand in drifts with wind ripples,
+// patches of dark basalt gravel with small stones, pale dust, and fine grain, with a height map that goes with it.
+let fieldMaps = null;
+function fieldTexture(asBump = false) {
+  if (!fieldMaps) fieldMaps = makeFieldGround();
+  return asBump ? fieldMaps.bump : fieldMaps.map;
+}
+function makeFieldGround() {
+  const W = 1024;
+  const H = 2560;
+  const hash = (x, y) => {
+    let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const vn = (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    return hash(xi, yi) * (1 - u) * (1 - v) + hash(xi + 1, yi) * u * (1 - v) + hash(xi, yi + 1) * (1 - u) * v + hash(xi + 1, yi + 1) * u * v;
+  };
+  const sm = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const mk = () => {
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d");
+    return { c, g, img: g.createImageData(W, H) };
+  };
+  const A = mk();
+  const B = mk();
+  const dark = [104, 68, 54];
+  const lo = [122, 60, 36];
+  const mid = [190, 110, 68];
+  const hi = [228, 172, 124];
+  const dust = [222, 182, 146];
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      const x = (px / W) * 18;
+      const y = (py / H) * 46;
+      const drift = vn(x * 0.32, y * 0.32) * 0.55 + vn(x * 0.85, y * 0.85) * 0.3 + vn(x * 2.4, y * 2.4) * 0.15;
+      const ripMask = sm(0.42, 0.62, vn(x * 0.22 + 4, y * 0.2 + 9));
+      const rip = 0.5 + 0.5 * Math.sin(y * 9.5 + vn(x * 0.55, y * 0.35) * 11 + vn(x * 2, y * 2) * 1.6);
+      const grain = vn(x * 38, y * 38) * 0.6 + vn(x * 110, y * 110) * 0.4;
+      const gravel = sm(0.58, 0.72, vn(x * 0.42 + 11, y * 0.36 + 3) * 0.7 + vn(x * 1.4, y * 1.4) * 0.3);
+      const dusty = sm(0.6, 0.78, vn(x * 0.3 + 30, y * 0.3 + 21));
+      const stone = sm(0.8, 0.9, vn(x * 26, y * 26)) * gravel;
+      let col = mixc(lo, mid, Math.min(1, drift * 1.25));
+      col = mixc(col, hi, sm(0.55, 0.9, drift * 0.6 + rip * 0.4 * ripMask + grain * 0.15));
+      col = mixc(col, dust, dusty * 0.55);
+      col = mixc(col, dark, gravel * 0.42);
+      col = mixc(col, [150, 142, 136], stone * 0.7);
+      const shade = 0.88 + grain * 0.22 - rip * ripMask * 0.1;
+      const i = (py * W + px) * 4;
+      A.img.data[i] = Math.min(255, col[0] * shade);
+      A.img.data[i + 1] = Math.min(255, col[1] * shade);
+      A.img.data[i + 2] = Math.min(255, col[2] * shade);
+      A.img.data[i + 3] = 255;
+      const hgt = Math.min(1, drift * 0.45 + rip * ripMask * 0.3 + grain * 0.15 + stone * 0.5 + gravel * 0.05);
+      B.img.data[i] = B.img.data[i + 1] = B.img.data[i + 2] = hgt * 255;
+      B.img.data[i + 3] = 255;
+    }
+  }
+  A.g.putImageData(A.img, 0, 0);
+  B.g.putImageData(B.img, 0, 0);
+  const tex = (c, srgb) => {
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  return { map: tex(A.c, true), bump: tex(B.c, false) };
 }
 function makeSand(bump) {
   const S = 1024;
@@ -924,7 +1068,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       if (g === hall.group || !g.isGroup || g.children.length < 15) continue;
       for (const c of g.children) {
         v.copy(c.position).applyMatrix4(g.matrixWorld).applyMatrix4(inv);
-        if (v.x > -34 && v.x < 34 && v.z > (kind === "sat" ? -38 : -24) && v.z < (kind === "rov" ? 80 : 40)) c.visible = false;
+        if (v.x > -34 && v.x < 34 && v.z > (kind === "sat" ? -38 : -24) && v.z < (kind === "rov" ? 80 : 80)) c.visible = false;
       }
     }
   }
@@ -941,7 +1085,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   function buildField(ch) {
     field?.removeFromParent();
     field = new THREE.Group();
-    const sand = new THREE.MeshStandardMaterial({ color: 0xffffff, map: sandTexture(), bumpMap: sandTexture(true), bumpScale: 4, roughness: 1, side: THREE.DoubleSide });
+    const sand = new THREE.MeshStandardMaterial({ color: 0xffffff, map: fieldTexture(), bumpMap: fieldTexture(true), bumpScale: 3, roughness: 1, side: THREE.DoubleSide });
     const N = 46;
     const pos = [];
     const uv = [];
@@ -950,7 +1094,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       const zp = (FIELD.len * i) / N;
       for (const x of [-9, 9]) {
         pos.push(x, slopeY(zp, ch), FIELD.z0 + zp);
-        uv.push(x > 0 ? 3 : 0, zp / 6);
+        uv.push(x > 0 ? 1 : 0, 1 - zp / FIELD.len);
       }
       if (i > 0) {
         const a = (i - 1) * 2;
@@ -991,7 +1135,8 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     hall.group.add(field);
     // the Moon: the same ground and rocks, grey in place of red
     if (ch.body === "moon") {
-      const grey = new THREE.MeshStandardMaterial({ color: 0x8b8d92, bumpMap: sandTexture(true), bumpScale: 5, roughness: 1, side: THREE.DoubleSide });
+      const grey = new THREE.MeshStandardMaterial({ color: 0xb4b6bb, map: fieldTexture(true), bumpMap: fieldTexture(true), bumpScale: 4, roughness: 1, side: THREE.DoubleSide });
+      // (the Moon keeps the fine ground of before in grey)
       field.traverse((o) => o.isMesh && (o.material = grey));
     }
   }
@@ -1295,31 +1440,136 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     jumpTo(steps.length - 1);
     return true;
   };
+  // "Take apart": the finished product is carried out in front of the hall onto a round pad and drawn as an exploded view, with the name of
+  // every part written at it on a tag with a line.
+  const SHOW = kind === "sat" ? { x: 0, z: 54, r: 22 } : { x: -26, z: 44, r: 16 };
+  let outside = null; // { pad, tags, lifted, home }
+  const names = PART_NAMES[lang] ?? PART_NAMES.en;
+  const clearOutside = () => {
+    if (!outside) return;
+    for (const t of outside.tags) {
+      t.sprite.material.map?.dispose();
+      t.sprite.material.dispose();
+      t.line.geometry.dispose();
+      t.line.material.dispose();
+    }
+    outside.tagGroup.removeFromParent();
+    outside.pad.removeFromParent();
+    hall.stand.add(prodHolder);
+    prodHolder.position.set(0, hall.stand.userData.top, 0);
+    prodHolder.rotation.y = 0;
+    outside = null;
+  };
+  function groundOutside() {
+    // the height of the ground where the pad stands, in the frame of the hall
+    world.updateMatrixWorld(true);
+    const wp = hall.group.localToWorld(new THREE.Vector3(SHOW.x, 0, SHOW.z));
+    return heightAt(wp.x, wp.z) - floorY;
+  }
   const pullApart = {
     icon: "🧩",
     label: pk.apart,
     note: () => pk.apartNote,
     start() {
       if (!whole()) return false;
+      // the pad in front of the hall
+      const ground = groundOutside();
+      const pad = new THREE.Group();
+      pad.position.set(SHOW.x, ground, SHOW.z);
+      const disc = cyl(SHOW.r, 6, m0(0x6e6c68), 0, -2.8, 0, pad, 64);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(SHOW.r - 1.6, SHOW.r - 0.9, 64), new THREE.MeshBasicMaterial({ color: 0xf2f0e8, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.22;
+      pad.add(disc, ring);
+      hall.group.add(pad);
+      // the product moves from the stand to the pad
+      pad.add(prodHolder);
+      prodHolder.rotation.y = 0;
+      prodHolder.position.set(0, 0.2, 0);
+      outside = { pad, tags: [], tagGroup: new THREE.Group(), pieces: [] };
+      scene.add(outside.tagGroup);
+      pad.updateMatrixWorld(true);
       prodHolder.updateMatrixWorld(true);
+      const s = prod.scale.x;
       const pieces = prod.children.filter((p) => isIncluded(p) && p.userData.id !== "cradle");
       const mid = new THREE.Box3();
       for (const p of pieces) mid.expandByObject(p);
       const centre = prod.worldToLocal(mid.getCenter(new THREE.Vector3()));
-      apart = { k: 0, to: 1, list: pieces.map((p) => {
-        const c = prod.worldToLocal(new THREE.Box3().setFromObject(p).getCenter(new THREE.Vector3()));
-        const way = c.sub(centre).multiplyScalar(0.9);
-        way.y += 2.5; // nothing goes into the floor
-        return [p, way];
-      }) };
-      flyTo(AIM.clone().add(HOME.clone().sub(AIM).multiplyScalar(1.25)), AIM.clone());
+      const boxOf = (p) => new THREE.Box3().setFromObject(p);
+      const spread = kind === "sat" ? 2.1 : 1.7;
+      const extra = kind === "sat" ? { panels: [0, 1, -9], comms: [-5, 2, 3], science: [5, 2, -3], camera: [0, 0, 3] } : { chassis: [0, 7, 0], camera: [0, 3, 0], spectrometer: [0, 3, 2], arm: [4, 0, 3], drill: [4, 0, -3], power: [0, 3, 0] };
+      const list = [];
+      const all = new THREE.Box3();
+      for (const p of pieces) {
+        const bb = boxOf(p);
+        const c = prod.worldToLocal(bb.getCenter(new THREE.Vector3()));
+        const way = c.clone().sub(centre).multiplyScalar(spread);
+        const ex = extra[p.userData.id];
+        if (ex) way.add(new THREE.Vector3(...ex));
+        if (way.y < -0.6) {
+          way.z += (-0.6 - way.y) * 1.3; // what lies low goes forward instead of down into the pad
+          way.y = -0.6;
+        }
+        if (p.userData.id === "wheels") {
+          // each wheel goes sideways on its own; the others stay where the wheels are
+          for (const w of p.children) {
+            w.userData.fin = w.position.clone();
+            list.push([w, new THREE.Vector3(0, 0, Math.sign(w.position.z || 1) * 5.5)]);
+          }
+          way.set(0, 0, 0);
+        } else {
+          list.push([p, way]);
+        }
+        const moved = bb.clone().translate(way.clone().multiplyScalar(s));
+        all.union(moved);
+        outside.pieces.push({ p, way, c, bb, local: p.worldToLocal(bb.getCenter(new THREE.Vector3())) });
+      }
+      // everything stays above the pad: lift the whole product if a part would go into it
+      const padTop = pad.getWorldPosition(new THREE.Vector3()).y + 0.2;
+      const deficit = padTop + 1.2 - all.min.y;
+      if (deficit > 0) prodHolder.position.y += deficit;
+      outside.lifted = Math.max(0, deficit);
+      apart = { k: 0, to: 1, list, tagged: false, bounds: all };
+      // the camera: far enough to show the whole drawing, from the front and a little from above
+      const size = all.getSize(new THREE.Vector3());
+      const radius = Math.max(size.length() * 0.5, 14);
+      const aimL = new THREE.Vector3(SHOW.x, ground + outside.lifted + radius * 0.45, SHOW.z);
+      const dist = kind === "sat" ? Math.max(radius * 1.55, 30) : Math.max(radius * 2.3, 34);
+      const posL = aimL.clone().add(new THREE.Vector3(0.42, 0.34, 1).normalize().multiplyScalar(dist));
+      flyTo(hall.group.localToWorld(posL), hall.group.localToWorld(aimL));
     },
     stop() {
       for (const [p] of apart?.list ?? []) p.position.copy(p.userData.fin);
       apart = null;
+      clearOutside();
       flyTo(HOME.clone(), AIM.clone());
     },
   };
+  // the tags are made once the parts have reached their places
+  function addTags() {
+    for (const { p, c, local } of outside.pieces) {
+      const text = names[`${kind}.${p.userData.id}`] ?? p.userData.id;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTexture(text), depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
+      sprite.scale.set(0.26, 0.065, 1);
+      sprite.renderOrder = 20;
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9, toneMapped: false }));
+      line.renderOrder = 19;
+      line.frustumCulled = false;
+      outside.tagGroup.add(line, sprite);
+      outside.tags.push({ part: p, sprite, line, local, c });
+    }
+    // where each tag stands: away from the middle of the drawing, sideways first, so the tags do not cover each other
+    outside.tags.forEach((t) => (t.base = new THREE.Vector3()));
+    const mid = new THREE.Vector3();
+    outside.tags.forEach((t) => mid.add(t.part.getWorldPosition(new THREE.Vector3())));
+    mid.divideScalar(Math.max(1, outside.tags.length));
+    const order = [...outside.tags].sort((a, b) => b.part.getWorldPosition(new THREE.Vector3()).y - a.part.getWorldPosition(new THREE.Vector3()).y);
+    const half = Math.max(apart.bounds.getSize(new THREE.Vector3()).x * 0.5, 10);
+    order.forEach((t, i) => {
+      const side = i % 2 ? 1 : -1;
+      t.off = new THREE.Vector3(side * (half * 0.55 + 5), (order.length / 2 - i) * (half * 0.18) + 2, 4);
+    });
+  }
   const second =
     kind === "sat"
       ? {
@@ -1410,7 +1660,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       }
     });
     AIM.copy(centre);
-    HOME.copy(centre).addScaledVector(toCam, dist);
+    HOME.copy(centre).addScaledVector(toCam, dist * (kind === "rov" ? 1.22 : 1)); // the rover is looked at from a little further back
     controls.target.copy(AIM);
     introStart.copy(HOME).add(INTRO_UP);
   }
@@ -1502,13 +1752,50 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     c.rope.position.set(0, (c.y - topY) / 2, 0); // the rope hangs from the trolley, which sits on the bridge
     c.rope.scale.set(1, Math.max(0.1, topY - c.y), 1);
 
-    // the robot arm turns towards the part that is brought, and nods while it works
+    // the robot arm: inverse kinematics. Its gripper goes to the part the crane carries (as far as its reach goes), points straight down, opens
+    // while it comes and closes round the part; at rest it hovers above the stand with a slow breath. Every joint is smoothed.
     const a = hall.arm;
     const busy = !!carrying || queue.length > 0;
-    const want = busy ? Math.atan2(-(c.tz - 4), c.tx - 14) : Math.atan2(-(3 - 4), 0 - 14);
-    a.turret.rotation.y += (want - a.turret.rotation.y) * (1 - Math.exp(-dt * 2));
-    a.lower.rotation.z = -0.35 + (busy ? Math.sin(now * 3) * 0.12 : 0);
-    a.upper.rotation.z = -0.9 + (busy ? Math.sin(now * 3.7) * 0.2 : 0);
+    {
+      const bx0 = 14, bz0 = 4;
+      const want = busy ? { x: c.x, y: c.y - 3.5 + ARM.grip + 0.5, z: c.z } : { x: 0 + Math.sin(now * 0.35) * 1.2, y: 9 + Math.sin(now * 0.5) * 0.4, z: 3 };
+      const dx = want.x - bx0, dz = want.z - bz0;
+      const horiz = Math.hypot(dx, dz);
+      const yaw = Math.atan2(-dz, dx);
+      // the wrist point is above the gripper tip by the length of the gripper (the gripper always points down)
+      const ty = want.y - ARM.grip;
+      const sy = ARM.shoulderY + 0.2;
+      let d = horiz, h = ty - sy;
+      const r0 = Math.hypot(d, h);
+      const reach = ARM.L1 + ARM.L2 - 0.15;
+      const r = Math.min(Math.max(r0, 3.2), reach);
+      if (r0 > 1e-4 && r !== r0) {
+        d *= r / r0;
+        h *= r / r0;
+      }
+      const alpha = Math.atan2(d, h); // from straight up, towards the target
+      const cosB = Math.min(1, Math.max(-1, (ARM.L1 * ARM.L1 + r * r - ARM.L2 * ARM.L2) / (2 * ARM.L1 * r)));
+      const beta = Math.acos(cosB);
+      const cosE = Math.min(1, Math.max(-1, (ARM.L1 * ARM.L1 + ARM.L2 * ARM.L2 - r * r) / (2 * ARM.L1 * ARM.L2)));
+      const th1 = alpha - beta; // the lower link, from straight up
+      const bend = Math.PI - Math.acos(cosE); // how far the elbow is bent
+      const th2 = th1 + bend; // the upper link, from straight up
+      const q = a.q;
+      const kq = 1 - Math.exp(-dt * (busy ? 4.5 : 2.5));
+      let dyaw = yaw - q.yaw;
+      dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+      q.yaw += dyaw * kq;
+      q.a1 += (-th1 - q.a1) * kq;
+      q.a2 += (-bend - q.a2) * kq;
+      q.a3 += (-(Math.PI - th2) - q.a3) * kq; // the wrist keeps the gripper pointing down whatever the links do
+      const closing = carrying && carrying.t > 1.3 && carrying.t < 4.3;
+      q.open += ((closing ? 0.12 : 0.55) - q.open) * (1 - Math.exp(-dt * 6));
+      a.turret.rotation.y = q.yaw;
+      a.lower.rotation.z = q.a1;
+      a.upper.rotation.z = q.a2;
+      a.wrist.rotation.z = q.a3;
+      for (const f of a.fingers) f.position.z = f.userData.dir * q.open;
+    }
 
     // the lamp
     if (now < lampUntil) {
@@ -1524,13 +1811,32 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       }
     }
     // the satellite turns on its plate once it is finished and passed
-    if (kind === "sat" && prod && step === steps.length - 1 && !busy) prodHolder.rotation.y += dt * (now < lampUntil && lampColour === 0x3cff7a ? 0.5 : 0.08);
+    if (kind === "sat" && prod && step === steps.length - 1 && !busy && !outside) prodHolder.rotation.y += dt * (now < lampUntil && lampColour === 0x3cff7a ? 0.5 : 0.08);
     // a passed satellite is lifted a little by the crane (like for the launch)
-    if (kind === "sat" && prod) prodHolder.position.y += ((hall.stand.userData.top + (now < lampUntil && lampColour === 0x3cff7a ? 1.6 : 0)) - prodHolder.position.y) * Math.min(1, dt * 2);
+    if (kind === "sat" && prod && !outside) prodHolder.position.y += ((hall.stand.userData.top + (now < lampUntil && lampColour === 0x3cff7a ? 1.6 : 0)) - prodHolder.position.y) * Math.min(1, dt * 2);
 
     if (apart) {
       apart.k = Math.min(1, apart.k + dt / 1.2);
       for (const [p, way] of apart.list) p.position.copy(p.userData.fin).addScaledVector(way, ease(apart.k));
+      if (apart.k >= 1 && outside && !apart.tagged) {
+        apart.tagged = true;
+        outside.pad.updateMatrixWorld(true);
+        prod.updateMatrixWorld(true);
+        addTags();
+      }
+    }
+    if (outside?.tags.length) {
+      const pos = new THREE.Vector3();
+      for (const t of outside.tags) {
+        t.part.updateWorldMatrix(true, false);
+        const cw = t.part.localToWorld(t.local.clone());
+        pos.copy(cw).add(t.off);
+        t.sprite.position.copy(pos);
+        const arr = t.line.geometry.attributes.position;
+        arr.setXYZ(0, cw.x, cw.y, cw.z);
+        arr.setXYZ(1, pos.x, pos.y, pos.z);
+        arr.needsUpdate = true;
+      }
     }
     if (kind === "sat" && prod) {
       const wings = prod.children.find((p) => p.userData.id === "panels");
@@ -1575,6 +1881,12 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
           message.classList.toggle("bad", !drive.ok);
           message.hidden = false;
         }
+      }
+      // the wheels turn with the way it rolls
+      const wheelsOf = prod.children.find((p) => p.userData.id === "wheels");
+      if (wheelsOf?.userData.rad) {
+        const turned = -(prod.position.z / prod.scale.x) / wheelsOf.userData.rad;
+        for (const w of wheelsOf.children) w.rotation.z = turned;
       }
       // the camera follows the rover down the field: behind it and a little to the side, low, looking ahead at the rocks
       const rp = hall.group.worldToLocal(prod.getWorldPosition(tmp).clone());

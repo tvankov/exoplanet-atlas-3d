@@ -8078,8 +8078,8 @@ body.diving #dock {
   margin: 8px 0 4px;
 }
 .rk-parts-art {
-  flex: 0 0 150px;
-  max-width: 45%;
+  flex: 0 0 200px;
+  max-width: 62%;
 }
 .rk-parts-art svg {
   display: block;

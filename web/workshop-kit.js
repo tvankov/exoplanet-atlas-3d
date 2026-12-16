@@ -252,8 +252,11 @@ export function chapters(lang, panel, groups, key = "ws", start = 0) {
   bar.append(...tabs);
   // (no "Next: …" button at the end of a chapter any more: the tabs and the line "what next" lead on, and every pixel counts)
   let level = Math.max(readLevel(key), start);
+  gate.chosen = level >= 2;
+  gate.show = (n) => show(n);
   const dim = () => tabs.forEach((b, i) => b.classList.toggle("soon", i > (level >= 2 ? 3 : level >= 1 ? 1 : 0)));
   const unlock = (n) => {
+    if (n >= 2) choose();
     if (n <= level) return;
     level = n;
     try {
@@ -424,10 +427,10 @@ export function activeSave(store, clean, lang) {
 
 // ---- "what next": a line that stays on top of the panel and always names the one thing to do now
 const NEXT = {
-  en: { now: "Next", left: (n) => `${n} open`, ready: "Ready", press: "Go to the test", nextM: "Mission done", todo: "What to do now", fix: "Go there" },
-  de: { now: "Als Nächstes", left: (n) => `${n} offen`, ready: "Bereit", press: "Zum Test", nextM: "Mission geschafft", todo: "So geht es weiter", fix: "Dorthin" },
-  ja: { now: "次にやること", left: (n) => `残り${n}`, ready: "準備完了", press: "テストへ", nextM: "ミッション達成", todo: "次にすること", fix: "そこへ" },
-  bg: { now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", nextM: "Мисията е изпълнена", todo: "Какво да направиш", fix: "Натам" },
+  en: { pick: "Pick a mission", now: "Next", left: (n) => `${n} open`, ready: "Ready", press: "Go to the test", nextM: "Mission done", todo: "What to do now", fix: "Go there" },
+  de: { pick: "Wähle eine Mission", now: "Als Nächstes", left: (n) => `${n} offen`, ready: "Bereit", press: "Zum Test", nextM: "Mission geschafft", todo: "So geht es weiter", fix: "Dorthin" },
+  ja: { pick: "ミッションを選ぶ", now: "次にやること", left: (n) => `残り${n}`, ready: "準備完了", press: "テストへ", nextM: "ミッション達成", todo: "次にすること", fix: "そこへ" },
+  bg: { pick: "Избери мисия", now: "Следва", left: (n) => `${n} остава`, ready: "Готово", press: "Към теста", nextM: "Мисията е изпълнена", todo: "Какво да направиш", fix: "Натам" },
 };
 export const nextText = (lang) => NEXT[lang] ?? NEXT.en;
 // What a row asks for, as text: "500–600 km", "≥ 420 W", "≤ 1,200 kg". c.goal comes from the checks of the model; nothing when it has none.
@@ -452,6 +455,13 @@ export const withGoal = (text, goal) => {
 };
 
 // items: [[ok, text, fix, goal], ...] as the mission list has them; press() takes the visitor to the test
+// whether a mission has been chosen in this workshop yet (the chapters set it; the line "what next" asks first for a mission while none is)
+const gate = { chosen: true, show: null, listeners: new Set() };
+const choose = () => {
+  if (gate.chosen) return;
+  gate.chosen = true;
+  gate.listeners.forEach((f) => f());
+};
 export function nextBar(lang) {
   const t = nextText(lang);
   const box = el("div", "rk-next");
@@ -459,16 +469,18 @@ export function nextBar(lang) {
   let last = null;
   box.mission = null; // () => null | "all" | { name, go }: where the mission list stands (set by the workshop)
   box.refresh = () => last && box.say(...last);
+  gate.listeners.add(box.refresh);
   box.say = (items, press) => {
     last = [items, press];
     const open = items.filter(([ok]) => !ok);
+    if (!gate.chosen && gate.show) open.unshift([false, t.pick, () => gate.show(1)]); // no mission chosen yet: that comes first
     const m = box.mission?.();
-    if (m === "all") {
+    if (m === "all" && gate.chosen) {
       box.hidden = true; // every mission is done: nothing left to point at
       return;
     }
     box.hidden = false;
-    if (m) {
+    if (m && m !== "all") {
       box.className = "rk-next go";
       box.replaceChildren(el("small", "", t.nextM), button("rk-next-go", `${m.name} →`, m.go));
       return;

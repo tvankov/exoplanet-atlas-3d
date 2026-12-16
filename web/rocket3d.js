@@ -290,14 +290,15 @@ function bellGeometry(r, h) {
   }
   return new THREE.LatheGeometry(pts, 28);
 }
-// the fairing: a rounded point (an ogive), turned
+// the fairing: a tangent ogive (a true rocket nose: it meets the body smoothly and ends in a point), turned and closed underneath.
+// The points run from the foot upwards and are spaced evenly in height, so the painted seam and rivets are not squeezed together near the tip.
 function fairingGeometry(r, h) {
-  const pts = [new THREE.Vector2(0.0001, h)];
-  for (let i = 1; i <= 24; i++) {
-    const t = i / 24; // from the tip down
-    pts.push(new THREE.Vector2(r * Math.sqrt(1 - (1 - t) ** 2), h * (1 - t)));
+  const rho = (r * r + h * h) / (2 * r);
+  const pts = [new THREE.Vector2(0.0001, 0), new THREE.Vector2(r, 0)];
+  for (let i = 1; i <= 36; i++) {
+    const z = (h * i) / 36;
+    pts.push(new THREE.Vector2(Math.max(0.0001, Math.sqrt(Math.max(0, rho * rho - z * z)) + r - rho), z));
   }
-  pts.push(new THREE.Vector2(r, 0));
   return new THREE.LatheGeometry(pts, 40);
 }
 // the flame: brighter and whiter inside, fading along its length, flickering
