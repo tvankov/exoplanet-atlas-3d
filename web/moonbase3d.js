@@ -576,6 +576,14 @@ function lunarEnv(renderer, sunDir, earthDir) {
   return env;
 }
 
+// the texts of driving the rover
+const DRIVE_TEXT = {
+  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!" },
+  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Probe an Bord. Zurück zur Basis", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!" },
+  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "サンプルを積んだ。基地へ戻ろう", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!" },
+  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Пробата е на борда. Обратно към базата", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!" },
+};
+
 // ---------------------------------------------------------------- the open island: the Moon base
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
@@ -1266,11 +1274,21 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     bx(2.3, 1.7, 3.6, M.white, 0, 2.0, 0.5, g);
     bx(2.0, 0.9, 0.1, M.glass, 0, 2.3, 2.34, g);
     bx(2.0, 0.5, 1.2, M.white, 0, 1.55, -1.9, g);
+    g.userData.wheels = [];
     for (const sx of [-1.3, 1.3]) for (const sz of [-2.2, 0, 2.2]) {
-      const w = cyl(0.78, 0.7, M.rubber, sx, 0.78, sz, g, 20);
+      const spin = new THREE.Group(); // the wheel turns round its own axis (along x) when the rover drives
+      spin.position.set(sx, 0.78, sz);
+      g.add(spin);
+      const w = cyl(0.78, 0.7, M.rubber, 0, 0, 0, spin, 20);
       w.rotation.z = Math.PI / 2;
-      const hub = cyl(0.36, 0.76, M.steel, sx, 0.78, sz, g, 12);
+      const hub = cyl(0.36, 0.76, M.steel, 0, 0, 0, spin, 12);
       hub.rotation.z = Math.PI / 2;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const lug = bx(0.72, 0.14, 0.26, M.steel, 0, Math.sin(a) * 0.8, Math.cos(a) * 0.8, spin); // the treads, so that the turning is seen
+        lug.rotation.x = -a;
+      }
+      g.userData.wheels.push(spin);
     }
     cyl(0.03, 1.4, M.steel, -0.7, 3.5, 0, g, 6);
     ball(0.1, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 4, 0.8), toneMapped: false }), -0.7, 4.2, 0, g, 8);
@@ -1298,6 +1316,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let parts = [];
   let moundGroup = null;
   let dustOn = true;
+  let rover = null; // the rover of the base, which can be driven
+  let drive = null; // the drive: see startDrive
   function disposeGroup(o) {
     o.traverse((c) => {
       c.geometry?.dispose?.();
@@ -1305,6 +1325,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     o.removeFromParent();
   }
   function buildParts(design) {
+    stopDrive();
     for (const p of parts) disposeGroup(p.g);
     parts = [];
     moundGroup?.removeFromParent();
@@ -1359,7 +1380,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     add(makeGreenhouse(), 4, "land");
     // 6
     add(makeDish(), 5, "land");
-    add(makeRover(), 5, "land");
+    rover = add(makeRover(), 5, "land");
     const crew = new THREE.Group();
     for (let i = 0; i < Math.min(design.crew, 8); i++) {
       const a = makeAstronaut(i);
@@ -1678,7 +1699,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
   const lookRow = document.createElement("div");
   lookRow.className = "mb-tools"; // the two ways to look closer, side by side
-  lookRow.append(iceBtn, sunBtn);
+  const driveBtn = tile("mb-drive", DRIVE_TEXT[lang]?.btn ?? DRIVE_TEXT.en.btn);
+  driveBtn.addEventListener("click", () => (drive ? stopDrive() : startDrive()));
+  lookRow.append(iceBtn, sunBtn, driveBtn);
   const buildRow = document.createElement("div");
   buildRow.className = "mb-tools";
   buildRow.append(dustBtn, topBtn);
@@ -1796,6 +1819,175 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
   }
 
+  // ---- driving the rover: W A S D or the arrow keys, or the stick on a touch screen. The mission: drive to the blue marker (the ice in the crater),
+  // stand still while the drill works, and bring the sample back to the base.
+  const DT = DRIVE_TEXT[lang] ?? DRIVE_TEXT.en;
+  const hasIce = () => !!design && !!SITES[design.site]?.ice;
+  const goalPoint = () => {
+    if (hasIce()) {
+      const far = Math.hypot(ICE.x, ICE.z);
+      return { x: (ICE.x / far) * 300, z: (ICE.z / far) * 300 }; // 300 m along the open way, just inside the edge of the crater
+    }
+    return { x: 260, z: 150 };
+  };
+  function startDrive() {
+    if (!design || test || !rover) return false;
+    placeAll(steps.length - 1); // everything stands at once
+    step = steps.length - 1;
+    stopSun();
+    fly = null;
+    const goal = goalPoint();
+    const marker = new THREE.Group();
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x2a7cff, emissiveIntensity: 1.3, roughness: 0.25 });
+    for (let i = 0; i < 9; i++) {
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), crystalMat);
+      const a = (i / 9) * Math.PI * 2;
+      const rr = 3 + (i % 3) * 3;
+      crystal.position.set(Math.cos(a) * rr, 1.5 + (i % 4) * 0.5, Math.sin(a) * rr);
+      crystal.scale.set(1.1, 2.4 + (i % 3) * 1.2, 1.1);
+      crystal.rotation.set(0.2 * i, i, 0.15 * i);
+      marker.add(crystal);
+    }
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    beam.position.y = 80;
+    marker.add(beam);
+    marker.position.set(goal.x, groundY(goal.x, goal.z), goal.z);
+    scene.add(marker);
+    const hud = document.createElement("div");
+    hud.className = "moon-hud";
+    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-keys">W A S D</div><div class="moon-stick" hidden><i></i></div>';
+    view.append(hud);
+    const stickEl = hud.querySelector(".moon-stick");
+    const knob = stickEl.querySelector("i");
+    if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
+    drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, goal, marker, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
+    const setStick = (ev) => {
+      const r = stickEl.getBoundingClientRect();
+      let dx = (ev.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      let dy = (ev.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      const m = Math.hypot(dx, dy);
+      if (m > 1) (dx /= m), (dy /= m);
+      drive.stick.x = dx;
+      drive.stick.y = -dy;
+      knob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`;
+    };
+    let held = false;
+    stickEl.addEventListener("pointerdown", (ev) => {
+      held = true;
+      stickEl.setPointerCapture(ev.pointerId);
+      setStick(ev);
+    });
+    stickEl.addEventListener("pointermove", (ev) => held && setStick(ev));
+    const let_go = () => {
+      held = false;
+      if (drive) drive.stick.x = drive.stick.y = 0;
+      knob.style.transform = "";
+    };
+    stickEl.addEventListener("pointerup", let_go);
+    stickEl.addEventListener("pointercancel", let_go);
+    drive.onKey = (ev) => {
+      if (!root.isConnected) return stopDrive();
+      if (/INPUT|TEXTAREA|SELECT/.test(ev.target?.tagName ?? "")) return;
+      const k = ev.key.toLowerCase();
+      if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      if (ev.type === "keydown") drive.keys.add(k);
+      else drive.keys.delete(k);
+    };
+    window.addEventListener("keydown", drive.onKey, true);
+    window.addEventListener("keyup", drive.onKey, true);
+    controls.enabled = false;
+    driveBtn.textContent = DT.stop;
+    if (DEV) window.__drive = drive;
+    return true;
+  }
+  function stopDrive() {
+    if (!drive) return;
+    const d = drive;
+    drive = null;
+    window.removeEventListener("keydown", d.onKey, true);
+    window.removeEventListener("keyup", d.onKey, true);
+    d.hud.remove();
+    scene.remove(d.marker);
+    d.marker.traverse((o) => o.geometry?.dispose?.());
+    rover.position.copy(d.home.pos);
+    rover.rotation.copy(d.home.rot);
+    for (const w of rover.userData.wheels ?? []) w.rotation.x = 0;
+    controls.enabled = true;
+    camera.position.lerp(HOME, 1);
+    controls.target.copy(AIM);
+    driveBtn.textContent = DT.btn;
+  }
+  function stepDrive(dt) {
+    const d = drive;
+    const up = d.keys.has("w") || d.keys.has("arrowup");
+    const down = d.keys.has("s") || d.keys.has("arrowdown");
+    const left = d.keys.has("a") || d.keys.has("arrowleft");
+    const right = d.keys.has("d") || d.keys.has("arrowright");
+    const thr = Math.max(-1, Math.min(1, (up ? 1 : 0) - (down ? 1 : 0) + d.stick.y));
+    const str = Math.max(-1, Math.min(1, (left ? 1 : 0) - (right ? 1 : 0) - d.stick.x));
+    d.v += ((thr > 0 ? thr * 16 : thr * 6) - d.v) * (1 - Math.exp(-dt * 1.5));
+    d.turn += (str * 0.8 - d.turn) * (1 - Math.exp(-dt * 4));
+    d.yaw += d.turn * dt * Math.min(1, 0.3 + Math.abs(d.v) / 8) * (d.v < -0.01 ? -1 : 1);
+    const fx = Math.sin(d.yaw);
+    const fz = Math.cos(d.yaw);
+    d.x += fx * d.v * dt;
+    d.z += fz * d.v * dt;
+    d.dist += d.v * dt;
+    // the ground under the four corners gives height, pitch and roll (forward is +z, left is +x)
+    const lx = fz; // the left side
+    const lz = -fx;
+    const H = (a, b) => groundY(d.x + fx * a + lx * b, d.z + fz * a + lz * b);
+    const hf = H(2.4, 0);
+    const hb = H(-2.4, 0);
+    const hl = H(0, 1.3);
+    const hr = H(0, -1.3);
+    rover.position.set(d.x, (hf + hb + hl + hr) / 4, d.z);
+    rover.rotation.set(-Math.atan2(hf - hb, 4.8), d.yaw, Math.atan2(hl - hr, 2.6), "YXZ");
+    for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / 0.78;
+    // the camera behind and above
+    const want = new THREE.Vector3(d.x - fx * 15, rover.position.y + 6.5, d.z - fz * 15);
+    const gy = groundY(want.x, want.z) + 2.5;
+    if (want.y < gy) want.y = gy;
+    d.cam.lerp(want, 1 - Math.exp(-dt * 3));
+    camera.position.copy(d.cam);
+    controls.target.set(d.x + fx * 4, rover.position.y + 1.6, d.z + fz * 4);
+    camera.lookAt(controls.target);
+    // the mission
+    const target = d.phase === "back" ? { x: 30, z: 18 } : d.goal;
+    const dx = target.x - d.x;
+    const dz = target.z - d.z;
+    const dist = Math.hypot(dx, dz);
+    if (d.phase === "go" && dist < 14) {
+      d.phase = "drill";
+      d.drill = 0;
+    }
+    if (d.phase === "drill") {
+      if (Math.abs(d.v) < 0.6 && dist < 18) d.drill = Math.min(1, d.drill + dt / 3.5);
+      else d.drill = Math.max(0, d.drill - dt * 0.5);
+      if (d.drill >= 1) d.phase = "back";
+      else if (dist > 26) d.phase = "go";
+    }
+    if (d.phase === "back" && dist < 22) {
+      d.phase = "done";
+      d.told = 6;
+    }
+    if (d.phase === "done") {
+      d.told -= dt;
+      if (d.told <= 0) d.phase = "go";
+    }
+    const ice = hasIce();
+    const label =
+      d.phase === "go" ? `${ice ? DT.go : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? DT.done : DT.doneSurvey;
+    const span = d.hud.querySelector(".moon-goal span");
+    if (span.textContent !== label) span.textContent = label;
+    const arrow = d.hud.querySelector(".moon-arrow");
+    arrow.style.visibility = d.phase === "go" || d.phase === "back" ? "visible" : "hidden";
+    arrow.style.transform = `rotate(${Math.atan2(dx * -lx + dz * -lz, dx * fx + dz * fz)}rad)`;
+    d.hud.querySelector(".moon-goal").classList.toggle("done", d.phase === "done");
+  }
+
   // ---- the frame
   drawGuide();
   const clock = new THREE.Clock();
@@ -1837,6 +2029,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       }
     }
     glow.quaternion.copy(camera.quaternion);
+    if (drive) stepDrive(dt);
     controls.update();
     // never below the ground
     const gy = groundY(camera.position.x, camera.position.z) + 1.5;
