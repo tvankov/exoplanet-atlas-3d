@@ -1621,7 +1621,232 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
             flyTo(HOME.clone(), AIM.clone());
           },
         };
-  peek = peeks([pullApart, second]);
+  // ---- free driving on the Moon (rover only): the island is hidden, the rover stands on a field of craters under a black sky, and the
+  // visitor drives it with W A S D or the arrow keys, or with the stick on the screen of a phone.
+  const MOON_TEXT = {
+    en: ["Drive on the Moon", "Drive with W A S D or the arrow keys; on a phone use the stick on the screen. Craters tilt the rover, and the wheels turn with the way. Press the button again to leave."],
+    de: ["Auf dem Mond fahren", "Mit W A S D oder den Pfeiltasten fahren, am Handy mit dem Steuerkreis auf dem Bildschirm. Krater neigen den Rover, die Räder drehen sich mit. Den Knopf nochmal drücken zum Beenden."],
+    ja: ["月面を走る", "W A S D または矢印キーで走行。スマホでは画面のスティックを使います。クレーターで車体が傾き、車輪が回ります。もう一度押すと終了。"],
+    bg: ["Карай по Луната", "Карай с W A S D или със стрелките; на телефон — с кръга на екрана. Кратерите накланят ровъра, колелата се въртят. Натисни пак бутона, за да излезеш."],
+  };
+  let moon = null;
+  const moonBowls = (() => {
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    return Array.from({ length: 46 }, () => ({ x: (rnd() - 0.5) * 760, z: (rnd() - 0.5) * 760, r: 22 + rnd() * rnd() * 110 })).filter((c) => Math.hypot(c.x, c.z) > c.r + 30); // the start is free
+  })();
+  const moonHeight = (x, z) => {
+    let h = Math.sin(x * 0.045) * Math.cos(z * 0.038) * 1.6 + Math.sin(x * 0.19 + z * 0.13) * 0.28;
+    for (const c of moonBowls) {
+      const d = Math.hypot(x - c.x, z - c.z) / c.r;
+      if (d < 1.4) h += -c.r * 0.16 * Math.max(0, 1 - d * d) + c.r * 0.045 * Math.exp(-(((d - 1.04) / 0.16) ** 2));
+    }
+    return h;
+  };
+  function startMoon() {
+    if (!whole() || drive) return false;
+    const group = new THREE.Group();
+    // the ground: a big grid lifted by the craters, grey, with the fine grain of the test field repeated over it
+    const geo = new THREE.PlaneGeometry(800, 800, 220, 220);
+    geo.rotateX(-Math.PI / 2);
+    const pa = geo.attributes.position;
+    for (let i = 0; i < pa.count; i++) pa.setY(i, moonHeight(pa.getX(i), pa.getZ(i)));
+    geo.computeVertexNormals();
+    const rep = (t) => {
+      const c = t.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(9, 22);
+      c.needsUpdate = true;
+      return c;
+    };
+    const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc4c5ca, map: rep(fieldTexture(true)), bumpMap: rep(fieldTexture(true)), bumpScale: 1.5, roughness: 1 }));
+    ground.receiveShadow = true;
+    group.add(ground);
+    // stones
+    const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8f9096, roughness: 1, flatShading: true }), 420);
+    const dm = new THREE.Object3D();
+    let seed = 777;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 420; i++) {
+      const x = (rnd() - 0.5) * 780;
+      const z = (rnd() - 0.5) * 780;
+      const r = 0.5 + rnd() * rnd() * 5;
+      dm.position.set(x, moonHeight(x, z) + r * 0.3, z);
+      dm.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
+      dm.scale.set(r * 1.2, r * 0.8, r);
+      dm.updateMatrix();
+      stones.setMatrixAt(i, dm.matrix);
+    }
+    stones.castShadow = stones.receiveShadow = true;
+    group.add(stones);
+    // black sky with stars, the Earth, and a low hard sun
+    const starPts = new Float32Array(1800 * 3);
+    for (let i = 0; i < 1800; i++) {
+      const u = rnd() * 2 - 1;
+      const a = rnd() * Math.PI * 2;
+      const q = Math.sqrt(1 - u * u);
+      starPts.set([Math.cos(a) * q * 1800, Math.abs(u) * 1800 * 0.9 + 40, Math.sin(a) * q * 1800], i * 3);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute("position", new THREE.BufferAttribute(starPts, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, fog: false }));
+    group.add(stars);
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(70, 40, 24), new THREE.MeshStandardMaterial({ color: 0x3b78c8, emissive: 0x1a3a6e, emissiveIntensity: 0.8, roughness: 0.8 }));
+    earth.position.set(-700, 520, -1100);
+    group.add(earth);
+    const sun = new THREE.DirectionalLight(0xfffaf0, 3.4);
+    sun.position.set(180, 90, 120);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = sc.bottom = -70;
+    sc.right = sc.top = 70;
+    sc.near = 1;
+    sc.far = 600;
+    sun.shadow.bias = -0.0005;
+    group.add(sun, sun.target, new THREE.HemisphereLight(0x8d94a8, 0x2a2a30, 0.22));
+    scene.add(group);
+    // the rover leaves the stand and stands at the start
+    const home = { parent: prod.parent, pos: prod.position.clone(), rot: prod.rotation.clone() };
+    const size = new THREE.Box3().setFromObject(prod).getSize(new THREE.Vector3());
+    group.add(prod);
+    const wheelsOf = prod.children.find((p) => p.userData.id === "wheels");
+    moon = { group, sun, home, keys: new Set(), stick: { x: 0, y: 0 }, x: 0, z: 0, yaw: 0, v: 0, turn: 0, dist: 0, len: Math.max(size.x, size.z), wheelsOf, bg: scene.background, fog: scene.fog, hud: null, onKey: null, onUp: null };
+    scene.background = new THREE.Color(0x000000);
+    scene.fog = null;
+    world.visible = false;
+    controls.enabled = false;
+    controls.minDistance = 1;
+    // the screen: a stick for the thumb (shown on touch screens) and a line with the keys
+    const hud = document.createElement("div");
+    hud.className = "moon-hud";
+    hud.innerHTML = '<div class="moon-keys"></div><div class="moon-stick" hidden><i></i></div>';
+    hud.querySelector(".moon-keys").textContent = "W A S D";
+    view.append(hud);
+    moon.hud = hud;
+    const stickEl = hud.querySelector(".moon-stick");
+    const knob = stickEl.querySelector("i");
+    if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
+    const setStick = (ev) => {
+      const r = stickEl.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      let dx = (ev.clientX - cx) / (r.width / 2);
+      let dy = (ev.clientY - cy) / (r.height / 2);
+      const m = Math.hypot(dx, dy);
+      if (m > 1) (dx /= m), (dy /= m);
+      moon.stick.x = dx;
+      moon.stick.y = -dy;
+      knob.style.transform = `translate(${dx * 38}px, ${dy * 38}px)`;
+    };
+    let held = false;
+    stickEl.addEventListener("pointerdown", (ev) => {
+      held = true;
+      stickEl.setPointerCapture(ev.pointerId);
+      setStick(ev);
+    });
+    stickEl.addEventListener("pointermove", (ev) => held && setStick(ev));
+    const release = () => {
+      held = false;
+      moon.stick.x = moon.stick.y = 0;
+      knob.style.transform = "";
+    };
+    stickEl.addEventListener("pointerup", release);
+    stickEl.addEventListener("pointercancel", release);
+    moon.onKey = (ev) => {
+      if (!root.isConnected) return stopMoon();
+      if (/INPUT|TEXTAREA|SELECT/.test(ev.target?.tagName ?? "")) return;
+      const k = ev.key.toLowerCase();
+      if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      if (ev.type === "keydown") moon.keys.add(k);
+      else moon.keys.delete(k);
+    };
+    window.addEventListener("keydown", moon.onKey, true); // (capture: the keys are ours while driving, the page behind must not move)
+    window.addEventListener("keyup", moon.onKey, true);
+    stepMoon(0);
+  }
+  function stopMoon() {
+    if (!moon) return;
+    window.removeEventListener("keydown", moon.onKey, true);
+    window.removeEventListener("keyup", moon.onKey, true);
+    moon.hud?.remove();
+    scene.background = moon.bg;
+    scene.fog = moon.fog;
+    world.visible = true;
+    moon.group.traverse((o) => {
+      if (o !== prod && !prod.getObjectById?.(o.id)) {
+        o.geometry?.dispose?.();
+        if (o.material && !Array.isArray(o.material)) o.material.dispose?.();
+      }
+    });
+    scene.remove(moon.group);
+    moon.home.parent.add(prod);
+    prod.position.copy(moon.home.pos);
+    prod.rotation.copy(moon.home.rot);
+    for (const w of moon.wheelsOf?.children ?? []) w.rotation.z = 0;
+    controls.enabled = true;
+    controls.minDistance = 5;
+    const keep = moon;
+    moon = null;
+    flyTo(HOME.clone(), AIM.clone());
+    return keep;
+  }
+  // one step of the drive: the keys or the stick set speed and turn, the rover follows the ground, the camera follows the rover
+  function stepMoon(dt) {
+    const m = moon;
+    const up = m.keys.has("w") || m.keys.has("arrowup");
+    const down = m.keys.has("s") || m.keys.has("arrowdown");
+    const left = m.keys.has("a") || m.keys.has("arrowleft");
+    const right = m.keys.has("d") || m.keys.has("arrowright");
+    const thr = Math.max(-1, Math.min(1, (up ? 1 : 0) - (down ? 1 : 0) + m.stick.y));
+    const str = Math.max(-1, Math.min(1, (left ? 1 : 0) - (right ? 1 : 0) - m.stick.x));
+    const top = m.len * 0.55; // body lengths per second
+    m.v += ((thr > 0 ? thr * top : thr * top * 0.4) - m.v) * (1 - Math.exp(-dt * 1.6));
+    m.turn += (str * 0.9 - m.turn) * (1 - Math.exp(-dt * 4));
+    m.yaw += m.turn * dt * Math.min(1, 0.35 + Math.abs(m.v) / (top * 0.5)) * (m.v < -0.01 ? -1 : 1);
+    const fx = Math.cos(m.yaw);
+    const fz = -Math.sin(m.yaw);
+    m.x = Math.max(-380, Math.min(380, m.x + fx * m.v * dt));
+    m.z = Math.max(-380, Math.min(380, m.z + fz * m.v * dt));
+    m.dist += m.v * dt;
+    // the four points under the wheels give height, pitch and roll
+    const hl = m.len * 0.4;
+    const hw = m.len * 0.22;
+    const rx = -fz; // the right side of the rover
+    const rz = fx;
+    const H = (a, b) => moonHeight(m.x + fx * a + rx * b, m.z + fz * a + rz * b);
+    const hf = H(hl, 0);
+    const hb = H(-hl, 0);
+    const hr = H(0, hw);
+    const hlft = H(0, -hw);
+    const y = (hf + hb + hr + hlft) / 4;
+    const pitch = Math.atan2(hf - hb, hl * 2);
+    const roll = Math.atan2(hlft - hr, hw * 2);
+    prod.position.set(m.x, y + 0.05, m.z);
+    prod.rotation.set(roll, m.yaw, pitch, "YZX");
+    if (m.wheelsOf?.userData.rad) for (const w of m.wheelsOf.children) w.rotation.z = -(m.dist / prod.scale.x) / m.wheelsOf.userData.rad;
+    // the camera behind and above, looking at the rover
+    const back = m.len * 2.1;
+    const want = new THREE.Vector3(m.x - fx * back, y + m.len * 0.85 + Math.max(0, hf, hb) * 0.2, m.z - fz * back);
+    const gh = moonHeight(want.x, want.z) + 2;
+    if (want.y < gh) want.y = gh;
+    if (dt === 0) camera.position.copy(want);
+    else camera.position.lerp(want, 1 - Math.exp(-dt * 3.2));
+    controls.target.set(m.x + fx * m.len * 0.3, y + m.len * 0.12, m.z + fz * m.len * 0.3);
+    m.sun.position.set(m.x + 180, 90, m.z + 120);
+    m.sun.target.position.set(m.x, y, m.z);
+    m.sun.target.updateMatrixWorld();
+  }
+  const moonDrive = {
+    icon: "🌑",
+    label: (MOON_TEXT[lang] ?? MOON_TEXT.en)[0],
+    note: () => (MOON_TEXT[lang] ?? MOON_TEXT.en)[1],
+    start: startMoon,
+    stop: stopMoon,
+  };
+  peek = peeks(kind === "rov" ? [pullApart, second, moonDrive] : [pullApart, second]);
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
@@ -1896,6 +2121,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       camera.position.lerp(wantPos, kf);
       controls.target.lerp(wantAim, kf);
     }
+    if (moon) stepMoon(dt);
     controls.update();
     composer.render(dt);
     requestAnimationFrame(frame);
