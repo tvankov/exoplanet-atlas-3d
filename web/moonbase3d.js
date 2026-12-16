@@ -47,7 +47,7 @@ const TEXT = {
       ["Habitat modules", "Pressurised tubes where people live and work: a hub in the middle with a hatch on every side, and modules like rooms. Inside the air is as thick as on Earth, outside there is none, so the shell is strong and wrapped in silver and gold foil that reflects the heat of the Sun."],
       ["Dust shield", "Cosmic rays and storms of the Sun hit the Moon with no air and no magnetic field to stop them. Robots pile moon dust over the modules: the thicker the layer, the less radiation reaches the people. Press the button below to hide the dust and look inside."],
       ["Air and water", "The airlock lets people in and out without losing the air. The ice mine digs frozen water out of the dark crater, and the plant cleans it. Water is drunk and also split into oxygen and hydrogen: 9 kg of water give 8 kg of oxygen. The greenhouse is a garden under glass."],
-      ["Radio, rover, test", "The dish points at the Earth, 384,000 km away: a radio signal needs 1.3 seconds for the way. The pressurised rover takes people far from the base. Now press the test: a stay on the Moon runs fast, with day and night, and you see whether the power lasts."],
+      ["Radio, rover, test", "The dish points at the Earth, 384,000 km away: a radio signal needs 1.3 seconds for the way. The rover VIPER, a robot, drives far from the base to look for ice. Now press the test: a stay on the Moon runs fast, with day and night, and you see whether the power lasts."],
     ],
   },
   de: {
@@ -78,7 +78,7 @@ const TEXT = {
       ["Wohnmodule", "Röhren unter Druck, in denen Menschen leben und arbeiten: in der Mitte ein Knoten mit einer Luke auf jeder Seite, daran Module wie Zimmer. Innen ist die Luft so dicht wie auf der Erde, außen gibt es keine, darum ist die Hülle stark und in Silber- und Goldfolie gewickelt, die die Hitze der Sonne zurückwirft."],
       ["Schutz aus Mondstaub", "Kosmische Strahlung und Stürme der Sonne treffen den Mond, ohne dass Luft oder Magnetfeld sie aufhalten. Roboter schütten Mondstaub über die Module: Je dicker die Schicht, desto weniger Strahlung erreicht die Menschen. Mit dem Knopf unten blendest du den Staub aus und schaust hinein."],
       ["Luft und Wasser", "Die Schleuse lässt Menschen hinaus und hinein, ohne dass Luft verloren geht. Die Eismine holt gefrorenes Wasser aus dem dunklen Krater, die Anlage reinigt es. Wasser wird getrunken und auch in Sauerstoff und Wasserstoff gespalten: 9 kg Wasser geben 8 kg Sauerstoff. Das Gewächshaus ist ein Garten unter Glas."],
-      ["Funk, Rover, Test", "Die Schüssel zeigt auf die Erde, 384.000 km entfernt: Ein Funksignal braucht 1,3 Sekunden für den Weg. Der Rover mit Druckkabine bringt Menschen weit von der Basis weg. Starte jetzt den Test: Ein Aufenthalt auf dem Mond läuft im Zeitraffer, mit Tag und Nacht, und du siehst, ob der Strom reicht."],
+      ["Funk, Rover, Test", "Die Schüssel zeigt auf die Erde, 384.000 km entfernt: Ein Funksignal braucht 1,3 Sekunden für den Weg. Der Rover VIPER, ein Roboter, fährt weit von der Basis weg und sucht Eis. Starte jetzt den Test: Ein Aufenthalt auf dem Mond läuft im Zeitraffer, mit Tag und Nacht, und du siehst, ob der Strom reicht."],
     ],
   },
 };
@@ -1266,33 +1266,52 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.add(head);
     return g;
   }
+  // the rover of the base: VIPER, the robot that looks for water ice at the Moon's south pole (about 1.5 m wide, 430 kg, 20 cm/s on the Moon;
+  // drawn here twice that size). A gold lower body on four wheels with their own arms, a blue tapered hull of solar cells, a mast with the
+  // cameras, a radiator, a drill at the front and two lights. Forward is +z.
   function makeRover() {
     const g = new THREE.Group();
     g.position.set(17, 0, -17);
     g.rotation.y = 0.6;
-    bx(2.0, 0.5, 5.2, M.dark, 0, 1.0, 0, g);
-    bx(2.3, 1.7, 3.6, M.white, 0, 2.0, 0.5, g);
-    bx(2.0, 0.9, 0.1, M.glass, 0, 2.3, 2.34, g);
-    bx(2.0, 0.5, 1.2, M.white, 0, 1.55, -1.9, g);
+    const R = 0.62; // wheel radius
+    g.userData.wheelR = R;
+    bx(2.7, 0.8, 3.3, M.gold, 0, 1.3, 0, g); // the lower body in gold foil
+    bx(2.9, 0.12, 3.5, M.dark, 0, 0.95, 0, g);
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 2.15, 1.5, 4, 1), M.solar); // the tapered hull covered with solar cells
+    hull.rotation.y = Math.PI / 4;
+    hull.position.y = 2.45;
+    hull.castShadow = hull.receiveShadow = true;
+    g.add(hull);
+    bx(1.7, 0.1, 1.7, M.dark, 0, 3.22, 0, g); // the flat top
+    bx(0.55, 0.9, 0.5, M.white, -0.95, 3.5, -0.9, g); // the radiator
+    cyl(0.1, 2.3, M.steel, 0.35, 4.35, -0.5, g, 8); // the mast
+    bx(0.95, 0.5, 0.5, M.dark, 0.35, 5.6, -0.5, g); // the camera head
+    for (const dx of [-0.28, 0.28]) cyl(0.12, 0.12, M.glass, 0.35 + dx, 5.6, -0.2, g, 10).rotation.x = Math.PI / 2;
+    cyl(0.05, 1.0, M.steel, -0.2, 4.0, -0.6, g, 6); // the small antenna
+    // the drill at the front: a housing and the long bit
+    bx(0.9, 0.55, 0.7, M.yellow, 0, 1.55, 1.85, g);
+    cyl(0.13, 1.7, M.steel, 0, 1.2, 2.1, g, 8);
+    cyl(0.2, 0.18, M.dark, 0, 0.42, 2.1, g, 8);
+    const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false });
+    for (const sx of [-0.95, 0.95]) ball(0.14, lamp, sx, 1.75, 1.72, g, 10);
     g.userData.wheels = [];
-    for (const sx of [-1.3, 1.3]) for (const sz of [-2.2, 0, 2.2]) {
+    for (const sx of [-1.75, 1.75]) for (const sz of [-1.35, 1.35]) {
+      bx(0.5, 0.16, 0.16, M.gold, sx * 0.78, 1.0, sz, g); // the arm from the body to the wheel
       const spin = new THREE.Group(); // the wheel turns round its own axis (along x) when the rover drives
-      spin.position.set(sx, 0.78, sz);
+      spin.position.set(sx, R, sz);
       g.add(spin);
-      const w = cyl(0.78, 0.7, M.rubber, 0, 0, 0, spin, 20);
+      const w = cyl(R, 0.55, M.rubber, 0, 0, 0, spin, 20);
       w.rotation.z = Math.PI / 2;
-      const hub = cyl(0.36, 0.76, M.steel, 0, 0, 0, spin, 12);
+      const hub = cyl(0.3, 0.6, M.steel, 0, 0, 0, spin, 12);
       hub.rotation.z = Math.PI / 2;
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        const lug = bx(0.72, 0.14, 0.26, M.steel, 0, Math.sin(a) * 0.8, Math.cos(a) * 0.8, spin); // the treads, so that the turning is seen
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2;
+        const lug = bx(0.58, 0.12, 0.2, M.steel, 0, Math.sin(a) * (R + 0.04), Math.cos(a) * (R + 0.04), spin); // the treads, so that the turning is seen
         lug.rotation.x = -a;
       }
       g.userData.wheels.push(spin);
     }
-    cyl(0.03, 1.4, M.steel, -0.7, 3.5, 0, g, 6);
-    ball(0.1, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 4, 0.8), toneMapped: false }), -0.7, 4.2, 0, g, 8);
-    sticker("LUNA 1", "#f2f2f2", "#1b2a55", 1.3, 0.5, 1.16, 2.1, 0.5, g, Math.PI / 2);
+    sticker("VIPER", "#f2f2f2", "#1b2a55", 1.1, 0.4, 1.46, 1.3, 0.2, g, Math.PI / 2);
     return g;
   }
   function makeAstronaut(k) {
@@ -1939,15 +1958,15 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const lx = fz; // the left side
     const lz = -fx;
     const H = (a, b) => groundY(d.x + fx * a + lx * b, d.z + fz * a + lz * b);
-    const hf = H(2.4, 0);
-    const hb = H(-2.4, 0);
-    const hl = H(0, 1.3);
-    const hr = H(0, -1.3);
+    const hf = H(1.8, 0);
+    const hb = H(-1.8, 0);
+    const hl = H(0, 1.75);
+    const hr = H(0, -1.75);
     rover.position.set(d.x, (hf + hb + hl + hr) / 4, d.z);
-    rover.rotation.set(-Math.atan2(hf - hb, 4.8), d.yaw, Math.atan2(hl - hr, 2.6), "YXZ");
-    for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / 0.78;
+    rover.rotation.set(-Math.atan2(hf - hb, 3.6), d.yaw, Math.atan2(hl - hr, 3.5), "YXZ");
+    for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / (rover.userData.wheelR ?? 0.62);
     // the camera behind and above
-    const want = new THREE.Vector3(d.x - fx * 15, rover.position.y + 6.5, d.z - fz * 15);
+    const want = new THREE.Vector3(d.x - fx * 14, rover.position.y + 6.8, d.z - fz * 14);
     const gy = groundY(want.x, want.z) + 2.5;
     if (want.y < gy) want.y = gy;
     d.cam.lerp(want, 1 - Math.exp(-dt * 3));
