@@ -1629,11 +1629,20 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     ja: ["月面を走る", "W A S D または矢印キーで走行。スマホでは画面のスティックを使います。クレーターで車体が傾き、車輪が回ります。もう一度押すと終了。"],
     bg: ["Карай по Луната", "Карай с W A S D или със стрелките; на телефон — с кръга на екрана. Кратерите накланят ровъра, колелата се въртят. Натисни пак бутона, за да излезеш."],
   };
+  // the ice mission on the Moon: drive to the crater with the blue marker, drill there (stand still), and bring the ice back to the landing place
+  const ICE_TEXT = {
+    en: { go: "Drive to the ice crater (blue marker)", drill: "Drilling: hold still", back: "Ice on board. Back to the landing place", done: "Mission done: ice brought home!", nodrill: "This rover has no drill. Pick one in the build step, then come back.", m: "m" },
+    de: { go: "Fahre zum Eis-Krater (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Eis an Bord. Zurück zur Landestelle", done: "Mission geschafft: Eis geholt!", nodrill: "Dieser Rover hat keinen Bohrer. Wähle einen im Bau und komm wieder.", m: "m" },
+    ja: { go: "氷のクレーターへ(青い目印)", drill: "掘削中:止まったまま", back: "氷を積んだ。着陸地点へ戻ろう", done: "ミッション達成:氷を持ち帰った!", nodrill: "このローバーにはドリルがありません。製作で選んでから来てください。", m: "m" },
+    bg: { go: "Карай до ледения кратер (синия знак)", drill: "Пробиване: стой на място", back: "Ледът е на борда. Обратно при кацането", done: "Мисията е изпълнена: ледът е донесен!", nodrill: "Този ровър няма бургия. Избери я при изграждането и се върни.", m: "м" },
+  };
+  const ICE = { x: 150, z: -170, r: 70 };
   let moon = null;
   const moonBowls = (() => {
     let seed = 12345;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    return Array.from({ length: 46 }, () => ({ x: (rnd() - 0.5) * 760, z: (rnd() - 0.5) * 760, r: 22 + rnd() * rnd() * 110 })).filter((c) => Math.hypot(c.x, c.z) > c.r + 30); // the start is free
+    const bowls = Array.from({ length: 46 }, () => ({ x: (rnd() - 0.5) * 760, z: (rnd() - 0.5) * 760, r: 22 + rnd() * rnd() * 110 })).filter((c) => Math.hypot(c.x, c.z) > c.r + 30 && Math.hypot(c.x - ICE.x, c.z - ICE.z) > c.r + ICE.r); // the start is free
+    return [...bowls, { ...ICE }]; // and the ice crater is a deep one of its own
   })();
   const moonHeight = (x, z) => {
     let h = Math.sin(x * 0.045) * Math.cos(z * 0.038) * 1.6 + Math.sin(x * 0.19 + z * 0.13) * 0.28;
@@ -1679,6 +1688,36 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     }
     stones.castShadow = stones.receiveShadow = true;
     group.add(stones);
+    // the ice crater: a blue glow and a tall beam to find it from afar, and the landing place with a flag
+    const iceY = moonHeight(ICE.x, ICE.z);
+    const marker = new THREE.Group();
+    marker.position.set(ICE.x, iceY, ICE.z);
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x2a7cff, emissiveIntensity: 1.2, roughness: 0.2, metalness: 0.1 });
+    for (let i = 0; i < 9; i++) {
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), iceMat);
+      const a = (i / 9) * Math.PI * 2;
+      const rr = 3 + (i % 3) * 3;
+      crystal.position.set(Math.cos(a) * rr, 1.2 + (i % 4) * 0.4, Math.sin(a) * rr);
+      crystal.scale.set(0.9, 1.8 + (i % 3) * 0.9, 0.9);
+      crystal.rotation.set(0.2 * i, i, 0.15 * i);
+      marker.add(crystal);
+    }
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 90, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    beam.position.y = 45;
+    const glow = new THREE.PointLight(0x4aa8ff, 900, 70, 1.6);
+    glow.position.y = 6;
+    marker.add(beam, glow);
+    group.add(marker);
+    const pole = new THREE.Group();
+    pole.position.set(0, moonHeight(0, 0), 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 9, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd }));
+    mast.position.y = 4.5;
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.6), new THREE.MeshStandardMaterial({ color: 0x4fe38a, side: THREE.DoubleSide, emissive: 0x0f4a26 }));
+    cloth.position.set(2.1, 7.7, 0);
+    const padL = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.9 }));
+    padL.position.y = 0.15;
+    pole.add(mast, cloth, padL);
+    group.add(pole);
     // black sky with stars, the Earth, and a low hard sun
     const starPts = new Float32Array(1800 * 3);
     for (let i = 0; i < 1800; i++) {
@@ -1720,10 +1759,12 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     // the screen: a stick for the thumb (shown on touch screens) and a line with the keys
     const hud = document.createElement("div");
     hud.className = "moon-hud";
-    hud.innerHTML = '<div class="moon-keys"></div><div class="moon-stick" hidden><i></i></div>';
+    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span><i></i></div><div class="moon-keys"></div><div class="moon-stick" hidden><i></i></div>';
     hud.querySelector(".moon-keys").textContent = "W A S D";
     view.append(hud);
     moon.hud = hud;
+    moon.ice = { phase: !design?.drill ? "nodrill" : "go", drill: 0, told: 0 };
+    moon.goalEl = hud.querySelector(".moon-goal");
     const stickEl = hud.querySelector(".moon-stick");
     const knob = stickEl.querySelector("i");
     if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
@@ -1765,6 +1806,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     };
     window.addEventListener("keydown", moon.onKey, true); // (capture: the keys are ours while driving, the page behind must not move)
     window.addEventListener("keyup", moon.onKey, true);
+    if (DEV) window.__moon = moon; // only for checking while developing
     stepMoon(0);
   }
   function stopMoon() {
@@ -1835,6 +1877,43 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     if (dt === 0) camera.position.copy(want);
     else camera.position.lerp(want, 1 - Math.exp(-dt * 3.2));
     controls.target.set(m.x + fx * m.len * 0.3, y + m.len * 0.12, m.z + fz * m.len * 0.3);
+    // the ice mission
+    {
+      const T = ICE_TEXT[lang] ?? ICE_TEXT.en;
+      const q = m.ice;
+      const target = q.phase === "back" ? { x: 0, z: 0 } : ICE;
+      const dx = target.x - m.x;
+      const dz = target.z - m.z;
+      const dist = Math.hypot(dx, dz);
+      if (q.phase === "go" && dist < ICE.r * 0.28) {
+        q.phase = "drill";
+        q.drill = 0;
+      }
+      if (q.phase === "drill") {
+        if (Math.abs(m.v) < m.len * 0.06 && dist < ICE.r * 0.34) q.drill = Math.min(1, q.drill + dt / 3.5);
+        else q.drill = Math.max(0, q.drill - dt * 0.5);
+        if (q.drill >= 1) q.phase = "back";
+        else if (dist > ICE.r * 0.45) q.phase = "go";
+      }
+      if (q.phase === "back" && dist < 14) {
+        q.phase = "done";
+        q.told = 6;
+      }
+      if (q.phase === "done") {
+        q.told -= dt;
+        if (q.told <= 0) q.phase = "go";
+      }
+      const metres = Math.round(dist / (RU * SCALE));
+      const label = q.phase === "go" || q.phase === "back" ? `${T[q.phase]} · ${metres} ${T.m}` : q.phase === "drill" ? `${T.drill} ${Math.round(q.drill * 100)} %` : T[q.phase];
+      const span = m.goalEl.querySelector("span");
+      if (span.textContent !== label) span.textContent = label;
+      const arrow = m.goalEl.querySelector(".moon-arrow");
+      arrow.style.visibility = q.phase === "go" || q.phase === "back" ? "visible" : "hidden";
+      const dotF = dx * fx + dz * fz;
+      const dotR = dx * rx + dz * rz;
+      arrow.style.transform = `rotate(${Math.atan2(dotR, dotF)}rad)`;
+      m.goalEl.classList.toggle("done", q.phase === "done");
+    }
     m.sun.position.set(m.x + 180, 90, m.z + 120);
     m.sun.target.position.set(m.x, y, m.z);
     m.sun.target.updateMatrixWorld();

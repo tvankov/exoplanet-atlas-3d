@@ -8297,3 +8297,30 @@ button.ch-tab.nudge {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
 }
+
+.moon-goal {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 92%;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(10, 16, 30, 0.78);
+  border: 1px solid rgba(110, 180, 255, 0.6);
+  color: #eaf2ff;
+  font: 600 13px system-ui, sans-serif;
+}
+.moon-goal.done {
+  border-color: #4fe38a;
+  color: #b9ffd2;
+}
+.moon-arrow {
+  display: inline-block;
+  color: #6ec0ff;
+  font-size: 18px;
+  transition: transform 0.15s;
+}
