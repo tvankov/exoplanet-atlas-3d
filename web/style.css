@@ -8376,3 +8376,44 @@ button.ch-tab.nudge {
   font-size: 0.85rem;
   color: #c8d3ee;
 }
+
+.sims-load-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.sims-load-row small {
+  color: #a9b6d3;
+  min-width: 4.5em;
+}
+.sims-load-row b {
+  min-width: 3.4em;
+  text-align: center;
+}
+.sims-qty {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 180, 255, 0.35);
+  background: rgba(60, 90, 150, 0.35);
+  color: #e8eefc;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.sims-qty:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sims-go {
+  justify-self: start;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #4ade80, #22c55e);
+  color: #06210f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

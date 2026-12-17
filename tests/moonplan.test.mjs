@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CHALLENGES as ROCKET, analyse as rocket, solveDesign as solveRocket, meets as rocketMeets, verdict, rating as rocketRating, MOON_MS } from "../web/rocketsim.js";
 import { CHALLENGES as SAT, analyse as sat, solveDesign as solveSat, meets as satMeets, rating as satRating, periodS, BODIES } from "../web/satellite-model.js";
 import { CHALLENGES as ROVER, run, solveDesign as solveRover, rating as roverRating } from "../web/rover-model.js";
-import { STEPS, progress, launches, manifest, TITAN_NEEDS } from "../web/moonplan-model.js";
+import { STEPS, progress, launches, manifest, TITAN_NEEDS, cargoPlan, clampLoad, loadKg, shipment, delivered, room } from "../web/moonplan-model.js";
 import { mergeSims } from "../web/state-merge.js";
 
 const moon = (list) => list.find((c) => c.id === "moon");
@@ -100,4 +100,28 @@ test("the cargo list: steps, base parts with their mass, and the launches of the
 test("Titan needs a flight, power, cold, air and a drone, and a Mars cargo list is its own", () => {
   assert.equal(TITAN_NEEDS.length, 5);
   assert.notEqual(manifest({}, "mars").baseKg, manifest({}, "moon").baseKg);
+});
+test("loading: the amounts are held to what the base still needs, and the flights come from the rocket's cargo", () => {
+  const design = { site: "pole", crew: 4, modules: 3, coverM: 1, areaM2: 200, batteryKwh: 300, reactor: false, mine: true, days: 30 };
+  const plan = cargoPlan(design, "moon");
+  assert.equal(plan.modules.need, 3);
+  assert.equal(plan.reactor.need, 0);
+  assert.equal(plan.mine.need, 1); // the south pole has ice
+  const have = { modules: 1 };
+  const loading = clampLoad(plan, have, { modules: 9, solar: 150, reactor: 1, supply: -4 });
+  assert.equal(loading.modules, 2); // 3 needed, 1 there
+  assert.equal(loading.solar, 150);
+  assert.equal(loading.reactor, 0); // none needed
+  assert.equal(loading.supply, 0);
+  const kg = loadKg(plan, loading);
+  assert.equal(kg, 2 * 4000 + 150 * 3);
+  const rocket = { payloadT: 27 };
+  const s = shipment(plan, loading, rocket, 0.3);
+  assert.equal(s.perLaunchKg, 8100);
+  assert.equal(s.launches, Math.ceil(kg / 8100));
+  assert.equal(shipment(plan, loading, null).ok, false); // without a rocket
+  assert.equal(shipment(plan, {}, rocket).ok, false); // nothing loaded
+  const after = delivered(have, loading);
+  assert.equal(after.modules, 3);
+  assert.equal(room(plan, after, "modules"), 0);
 });

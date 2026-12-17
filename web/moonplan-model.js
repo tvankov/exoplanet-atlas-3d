@@ -1,6 +1,6 @@
 // The programmes: what is built and passed opens the next step. A rocket, a relay satellite, a rover, then the base, for the Moon and for Mars.
 // Pure functions, tested in tests/moonplan.test.mjs.
-import { DEFAULT_DESIGN, MODULE, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, clean, analyse } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, MODULE, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
 const steps = (mission) => [
@@ -44,6 +44,7 @@ export function launches(massKg, rocket, share = CARGO_SHARE) {
 // rocket carry all of it. Rocket, relay and rover are steps (done or not); the rest comes from the base design with its mass.
 const MARS_DEFAULT = { ...DEFAULT_DESIGN, site: "mars", days: 500, coverM: 0.5 };
 export function manifest(sims = {}, programme = "moon") {
+  const have = sims.control?.delivered?.[programme] ?? {};
   const steps = progress(sims, programme);
   const saved = programme === "mars" ? sims.moonbase?.lastMars : sims.moonbase?.last;
   const d = clean(saved ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
@@ -53,13 +54,51 @@ export function manifest(sims = {}, programme = "moon") {
     { id: "rocket", step: true, done: steps[0].done, qty: rocket ? Number(rocket.payloadT) : null, unit: "t" },
     { id: "relay", step: true, done: steps[1].done },
     { id: "rover", step: true, done: steps[2].done },
-    { id: "modules", qty: d.modules, kg: d.modules * MODULE.kg, unit: "" },
-    { id: "solar", qty: d.areaM2, kg: d.areaM2 * PANEL_KG_M2, unit: "m²" },
-    { id: "battery", qty: d.batteryKwh, kg: (d.batteryKwh * 1000) / BATTERY_WH_KG, unit: "kWh" },
-    { id: "reactor", optional: true, on: d.reactor, kg: d.reactor ? REACTOR.kg : 0 },
-    { id: "mine", optional: true, on: d.mine, kg: d.mine ? MINE.kg : 0 },
+    { id: "modules", qty: d.modules, have: have.modules ?? 0, kg: d.modules * MODULE.kg, unit: "" },
+    { id: "solar", qty: d.areaM2, have: have.solar ?? 0, kg: d.areaM2 * PANEL_KG_M2, unit: "m²" },
+    { id: "battery", qty: d.batteryKwh, have: have.battery ?? 0, kg: (d.batteryKwh * 1000) / BATTERY_WH_KG, unit: "kWh" },
+    { id: "reactor", optional: true, on: d.reactor, have: have.reactor ?? 0, kg: d.reactor ? REACTOR.kg : 0 },
+    { id: "mine", optional: true, on: d.mine, have: have.mine ?? 0, kg: d.mine ? MINE.kg : 0 },
   ];
   return { items, baseKg: a.massKg, designed: !!saved, launches: launches(a.massKg, rocket, PROGRAMMES[programme].cargo), rocketT: rocket ? Number(rocket.payloadT) : null };
 }
 // what a base at Titan will need; not built yet, the facts are from NASA (Dragonfly: launch July 2028, arrival 2034) and the distance of Saturn (9.5 AU: about 1 % of the sunlight)
 export const TITAN_NEEDS = ["flight", "power", "cold", "air", "drone"];
+
+// ---- loading and sending: what goes on the next flights, from the base that was designed
+export const CARGO_ITEMS = ["modules", "solar", "battery", "reactor", "mine", "supply"];
+// per item: how much the base needs, the mass of one unit, and the size of one click
+export function cargoPlan(design, programme = "moon") {
+  const d = clean(design ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
+  const a = analyse(d);
+  const mineOn = d.mine && !!SITES[d.site]?.ice;
+  return {
+    modules: { need: d.modules, kg1: MODULE.kg, step: 1 },
+    solar: { need: d.areaM2, kg1: PANEL_KG_M2, step: 50 },
+    battery: { need: d.batteryKwh, kg1: 1000 / BATTERY_WH_KG, step: 100 },
+    reactor: { need: d.reactor ? 1 : 0, kg1: REACTOR.kg, step: 1 },
+    mine: { need: mineOn ? 1 : 0, kg1: MINE.kg, step: 1 },
+    supply: { need: d.days, kg1: a.fromEarthKgDay, step: 10 }, // the stock of food, water and air: days of stay
+  };
+}
+// the most that can still be loaded of an item: what the base needs, less what has been delivered
+export const room = (plan, have = {}, id) => Math.max(0, plan[id].need - (have[id] ?? 0));
+export function clampLoad(plan, have, loading = {}) {
+  const out = {};
+  for (const id of CARGO_ITEMS) out[id] = Math.max(0, Math.min(room(plan, have, id), Math.round(Number(loading[id]) || 0)));
+  return out;
+}
+export const loadKg = (plan, loading = {}) => CARGO_ITEMS.reduce((s, id) => s + (loading[id] ?? 0) * plan[id].kg1, 0);
+// what the flights look like: the cargo of one launch is a share of the payload of the saved rocket; null without a rocket
+export function shipment(plan, loading, rocket, share = CARGO_SHARE) {
+  const kg = loadKg(plan, loading);
+  const t = Number(rocket?.payloadT);
+  const perLaunchKg = t > 0 ? t * 1000 * share : 0;
+  return { kg, perLaunchKg, launches: perLaunchKg > 0 && kg > 0 ? Math.ceil(kg / perLaunchKg) : 0, ok: perLaunchKg > 0 && kg > 0 };
+}
+// after the flights: the delivered amounts grow by what was loaded
+export function delivered(have = {}, loading = {}) {
+  const out = { ...have };
+  for (const id of CARGO_ITEMS) out[id] = (have[id] ?? 0) + (loading[id] ?? 0);
+  return out;
+}

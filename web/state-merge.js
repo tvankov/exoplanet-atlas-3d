@@ -58,6 +58,16 @@ export function mergeSims(a = {}, b = {}) {
   for (const id of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
     const x = a?.[id] ?? {};
     const y = b?.[id] ?? {};
+    if (id === "control") {
+      // mission control: what has been delivered only grows (the higher of two counts), and the flights with it
+      const del = {};
+      for (const w of new Set([...Object.keys(x.delivered ?? {}), ...Object.keys(y.delivered ?? {})])) {
+        del[w] = {};
+        for (const k of new Set([...Object.keys(x.delivered?.[w] ?? {}), ...Object.keys(y.delivered?.[w] ?? {})])) del[w][k] = Math.max(number(x.delivered?.[w]?.[k]), number(y.delivered?.[w]?.[k]));
+      }
+      out[id] = { delivered: del, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      continue;
+    }
     const byId = new Map();
     for (const p of [...list(x.projects), ...list(y.projects)]) {
       if (!p || !text(p.id)) continue;

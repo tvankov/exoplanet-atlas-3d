@@ -62,3 +62,13 @@ test("damaged data does not break it", () => {
   assert.equal(m.xp, 0);
   assert.deepEqual(m.badges, []);
 });
+test("mission control: what has been delivered only grows, from both sides", async () => {
+  const { mergeSims } = await import("../web/state-merge.js");
+  const a = { control: { delivered: { moon: { modules: 2, solar: 50 } }, loading: { moon: { solar: 50 } }, t: 5 } };
+  const b = { control: { delivered: { moon: { modules: 1, solar: 150 }, mars: { modules: 1 } }, loading: {}, t: 9 } };
+  const m = mergeSims(a, b).control;
+  assert.equal(m.delivered.moon.modules, 2);
+  assert.equal(m.delivered.moon.solar, 150);
+  assert.equal(m.delivered.mars.modules, 1);
+  assert.equal(m.t, 9);
+});
