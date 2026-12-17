@@ -273,7 +273,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
   for (const id of Object.keys(PROGRAMMES)) {
-    const steps = progress(explorer.getState().sims, id);
+    const allSteps = progress(explorer.getState().sims, id);
+    const steps = allSteps.filter((x) => x.id !== "rocket"); // the rocket belongs to the mission preparation (step 1)
     const count = steps.filter((x) => x.done).length;
     const box = el("details", "sims-plan");
     box.open = openOne && count < steps.length;
@@ -365,7 +366,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       if (shp.kg > 0 && (!rocket || small)) {
         const adv = el("div", "sims-advice");
         adv.append(el("span", "", rocket ? ld.small(rocket.payloadT.toLocaleString(lang), shp.launches.toLocaleString(lang), oneT.toLocaleString(lang), fewT.toLocaleString(lang)) : ld.advice(oneT.toLocaleString(lang), fewT.toLocaleString(lang))));
-        const rstep = steps.find((s) => s.sim === "rocket");
+        const rstep = allSteps.find((s) => s.sim === "rocket");
         if (rstep) {
           const build = el("button", "sims-build");
           build.type = "button";

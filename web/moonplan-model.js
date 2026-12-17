@@ -30,7 +30,8 @@ export function progress(sims = {}, programme = "moon") {
   return PROGRAMMES[programme].steps.map((step) => {
     const done = passed(sims, step);
     const out = { ...step, done, open: open || done };
-    open = open && done;
+    // the rocket is built in the mission preparation, it does not hold back the steps that follow
+    if (step.id !== "rocket") open = open && done;
     return out;
   });
 }

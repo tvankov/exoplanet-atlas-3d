@@ -41,7 +41,7 @@ test("the Moon rover: a design is found that reaches the ice, and it must have a
 
 test("a step opens only when the one before is done", () => {
   assert.deepEqual(STEPS.map((s) => s.id), ["rocket", "relay", "rover", "base"]);
-  assert.deepEqual(progress({}).map((s) => s.open), [true, false, false, false]);
+  assert.deepEqual(progress({}).map((s) => s.open), [true, true, false, false]); // the rocket is built in the mission preparation and holds nothing back
   const some = { rocket: { done: { moon: 1 } }, rover: { done: { moon: 1 } } };
   assert.deepEqual(progress(some).map((s) => [s.done, s.open]), [[true, true], [false, true], [true, true], [false, false]]);
 });
