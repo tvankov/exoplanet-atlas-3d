@@ -285,7 +285,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
       row.type = "button";
       row.disabled = !step.open;
-      row.append(el("i", "", step.done ? "✓" : String(i + 1)), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
+      row.append(el("i", "", step.done ? "✓" : String(i + 2)), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
       row.addEventListener("click", () => {
         wantMission(step.mission);
         enter(row, SIMS.find((x) => x.id === step.sim));
@@ -310,7 +310,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rocket = sims.rocket?.built?.[id];
       const shp = shipment(pl, loading, rocket, PROGRAMMES[id].cargo);
-      loadBox.replaceChildren(el("strong", "", ld.head));
+      loadBox.replaceChildren(el("strong", "", `1 · ${ld.head}`));
       const setLoad = (item, v) => ((msg = ""), store.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), [item]: v })));
       for (const item of CARGO_ITEMS) {
         const max = room(pl, have, item);
@@ -396,7 +396,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       loadBox.append(go, note);
     };
     drawLoad();
-    box.append(loadBox);
+    head.after(loadBox); // the preparation is step 1, the steps of the programme follow as 2, 3, ...
     programmes.append(box);
   }
   // Titan: not buildable yet, but the plan says what it will need
