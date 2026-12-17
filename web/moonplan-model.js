@@ -139,7 +139,7 @@ export function rocketChoices(sims = {}, programme = "moon") {
     } catch {
       return;
     }
-    out.push({ id, name: String(name ?? "Rocket").slice(0, 60), payloadT: design.payloadT, reach: r.lifts && r.dv >= need, dvMs: Math.round(r.dv) });
+    out.push({ id, name: String(name ?? "Rocket").slice(0, 60), payloadT: design.payloadT, reach: r.lifts && r.dv >= need, dvMs: Math.round(r.dv), design });
   };
   for (const p of sims.rocket?.projects ?? []) if (p && typeof p.id === "string") add(p.id, p.name, p.design);
   for (const [m, d] of Object.entries(sims.rocket?.built ?? {})) {

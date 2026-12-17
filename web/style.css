@@ -8795,3 +8795,7 @@ button.ch-tab.nudge {
   flex: 1;
   min-width: 140px;
 }
+/* the film of a mission start: the picture fills the whole screen (on the phone too) */
+.island.island-film .island-view {
+  flex: 1 1 100%;
+}

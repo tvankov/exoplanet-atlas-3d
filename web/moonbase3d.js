@@ -1865,7 +1865,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (seenAt < 1) return;
     seenAt = 0;
     const now = snap();
-    if (!seen) return void (seen = now);
+    if (!seen) return void ((seen = now), window.dispatchEvent(new CustomEvent("moonbase-ready"))); // (the film of a mission start waits for this)
     if (JSON.stringify(now) === JSON.stringify(seen)) return;
     const keys = newKeys(seen, now);
     seen = now;

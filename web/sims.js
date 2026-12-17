@@ -737,19 +737,44 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         if (!rocket) return void ((msg = ld.needRocket), drawLoad());
         if (!rocket.reach) return void ((msg = ld.noReachMsg), drawLoad());
         if (shp.kg <= 0) return void ((msg = ld.empty), drawLoad());
-        store.set((c) => {
-          c.delivered ??= {};
-          c.delivered[id] = addDelivered(c.delivered[id], loading);
-          (c.loading ??= {})[id] = {};
-          // the base: a flight with what an incident needs closes it, supplies fill the stock; the first crew and module start the base
-          let b = c.base?.[id];
-          if (b) b = addSupply(deliverTo(b, loading), loading);
-          else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
-          if (b) (c.base ??= {})[id] = b;
-        });
-        msg = ld.sent(shp.launches.toLocaleString(lang));
-        drawLoad();
-        drawWatch();
+        // the start is shown with the scenes of the island: the rocket on its pad, the launch into orbit (rocket island), then the base on the
+        // Moon, where the cargo lands. The load is booked when it lands (or at once when the film is closed early).
+        let booked = false;
+        const bookOnce = () => {
+          if (booked) return;
+          booked = true;
+          store.set((c) => {
+            c.delivered ??= {};
+            c.delivered[id] = addDelivered(c.delivered[id], loading);
+            (c.loading ??= {})[id] = {};
+            // the base: a flight with what an incident needs closes it, supplies fill the stock; the first crew and module start the base
+            let b = c.base?.[id];
+            if (b) b = addSupply(deliverTo(b, loading), loading);
+            else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
+            if (b) (c.base ??= {})[id] = b;
+          });
+        };
+        const refresh = () => {
+          msg = ld.sent(shp.launches.toLocaleString(lang));
+          drawLoad();
+          drawWatch();
+        };
+        const live = { programme: id, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
+        const mission = {
+          design: rocket.design,
+          caption,
+          onDone: (why) => {
+            if (why !== "orbit") {
+              bookOnce();
+              return refresh();
+            }
+            const ready = new Promise((r) => (window.addEventListener("moonbase-ready", r, { once: true }), setTimeout(r, 14000)));
+            openSim("moonbase", true, false, DIVE_RATE, { live }).catch(() => {});
+            ready.then(() => (bookOnce(), refresh()));
+          },
+        };
+        openSim("rocket", true, false, DIVE_RATE, { mission }).catch(() => (bookOnce(), refresh()));
       });
       const note = el("p", "hint sims-sent", msg);
       loadBox.append(go, note);

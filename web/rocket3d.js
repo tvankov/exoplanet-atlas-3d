@@ -302,7 +302,7 @@ function fairingGeometry(r, h) {
   return new THREE.LatheGeometry(pts, 40);
 }
 // the flame: brighter and whiter inside, fading along its length, flickering
-function flameMaterial(colour) {
+export function flameMaterial(colour) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -324,7 +324,7 @@ function flameMaterial(colour) {
 }
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 const ROCKET_MATS = {};
-function rocketModel(design) {
+export function rocketModel(design) {
   const group = new THREE.Group();
   const skinP = skinPicture(), ribP = ribbedPicture(), skirtP = skirtPicture(), nozP = nozzlePicture(), fairP = fairingPicture();
   // the materials are made once and used by every rocket after: a new rocket at each move of a slider then needs no new shaders
@@ -716,6 +716,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   // the flight
   let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
+  // opts.mission = { design, caption, onDone(why) }: the film of a mission start; onDone is called once, "orbit" at the end, "closed" when it is shut early
+  const film = opts.mission ? (() => { let done = false; return { finish(why) { if (done) return; done = true; opts.mission.onDone?.(why); } }; })() : null;
   let glide = null; // the camera on its way to a pressed thing
   let apart = null; // the stages pulled apart
   let peek = null; // the two "show me" buttons
@@ -805,9 +807,11 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     controls.minDistance = 1;
     controls.maxDistance = 400;
     controls.maxPolarAngle = Math.PI;
-    message.textContent = tx.orbit;
+    message.textContent = opts.mission?.caption || tx.orbit;
     message.classList.remove("bad");
     message.hidden = false;
+    // the start of a mission (mission control): after a moment in orbit the film goes on to the base (opts.mission.onDone)
+    if (film) setTimeout(() => (film.finish("orbit"), shut()), 3600);
   }
   function leaveOrbit() {
     orbit = null;
@@ -1235,6 +1239,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
 
   const shut = () => {
+    if (film) film.finish("closed"); // closed before the orbit: the mission is booked all the same
     running = false;
     ro.disconnect();
     controls.dispose();
@@ -1257,6 +1262,15 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   };
   document.addEventListener("keydown", onKey);
   close.addEventListener("click", shut);
+  // the start of a mission shown on the island: the panel stays away, the picked rocket stands on the pad, the countdown begins
+  if (film) {
+    root.classList.add("island-film");
+    setTimeout(() => {
+      if (!running) return;
+      hooks.change(opts.mission.design);
+      hooks.launch(analyse(opts.mission.design), "ok", "");
+    }, 900);
+  }
   bar.insertBefore(missionButton(lang, shut), close);
   resize();
   requestAnimationFrame(frame);
