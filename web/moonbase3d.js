@@ -1676,22 +1676,22 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     add(lander, 0, "land");
     anchors.lander = lander;
     // 2
-    if (!live || design.areaM2 > 0) anchors.solar = add(makeSolarField(design.areaM2), 1, "deploy");
+    if (!live || design.areaM2 > 0) anchors.solar = add(makeSolarField(design.areaM2), 1, "deploy", { key: "solar" });
     if (!live || design.batteryKwh > 0) {
       const bat = makeBatteries(design.batteryKwh);
       bat.position.y = 0;
-      add(bat, 1, "land");
+      add(bat, 1, "land", { key: "bat" });
     }
-    if (design.reactor) anchors.reactor = add(makeReactor(), 1, "land");
+    if (design.reactor) anchors.reactor = add(makeReactor(), 1, "land", { key: "reactor" });
     // 3
     const lived = !live || design.modules > 0; // live: nobody lives there before the first module has landed
-    if (lived) anchors.hub = add(makeHub(), 2, "land");
+    if (lived) anchors.hub = add(makeHub(), 2, "land", { key: "hub" });
     for (let i = 0; i < design.modules; i++) {
       const ring = Math.floor(i / 4);
       const dist = 2.4 + 1.1 + L / 2 + ring * (L + 1.0);
       const m = place(makeModule(i), dist, i);
       m.position.y = R;
-      (anchors.modules ??= []).push(add(m, 2, "land"));
+      (anchors.modules ??= []).push(add(m, 2, "land", { key: `mod${i}` }));
     }
     // 4: the dust over the hub and the modules
     if (lived && design.coverM > 0.05) {
@@ -1710,14 +1710,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     // 5
     if (lived) {
-      add(makeAirlock(), 4, "land");
-      add(makePlant(), 4, "land");
-      add(makeGreenhouse(), 4, "land");
+      add(makeAirlock(), 4, "land", { key: "hub" });
+      add(makePlant(), 4, "land", { key: "hub" });
+      add(makeGreenhouse(), 4, "land", { key: "hub" });
     }
-    if (design.mine && SITES[design.site].ice) anchors.mine = add(makeMine(), 4, "land");
+    if (design.mine && SITES[design.site].ice) anchors.mine = add(makeMine(), 4, "land", { key: "mine" });
     // 6
-    if (lived) add(makeDish(), 5, "land");
-    rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land") : null;
+    if (lived) add(makeDish(), 5, "land", { key: "hub" });
+    rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land", { key: "rover" }) : null;
     const crew = new THREE.Group();
     for (let i = 0; i < Math.min(design.crew, 8); i++) {
       const a = makeAstronaut(i);
@@ -1727,7 +1727,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       a.rotation.y = ang + 1.2;
       crew.add(a);
     }
-    add(crew, 5, "pop");
+    add(crew, 5, "pop", { key: "crew" });
     for (const p of parts) p.fin = p.g.position.clone();
     placeAll(live ? 99 : step);
   }
@@ -1830,6 +1830,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       p.g.scale.setScalar(Math.max(0.01, s));
     }
     if (t >= 1) {
+      if (p.kind === "land" && live) fx.touch(p.fin);
       p.state = "placed";
       p.g.position.copy(p.fin);
       p.g.scale.set(1, 1, 1);
@@ -1837,6 +1838,48 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       flame.visible = false;
       current = null;
     }
+  }
+
+  // ---- a delivery arrives while the base is open: what is new lands one part after the other (the lander's flame, a puff of dust at the touch-down)
+  let drawLive = () => {};
+  let seen = null; // what the base had when it was drawn last
+  let seenAt = 0;
+  const snap = () => ({ ...liveHave() });
+  function newKeys(a, b) {
+    const k = new Set();
+    const n0 = Math.round(a.modules ?? 0);
+    const n1 = Math.round(b.modules ?? 0);
+    for (let i = n0; i < n1; i++) k.add(`mod${i}`);
+    if (n0 === 0 && n1 > 0) k.add("hub");
+    if ((b.solar ?? 0) > (a.solar ?? 0)) k.add("solar");
+    if ((b.battery ?? 0) > (a.battery ?? 0)) k.add("bat");
+    if ((a.reactor ?? 0) <= 0 && (b.reactor ?? 0) > 0) k.add("reactor");
+    if ((a.mine ?? 0) <= 0 && (b.mine ?? 0) > 0) k.add("mine");
+    if ((a.rover ?? 0) <= 0 && (b.rover ?? 0) > 0) k.add("rover");
+    if ((b.crew ?? 0) > (a.crew ?? 0)) k.add("crew");
+    return k;
+  }
+  function pollDelivery(dt) {
+    if (!live || !intro.done) return;
+    seenAt += dt;
+    if (seenAt < 1) return;
+    seenAt = 0;
+    const now = snap();
+    if (!seen) return void (seen = now);
+    if (JSON.stringify(now) === JSON.stringify(seen)) return;
+    const keys = newKeys(seen, now);
+    seen = now;
+    drawLive();
+    if (!design) return;
+    buildParts(liveDesign(design));
+    if (reducedMotion || !keys.size) return;
+    const fresh = parts.filter((q) => q.key && keys.has(q.key));
+    for (const q of fresh) {
+      q.state = "hidden";
+      setVisible(q, false);
+    }
+    queue = fresh.sort((a, b) => a.step - b.step);
+    if (fresh[0]) focusOn(fresh[0].g);
   }
 
   // ---- the camera: a flight from far above down to the base
@@ -2092,17 +2135,22 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     title.textContent = L.title;
     const info = document.createElement("div");
     info.className = "mb-live";
-    const h = liveHave();
-    const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover]].filter(([, n]) => n > 0);
+    // the list is drawn again whenever a delivery lands
     const note = document.createElement("p");
     note.className = "hint";
-    note.textContent = rows.length ? L.note : L.empty;
     const list = document.createElement("ul");
-    for (const [k, n, u] of rows) {
-      const li = document.createElement("li");
-      li.textContent = `${L.items[k]}: ${Math.round(n).toLocaleString(lang)}${u ? " " + u : ""}`;
-      list.append(li);
-    }
+    drawLive = () => {
+      const h = liveHave();
+      const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover]].filter(([, n]) => n > 0);
+      note.textContent = rows.length ? L.note : L.empty;
+      list.replaceChildren();
+      for (const [k, n, u] of rows) {
+        const li = document.createElement("li");
+        li.textContent = `${L.items[k]}: ${Math.round(n).toLocaleString(lang)}${u ? " " + u : ""}`;
+        list.append(li);
+      }
+    };
+    drawLive();
     info.append(note, list);
     panel.replaceChildren(info);
   }
@@ -2422,10 +2470,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       scene.add(pts);
       const c = new THREE.Color(color);
       let acc = 0;
+      let on = true;
       pos.fill(-1000);
       return {
+        stop: () => (on = false),
         update(dt) {
-          acc += rate * dt;
+          if (on) acc += rate * dt;
           for (let i = 0; i < n && acc >= 1; i++) {
             if (age[i] >= 0) continue;
             spawn(pos, vel, i * 3);
@@ -2633,9 +2683,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       });
       return g;
     }
+    // the touch-down of a part: a ring of dust is blown out, flying low in straight arcs (no air on the Moon, on Mars it hangs a little)
+    function touch(at) {
+      const born = t;
+      const em = emitter({ n: 220, rate: 700, life: mars ? 3 : 2, size: mars ? 2.4 : 1.4, color: mars ? 0xb87a4e : 0xcfc4b3, opacity: 0.7, gravity: mars ? 0.8 : g0, spawn: (P, V, k) => { const a = Math.random() * 6.283; const s = 2 + Math.random() * 5; P[k] = at.x; P[k + 1] = groundY(at.x, at.z) + 0.3; P[k + 2] = at.z; V[k] = Math.cos(a) * s; V[k + 1] = 0.4 + Math.random() * 1.6; V[k + 2] = Math.sin(a) * s; } });
+      once.push({
+        update(dt) {
+          if (t - born > 0.35) em.stop();
+          em.update(dt);
+          return t - born < (mars ? 3.4 : 2.4);
+        },
+        dispose: () => em.dispose(),
+      });
+    }
     return {
       set,
       repair,
+      touch,
       clear,
       update(dt) {
         t += dt;
@@ -2700,6 +2764,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     stepAnim(dt);
     if (live) {
       pollIncident();
+      pollDelivery(dt);
       fx.update(dt);
       if (focusWait && intro.done) {
         focusOn(focusWait);
@@ -2730,7 +2795,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__mb = { fx: { set: (id) => { if (live) live.incident = () => id; }, repair: (id) => fx.repair(id) }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
+  if (DEV) window.__mb = { live, fx: { set: (id) => { if (live) live.incident = () => id; }, repair: (id) => fx.repair(id) }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);
