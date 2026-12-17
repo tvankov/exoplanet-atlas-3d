@@ -257,6 +257,8 @@ const ICONS = {
   reactor: ICON('<circle cx="12" cy="12" r="2"/><path d="M12 10V3a9 9 0 0 1 7.8 4.5L13.7 11M10.3 13l-6.1 3.5A9 9 0 0 1 12 21v-7"/>'),
   mine: ICON('<path d="M12 3v10M9 6h6M12 13l-3 8M12 13l3 8M7 21h10"/>'),
   supply: ICON('<path d="M4 9l8-4 8 4v10l-8 3-8-3z"/><path d="M4 9l8 4 8-4M12 13v9"/>'),
+  day: ICON('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
+  power: ICON('<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'),
   relay: ICON('<path d="M5 17a8 8 0 0 1 14-5l-6 4z"/><path d="M12 16v5M9 21h6M15 8l3-3"/>'),
 };
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it).
@@ -503,18 +505,35 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         m.append(el("span", "", `${label} ${Math.round(st[k])} %`), bar);
         meters.append(m);
       }
-      watchBox.append(meters, el("p", "hint", `${wt.day} ${st.day} · ${wt.stock}: ${Math.floor(st.supplyLeft)} ${wt.days}`));
+      // the facts of the base as four tiles: day, stock (with the mine), power (with the night battery); red when something is short
       {
         const pw = power(have);
-        const T = { en: ["Power", "made", "needed", "night battery", "too little power: the energy falls"], de: ["Strom", "erzeugt", "Bedarf", "Nacht-Speicher", "zu wenig Strom: die Energie sinkt"], ja: ["電力", "発電", "需要", "夜間バッテリー", "電力不足：エネルギーが減っています"], bg: ["Ток", "произвеждан", "нужен", "батерия за нощта", "малко ток: енергията пада"] }[lang] ?? ["Power", "made", "needed", "night battery", "too little power"];
+        const TP = { en: ["Power", "made", "needed", "night battery", "too little power: the energy falls"], de: ["Strom", "erzeugt", "Bedarf", "Nacht-Speicher", "zu wenig Strom: die Energie sinkt"], ja: ["電力", "発電", "需要", "夜間バッテリー", "電力不足：エネルギーが減っています"], bg: ["Ток", "произвеждан", "нужен", "батерия за нощта", "малко ток: енергията пада"] }[lang] ?? ["Power", "made", "needed", "night battery", "too little power"];
+        const TM = { en: ["Ice mine", "days of stock a day", "stopped: the rig is broken"], de: ["Eis-Mine", "Tage Vorrat am Tag", "steht: der Bohrer ist kaputt"], ja: ["氷の鉱山", "日分の備蓄 / 日", "停止中：掘削機の故障"], bg: ["Ледена мина", "дни запас на ден", "спряна: сондата е повредена"] }[lang] ?? ["Ice mine", "days of stock a day", "stopped"];
         const kw = (w) => (w / 1000).toLocaleString(lang, { maximumFractionDigits: 1 });
-        const line = el("p", `hint${pw.short > 0 ? " sims-low" : ""}`, `⚡ ${T[0]}: ${T[1]} ${kw(pw.avgW)} kW · ${T[2]} ${kw(pw.loadW)} kW · ${T[3]} ${Math.round(Math.min(1, pw.batteryRatio) * 100)} %${pw.short > 0 ? ` · ${T[4]}` : ""}`);
-        watchBox.append(line);
-      }
-      if (have.mine > 0) {
-        const working = st.incident?.id !== "drill";
-        const T = { en: ["Ice mine", "days of stock a day", "stopped: the rig is broken"], de: ["Eis-Mine", "Tage Vorrat am Tag", "steht: der Bohrer ist kaputt"], ja: ["氷の鉱山", "日分の備蓄 / 日", "停止中：掘削機の故障"], bg: ["Ледена мина", "дни запас на ден", "спряна: сондата е повредена"] }[lang] ?? ["Ice mine", "days of stock a day", "stopped"];
-        watchBox.append(el("p", "hint", `⛏ ${T[0]}: ${working ? `+${(MINE_DAYS * Math.min(have.mine, 5)).toLocaleString(lang)} ${T[1]}` : T[2]}`));
+        const stock = Math.floor(st.supplyLeft);
+        const tile = (cls, key, big, unit, sub) => {
+          const t = el("div", `sims-tile ${cls}`);
+          const pic = el("span", "sims-ico");
+          pic.innerHTML = ICONS[key] ?? ""; // (fixed markup)
+          const num = el("div", "sims-tile-num");
+          num.append(el("b", "", big), el("small", "", unit));
+          t.append(pic, num);
+          for (const s of sub) t.append(s);
+          return t;
+        };
+        const facts = el("div", "sims-facts");
+        facts.append(tile("", "day", String(st.day), wt.day, []));
+        const mineLine = have.mine > 0 ? [el("small", `sims-sub${st.incident?.id === "drill" ? " low" : ""}`, st.incident?.id === "drill" ? `⛏ ${TM[2]}` : `⛏ +${(MINE_DAYS * Math.min(have.mine, 5)).toLocaleString(lang)} / ${wt.day}`)] : [];
+        facts.append(tile(stock <= 5 ? "low" : "", "supply", String(stock), `${wt.days} ${wt.stock}`, mineLine));
+        const bar = el("i", "sims-mini");
+        const fill = el("b", "");
+        fill.style.width = `${Math.round(Math.min(1, pw.batteryRatio) * 100)}%`;
+        bar.append(fill);
+        const pt = tile(`wide${pw.short > 0 ? " low" : ""}`, "power", `${kw(pw.avgW)} / ${kw(pw.loadW)}`, `kW · ${TP[1]} / ${TP[2]}`, [el("small", "sims-sub", `${TP[3]} ${Math.round(Math.min(1, pw.batteryRatio) * 100)} %`), bar]);
+        if (pw.short > 0) pt.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
+        facts.append(pt);
+        watchBox.append(meters, facts);
       }
       if (st.incident) {
         const inc = INCIDENTS[st.incident.id];

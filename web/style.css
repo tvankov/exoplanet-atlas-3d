@@ -8694,3 +8694,64 @@ button.ch-tab.nudge {
 .sims-low {
   color: #ff9b8a;
 }
+
+.sims-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.sims-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sims-tile.wide {
+  grid-column: 1 / -1;
+}
+.sims-tile.low {
+  border-color: rgba(255, 120, 100, 0.55);
+  background: rgba(255, 90, 70, 0.1);
+}
+.sims-tile .sims-ico {
+  width: 22px;
+  height: 22px;
+}
+.sims-tile-num {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sims-tile-num b {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.sims-tile-num small,
+.sims-sub {
+  color: #a9b6d3;
+  font-size: 0.78rem;
+}
+.sims-sub.low,
+.sims-tile.low .sims-tile-num b {
+  color: #ff9b8a;
+}
+.sims-mini {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.sims-mini b {
+  display: block;
+  height: 100%;
+  background: #6ee0a0;
+}
+.sims-tile.low .sims-mini b {
+  background: #ff7a66;
+}
