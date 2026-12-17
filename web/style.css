@@ -8484,3 +8484,74 @@ button.ch-tab.nudge {
   color: #e8eefc;
   font: inherit;
 }
+
+.base-toast {
+  position: fixed;
+  left: 50%;
+  top: 70px;
+  transform: translate(-50%, -20px);
+  z-index: 9999;
+  max-width: min(92vw, 420px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(120, 30, 30, 0.95);
+  border: 1px solid rgba(255, 140, 120, 0.6);
+  color: #fff;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s, transform 0.4s;
+}
+.base-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.sims-watch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sims-meters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.sims-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.78rem;
+  color: #a9b6d3;
+}
+.sims-meter i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.sims-meter i b {
+  display: block;
+  height: 100%;
+  background: #4ade80;
+}
+.sims-meter.low i b {
+  background: #f87171;
+}
+.sims-incident {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sims-incident .sims-go {
+  width: 100%;
+  background: linear-gradient(160deg, #fbbf24, #f59e0b);
+  color: #2a1a00;
+}
+.sims-incident .sims-build {
+  align-self: flex-start;
+}

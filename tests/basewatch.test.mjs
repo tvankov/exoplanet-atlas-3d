@@ -1,0 +1,87 @@
+// Tests of the reports from the base (web/basewatch-model.js). Run with: node --test tests/
+import test from "node:test";
+import assert from "node:assert/strict";
+import { running, fresh, step, advance, repairByCrew, deliverTo, addSupply, crewCan, INCIDENTS, DAY_MS } from "../web/basewatch-model.js";
+
+const have = { crew: 4, modules: 3, solar: 100, battery: 200, supply: 30, rover: 1 };
+
+test("the base runs only when someone lives in a module", () => {
+  assert.equal(running({}), false);
+  assert.equal(running({ crew: 2 }), false);
+  assert.equal(running({ modules: 2 }), false);
+  assert.equal(running(have), true);
+});
+
+test("a quiet day: the stock gets smaller by one day, nothing happens", () => {
+  const s = step(fresh(have), have, () => 0.99);
+  assert.equal(s.day, 1);
+  assert.equal(s.supplyLeft, 29);
+  assert.equal(s.incident, null);
+});
+
+test("an incident opens by chance, only one that can happen to this base, and hurts every day it stays", () => {
+  let s = step(fresh(have), have, () => 0.0); // chance hits, the first kind
+  assert.ok(s.incident);
+  assert.ok(INCIDENTS[s.incident.id].when({ crew: 4, modules: 3, solar: 100, battery: 200, supply: 30, rover: 1, reactor: 0, mine: 0 }));
+  const id = s.incident.id;
+  const [k, v] = Object.entries(INCIDENTS[id].dmg)[0];
+  const before = s[k];
+  s = step(s, have, () => 0.99);
+  assert.equal(s[k], before - v);
+});
+
+test("without a reactor there is no reactor fault", () => {
+  for (let i = 0; i < 50; i++) {
+    const s = step(fresh(have), have, () => i / 50 === 0 ? 0 : (i % 7) / 100);
+    assert.notEqual(s.incident?.id, "reactor");
+    assert.notEqual(s.incident?.id, "drill");
+  }
+});
+
+test("the crew can repair it themselves for a price in health, if there are enough people", () => {
+  let s = { ...fresh(have), incident: { id: "leak", since: 1 } };
+  assert.equal(crewCan(s, have), true);
+  const r = repairByCrew(s, have);
+  assert.equal(r.incident, null);
+  assert.equal(r.health, 100 - INCIDENTS.leak.crew.health);
+  assert.equal(r.log[0].how, "crew");
+  assert.equal(crewCan(s, { ...have, crew: 1 }), false);
+  assert.equal(repairByCrew(s, { ...have, crew: 1 }).incident?.id, "leak"); // one person cannot
+});
+
+test("a flight with what is needed closes the incident, one with less does not", () => {
+  const s = { ...fresh(have), incident: { id: "dust", since: 2 } };
+  assert.equal(deliverTo(s, { solar: 10 }).incident?.id, "dust");
+  const done = deliverTo(s, { solar: 20 });
+  assert.equal(done.incident, null);
+  assert.equal(done.log[0].how, "flight");
+  assert.equal(addSupply({ supplyLeft: 2 }, { supply: 20 }).supplyLeft, 22);
+});
+
+test("when the stock runs low the stock incident comes, and without any food the health falls", () => {
+  let s = { ...fresh({ ...have, supply: 6 }), supplyLeft: 6 };
+  s = step(s, have, () => 0.99);
+  assert.equal(s.incident.id, "stock");
+  let t = { ...fresh(have), supplyLeft: 0, incident: { id: "stock", since: 1 } };
+  t = step(t, have, () => 0.99);
+  assert.ok(t.health < 100);
+});
+
+test("nothing is destroyed: when the crew is too weak the base falls back to emergency operation", () => {
+  let s = { ...fresh(have), health: 2, incident: { id: "drill", since: 1 } };
+  s = step(s, have, () => 0.99);
+  assert.equal(s.incident, null);
+  assert.equal(s.health, 40);
+  assert.equal(s.log[0].how, "emergency");
+});
+
+test("time: days come one at a time, at most a few in one go, and the rest of a day is kept", () => {
+  const s0 = fresh(have);
+  const a = advance(s0, have, DAY_MS * 2.5, () => 0.99);
+  assert.equal(a.state.day, 2);
+  assert.equal(Math.round(a.state.rest), DAY_MS / 2);
+  const b = advance(s0, have, DAY_MS * 100, () => 0.99, 5);
+  assert.equal(b.state.day, 5);
+  const c = advance(s0, have, DAY_MS, () => 0);
+  assert.ok(c.opened);
+});

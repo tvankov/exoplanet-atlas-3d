@@ -80,11 +80,12 @@ export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "batte
 export function roverChoices(sims = {}) {
   return (sims.rover?.projects ?? []).filter((p) => p?.design && typeof p.id === "string").map((p) => ({ id: p.id, name: String(p.name ?? "Rover").slice(0, 60), kg: Math.round(analyseRover(p.design).massKg) }));
 }
-export function cargoPlan(design, programme = "moon", rover = null) {
+// extra: what an incident on the base asks for, on top of the base itself (spare parts)
+export function cargoPlan(design, programme = "moon", rover = null, extra = {}) {
   const d = clean(design ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
   const a = analyse(d);
   const mineOn = d.mine && !!SITES[d.site]?.ice;
-  return {
+  const plan = {
     crew: { need: d.crew, kg1: PERSON_KG, step: 1 },
     rover: { need: 1, kg1: rover?.kg ?? ROVER_KG, step: 1, cap: rover ? 1 : 0 }, // only a rover that was built can go
     relay: { need: 1, kg1: RELAY_KG, step: 1 },
@@ -95,9 +96,11 @@ export function cargoPlan(design, programme = "moon", rover = null) {
     mine: { need: mineOn ? 1 : 0, kg1: MINE.kg, step: 1 },
     supply: { need: d.days, kg1: a.fromEarthKgDay, step: 10 }, // the stock of food, water and air: days of stay
   };
+  for (const [k, v] of Object.entries(extra)) if (plan[k]) plan[k].extra = v;
+  return plan;
 }
 // the most that can still be loaded of an item: what the base needs, less what has been delivered
-export const room = (plan, have = {}, id) => Math.max(0, Math.min(plan[id].cap ?? Infinity, plan[id].need - (have[id] ?? 0)));
+export const room = (plan, have = {}, id) => Math.max(0, Math.min(plan[id].cap ?? Infinity, plan[id].need - (have[id] ?? 0))) + (plan[id].extra ?? 0);
 export function clampLoad(plan, have, loading = {}) {
   const out = {};
   for (const id of CARGO_ITEMS) out[id] = Math.max(0, Math.min(room(plan, have, id), Math.round(Number(loading[id]) || 0)));

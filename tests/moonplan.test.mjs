@@ -139,3 +139,9 @@ test("the rover to send is one that was built and saved; without one none can be
   assert.equal(plan.rover.kg1, r.kg);
   assert.equal(room(plan, { rover: 1 }, "rover"), 0); // already there
 });
+test("spare parts for an incident can be loaded on top of what the base needs", () => {
+  const design = { site: "pole", crew: 2, modules: 1, coverM: 1, areaM2: 50, batteryKwh: 100, reactor: false, mine: false, days: 14 };
+  const plan = cargoPlan(design, "moon", null, { solar: 20, reactor: 1 });
+  assert.equal(room(plan, { solar: 50 }, "solar"), 20); // everything delivered, 20 m² more for the repair
+  assert.equal(room(plan, {}, "reactor"), 1); // the base has none, the incident asks for one
+});

@@ -7,6 +7,8 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
+import { running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
+import { startWatch } from "./basewatch.js";
 import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
 
 export const SIMS = [
@@ -147,6 +149,7 @@ const PROGRAMS = {
     load: {
       head: "Mission preparation", build: "Build a rocket", advice: (one, few) => `Recommendation: a rocket with ${one} t payload or more (one launch), or ${few} t (three launches). None built yet.`, small: (t, n, one, few) => `Your rocket (${t} t) needs ${n} launches. Better: ${few} t or more (3 launches), ${one} t (1).`, fine: (t) => `Your rocket (${t} t) is a good fit for this load.`, which: "Which rover", noRover: "Build and save a rover in the rover workshop first: then you can choose it here.", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
     },
+    watch: {"head": "Reports from the base", "quiet": "The base reports here as soon as a crew and a module are there.", "day": "Day", "energy": "Power", "air": "Air", "health": "Crew", "stock": "Stock", "days": "days", "crew": "Crew repairs it", "cost": "health", "flight": "Or send a flight with:", "load": "Load it", "toastp": {"moon": "Moon base", "mars": "Mars base"}, "was": "was", "how": {"crew": "repaired by the crew", "flight": "fixed by a flight", "emergency": "emergency operation, the crew recovered"}, "inc": {"dust": ["Dust storm", "Dust covers the solar panels, the power falls."], "leak": ["Leak in a module", "A micrometeorite hit a module, air escapes."], "reactor": ["Reactor fault", "The reactor shuts down parts of the base."], "drill": ["Ice drill stuck", "The drill is jammed in the ice, the crew has to work."], "rover": ["Rover stuck", "The rover is stuck in soft dust."], "experiment": ["Experiment out of control", "A sample reacted and the equipment draws too much power."], "stock": ["Stock running low", "Food, water and air for only a few more days."]}},
     titan: {
       title: "Titan programme", sub: "Not buildable yet. This is what a base there will need:",
       needs: { flight: "A flight of about 6 years (Dragonfly: launch 2028, arrival 2034).", power: "A reactor or RTG: Saturn is 9.5 times as far from the Sun, the light there is only about 1 %.", cold: "Cold: the ground is about −179 °C.", air: "Thick air of 1.5 bar, but no oxygen: it has to be made from water ice.", drone: "A flying drone in place of a rover: the thick air carries it (Dragonfly)." },
@@ -168,6 +171,7 @@ const PROGRAMS = {
     load: {
       head: "Missionsvorbereitung", build: "Rakete bauen", advice: (one, few) => `Empfehlung: Rakete mit ${one} t Nutzlast oder mehr (1 Start), oder ${few} t (3 Starts). Noch keine gebaut.`, small: (t, n, one, few) => `Deine Rakete (${t} t) braucht ${n} Starts. Besser: ${few} t oder mehr (3 Starts), ${one} t (1).`, fine: (t) => `Deine Rakete (${t} t) passt gut zu dieser Fracht.`, which: "Welcher Rover", noRover: "Baue und speichere zuerst einen Rover in der Rover-Werkstatt: dann kannst du ihn hier wählen.", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
     },
+    watch: {"head": "Meldungen der Basis", "quiet": "Die Basis meldet sich hier, sobald Besatzung und ein Modul dort sind.", "day": "Tag", "energy": "Strom", "air": "Luft", "health": "Crew", "stock": "Vorrat", "days": "Tage", "crew": "Besatzung repariert selbst", "cost": "Gesundheit", "flight": "Oder schicke einen Flug mit:", "load": "Laden", "toastp": {"moon": "Mondbasis", "mars": "Marsbasis"}, "was": "war", "how": {"crew": "von der Besatzung repariert", "flight": "per Flug behoben", "emergency": "Notbetrieb, die Besatzung hat sich erholt"}, "inc": {"dust": ["Staubsturm", "Staub liegt auf den Solarpanelen, der Strom sinkt."], "leak": ["Leck in einem Modul", "Ein Mikrometeorit hat ein Modul getroffen, Luft entweicht."], "reactor": ["Reaktorstörung", "Der Reaktor schaltet Teile der Basis ab."], "drill": ["Eisbohrer festgefahren", "Der Bohrer klemmt im Eis, die Besatzung muss ran."], "rover": ["Rover steckt fest", "Der Rover steckt im weichen Staub."], "experiment": ["Experiment gerät außer Kontrolle", "Eine Probe hat reagiert, die Geräte ziehen zu viel Strom."], "stock": ["Vorrat wird knapp", "Essen, Wasser und Luft reichen nur noch wenige Tage."]}},
     titan: {
       title: "Titanprogramm", sub: "Noch nicht baubar. Das braucht eine Basis dort:",
       needs: { flight: "Einen Flug von etwa 6 Jahren (Dragonfly: Start 2028, Ankunft 2034).", power: "Einen Reaktor oder RTG: Der Saturn ist 9,5-mal so weit von der Sonne weg, das Licht dort beträgt nur etwa 1 %.", cold: "Kälte: Der Boden hat etwa −179 °C.", air: "Dichte Luft von 1,5 bar, aber ohne Sauerstoff: Er muss aus Wassereis gemacht werden.", drone: "Eine Flugdrohne statt eines Rovers: Die dichte Luft trägt sie (Dragonfly)." },
@@ -189,6 +193,7 @@ const PROGRAMS = {
     load: {
       head: "ミッションの準備", build: "ロケットを作る", advice: (one, few) => `おすすめ: 積載${one} t以上(1回)、または${few} t(3回)。まだ作っていません。`, small: (t, n, one, few) => `あなたのロケット(${t} t)では${n}回かかります。おすすめ: 3回なら${few} t以上、1回なら${one} t。ロケット工房でもっと大きいものを作りましょう。`, fine: (t) => `あなたのロケット(${t} t)はこの貨物に合っています。`, which: "どの探査車か", noRover: "まず探査車工房で探査車を作って保存すると、ここで選べます。", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
     },
+    watch: {"head": "基地からの報告", "quiet": "乗組員とモジュールが着くと、基地がここに報告します。", "day": "日目", "energy": "電力", "air": "空気", "health": "乗組員", "stock": "備蓄", "days": "日", "crew": "乗組員が自分で直す", "cost": "体力", "flight": "または次の貨物を送る:", "load": "積む", "toastp": {"moon": "月基地", "mars": "火星基地"}, "was": "", "how": {"crew": "乗組員が修理", "flight": "貨物便で解決", "emergency": "非常運転、乗組員は回復"}, "inc": {"dust": ["砂嵐", "ソーラーパネルに砂がつき、電力が下がります。"], "leak": ["モジュールの漏れ", "微小隕石が当たり、空気が漏れています。"], "reactor": ["原子炉の故障", "原子炉が基地の一部を止めました。"], "drill": ["氷掘削機が詰まる", "掘削機が氷に挟まり、乗組員の作業が必要です。"], "rover": ["探査車が動けない", "探査車が柔らかい砂に埋まりました。"], "experiment": ["実験の暴走", "試料が反応し、機器が電力を使いすぎています。"], "stock": ["備蓄が少ない", "食料・水・空気があと数日分です。"]}},
     titan: {
       title: "タイタン計画", sub: "まだ作れません。基地に必要なもの:",
       needs: { flight: "約6年の飛行(ドラゴンフライ:2028年打ち上げ、2034年到着)。", power: "原子炉またはRTG:土星は太陽から9.5倍遠く、光は約1%しかありません。", cold: "寒さ:地表は約−179 ℃。", air: "1.5気圧の濃い大気。ただし酸素はなく、水の氷から作ります。", drone: "探査車の代わりに飛ぶドローン:濃い大気が支えます(ドラゴンフライ)。" },
@@ -210,6 +215,7 @@ const PROGRAMS = {
     load: {
       head: "Подготовка на мисията", build: "Построй ракета", advice: (one, few) => `Препоръка: ракета с ${one} t или повече (1 старт), или ${few} t (3 старта). Още няма построена.`, small: (t, n, one, few) => `Твоята ракета (${t} t) иска ${n} старта. Препоръка: ${few} t или повече за три старта, ${one} t за един. Построй по-голяма в работилницата за ракети.`, fine: (t) => `Твоята ракета (${t} t) пасва добре на този товар.`, which: "Кой роувър", noRover: "Първо построй и запази роувър в работилницата за роувъри: тогава ще го избереш тук.", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
     },
+    watch: {"head": "Съобщения от базата", "quiet": "Базата докладва тук, щом има екипаж и модул.", "day": "Ден", "energy": "Ток", "air": "Въздух", "health": "Екипаж", "stock": "Запас", "days": "дни", "crew": "Екипажът го поправя", "cost": "здраве", "flight": "Или изпрати полет с:", "load": "Натовари", "toastp": {"moon": "Лунна база", "mars": "Марсианска база"}, "was": "", "how": {"crew": "поправено от екипажа", "flight": "решено с полет", "emergency": "авариен режим, екипажът се възстанови"}, "inc": {"dust": ["Прашна буря", "Прах покрива соларните панели, токът пада."], "leak": ["Теч в модул", "Микрометеорит удари модул, въздухът изтича."], "reactor": ["Авария на реактора", "Реакторът спира части от базата."], "drill": ["Заседнал леден бургия", "Бургията е заклещена в леда, екипажът трябва да действа."], "rover": ["Роувърът заседна", "Роувърът е затънал в мек прах."], "experiment": ["Експеримент извън контрол", "Проба реагира и уредите дърпат твърде много ток."], "stock": ["Запасът свършва", "Храна, вода и въздух за още няколко дни."]}},
     titan: {
       title: "Програма Титан", sub: "Още не може да се построи. Това трябва на една база там:",
       needs: { flight: "Полет от около 6 години (Dragonfly: старт 2028, пристигане 2034).", power: "Реактор или РИТЕГ: Сатурн е 9,5 пъти по-далеч от Слънцето, светлината там е само около 1 %.", cold: "Студ: повърхността е около −179 °C.", air: "Гъст въздух от 1,5 bar, но без кислород: прави се от воден лед.", drone: "Летящ дрон вместо роувър: гъстият въздух го носи (Dragonfly)." },
@@ -231,6 +237,7 @@ const MENU_ART = [
 // how fast the height shrinks in the dive, as a share of itself per second (the same on the map and on the island)
 const DIVE_RATE = 1.3;
 
+let watchPlan = null;
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null }) {
   const tx = simsText(lang);
   const openSim = (id, quick, fromMap = false, rate = DIVE_RATE, link = {}) => {
@@ -266,6 +273,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     });
   };
   const plan = PROGRAMS[lang] ?? PROGRAMS.en;
+  watchPlan = plan; // the message of an incident is worded in the language of the last visit
+  startWatch(explorer, (p, incident) => `📡 ${plan.watch.toastp[p]}: ${plan.watch.inc[incident][0]}`);
   // two sub-menus, as the chapters of a workshop: the programmes and everything to explore freely
   const programmes = el("div", "sims-menu");
   const free = el("div", "sims-menu");
@@ -299,7 +308,57 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     // loading and sending: the amounts of every item go into the flights; the mission starts them, and what was loaded is delivered
     const ld = plan.load;
     const store = simStore(explorer, "control");
+    const control = store;
     const loadBox = el("div", "sims-cargo sims-load");
+    const watchBox = el("div", "sims-cargo sims-watch");
+    const wt = plan.watch;
+    const drawWatch = () => {
+      const sims = explorer.getState().sims ?? {};
+      const have = sims.control?.delivered?.[id];
+      const st = sims.control?.base?.[id];
+      watchBox.replaceChildren(el("strong", "", `📡 ${wt.head}`));
+      if (!st || !running(have)) return void watchBox.append(el("p", "hint", wt.quiet));
+      const meters = el("div", "sims-meters");
+      for (const [k, label] of [["energy", wt.energy], ["air", wt.air], ["health", wt.health]]) {
+        const m = el("div", `sims-meter${st[k] < 35 ? " low" : ""}`);
+        const bar = el("i", "");
+        const fill = el("b", "");
+        fill.style.width = `${Math.round(st[k])}%`;
+        bar.append(fill);
+        m.append(el("span", "", `${label} ${Math.round(st[k])} %`), bar);
+        meters.append(m);
+      }
+      watchBox.append(meters, el("p", "hint", `${wt.day} ${st.day} · ${wt.stock}: ${st.supplyLeft} ${wt.days}`));
+      if (st.incident) {
+        const inc = INCIDENTS[st.incident.id];
+        const box2 = el("div", "sims-incident");
+        box2.append(el("strong", "", `⚠ ${wt.inc[st.incident.id][0]}`), el("span", "", wt.inc[st.incident.id][1]));
+        if (crewCan(st, have)) {
+          const fix = el("button", "sims-go");
+          fix.type = "button";
+          fix.textContent = `${wt.crew} (−${inc.crew.health} % ${wt.cost})`;
+          fix.addEventListener("click", () => (control.set((c) => ((c.base ??= {})[id] = repairByCrew(c.base[id], c.delivered[id]))), drawWatch(), drawLoad()));
+          box2.append(fix);
+        }
+        const needs = Object.entries(inc.needs);
+        const list = needs.map(([k, v]) => `${v.toLocaleString(lang)}${plan.load.units[k] ? " " + plan.load.units[k] : ""} ${k === "supply" ? plan.load.supply : plan.cargo.items[k]}`).join(", ");
+        box2.append(el("span", "hint", `${wt.flight} ${list}`));
+        const set = el("button", "sims-build");
+        set.type = "button";
+        set.textContent = wt.load;
+        set.addEventListener("click", () => {
+          control.set((c) => ((c.loading ??= {})[id] = Object.fromEntries(needs)));
+          drawLoad();
+        });
+        box2.append(set);
+        watchBox.append(box2);
+      }
+      for (const l of (st.log ?? []).slice(0, 3)) watchBox.append(el("p", "hint", `${wt.day} ${l.day}: ${wt.inc[l.id]?.[0] ?? l.id} · ${wt.how[l.how]}`));
+    };
+    window.addEventListener("basewatch", (e) => {
+      if (!watchBox.isConnected) return;
+      if (e.detail.programme === id) drawWatch();
+    });
     let msg = "";
     const drawLoad = () => {
       const sims = explorer.getState().sims ?? {};
@@ -307,7 +366,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const designed = sims.moonbase?.[id === "mars" ? "lastMars" : "last"];
       const choices = roverChoices(sims);
       const chosen = choices.find((c) => c.id === sims.control?.roverPick?.[id]) ?? choices[0] ?? null;
-      const pl = cargoPlan(designed, id, chosen);
+      const open = sims.control?.base?.[id]?.incident;
+      const pl = cargoPlan(designed, id, chosen, open ? INCIDENTS[open.id].needs : {}); // spare parts for an incident can be loaded on top
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rocket = sims.rocket?.built?.[id];
       const shp = shipment(pl, loading, rocket, PROGRAMMES[id].cargo);
@@ -353,7 +413,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         const stepper = el("div", "sims-stepper");
         stepper.append(less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more);
         row.append(name, stepper);
-        if (pl[item].need > 0 || item === "supply") loadBox.append(row);
+        if (pl[item].need > 0 || pl[item].extra || item === "supply") loadBox.append(row);
       }
       loadBox.append(el("p", "hint sims-baseline", cg.base(Math.round(manifest(sims, id).baseKg).toLocaleString(lang)) + " " + (designed ? cg.mine : cg.example)));
       if (shp.perLaunchKg) loadBox.append(el("p", "hint", ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang))));
@@ -389,15 +449,22 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
           c.delivered ??= {};
           c.delivered[id] = addDelivered(c.delivered[id], loading);
           (c.loading ??= {})[id] = {};
+          // the base: a flight with what an incident needs closes it, supplies fill the stock; the first crew and module start the base
+          let b = c.base?.[id];
+          if (b) b = addSupply(deliverTo(b, loading), loading);
+          else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
+          if (b) (c.base ??= {})[id] = b;
         });
         msg = ld.sent(shp.launches.toLocaleString(lang));
         drawLoad();
+        drawWatch();
       });
       const note = el("p", "hint sims-sent", msg);
       loadBox.append(go, note);
     };
     drawLoad();
-    head.after(loadBox); // the preparation is step 1, the steps of the programme follow as 2, 3, ...
+    head.after(watchBox, loadBox);
+    drawWatch(); // the preparation is step 1, the steps of the programme follow as 2, 3, ...
     programmes.append(box);
   }
   // Titan: not buildable yet, but the plan says what it will need

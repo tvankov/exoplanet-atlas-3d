@@ -65,7 +65,9 @@ export function mergeSims(a = {}, b = {}) {
         del[w] = {};
         for (const k of new Set([...Object.keys(x.delivered?.[w] ?? {}), ...Object.keys(y.delivered?.[w] ?? {})])) del[w][k] = Math.max(number(x.delivered?.[w]?.[k]), number(y.delivered?.[w]?.[k]));
       }
-      out[id] = { delivered: del, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      const base = {}; // the reports of a base: the side that has lived longer there (more days) counts
+      for (const w of new Set([...Object.keys(x.base ?? {}), ...Object.keys(y.base ?? {})])) base[w] = number(x.base?.[w]?.day) >= number(y.base?.[w]?.day) ? x.base?.[w] ?? y.base?.[w] : y.base?.[w];
+      out[id] = { delivered: del, base, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();

@@ -72,3 +72,11 @@ test("mission control: what has been delivered only grows, from both sides", asy
   assert.equal(m.delivered.mars.modules, 1);
   assert.equal(m.t, 9);
 });
+test("mission control: the reports of a base come from the side that has lived longer there", async () => {
+  const { mergeSims } = await import("../web/state-merge.js");
+  const a = { control: { delivered: {}, base: { moon: { day: 3, health: 90 } }, t: 5 } };
+  const b = { control: { delivered: {}, base: { moon: { day: 9, health: 60 }, mars: { day: 1, health: 100 } }, t: 4 } };
+  const m = mergeSims(a, b).control.base;
+  assert.equal(m.moon.day, 9);
+  assert.equal(m.mars.day, 1);
+});
