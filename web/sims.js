@@ -256,6 +256,7 @@ const ICONS = {
   battery: ICON('<rect x="4" y="8" width="14" height="9" rx="1.5"/><path d="M21 11v3M8 10v5M11 10v5M14 10v5"/>'),
   reactor: ICON('<circle cx="12" cy="12" r="2"/><path d="M12 10V3a9 9 0 0 1 7.8 4.5L13.7 11M10.3 13l-6.1 3.5A9 9 0 0 1 12 21v-7"/>'),
   mine: ICON('<path d="M12 3v10M9 6h6M12 13l-3 8M12 13l3 8M7 21h10"/>'),
+  supply: ICON('<path d="M4 9l8-4 8 4v10l-8 3-8-3z"/><path d="M4 9l8 4 8-4M12 13v9"/>'),
   relay: ICON('<path d="M5 17a8 8 0 0 1 14-5l-6 4z"/><path d="M12 16v5M9 21h6M15 8l3-3"/>'),
 };
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it).
@@ -570,7 +571,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         sel.setAttribute("aria-label", ld.rocket);
         sel.addEventListener("change", () => (store.set((c) => ((c.rocketPick ??= {})[id] = sel.value)), drawLoad()));
         nm.append(el("span", "", ld.rocket), sel);
-        rr.append(nm);
+        const rpic = el("span", "sims-ico");
+        rpic.innerHTML = ICONS.rocket; // (fixed markup)
+        rr.append(rpic, nm);
         loadBox.append(rr);
       }
       const setLoad = (item, v) => ((msg = ""), store.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), [item]: v })));
@@ -613,7 +616,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         name.append(el("small", "", sub));
         const stepper = el("div", "sims-stepper");
         stepper.append(less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more);
-        row.append(name, stepper);
+        const pic = el("span", "sims-ico");
+        pic.innerHTML = ICONS[item] ?? ""; // (fixed markup)
+        row.append(pic, name, stepper);
         if (pl[item].need > 0 || pl[item].extra || item === "supply") loadBox.append(row);
       }
       loadBox.append(el("p", "hint sims-baseline", cg.base(Math.round(manifest(sims, id).baseKg).toLocaleString(lang)) + " " + (designed ? cg.mine : cg.example)));

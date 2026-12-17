@@ -2588,11 +2588,62 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       }
       return g;
     }
+    // ---- the repair: what was broken is mended where it happened (welding sparks, then a green ring and light that fade out). These effects
+    // live for a short time and clear themselves; they are not cleared with the incident, which is over when they start.
+    let once = [];
+    function repair(id) {
+      const g = place(id);
+      const at = where(g);
+      const top = where(g, 2.4);
+      const born = t;
+      const parts = [];
+      // 1. sparks of the welding torch, for about one second and a half (white-hot, they fall in the low gravity)
+      parts.push({ until: 1.5, em: emitter({ n: 260, rate: 170, life: 0.9, size: 0.28, color: 0xfff0c0, additive: true, spawn: (P, V, k) => { P[k] = at.x + R3(0.5); P[k + 1] = at.y + 0.8; P[k + 2] = at.z + R3(0.5); V[k] = R3(4); V[k + 1] = 1 + Math.random() * 3; V[k + 2] = R3(4); } }) });
+      // 2. the ring that spreads over the ground, and a green light that pulses once
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.1, 48), new THREE.MeshBasicMaterial({ color: 0x5dff9a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(at.x, groundY(at.x, at.z) + 0.15, at.z);
+      scene.add(ring);
+      const light = new THREE.PointLight(0x5dff9a, 0, 45, 1.5);
+      light.position.copy(top);
+      scene.add(light);
+      // 3. green points rise from the place
+      const up = emitter({ n: 160, rate: 70, life: 2, size: 0.5, color: 0x7dffb0, additive: true, gravity: -1.2, spawn: (P, V, k) => { P[k] = at.x + R3(1.4); P[k + 1] = at.y + 0.2; P[k + 2] = at.z + R3(1.4); V[k] = R3(0.4); V[k + 1] = 0.6 + Math.random(); V[k + 2] = R3(0.4); } });
+      parts.push({ until: 1.6, em: up });
+      const done = { life: 3.2 };
+      once.push({
+        update(dt) {
+          const a = t - born;
+          for (const q of parts) if (a < q.until) q.em.update(dt);
+          if (a > 1.2) {
+            const k = Math.min(1, (a - 1.2) / 2);
+            const s = 1 + k * 14;
+            ring.scale.set(s, s, 1);
+            ring.material.opacity = 0.9 * (1 - k);
+            light.intensity = 90 * Math.sin(Math.min(1, k * 1.6) * Math.PI) ** 2 * (1 - k * 0.5);
+          }
+          return a < done.life;
+        },
+        dispose() {
+          for (const q of parts) q.em.dispose();
+          for (const o of [ring, light]) o.removeFromParent();
+          ring.geometry.dispose();
+          ring.material.dispose();
+        },
+      });
+      return g;
+    }
     return {
       set,
+      repair,
       clear,
       update(dt) {
         t += dt;
+        once = once.filter((o) => {
+          const live = o.update(dt);
+          if (!live) o.dispose();
+          return live;
+        });
         for (const i of items) i.update(dt);
       },
     };
@@ -2611,9 +2662,15 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (!live?.incident) return;
     const id = live.incident() ?? null;
     if (id === fxId) return;
+    const before = fxId;
     fxId = id;
     const g = fx.set(id);
     focusWait = id ? g : null;
+    // an incident that was there has been mended (by the crew or by a delivery): the repair is shown where it happened
+    if (before && !id) {
+      const r = fx.repair(before);
+      if (r && intro.done) focusWait = r;
+    }
   }
 
   // ---- the frame
@@ -2673,7 +2730,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__mb = { fx: { set: (id) => { if (live) live.incident = () => id; } }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
+  if (DEV) window.__mb = { fx: { set: (id) => { if (live) live.incident = () => id; }, repair: (id) => fx.repair(id) }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);
