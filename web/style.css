@@ -8573,3 +8573,11 @@ button.ch-tab.nudge {
 .sims-fold[open] > summary {
   margin-bottom: 8px;
 }
+
+.mb-live {
+  padding: 12px;
+}
+.mb-live ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}

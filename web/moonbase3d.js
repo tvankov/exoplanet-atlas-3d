@@ -712,12 +712,26 @@ const DRIVE_TEXT = {
 };
 
 // ---------------------------------------------------------------- the open island: the Moon base
+// the words of the live view (mission control)
+const LIVE_TEXT = {
+  en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover" } },
+  de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover" } },
+  ja: { title: "基地ライブ", note: "実際に着陸したものだけが立っています。", empty: "まだ何も着陸していません。着陸機だけです。ミッションコントロールで貨物を積んで開始しましょう。", items: { crew: "乗組員", modules: "居住モジュール", solar: "ソーラーパネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", rover: "探査車" } },
+  bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър" } },
+};
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
   const tx = textOf(lang, mars);
   const steps = tx.steps;
   const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const DEV = /[?&]dev(&|$)/.test(location.search);
+  // live: opened from mission control, the base shows only what has really been delivered there (opts.live = { programme, have() })
+  const live = opts.live ?? null;
+  const liveHave = () => live?.have?.() ?? {};
+  const liveDesign = (d) => {
+    const h = liveHave();
+    return { ...d, modules: Math.max(0, Math.round(h.modules ?? 0)), areaM2: h.solar ?? 0, batteryKwh: h.battery ?? 0, reactor: (h.reactor ?? 0) > 0, mine: (h.mine ?? 0) > 0, crew: Math.max(0, Math.round(h.crew ?? 0)) };
+  };
 
   const root = document.createElement("div");
   root.className = "island";
@@ -1659,13 +1673,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     lander.rotation.y = 0.5;
     add(lander, 0, "land");
     // 2
-    add(makeSolarField(design.areaM2), 1, "deploy");
-    const bat = makeBatteries(design.batteryKwh);
-    bat.position.y = 0;
-    add(bat, 1, "land");
+    if (!live || design.areaM2 > 0) add(makeSolarField(design.areaM2), 1, "deploy");
+    if (!live || design.batteryKwh > 0) {
+      const bat = makeBatteries(design.batteryKwh);
+      bat.position.y = 0;
+      add(bat, 1, "land");
+    }
     if (design.reactor) add(makeReactor(), 1, "land");
     // 3
-    add(makeHub(), 2, "land");
+    const lived = !live || design.modules > 0; // live: nobody lives there before the first module has landed
+    if (lived) add(makeHub(), 2, "land");
     for (let i = 0; i < design.modules; i++) {
       const ring = Math.floor(i / 4);
       const dist = 2.4 + 1.1 + L / 2 + ring * (L + 1.0);
@@ -1674,7 +1691,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       add(m, 2, "land");
     }
     // 4: the dust over the hub and the modules
-    if (design.coverM > 0.05) {
+    if (lived && design.coverM > 0.05) {
       moundGroup = new THREE.Group();
       const hubM = makeMound("hub", design.coverM);
       moundGroup.add(hubM);
@@ -1689,13 +1706,15 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       add(moundGroup, 3, "grow");
     }
     // 5
-    add(makeAirlock(), 4, "land");
-    add(makePlant(), 4, "land");
+    if (lived) {
+      add(makeAirlock(), 4, "land");
+      add(makePlant(), 4, "land");
+      add(makeGreenhouse(), 4, "land");
+    }
     if (design.mine && SITES[design.site].ice) add(makeMine(), 4, "land");
-    add(makeGreenhouse(), 4, "land");
     // 6
-    add(makeDish(), 5, "land");
-    rover = add(makeRover(), 5, "land");
+    if (lived) add(makeDish(), 5, "land");
+    rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land") : null;
     const crew = new THREE.Group();
     for (let i = 0; i < Math.min(design.crew, 8); i++) {
       const a = makeAstronaut(i);
@@ -1707,7 +1726,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     add(crew, 5, "pop");
     for (const p of parts) p.fin = p.g.position.clone();
-    placeAll(step);
+    placeAll(live ? 99 : step);
   }
 
   // ---- state of the guide and the animation of the parts
@@ -1925,7 +1944,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       design = d;
       analysis = r;
       if (test) endTest(true);
-      buildParts(d);
+      buildParts(live ? liveDesign(d) : d);
     },
     check(ok, text) {
       // the film is over and the mission is judged: a miss is told on red, as the blackout is
@@ -2063,6 +2082,26 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const [understand, mission, build, check] = widget.parts;
     book = chapters(lang, panel, [[guide, lookRow, roverRow, roverNote, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]], "moonbase", startLevel(store));
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
+  }
+  if (live) {
+    // the panel of the workshop is not needed: this is the base as it is, not a plan
+    const L = LIVE_TEXT[lang] ?? LIVE_TEXT.en;
+    title.textContent = L.title;
+    const info = document.createElement("div");
+    info.className = "mb-live";
+    const h = liveHave();
+    const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover]].filter(([, n]) => n > 0);
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent = rows.length ? L.note : L.empty;
+    const list = document.createElement("ul");
+    for (const [k, n, u] of rows) {
+      const li = document.createElement("li");
+      li.textContent = `${L.items[k]}: ${Math.round(n).toLocaleString(lang)}${u ? " " + u : ""}`;
+      list.append(li);
+    }
+    info.append(note, list);
+    panel.replaceChildren(info);
   }
 
   // ---- the test: a stay on the Moon in fast motion
