@@ -394,7 +394,10 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   programmes.append(el("p", "hint sims-intro", plan.sub));
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
+  // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
+  const LOCKED = new Set(["mars"]);
   for (const id of Object.keys(PROGRAMMES)) {
+    if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
     const steps = allSteps.filter((x) => x.id !== "rocket"); // the rocket belongs to the mission preparation (step 1)
     const count = steps.filter((x) => x.done).length;
@@ -676,6 +679,13 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     programmes.append(box);
   }
   // Titan: not buildable yet, but the plan says what it will need
+  for (const id of LOCKED) {
+    const lock = el("details", "sims-plan");
+    const lh = el("summary", "");
+    lh.append(el("strong", "", plan[id].title), el("small", "", `🔒 ${plan.locked}`));
+    lock.append(lh, el("p", "hint", { en: "This programme is locked for now.", de: "Dieses Programm ist vorerst gesperrt.", ja: "このプログラムは今のところロックされています。", bg: "Тази програма засега е заключена." }[lang] ?? "This programme is locked for now."));
+    programmes.append(lock);
+  }
   const titan = el("details", "sims-plan");
   const th = el("summary", "");
   th.append(el("strong", "", plan.titan.title), el("small", "", `🔒 ${plan.locked}`));
