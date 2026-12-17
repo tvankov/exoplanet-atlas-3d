@@ -280,15 +280,17 @@ function depotView(explorer, plan, lang, el, go = {}) {
   const section = (key, title, count, rows, make) => {
     const s = el("div", "sims-cargo");
     const head = el("div", "sims-dhead");
-    head.append(icon(key), el("strong", "", `${title} · ×${count}`));
-    if (make) head.append(make);
+    head.append(icon(key), el("strong", "", title));
     s.append(head);
-    for (const [name, sub, ico] of rows) {
+    // the amount and the way to make more belong to the object itself, not to the group
+    for (const [name, sub, ico, n] of rows) {
       const row = el("div", "sims-load-row");
       const t = el("div", "sims-load-name");
       t.append(el("span", "", name));
       if (sub) t.append(el("small", "", sub));
       row.append(icon(ico ?? key), t);
+      if (n != null) row.append(el("b", "sims-count", `×${n}`));
+      if (make) row.append(make());
       s.append(row);
     }
     return s;
@@ -300,14 +302,14 @@ function depotView(explorer, plan, lang, el, go = {}) {
     box.replaceChildren();
     const built = [];
     if (inv.rockets.length)
-      built.push(section("rocket", d.rockets, inv.rockets.length, inv.rockets.map((r) => [r.name, `${nf(r.payloadT)} t · ${r.moon || r.mars ? [r.moon ? `✓ ${d.world.moon}` : "", r.mars ? `✓ ${d.world.mars}` : ""].filter(Boolean).join(" · ") : d.orbitOnly}`]), shortcut(d.build, (b) => go.build?.("rocket", b))));
-    if (inv.rovers.length) built.push(section("rover", d.rovers, inv.rovers.length, inv.rovers.map((r) => [r.name, `${nf(r.kg)} ${plan.cargo.kg}`]), shortcut(d.build, (b) => go.build?.("rover", b))));
-    if (inv.satellites.length) built.push(section("satellite", d.sats, inv.satellites.length, inv.satellites.map((r) => [r.name, ""]), shortcut(d.build, (b) => go.build?.("satellite", b))));
+      built.push(section("rocket", d.rockets, inv.rockets.length, inv.rockets.map((r) => [r.name, `${nf(r.payloadT)} t · ${r.moon || r.mars ? [r.moon ? `✓ ${d.world.moon}` : "", r.mars ? `✓ ${d.world.mars}` : ""].filter(Boolean).join(" · ") : d.orbitOnly}`, "rocket", 1]), () => shortcut(d.build, (b) => go.build?.("rocket", b))));
+    if (inv.rovers.length) built.push(section("rover", d.rovers, inv.rovers.length, inv.rovers.map((r) => [r.name, `${nf(r.kg)} ${plan.cargo.kg}`, "rover", 1]), () => shortcut(d.build, (b) => go.build?.("rover", b))));
+    if (inv.satellites.length) built.push(section("satellite", d.sats, inv.satellites.length, inv.satellites.map((r) => [r.name, "", "satellite", 1]), () => shortcut(d.build, (b) => go.build?.("satellite", b))));
     const designs = ["moon", "mars"].filter((w) => inv.bases[w]).map((w) => {
       const b = inv.bases[w];
-      return [`${d.world[w]}`, `${nf(b.modules)} ${it.modules} · ${nf(b.areaM2)} m² · ${nf(b.batteryKwh)} kWh · ${nf(b.crew)} ${it.crew}${b.reactor ? ` · ${it.reactor}` : ""}${b.mine ? ` · ${it.mine}` : ""}`];
+      return [`${d.world[w]}`, `${nf(b.modules)} ${it.modules} · ${nf(b.areaM2)} m² · ${nf(b.batteryKwh)} kWh · ${nf(b.crew)} ${it.crew}${b.reactor ? ` · ${it.reactor}` : ""}${b.mine ? ` · ${it.mine}` : ""}`, "base", 1];
     });
-    if (designs.length) built.push(section("base", d.bases, designs.length, designs, shortcut(d.build, (b) => go.build?.("moonbase", b))));
+    if (designs.length) built.push(section("base", d.bases, designs.length, designs, () => shortcut(d.build, (b) => go.build?.("moonbase", b))));
     box.append(el("h3", "sims-kind", d.built));
     if (built.length) box.append(...built);
     else {

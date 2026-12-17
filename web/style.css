@@ -8681,3 +8681,12 @@ button.ch-tab.nudge {
 .sims-history p {
   margin: 4px 0 0;
 }
+
+.sims-count {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(143, 208, 255, 0.15);
+  color: #8fd0ff;
+}
