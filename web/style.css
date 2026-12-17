@@ -8426,9 +8426,26 @@ button.ch-tab.nudge {
   justify-self: stretch;
   padding: 12px 16px;
 }
-.sims-load .sims-build {
+.sims-load .sims-advice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sims-load .sims-advice span {
+  flex: 1;
+  font-size: 0.9rem;
+}
+.sims-build {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
   background: linear-gradient(160deg, #60a5fa, #3b82f6);
   color: #04162e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 .sims-qty {
   width: 30px;
