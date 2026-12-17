@@ -1,6 +1,7 @@
 // The programmes: what is built and passed opens the next step. A rocket, a relay satellite, a rover, then the base, for the Moon and for Mars.
 // Pure functions, tested in tests/moonplan.test.mjs.
 import { analyse as analyseRover } from "./rover-model.js";
+import { analyse as analyseRocket, MOON_MS, MARS_MS } from "./rocketsim.js";
 import { DEFAULT_DESIGN, MODULE, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
@@ -119,4 +120,32 @@ export function delivered(have = {}, loading = {}) {
   const out = { ...have };
   for (const id of CARGO_ITEMS) out[id] = (have[id] ?? 0) + (loading[id] ?? 0);
   return out;
+}
+
+// ---- the rockets that exist: every saved design of the rocket workshop (and the ones that passed a mission), with their payload and whether they
+// have the speed for the way to the Moon or to Mars. The choice for the flights is one of these.
+export function rocketChoices(sims = {}, programme = "moon") {
+  const need = programme === "mars" ? MARS_MS : MOON_MS;
+  const out = [];
+  const seen = new Set();
+  const add = (id, name, design) => {
+    if (!design || !Array.isArray(design.stages) || !(design.payloadT > 0)) return;
+    const key = JSON.stringify(design);
+    if (seen.has(key)) return;
+    seen.add(key);
+    let r = null;
+    try {
+      r = analyseRocket(design, { gravityLoss: false });
+    } catch {
+      return;
+    }
+    out.push({ id, name: String(name ?? "Rocket").slice(0, 60), payloadT: design.payloadT, reach: r.lifts && r.dv >= need, dvMs: Math.round(r.dv) });
+  };
+  for (const p of sims.rocket?.projects ?? []) if (p && typeof p.id === "string") add(p.id, p.name, p.design);
+  for (const [m, d] of Object.entries(sims.rocket?.built ?? {})) add(`built:${m}`, m.charAt(0).toUpperCase() + m.slice(1), d);
+  return out;
+}
+// the rocket for the flights: the one that was picked, else the biggest of those that can fly the way, else the biggest
+export function pickRocket(choices, pickedId) {
+  return choices.find((c) => c.id === pickedId) ?? [...choices].sort((a, b) => Number(b.reach) - Number(a.reach) || b.payloadT - a.payloadT)[0] ?? null;
 }

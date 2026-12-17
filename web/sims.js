@@ -9,7 +9,7 @@ import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
 import { running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
-import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
+import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -147,7 +147,7 @@ const PROGRAMS = {
       items: { crew: "Crew (people)", rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine" },
     },
     load: {
-      head: "Cargo & launch", build: "Build a rocket", advice: (one, few) => `Recommendation: a rocket with ${one} t payload or more (one launch), or ${few} t (three launches). None built yet.`, small: (t, n, one, few) => `Your rocket (${t} t) needs ${n} launches. Better: ${few} t or more (3 launches), ${one} t (1).`, fine: (t) => `Your rocket (${t} t) is a good fit for this load.`, which: "Which rover", noRover: "Build and save a rover in the rover workshop first: then you can choose it here.", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
+      head: "Cargo & launch", rocket: "Rocket", reach: {"moon": "reaches the Moon", "mars": "reaches Mars"}, noReach: "too weak for the way", noReachMsg: "This rocket does not have the speed for the way there: choose another one or build a stronger one.", build: "Build a rocket", advice: (one, few) => `Recommendation: a rocket with ${one} t payload or more (one launch), or ${few} t (three launches). None built yet.`, small: (t, n, one, few) => `Your rocket (${t} t) needs ${n} launches. Better: ${few} t or more (3 launches), ${one} t (1).`, fine: (t) => `Your rocket (${t} t) is a good fit for this load.`, which: "Which rover", noRover: "Build and save a rover in the rover workshop first: then you can choose it here.", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
     },
     watch: {"head": "Reports from the base", "live": "Look at the base live", "quiet": "The base reports here as soon as a crew and a module are there.", "day": "Day", "energy": "Power", "air": "Air", "health": "Crew", "stock": "Stock", "days": "days", "crew": "Crew repairs it", "cost": "health", "flight": "Or send a flight with:", "load": "Load it", "toastp": {"moon": "Moon base", "mars": "Mars base"}, "was": "was", "how": {"crew": "repaired by the crew", "flight": "fixed by a flight", "emergency": "emergency operation, the crew recovered"}, "inc": {"dust": ["Moon dust on the panels", "Fine, sharp moon dust sticks to the panels with static charge, the power falls. (There is no wind on the Moon, so no storms.)"], "dustMars": ["Dust storm", "A real Mars dust storm: dust darkens the sky and covers the solar panels, the power falls."], "leak": ["Leak in a module", "A micrometeorite hit a module, air escapes."], "reactor": ["Reactor fault", "The reactor shuts down parts of the base."], "drill": ["Ice drill stuck", "The drill is jammed in the ice, the crew has to work."], "rover": ["Rover stuck", "The rover is stuck in soft dust."], "experiment": ["Experiment out of control", "A sample reacted and the equipment draws too much power."], "stock": ["Stock running low", "Food, water and air for only a few more days."]}},
     titan: {
@@ -169,7 +169,7 @@ const PROGRAMS = {
       items: { crew: "Besatzung (Menschen)", rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine" },
     },
     load: {
-      head: "Fracht & Start", build: "Rakete bauen", advice: (one, few) => `Empfehlung: Rakete mit ${one} t Nutzlast oder mehr (1 Start), oder ${few} t (3 Starts). Noch keine gebaut.`, small: (t, n, one, few) => `Deine Rakete (${t} t) braucht ${n} Starts. Besser: ${few} t oder mehr (3 Starts), ${one} t (1).`, fine: (t) => `Deine Rakete (${t} t) passt gut zu dieser Fracht.`, which: "Welcher Rover", noRover: "Baue und speichere zuerst einen Rover in der Rover-Werkstatt: dann kannst du ihn hier wählen.", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
+      head: "Fracht & Start", rocket: "Rakete", reach: {"moon": "reicht zum Mond", "mars": "reicht zum Mars"}, noReach: "zu schwach für den Weg", noReachMsg: "Diese Rakete hat nicht die Geschwindigkeit für den Weg: Wähle eine andere oder baue eine stärkere.", build: "Rakete bauen", advice: (one, few) => `Empfehlung: Rakete mit ${one} t Nutzlast oder mehr (1 Start), oder ${few} t (3 Starts). Noch keine gebaut.`, small: (t, n, one, few) => `Deine Rakete (${t} t) braucht ${n} Starts. Besser: ${few} t oder mehr (3 Starts), ${one} t (1).`, fine: (t) => `Deine Rakete (${t} t) passt gut zu dieser Fracht.`, which: "Welcher Rover", noRover: "Baue und speichere zuerst einen Rover in der Rover-Werkstatt: dann kannst du ihn hier wählen.", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
     },
     watch: {"head": "Meldungen der Basis", "live": "Basis live ansehen", "quiet": "Die Basis meldet sich hier, sobald Besatzung und ein Modul dort sind.", "day": "Tag", "energy": "Strom", "air": "Luft", "health": "Crew", "stock": "Vorrat", "days": "Tage", "crew": "Besatzung repariert selbst", "cost": "Gesundheit", "flight": "Oder schicke einen Flug mit:", "load": "Laden", "toastp": {"moon": "Mondbasis", "mars": "Marsbasis"}, "was": "war", "how": {"crew": "von der Besatzung repariert", "flight": "per Flug behoben", "emergency": "Notbetrieb, die Besatzung hat sich erholt"}, "inc": {"dust": ["Mondstaub auf den Panelen", "Feiner, scharfkantiger Mondstaub klebt durch statische Aufladung an den Panelen, der Strom sinkt. (Auf dem Mond gibt es keinen Wind, also keine Stürme.)"], "dustMars": ["Staubsturm", "Ein echter Mars-Staubsturm: Staub verdunkelt den Himmel und legt sich auf die Solarpanele, der Strom sinkt."], "leak": ["Leck in einem Modul", "Ein Mikrometeorit hat ein Modul getroffen, Luft entweicht."], "reactor": ["Reaktorstörung", "Der Reaktor schaltet Teile der Basis ab."], "drill": ["Eisbohrer festgefahren", "Der Bohrer klemmt im Eis, die Besatzung muss ran."], "rover": ["Rover steckt fest", "Der Rover steckt im weichen Staub."], "experiment": ["Experiment gerät außer Kontrolle", "Eine Probe hat reagiert, die Geräte ziehen zu viel Strom."], "stock": ["Vorrat wird knapp", "Essen, Wasser und Luft reichen nur noch wenige Tage."]}},
     titan: {
@@ -191,7 +191,7 @@ const PROGRAMS = {
       items: { crew: "乗組員", rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機" },
     },
     load: {
-      head: "貨物と打ち上げ", build: "ロケットを作る", advice: (one, few) => `おすすめ: 積載${one} t以上(1回)、または${few} t(3回)。まだ作っていません。`, small: (t, n, one, few) => `あなたのロケット(${t} t)では${n}回かかります。おすすめ: 3回なら${few} t以上、1回なら${one} t。ロケット工房でもっと大きいものを作りましょう。`, fine: (t) => `あなたのロケット(${t} t)はこの貨物に合っています。`, which: "どの探査車か", noRover: "まず探査車工房で探査車を作って保存すると、ここで選べます。", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
+      head: "貨物と打ち上げ", rocket: "ロケット", reach: {"moon": "月に届く", "mars": "火星に届く"}, noReach: "速度が足りない", noReachMsg: "このロケットは目的地までの速度が足りません。別のものを選ぶか、強いものを作りましょう。", build: "ロケットを作る", advice: (one, few) => `おすすめ: 積載${one} t以上(1回)、または${few} t(3回)。まだ作っていません。`, small: (t, n, one, few) => `あなたのロケット(${t} t)では${n}回かかります。おすすめ: 3回なら${few} t以上、1回なら${one} t。ロケット工房でもっと大きいものを作りましょう。`, fine: (t) => `あなたのロケット(${t} t)はこの貨物に合っています。`, which: "どの探査車か", noRover: "まず探査車工房で探査車を作って保存すると、ここで選べます。", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
     },
     watch: {"head": "基地からの報告", "live": "基地をライブで見る", "quiet": "乗組員とモジュールが着くと、基地がここに報告します。", "day": "日目", "energy": "電力", "air": "空気", "health": "乗組員", "stock": "備蓄", "days": "日", "crew": "乗組員が自分で直す", "cost": "体力", "flight": "または次の貨物を送る:", "load": "積む", "toastp": {"moon": "月基地", "mars": "火星基地"}, "was": "", "how": {"crew": "乗組員が修理", "flight": "貨物便で解決", "emergency": "非常運転、乗組員は回復"}, "inc": {"dust": ["パネルの月の塵", "細かく鋭い月の塵が静電気でパネルに付着し、電力が下がります。(月には風がないので嵐はありません。)"], "dustMars": ["砂嵐", "本物の火星の砂嵐です。空が暗くなり、パネルに砂がつき、電力が下がります。"], "leak": ["モジュールの漏れ", "微小隕石が当たり、空気が漏れています。"], "reactor": ["原子炉の故障", "原子炉が基地の一部を止めました。"], "drill": ["氷掘削機が詰まる", "掘削機が氷に挟まり、乗組員の作業が必要です。"], "rover": ["探査車が動けない", "探査車が柔らかい砂に埋まりました。"], "experiment": ["実験の暴走", "試料が反応し、機器が電力を使いすぎています。"], "stock": ["備蓄が少ない", "食料・水・空気があと数日分です。"]}},
     titan: {
@@ -213,7 +213,7 @@ const PROGRAMS = {
       items: { crew: "Екипаж (хора)", rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед" },
     },
     load: {
-      head: "Товар и старт", build: "Построй ракета", advice: (one, few) => `Препоръка: ракета с ${one} t или повече (1 старт), или ${few} t (3 старта). Още няма построена.`, small: (t, n, one, few) => `Твоята ракета (${t} t) иска ${n} старта. Препоръка: ${few} t или повече за три старта, ${one} t за един. Построй по-голяма в работилницата за ракети.`, fine: (t) => `Твоята ракета (${t} t) пасва добре на този товар.`, which: "Кой роувър", noRover: "Първо построй и запази роувър в работилницата за роувъри: тогава ще го избереш тук.", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
+      head: "Товар и старт", rocket: "Ракета", reach: {"moon": "стига до Луната", "mars": "стига до Марс"}, noReach: "твърде слаба за пътя", noReachMsg: "Тази ракета няма скорост за пътя дотам: избери друга или построй по-силна.", build: "Построй ракета", advice: (one, few) => `Препоръка: ракета с ${one} t или повече (1 старт), или ${few} t (3 старта). Още няма построена.`, small: (t, n, one, few) => `Твоята ракета (${t} t) иска ${n} старта. Препоръка: ${few} t или повече за три старта, ${one} t за един. Построй по-голяма в работилницата за ракети.`, fine: (t) => `Твоята ракета (${t} t) пасва добре на този товар.`, which: "Кой роувър", noRover: "Първо построй и запази роувър в работилницата за роувъри: тогава ще го избереш тук.", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
     },
     watch: {"head": "Съобщения от базата", "live": "Виж базата на живо", "quiet": "Базата докладва тук, щом има екипаж и модул.", "day": "Ден", "energy": "Ток", "air": "Въздух", "health": "Екипаж", "stock": "Запас", "days": "дни", "crew": "Екипажът го поправя", "cost": "здраве", "flight": "Или изпрати полет с:", "load": "Натовари", "toastp": {"moon": "Лунна база", "mars": "Марсианска база"}, "was": "", "how": {"crew": "поправено от екипажа", "flight": "решено с полет", "emergency": "авариен режим, екипажът се възстанови"}, "inc": {"dust": ["Лунен прах върху панелите", "Ситен, остър лунен прах залепва статично по панелите, токът пада. (На Луната няма вятър, затова няма бури.)"], "dustMars": ["Прашна буря", "Истинска марсианска прашна буря: небето потъмнява, панелите се покриват, токът пада."], "leak": ["Теч в модул", "Микрометеорит удари модул, въздухът изтича."], "reactor": ["Авария на реактора", "Реакторът спира части от базата."], "drill": ["Заседнал леден бургия", "Бургията е заклещена в леда, екипажът трябва да действа."], "rover": ["Роувърът заседна", "Роувърът е затънал в мек прах."], "experiment": ["Експеримент извън контрол", "Проба реагира и уредите дърпат твърде много ток."], "stock": ["Запасът свършва", "Храна, вода и въздух за още няколко дни."]}},
     titan: {
@@ -385,10 +385,28 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const open = sims.control?.base?.[id]?.incident;
       const pl = cargoPlan(designed, id, chosen, open ? INCIDENTS[open.id].needs : {}); // spare parts for an incident can be loaded on top
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
-      const rocket = sims.rocket?.built?.[id];
+      const rockets = rocketChoices(sims, id);
+      const rocket = pickRocket(rockets, sims.control?.rocketPick?.[id]); // one of the rockets that exist: the choice of the menu
       const shp = shipment(pl, loading, rocket, PROGRAMMES[id].cargo);
       loadBox.replaceChildren();
       loadHead.replaceChildren(el("strong", "", `1 · ${ld.head}`));
+      if (rockets.length) {
+        // which rocket: one of the saved ones, with its payload and whether it has the speed for the way
+        const rr = el("div", "sims-load-row");
+        const nm = el("div", "sims-load-name");
+        const sel = el("select", "sims-pick");
+        for (const r of rockets) {
+          const o = el("option", "", `${r.name} · ${r.payloadT.toLocaleString(lang)} t · ${r.reach ? "✓" : "✗"} ${r.reach ? ld.reach[id] : ld.noReach}`);
+          o.value = r.id;
+          o.selected = rocket?.id === r.id;
+          sel.append(o);
+        }
+        sel.setAttribute("aria-label", ld.rocket);
+        sel.addEventListener("change", () => (store.set((c) => ((c.rocketPick ??= {})[id] = sel.value)), drawLoad()));
+        nm.append(el("span", "", ld.rocket), sel);
+        rr.append(nm);
+        loadBox.append(rr);
+      }
       const setLoad = (item, v) => ((msg = ""), store.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), [item]: v })));
       for (const item of CARGO_ITEMS) {
         const max = room(pl, have, item);
@@ -455,12 +473,13 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
           adv.append(build);
         }
         loadBox.append(adv);
-      } else if (rocket && shp.kg > 0) loadBox.append(el("p", "hint", ld.fine(rocket.payloadT.toLocaleString(lang))));
+      }
       const go = el("button", "sims-go");
       go.type = "button";
       go.textContent = ld.go;
       go.addEventListener("click", () => {
         if (!rocket) return void ((msg = ld.needRocket), drawLoad());
+        if (!rocket.reach) return void ((msg = ld.noReachMsg), drawLoad());
         if (shp.kg <= 0) return void ((msg = ld.empty), drawLoad());
         store.set((c) => {
           c.delivered ??= {};

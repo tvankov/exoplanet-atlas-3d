@@ -145,3 +145,28 @@ test("spare parts for an incident can be loaded on top of what the base needs", 
   assert.equal(room(plan, { solar: 50 }, "solar"), 20); // everything delivered, 20 m² more for the repair
   assert.equal(room(plan, {}, "reactor"), 1); // the base has none, the incident asks for one
 });
+test("the rockets to choose from are the saved ones, with their payload and whether they have the speed for the way", async () => {
+  const { rocketChoices, pickRocket } = await import("../web/moonplan-model.js");
+  const { solveDesign, CHALLENGES } = await import("../web/rocketsim.js");
+  assert.deepEqual(rocketChoices({}, "moon"), []);
+  const small = { payloadT: 1, stages: [{ engine: "RL10", count: 1, propT: 2 }] };
+  const sims = { rocket: { projects: [{ id: "a", name: "Klein", design: small }], built: {} } };
+  const [c] = rocketChoices(sims, "moon");
+  assert.equal(c.id, "a");
+  assert.equal(c.payloadT, 1);
+  assert.equal(c.reach, false); // far too slow for the Moon
+  assert.equal(pickRocket([c], "zzz").id, "a"); // an unknown pick falls back
+  assert.equal(pickRocket([], null), null);
+  const strong = solveDesign(CHALLENGES.find((x) => x.id === "saturn"));
+  if (strong) {
+    const list = rocketChoices({ rocket: { projects: [{ id: "a", name: "Klein", design: small }, { id: "b", name: "Saturn", design: strong }], built: {} } }, "moon");
+    assert.equal(pickRocket(list, null).id, list.find((x) => x.reach)?.id ?? "b"); // the one that can fly the way comes first
+  }
+});
+test("a rocket that passed the Moon mission has the speed for the way to the Moon, one for orbit only does not", async () => {
+  const { rocketChoices } = await import("../web/moonplan-model.js");
+  const { solveDesign, CHALLENGES } = await import("../web/rocketsim.js");
+  const sims = (id) => ({ rocket: { projects: [{ id: "x", name: "t", design: solveDesign(CHALLENGES.find((c) => c.id === id)) }] } });
+  assert.equal(rocketChoices(sims("moon"), "moon")[0].reach, true);
+  assert.equal(rocketChoices(sims("saturn"), "moon")[0].reach, false); // 118 t into orbit, but not on the way
+});

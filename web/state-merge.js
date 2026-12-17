@@ -67,7 +67,7 @@ export function mergeSims(a = {}, b = {}) {
       }
       const base = {}; // the reports of a base: the side that has lived longer there (more days) counts
       for (const w of new Set([...Object.keys(x.base ?? {}), ...Object.keys(y.base ?? {})])) base[w] = number(x.base?.[w]?.day) >= number(y.base?.[w]?.day) ? x.base?.[w] ?? y.base?.[w] : y.base?.[w];
-      out[id] = { delivered: del, base, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, base, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();
