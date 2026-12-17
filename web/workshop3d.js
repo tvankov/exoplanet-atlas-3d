@@ -835,6 +835,7 @@ function sandTexture(asBump = false) {
 let fieldMaps = null;
 function fieldTexture(asBump = false) {
   if (!fieldMaps) fieldMaps = makeFieldGround();
+  if (asBump === "moon") return fieldMaps.moon; // grey grain without the wind ripples (there is no wind on the Moon)
   return asBump ? fieldMaps.bump : fieldMaps.map;
 }
 function makeFieldGround() {
@@ -868,6 +869,7 @@ function makeFieldGround() {
   };
   const A = mk();
   const B = mk();
+  const Cm = mk();
   const dark = [104, 68, 54];
   const lo = [122, 60, 36];
   const mid = [190, 110, 68];
@@ -898,17 +900,21 @@ function makeFieldGround() {
       const hgt = Math.min(1, drift * 0.45 + rip * ripMask * 0.3 + grain * 0.15 + stone * 0.5 + gravel * 0.05);
       B.img.data[i] = B.img.data[i + 1] = B.img.data[i + 2] = hgt * 255;
       B.img.data[i + 3] = 255;
+      const hm = Math.min(1, drift * 0.45 + grain * 0.15 + stone * 0.5 + gravel * 0.05) * 1.25; // the same without the ripples
+      Cm.img.data[i] = Cm.img.data[i + 1] = Cm.img.data[i + 2] = Math.min(255, hm * 255);
+      Cm.img.data[i + 3] = 255;
     }
   }
   A.g.putImageData(A.img, 0, 0);
   B.g.putImageData(B.img, 0, 0);
+  Cm.g.putImageData(Cm.img, 0, 0);
   const tex = (c, srgb) => {
     const t = new THREE.CanvasTexture(c);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
   };
-  return { map: tex(A.c, true), bump: tex(B.c, false) };
+  return { map: tex(A.c, true), bump: tex(B.c, false), moon: tex(Cm.c, true) };
 }
 function makeSand(bump) {
   const S = 1024;
@@ -1135,7 +1141,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     hall.group.add(field);
     // the Moon: the same ground and rocks, grey in place of red
     if (ch.body === "moon") {
-      const grey = new THREE.MeshStandardMaterial({ color: 0xb4b6bb, map: fieldTexture(true), bumpMap: fieldTexture(true), bumpScale: 4, roughness: 1, side: THREE.DoubleSide });
+      const grey = new THREE.MeshStandardMaterial({ color: 0xb4b6bb, map: fieldTexture("moon"), bumpMap: fieldTexture("moon"), bumpScale: 4, roughness: 1, side: THREE.DoubleSide });
       // (the Moon keeps the fine ground of before in grey)
       field.traverse((o) => o.isMesh && (o.material = grey));
     }
@@ -1664,11 +1670,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     const rep = (t) => {
       const c = t.clone();
       c.wrapS = c.wrapT = THREE.RepeatWrapping;
-      c.repeat.set(9, 22);
+      c.repeat.set(15, 6); // one tile 53 m by 133 m, the same grain size in both directions
       c.needsUpdate = true;
       return c;
     };
-    const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc4c5ca, map: rep(fieldTexture(true)), bumpMap: rep(fieldTexture(true)), bumpScale: 1.5, roughness: 1 }));
+    const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc4c5ca, map: rep(fieldTexture("moon")), bumpMap: rep(fieldTexture("moon")), bumpScale: 1.5, roughness: 1 }));
     ground.receiveShadow = true;
     group.add(ground);
     // stones
