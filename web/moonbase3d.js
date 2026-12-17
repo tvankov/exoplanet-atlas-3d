@@ -1670,7 +1670,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     padG.position.set(30, 0, 18);
     padG.position.y = groundY(30, 18);
     add(padG, 0, "pop");
-    const lander = makeLander();
+    const lander = (live && live.makeShip?.()) || makeLander(); // from a mission start: the rocket that was just seen flying lands itself
     lander.position.set(30, groundY(30, 18), 18);
     lander.rotation.y = 0.5;
     add(lander, 0, "land", { key: "ship" }); // every delivery comes down in the lander

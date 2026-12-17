@@ -770,8 +770,41 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
               return refresh();
             }
             const ready = new Promise((r) => (window.addEventListener("moonbase-ready", r, { once: true }), setTimeout(r, 14000)));
-            openSim("moonbase", true, false, DIVE_RATE, { live }).catch(() => {});
-            ready.then(() => (bookOnce(), refresh()));
+            // the rocket of the film lands itself: its last stage with the nose, on four legs
+            Promise.all([import("./rocket3d.js"), import("three")])
+              .then(([rk, THREE]) => {
+                live.makeShip = () => {
+                  const m = rk.rocketModel(rocket.design);
+                  m.userData.light.visible = false;
+                  m.userData.stages.forEach((st, i) => {
+                    st.userData.flame.visible = false;
+                    if (i < m.userData.stages.length - 1) st.visible = false;
+                  });
+                  m.updateMatrixWorld(true);
+                  const box = new THREE.Box3();
+                  m.traverseVisible((o) => o.isMesh && box.expandByObject(o));
+                  const k = 9 / Math.max(1, box.max.y - box.min.y);
+                  const g = new THREE.Group();
+                  m.scale.setScalar(k);
+                  m.position.y = 1.4 - box.min.y * k;
+                  g.add(m);
+                  const steel = new THREE.MeshStandardMaterial({ color: "#aeb4bd", roughness: 0.5, metalness: 0.7 });
+                  const r = ((box.max.x - box.min.x) / 2) * k;
+                  for (let i = 0; i < 4; i++) {
+                    const a = (i * Math.PI) / 2 + Math.PI / 4;
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.4, 8), steel);
+                    leg.position.set(Math.cos(a) * (r + 0.9), 1.3, Math.sin(a) * (r + 0.9));
+                    leg.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+                    g.add(leg);
+                  }
+                  return g;
+                };
+              })
+              .catch(() => {})
+              .finally(() => {
+                openSim("moonbase", true, false, DIVE_RATE, { live }).catch(() => {});
+                ready.then(() => (bookOnce(), refresh()));
+              });
           },
         };
         openSim("rocket", true, false, DIVE_RATE, { mission }).catch(() => (bookOnce(), refresh()));

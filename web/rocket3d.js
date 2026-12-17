@@ -811,7 +811,46 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     message.classList.remove("bad");
     message.hidden = false;
     // the start of a mission (mission control): after a moment in orbit the film goes on to the base (opts.mission.onDone)
-    if (film) setTimeout(() => (film.finish("orbit"), shut()), 3600);
+    // film: a moment in orbit, then the way to the Moon (the Earth shrinks behind, the Moon grows ahead), then the base
+    if (film) setTimeout(() => startTransfer(p), 1800);
+  }
+  // the way to the Moon. Not to scale (the real distance is 30 Earth diameters): the Moon is 27 Earth radii away and 0.27 of the Earth's size
+  let trans = null; // { t, from, to, moon }
+  function startTransfer(from) {
+    if (!orbit || trans) return;
+    const dir = orbitTangent(orbit.theta).add(new THREE.Vector3(0, 0.04, 0.08)).normalize();
+    const moonR = 270;
+    const moonAt = from.clone().addScaledVector(dir, 26000);
+    const tex = new THREE.TextureLoader().load("textures/moon.jpg");
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(moonR, 64, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+    moon.position.copy(moonAt);
+    space.add(moon);
+    trans = { t: 0, dur: 11, from: from.clone(), to: moonAt.clone().addScaledVector(dir, -(moonR + 900)), dir, moon };
+    message.textContent = opts.mission?.caption || tx.orbit;
+    fade.style.background = "#000";
+  }
+  function stepTransfer(dt) {
+    trans.t += dt;
+    const u = Math.min(1, trans.t / trans.dur);
+    const k = u * u * (3 - 2 * u) * 0.6 + u * u * 0.4; // slow start, fast middle, a little braking is left to the cut
+    const p = trans.from.clone().lerp(trans.to, k);
+    const before = rocket.position.clone();
+    rocket.position.copy(p);
+    rocket.quaternion.setFromUnitVectors(UP, trans.dir);
+    rocket.rotateY(trans.t * 0.4); // slow roll
+    const side = new THREE.Vector3().crossVectors(trans.dir, UP).normalize();
+    const back = 7 + 25 * u; // the camera drops back a little as the speed grows
+    camera.position.copy(p).addScaledVector(trans.dir, -back).addScaledVector(side, 3.5).addScaledVector(UP, 2.2);
+    controls.target.copy(p).addScaledVector(trans.dir, 6);
+    camera.lookAt(controls.target);
+    earth.rotation.y += dt * 0.0015;
+    clouds.rotation.y += dt * 0.0019;
+    fade.style.opacity = String(Math.max(0, (u - 0.9) / 0.1));
+    if (u >= 1 && film) {
+      film.finish("orbit");
+      shut();
+    }
   }
   function leaveOrbit() {
     orbit = null;
@@ -965,7 +1004,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       b.label.material.color.setRGB(1 - b.glow * 0.5, 1, 1 - b.glow * 0.3);
     }
 
-    if (orbit) {
+    if (orbit && trans) {
+      stepTransfer(dt);
+    } else if (orbit) {
       // around the Earth: the rocket moves on, the camera goes along, the Earth turns slowly below
       const before = rocket.position.clone();
       orbit.theta += dt * 0.009; // a calm pass: one lap in about twelve minutes
