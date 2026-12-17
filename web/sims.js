@@ -138,7 +138,7 @@ const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, statio
 // A programme that is not built yet stands there as "soon".
 const PROGRAMS = {
   en: {
-    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", done: "done", locked: "locked",
+    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", go: "Continue ›", done: "done", locked: "locked",
     cargo: {
       head: "Cargo list", there: "delivered", need: "needed", opt: "optional", on: "in the base", off: "left out", done: "done", todo: "to do", kg: "kg",
       base: (kg) => `The base with its supplies weighs ${kg} kg.`,
@@ -161,7 +161,7 @@ const PROGRAMS = {
     soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
   de: {
-    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", done: "geschafft", locked: "gesperrt",
+    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", go: "Weiter ›", done: "geschafft", locked: "gesperrt",
     cargo: {
       head: "Frachtliste", there: "geliefert", need: "nötig", opt: "wahlweise", on: "in der Basis", off: "weggelassen", done: "geschafft", todo: "offen", kg: "kg",
       base: (kg) => `Die Basis mit Vorrat wiegt ${kg} kg.`,
@@ -184,7 +184,7 @@ const PROGRAMS = {
     soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
   ja: {
-    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", done: "達成", locked: "未開放",
+    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", go: "進む ›", done: "達成", locked: "未開放",
     cargo: {
       head: "貨物リスト", there: "配達済み", need: "必須", opt: "任意", on: "基地に入れる", off: "入れない", done: "達成", todo: "未了", kg: "kg",
       base: (kg) => `備蓄を含めた基地の重さは${kg} kgです。`,
@@ -207,7 +207,7 @@ const PROGRAMS = {
     soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
   bg: {
-    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", done: "готово", locked: "заключено",
+    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", go: "Напред ›", done: "готово", locked: "заключено",
     cargo: {
       head: "Списък на товара", there: "доставено", need: "нужно", opt: "по избор", on: "в базата", off: "пропуснато", done: "готово", todo: "предстои", kg: "kg",
       base: (kg) => `Базата със запасите тежи ${kg} kg.`,
@@ -412,16 +412,19 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
     const head = el("summary", "");
     head.append(el("strong", "", plan[id].title), el("small", "", `${count} / ${steps.length}`));
     box.append(head);
+    // the road of the programme: a line with a station for every step (done, the one that is next, the ones that wait)
+    const road = el("div", "sims-road");
+    box.append(road);
     steps.forEach((step, i) => {
       const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
       row.type = "button";
       row.disabled = !step.open;
-      row.append(el("i", "", step.done ? "✓" : String(i + 2)), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? "›" : `🔒 ${plan.locked}`));
+      row.append(el("i", "", step.done ? "✓" : step.open ? String(i + 2) : "🔒"), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? plan.go : plan.locked));
       row.addEventListener("click", () => {
         wantMission(step.mission);
         enter(row, SIMS.find((x) => x.id === step.sim));
       });
-      box.append(row);
+      road.append(row);
     });
     // the cargo list: what goes there, and how many launches carry it
     const cg = plan.cargo;
@@ -433,7 +436,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
     const loadBox = el("div", "sims-load");
     // one card that can be folded: the title stays, the rest goes
     const loadWrap = el("details", "sims-cargo sims-fold");
-    loadWrap.open = true;
+    loadWrap.open = false; // closed: it opens with "Fracht laden", with a suggestion, or by a tap on the title
     const loadHead = el("summary", "");
     loadWrap.append(loadHead, loadBox);
     const watchBox = el("div", "sims-cargo sims-watch");
@@ -449,6 +452,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
         const done = !!sims.rocket?.done?.[m.id];
         const row = el("div", `sims-own-row${done ? " done" : ""}`);
         const text = el("div", "sims-load-name");
+        const ticket = el("span", "sims-ico");
+        ticket.innerHTML = ICONS.rocket; // (fixed markup)
+        row.append(ticket);
         text.append(el("span", "", ow.title(m.payloadT.toLocaleString(lang), ow.world[id])), el("small", "", ow.goal(Math.round(m.cargoKg).toLocaleString(lang), m.launches, (id === "mars" ? MARS_MS : MOON_MS).toLocaleString(lang))), el("small", "", done ? `✓ ${ow.done}` : ow.todo));
         const open = el("button", "sims-build");
         open.type = "button";
@@ -895,7 +901,15 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
   bar.setAttribute("role", "tablist");
   const depot = depotView(explorer, plan, lang, el, {
     build: (key, node) => enter(node, SIMS.find((x) => x.id === key)),
-    load: () => show(0),
+    load: () => {
+      show(0);
+      // the card "Fracht & Start" is closed by itself: the shortcut opens it
+      const fold = document.querySelector(".sims-fold");
+      if (fold) {
+        fold.open = true;
+        fold.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+    },
   });
   const menus = [programmes, free, depot];
   const tabs = [plan.programmes, plan.free, plan.depot.tab].map((name, i) => {

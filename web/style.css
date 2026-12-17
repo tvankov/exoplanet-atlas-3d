@@ -8872,3 +8872,122 @@ button.ch-tab.nudge {
     left: calc(100% - 34px);
   }
 }
+
+/* the road of a programme: a line with a station for every step */
+.sims-road {
+  position: relative;
+  margin-top: 6px;
+  padding-left: 4px;
+}
+.sims-road::before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 22px;
+  bottom: 22px;
+  width: 2px;
+  background: linear-gradient(to bottom, #3fd694, rgba(159, 208, 255, 0.5) 60%, rgba(255, 255, 255, 0.12));
+}
+.sims-road .sims-step {
+  position: relative;
+  grid-template-columns: 42px 1fr auto;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px 12px 8px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+.sims-road .sims-step i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: 2px;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: #1b2438;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  z-index: 1;
+}
+.sims-road .sims-step > span {
+  font-weight: 600;
+}
+.sims-road .sims-step small {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.07);
+}
+.sims-road .sims-step.done i {
+  background: #14452f;
+  border-color: #3fd694;
+  color: #7dffc0;
+}
+.sims-road .sims-step.done small {
+  background: rgba(63, 214, 148, 0.14);
+  color: #7dffc0;
+}
+.sims-road .sims-step.open {
+  background: linear-gradient(90deg, rgba(80, 150, 255, 0.2), rgba(80, 150, 255, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(130, 190, 255, 0.5);
+}
+.sims-road .sims-step.open i {
+  background: #2a63c9;
+  border-color: #9fd0ff;
+  color: #fff;
+  box-shadow: 0 0 0 0 rgba(130, 190, 255, 0.6);
+  animation: road-pulse 2.2s ease-out infinite;
+}
+.sims-road .sims-step.open small {
+  background: #4a8cff;
+  color: #fff;
+  font-weight: 600;
+}
+.sims-road .sims-step.locked {
+  opacity: 0.55;
+}
+@keyframes road-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(130, 190, 255, 0.55); }
+  70% { box-shadow: 0 0 0 10px rgba(130, 190, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(130, 190, 255, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sims-road .sims-step.open i { animation: none; }
+}
+
+/* own missions: a small ticket with the rocket, the figures as chips and quiet buttons */
+.sims-own-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.sims-own-row > .sims-ico {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(130, 190, 255, 0.14);
+}
+.sims-own-row .sims-stepper {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.sims-own-row .sims-del {
+  background: transparent;
+  border: 0;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.sims-own-row.done .sims-build {
+  background: rgba(63, 214, 148, 0.16);
+  color: #7dffc0;
+  box-shadow: inset 0 0 0 1px rgba(63, 214, 148, 0.5);
+}
