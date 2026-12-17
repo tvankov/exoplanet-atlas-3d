@@ -576,6 +576,125 @@ function lunarEnv(renderer, sunDir, earthDir) {
   return env;
 }
 
+// the skins of the rover VIPER, painted once: crinkled gold foil, a blue field of solar cells with silver lines and bus bars, a grey body panel with
+// screws and seams, and rubber with a fine grain; all with a light coat of Moon dust
+let roverSkin = null;
+function roverMaterials() {
+  if (roverSkin) return roverSkin;
+  const hash = (x, y) => {
+    let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const vn = (x, y) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const fx = x - xi;
+    const fy = y - yi;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    return hash(xi, yi) * (1 - u) * (1 - v) + hash(xi + 1, yi) * u * (1 - v) + hash(xi, yi + 1) * (1 - u) * v + hash(xi + 1, yi + 1) * u * v;
+  };
+  const S = 512;
+  const paint = (fn, srgb = true) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    const img = g.createImageData(S, S);
+    for (let py = 0; py < S; py++)
+      for (let px = 0; px < S; px++) {
+        const [r, gg, b] = fn(px / S, py / S, px, py);
+        const i = (py * S + px) * 4;
+        img.data[i] = Math.max(0, Math.min(255, r));
+        img.data[i + 1] = Math.max(0, Math.min(255, gg));
+        img.data[i + 2] = Math.max(0, Math.min(255, b));
+        img.data[i + 3] = 255;
+      }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const dust = (u, v) => vn(u * 90, v * 90) * 0.6 + vn(u * 31, v * 31) * 0.4; // fine dust
+  // the foil: creases are ridged noise
+  const crease = (u, v) => {
+    let a = 0;
+    let amp = 0.55;
+    for (let o = 0; o < 4; o++) {
+      a += (1 - Math.abs(vn(u * 7 * 2 ** o, v * 7 * 2 ** o) * 2 - 1)) * amp;
+      amp *= 0.5;
+    }
+    return a;
+  };
+  const foilMap = paint((u, v) => {
+    const k = crease(u, v);
+    const d = dust(u, v);
+    const t = Math.min(1, Math.max(0, k * 1.15 - 0.2));
+    return [150 + t * 105 - d * 18, 104 + t * 82 - d * 18, 28 + t * 50 - d * 14];
+  });
+  const foilBump = paint((u, v) => {
+    const k = crease(u, v) * 255;
+    return [k, k, k];
+  }, false);
+  // the solar cells: 10 x 10 cells with silver gaps and a bus bar down every cell
+  const cellMap = paint((u, v, px, py) => {
+    const N = 10;
+    const cu = (u * N) % 1;
+    const cv = (v * N) % 1;
+    const id = Math.floor(u * N) + Math.floor(v * N) * N;
+    const shade = 0.82 + hash(id, 7) * 0.3;
+    const gap = cu < 0.04 || cu > 0.96 || cv < 0.04 || cv > 0.96;
+    const bar = Math.abs(cu - 0.33) < 0.012 || Math.abs(cu - 0.66) < 0.012;
+    const grid = Math.abs(((cv * 14) % 1) - 0.5) < 0.04 ? 0.88 : 1;
+    const d = dust(u, v);
+    if (gap) return [176 - d * 20, 184 - d * 20, 200 - d * 20];
+    if (bar) return [150 - d * 20, 160 - d * 20, 182 - d * 20];
+    const sh = shade * grid;
+    return [(18 + 18 * cv) * sh + d * 16, (44 + 30 * cv) * sh + d * 16, (118 + 40 * cv) * sh + d * 14];
+  });
+  const cellBump = paint((u, v) => {
+    const N = 10;
+    const cu = (u * N) % 1;
+    const cv = (v * N) % 1;
+    const gap = cu < 0.04 || cu > 0.96 || cv < 0.04 || cv > 0.96;
+    const k = gap ? 40 : 200;
+    return [k, k, k];
+  }, false);
+  // a grey body panel with seams and screws
+  const panelMap = paint((u, v) => {
+    const seam = Math.abs(((u * 2) % 1) - 0.5) > 0.485 || Math.abs(((v * 2) % 1) - 0.5) > 0.485;
+    const sx = (u * 8) % 1;
+    const sy = (v * 8) % 1;
+    const screw = Math.hypot(sx - 0.5, sy - 0.5) < 0.05 && (Math.floor(u * 8) + Math.floor(v * 8)) % 2 === 0;
+    const d = dust(u, v);
+    const base = 128 + vn(u * 12, v * 12) * 22 - d * 26;
+    if (seam) return [58, 60, 66];
+    if (screw) return [96, 98, 104];
+    return [base, base + 2, base + 8];
+  });
+  const rubberMap = paint((u, v) => {
+    const k = 40 + vn(u * 60, v * 60) * 30 + dust(u, v) * 30;
+    return [k, k, k + 2];
+  });
+  const mk = (o) => new THREE.MeshStandardMaterial(o);
+  const rep = (t, a, b) => {
+    const c = t.clone();
+    c.wrapS = c.wrapT = THREE.RepeatWrapping;
+    c.repeat.set(a, b);
+    c.needsUpdate = true;
+    return c;
+  };
+  roverSkin = {
+    foil: mk({ map: rep(foilMap, 2, 2), bumpMap: rep(foilBump, 2, 2), bumpScale: 2.2, roughness: 0.3, metalness: 0.75 }),
+    cells: mk({ map: cellMap, bumpMap: cellBump, bumpScale: 1.2, roughness: 0.28, metalness: 0.5 }),
+    panel: mk({ map: rep(panelMap, 2, 1), roughness: 0.55, metalness: 0.5 }),
+    rubber: mk({ map: rep(rubberMap, 2, 1), roughness: 0.95, metalness: 0.0 }),
+  };
+  return roverSkin;
+}
+
 // the texts of driving the rover
 const DRIVE_TEXT = {
   en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!" },
@@ -1275,17 +1394,18 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.rotation.y = 0.6;
     const R = 0.62; // wheel radius
     g.userData.wheelR = R;
-    bx(2.7, 0.8, 3.3, M.gold, 0, 1.3, 0, g); // the lower body in gold foil
-    bx(2.9, 0.12, 3.5, M.dark, 0, 0.95, 0, g);
-    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 2.15, 1.5, 4, 1), M.solar); // the tapered hull covered with solar cells
+    const K = roverMaterials();
+    bx(2.7, 0.8, 3.3, K.foil, 0, 1.3, 0, g); // the lower body in gold foil
+    bx(2.9, 0.12, 3.5, K.panel, 0, 0.95, 0, g);
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 2.15, 1.5, 4, 1), K.cells); // the tapered hull covered with solar cells
     hull.rotation.y = Math.PI / 4;
     hull.position.y = 2.45;
     hull.castShadow = hull.receiveShadow = true;
     g.add(hull);
-    bx(1.7, 0.1, 1.7, M.dark, 0, 3.22, 0, g); // the flat top
-    bx(0.55, 0.9, 0.5, M.white, -0.95, 3.5, -0.9, g); // the radiator
+    bx(1.7, 0.1, 1.7, K.panel, 0, 3.22, 0, g); // the flat top
+    bx(0.55, 0.9, 0.5, K.panel, -0.95, 3.5, -0.9, g); // the radiator
     cyl(0.1, 2.3, M.steel, 0.35, 4.35, -0.5, g, 8); // the mast
-    bx(0.95, 0.5, 0.5, M.dark, 0.35, 5.6, -0.5, g); // the camera head
+    bx(0.95, 0.5, 0.5, K.panel, 0.35, 5.6, -0.5, g); // the camera head
     for (const dx of [-0.28, 0.28]) cyl(0.12, 0.12, M.glass, 0.35 + dx, 5.6, -0.2, g, 10).rotation.x = Math.PI / 2;
     cyl(0.05, 1.0, M.steel, -0.2, 4.0, -0.6, g, 6); // the small antenna
     // the drill at the front: a housing and the long bit
@@ -1296,11 +1416,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     for (const sx of [-0.95, 0.95]) ball(0.14, lamp, sx, 1.75, 1.72, g, 10);
     g.userData.wheels = [];
     for (const sx of [-1.75, 1.75]) for (const sz of [-1.35, 1.35]) {
-      bx(0.5, 0.16, 0.16, M.gold, sx * 0.78, 1.0, sz, g); // the arm from the body to the wheel
+      bx(0.5, 0.16, 0.16, K.foil, sx * 0.78, 1.0, sz, g); // the arm from the body to the wheel
       const spin = new THREE.Group(); // the wheel turns round its own axis (along x) when the rover drives
       spin.position.set(sx, R, sz);
       g.add(spin);
-      const w = cyl(R, 0.55, M.rubber, 0, 0, 0, spin, 20);
+      const w = cyl(R, 0.55, K.rubber, 0, 0, 0, spin, 20);
       w.rotation.z = Math.PI / 2;
       const hub = cyl(0.3, 0.6, M.steel, 0, 0, 0, spin, 12);
       hub.rotation.z = Math.PI / 2;
