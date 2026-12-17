@@ -353,6 +353,7 @@ function depotView(explorer, plan, lang, el, go = {}) {
 
 let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
+const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
 const incidentText = (wt, programme, id) => wt.inc[id === "dust" && programme === "mars" ? "dustMars" : id];
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null }) {
   const tx = simsText(lang);
@@ -536,19 +537,20 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         watchBox.append(meters, facts);
         // a warning always comes with what to do about it, and a button to the loading list
         const tips = [];
+        const prefill = {}; // what the button puts into the loading list
         const TIP = {
-          en: { bat: (n) => `load ${n.toLocaleString(lang)} kWh of batteries`, gen: (m, r) => `load ${m.toLocaleString(lang)} m² of panels or ${r} reactor${r > 1 ? "s" : ""}`, food: "load supplies (or an ice mine)", head: "Suggestion", go: "Load cargo" },
-          de: { bat: (n) => `${n.toLocaleString(lang)} kWh Batterien laden`, gen: (m, r) => `${m.toLocaleString(lang)} m² Solarpanele oder ${r} Reaktor${r > 1 ? "en" : ""} laden`, food: "Vorräte laden (oder eine Eis-Mine)", head: "Vorschlag", go: "Fracht laden" },
-          ja: { bat: (n) => `バッテリー ${n.toLocaleString(lang)} kWh を積む`, gen: (m, r) => `太陽電池 ${m.toLocaleString(lang)} m² か原子炉 ${r} 基を積む`, food: "備蓄を積む（または氷の鉱山）", head: "提案", go: "貨物を積む" },
-          bg: { bat: (n) => `натовари ${n.toLocaleString(lang)} kWh батерии`, gen: (m, r) => `натовари ${m.toLocaleString(lang)} m² панели или ${r} реактор${r > 1 ? "а" : ""}`, food: "натовари запаси (или ледена мина)", head: "Предложение", go: "Натовари" },
+          en: { bat: (n) => `load ${n.toLocaleString(lang)} kWh of batteries`, gen: (m, r) => `load ${m.toLocaleString(lang)} m² of panels or ${r} reactor${r > 1 ? "s" : ""}`, food: "load supplies (or an ice mine)", head: "Suggestion", go: "Use suggestion" },
+          de: { bat: (n) => `${n.toLocaleString(lang)} kWh Batterien laden`, gen: (m, r) => `${m.toLocaleString(lang)} m² Solarpanele oder ${r} Reaktor${r > 1 ? "en" : ""} laden`, food: "Vorräte laden (oder eine Eis-Mine)", head: "Vorschlag", go: "Vorschlag übernehmen" },
+          ja: { bat: (n) => `バッテリー ${n.toLocaleString(lang)} kWh を積む`, gen: (m, r) => `太陽電池 ${m.toLocaleString(lang)} m² か原子炉 ${r} 基を積む`, food: "備蓄を積む（または氷の鉱山）", head: "提案", go: "提案を使う" },
+          bg: { bat: (n) => `натовари ${n.toLocaleString(lang)} kWh батерии`, gen: (m, r) => `натовари ${m.toLocaleString(lang)} m² панели или ${r} реактор${r > 1 ? "а" : ""}`, food: "натовари запаси (или ледена мина)", head: "Предложение", go: "Приеми" },
         }[lang] ?? null;
-        const T2 = TIP ?? { bat: (n) => `load ${n} kWh of batteries`, gen: (m, r) => `load ${m} m² of panels or ${r} reactor`, food: "load supplies", head: "Suggestion", go: "Load cargo" };
+        const T2 = TIP ?? { bat: (n) => `load ${n} kWh of batteries`, gen: (m, r) => `load ${m} m² of panels or ${r} reactor`, food: "load supplies", head: "Suggestion", go: "Use suggestion" };
         if (pw.short > 0) {
           watchBox.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
-          if (pw.batteryRatio < 1 && pw.addBatteryKwh > 0) tips.push(T2.bat(pw.addBatteryKwh));
-          if (pw.ratio < 1) tips.push(T2.gen(pw.addSolarM2, pw.addReactors));
+          if (pw.batteryRatio < 1 && pw.addBatteryKwh > 0) (tips.push(T2.bat(pw.addBatteryKwh)), (prefill.battery = up(pw.addBatteryKwh, 100)));
+          if (pw.ratio < 1) (tips.push(T2.gen(pw.addSolarM2, pw.addReactors)), (prefill.solar = up(pw.addSolarM2, 50)));
         }
-        if (stock <= 5) tips.push(T2.food);
+        if (stock <= 5) (tips.push(T2.food), (prefill.supply = 30));
         if (tips.length) {
           const row = el("div", "sims-tip");
           row.append(el("span", "", `💡 ${T2.head}: ${tips.join(" · ")}`));
@@ -556,6 +558,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
           go.type = "button";
           go.textContent = T2.go;
           go.addEventListener("click", () => {
+            control.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), ...prefill })); // the suggestion is filled in; the flight itself is still started by hand
+            drawLoad();
             const fold = watchBox.closest("details.sims-plan")?.querySelector(".sims-fold");
             if (fold) {
               fold.open = true;
@@ -604,6 +608,17 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       if (e.detail.programme === id) drawWatch();
     });
     let msg = "";
+    // what can be loaded beyond the design: the parts an open incident needs, batteries and panels for a power gap, and more stock (it is eaten every day)
+    const spareFor = (have, open) => {
+      const extra = { ...(open ? INCIDENTS[open.id].needs : {}) };
+      if (running(have)) {
+        const pw = power(have);
+        extra.battery = (extra.battery ?? 0) + up(pw.addBatteryKwh, 100);
+        if (pw.ratio < 1) extra.solar = (extra.solar ?? 0) + up(pw.addSolarM2, 50);
+        extra.supply = (extra.supply ?? 0) + 60;
+      }
+      return extra;
+    };
     const drawLoad = () => {
       drawOwn();
       const sims = explorer.getState().sims ?? {};
@@ -612,7 +627,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const choices = roverChoices(sims);
       const chosen = choices.find((c) => c.id === sims.control?.roverPick?.[id]) ?? choices[0] ?? null;
       const open = sims.control?.base?.[id]?.incident;
-      const pl = cargoPlan(designed, id, chosen, open ? INCIDENTS[open.id].needs : {}); // spare parts for an incident can be loaded on top
+      // on top of the design: spare parts for an incident, and what the base is short of (power) or eats every day (stock)
+      const pl = cargoPlan(designed, id, chosen, spareFor(have, open));
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rockets = rocketChoices(sims, id).filter((r) => r.reach); // only the rockets that are allowed for this mission (they have the speed for the way)
       const rocket = pickRocket(rockets, sims.control?.rocketPick?.[id]); // one of the rockets that exist: the choice of the menu
