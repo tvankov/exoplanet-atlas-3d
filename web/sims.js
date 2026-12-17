@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
-import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
+import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -145,7 +145,7 @@ const PROGRAMS = {
       items: { crew: "Crew (people)", rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine" },
     },
     load: {
-      head: "Load the next flights", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
+      head: "Load the next flights", build: "Build a rocket", advice: (one, few) => `Recommendation: a rocket with at least ${one} t payload carries this in one launch, one with ${few} t in three. You have not built one yet: build it in the rocket workshop.`, small: (t, n, one, few) => `Your rocket (${t} t) needs ${n} launches. Recommendation: ${few} t or more for three launches, ${one} t for one. Build a bigger one in the rocket workshop.`, fine: (t) => `Your rocket (${t} t) is a good fit for this load.`, which: "Which rover", noRover: "Build and save a rover in the rover workshop first: then you can choose it here.", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
     },
     titan: {
       title: "Titan programme", sub: "Not buildable yet. This is what a base there will need:",
@@ -166,7 +166,7 @@ const PROGRAMS = {
       items: { crew: "Besatzung (Menschen)", rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine" },
     },
     load: {
-      head: "Die nächsten Flüge beladen", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
+      head: "Die nächsten Flüge beladen", build: "Rakete bauen", advice: (one, few) => `Empfehlung: Eine Rakete mit mindestens ${one} t Nutzlast schafft das in einem Start, mit ${few} t in drei Starts. Du hast noch keine gebaut: Baue sie in der Raketen-Werkstatt.`, small: (t, n, one, few) => `Deine Rakete (${t} t) braucht ${n} Starts. Empfehlung: ${few} t oder mehr für drei Starts, ${one} t für einen. Baue in der Raketen-Werkstatt eine größere.`, fine: (t) => `Deine Rakete (${t} t) passt gut zu dieser Fracht.`, which: "Welcher Rover", noRover: "Baue und speichere zuerst einen Rover in der Rover-Werkstatt: dann kannst du ihn hier wählen.", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
     },
     titan: {
       title: "Titanprogramm", sub: "Noch nicht baubar. Das braucht eine Basis dort:",
@@ -187,7 +187,7 @@ const PROGRAMS = {
       items: { crew: "乗組員", rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機" },
     },
     load: {
-      head: "次の飛行に積む", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
+      head: "次の飛行に積む", build: "ロケットを作る", advice: (one, few) => `おすすめ: 積載${one} t以上のロケットなら1回、${few} tなら3回で運べます。まだ作っていません。ロケット工房で作りましょう。`, small: (t, n, one, few) => `あなたのロケット(${t} t)では${n}回かかります。おすすめ: 3回なら${few} t以上、1回なら${one} t。ロケット工房でもっと大きいものを作りましょう。`, fine: (t) => `あなたのロケット(${t} t)はこの貨物に合っています。`, which: "どの探査車か", noRover: "まず探査車工房で探査車を作って保存すると、ここで選べます。", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
     },
     titan: {
       title: "タイタン計画", sub: "まだ作れません。基地に必要なもの:",
@@ -208,7 +208,7 @@ const PROGRAMS = {
       items: { crew: "Екипаж (хора)", rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед" },
     },
     load: {
-      head: "Натовари следващите полети", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
+      head: "Натовари следващите полети", build: "Построй ракета", advice: (one, few) => `Препоръка: ракета с поне ${one} t полезен товар го вдига с един старт, с ${few} t - с три. Още нямаш такава: построй я в работилницата за ракети.`, small: (t, n, one, few) => `Твоята ракета (${t} t) иска ${n} старта. Препоръка: ${few} t или повече за три старта, ${one} t за един. Построй по-голяма в работилницата за ракети.`, fine: (t) => `Твоята ракета (${t} t) пасва добре на този товар.`, which: "Кой роувър", noRover: "Първо построй и запази роувър в работилницата за роувъри: тогава ще го избереш тук.", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
     },
     titan: {
       title: "Програма Титан", sub: "Още не може да се построи. Това трябва на една база там:",
@@ -323,7 +323,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       const mf = manifest(sims, id);
       const have = sims.control?.delivered?.[id] ?? {};
       const designed = sims.moonbase?.[id === "mars" ? "lastMars" : "last"];
-      const pl = cargoPlan(designed, id);
+      const choices = roverChoices(sims);
+      const chosen = choices.find((c) => c.id === sims.control?.roverPick?.[id]) ?? choices[0] ?? null;
+      const pl = cargoPlan(designed, id, chosen);
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rocket = sims.rocket?.built?.[id];
       const shp = shipment(pl, loading, rocket, PROGRAMMES[id].cargo);
@@ -345,8 +347,43 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         const unit = ld.units[item] ? ` ${ld.units[item]}` : "";
         row.append(el("span", "", item === "supply" ? ld.supply : cg.items[item]), less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more, el("small", "", max === 0 && pl[item].need > 0 ? ld.full : `/ ${max.toLocaleString(lang)}${unit}`));
         if (pl[item].need > 0 || item === "supply") loadBox.append(row);
+        if (item === "rover") {
+          // which rover: one of those that were built and saved in the rover workshop
+          if (!choices.length) loadBox.append(el("p", "hint", ld.noRover));
+          else {
+            const pick = el("select", "sims-pick");
+            for (const c of choices) {
+              const o = el("option", "", `${c.name} · ${c.kg.toLocaleString(lang)} ${cg.kg}`);
+              o.value = c.id;
+              o.selected = chosen?.id === c.id;
+              pick.append(o);
+            }
+            pick.setAttribute("aria-label", ld.which);
+            pick.addEventListener("change", () => (store.set((c) => ((c.roverPick ??= {})[id] = pick.value)), drawLoad()));
+            loadBox.append(pick);
+          }
+        }
       }
       loadBox.append(el("p", "hint", shp.perLaunchKg ? ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang)) : ld.needRocket));
+      // the rocket: what size would do, and the way to the rocket workshop when there is none or when it is small for this load
+      const share = PROGRAMMES[id].cargo;
+      const oneT = Math.ceil(shp.kg / share / 1000); // payload (t) of a rocket that carries it all in one launch
+      const fewT = Math.ceil(shp.kg / share / 3000); // and in three
+      const small = rocket && shp.launches > 3;
+      if (shp.kg > 0 && (!rocket || small)) {
+        loadBox.append(el("p", "hint sims-advice", rocket ? ld.small(rocket.payloadT.toLocaleString(lang), shp.launches.toLocaleString(lang), oneT.toLocaleString(lang), fewT.toLocaleString(lang)) : ld.advice(oneT.toLocaleString(lang), fewT.toLocaleString(lang))));
+        const rstep = steps.find((s) => s.sim === "rocket");
+        if (rstep) {
+          const build = el("button", "sims-go sims-build");
+          build.type = "button";
+          build.textContent = ld.build;
+          build.addEventListener("click", () => {
+            wantMission(rstep.mission);
+            enter(build, SIMS.find((x) => x.id === rstep.sim));
+          });
+          loadBox.append(build);
+        }
+      } else if (rocket && shp.kg > 0) loadBox.append(el("p", "hint sims-advice", ld.fine(rocket.payloadT.toLocaleString(lang))));
       const go = el("button", "sims-go");
       go.type = "button";
       go.textContent = ld.go;

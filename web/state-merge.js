@@ -65,7 +65,7 @@ export function mergeSims(a = {}, b = {}) {
         del[w] = {};
         for (const k of new Set([...Object.keys(x.delivered?.[w] ?? {}), ...Object.keys(y.delivered?.[w] ?? {})])) del[w][k] = Math.max(number(x.delivered?.[w]?.[k]), number(y.delivered?.[w]?.[k]));
       }
-      out[id] = { delivered: del, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();

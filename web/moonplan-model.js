@@ -1,5 +1,6 @@
 // The programmes: what is built and passed opens the next step. A rocket, a relay satellite, a rover, then the base, for the Moon and for Mars.
 // Pure functions, tested in tests/moonplan.test.mjs.
+import { analyse as analyseRover } from "./rover-model.js";
 import { DEFAULT_DESIGN, MODULE, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
@@ -74,13 +75,17 @@ export const RELAY_KG = 2000;
 export const PERSON_KG = 100; // a person with the suit and the seat (assumption)
 export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply"];
 // per item: how much the base needs, the mass of one unit, and the size of one click
-export function cargoPlan(design, programme = "moon") {
+// the rovers that were built and saved in the rover workshop, with their mass: the choice for the cargo
+export function roverChoices(sims = {}) {
+  return (sims.rover?.projects ?? []).filter((p) => p?.design && typeof p.id === "string").map((p) => ({ id: p.id, name: String(p.name ?? "Rover").slice(0, 60), kg: Math.round(analyseRover(p.design).massKg) }));
+}
+export function cargoPlan(design, programme = "moon", rover = null) {
   const d = clean(design ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
   const a = analyse(d);
   const mineOn = d.mine && !!SITES[d.site]?.ice;
   return {
     crew: { need: d.crew, kg1: PERSON_KG, step: 1 },
-    rover: { need: 1, kg1: ROVER_KG, step: 1 },
+    rover: { need: 1, kg1: rover?.kg ?? ROVER_KG, step: 1, cap: rover ? 1 : 0 }, // only a rover that was built can go
     relay: { need: 1, kg1: RELAY_KG, step: 1 },
     modules: { need: d.modules, kg1: MODULE.kg, step: 1 },
     solar: { need: d.areaM2, kg1: PANEL_KG_M2, step: 50 },
@@ -91,7 +96,7 @@ export function cargoPlan(design, programme = "moon") {
   };
 }
 // the most that can still be loaded of an item: what the base needs, less what has been delivered
-export const room = (plan, have = {}, id) => Math.max(0, plan[id].need - (have[id] ?? 0));
+export const room = (plan, have = {}, id) => Math.max(0, Math.min(plan[id].cap ?? Infinity, plan[id].need - (have[id] ?? 0)));
 export function clampLoad(plan, have, loading = {}) {
   const out = {};
   for (const id of CARGO_ITEMS) out[id] = Math.max(0, Math.min(room(plan, have, id), Math.round(Number(loading[id]) || 0)));

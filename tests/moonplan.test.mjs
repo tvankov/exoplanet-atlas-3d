@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CHALLENGES as ROCKET, analyse as rocket, solveDesign as solveRocket, meets as rocketMeets, verdict, rating as rocketRating, MOON_MS } from "../web/rocketsim.js";
 import { CHALLENGES as SAT, analyse as sat, solveDesign as solveSat, meets as satMeets, rating as satRating, periodS, BODIES } from "../web/satellite-model.js";
 import { CHALLENGES as ROVER, run, solveDesign as solveRover, rating as roverRating } from "../web/rover-model.js";
-import { STEPS, progress, launches, manifest, TITAN_NEEDS, cargoPlan, clampLoad, loadKg, shipment, delivered, room } from "../web/moonplan-model.js";
+import { STEPS, progress, launches, manifest, TITAN_NEEDS, cargoPlan, clampLoad, loadKg, shipment, delivered, room, roverChoices } from "../web/moonplan-model.js";
 import { mergeSims } from "../web/state-merge.js";
 
 const moon = (list) => list.find((c) => c.id === "moon");
@@ -124,4 +124,18 @@ test("loading: the amounts are held to what the base still needs, and the flight
   const after = delivered(have, loading);
   assert.equal(after.modules, 3);
   assert.equal(room(plan, after, "modules"), 0);
+});
+test("the rover to send is one that was built and saved; without one none can be loaded", () => {
+  const design = { site: "pole", crew: 2, modules: 1, coverM: 1, areaM2: 50, batteryKwh: 100, reactor: false, mine: false, days: 14 };
+  assert.deepEqual(roverChoices({}), []);
+  const none = cargoPlan(design, "moon", null);
+  assert.equal(room(none, {}, "rover"), 0);
+  const sims = { rover: { projects: [{ id: "a", name: "Mein Rover", design: { wheelCm: 30, wheels: 6, power: "solar", areaM2: 4, camera: true, spectrometer: false, arm: false, drill: false } }] } };
+  const [r] = roverChoices(sims);
+  assert.equal(r.id, "a");
+  assert.ok(r.kg > 80);
+  const plan = cargoPlan(design, "moon", r);
+  assert.equal(room(plan, {}, "rover"), 1);
+  assert.equal(plan.rover.kg1, r.kg);
+  assert.equal(room(plan, { rover: 1 }, "rover"), 0); // already there
 });
