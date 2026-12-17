@@ -8378,18 +8378,57 @@ button.ch-tab.nudge {
 }
 
 .sims-load-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto auto auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.sims-load-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.sims-load-name > span {
+  font-weight: 600;
+}
+.sims-load-name small {
+  color: #a9b6d3;
+  font-size: 0.78rem;
+}
+.sims-stepper {
+  display: flex;
   align-items: center;
   gap: 6px;
+  flex: none;
 }
-.sims-load-row small {
-  color: #a9b6d3;
-  min-width: 4.5em;
-}
-.sims-load-row b {
-  min-width: 3.4em;
+.sims-stepper b {
+  min-width: 4.2em;
   text-align: center;
+}
+.sims-load {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sims-load .sims-advice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+}
+.sims-load .sims-go {
+  width: 100%;
+  justify-self: stretch;
+  padding: 12px 16px;
+}
+.sims-load .sims-build {
+  background: linear-gradient(160deg, #60a5fa, #3b82f6);
+  color: #04162e;
 }
 .sims-qty {
   width: 30px;

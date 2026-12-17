@@ -294,33 +294,14 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
     });
     // the cargo list: what goes there, and how many launches carry it
     const cg = plan.cargo;
-    const cargo = el("div", "sims-cargo");
-    const drawCargo = () => {
-      const m = manifest(explorer.getState().sims, id);
-      cargo.replaceChildren();
-      cargo.append(el("strong", "", cg.head));
-      for (const it of m.items) {
-        const row = el("p", `sims-cargo-row${it.step ? (it.done ? " done" : "") : it.optional && !it.on ? " off" : ""}`);
-        const name = cg.items[it.id];
-        const detail = it.step ? (it.id === "rocket" && it.qty ? `${it.qty.toLocaleString(lang)} t · ` : "") + (it.done ? `✓ ${cg.done}` : cg.todo) + (it.have && it.id !== "rocket" ? ` · 🚀 ${cg.there}` : "") : it.optional ? (it.on ? `${it.have ? "✓ " : ""}${cg.on} · ${Math.round(it.kg).toLocaleString(lang)} ${cg.kg}` : cg.off) : `${(it.have ?? 0).toLocaleString(lang)} / ${it.qty.toLocaleString(lang)}${it.unit ? " " + it.unit : ""} · ${Math.round(it.kg).toLocaleString(lang)} ${cg.kg}`;
-        row.append(el("span", "", name), el("small", "", detail), el("em", "", it.optional ? cg.opt : cg.need));
-        cargo.append(row);
-      }
-      cargo.append(el("p", "hint", cg.base(Math.round(m.baseKg).toLocaleString(lang))));
-      cargo.append(el("p", "hint", m.launches ? cg.launches(m.launches.toLocaleString(lang), m.rocketT.toLocaleString(lang)) : cg.noRocket));
-      cargo.append(el("p", "hint", m.designed ? cg.mine : cg.example));
-    };
-    drawCargo();
-    box.append(cargo);
+    // (the list of the cargo and the loading are one card: see below)
     // loading and sending: the amounts of every item go into the flights; the mission starts them, and what was loaded is delivered
     const ld = plan.load;
     const store = simStore(explorer, "control");
     const loadBox = el("div", "sims-cargo sims-load");
     let msg = "";
     const drawLoad = () => {
-      drawCargo();
       const sims = explorer.getState().sims ?? {};
-      const mf = manifest(sims, id);
       const have = sims.control?.delivered?.[id] ?? {};
       const designed = sims.moonbase?.[id === "mars" ? "lastMars" : "last"];
       const choices = roverChoices(sims);
@@ -360,9 +341,17 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
             label.addEventListener("change", () => (store.set((c) => ((c.roverPick ??= {})[id] = label.value)), drawLoad()));
           } else label.textContent = `${cg.items.rover} · ${ld.noRover}`;
         }
-        row.append(label, less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more, el("small", "", max === 0 && pl[item].need > 0 ? ld.full : `/ ${max.toLocaleString(lang)}${unit}`));
+        const there = have[item] ?? 0;
+        const kg = Math.round(pl[item].need * pl[item].kg1);
+        const sub = `${cg.there} ${there.toLocaleString(lang)} / ${pl[item].need.toLocaleString(lang)}${unit} · ${kg.toLocaleString(lang)} ${cg.kg}${item === "reactor" || item === "mine" ? " · " + cg.opt : ""}`;
+        const name = el("div", "sims-load-name");
+        name.append(label, el("small", "", sub));
+        const stepper = el("div", "sims-stepper");
+        stepper.append(less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more);
+        row.append(name, stepper);
         if (pl[item].need > 0 || item === "supply") loadBox.append(row);
       }
+      loadBox.append(el("p", "hint sims-baseline", cg.base(Math.round(manifest(sims, id).baseKg).toLocaleString(lang)) + " " + (designed ? cg.mine : cg.example)));
       if (shp.perLaunchKg) loadBox.append(el("p", "hint", ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang))));
       else if (shp.kg <= 0) loadBox.append(el("p", "hint", ld.needRocket)); // with a load but no rocket the advice below says it
       // the rocket: what size would do, and the way to the rocket workshop when there is none or when it is small for this load
