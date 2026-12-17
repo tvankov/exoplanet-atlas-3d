@@ -147,7 +147,7 @@ const PROGRAMS = {
       example: "Example base, until you save your own.", mine: "From your last saved base.",
       items: { crew: "Crew (people)", rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine" },
     },
-    depot: {"tab": "Depot", "built": "Built", "rockets": "Rockets", "rovers": "Rovers", "sats": "Satellites", "bases": "Base designs", "there": "On the Moon and Mars", "orbitOnly": "orbit only", "world": {"moon": "Moon", "mars": "Mars"}, "day": "Day", "noneBuilt": "Nothing saved yet. Build rockets, rovers and satellites in the workshops.", "noneThere": "Nothing has landed yet. Load cargo in mission control and start the mission."},
+    depot: {"tab": "Depot", "build": "Build", "load": "Load cargo", "built": "Built", "rockets": "Rockets", "rovers": "Rovers", "sats": "Satellites", "bases": "Base designs", "there": "On the Moon and Mars", "orbitOnly": "orbit only", "world": {"moon": "Moon", "mars": "Mars"}, "day": "Day", "noneBuilt": "Nothing saved yet. Build rockets, rovers and satellites in the workshops.", "noneThere": "Nothing has landed yet. Load cargo in mission control and start the mission."},
     load: {
       head: "Cargo & launch", own: { head: "Own missions", world: { moon: "the Moon", mars: "Mars" }, title: (t, w) => `Rocket for ${w}: ${t} t`, goal: (kg, n, v) => `Cargo ${kg} kg in ${n} launches · needs ${v} m/s`, open: "Open", del: "Delete", sure: "Really delete?", done: "done", todo: "open" }, rocket: "Rocket", reach: {"moon": "reaches the Moon", "mars": "reaches Mars"}, noReach: "too weak for the way", noReachMsg: "This rocket does not have the speed for the way there: choose another one or build a stronger one.", build: "Build a rocket", advice: (one, few) => `Recommendation: a rocket with ${one} t payload or more (one launch), or ${few} t (three launches). None that fits yet.`, small: (t, n, one, few) => `Your rocket (${t} t) needs ${n} launches. Better: ${few} t or more (3 launches), ${one} t (1).`, fine: (t) => `Your rocket (${t} t) is a good fit for this load.`, which: "Which rover", noRover: "Build and save a rover in the rover workshop first: then you can choose it here.", supply: "Supplies (food, water, air)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "days"}, total: (kg, per, n) => `Load ${kg} kg · ${per} kg per launch · ${n} launches`, go: "Start mission", needRocket: "Build a rocket for this programme first.", empty: "Choose something to load first.", sent: (n) => `Delivered! ${n} launches flew.`, full: "all delivered",
     },
@@ -170,7 +170,7 @@ const PROGRAMS = {
       example: "Beispiel-Basis, bis du deine eigene speicherst.", mine: "Aus deiner zuletzt gespeicherten Basis.",
       items: { crew: "Besatzung (Menschen)", rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine" },
     },
-    depot: {"tab": "Lager", "built": "Gebaut", "rockets": "Raketen", "rovers": "Rover", "sats": "Satelliten", "bases": "Basis-Entwürfe", "there": "Auf Mond und Mars", "orbitOnly": "nur Orbit", "world": {"moon": "Mond", "mars": "Mars"}, "day": "Tag", "noneBuilt": "Noch nichts gespeichert. Baue Raketen, Rover und Satelliten in den Werkstätten.", "noneThere": "Noch ist nichts gelandet. Lade in Mission Control Fracht und starte die Mission."},
+    depot: {"tab": "Lager", "build": "Bauen", "load": "Fracht laden", "built": "Gebaut", "rockets": "Raketen", "rovers": "Rover", "sats": "Satelliten", "bases": "Basis-Entwürfe", "there": "Auf Mond und Mars", "orbitOnly": "nur Orbit", "world": {"moon": "Mond", "mars": "Mars"}, "day": "Tag", "noneBuilt": "Noch nichts gespeichert. Baue Raketen, Rover und Satelliten in den Werkstätten.", "noneThere": "Noch ist nichts gelandet. Lade in Mission Control Fracht und starte die Mission."},
     load: {
       head: "Fracht & Start", own: { head: "Eigene Missionen", world: { moon: "den Mond", mars: "den Mars" }, title: (t, w) => `Rakete für ${w}: ${t} t`, goal: (kg, n, v) => `Fracht ${kg} kg in ${n} Starts · braucht ${v} m/s`, open: "Öffnen", del: "Löschen", sure: "Wirklich löschen?", done: "geschafft", todo: "offen" }, rocket: "Rakete", reach: {"moon": "reicht zum Mond", "mars": "reicht zum Mars"}, noReach: "zu schwach für den Weg", noReachMsg: "Diese Rakete hat nicht die Geschwindigkeit für den Weg: Wähle eine andere oder baue eine stärkere.", build: "Rakete bauen", advice: (one, few) => `Empfehlung: Rakete mit ${one} t Nutzlast oder mehr (1 Start), oder ${few} t (3 Starts). Noch keine passende.`, small: (t, n, one, few) => `Deine Rakete (${t} t) braucht ${n} Starts. Besser: ${few} t oder mehr (3 Starts), ${one} t (1).`, fine: (t) => `Deine Rakete (${t} t) passt gut zu dieser Fracht.`, which: "Welcher Rover", noRover: "Baue und speichere zuerst einen Rover in der Rover-Werkstatt: dann kannst du ihn hier wählen.", supply: "Vorrat (Essen, Wasser, Luft)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "Tage"}, total: (kg, per, n) => `Fracht ${kg} kg · ${per} kg je Start · ${n} Starts`, go: "Mission starten", needRocket: "Baue zuerst eine Rakete für dieses Programm.", empty: "Wähle zuerst etwas zum Beladen.", sent: (n) => `Geliefert! ${n} Starts sind geflogen.`, full: "alles geliefert",
     },
@@ -193,7 +193,7 @@ const PROGRAMS = {
       example: "自分の基地を保存するまでは見本の基地です。", mine: "最後に保存した基地から。",
       items: { crew: "乗組員", rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機" },
     },
-    depot: {"tab": "倉庫", "built": "作ったもの", "rockets": "ロケット", "rovers": "探査車", "sats": "衛星", "bases": "基地の設計", "there": "月と火星", "orbitOnly": "軌道まで", "world": {"moon": "月", "mars": "火星"}, "day": "日目", "noneBuilt": "まだ保存されたものはありません。工房でロケット・探査車・衛星を作りましょう。", "noneThere": "まだ何も着陸していません。ミッションコントロールで貨物を積んで開始しましょう。"},
+    depot: {"tab": "倉庫", "build": "作る", "load": "貨物を積む", "built": "作ったもの", "rockets": "ロケット", "rovers": "探査車", "sats": "衛星", "bases": "基地の設計", "there": "月と火星", "orbitOnly": "軌道まで", "world": {"moon": "月", "mars": "火星"}, "day": "日目", "noneBuilt": "まだ保存されたものはありません。工房でロケット・探査車・衛星を作りましょう。", "noneThere": "まだ何も着陸していません。ミッションコントロールで貨物を積んで開始しましょう。"},
     load: {
       head: "貨物と打ち上げ", own: { head: "自分のミッション", world: { moon: "月", mars: "火星" }, title: (t, w) => `${w}行きロケット: ${t} t`, goal: (kg, n, v) => `貨物${kg} kgを${n}回で · ${v} m/s が必要`, open: "開く", del: "削除", sure: "本当に削除?", done: "達成", todo: "未達成" }, rocket: "ロケット", reach: {"moon": "月に届く", "mars": "火星に届く"}, noReach: "速度が足りない", noReachMsg: "このロケットは目的地までの速度が足りません。別のものを選ぶか、強いものを作りましょう。", build: "ロケットを作る", advice: (one, few) => `おすすめ: 積載${one} t以上(1回)、または${few} t(3回)。まだ合うものがありません。`, small: (t, n, one, few) => `あなたのロケット(${t} t)では${n}回かかります。おすすめ: 3回なら${few} t以上、1回なら${one} t。ロケット工房でもっと大きいものを作りましょう。`, fine: (t) => `あなたのロケット(${t} t)はこの貨物に合っています。`, which: "どの探査車か", noRover: "まず探査車工房で探査車を作って保存すると、ここで選べます。", supply: "備蓄(食料・水・空気)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "日"}, total: (kg, per, n) => `貨物${kg} kg · 1回${per} kg · ${n}回`, go: "ミッション開始", needRocket: "まずこの計画用のロケットを作りましょう。", empty: "積む物を選びましょう。", sent: (n) => `配達完了!${n}回飛びました。`, full: "すべて配達済み",
     },
@@ -216,7 +216,7 @@ const PROGRAMS = {
       example: "Примерна база, докато запазиш своя.", mine: "От последната ти запазена база.",
       items: { crew: "Екипаж (хора)", rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед" },
     },
-    depot: {"tab": "Склад", "built": "Построено", "rockets": "Ракети", "rovers": "Роувъри", "sats": "Спътници", "bases": "Проекти на бази", "there": "На Луната и Марс", "orbitOnly": "само орбита", "world": {"moon": "Луната", "mars": "Марс"}, "day": "Ден", "noneBuilt": "Още няма запазено. Построй ракети, роувъри и спътници в работилниците.", "noneThere": "Още нищо не е кацнало. Натовари товар в мисиен контрол и стартирай мисията."},
+    depot: {"tab": "Склад", "build": "Построй", "load": "Натовари", "built": "Построено", "rockets": "Ракети", "rovers": "Роувъри", "sats": "Спътници", "bases": "Проекти на бази", "there": "На Луната и Марс", "orbitOnly": "само орбита", "world": {"moon": "Луната", "mars": "Марс"}, "day": "Ден", "noneBuilt": "Още няма запазено. Построй ракети, роувъри и спътници в работилниците.", "noneThere": "Още нищо не е кацнало. Натовари товар в мисиен контрол и стартирай мисията."},
     load: {
       head: "Товар и старт", own: { head: "Мои мисии", world: { moon: "Луната", mars: "Марс" }, title: (t, w) => `Ракета за ${w}: ${t} t`, goal: (kg, n, v) => `Товар ${kg} kg с ${n} изстрелвания · иска ${v} m/s`, open: "Отвори", del: "Изтрий", sure: "Наистина ли?", done: "изпълнена", todo: "отворена" }, rocket: "Ракета", reach: {"moon": "стига до Луната", "mars": "стига до Марс"}, noReach: "твърде слаба за пътя", noReachMsg: "Тази ракета няма скорост за пътя дотам: избери друга или построй по-силна.", build: "Построй ракета", advice: (one, few) => `Препоръка: ракета с ${one} t или повече (1 старт), или ${few} t (3 старта). Още няма подходяща.`, small: (t, n, one, few) => `Твоята ракета (${t} t) иска ${n} старта. Препоръка: ${few} t или повече за три старта, ${one} t за един. Построй по-голяма в работилницата за ракети.`, fine: (t) => `Твоята ракета (${t} t) пасва добре на този товар.`, which: "Кой роувър", noRover: "Първо построй и запази роувър в работилницата за роувъри: тогава ще го избереш тук.", supply: "Запаси (храна, вода, въздух)", units: {"modules": "", "solar": "m²", "battery": "kWh", "reactor": "", "mine": "", "supply": "дни"}, total: (kg, per, n) => `Товар ${kg} kg · ${per} kg на изстрелване · ${n} изстрелвания`, go: "Старт на мисията", needRocket: "Първо построй ракета за тази програма.", empty: "Първо избери какво да натовариш.", sent: (n) => `Доставено! Полетяха ${n} изстрелвания.`, full: "всичко е доставено",
     },
@@ -244,18 +244,51 @@ const MENU_ART = [
 const DIVE_RATE = 1.3;
 
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
-function depotView(explorer, plan, lang, el) {
+const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICONS = {
+  rocket: ICON('<path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z"/><circle cx="12" cy="9" r="1.6"/><path d="M8 14l-3 3 1 3 3-2M16 14l3 3-1 3-3-2M12 17v4"/>'),
+  rover: ICON('<rect x="6" y="8" width="12" height="6" rx="1"/><circle cx="7" cy="17" r="2.2"/><circle cx="12" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/><path d="M12 8V4l3-1"/>'),
+  satellite: ICON('<rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 12H3M15 12h6M5 9v6M19 9v6M12 9V5M10 5h4"/>'),
+  base: ICON('<path d="M3 19v-3a9 7 0 0 1 18 0v3z"/><path d="M12 9v10M7 19v-4M17 19v-4"/>'),
+  crew: ICON('<circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5M9 21v-4M15 21v-4"/>'),
+  modules: ICON('<rect x="3" y="8" width="18" height="9" rx="4.5"/><path d="M9 8v9M15 8v9"/>'),
+  solar: ICON('<path d="M5 17l2-9h10l2 9z"/><path d="M6.4 12.5h11.2M10 8l-1 9M14 8l1 9M12 17v4"/>'),
+  battery: ICON('<rect x="4" y="8" width="14" height="9" rx="1.5"/><path d="M21 11v3M8 10v5M11 10v5M14 10v5"/>'),
+  reactor: ICON('<circle cx="12" cy="12" r="2"/><path d="M12 10V3a9 9 0 0 1 7.8 4.5L13.7 11M10.3 13l-6.1 3.5A9 9 0 0 1 12 21v-7"/>'),
+  mine: ICON('<path d="M12 3v10M9 6h6M12 13l-3 8M12 13l3 8M7 21h10"/>'),
+  relay: ICON('<path d="M5 17a8 8 0 0 1 14-5l-6 4z"/><path d="M12 16v5M9 21h6M15 8l3-3"/>'),
+};
+// ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it).
+// Every list has its pictures and amounts, and a short way to make more: the button of a list opens the workshop that makes it, the one of the
+// delivered cargo goes to mission control.
+function depotView(explorer, plan, lang, el, go = {}) {
   const d = plan.depot;
   const box = el("div", "sims-depot");
-  const section = (title, rows) => {
+  const icon = (key) => {
+    const s = el("span", "sims-ico");
+    s.innerHTML = ICONS[key] ?? ""; // (fixed markup)
+    return s;
+  };
+  const shortcut = (label, fn) => {
+    const b = el("button", "sims-build sims-short");
+    b.type = "button";
+    b.textContent = `＋ ${label}`;
+    b.addEventListener("click", () => fn(b));
+    return b;
+  };
+  // a list: title with the amount, a shortcut to make more, and the rows with a picture
+  const section = (key, title, count, rows, make) => {
     const s = el("div", "sims-cargo");
-    s.append(el("strong", "", title));
-    for (const [name, sub] of rows) {
+    const head = el("div", "sims-dhead");
+    head.append(icon(key), el("strong", "", `${title} · ×${count}`));
+    if (make) head.append(make);
+    s.append(head);
+    for (const [name, sub, ico] of rows) {
       const row = el("div", "sims-load-row");
       const t = el("div", "sims-load-name");
       t.append(el("span", "", name));
       if (sub) t.append(el("small", "", sub));
-      row.append(t);
+      row.append(icon(ico ?? key), t);
       s.append(row);
     }
     return s;
@@ -267,26 +300,46 @@ function depotView(explorer, plan, lang, el) {
     box.replaceChildren();
     const built = [];
     if (inv.rockets.length)
-      built.push(section(`🚀 ${d.rockets}`, inv.rockets.map((r) => [r.name, `${nf(r.payloadT)} t · ${r.moon || r.mars ? [r.moon ? `✓ ${d.world.moon}` : "", r.mars ? `✓ ${d.world.mars}` : ""].filter(Boolean).join(" · ") : d.orbitOnly}`])));
-    if (inv.rovers.length) built.push(section(`🛞 ${d.rovers}`, inv.rovers.map((r) => [r.name, `${nf(r.kg)} ${plan.cargo.kg}`])));
-    if (inv.satellites.length) built.push(section(`🛰 ${d.sats}`, inv.satellites.map((r) => [r.name, ""])));
+      built.push(section("rocket", d.rockets, inv.rockets.length, inv.rockets.map((r) => [r.name, `${nf(r.payloadT)} t · ${r.moon || r.mars ? [r.moon ? `✓ ${d.world.moon}` : "", r.mars ? `✓ ${d.world.mars}` : ""].filter(Boolean).join(" · ") : d.orbitOnly}`]), shortcut(d.build, (b) => go.build?.("rocket", b))));
+    if (inv.rovers.length) built.push(section("rover", d.rovers, inv.rovers.length, inv.rovers.map((r) => [r.name, `${nf(r.kg)} ${plan.cargo.kg}`]), shortcut(d.build, (b) => go.build?.("rover", b))));
+    if (inv.satellites.length) built.push(section("satellite", d.sats, inv.satellites.length, inv.satellites.map((r) => [r.name, ""]), shortcut(d.build, (b) => go.build?.("satellite", b))));
     const designs = ["moon", "mars"].filter((w) => inv.bases[w]).map((w) => {
       const b = inv.bases[w];
       return [`${d.world[w]}`, `${nf(b.modules)} ${it.modules} · ${nf(b.areaM2)} m² · ${nf(b.batteryKwh)} kWh · ${nf(b.crew)} ${it.crew}${b.reactor ? ` · ${it.reactor}` : ""}${b.mine ? ` · ${it.mine}` : ""}`];
     });
-    if (designs.length) built.push(section(`🏗 ${d.bases}`, designs));
-    const there = ["moon", "mars"].filter((w) => inv.delivered[w]).map((w) => {
-      const h = inv.delivered[w];
-      const parts = ["crew", "modules", "solar", "battery", "reactor", "mine", "rover", "relay"].filter((k) => h[k] > 0).map((k) => `${nf(h[k])}${plan.load.units[k] ? " " + plan.load.units[k] : ""} ${it[k]}`);
-      const r = inv.reports[w];
-      const line = r ? `${d.day} ${r.day} · ${plan.watch.energy} ${Math.round(r.energy)} % · ${plan.watch.air} ${Math.round(r.air)} % · ${plan.watch.health} ${Math.round(r.health)} %` : "";
-      return [d.world[w], [parts.join(" · "), line].filter(Boolean).join("\n")];
-    });
+    if (designs.length) built.push(section("base", d.bases, designs.length, designs, shortcut(d.build, (b) => go.build?.("moonbase", b))));
     box.append(el("h3", "sims-kind", d.built));
     if (built.length) box.append(...built);
-    else box.append(el("p", "hint", d.noneBuilt));
-    if (there.length) box.append(section(`📍 ${d.there}`, there));
-    else box.append(el("h3", "sims-kind", d.there), el("p", "hint", d.noneThere));
+    else {
+      box.append(el("p", "hint", d.noneBuilt));
+      for (const [key, label] of [["rocket", d.rockets], ["rover", d.rovers], ["satellite", d.sats]]) {
+        const row = el("div", "sims-load-row");
+        row.append(icon(key), el("span", "", label), shortcut(d.build, (b) => go.build?.(key, b)));
+        box.append(row);
+      }
+    }
+    // what stands on the Moon and on Mars: a card per world, every part with its picture and its amount
+    const worlds = ["moon", "mars"].filter((w) => inv.delivered[w]);
+    box.append(el("h3", "sims-kind", `📍 ${d.there}`));
+    if (!worlds.length) box.append(el("p", "hint", d.noneThere));
+    for (const w of worlds) {
+      const h = inv.delivered[w];
+      const s = el("div", "sims-cargo");
+      const head = el("div", "sims-dhead");
+      head.append(icon("base"), el("strong", "", d.world[w]), shortcut(d.load, () => go.load?.()));
+      s.append(head);
+      const chips = el("div", "sims-chips");
+      for (const k of ["crew", "modules", "solar", "battery", "reactor", "mine", "rover", "relay"]) {
+        if (!(h[k] > 0)) continue;
+        const c = el("span", "sims-chip");
+        c.append(icon(k), el("b", "", `×${nf(h[k])}${plan.load.units[k] ? " " + plan.load.units[k] : ""}`), el("small", "", it[k]));
+        chips.append(c);
+      }
+      s.append(chips);
+      const r = inv.reports[w];
+      if (r) s.append(el("p", "hint", `${d.day} ${r.day} · ${plan.watch.energy} ${Math.round(r.energy)} % · ${plan.watch.air} ${Math.round(r.air)} % · ${plan.watch.health} ${Math.round(r.health)} %`));
+      box.append(s);
+    }
   };
   draw();
   box.refresh = draw;
@@ -654,7 +707,10 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   }
   const bar = el("div", "ch-tabs sims-tabs");
   bar.setAttribute("role", "tablist");
-  const depot = depotView(explorer, plan, lang, el);
+  const depot = depotView(explorer, plan, lang, el, {
+    build: (key, node) => enter(node, SIMS.find((x) => x.id === key)),
+    load: () => show(0),
+  });
   const menus = [programmes, free, depot];
   const tabs = [plan.programmes, plan.free, plan.depot.tab].map((name, i) => {
     const b = el("button", `ch-tab ch-${i + 1}`);

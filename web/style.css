@@ -8625,3 +8625,47 @@ button.ch-tab.nudge {
 .sims-depot small {
   white-space: pre-line;
 }
+
+.sims-ico {
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.sims-ico svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sims-dhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sims-dhead strong {
+  flex: 1;
+}
+.sims-short {
+  padding: 5px 10px;
+  font-size: 0.85rem;
+}
+.sims-depot .sims-load-row {
+  justify-content: flex-start;
+}
+.sims-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sims-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.sims-chip small {
+  color: #a9b6d3;
+}
