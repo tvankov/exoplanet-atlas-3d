@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CHALLENGES as ROCKET, analyse as rocket, solveDesign as solveRocket, meets as rocketMeets, verdict, rating as rocketRating, MOON_MS } from "../web/rocketsim.js";
 import { CHALLENGES as SAT, analyse as sat, solveDesign as solveSat, meets as satMeets, rating as satRating, periodS, BODIES } from "../web/satellite-model.js";
 import { CHALLENGES as ROVER, run, solveDesign as solveRover, rating as roverRating } from "../web/rover-model.js";
-import { STEPS, progress, launches } from "../web/moonplan-model.js";
+import { STEPS, progress, launches, manifest, TITAN_NEEDS } from "../web/moonplan-model.js";
 import { mergeSims } from "../web/state-merge.js";
 
 const moon = (list) => list.find((c) => c.id === "moon");
@@ -81,4 +81,23 @@ test("the Mars programme: every mission can be done, and its steps open one afte
   assert.equal(base.analyse(d).nightH, base.SOL_H / 2);
   assert.deepEqual(progress({ moonbase: { done: { mars: 1 } } }, "moon").map((s) => s.done), [false, false, false, false]);
   assert.deepEqual(progress({ rocket: { done: { mars: 1 } } }, "mars").map((s) => s.open), [true, true, false, false]);
+});
+test("the cargo list: steps, base parts with their mass, and the launches of the saved rocket", () => {
+  const none = manifest({}, "moon");
+  assert.deepEqual(none.items.map((x) => x.id), ["rocket", "relay", "rover", "modules", "solar", "battery", "reactor", "mine"]);
+  assert.equal(none.launches, null); // without a rocket nobody can say
+  assert.equal(none.designed, false);
+  const sims = { rocket: { done: { moon: 3 }, built: { moon: { payloadT: 27 } } }, moonbase: { last: { site: "pole", crew: 4, modules: 3, coverM: 1, areaM2: 200, batteryKwh: 300, reactor: true, mine: false, days: 30 } } };
+  const m = manifest(sims, "moon");
+  assert.equal(m.items.find((x) => x.id === "modules").kg, 12000); // three modules of 4,000 kg
+  assert.equal(m.items.find((x) => x.id === "solar").kg, 600); // 200 m² at 3 kg
+  assert.equal(m.items.find((x) => x.id === "reactor").on, true);
+  assert.equal(m.items[0].done, true);
+  assert.ok(m.launches >= 1);
+  assert.ok(m.baseKg > 12000 + 600);
+  assert.equal(m.designed, true);
+});
+test("Titan needs a flight, power, cold, air and a drone, and a Mars cargo list is its own", () => {
+  assert.equal(TITAN_NEEDS.length, 5);
+  assert.notEqual(manifest({}, "mars").baseKg, manifest({}, "moon").baseKg);
 });

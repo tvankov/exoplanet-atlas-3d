@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
-import { progress, PROGRAMMES } from "./moonplan-model.js";
+import { progress, PROGRAMMES, manifest, TITAN_NEEDS } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -136,27 +136,75 @@ const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, statio
 const PROGRAMS = {
   en: {
     programmes: "Programmes", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", done: "done", locked: "locked",
+    cargo: {
+      head: "Cargo list", need: "needed", opt: "optional", on: "in the base", off: "left out", done: "done", todo: "to do", kg: "kg",
+      base: (kg) => `The base with its supplies weighs ${kg} kg.`,
+      launches: (n, t) => `It takes ${n} launches of your rocket (${t} t each).`,
+      noRocket: "Build a rocket for this programme first: then you see how many launches it takes.",
+      example: "Example base, until you save your own.", mine: "From your last saved base.",
+      items: { rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine" },
+    },
+    titan: {
+      title: "Titan programme", sub: "Not buildable yet. This is what a base there will need:",
+      needs: { flight: "A flight of about 6 years (Dragonfly: launch 2028, arrival 2034).", power: "A reactor or RTG: Saturn is 9.5 times as far from the Sun, the light there is only about 1 %.", cold: "Cold: the ground is about −179 °C.", air: "Thick air of 1.5 bar, but no oxygen: it has to be made from water ice.", drone: "A flying drone in place of a rover: the thick air carries it (Dragonfly)." },
+    },
     moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Relay round the Moon", rover: "Rover to the ice", base: "Moon base" } },
     mars: { title: "Mars programme", steps: { rocket: "Rocket to Mars", relay: "Relay round Mars", rover: "Rover to the ice", base: "Mars base" } },
-    soon: { titan: ["Titan programme", "A flying drone on Saturn's largest moon."], europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
+    soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
   de: {
     programmes: "Programme", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", done: "geschafft", locked: "gesperrt",
+    cargo: {
+      head: "Frachtliste", need: "nötig", opt: "wahlweise", on: "in der Basis", off: "weggelassen", done: "geschafft", todo: "offen", kg: "kg",
+      base: (kg) => `Die Basis mit Vorrat wiegt ${kg} kg.`,
+      launches: (n, t) => `Es braucht ${n} Starts deiner Rakete (je ${t} t).`,
+      noRocket: "Baue zuerst eine Rakete für dieses Programm: dann siehst du, wie viele Starts nötig sind.",
+      example: "Beispiel-Basis, bis du deine eigene speicherst.", mine: "Aus deiner zuletzt gespeicherten Basis.",
+      items: { rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine" },
+    },
+    titan: {
+      title: "Titanprogramm", sub: "Noch nicht baubar. Das braucht eine Basis dort:",
+      needs: { flight: "Einen Flug von etwa 6 Jahren (Dragonfly: Start 2028, Ankunft 2034).", power: "Einen Reaktor oder RTG: Der Saturn ist 9,5-mal so weit von der Sonne weg, das Licht dort beträgt nur etwa 1 %.", cold: "Kälte: Der Boden hat etwa −179 °C.", air: "Dichte Luft von 1,5 bar, aber ohne Sauerstoff: Er muss aus Wassereis gemacht werden.", drone: "Eine Flugdrohne statt eines Rovers: Die dichte Luft trägt sie (Dragonfly)." },
+    },
     moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkrelais am Mond", rover: "Rover zum Eis", base: "Mondbasis" } },
     mars: { title: "Marsprogramm", steps: { rocket: "Rakete zum Mars", relay: "Funkrelais am Mars", rover: "Rover zum Eis", base: "Marsbasis" } },
-    soon: { titan: ["Titanprogramm", "Eine Flugdrohne auf dem größten Mond des Saturn."], europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
+    soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
   ja: {
     programmes: "プログラム", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", done: "達成", locked: "未開放",
+    cargo: {
+      head: "貨物リスト", need: "必須", opt: "任意", on: "基地に入れる", off: "入れない", done: "達成", todo: "未了", kg: "kg",
+      base: (kg) => `備蓄を含めた基地の重さは${kg} kgです。`,
+      launches: (n, t) => `あなたのロケット(1回${t} t)で${n}回の打ち上げが必要です。`,
+      noRocket: "まずこの計画用のロケットを作りましょう。必要な打ち上げ回数が分かります。",
+      example: "自分の基地を保存するまでは見本の基地です。", mine: "最後に保存した基地から。",
+      items: { rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機" },
+    },
+    titan: {
+      title: "タイタン計画", sub: "まだ作れません。基地に必要なもの:",
+      needs: { flight: "約6年の飛行(ドラゴンフライ:2028年打ち上げ、2034年到着)。", power: "原子炉またはRTG:土星は太陽から9.5倍遠く、光は約1%しかありません。", cold: "寒さ:地表は約−179 ℃。", air: "1.5気圧の濃い大気。ただし酸素はなく、水の氷から作ります。", drone: "探査車の代わりに飛ぶドローン:濃い大気が支えます(ドラゴンフライ)。" },
+    },
     moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "月の中継衛星", rover: "氷へ向かう探査車", base: "月面基地" } },
     mars: { title: "火星計画", steps: { rocket: "火星へのロケット", relay: "火星の中継衛星", rover: "氷へ向かう探査車", base: "火星基地" } },
-    soon: { titan: ["タイタン計画", "土星最大の衛星を飛ぶドローン。"], europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
+    soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
   bg: {
     programmes: "Програми", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", done: "готово", locked: "заключено",
+    cargo: {
+      head: "Списък на товара", need: "нужно", opt: "по избор", on: "в базата", off: "пропуснато", done: "готово", todo: "предстои", kg: "kg",
+      base: (kg) => `Базата със запасите тежи ${kg} kg.`,
+      launches: (n, t) => `Трябват ${n} изстрелвания на твоята ракета (по ${t} t).`,
+      noRocket: "Първо построй ракета за тази програма: тогава ще видиш колко изстрелвания трябват.",
+      example: "Примерна база, докато запазиш своя.", mine: "От последната ти запазена база.",
+      items: { rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед" },
+    },
+    titan: {
+      title: "Програма Титан", sub: "Още не може да се построи. Това трябва на една база там:",
+      needs: { flight: "Полет от около 6 години (Dragonfly: старт 2028, пристигане 2034).", power: "Реактор или РИТЕГ: Сатурн е 9,5 пъти по-далеч от Слънцето, светлината там е само около 1 %.", cold: "Студ: повърхността е около −179 °C.", air: "Гъст въздух от 1,5 bar, но без кислород: прави се от воден лед.", drone: "Летящ дрон вместо роувър: гъстият въздух го носи (Dragonfly)." },
+    },
     moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Реле при Луната", rover: "Роувър към леда", base: "Лунна база" } },
     mars: { title: "Марсианска програма", steps: { rocket: "Ракета към Марс", relay: "Реле при Марс", rover: "Роувър към леда", base: "Марсианска база" } },
-    soon: { titan: ["Програма Титан", "Летящ дрон на най-голямата луна на Сатурн."], europa: ["Програма Европа", "Орбитална сонда и спускаем апарат, който пробива леда."], asteroid: ["Програма Астероиди", "Откриване, отклоняване и добив от астероиди."] },
+    soon: { europa: ["Програма Европа", "Орбитална сонда и спускаем апарат, който пробива леда."], asteroid: ["Програма Астероиди", "Откриване, отклоняване и добив от астероиди."] },
   },
 };
 
@@ -232,8 +280,33 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       });
       box.append(row);
     });
+    // the cargo list: what goes there, and how many launches carry it
+    const cg = plan.cargo;
+    const m = manifest(explorer.getState().sims, id);
+    const cargo = el("div", "sims-cargo");
+    cargo.append(el("strong", "", cg.head));
+    for (const it of m.items) {
+      const row = el("p", `sims-cargo-row${it.step ? (it.done ? " done" : "") : it.optional && !it.on ? " off" : ""}`);
+      const name = cg.items[it.id];
+      const detail = it.step ? (it.id === "rocket" && it.qty ? `${it.qty.toLocaleString(lang)} t · ` : "") + (it.done ? `✓ ${cg.done}` : cg.todo) : it.optional ? (it.on ? `${cg.on} · ${Math.round(it.kg).toLocaleString(lang)} ${cg.kg}` : cg.off) : `${it.qty.toLocaleString(lang)}${it.unit ? " " + it.unit : ""} · ${Math.round(it.kg).toLocaleString(lang)} ${cg.kg}`;
+      row.append(el("span", "", name), el("small", "", detail), el("em", "", it.optional ? cg.opt : cg.need));
+      cargo.append(row);
+    }
+    cargo.append(el("p", "hint", cg.base(Math.round(m.baseKg).toLocaleString(lang))));
+    cargo.append(el("p", "hint", m.launches ? cg.launches(m.launches.toLocaleString(lang), m.rocketT.toLocaleString(lang)) : cg.noRocket));
+    cargo.append(el("p", "hint", m.designed ? cg.mine : cg.example));
+    box.append(cargo);
     programmes.append(box);
   }
+  // Titan: not buildable yet, but the plan says what it will need
+  const titan = el("details", "sims-plan");
+  const th = el("summary", "");
+  th.append(el("strong", "", plan.titan.title), el("small", "", `🔒 ${plan.locked}`));
+  titan.append(th, el("p", "hint", plan.titan.sub));
+  const tl = el("ul", "sims-titan");
+  for (const k of TITAN_NEEDS) tl.append(el("li", "", plan.titan.needs[k]));
+  titan.append(tl);
+  programmes.append(titan);
   const later = el("div", "sims-list sims-later");
   for (const [name, sub] of Object.values(plan.soon)) {
     const card = el("button", "sims-card soon");

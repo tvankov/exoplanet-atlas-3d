@@ -8331,3 +8331,48 @@ button.ch-tab.nudge {
   font-size: 18px;
   transition: transform 0.15s;
 }
+
+.sims-cargo {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 4px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(20, 32, 58, 0.55);
+  border: 1px solid rgba(140, 180, 255, 0.18);
+  font-size: 0.85rem;
+}
+.sims-cargo-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  margin: 0;
+}
+.sims-cargo-row span {
+  font-weight: 600;
+}
+.sims-cargo-row small {
+  grid-column: 1;
+  color: #a9b6d3;
+}
+.sims-cargo-row em {
+  grid-row: 1;
+  grid-column: 2;
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #8fd0ff;
+}
+.sims-cargo-row.done span {
+  color: #8df0b8;
+}
+.sims-cargo-row.off {
+  opacity: 0.55;
+}
+.sims-titan {
+  margin: 4px 0 8px 18px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #c8d3ee;
+}
