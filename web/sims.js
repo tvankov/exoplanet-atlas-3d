@@ -10,7 +10,7 @@ import { wantMission, setSaves } from "./workshop-kit.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
-import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
+import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -138,7 +138,7 @@ const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, statio
 // A programme that is not built yet stands there as "soon".
 const PROGRAMS = {
   en: {
-    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", go: "Continue ›", done: "done", locked: "locked",
+    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", stage: { build: "Build", send: "Send", arrive: "On the Moon", arrived: "arrived", buildGo: "Build ›", sendGo: "Send ›" }, go: "Continue ›", done: "done", locked: "locked",
     cargo: {
       head: "Cargo list", there: "delivered", need: "needed", opt: "optional", on: "in the base", off: "left out", done: "done", todo: "to do", kg: "kg",
       base: (kg) => `The base with its supplies weighs ${kg} kg.`,
@@ -161,7 +161,7 @@ const PROGRAMS = {
     soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
   de: {
-    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", go: "Weiter ›", done: "geschafft", locked: "gesperrt",
+    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", stage: { build: "Bauen", send: "Senden", arrive: "Auf dem Mond", arrived: "angekommen", buildGo: "Bauen ›", sendGo: "Senden ›" }, go: "Weiter ›", done: "geschafft", locked: "gesperrt",
     cargo: {
       head: "Frachtliste", there: "geliefert", need: "nötig", opt: "wahlweise", on: "in der Basis", off: "weggelassen", done: "geschafft", todo: "offen", kg: "kg",
       base: (kg) => `Die Basis mit Vorrat wiegt ${kg} kg.`,
@@ -184,7 +184,7 @@ const PROGRAMS = {
     soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
   ja: {
-    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", go: "進む ›", done: "達成", locked: "未開放",
+    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", stage: { build: "製作", send: "打ち上げ", arrive: "月面に到着", arrived: "到着済み", buildGo: "作る ›", sendGo: "送る ›" }, go: "進む ›", done: "達成", locked: "未開放",
     cargo: {
       head: "貨物リスト", there: "配達済み", need: "必須", opt: "任意", on: "基地に入れる", off: "入れない", done: "達成", todo: "未了", kg: "kg",
       base: (kg) => `備蓄を含めた基地の重さは${kg} kgです。`,
@@ -207,7 +207,7 @@ const PROGRAMS = {
     soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
   bg: {
-    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", go: "Напред ›", done: "готово", locked: "заключено",
+    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", stage: { build: "Строене", send: "Изпращане", arrive: "На Луната", arrived: "пристигнал", buildGo: "Строй ›", sendGo: "Изпрати ›" }, go: "Напред ›", done: "готово", locked: "заключено",
     cargo: {
       head: "Списък на товара", there: "доставено", need: "нужно", opt: "по избор", on: "в базата", off: "пропуснато", done: "готово", todo: "предстои", kg: "kg",
       base: (kg) => `Базата със запасите тежи ${kg} kg.`,
@@ -404,8 +404,8 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
   for (const id of Object.keys(PROGRAMMES)) {
     if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
-    const steps = allSteps.filter((x) => x.id !== "rocket"); // the rocket belongs to the mission preparation (step 1)
-    const count = steps.filter((x) => x.done).length;
+    const steps = missions(explorer.getState().sims, id); // the rocket belongs to the mission preparation (it is no mission of its own)
+    const count = steps.filter((x) => x.arrived).length;
     const box = el("details", "sims-plan");
     box.open = openOne && count < steps.length;
     if (box.open) openOne = false;
@@ -416,13 +416,26 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
     const road = el("div", "sims-road");
     box.append(road);
     steps.forEach((step, i) => {
-      const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
+      const row = el("button", `sims-step${step.arrived ? " done" : step.open ? " open" : " locked"}`);
       row.type = "button";
       row.disabled = !step.open;
       const text = el("span", "sims-step-text");
-      text.append(el("em", "", `${plan[id].mission ?? ""} ${i + 2}`.trim()), el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""));
-      row.append(el("i", "", step.done ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.done ? plan.done : step.open ? plan.go : plan.locked));
+      // the three stages of a mission: built in the workshop, sent with the rocket, arrived on the Moon
+      const pips = el("span", "sims-pips");
+      for (const [k, label, ok] of [["build", plan.stage.build, step.built], ["send", plan.stage.arrive, step.arrived]]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
+      text.append(el("em", "", `${plan[id].mission ?? ""} ${i + 2}`.trim()), el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
+      row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.arrived ? plan.stage.arrived : step.stage === "send" ? plan.stage.sendGo : step.open ? plan.stage.buildGo : plan.locked));
       row.addEventListener("click", () => {
+        if (step.stage === "send") {
+          // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
+          const big = 1e9; // (the list holds it to what is left to send)
+          const want = step.id === "relay" ? { relay: 1 } : step.id === "rover" ? { rover: 1 } : { crew: big, modules: big, solar: big, battery: big };
+          control.set((c) => ((c.loading ??= {})[id] = want)); // only this mission goes in the list
+          drawLoad();
+          loadWrap.open = true;
+          loadWrap.scrollIntoView({ block: "start", behavior: "smooth" });
+          return;
+        }
         wantMission(step.mission);
         enter(row, SIMS.find((x) => x.id === step.sim));
       });

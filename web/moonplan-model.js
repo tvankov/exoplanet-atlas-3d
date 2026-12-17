@@ -37,6 +37,23 @@ export function progress(sims = {}, programme = "moon") {
   });
 }
 
+// The missions of a programme as the player lives them: build it in its workshop, send it (load it into the rocket of Fracht & Start), and then it
+// has arrived. A mission counts as done only when it stands on the Moon; the next one opens then. (rocket: not a mission of its own, see progress)
+export function missions(sims = {}, programme = "moon") {
+  const have = sims.control?.delivered?.[programme] ?? {};
+  const got = { relay: (have.relay ?? 0) > 0, rover: (have.rover ?? 0) > 0, base: (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 };
+  let before = true;
+  return progress(sims, programme)
+    .filter((s) => s.id !== "rocket")
+    .map((s) => {
+      const arrived = !!got[s.id];
+      const open = before || arrived;
+      before = before && arrived;
+      const stage = arrived ? "arrived" : !open ? "locked" : s.done ? "send" : "build";
+      return { ...s, built: s.done, arrived, open, stage };
+    });
+}
+
 // how many launches of the saved rocket bring a base of massKg there; null without such a rocket
 export function launches(massKg, rocket, share = CARGO_SHARE) {
   const t = Number(rocket?.payloadT);

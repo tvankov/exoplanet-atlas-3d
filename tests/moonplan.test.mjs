@@ -205,3 +205,14 @@ test("the depot lists what was built and what stands on the Moon and on Mars", a
   assert.equal(inv.delivered.mars, null); // nothing but zeros
   assert.equal(inv.reports.moon.day, 4);
 });
+
+test("missions: built, sent and arrived; the next one opens when the one before is on the Moon", async () => {
+  const { missions } = await import("../web/moonplan-model.js");
+  const built = { satellite: { done: { moon: 1 } }, rover: { done: { moon: 1 } } };
+  assert.deepEqual(missions({}).map((m) => m.stage), ["build", "locked", "locked"]);
+  assert.deepEqual(missions(built).map((m) => m.stage), ["send", "locked", "locked"]);
+  const sent = { ...built, control: { delivered: { moon: { relay: 1 } } } };
+  assert.deepEqual(missions(sent).map((m) => m.stage), ["arrived", "send", "locked"]);
+  const all = { ...built, moonbase: { done: { moon: 1 } }, control: { delivered: { moon: { relay: 1, rover: 1, crew: 4, modules: 2 } } } };
+  assert.deepEqual(missions(all).map((m) => m.stage), ["arrived", "arrived", "arrived"]);
+});

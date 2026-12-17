@@ -9026,3 +9026,24 @@ button.ch-tab.nudge {
 .sims-road .sims-step.locked .sims-step-text small {
   display: none;
 }
+
+.sims-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 3px;
+  font-size: 0.7rem;
+}
+.sims-pips u {
+  text-decoration: none;
+  opacity: 0.5;
+}
+.sims-pips u.ok {
+  opacity: 1;
+  color: #7dffc0;
+}
+.sims-pips u.now {
+  opacity: 1;
+  color: #ffd27d;
+  font-weight: 600;
+}
