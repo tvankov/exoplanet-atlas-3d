@@ -1643,6 +1643,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   // ---- the parts as a list; each belongs to a step of the guide
   let parts = [];
+  let anchors = {}; // where the incidents of the live view happen: solar, reactor, hub, mine, modules, lander
   let moundGroup = null;
   let dustOn = true;
   let rover = null; // the rover of the base, which can be driven
@@ -1657,6 +1658,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     stopDrive();
     for (const p of parts) disposeGroup(p.g);
     parts = [];
+    anchors = {};
     moundGroup?.removeFromParent();
     const add = (g, step, kind, extra = {}) => {
       base.add(g);
@@ -1672,23 +1674,24 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     lander.position.set(30, groundY(30, 18), 18);
     lander.rotation.y = 0.5;
     add(lander, 0, "land");
+    anchors.lander = lander;
     // 2
-    if (!live || design.areaM2 > 0) add(makeSolarField(design.areaM2), 1, "deploy");
+    if (!live || design.areaM2 > 0) anchors.solar = add(makeSolarField(design.areaM2), 1, "deploy");
     if (!live || design.batteryKwh > 0) {
       const bat = makeBatteries(design.batteryKwh);
       bat.position.y = 0;
       add(bat, 1, "land");
     }
-    if (design.reactor) add(makeReactor(), 1, "land");
+    if (design.reactor) anchors.reactor = add(makeReactor(), 1, "land");
     // 3
     const lived = !live || design.modules > 0; // live: nobody lives there before the first module has landed
-    if (lived) add(makeHub(), 2, "land");
+    if (lived) anchors.hub = add(makeHub(), 2, "land");
     for (let i = 0; i < design.modules; i++) {
       const ring = Math.floor(i / 4);
       const dist = 2.4 + 1.1 + L / 2 + ring * (L + 1.0);
       const m = place(makeModule(i), dist, i);
       m.position.y = R;
-      add(m, 2, "land");
+      (anchors.modules ??= []).push(add(m, 2, "land"));
     }
     // 4: the dust over the hub and the modules
     if (lived && design.coverM > 0.05) {
@@ -1711,7 +1714,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       add(makePlant(), 4, "land");
       add(makeGreenhouse(), 4, "land");
     }
-    if (design.mine && SITES[design.site].ice) add(makeMine(), 4, "land");
+    if (design.mine && SITES[design.site].ice) anchors.mine = add(makeMine(), 4, "land");
     // 6
     if (lived) add(makeDish(), 5, "land");
     rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land") : null;
@@ -2385,6 +2388,234 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     d.hud.querySelector(".moon-goal").classList.toggle("done", d.phase === "done");
   }
 
+  // ---- the incidents of the live view: what goes wrong on the base is shown on the base (opts.live.incident() says which)
+  // Particles are drawn as small round points; a few lights blink. On the Moon there is no air: gas and dust fly in straight arcs and fall at
+  // 1.62 m/s², and there is no wind (so no dust storms: the dust sticks to the panels by static charge). On Mars the storms are real.
+  const fx = (() => {
+    const g0 = mars ? 3.72 : 1.62;
+    const dot = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const x = c.getContext("2d");
+      const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,255,255,1)");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 32, 32);
+      return new THREE.CanvasTexture(c);
+    })();
+    let items = []; // {update(dt), dispose()}
+    let t = 0;
+    const R3 = (a) => (Math.random() - 0.5) * 2 * a;
+    // a stream of particles: spawn(i, pos, vel) sets a new one; they fall with gravity (and a wind), and fade when they are additive
+    function emitter({ n, rate, life, size, color, additive = false, opacity = 1, gravity = g0, wind = [0, 0], spawn }) {
+      const pos = new Float32Array(n * 3);
+      const vel = new Float32Array(n * 3);
+      const col = new Float32Array(n * 3);
+      const age = new Float32Array(n).fill(-1);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({ map: dot, size, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true });
+      const pts = new THREE.Points(geo, mat);
+      pts.frustumCulled = false;
+      scene.add(pts);
+      const c = new THREE.Color(color);
+      let acc = 0;
+      pos.fill(-1000);
+      return {
+        update(dt) {
+          acc += rate * dt;
+          for (let i = 0; i < n && acc >= 1; i++) {
+            if (age[i] >= 0) continue;
+            spawn(pos, vel, i * 3);
+            age[i] = 0;
+            acc -= 1;
+          }
+          acc = Math.min(acc, 5);
+          for (let i = 0; i < n; i++) {
+            if (age[i] < 0) continue;
+            age[i] += dt;
+            const k = i * 3;
+            if (age[i] > life) {
+              age[i] = -1;
+              pos[k + 1] = -1000;
+              continue;
+            }
+            vel[k + 1] -= gravity * dt;
+            vel[k] += wind[0] * dt;
+            vel[k + 2] += wind[1] * dt;
+            pos[k] += vel[k] * dt;
+            pos[k + 1] += vel[k + 1] * dt;
+            pos[k + 2] += vel[k + 2] * dt;
+            const gy = groundY(pos[k], pos[k + 2]);
+            if (pos[k + 1] < gy) {
+              pos[k + 1] = gy;
+              vel[k + 1] *= -0.25;
+              vel[k] *= 0.6;
+              vel[k + 2] *= 0.6;
+            }
+            const f = additive ? 1 - age[i] / life : 1;
+            col[k] = c.r * f;
+            col[k + 1] = c.g * f;
+            col[k + 2] = c.b * f;
+          }
+          geo.attributes.position.needsUpdate = true;
+          geo.attributes.color.needsUpdate = true;
+        },
+        dispose() {
+          pts.removeFromParent();
+          geo.dispose();
+          mat.dispose();
+        },
+      };
+    }
+    function blink(color, at, power = 60, hz = 3) {
+      const l = new THREE.PointLight(color, 0, 40, 1.5);
+      l.position.copy(at);
+      scene.add(l);
+      return {
+        update() {
+          l.intensity = power * Math.max(0, Math.sin(t * hz * 6.283)) ** 2;
+        },
+        dispose: () => l.removeFromParent(),
+      };
+    }
+    const where = (g, dy = 0) => {
+      const v = new THREE.Vector3();
+      if (g) new THREE.Box3().setFromObject(g).getCenter(v);
+      else v.set(30, 1, 18);
+      v.y += dy;
+      return v;
+    };
+    // the place of the incident: the camera goes there when it begins
+    const place = (id) => {
+      const a = anchors;
+      if (id === "dust") return a.solar ?? a.hub ?? a.lander;
+      if (id === "reactor") return a.reactor ?? a.hub;
+      if (id === "drill") return a.mine ?? a.hub;
+      if (id === "rover") return rover ?? a.hub;
+      if (id === "experiment") return a.modules?.[1] ?? a.modules?.[0] ?? a.hub;
+      return a.modules?.[0] ?? a.hub ?? a.lander;
+    };
+    let exposure = 1.1;
+    const restore = () => {
+      renderer.toneMappingExposure = exposure;
+      M.window.emissiveIntensity = 0.12;
+    };
+    function clear() {
+      for (const i of items) i.dispose();
+      items = [];
+      restore();
+    }
+    function set(id) {
+      clear();
+      if (!id) return null;
+      const g = place(id);
+      const at = where(g);
+      const top = where(g, 3.2);
+      if (id === "dust") {
+        const box = g ? new THREE.Box3().setFromObject(g) : new THREE.Box3(new THREE.Vector3(-15, 0, -15), new THREE.Vector3(15, 0, 15));
+        const c = box.getCenter(new THREE.Vector3());
+        const sz = Math.max(30, box.getSize(new THREE.Vector3()).length());
+        if (mars) {
+          // a real dust storm: a thick drifting cloud, the sky darkens
+          renderer.toneMappingExposure = 0.6;
+          items.push(emitter({ n: 1400, rate: 420, life: 7, size: 4.5, color: 0xb87a4e, opacity: 0.45, gravity: 0.2, wind: [3.2, 0.6], spawn: (P, V, k) => { P[k] = c.x - sz + R3(sz); P[k + 1] = groundY(c.x, c.z) + Math.random() * 6; P[k + 2] = c.z + R3(sz); V[k] = 5 + Math.random() * 4; V[k + 1] = Math.random() * 1.5; V[k + 2] = R3(1.5); } }));
+        } else {
+          // moon dust: no wind and no storm; the dust is kicked up in puffs, flies in arcs and clings to the panels
+          items.push(emitter({ n: 500, rate: 90, life: 5, size: 0.9, color: 0xcfc4b3, opacity: 0.8, spawn: (P, V, k) => { P[k] = c.x + R3(sz * 0.5); P[k + 1] = groundY(c.x, c.z) + 0.2; P[k + 2] = c.z + R3(sz * 0.5); V[k] = R3(2.2); V[k + 1] = 1.5 + Math.random() * 3.2; V[k + 2] = R3(2.2); } }));
+        }
+      } else if (id === "leak") {
+        // gas into the vacuum: straight, fast and wide, in a cone; a red light turns on the module
+        items.push(emitter({ n: 700, rate: 260, life: 2.6, size: 0.9, color: 0xdfeaff, additive: true, spawn: (P, V, k) => { P[k] = top.x + R3(0.2); P[k + 1] = top.y; P[k + 2] = top.z + R3(0.2); V[k] = R3(3.2); V[k + 1] = 7 + Math.random() * 5; V[k + 2] = R3(3.2); } }));
+        items.push(blink(0xff2a1a, top, 90));
+      } else if (id === "reactor") {
+        items.push(blink(0xff3a1a, top, 120, 4));
+        items.push(emitter({ n: 160, rate: 40, life: 1.2, size: 0.35, color: 0xffb040, additive: true, spawn: (P, V, k) => { P[k] = at.x + R3(0.8); P[k + 1] = at.y + 1; P[k + 2] = at.z + R3(0.8); V[k] = R3(4); V[k + 1] = 2 + Math.random() * 4; V[k + 2] = R3(4); } }));
+        items.push({ update: () => (M.window.emissiveIntensity = Math.random() < 0.45 ? 0.01 : 0.12), dispose() {} }); // the lights of the base flicker
+      } else if (id === "drill") {
+        items.push(emitter({ n: 300, rate: 120, life: 0.9, size: 0.3, color: 0xffa030, additive: true, spawn: (P, V, k) => { P[k] = at.x + R3(0.4); P[k + 1] = at.y + 0.6; P[k + 2] = at.z + R3(0.4); V[k] = R3(5); V[k + 1] = 3 + Math.random() * 6; V[k + 2] = R3(5); } }));
+        items.push(emitter({ n: 200, rate: 30, life: 3, size: 1.0, color: 0x9aa0a8, opacity: 0.5, gravity: 0.3, spawn: (P, V, k) => { P[k] = at.x + R3(0.3); P[k + 1] = at.y + 1; P[k + 2] = at.z + R3(0.3); V[k] = R3(0.8); V[k + 1] = 0.8 + Math.random(); V[k + 2] = R3(0.8); } }));
+        const j = g;
+        if (j) items.push({ update: () => (j.rotation.z = Math.sin(t * 40) * 0.015), dispose: () => (j.rotation.z = 0) }); // the rig shakes
+      } else if (id === "rover") {
+        const r = rover;
+        items.push(emitter({ n: 400, rate: 110, life: 2.4, size: 0.7, color: 0xcfc4b3, opacity: 0.8, spawn: (P, V, k) => { const q = where(r); P[k] = q.x + R3(1.2); P[k + 1] = q.y - 0.4; P[k + 2] = q.z + R3(1.2); V[k] = R3(3); V[k + 1] = 1.5 + Math.random() * 2.5; V[k + 2] = R3(3); } }));
+        if (r) items.push({ update: (dt) => { for (const w of r.userData.wheels ?? []) w.rotation.x += dt * 14; r.position.y += Math.sin(t * 50) * 0.002; }, dispose() {} }); // the wheels spin, the rover shakes
+      } else if (id === "experiment") {
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.9 }));
+        orb.position.copy(top);
+        scene.add(orb);
+        const light = new THREE.PointLight(0xffb040, 0, 30, 1.5);
+        light.position.copy(top);
+        scene.add(light);
+        const arcs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xbfe6ff }));
+        arcs.frustumCulled = false;
+        scene.add(arcs);
+        let acc = 0;
+        items.push({
+          update(dt) {
+            const s = 1 + 0.35 * Math.sin(t * 9);
+            orb.scale.setScalar(s);
+            light.intensity = 80 * (0.5 + 0.5 * Math.sin(t * 9));
+            acc += dt;
+            if (acc > 0.07) {
+              acc = 0;
+              const pts = [];
+              for (let a = 0; a < 5; a++) {
+                let q = top.clone();
+                const dir = new THREE.Vector3(R3(1), R3(1), R3(1)).normalize();
+                for (let n = 0; n < 4; n++) {
+                  const q2 = q.clone().addScaledVector(dir, 0.6).add(new THREE.Vector3(R3(0.25), R3(0.25), R3(0.25)));
+                  pts.push(q, q2);
+                  q = q2;
+                }
+              }
+              arcs.geometry.setFromPoints(pts);
+            }
+          },
+          dispose() {
+            for (const o of [orb, light, arcs]) o.removeFromParent();
+            orb.geometry.dispose();
+            arcs.geometry.dispose();
+          },
+        });
+        items.push(emitter({ n: 300, rate: 50, life: 3.2, size: 1.1, color: 0xcfe8ff, additive: true, gravity: -0.3, spawn: (P, V, k) => { P[k] = top.x + R3(0.5); P[k + 1] = top.y + 0.4; P[k + 2] = top.z + R3(0.5); V[k] = R3(1.2); V[k + 1] = 1 + Math.random() * 1.5; V[k + 2] = R3(1.2); } }));
+      } else if (id === "stock") {
+        items.push(blink(0xff5a1a, top, 70, 1.2));
+        items.push({ update: () => (M.window.emissiveIntensity = 0.03 + 0.03 * Math.sin(t * 2)), dispose() {} }); // the light in the modules is weak
+      }
+      return g;
+    }
+    return {
+      set,
+      clear,
+      update(dt) {
+        t += dt;
+        for (const i of items) i.update(dt);
+      },
+    };
+  })();
+  let fxId = null;
+  // where the camera looks when a new incident starts
+  function focusOn(g) {
+    if (!g) return;
+    const box = new THREE.Box3().setFromObject(g);
+    const look = box.getCenter(new THREE.Vector3());
+    const to = look.clone().add(new THREE.Vector3(16, 8, 18));
+    fly = { t: 0, dur: 2, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
+  }
+  let focusWait = null;
+  function pollIncident() {
+    if (!live?.incident) return;
+    const id = live.incident() ?? null;
+    if (id === fxId) return;
+    fxId = id;
+    const g = fx.set(id);
+    focusWait = id ? g : null;
+  }
+
   // ---- the frame
   drawGuide();
   const clock = new THREE.Clock();
@@ -2410,6 +2641,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (fly.t >= 1) fly = null;
     }
     stepAnim(dt);
+    if (live) {
+      pollIncident();
+      fx.update(dt);
+      if (focusWait && intro.done) {
+        focusOn(focusWait);
+        focusWait = null;
+      }
+    }
     if (test) stepTest(dt);
     if (sunRun !== null && !test) {
       sunRun += dt; // one lunar day in half a minute
@@ -2434,7 +2673,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__mb = { camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
+  if (DEV) window.__mb = { fx: { set: (id) => { if (live) live.incident = () => id; } }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);
