@@ -142,10 +142,32 @@ export function rocketChoices(sims = {}, programme = "moon") {
     out.push({ id, name: String(name ?? "Rocket").slice(0, 60), payloadT: design.payloadT, reach: r.lifts && r.dv >= need, dvMs: Math.round(r.dv) });
   };
   for (const p of sims.rocket?.projects ?? []) if (p && typeof p.id === "string") add(p.id, p.name, p.design);
-  for (const [m, d] of Object.entries(sims.rocket?.built ?? {})) add(`built:${m}`, m.charAt(0).toUpperCase() + m.slice(1), d);
+  for (const [m, d] of Object.entries(sims.rocket?.built ?? {})) {
+    const own = (sims.control?.custom ?? []).find((x) => x.id === m);
+    add(`built:${m}`, own ? `${own.payloadT} t · ${own.programme}` : m.charAt(0).toUpperCase() + m.slice(1), d);
+  }
   return out;
 }
 // the rocket for the flights: the one that was picked, else the biggest of those that can fly the way, else the biggest
 export function pickRocket(choices, pickedId) {
   return choices.find((c) => c.id === pickedId) ?? [...choices].sort((a, b) => Number(b.reach) - Number(a.reach) || b.payloadT - a.payloadT)[0] ?? null;
+}
+
+// ---- the own missions of mission control: a rocket that has to be built for the load that was chosen. They can be deleted (the standard missions
+// cannot). A deleted one is remembered (removed) so that another device does not bring it back.
+export const MISSION_MAX = 12;
+// the mission for a rocket of payloadT for this load: an open one of the programme is changed, else a new one is made
+export function upsertRocketMission(c = {}, programme, payloadT, cargoKg, launches, doneIds = {}, now = Date.now()) {
+  const list = [...(c.custom ?? [])];
+  const open = list.find((m) => m.kind === "rocket" && m.programme === programme && !doneIds[m.id]);
+  const data = { payloadT: Math.max(1, Math.ceil(payloadT)), cargoKg: Math.round(cargoKg), launches };
+  if (open) {
+    Object.assign(open, data);
+    return { custom: list, mission: open };
+  }
+  const mission = { id: `custom-${now.toString(36)}-${list.length}`, kind: "rocket", programme, t: now, ...data };
+  return { custom: [mission, ...list].slice(0, MISSION_MAX), mission };
+}
+export function removeMission(c = {}, id) {
+  return { custom: (c.custom ?? []).filter((m) => m.id !== id), removed: [...new Set([...(c.removed ?? []), id])].slice(-50) };
 }

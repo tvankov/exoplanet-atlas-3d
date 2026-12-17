@@ -80,3 +80,13 @@ test("mission control: the reports of a base come from the side that has lived l
   assert.equal(m.moon.day, 9);
   assert.equal(m.mars.day, 1);
 });
+test("mission control: own missions are joined, and one that was deleted on one side stays deleted", async () => {
+  const { mergeSims } = await import("../web/state-merge.js");
+  const m1 = { id: "custom-a", kind: "rocket", programme: "moon", payloadT: 25, t: 1 };
+  const m2 = { id: "custom-b", kind: "rocket", programme: "mars", payloadT: 20, t: 2 };
+  const a = { control: { delivered: {}, custom: [m1, m2], t: 5 } };
+  const b = { control: { delivered: {}, custom: [m1], removed: ["custom-a"], t: 6 } };
+  const m = mergeSims(a, b).control;
+  assert.deepEqual(m.custom.map((x) => x.id), ["custom-b"]);
+  assert.ok(m.removed.includes("custom-a"));
+});

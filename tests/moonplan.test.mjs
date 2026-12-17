@@ -170,3 +170,21 @@ test("a rocket that passed the Moon mission has the speed for the way to the Moo
   assert.equal(rocketChoices(sims("moon"), "moon")[0].reach, true);
   assert.equal(rocketChoices(sims("saturn"), "moon")[0].reach, false); // 118 t into orbit, but not on the way
 });
+test("an own mission is made for the load, an open one is changed and not doubled, and it can be deleted", async () => {
+  const { upsertRocketMission, removeMission } = await import("../web/moonplan-model.js");
+  let c = {};
+  const a = upsertRocketMission(c, "moon", 24.2, 22473, 3, {}, 1000);
+  assert.equal(a.mission.payloadT, 25);
+  assert.equal(a.mission.programme, "moon");
+  c = { custom: a.custom };
+  const b = upsertRocketMission(c, "moon", 40, 30000, 3, {}, 2000); // the open one is changed
+  assert.equal(b.custom.length, 1);
+  assert.equal(b.mission.payloadT, 40);
+  const d = upsertRocketMission({ custom: b.custom }, "moon", 40, 30000, 3, { [b.mission.id]: 5 }, 3000); // that one is done: a new one
+  assert.equal(d.custom.length, 2);
+  const mars = upsertRocketMission({ custom: d.custom }, "mars", 20, 9000, 3, {}, 4000);
+  assert.equal(mars.custom.length, 3);
+  const r = removeMission({ custom: mars.custom }, b.mission.id);
+  assert.equal(r.custom.length, 2);
+  assert.ok(r.removed.includes(b.mission.id));
+});

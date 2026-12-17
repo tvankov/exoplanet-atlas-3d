@@ -8581,3 +8581,34 @@ button.ch-tab.nudge {
   margin: 8px 0 0;
   padding-left: 18px;
 }
+
+.sims-own {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sims-own-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.sims-own-row.done {
+  border-left: 3px solid #4ade80;
+}
+.sims-own-row .sims-stepper {
+  flex-direction: column;
+  align-items: stretch;
+}
+.sims-del {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: transparent;
+  color: #fca5a5;
+  font: inherit;
+  cursor: pointer;
+}

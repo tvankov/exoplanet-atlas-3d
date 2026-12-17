@@ -67,7 +67,16 @@ export function mergeSims(a = {}, b = {}) {
       }
       const base = {}; // the reports of a base: the side that has lived longer there (more days) counts
       for (const w of new Set([...Object.keys(x.base ?? {}), ...Object.keys(y.base ?? {})])) base[w] = number(x.base?.[w]?.day) >= number(y.base?.[w]?.day) ? x.base?.[w] ?? y.base?.[w] : y.base?.[w];
-      out[id] = { delivered: del, base, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      // the own missions: joined by id (the newer wins); one that was deleted on either side stays deleted
+      const removed = [...new Set([...list(x.removed), ...list(y.removed)])];
+      const byId = new Map();
+      for (const k of [...list(x.custom), ...list(y.custom)]) {
+        if (!k || !text(k.id) || removed.includes(k.id)) continue;
+        const old = byId.get(k.id);
+        if (!old || number(k.t) >= number(old.t)) byId.set(k.id, k);
+      }
+      const custom = [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, 12);
+      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();

@@ -23,7 +23,7 @@
 // The Saturn V for comparison: about 6.2 million pounds at liftoff (NASA), about 260,000 pounds to low Earth orbit (NASA, "130 tons").
 // Pure functions are exported and tested in tests/rocketsim.test.mjs. Saving: sims.js.
 
-import { builtFor, dropLost, nextMission, nextBar, activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
+import { builtFor, dropLost, nextMission, nextBar, activeSave, kitText, buildArea, nameSaved, pictSlider, leadTo, takeMission, isSaved, savedText, otherSaves } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
@@ -718,7 +718,38 @@ const MISSION_ART = {
   falcon9: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="4" width="10" height="34" rx="4" fill="#e8ecf5"/><path d="M19 8q5-8 10 0z" fill="#cfd6e6"/><rect x="19" y="30" width="10" height="3" fill="#8795b3"/><path d="M17 40l4-3h6l4 3-3 6h-8z" fill="#ffb066"/><path d="M12 44l5-6 2 6z M36 44l-5-6-2 6z" fill="#8795b3"/></svg>`,
   saturn: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c3 3 4 6 4 10H20c0-4 1-7 4-10z" fill="#eef3ff"/><rect x="20" y="12" width="8" height="8" fill="#fff"/><rect x="20" y="20" width="8" height="5" fill="#222b40"/><rect x="19" y="25" width="10" height="9" fill="#fff"/><rect x="19" y="34" width="10" height="4" fill="#222b40"/><path d="M19 38l-4 6h18l-4-6z" fill="#8795b3"/><path d="M17 44h14l-7 4z" fill="#ffb347"/><path d="M19 28v6M29 28v6" stroke="#222b40" stroke-width="1" /></svg>`,
 };
-const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) }); // a language without a new text uses the English one
+// The missions of the player (made in mission control when a rocket has to be built for a load): like the Moon or Mars mission, but with the
+// payload the load needs. They are the same kind of challenge, with their own words; the texts of the Moon or Mars line (speed, verdicts) are used.
+const CUSTOM_WORDS = {
+  en: { world: { moon: "the Moon", mars: "Mars" }, title: (w, t) => `Rocket for ${w}: ${t} t`, goal: (w, t, kg, n) => `Build a rocket that sends ${t} t towards ${w}, so that your cargo of ${kg} kg arrives in ${n} launches.`, tip: "Your own mission: it was made for the load you chose in mission control." },
+  de: { world: { moon: "den Mond", mars: "den Mars" }, title: (w, t) => `Rakete für ${w}: ${t} t`, goal: (w, t, kg, n) => `Baue eine Rakete, die ${t} t auf den Weg ${w === "den Mond" ? "zum Mond" : "zum Mars"} bringt, damit deine Fracht von ${kg} kg in ${n} Starts ankommt.`, tip: "Deine eigene Mission: Sie wurde für die Fracht gemacht, die du in Mission Control gewählt hast." },
+  ja: { world: { moon: "月", mars: "火星" }, title: (w, t) => `${w}行きロケット: ${t} t`, goal: (w, t, kg, n) => `${w}へ${t} tを送るロケットを作り、貨物${kg} kgを${n}回で届けましょう。`, tip: "あなた専用のミッション: ミッションコントロールで選んだ貨物のために作られました。" },
+  bg: { world: { moon: "Луната", mars: "Марс" }, title: (w, t) => `Ракета за ${w}: ${t} t`, goal: (w, t, kg, n) => `Построй ракета, която изпраща ${t} t към ${w}, за да стигне товарът ти от ${kg} kg с ${n} изстрелвания.`, tip: "Твоя собствена мисия: направена е за товара, който избра в мисиен контрол." },
+};
+export function customChallenges() {
+  return (otherSaves().control?.custom ?? [])
+    .filter((m) => m && m.kind === "rocket" && typeof m.id === "string" && m.payloadT > 0)
+    .map((m) => {
+      const dvMs = m.programme === "mars" ? MARS_MS : MOON_MS;
+      return { id: m.id, payloadT: m.payloadT, dvMs, custom: true, like: m.programme === "mars" ? "mars" : "moon", cargoKg: m.cargoKg, launches: m.launches, need: (r) => r.lifts && r.dv >= dvMs };
+    });
+}
+const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) });
+// the texts with the own missions added (copies: the shared texts stay as they are)
+function textWith(lang, customs) {
+  const t = textOf(lang);
+  if (!customs.length) return t;
+  const w = CUSTOM_WORDS[lang] ?? CUSTOM_WORDS.en;
+  const out = { ...t, ch: { ...t.ch }, chGoal: { ...t.chGoal }, chShort: { ...t.chShort } };
+  for (const c of customs) {
+    const world = w.world[c.like];
+    out.ch[c.id] = [w.title(world, c.payloadT), w.tip];
+    out.chGoal[c.id] = w.goal(world, c.payloadT, Math.round(c.cargoKg ?? 0).toLocaleString(lang), c.launches ?? 3);
+    out.chShort[c.id] = `${c.payloadT} t`;
+    for (const k of ["Line", "Ok", "Slow", "Reserve"]) out[`${c.id}${k}`] = t[`${c.like}${k}`];
+  }
+  return out;
+} // a language without a new text uses the English one
 const num = (tx, v, d = 0) => v.toLocaleString(tx.nf, { maximumFractionDigits: d });
 const W = 320;
 const MAX_PROJECTS = 20;
@@ -742,12 +773,14 @@ const nice = (v) => (v < 10 ? Math.round(v * 10) / 10 : v < 100 ? Math.round(v) 
 // hooks (the 3D island, rocket3d.js): change(design) after every change, launch(analysis, verdict) at a launch, reset() back on the pad;
 // with hooks.flat === false the flat picture is left out, because the island shows the rocket.
 export function rocketWidget(lang, store, hooks = {}) {
-  const tx = textOf(lang);
+  const customs = customChallenges();
+  const challenges = [...CHALLENGES, ...customs];
+  const tx = textWith(lang, customs);
   const act = activeSave(store, clean, lang);
   dropLost(store, clean);
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
-  let challenge = CHALLENGES.find((c) => c.id === wish) ?? CHALLENGES.find((c) => !store.get().done?.[c.id]) ?? CHALLENGES[0];
+  let challenge = challenges.find((c) => c.id === wish) ?? challenges.find((c) => !store.get().done?.[c.id]) ?? challenges[0];
   if (design.payloadT < challenge.payloadT) design.payloadT = challenge.payloadT; // the challenge that is open needs at least its payload
   let flight = null; // { start, result } while a launch is shown
   const root = el("div", "sun-play rocket-sim");
@@ -856,16 +889,16 @@ export function rocketWidget(lang, store, hooks = {}) {
     drawAll();
   };
   const next = nextBar(lang);
-  next.mission = nextMission(store, CHALLENGES.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], (id) => selectChallenge(CHALLENGES.find((c) => c.id === id)));
+  next.mission = nextMission(store, challenges.map((c) => c.id), () => challenge.id, (id) => tx.ch[id][0], (id) => selectChallenge(challenges.find((c) => c.id === id)));
   const drawChallenges = () => {
     next.refresh();
-    missionCount.textContent = tx.missionOf(CHALLENGES.indexOf(challenge) + 1, CHALLENGES.length);
+    missionCount.textContent = tx.missionOf(challenges.indexOf(challenge) + 1, challenges.length);
     nums.replaceChildren(
-      ...CHALLENGES.map((c) => {
+      ...challenges.map((c) => {
         const done = store.get().done?.[c.id];
         const b = button(`rk-tile${c === challenge ? " on" : ""}${done ? " done" : ""}`, "", () => selectChallenge(c));
         const pic = el("span", "rk-tile-pic");
-        pic.innerHTML = MISSION_ART[c.id] ?? ""; // (fixed markup)
+        pic.innerHTML = MISSION_ART[c.like ?? c.id] ?? ""; // (fixed markup)
         const got = store.get().stars?.[c.id] ?? (done ? 1 : 0);
         b.append(pic, el("span", "rk-tile-name", tx.chShort[c.id]), el("span", "rk-tile-stars", "★".repeat(got) + "☆".repeat(done ? 3 - got : 0)));
         b.setAttribute("aria-label", `${tx.ch[c.id][0]}${done ? ` (${tx.done})` : ""}`);
@@ -876,7 +909,7 @@ export function rocketWidget(lang, store, hooks = {}) {
     const text = el("div", "rk-mission-text");
     text.append(el("strong", "", tx.ch[challenge.id][0]), el("span", "", tx.chGoal[challenge.id]));
     const icon = el("span", "rk-mission-icon");
-    icon.innerHTML = MISSION_ART[challenge.id] ?? ""; // (fixed markup)
+    icon.innerHTML = MISSION_ART[challenge.like ?? challenge.id] ?? ""; // (fixed markup)
     mission.replaceChildren(icon, text);
   };
   // what the mission needs, ticked off as the rocket changes
