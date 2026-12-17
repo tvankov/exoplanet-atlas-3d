@@ -345,26 +345,26 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         less.addEventListener("click", () => (setLoad(item, Math.max(0, loading[item] - pl[item].step)), drawLoad()));
         more.addEventListener("click", () => (setLoad(item, Math.min(max, loading[item] + pl[item].step)), drawLoad()));
         const unit = ld.units[item] ? ` ${ld.units[item]}` : "";
-        row.append(el("span", "", item === "supply" ? ld.supply : cg.items[item]), less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more, el("small", "", max === 0 && pl[item].need > 0 ? ld.full : `/ ${max.toLocaleString(lang)}${unit}`));
-        if (pl[item].need > 0 || item === "supply") loadBox.append(row);
+        let label = el("span", "", item === "supply" ? ld.supply : cg.items[item]);
         if (item === "rover") {
-          // which rover: one of those that were built and saved in the rover workshop
-          if (!choices.length) loadBox.append(el("p", "hint", ld.noRover));
-          else {
-            const pick = el("select", "sims-pick");
+          // which rover: one of those that were built and saved in the rover workshop, chosen in the row itself
+          if (choices.length) {
+            label = el("select", "sims-pick");
             for (const c of choices) {
               const o = el("option", "", `${c.name} · ${c.kg.toLocaleString(lang)} ${cg.kg}`);
               o.value = c.id;
               o.selected = chosen?.id === c.id;
-              pick.append(o);
+              label.append(o);
             }
-            pick.setAttribute("aria-label", ld.which);
-            pick.addEventListener("change", () => (store.set((c) => ((c.roverPick ??= {})[id] = pick.value)), drawLoad()));
-            loadBox.append(pick);
-          }
+            label.setAttribute("aria-label", ld.which);
+            label.addEventListener("change", () => (store.set((c) => ((c.roverPick ??= {})[id] = label.value)), drawLoad()));
+          } else label.textContent = `${cg.items.rover} · ${ld.noRover}`;
         }
+        row.append(label, less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more, el("small", "", max === 0 && pl[item].need > 0 ? ld.full : `/ ${max.toLocaleString(lang)}${unit}`));
+        if (pl[item].need > 0 || item === "supply") loadBox.append(row);
       }
-      loadBox.append(el("p", "hint", shp.perLaunchKg ? ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang)) : ld.needRocket));
+      if (shp.perLaunchKg) loadBox.append(el("p", "hint", ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang))));
+      else if (shp.kg <= 0) loadBox.append(el("p", "hint", ld.needRocket)); // with a load but no rocket the advice below says it
       // the rocket: what size would do, and the way to the rocket workshop when there is none or when it is small for this load
       const share = PROGRAMMES[id].cargo;
       const oneT = Math.ceil(shp.kg / share / 1000); // payload (t) of a rocket that carries it all in one launch

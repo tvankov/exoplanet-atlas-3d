@@ -8419,6 +8419,7 @@ button.ch-tab.nudge {
 }
 
 .sims-pick {
+  min-width: 0;
   width: 100%;
   padding: 8px;
   border-radius: 8px;
