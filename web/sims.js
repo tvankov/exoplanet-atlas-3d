@@ -524,16 +524,17 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         };
         const facts = el("div", "sims-facts");
         facts.append(tile("", "day", String(st.day), wt.day, []));
-        const mineLine = have.mine > 0 ? [el("small", `sims-sub${st.incident?.id === "drill" ? " low" : ""}`, st.incident?.id === "drill" ? `⛏ ${TM[2]}` : `⛏ +${(MINE_DAYS * Math.min(have.mine, 5)).toLocaleString(lang)} / ${wt.day}`)] : [];
-        facts.append(tile(stock <= 5 ? "low" : "", "supply", String(stock), `${wt.days} ${wt.stock}`, mineLine));
+        const mineLine = have.mine > 0 ? [el("small", `sims-sub${st.incident?.id === "drill" ? " low" : ""}`, st.incident?.id === "drill" ? `⛏ ✗` : `⛏ +${(MINE_DAYS * Math.min(have.mine, 5)).toLocaleString(lang)}/${wt.day}`)] : [];
+        facts.append(tile(stock <= 5 ? "low" : "", "supply", String(stock), wt.days, mineLine));
         const bar = el("i", "sims-mini");
         const fill = el("b", "");
         fill.style.width = `${Math.round(Math.min(1, pw.batteryRatio) * 100)}%`;
         bar.append(fill);
-        const pt = tile(`wide${pw.short > 0 ? " low" : ""}`, "power", `${kw(pw.avgW)} / ${kw(pw.loadW)}`, `kW · ${TP[1]} / ${TP[2]}`, [el("small", "sims-sub", `${TP[3]} ${Math.round(Math.min(1, pw.batteryRatio) * 100)} %`), bar]);
-        if (pw.short > 0) pt.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
+        const pt = tile(pw.short > 0 ? "low" : "", "power", `${kw(pw.avgW)}/${kw(pw.loadW)}`, "kW", [el("small", "sims-sub", `${TP[3]} ${Math.round(Math.min(1, pw.batteryRatio) * 100)} %`), bar]);
+        pt.title = `${TP[1]} / ${TP[2]}`;
         facts.append(pt);
         watchBox.append(meters, facts);
+        if (pw.short > 0) watchBox.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
       }
       if (st.incident) {
         const inc = INCIDENTS[st.incident.id];

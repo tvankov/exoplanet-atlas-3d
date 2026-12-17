@@ -8755,3 +8755,30 @@ button.ch-tab.nudge {
 .sims-tile.low .sims-mini b {
   background: #ff7a66;
 }
+
+/* compact: the three tiles in one row */
+.sims-facts {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+.sims-tile {
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.sims-tile .sims-ico {
+  width: 16px;
+  height: 16px;
+}
+.sims-tile-num {
+  gap: 4px;
+}
+.sims-tile-num b {
+  font-size: 1.1rem;
+}
+.sims-tile-num small,
+.sims-sub {
+  font-size: 0.7rem;
+}
