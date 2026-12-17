@@ -697,10 +697,10 @@ function roverMaterials() {
 
 // the rovers to choose from: name and one true line each
 const ROVER_TEXT = {
-  en: { viper: ["VIPER", "VIPER (NASA, planned): looks for water ice at the south pole, with a drill at the front."], lrv: ["Apollo rover", "The Apollo rover (1971 to 1972) carried two astronauts; on Apollo 17 it drove 36 km in all."], lunokhod: ["Lunokhod", "Lunokhod 2 (1973) drove 39 km on the Moon, steered from the Earth."], yutu: ["Yutu-2", "Yutu-2 (since 2019) drives on the far side of the Moon, the first rover there."] },
-  de: { viper: ["VIPER", "VIPER (NASA, geplant): sucht Wassereis am Südpol, mit einem Bohrer vorn."], lrv: ["Apollo-Rover", "Der Apollo-Rover (1971 bis 1972) trug zwei Astronauten; bei Apollo 17 fuhr er insgesamt 36 km."], lunokhod: ["Lunochod", "Lunochod 2 (1973) fuhr 39 km auf dem Mond, von der Erde aus gesteuert."], yutu: ["Yutu-2", "Yutu-2 (seit 2019) fährt auf der Rückseite des Mondes, als erster Rover dort."] },
-  ja: { viper: ["VIPER", "VIPER(NASA、計画中):南極で水の氷を探す。前にドリルがあります。"], lrv: ["アポロ月面車", "アポロ月面車(1971〜1972年)は宇宙飛行士2人を乗せ、アポロ17号では合計36 km走りました。"], lunokhod: ["ルノホート", "ルノホート2号(1973年)は月面を39 km走行し、地球から操縦されました。"], yutu: ["玉兎2号", "玉兎2号(2019年から)は月の裏側を走る、初めてのローバーです。"] },
-  bg: { viper: ["VIPER", "VIPER (НАСА, планиран): търси воден лед при южния полюс, с бургия отпред."], lrv: ["Аполо ровър", "Роверът на Аполо (1971 до 1972) возеше двама астронавти; при Аполо 17 изминава общо 36 км."], lunokhod: ["Луноход", "Луноход 2 (1973) измина 39 км по Луната, управляван от Земята."], yutu: ["Юту-2", "Юту-2 (от 2019) кара по обратната страна на Луната, първият ровър там."] },
+  en: { viper: ["VIPER", "VIPER (NASA, planned): looks for water ice at the south pole, with a drill at the front."], ltv: ["LTV", "The Lunar Terrain Vehicle (NASA, planned for Artemis): an open rover for two astronauts, on a longer way than the Apollo rover."], pragyan: ["Pragyan", "Pragyan (India, 2023): a rover of 26 kg, the first near the south pole of the Moon."], lrv: ["Apollo rover", "The Apollo rover (1971 to 1972) carried two astronauts; on Apollo 17 it drove 36 km in all."], lunokhod: ["Lunokhod", "Lunokhod 2 (1973) drove 39 km on the Moon, steered from the Earth."], yutu: ["Yutu-2", "Yutu-2 (since 2019) drives on the far side of the Moon, the first rover there."] },
+  de: { viper: ["VIPER", "VIPER (NASA, geplant): sucht Wassereis am Südpol, mit einem Bohrer vorn."], ltv: ["LTV", "Das Lunar Terrain Vehicle (NASA, für Artemis geplant): ein offener Rover für zwei Astronauten, für weitere Wege als der Apollo-Rover."], pragyan: ["Pragyan", "Pragyan (Indien, 2023): ein Rover von 26 kg, der erste nahe dem Südpol des Mondes."], lrv: ["Apollo-Rover", "Der Apollo-Rover (1971 bis 1972) trug zwei Astronauten; bei Apollo 17 fuhr er insgesamt 36 km."], lunokhod: ["Lunochod", "Lunochod 2 (1973) fuhr 39 km auf dem Mond, von der Erde aus gesteuert."], yutu: ["Yutu-2", "Yutu-2 (seit 2019) fährt auf der Rückseite des Mondes, als erster Rover dort."] },
+  ja: { viper: ["VIPER", "VIPER(NASA、計画中):南極で水の氷を探す。前にドリルがあります。"], ltv: ["LTV", "月面地形車両LTV(NASA、アルテミス向けに計画中):宇宙飛行士2人用のオープンな車両。"], pragyan: ["プラギャン", "プラギャン(インド、2023年):重さ26 kgのローバーで、月の南極近くで初めて活動しました。"], lrv: ["アポロ月面車", "アポロ月面車(1971〜1972年)は宇宙飛行士2人を乗せ、アポロ17号では合計36 km走りました。"], lunokhod: ["ルノホート", "ルノホート2号(1973年)は月面を39 km走行し、地球から操縦されました。"], yutu: ["玉兎2号", "玉兎2号(2019年から)は月の裏側を走る、初めてのローバーです。"] },
+  bg: { viper: ["VIPER", "VIPER (НАСА, планиран): търси воден лед при южния полюс, с бургия отпред."], ltv: ["LTV", "Лунният теренен автомобил (НАСА, планиран за Артемида): открит ровър за двама астронавти."], pragyan: ["Прагян", "Прагян (Индия, 2023): ровър от 26 кг, първият близо до южния полюс на Луната."], lrv: ["Аполо ровър", "Роверът на Аполо (1971 до 1972) возеше двама астронавти; при Аполо 17 изминава общо 36 км."], lunokhod: ["Луноход", "Луноход 2 (1973) измина 39 км по Луната, управляван от Земята."], yutu: ["Юту-2", "Юту-2 (от 2019) кара по обратната страна на Луната, първият ровър там."] },
 };
 
 // the texts of driving the rover
@@ -1549,7 +1549,59 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sticker("CNSA", "#f2f2f2", "#b3201f", 0.9, 0.34, 1.27, 1.8, 0.2, g, Math.PI / 2);
     return g;
   }
-  const ROVER_KINDS = { viper: makeViper, lrv: makeLrv, lunokhod: makeLunokhod, yutu: makeYutu };
+  // Pragyan (India, 2023, Chandrayaan-3): a small rover of 26 kg, the first near the south pole; six wheels, a solar panel on top
+  function makePragyan() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.46;
+    Object.assign(g.userData, { wheelR: R, hl: 1.4, hw: 1.5, vmax: 8 });
+    bx(2.0, 0.7, 2.6, K.foil, 0, 1.3, 0, g);
+    const top = bx(2.0, 0.07, 2.4, K.cells, 0, 1.72, 0, g); // the solar panel lid
+    top.rotation.x = 0.1;
+    bx(0.4, 0.3, 0.3, K.panel, 0.4, 2.0, 1.1, g); // the cameras at the front
+    cyl(0.04, 1.0, M.steel, -0.6, 2.2, -0.9, g, 6);
+    bx(0.3, 0.3, 0.5, M.yellow, 0, 1.15, 1.45, g); // the spectrometer arm
+    for (const sx of [-1.5, 1.5]) for (const sz of [-1.45, 0, 1.45]) {
+      bx(0.45, 0.12, 0.12, M.steel, sx * 0.7, 0.95, sz, g);
+      wheelOf(g, R, 0.4, sx, sz, K.rubber, 12, 0.22);
+    }
+    sticker("ISRO", "#f2f2f2", "#d27a14", 0.8, 0.3, 1.01, 1.3, 0.2, g, Math.PI / 2);
+    return g;
+  }
+  // the Lunar Terrain Vehicle (NASA, planned for Artemis, a generic design): an open rover for two astronauts, with a cargo bed, a light bar,
+  // a big antenna and solar panels, on four large wheels
+  function makeLtv() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.85;
+    Object.assign(g.userData, { wheelR: R, hl: 2.4, hw: 2.1, vmax: 24 });
+    bx(2.8, 0.2, 5.6, M.white, 0, 1.45, 0, g); // the frame
+    bx(2.6, 0.4, 1.6, K.foil, 0, 1.75, -2.0, g); // the battery bed at the rear
+    bx(2.7, 0.12, 1.5, K.cells, 0, 2.25, -2.0, g);
+    for (const sx of [-0.65, 0.65]) {
+      bx(0.8, 0.12, 0.9, M.white, sx, 1.85, 0.5, g);
+      bx(0.8, 1.0, 0.1, M.white, sx, 2.3, 0.05, g);
+      const a = makeAstronaut(sx > 0 ? 5 : 6);
+      a.scale.setScalar(0.62);
+      a.position.set(sx, 1.78, 0.5);
+      g.add(a);
+    }
+    bx(2.4, 0.16, 0.2, M.dark, 0, 2.7, 2.6, g); // the light bar at the front
+    for (const sx of [-0.9, -0.3, 0.3, 0.9]) ball(0.13, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false }), sx, 2.7, 2.72, g, 10);
+    bx(0.12, 1.2, 0.12, M.steel, 0, 2.2, 2.6, g);
+    cyl(0.05, 2.2, M.steel, 1.0, 3.3, -2.3, g, 6);
+    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.45, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide }));
+    dish.position.set(1.0, 4.5, -2.3);
+    dish.rotation.x = -2.0;
+    g.add(dish);
+    for (const sx of [-1.45, 1.45]) for (const sz of [-2.4, 2.4]) {
+      bx(0.14, 0.7, 0.14, M.steel, sx * 0.9, 1.1, sz, g);
+      wheelOf(g, R, 0.7, sx, sz, K.rubber, 22, 0.34);
+    }
+    sticker("LTV", "#f2f2f2", "#1b2a55", 0.8, 0.3, 1.41, 1.7, 0.0, g, Math.PI / 2);
+    return g;
+  }
+  const ROVER_KINDS = { viper: makeViper, lrv: makeLrv, ltv: makeLtv, lunokhod: makeLunokhod, yutu: makeYutu, pragyan: makePragyan };
   let roverKind = "viper";
   function makeRover(kind = roverKind) {
     const g = (ROVER_KINDS[kind] ?? makeViper)();
