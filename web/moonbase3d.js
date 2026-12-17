@@ -1673,8 +1673,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const lander = makeLander();
     lander.position.set(30, groundY(30, 18), 18);
     lander.rotation.y = 0.5;
-    add(lander, 0, "land");
+    add(lander, 0, "land", { key: "ship" }); // every delivery comes down in the lander
     anchors.lander = lander;
+    // the crates of the stock next to the pad (live: only where stock has been delivered)
+    if (live && liveHave().supply > 0) {
+      const crates = new THREE.Group();
+      const boxMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd3, roughness: 0.6, metalness: 0.4 });
+      const stripe = new THREE.MeshStandardMaterial({ color: 0xd2893a, roughness: 0.6 });
+      for (const [bx, bz, s] of [[0, 0, 1.6], [1.8, 0.3, 1.3], [0.6, 1.8, 1.5], [0.4, -0.2, 1.1]]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), boxMat);
+        b.position.set(bx, s / 2 + (bx === 0.4 ? 1.6 : 0), bz);
+        const st = new THREE.Mesh(new THREE.BoxGeometry(s * 1.02, s * 0.18, s * 1.02), stripe);
+        st.position.copy(b.position);
+        crates.add(b, st);
+      }
+      crates.position.set(22, groundY(22, 24), 24);
+      add(crates, 0, "land", { key: "supply" });
+    }
     // 2
     if (!live || design.areaM2 > 0) anchors.solar = add(makeSolarField(design.areaM2), 1, "deploy", { key: "solar" });
     if (!live || design.batteryKwh > 0) {
@@ -1846,7 +1861,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let seenAt = 0;
   const snap = () => ({ ...liveHave() });
   function newKeys(a, b) {
-    const k = new Set();
+    const k = new Set(["ship"]); // a delivery always comes in the lander
+    if ((b.supply ?? 0) > (a.supply ?? 0)) k.add("supply");
     const n0 = Math.round(a.modules ?? 0);
     const n1 = Math.round(b.modules ?? 0);
     for (let i = n0; i < n1; i++) k.add(`mod${i}`);
