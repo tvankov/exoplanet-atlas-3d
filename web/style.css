@@ -8805,3 +8805,70 @@ button.ch-tab.nudge {
 .island-film .island-skip.island-mission {
   display: none !important;
 }
+
+/* a rocket on its way home from the Moon: the time left and a small flight */
+.sims-away {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(120, 170, 255, 0.08);
+  border: 1px solid rgba(120, 170, 255, 0.25);
+}
+.sims-away-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.sims-away-time {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #9fd0ff;
+}
+.sims-away-track {
+  position: relative;
+  height: 26px;
+  margin: 6px 6px 4px;
+}
+.sims-away-track::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  border-top: 2px dashed rgba(159, 208, 255, 0.4);
+}
+.sims-away-moon,
+.sims-away-earth {
+  position: absolute;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.sims-away-moon {
+  left: 0;
+  background: radial-gradient(circle at 35% 35%, #e6e6e6, #8d8d8d);
+}
+.sims-away-earth {
+  right: 0;
+  background: radial-gradient(circle at 35% 35%, #7fc4ff, #1d5fae 60%, #1f7a43);
+  box-shadow: 0 0 8px rgba(120, 180, 255, 0.6);
+}
+.sims-away-rocket {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  font-size: 18px;
+  transform: rotate(45deg); /* the rocket emoji points to the upper right: turned, the nose points toward the Earth (to the right) */
+  animation: sims-away-fly 240s linear forwards;
+}
+@keyframes sims-away-fly {
+  from {
+    left: 12px;
+  }
+  to {
+    left: calc(100% - 34px);
+  }
+}

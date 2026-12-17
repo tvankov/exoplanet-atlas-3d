@@ -1170,7 +1170,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       if (lastDesign) placeRocket(lastDesign);
       for (const c of clamps) c.rotation.z = 0;
       isle.hurry(true); // the trucks drive quickly into their buildings
-      flight = { t: -5, analysis, lifts: analysis.lifts, fallers: [] }; // five seconds of countdown before the engines take over
+      flight = { t: film ? -3 : -5, analysis, lifts: analysis.lifts, fallers: [] }; // five seconds of countdown before the engines take over
     },
     reset,
   };
