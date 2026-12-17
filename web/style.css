@@ -8555,3 +8555,21 @@ button.ch-tab.nudge {
 .sims-incident .sims-build {
   align-self: flex-start;
 }
+
+.sims-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sims-fold > summary::after {
+  content: "▾";
+  color: #a9b6d3;
+}
+.sims-fold:not([open]) > summary::after {
+  content: "▸";
+}
+.sims-fold[open] > summary {
+  margin-bottom: 8px;
+}
