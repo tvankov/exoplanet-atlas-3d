@@ -8799,3 +8799,9 @@ button.ch-tab.nudge {
 .island.island-film .island-view {
   flex: 1 1 100%;
 }
+
+.island-film .island-panel,
+.island-film .island-guide,
+.island-film .island-skip.island-mission {
+  display: none !important;
+}
