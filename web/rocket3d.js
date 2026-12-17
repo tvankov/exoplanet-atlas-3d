@@ -4,7 +4,7 @@
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
 import { closableMessage } from "./msgclose.js";
-import { openHub } from "./hub.js";
+import { openHub, missionButton } from "./hub.js";
 import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
 import * as THREE from "three";
@@ -1257,6 +1257,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   };
   document.addEventListener("keydown", onKey);
   close.addEventListener("click", shut);
+  bar.insertBefore(missionButton(lang, shut), close);
   resize();
   requestAnimationFrame(frame);
   close.focus();

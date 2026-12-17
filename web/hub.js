@@ -5,6 +5,25 @@ export const registerHub = (fn) => {
   opener = fn;
 };
 export const openHub = (id, quick = true) => opener?.(id, quick);
+// the way back to mission control: universe.js registers how the panel is opened on it
+let mission = null;
+export const registerMission = (fn) => {
+  mission = fn;
+};
+export const openMission = () => mission?.();
+const MISSION = { en: "Mission Control", de: "Mission Control", ja: "ミッションコントロール", bg: "Мисиен контрол" };
+// the button in the bar of a workshop: it closes the scene (shut) and opens My Universe on mission control
+export function missionButton(lang, shut) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "island-skip island-mission";
+  b.textContent = `📡 ${MISSION[lang] ?? MISSION.en}`;
+  b.addEventListener("click", () => {
+    shut();
+    openMission();
+  });
+  return b;
+}
 
 const NAMES = {
   en: { rocket: "Rocket", satellite: "Satellite", rover: "Rover" },

@@ -6,6 +6,7 @@
 // Loaded only when it is opened (sims.js). The island is made up (a play model); sizes in the picture are not to scale, and the numbers are those
 // of the simulations (NASA values and model assumptions, see there).
 import { closableMessage } from "./msgclose.js";
+import { missionButton } from "./hub.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -2239,6 +2240,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   };
   document.addEventListener("keydown", onKey);
   close.addEventListener("click", shut);
+  bar.insertBefore(missionButton(lang, shut), close);
   resize();
   requestAnimationFrame(frame);
   // from the map the world is made ready first, and the flight of the map hands over to the camera with its own speed

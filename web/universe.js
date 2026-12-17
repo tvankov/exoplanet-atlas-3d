@@ -13,6 +13,7 @@ import { dockPicture } from "./dockart.js";
 import { storeBirthDate, storedBirthDate, KEY as BIRTH_KEY } from "./birthsky.js";
 import { dayNumber } from "./daily.js";
 import { simsArea } from "./sims.js";
+import { registerMission } from "./hub.js";
 
 export const UNIVERSE_TEXT = {
   en: {
@@ -355,6 +356,14 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
   }
   // the link of a discovery (?d=<id>): My Universe opens in Explore, on that entry
   // the card of the missions in the dock: My Universe opens in the collection, at the missions
+  // from a workshop: My Universe opens in Simulations, on mission control
+  registerMission(() => {
+    localStorage.setItem("sims-menu", "0");
+    area = "sims";
+    openPanel?.();
+    renderAll();
+    document.getElementById("profile-panel")?.scrollTo?.({ top: 0 });
+  });
   function openCollection() {
     area = "collection";
     openPanel?.();
