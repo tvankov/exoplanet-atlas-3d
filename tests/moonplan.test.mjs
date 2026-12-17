@@ -84,7 +84,7 @@ test("the Mars programme: every mission can be done, and its steps open one afte
 });
 test("the cargo list: steps, base parts with their mass, and the launches of the saved rocket", () => {
   const none = manifest({}, "moon");
-  assert.deepEqual(none.items.map((x) => x.id), ["rocket", "relay", "rover", "modules", "solar", "battery", "reactor", "mine"]);
+  assert.deepEqual(none.items.map((x) => x.id), ["rocket", "relay", "rover", "crew", "modules", "solar", "battery", "reactor", "mine"]);
   assert.equal(none.launches, null); // without a rocket nobody can say
   assert.equal(none.designed, false);
   const sims = { rocket: { done: { moon: 3 }, built: { moon: { payloadT: 27 } } }, moonbase: { last: { site: "pole", crew: 4, modules: 3, coverM: 1, areaM2: 200, batteryKwh: 300, reactor: true, mine: false, days: 30 } } };

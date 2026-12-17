@@ -52,8 +52,9 @@ export function manifest(sims = {}, programme = "moon") {
   const a = analyse(d);
   const items = [
     { id: "rocket", step: true, done: steps[0].done, qty: rocket ? Number(rocket.payloadT) : null, unit: "t" },
-    { id: "relay", step: true, done: steps[1].done },
-    { id: "rover", step: true, done: steps[2].done },
+    { id: "relay", step: true, done: steps[1].done, have: have.relay ?? 0 },
+    { id: "rover", step: true, done: steps[2].done, have: have.rover ?? 0 },
+    { id: "crew", qty: d.crew, have: have.crew ?? 0, kg: d.crew * PERSON_KG, unit: "" },
     { id: "modules", qty: d.modules, have: have.modules ?? 0, kg: d.modules * MODULE.kg, unit: "" },
     { id: "solar", qty: d.areaM2, have: have.solar ?? 0, kg: d.areaM2 * PANEL_KG_M2, unit: "m²" },
     { id: "battery", qty: d.batteryKwh, have: have.battery ?? 0, kg: (d.batteryKwh * 1000) / BATTERY_WH_KG, unit: "kWh" },
@@ -66,13 +67,21 @@ export function manifest(sims = {}, programme = "moon") {
 export const TITAN_NEEDS = ["flight", "power", "cold", "air", "drone"];
 
 // ---- loading and sending: what goes on the next flights, from the base that was designed
-export const CARGO_ITEMS = ["modules", "solar", "battery", "reactor", "mine", "supply"];
+// the rover and the relay satellite go too: one of each (the masses are model assumptions: the Perseverance rover has 1,025 kg (NASA), a relay
+// satellite of the size of the Mars orbiters about 2,000 kg)
+export const ROVER_KG = 1025;
+export const RELAY_KG = 2000;
+export const PERSON_KG = 100; // a person with the suit and the seat (assumption)
+export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply"];
 // per item: how much the base needs, the mass of one unit, and the size of one click
 export function cargoPlan(design, programme = "moon") {
   const d = clean(design ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
   const a = analyse(d);
   const mineOn = d.mine && !!SITES[d.site]?.ice;
   return {
+    crew: { need: d.crew, kg1: PERSON_KG, step: 1 },
+    rover: { need: 1, kg1: ROVER_KG, step: 1 },
+    relay: { need: 1, kg1: RELAY_KG, step: 1 },
     modules: { need: d.modules, kg1: MODULE.kg, step: 1 },
     solar: { need: d.areaM2, kg1: PANEL_KG_M2, step: 50 },
     battery: { need: d.batteryKwh, kg1: 1000 / BATTERY_WH_KG, step: 100 },
