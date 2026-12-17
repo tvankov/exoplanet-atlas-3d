@@ -8991,3 +8991,12 @@ button.ch-tab.nudge {
   color: #7dffc0;
   box-shadow: inset 0 0 0 1px rgba(63, 214, 148, 0.5);
 }
+
+.sims-own > summary {
+  cursor: pointer;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.sims-own[open] > summary {
+  margin-bottom: 8px;
+}
