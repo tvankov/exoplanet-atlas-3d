@@ -7500,6 +7500,13 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   cursor: pointer;
   transition: border-color 0.2s, transform 0.2s;
 }
+.mb-rovers .mb-tool {
+  padding: 8px 6px;
+}
+.mb-rovers .mb-tool.on {
+  border-color: rgba(120, 230, 170, 0.85);
+  background: linear-gradient(160deg, rgba(50, 140, 100, 0.4), rgba(20, 40, 40, 0.6));
+}
 .mb-tool:hover,
 .mb-tool:focus-visible {
   border-color: rgba(160, 200, 255, 0.75);

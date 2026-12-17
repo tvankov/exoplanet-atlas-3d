@@ -695,6 +695,14 @@ function roverMaterials() {
   return roverSkin;
 }
 
+// the rovers to choose from: name and one true line each
+const ROVER_TEXT = {
+  en: { viper: ["VIPER", "VIPER (NASA, planned): looks for water ice at the south pole, with a drill at the front."], lrv: ["Apollo rover", "The Apollo rover (1971 to 1972) carried two astronauts; on Apollo 17 it drove 36 km in all."], lunokhod: ["Lunokhod", "Lunokhod 2 (1973) drove 39 km on the Moon, steered from the Earth."], yutu: ["Yutu-2", "Yutu-2 (since 2019) drives on the far side of the Moon, the first rover there."] },
+  de: { viper: ["VIPER", "VIPER (NASA, geplant): sucht Wassereis am Südpol, mit einem Bohrer vorn."], lrv: ["Apollo-Rover", "Der Apollo-Rover (1971 bis 1972) trug zwei Astronauten; bei Apollo 17 fuhr er insgesamt 36 km."], lunokhod: ["Lunochod", "Lunochod 2 (1973) fuhr 39 km auf dem Mond, von der Erde aus gesteuert."], yutu: ["Yutu-2", "Yutu-2 (seit 2019) fährt auf der Rückseite des Mondes, als erster Rover dort."] },
+  ja: { viper: ["VIPER", "VIPER(NASA、計画中):南極で水の氷を探す。前にドリルがあります。"], lrv: ["アポロ月面車", "アポロ月面車(1971〜1972年)は宇宙飛行士2人を乗せ、アポロ17号では合計36 km走りました。"], lunokhod: ["ルノホート", "ルノホート2号(1973年)は月面を39 km走行し、地球から操縦されました。"], yutu: ["玉兎2号", "玉兎2号(2019年から)は月の裏側を走る、初めてのローバーです。"] },
+  bg: { viper: ["VIPER", "VIPER (НАСА, планиран): търси воден лед при южния полюс, с бургия отпред."], lrv: ["Аполо ровър", "Роверът на Аполо (1971 до 1972) возеше двама астронавти; при Аполо 17 изминава общо 36 км."], lunokhod: ["Луноход", "Луноход 2 (1973) измина 39 км по Луната, управляван от Земята."], yutu: ["Юту-2", "Юту-2 (от 2019) кара по обратната страна на Луната, първият ровър там."] },
+};
+
 // the texts of driving the rover
 const DRIVE_TEXT = {
   en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!" },
@@ -1388,12 +1396,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // the rover of the base: VIPER, the robot that looks for water ice at the Moon's south pole (about 1.5 m wide, 430 kg, 20 cm/s on the Moon;
   // drawn here twice that size). A gold lower body on four wheels with their own arms, a blue tapered hull of solar cells, a mast with the
   // cameras, a radiator, a drill at the front and two lights. Forward is +z.
-  function makeRover() {
+  function makeViper() {
     const g = new THREE.Group();
-    g.position.set(17, 0, -17);
-    g.rotation.y = 0.6;
     const R = 0.62; // wheel radius
     g.userData.wheelR = R;
+    Object.assign(g.userData, { hl: 1.8, hw: 1.75, vmax: 16 }); // half the wheelbase and track for the lie on the ground, and the top speed
     const K = roverMaterials();
     bx(2.7, 0.8, 3.3, K.foil, 0, 1.3, 0, g); // the lower body in gold foil
     bx(2.9, 0.12, 3.5, K.panel, 0, 0.95, 0, g);
@@ -1432,6 +1439,123 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       g.userData.wheels.push(spin);
     }
     sticker("VIPER", "#f2f2f2", "#1b2a55", 1.1, 0.4, 1.46, 1.3, 0.2, g, Math.PI / 2);
+    return g;
+  }
+  // a wheel that turns round its own axis (x) when the rover drives: a tyre, a hub and treads
+  function wheelOf(g, R, wd, x, z, tyre, lugs, hubR = 0.3) {
+    const spin = new THREE.Group();
+    spin.position.set(x, R, z);
+    g.add(spin);
+    cyl(R, wd, tyre, 0, 0, 0, spin, 24).rotation.z = Math.PI / 2;
+    cyl(hubR * R / 0.62, wd * 1.08, M.steel, 0, 0, 0, spin, 12).rotation.z = Math.PI / 2;
+    for (let k = 0; k < lugs; k++) {
+      const a = (k / lugs) * Math.PI * 2;
+      const lug = bx(wd * 1.05, R * 0.16, R * 0.3, M.dark, 0, Math.sin(a) * (R + 0.03), Math.cos(a) * (R + 0.03), spin);
+      lug.rotation.x = -a;
+    }
+    (g.userData.wheels ??= []).push(spin);
+    return spin;
+  }
+  // the Apollo Lunar Roving Vehicle (1971 to 1972): an open frame for two astronauts on four wire-mesh wheels, a dish on a mast, a TV camera
+  function makeLrv() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.7;
+    Object.assign(g.userData, { wheelR: R, hl: 2.1, hw: 1.9, vmax: 22 });
+    bx(2.5, 0.16, 4.8, M.silver, 0, 1.2, 0, g); // the floor
+    bx(2.9, 0.22, 1.4, K.foil, 0, 1.45, 2.3, g); // the front battery box in gold foil
+    bx(2.9, 0.22, 1.4, K.foil, 0, 1.45, -2.3, g); // and the rear one
+    for (const sx of [-0.55, 0.55]) {
+      bx(0.7, 0.12, 0.8, M.white, sx, 1.62, 0.0, g); // the seats
+      bx(0.7, 0.9, 0.1, M.white, sx, 2.0, -0.45, g);
+      bx(0.5, 0.2, 0.5, M.white, sx, 1.45, 0.3, g);
+    }
+    cyl(0.05, 1.1, M.steel, 0, 2.0, 0.9, g, 6); // the control T-handle between and in front of the seats
+    bx(0.6, 0.06, 0.06, M.dark, 0, 2.55, 0.9, g);
+    for (const sx of [-1.15, 1.15]) for (const sz of [-1.9, 1.9]) {
+      bx(0.12, 0.8, 0.12, M.steel, sx * 0.88, 1.05, sz, g); // the spring arms to the wheels
+      wheelOf(g, R, 0.5, sx, sz, K.mesh ?? M.steel, 20, 0.28);
+    }
+    cyl(0.04, 2.4, M.steel, -0.9, 2.9, 2.0, g, 6); // the mast
+    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.55, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e0c0, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide })); // the umbrella dish
+    dish.position.set(-0.9, 4.25, 2.0);
+    dish.rotation.x = -2.2;
+    g.add(dish);
+    bx(0.6, 0.4, 0.5, M.dark, 0.9, 2.6, 2.1, g); // the TV camera
+    sticker("USA", "#f2f2f2", "#1b2a55", 0.8, 0.3, 1.26, 1.45, 0.0, g, Math.PI / 2);
+    for (const sx of [-0.55, 0.55]) {
+      const a = makeAstronaut(sx > 0 ? 3 : 4);
+      a.scale.setScalar(0.62);
+      a.position.set(sx, 1.55, 0.0);
+      a.rotation.y = 0;
+      g.add(a);
+    }
+    return g;
+  }
+  // Lunokhod 1 and 2 (1970 and 1973): a bathtub body with a round lid that opens to the Sun, eight wheels, TV windows and a high-gain antenna
+  function makeLunokhod() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.62;
+    Object.assign(g.userData, { wheelR: R, hl: 2.6, hw: 1.95, vmax: 12 });
+    const tub = cyl(2.0, 1.4, M.silver, 0, 1.9, 0, g, 28, 1.5); // the tub, wider at the top
+    tub.scale.z = 1.35;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.09, 8, 36), M.steel);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 2.6;
+    rim.scale.y = 1.35;
+    g.add(rim);
+    const lid = cyl(1.95, 0.1, K.cells, 0, 3.1, -1.9, g, 32); // the lid, tilted up and back with its solar cells
+    lid.scale.z = 1.3;
+    lid.rotation.x = -0.9;
+    cyl(0.07, 1.2, M.steel, 0, 2.9, -2.4, g, 6).rotation.x = -0.5;
+    bx(1.4, 0.5, 0.2, K.panel, 0, 2.0, 2.6, g); // the front with the TV windows
+    for (const sx of [-0.4, 0.4]) cyl(0.12, 0.1, M.glass, sx, 2.0, 2.72, g, 10).rotation.x = Math.PI / 2;
+    cyl(0.04, 1.8, M.steel, 0.9, 3.5, 0.6, g, 6);
+    const hg = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.28, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xdadada, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide }));
+    hg.position.set(0.9, 4.35, 0.6);
+    hg.rotation.x = -1.3;
+    g.add(hg);
+    cyl(0.03, 1.4, M.steel, -0.8, 3.4, 0.9, g, 6);
+    for (const sz of [-2.6, -0.87, 0.87, 2.6]) for (const sx of [-1.95, 1.95]) {
+      bx(0.12, 0.9, 0.12, M.steel, sx * 0.9, 1.0, sz, g);
+      wheelOf(g, R, 0.42, sx, sz, M.steel, 16, 0.26);
+    }
+    sticker("CCCP", "#d9d9d9", "#9a1b1b", 1.0, 0.36, 2.06, 2.0, 0.0, g, Math.PI / 2);
+    return g;
+  }
+  // Yutu-2 (2019): the Chinese rover on the far side of the Moon, a gold box with two solar wings, a mast with cameras and six wheels on rocker arms
+  function makeYutu() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.58;
+    Object.assign(g.userData, { wheelR: R, hl: 2.1, hw: 1.9, vmax: 10 });
+    bx(2.5, 1.2, 3.2, K.foil, 0, 1.75, 0, g); // the box in gold foil
+    bx(2.6, 0.08, 3.3, K.panel, 0, 2.38, 0, g);
+    for (const sx of [-1, 1]) {
+      const wing = bx(1.7, 0.07, 3.0, K.cells, sx * 2.15, 2.9, 0, g); // the solar wings, tilted up
+      wing.rotation.z = -sx * 0.45;
+      wing.material = K.cells;
+    }
+    cyl(0.08, 2.0, M.steel, -0.5, 3.4, -0.9, g, 8); // the mast
+    bx(1.0, 0.45, 0.45, K.panel, -0.5, 4.5, -0.9, g);
+    for (const dx of [-0.28, 0.28]) cyl(0.12, 0.12, M.glass, -0.5 + dx, 4.5, -0.64, g, 10).rotation.x = Math.PI / 2;
+    cyl(0.06, 1.2, M.steel, 0.7, 3.0, -1.0, g, 6);
+    bx(0.5, 0.3, 0.8, M.yellow, 0.5, 1.5, 1.8, g); // the arm with the spectrometer at the front
+    for (const sx of [-1.9, 1.9]) for (const sz of [-1.9, 0, 1.9]) {
+      bx(0.5, 0.14, 0.14, M.steel, sx * 0.82, 1.0, sz, g);
+      wheelOf(g, R, 0.5, sx, sz, K.rubber, 14, 0.26);
+    }
+    sticker("CNSA", "#f2f2f2", "#b3201f", 0.9, 0.34, 1.27, 1.8, 0.2, g, Math.PI / 2);
+    return g;
+  }
+  const ROVER_KINDS = { viper: makeViper, lrv: makeLrv, lunokhod: makeLunokhod, yutu: makeYutu };
+  let roverKind = "viper";
+  function makeRover(kind = roverKind) {
+    const g = (ROVER_KINDS[kind] ?? makeViper)();
+    g.userData.kind = kind;
+    g.position.set(17, 0, -17);
+    g.rotation.y = 0.6;
     return g;
   }
   function makeAstronaut(k) {
@@ -1841,16 +1965,51 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const driveBtn = tile("mb-drive", DRIVE_TEXT[lang]?.btn ?? DRIVE_TEXT.en.btn);
   driveBtn.addEventListener("click", () => (drive ? stopDrive() : startDrive()));
   lookRow.append(iceBtn, sunBtn, driveBtn);
+  // the choice of the rover: each drives on its own (the shape, the speed and how it lies on the ground differ)
+  const roverRow = document.createElement("div");
+  roverRow.className = "mb-tools mb-rovers";
+  const RT = ROVER_TEXT[lang] ?? ROVER_TEXT.en;
+  const roverNote = document.createElement("p");
+  roverNote.className = "hint";
+  const roverBtns = {};
+  const pickRover = (kind) => {
+    if (drive) stopDrive();
+    roverKind = kind;
+    const entry = parts.find((p) => p.g === rover);
+    if (entry) {
+      const old = entry.g;
+      const g = makeRover(kind);
+      g.position.copy(old.position);
+      g.rotation.copy(old.rotation);
+      g.scale.copy(old.scale);
+      g.visible = old.visible;
+      base.remove(old);
+      disposeGroup(old);
+      base.add(g);
+      entry.g = g;
+      rover = g;
+    }
+    for (const [k, b] of Object.entries(roverBtns)) b.classList.toggle("on", k === kind);
+    roverNote.textContent = RT[kind][1];
+  };
+  for (const k of Object.keys(ROVER_KINDS)) {
+    roverBtns[k] = tile(`mb-rover-${k}`, RT[k][0]);
+    roverBtns[k].addEventListener("click", () => pickRover(k));
+    roverRow.append(roverBtns[k]);
+  }
+  roverBtns[roverKind].classList.add("on");
+  if (mars) roverRow.hidden = roverNote.hidden = true; // (the Mars rovers come next: the moon rovers do not belong on Mars)
+  roverNote.textContent = RT[roverKind][1];
   const buildRow = document.createElement("div");
   buildRow.className = "mb-tools";
   buildRow.append(dustBtn, topBtn);
-  panel.append(guide, lookRow, iceNote, sunNote, buildRow, widget.root);
+  panel.append(guide, lookRow, roverRow, roverNote, iceNote, sunNote, buildRow, widget.root);
   const titleCard = widget.root.querySelector(":scope > .rk-head");
   if (titleCard) panel.prepend(titleCard); // the name of the workshop stands at the top, as with the rocket
   // the panel in four chapters: understand, mission, build, test
   {
     const [understand, mission, build, check] = widget.parts;
-    book = chapters(lang, panel, [[guide, lookRow, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]], "moonbase", startLevel(store));
+    book = chapters(lang, panel, [[guide, lookRow, roverRow, roverNote, iceNote, sunNote, ...understand], [...mission], [buildRow, ...build], [...check]], "moonbase", startLevel(store));
     panel.prepend(book.bar); // the tabs at the very top: every pixel below counts
   }
 
@@ -2069,7 +2228,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     d.orbit.el = Math.max(-0.3, Math.min(1, d.orbit.el + ((d.keys.has("arrowup") ? 1 : 0) - (d.keys.has("arrowdown") ? 1 : 0)) * 0.8 * dt));
     const thr = Math.max(-1, Math.min(1, (up ? 1 : 0) - (down ? 1 : 0) + d.stick.y));
     const str = Math.max(-1, Math.min(1, (left ? 1 : 0) - (right ? 1 : 0) - d.stick.x));
-    d.v += ((thr > 0 ? thr * 16 : thr * 6) - d.v) * (1 - Math.exp(-dt * 1.5));
+    const vmax = rover.userData.vmax ?? 16;
+    d.v += ((thr > 0 ? thr * vmax : thr * vmax * 0.4) - d.v) * (1 - Math.exp(-dt * 1.5));
     d.turn += (str * 0.8 - d.turn) * (1 - Math.exp(-dt * 4));
     d.yaw += d.turn * dt * Math.min(1, 0.3 + Math.abs(d.v) / 8) * (d.v < -0.01 ? -1 : 1);
     const fx = Math.sin(d.yaw);
@@ -2081,12 +2241,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const lx = fz; // the left side
     const lz = -fx;
     const H = (a, b) => groundY(d.x + fx * a + lx * b, d.z + fz * a + lz * b);
-    const hf = H(1.8, 0);
-    const hb = H(-1.8, 0);
-    const hl = H(0, 1.75);
-    const hr = H(0, -1.75);
+    const HL = rover.userData.hl ?? 1.8; // half the wheelbase and half the track of this rover
+    const HW = rover.userData.hw ?? 1.75;
+    const hf = H(HL, 0);
+    const hb = H(-HL, 0);
+    const hl = H(0, HW);
+    const hr = H(0, -HW);
     rover.position.set(d.x, (hf + hb + hl + hr) / 4, d.z);
-    rover.rotation.set(-Math.atan2(hf - hb, 3.6), d.yaw, Math.atan2(hl - hr, 3.5), "YXZ");
+    rover.rotation.set(-Math.atan2(hf - hb, 2 * HL), d.yaw, Math.atan2(hl - hr, 2 * HW), "YXZ");
     for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / (rover.userData.wheelR ?? 0.62);
     // the camera behind and above
     const ca = Math.cos(d.orbit.az);
