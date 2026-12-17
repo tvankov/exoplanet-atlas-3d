@@ -76,7 +76,7 @@ export function mergeSims(a = {}, b = {}) {
         if (!old || number(k.t) >= number(old.t)) byId.set(k.id, k);
       }
       const custom = [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, 12);
-      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();
@@ -141,4 +141,14 @@ export function mergeState(local = {}, remote = {}) {
     xp: Math.max(number(local.xp), number(remote.xp)),
     badges: [...badges.values()],
   };
+}
+
+// the rockets on their way home: the later return time of each wins
+function awayMerge(a = {}, b = {}) {
+  const out = {};
+  for (const k of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
+    const t = Math.max(Number(a?.[k]) || 0, Number(b?.[k]) || 0);
+    if (t > Date.now() - 3600000) out[k] = t;
+  }
+  return out;
 }

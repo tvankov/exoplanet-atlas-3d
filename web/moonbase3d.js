@@ -1822,7 +1822,41 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (p.kind === "pop") p.g.scale.set(0.01, 0.01, 0.01);
     if (p.kind === "deploy") p.g.userData.deploy?.(0);
   }
+  // ---- after the delivery the rocket of a mission start lifts off again (it is on its way back and cannot be used for a few minutes)
+  let liftWait = null; // { p, t }
+  let lift = null; // { p, t }
+  function stepLift(dt) {
+    if (liftWait && !current && !queue.length) {
+      liftWait.t += dt;
+      if (liftWait.t >= (DEV ? 2 : 5)) {
+        lift = { p: liftWait.p, t: 0 };
+        liftWait = null;
+        live.makeShip = null;
+        fx.touch(lift.p.fin);
+      }
+    }
+    if (!lift) return;
+    lift.t += dt;
+    const q = lift.p;
+    const y = 0.5 * 5 * lift.t * lift.t; // a gentle start, then faster
+    q.g.position.y = q.fin.y + y;
+    q.g.position.x = q.fin.x + y * 0.04; // a slight lean on the way up
+    const bbox2 = new THREE.Box3().setFromObject(q.g);
+    flame.visible = true;
+    flame.position.set(q.g.position.x, bbox2.min.y - 1.2, q.fin.z);
+    flame.scale.set(1.1 + Math.sin(lift.t * 60) * 0.1, 1.5 + Math.sin(lift.t * 47) * 0.3, 1.1);
+    flame.rotation.x = Math.PI;
+    if (lift.t < 3) controls.target.lerp(new THREE.Vector3(q.fin.x, q.fin.y + 12 + y * 0.5, q.fin.z), 0.04);
+    if (y > 420) {
+      flame.visible = false;
+      setVisible(q, false);
+      q.state = "gone";
+      lift = null;
+      window.dispatchEvent(new CustomEvent("moonbase-liftoff"));
+    }
+  }
   function stepAnim(dt) {
+    stepLift(dt);
     if (!current) {
       if (!queue.length) return;
       startPart(queue.shift());
@@ -1846,6 +1880,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     if (t >= 1) {
       if (p.kind === "land" && live) fx.touch(p.fin);
+      if (p.key === "ship" && live?.makeShip) liftWait = { p, t: 0 }; // the rocket of the film: the cargo is unloaded, then it flies home
       p.state = "placed";
       p.g.position.copy(p.fin);
       p.g.scale.set(1, 1, 1);
