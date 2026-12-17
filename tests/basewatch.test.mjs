@@ -98,3 +98,18 @@ test("a working ice mine gives back part of the stock every day; a broken rig or
   const three = { ...h, mine: 3, supply: 3 }; // 3 mines make more than is eaten: no shortage, no stock incident
   assert.equal(step(fresh(three), three, () => 0.99).incident, null);
 });
+
+test("power: panels, reactor and battery against what the base uses; a shortage drains the energy, and without energy the air falls", async () => {
+  const { power } = await import("../web/basewatch-model.js");
+  assert.equal(power({ crew: 0, modules: 0 }).short, 0); // an empty base needs nothing
+  const rich = { crew: 2, modules: 1, solar: 200, battery: 600, reactor: 1, supply: 30 };
+  assert.equal(power(rich).short, 0);
+  const poor = { crew: 4, modules: 6, solar: 10, battery: 10, supply: 30 };
+  assert.ok(power(poor).short > 0.8);
+  const a = step({ ...fresh(poor), energy: 50 }, poor, () => 0.99);
+  assert.ok(a.energy < 50);
+  const b = step({ ...fresh(rich), energy: 50 }, rich, () => 0.99);
+  assert.equal(b.energy, 53);
+  const c = step({ ...fresh(poor), energy: 0, air: 80 }, poor, () => 0.99);
+  assert.ok(c.air < 80);
+});

@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
-import { MINE_DAYS, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
+import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
 import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
@@ -504,6 +504,13 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         meters.append(m);
       }
       watchBox.append(meters, el("p", "hint", `${wt.day} ${st.day} · ${wt.stock}: ${Math.floor(st.supplyLeft)} ${wt.days}`));
+      {
+        const pw = power(have);
+        const T = { en: ["Power", "made", "needed", "night battery", "too little power: the energy falls"], de: ["Strom", "erzeugt", "Bedarf", "Nacht-Speicher", "zu wenig Strom: die Energie sinkt"], ja: ["電力", "発電", "需要", "夜間バッテリー", "電力不足：エネルギーが減っています"], bg: ["Ток", "произвеждан", "нужен", "батерия за нощта", "малко ток: енергията пада"] }[lang] ?? ["Power", "made", "needed", "night battery", "too little power"];
+        const kw = (w) => (w / 1000).toLocaleString(lang, { maximumFractionDigits: 1 });
+        const line = el("p", `hint${pw.short > 0 ? " sims-low" : ""}`, `⚡ ${T[0]}: ${T[1]} ${kw(pw.avgW)} kW · ${T[2]} ${kw(pw.loadW)} kW · ${T[3]} ${Math.round(Math.min(1, pw.batteryRatio) * 100)} %${pw.short > 0 ? ` · ${T[4]}` : ""}`);
+        watchBox.append(line);
+      }
       if (have.mine > 0) {
         const working = st.incident?.id !== "drill";
         const T = { en: ["Ice mine", "days of stock a day", "stopped: the rig is broken"], de: ["Eis-Mine", "Tage Vorrat am Tag", "steht: der Bohrer ist kaputt"], ja: ["氷の鉱山", "日分の備蓄 / 日", "停止中：掘削機の故障"], bg: ["Ледена мина", "дни запас на ден", "спряна: сондата е повредена"] }[lang] ?? ["Ice mine", "days of stock a day", "stopped"];

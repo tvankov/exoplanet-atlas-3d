@@ -4,6 +4,8 @@
 // Time only passes while the app is open (the caller decides). Pure functions, tested in tests/basewatch.test.mjs. All numbers are model
 // assumptions for the game, not measurements.
 
+import { MODULE, CREW_W, REACTOR, MINE, SOLAR_W_M2, MONTH_H, SITES } from "./moonbase-model.js";
+
 export const DAY_MS = 30000; // one day on the base lasts 30 seconds of play
 export const START = { energy: 100, air: 100, health: 100 };
 export const CHANCE_PER_DAY = 0.09; // about one incident every 11 days of play (every 5 or 6 minutes)
@@ -38,6 +40,24 @@ export const basis = (have = {}) => ({
   supply: num(have.supply),
 });
 
+// The power of the base (the same numbers as the Moon base workshop): the panels (in sunlight, at the pole of the Moon the Sun is low), the
+// reactor and the battery against what the crew, the modules and the ice mine use. Over a month the panels only work while the Sun is up, and
+// the battery (and the reactor) carry the base through the dark spell. ratio: power made against needed, over the month; batteryRatio: how much
+// of the dark spell the battery can carry. Both 1 or more is a base that runs without a shortage.
+export function power(have, site = "pole") {
+  const b = basis(have);
+  if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0 };
+  const s = SITES[site] ?? SITES.pole;
+  const loadW = b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0);
+  const reactorW = REACTOR.w * Math.min(b.reactor, 5);
+  const lit = Math.max(0, MONTH_H - s.nightH) / MONTH_H;
+  const avgW = b.solar * SOLAR_W_M2 * s.factor * lit + reactorW;
+  const nightKwh = (Math.max(0, loadW - reactorW) * s.nightH) / 1000 / 0.8;
+  const ratio = loadW > 0 ? avgW / loadW : 1;
+  const batteryRatio = nightKwh > 0 ? b.battery / nightKwh : 1;
+  return { loadW, avgW, ratio, batteryRatio, short: Math.max(0, 1 - Math.min(ratio, batteryRatio, 1)) };
+}
+
 // the base runs when someone lives in a module there
 export const running = (have) => basis(have).crew > 0 && basis(have).modules > 0;
 
@@ -63,8 +83,14 @@ export function step(state, have, rng = Math.random) {
     const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(b));
     if (ids.length) s.incident = { id: ids[Math.floor(rng() * ids.length) % ids.length], since: s.day };
   }
-  // the energy and the air come back slowly when nothing is wrong
-  if (!s.incident) for (const k of ["energy", "air", "health"]) s[k] = clamp(num(s[k]) + 3);
+  // the energy and the air come back slowly when nothing is wrong; with too little power (panels, reactor, battery) the energy falls instead,
+  // and when it is gone the air plant stops
+  const pw = power(have);
+  if (!s.incident) {
+    s.health = clamp(num(s.health) + 3);
+    s.energy = clamp(num(s.energy) + (pw.short > 0 ? -Math.ceil(pw.short * 3) : 3));
+    s.air = clamp(num(s.air) + (s.energy <= 0 ? -3 : 3));
+  } else if (s.energy <= 0) s.air = clamp(num(s.air) - 3);
   // too weak: emergency operation, the crew is brought back to a safe level, the incident is closed with a mark
   if (s.health <= 0 || s.air <= 0) {
     s.log.unshift({ day: s.day, id: s.incident?.id ?? "emergency", how: "emergency" });
