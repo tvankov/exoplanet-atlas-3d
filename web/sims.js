@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves } from "./workshop-kit.js";
-import { running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
+import { MINE_DAYS, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
 import { progress, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
@@ -503,7 +503,12 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         m.append(el("span", "", `${label} ${Math.round(st[k])} %`), bar);
         meters.append(m);
       }
-      watchBox.append(meters, el("p", "hint", `${wt.day} ${st.day} · ${wt.stock}: ${st.supplyLeft} ${wt.days}`));
+      watchBox.append(meters, el("p", "hint", `${wt.day} ${st.day} · ${wt.stock}: ${Math.floor(st.supplyLeft)} ${wt.days}`));
+      if (have.mine > 0) {
+        const working = st.incident?.id !== "drill";
+        const T = { en: ["Ice mine", "days of stock a day", "stopped: the rig is broken"], de: ["Eis-Mine", "Tage Vorrat am Tag", "steht: der Bohrer ist kaputt"], ja: ["氷の鉱山", "日分の備蓄 / 日", "停止中：掘削機の故障"], bg: ["Ледена мина", "дни запас на ден", "спряна: сондата е повредена"] }[lang] ?? ["Ice mine", "days of stock a day", "stopped"];
+        watchBox.append(el("p", "hint", `⛏ ${T[0]}: ${working ? `+${(MINE_DAYS * Math.min(have.mine, 5)).toLocaleString(lang)} ${T[1]}` : T[2]}`));
+      }
       if (st.incident) {
         const inc = INCIDENTS[st.incident.id];
         const box2 = el("div", "sims-incident");

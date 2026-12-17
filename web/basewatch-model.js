@@ -25,6 +25,8 @@ const clamp = (x) => Math.max(0, Math.min(100, x));
 const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
 
 // what the base is made of, from what has been delivered
+export const MINE_DAYS = 0.4; // days of stock one working ice mine gives back every day
+export const STOCK_MAX = 99;
 export const basis = (have = {}) => ({
   crew: num(have.crew),
   modules: num(have.modules),
@@ -48,11 +50,14 @@ export function step(state, have, rng = Math.random) {
   const b = basis(have);
   const s = { ...state, log: [...(state.log ?? [])] };
   s.day = num(s.day) + 1;
-  s.supplyLeft = Math.max(0, num(s.supplyLeft) - 1);
+  // the stock: one day of it is eaten every day. An ice mine that works (someone is there, the rig is not broken, there is ice: at the pole of
+  // the Moon) makes water, and water is about two fifths of what a crew uses up in a day (assumption): so every mine gives back 0.4 of a day.
+  const gain = b.crew > 0 && s.incident?.id !== "drill" ? MINE_DAYS * Math.min(b.mine, 5) : 0;
+  s.supplyLeft = Math.min(STOCK_MAX, Math.max(0, num(s.supplyLeft) + gain - 1));
   if (s.supplyLeft <= 0) s.health = clamp(num(s.health) - 3); // nothing left to eat
   if (s.incident) {
     for (const [k, v] of Object.entries(INCIDENTS[s.incident.id].dmg)) s[k] = clamp(num(s[k]) - v);
-  } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0) {
+  } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0 && gain < 1) {
     s.incident = { id: "stock", since: s.day };
   } else if (rng() < CHANCE_PER_DAY) {
     const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(b));

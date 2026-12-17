@@ -85,3 +85,16 @@ test("time: days come one at a time, at most a few in one go, and the rest of a 
   const c = advance(s0, have, DAY_MS, () => 0);
   assert.ok(c.opened);
 });
+
+test("a working ice mine gives back part of the stock every day; a broken rig or an empty base gives nothing", async () => {
+  const { MINE_DAYS } = await import("../web/basewatch-model.js");
+  const h = { crew: 4, modules: 2, supply: 30, mine: 1 };
+  const s = step(fresh(h), h, () => 0.99);
+  assert.ok(Math.abs(s.supplyLeft - (30 + MINE_DAYS - 1)) < 1e-9);
+  const broken = { ...fresh(h), incident: { id: "drill", since: 1 } };
+  assert.equal(step(broken, h, () => 0.99).supplyLeft, 29);
+  const none = { ...h, mine: 0 };
+  assert.equal(step(fresh(none), none, () => 0.99).supplyLeft, 29);
+  const three = { ...h, mine: 3, supply: 3 }; // 3 mines make more than is eaten: no shortage, no stock incident
+  assert.equal(step(fresh(three), three, () => 0.99).incident, null);
+});
