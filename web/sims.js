@@ -534,7 +534,37 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         pt.title = `${TP[1]} / ${TP[2]}`;
         facts.append(pt);
         watchBox.append(meters, facts);
-        if (pw.short > 0) watchBox.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
+        // a warning always comes with what to do about it, and a button to the loading list
+        const tips = [];
+        const TIP = {
+          en: { bat: (n) => `load ${n.toLocaleString(lang)} kWh of batteries`, gen: (m, r) => `load ${m.toLocaleString(lang)} m² of panels or ${r} reactor${r > 1 ? "s" : ""}`, food: "load supplies (or an ice mine)", head: "Suggestion", go: "Load cargo" },
+          de: { bat: (n) => `${n.toLocaleString(lang)} kWh Batterien laden`, gen: (m, r) => `${m.toLocaleString(lang)} m² Solarpanele oder ${r} Reaktor${r > 1 ? "en" : ""} laden`, food: "Vorräte laden (oder eine Eis-Mine)", head: "Vorschlag", go: "Fracht laden" },
+          ja: { bat: (n) => `バッテリー ${n.toLocaleString(lang)} kWh を積む`, gen: (m, r) => `太陽電池 ${m.toLocaleString(lang)} m² か原子炉 ${r} 基を積む`, food: "備蓄を積む（または氷の鉱山）", head: "提案", go: "貨物を積む" },
+          bg: { bat: (n) => `натовари ${n.toLocaleString(lang)} kWh батерии`, gen: (m, r) => `натовари ${m.toLocaleString(lang)} m² панели или ${r} реактор${r > 1 ? "а" : ""}`, food: "натовари запаси (или ледена мина)", head: "Предложение", go: "Натовари" },
+        }[lang] ?? null;
+        const T2 = TIP ?? { bat: (n) => `load ${n} kWh of batteries`, gen: (m, r) => `load ${m} m² of panels or ${r} reactor`, food: "load supplies", head: "Suggestion", go: "Load cargo" };
+        if (pw.short > 0) {
+          watchBox.append(el("small", "sims-sub low", `⚠ ${TP[4]}`));
+          if (pw.batteryRatio < 1 && pw.addBatteryKwh > 0) tips.push(T2.bat(pw.addBatteryKwh));
+          if (pw.ratio < 1) tips.push(T2.gen(pw.addSolarM2, pw.addReactors));
+        }
+        if (stock <= 5) tips.push(T2.food);
+        if (tips.length) {
+          const row = el("div", "sims-tip");
+          row.append(el("span", "", `💡 ${T2.head}: ${tips.join(" · ")}`));
+          const go = el("button", "sims-build sims-short");
+          go.type = "button";
+          go.textContent = T2.go;
+          go.addEventListener("click", () => {
+            const fold = watchBox.closest("details.sims-plan")?.querySelector(".sims-fold");
+            if (fold) {
+              fold.open = true;
+              fold.scrollIntoView({ block: "start", behavior: "smooth" });
+            }
+          });
+          row.append(go);
+          watchBox.append(row);
+        }
       }
       if (st.incident) {
         const inc = INCIDENTS[st.incident.id];

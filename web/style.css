@@ -8782,3 +8782,16 @@ button.ch-tab.nudge {
 .sims-sub {
   font-size: 0.7rem;
 }
+
+.sims-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.82rem;
+}
+.sims-tip span {
+  flex: 1;
+  min-width: 140px;
+}

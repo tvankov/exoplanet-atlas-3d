@@ -46,7 +46,7 @@ export const basis = (have = {}) => ({
 // of the dark spell the battery can carry. Both 1 or more is a base that runs without a shortage.
 export function power(have, site = "pole") {
   const b = basis(have);
-  if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0 };
+  if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0 };
   const s = SITES[site] ?? SITES.pole;
   const loadW = b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0);
   const reactorW = REACTOR.w * Math.min(b.reactor, 5);
@@ -55,7 +55,19 @@ export function power(have, site = "pole") {
   const nightKwh = (Math.max(0, loadW - reactorW) * s.nightH) / 1000 / 0.8;
   const ratio = loadW > 0 ? avgW / loadW : 1;
   const batteryRatio = nightKwh > 0 ? b.battery / nightKwh : 1;
-  return { loadW, avgW, ratio, batteryRatio, short: Math.max(0, 1 - Math.min(ratio, batteryRatio, 1)) };
+  // what would close the gap: more battery, or more panels, or reactors (the user is told this next to the warning)
+  const gapW = Math.max(0, loadW - avgW);
+  const perM2 = SOLAR_W_M2 * s.factor * lit;
+  return {
+    loadW,
+    avgW,
+    ratio,
+    batteryRatio,
+    short: Math.max(0, 1 - Math.min(ratio, batteryRatio, 1)),
+    addBatteryKwh: Math.max(0, Math.ceil(nightKwh - b.battery)),
+    addSolarM2: gapW > 0 && perM2 > 0 ? Math.ceil(gapW / perM2) : 0,
+    addReactors: gapW > 0 ? Math.ceil(gapW / REACTOR.w) : 0,
+  };
 }
 
 // the base runs when someone lives in a module there
