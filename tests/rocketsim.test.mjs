@@ -69,3 +69,12 @@ test("stars of a challenge: the best of both sides", () => {
   const m = mergeSims({ rocket: { stars: { orbit: 2, heavy: 1 }, t: 1 } }, { rocket: { stars: { orbit: 3 }, t: 2 } }).rocket;
   assert.deepEqual(m.stars, { orbit: 3, heavy: 1 });
 });
+test("the Falcon 9 rebuilt: nine Merlin engines give the 7.6 MN SpaceX names, and the real stages reach orbit with 12 t", () => {
+  const fall = { payloadT: 12, stages: [{ engine: "MERLIN", count: 9, propT: 411 }, { engine: "MVAC", count: 1, propT: 107.5 }] };
+  const r = analyse(fall, { gravityLoss: true });
+  assert.ok(Math.abs(r.stages[0].thrust - 7.6e6) < 0.1e6);
+  assert.ok(r.lifts);
+  assert.ok(r.dv >= ORBIT_MS);
+  const ch = CHALLENGES.find((c) => c.id === "falcon9");
+  assert.ok(meets(fall, ch));
+});

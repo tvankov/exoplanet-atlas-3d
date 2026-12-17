@@ -129,7 +129,7 @@ export function simStore(explorer, id) {
   };
 }
 
-const CHALLENGE_COUNT = { rocket: 7, satellite: 6, rover: 6, moonbase: 4, station: 4 };
+const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, station: 4 };
 
 // The two groups of the list: the programmes, step by step, and everything to explore freely.
 // A programme that is not built yet stands there as "soon".

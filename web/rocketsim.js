@@ -11,6 +11,11 @@
 //   ntrs.nasa.gov 20170008946 and 20180006349), taken as 450 s; 7,775 lb (NASA RS-25 fact sheet).
 // - RL10 (ICPS): 24,750 lbf (nasa.gov, SLS); Isp about 465.5 s for the RL10B-2 (NASA Glenn, ntrs.nasa.gov 20200000446); 664 lb (NASA SLS RL10
 //   fact sheet, ICPS version).
+// - Merlin 1D (Falcon 9 first stage): 845 kN at sea level and 914 kN in vacuum, Isp 282 s and 311 s, about 470 kg (SpaceX Falcon 9 page: more than
+//   1.7 million lbf at sea level from nine engines; NASA Commercial Crew blog: over 1.8 million lbf in vacuum; engine data as listed in the
+//   public SpaceX Merlin summary). Merlin Vacuum (second stage): 981 kN, Isp 348 s (SpaceX Falcon 9 page), taken with the same mass.
+//   The Falcon 9 puts up to 22.8 t into low Earth orbit when the first stage is not recovered (SpaceX); this model, with tanks at 10 % of the
+//   propellant instead of the real 6 %, is more pessimistic and gives about 14 t.
 // The tanks and the structure are a model assumption: 10 % of the propellant. For comparison, the third stage of the Saturn V weighed 26,500 lb
 // empty with 230,000 lb of propellant (NASA press kit 1967, ntrs.nasa.gov 19670031260), about 11.5 % with its engine.
 // The orbit: the ISS moves at "five miles per second" (nasa.gov, space station facts), about 8 km/s; NASA Glenn gives about 17,000 mph for a
@@ -35,6 +40,8 @@ export const ENGINES = {
   F1: { thrustSl: 1522000 * LBF_N, thrustVac: 1748200 * LBF_N, ispSl: 265.4, ispVac: 304.1, kg: 18000 * LB_KG, colour: "#ff9a4a" },
   RS25: { thrustSl: 491000 * LBF_N, thrustVac: 491000 * LBF_N, ispSl: 450, ispVac: 450, kg: 7775 * LB_KG, colour: "#9fd0ff" },
   RL10: { thrustSl: 24750 * LBF_N, thrustVac: 24750 * LBF_N, ispSl: 465.5, ispVac: 465.5, kg: 664 * LB_KG, colour: "#c8a6ff" },
+  MERLIN: { thrustSl: 845e3, thrustVac: 914e3, ispSl: 282, ispVac: 311, kg: 470, colour: "#ffb066" },
+  MVAC: { thrustSl: 981e3, thrustVac: 981e3, ispSl: 348, ispVac: 348, kg: 470, colour: "#ffd9a0" },
 };
 export const SATURN_V = { liftoffKg: 6.2e6 * LB_KG, leoKg: 260000 * LB_KG };
 
@@ -73,6 +80,8 @@ export const CHALLENGES = [
   { id: "gravity", payloadT: 5, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   { id: "saturn", payloadT: 118, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   // the first step of the Moon programme: about what SLS Block 1 sends towards the Moon (27 t, NASA)
+  // the Falcon 9 rebuilt: nine Merlin engines under one Merlin Vacuum, about 12 t into orbit in this model (the real rocket: up to 22.8 t, SpaceX)
+  { id: "falcon9", payloadT: 12, gravityLoss: true, need: (r) => r.lifts && r.dv >= ORBIT_MS },
   { id: "mars", payloadT: 20, dvMs: MARS_MS, need: (r) => r.lifts && r.dv >= MARS_MS },
   { id: "moon", payloadT: 27, dvMs: MOON_MS, need: (r) => r.lifts && r.dv >= MOON_MS },
 ];
@@ -156,7 +165,7 @@ const TEXT = {
     moonOk: "Done! The rocket is fast enough for the way to the Moon.",
     moonSlow: "It flies, but is too slow for the Moon. It needs 10,750 m/s: try another stage with a thrifty engine.",
     moonReserve: "With a margin: at least 5 % more speed than the way to the Moon needs",
-    chShort: { mars: "Mars", moon: "Moon", liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V" },
+    chShort: { mars: "Mars", moon: "Moon", liftoff: "Liftoff", orbit: "Orbit", heavy: "Heavy", gravity: "Gravity", saturn: "Saturn V", falcon9: "Falcon 9" },
     chGoal: {
       mars: "Send 20 t towards Mars.",
       moon: "Send 27 t towards the Moon.",
@@ -165,6 +174,7 @@ const TEXT = {
       heavy: "Bring 50 t into orbit.",
       gravity: "Bring 5 t into orbit, with the loss to gravity.",
       saturn: "Bring 118 t into orbit, like the Saturn V.",
+      falcon9: "Bring 12 t into orbit with Merlin engines, like the Falcon 9.",
     },
     missionOf: (i, n) => `Mission ${i} of ${n}`,
     chkLift: "The rocket lifts off",
@@ -207,7 +217,7 @@ const TEXT = {
     statusWeak: "Too weak: the thrust is smaller than the weight, so the rocket stays on the pad. Use more engines or less propellant.",
     statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage.",
     statusOk: "That is enough for this mission. Press Launch!",
-    engineDesc: { F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
+    engineDesc: { MERLIN: "Engine of the Falcon 9 first stage: nine of them lift about 550 t. Reusable.", MVAC: "The Falcon 9 upper stage engine, with a big bell for vacuum.", F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
     twrLine: (x) => `Thrust ÷ weight: ${x} (must be above 1 to lift off)`,
     sub: "Build. Test. Launch.",
     chooseMission: "Missions",
@@ -233,12 +243,13 @@ const TEXT = {
       orbit: ["Into orbit", "1 t payload to 7.6 km/s (ideal, without losses)."],
       heavy: ["Heavy load", "50 t payload to 7.6 km/s (ideal)."],
       gravity: ["Against gravity", "5 t to 7.6 km/s, with the loss to gravity of the first stage."],
+      falcon9: ["Like the Falcon 9", "12 t to 7.6 km/s with Merlin engines and the loss to gravity. The real rocket carries up to 22.8 t (SpaceX); the model is more careful with the tanks."],
       saturn: ["Like the Saturn V", "118 t, about what the Saturn V took to low Earth orbit, with the loss to gravity."],
     },
     done: "done",
     payload: (t) => `Payload: ${t} t`,
     stageN: (i, n = 1) => `Stage ${i}${n > 1 ? (i === 1 ? " (bottom)" : i === n ? " (top)" : " (middle)") : ""}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
     count: (n) => `Engines: ${n}`,
     prop: (t) => `Propellant: ${t} t`,
     addStage: "+ Stage",
@@ -284,7 +295,7 @@ const TEXT = {
     moonOk: "Geschafft! Die Rakete ist schnell genug für den Weg zum Mond.",
     moonSlow: "Sie fliegt, ist aber zu langsam für den Mond. Sie braucht 10.750 m/s: Versuch eine weitere Raketenstufe mit sparsamem Triebwerk.",
     moonReserve: "Mit Reserve: mindestens 5 % mehr Geschwindigkeit, als der Weg zum Mond braucht",
-    chShort: { mars: "Mars", moon: "Mond", liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V" },
+    chShort: { mars: "Mars", moon: "Mond", liftoff: "Abheben", orbit: "Orbit", heavy: "Last", gravity: "Schwerkraft", saturn: "Saturn V", falcon9: "Falcon 9" },
     chGoal: {
       mars: "Schicke 20 t auf den Weg zum Mars.",
       moon: "Schicke 27 t auf den Weg zum Mond.",
@@ -293,6 +304,7 @@ const TEXT = {
       heavy: "Bringe 50 t in die Umlaufbahn.",
       gravity: "Bringe 5 t in die Umlaufbahn, mit dem Verlust an die Schwerkraft.",
       saturn: "Bringe 118 t in die Umlaufbahn, wie die Saturn V.",
+      falcon9: "Bringe 12 t mit Merlin-Triebwerken in die Umlaufbahn, wie die Falcon 9.",
     },
     missionOf: (i, n) => `Mission ${i} von ${n}`,
     chkLift: "Die Rakete hebt ab",
@@ -335,7 +347,7 @@ const TEXT = {
     statusWeak: "Zu schwach: Der Schub ist kleiner als das Gewicht, die Rakete bleibt am Boden. Nimm mehr Triebwerke oder weniger Treibstoff.",
     statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder füge eine zweite Raketenstufe hinzu.",
     statusOk: "Das reicht für diese Mission. Drücke Starten!",
-    engineDesc: { F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
+    engineDesc: { MERLIN: "Triebwerk der ersten Stufe der Falcon 9: neun davon heben etwa 550 t. Wiederverwendbar.", MVAC: "Oberstufentriebwerk der Falcon 9, mit großer Düse für das Vakuum.", F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
     twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
     sub: "Baue. Teste. Starte.",
     chooseMission: "Missionen",
@@ -361,12 +373,13 @@ const TEXT = {
       orbit: ["In den Orbit", "1 t Nutzlast auf 7,6 km/s (ideal, ohne Verluste)."],
       heavy: ["Schwere Last", "50 t Nutzlast auf 7,6 km/s (ideal)."],
       gravity: ["Gegen die Schwerkraft", "5 t auf 7,6 km/s, mit dem Verlust an die Schwerkraft in der ersten Raketenstufe."],
+      falcon9: ["Wie die Falcon 9", "12 t auf 7,6 km/s mit Merlin-Triebwerken und dem Verlust an die Schwerkraft. Die echte Rakete trägt bis 22,8 t (SpaceX); das Modell rechnet die Tanks vorsichtiger."],
       saturn: ["Wie die Saturn V", "118 t, etwa so viel, wie die Saturn V in eine niedrige Erdbahn brachte, mit dem Verlust an die Schwerkraft."],
     },
     done: "geschafft",
     payload: (t) => `Nutzlast: ${t} t`,
     stageN: (i, n = 1) => `Raketenstufe ${i}${n > 1 ? (i === 1 ? " (unten)" : i === n ? " (oben)" : " (Mitte)") : ""}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
     count: (n) => `Triebwerke: ${n}`,
     prop: (t) => `Treibstoff: ${t} t`,
     addStage: "+ Raketenstufe",
@@ -412,7 +425,7 @@ const TEXT = {
     moonOk: "成功！月へ向かうのに十分な速さです。",
     moonSlow: "飛びますが、月には遅すぎます。10,750 m/sが必要です。燃費のよいエンジンの段を追加してみよう。",
     moonReserve: "余裕あり：月へ必要な速さより5 %以上速い",
-    chShort: { mars: "火星", moon: "月", liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV" },
+    chShort: { mars: "火星", moon: "月", liftoff: "離陸", orbit: "軌道", heavy: "重い荷", gravity: "重力", saturn: "サターンV", falcon9: "ファルコン9" },
     chGoal: {
       mars: "20 tを火星へ向けて送る。",
       moon: "27 tを月へ向けて送る。",
@@ -421,6 +434,7 @@ const TEXT = {
       heavy: "50 tを軌道に乗せよう。",
       gravity: "5 tを軌道に乗せよう（重力による損失あり）。",
       saturn: "サターンVのように118 tを軌道に乗せよう。",
+      falcon9: "ファルコン9のように、マーリンエンジンで12 tを軌道に乗せよう。",
     },
     chkLift: "ロケットが離陸する",
     chkPayload: (t) => `ペイロード ${t} t 以上`,
@@ -428,7 +442,7 @@ const TEXT = {
     chooseMission: "ミッション",
     detailsTitle: "段ごとの数値",
     dvTotal: "速度 (Δv)",
-    engineDesc: { F1: "とても強力。最下段用。", RS25: "強力で燃費が良い。大型ロケット用。", RL10: "非力だが非常に燃費が良い。上段用。" },
+    engineDesc: { MERLIN: "ファルコン9の第1段エンジン。9基で約550 tを持ち上げる。再使用できる。", MVAC: "ファルコン9の上段エンジン。真空用の大きなノズル。", F1: "とても強力。最下段用。", RS25: "強力で燃費が良い。大型ロケット用。", RL10: "非力だが非常に燃費が良い。上段用。" },
     guideGoal: "地球を周回できる速さのロケットを作ろう。",
     guideTitle: "かんたんガイド",
     isp: (a) => `効率 (Isp ≈): ${a} 秒`,
@@ -477,12 +491,13 @@ const TEXT = {
       orbit: ["軌道へ", "ペイロード1 tを秒速7.6 kmに（理想値、損失なし）。"],
       heavy: ["重い荷物", "ペイロード50 tを秒速7.6 kmに（理想値）。"],
       gravity: ["重力に逆らって", "5 tを秒速7.6 kmに。第1段の重力による損失を含みます。"],
+      falcon9: ["ファルコン9のように", "マーリンエンジンで12 tを秒速7.6 kmへ(重力損失あり)。本物は最大22.8 t(SpaceX)。モデルはタンクを重めに見積もります。"],
       saturn: ["サターンVのように", "118 t。サターンVが地球低軌道に運んだ量とほぼ同じで、重力による損失を含みます。"],
     },
     done: "達成",
     payload: (t) => `ペイロード：${t} t`,
     stageN: (i) => `第${i}段`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
     count: (n) => `エンジン：${n}基`,
     prop: (t) => `推進剤：${t} t`,
     addStage: "上に段を追加",
@@ -528,7 +543,7 @@ const TEXT = {
     moonOk: "Успех! Ракетата е достатъчно бърза за пътя към Луната.",
     moonSlow: "Лети, но е твърде бавна за Луната. Трябват 10 750 m/s: добави степен с пестелив двигател.",
     moonReserve: "С резерв: поне 5 % по-висока скорост от нужната за Луната",
-    chShort: { mars: "Марс", moon: "Луна", liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V" },
+    chShort: { mars: "Марс", moon: "Луна", liftoff: "Излитане", orbit: "Орбита", heavy: "Тежък", gravity: "Гравитация", saturn: "Сатурн V", falcon9: "Falcon 9" },
     chGoal: {
       mars: "Изпрати 20 t към Марс.",
       moon: "Изпрати 27 t към Луната.",
@@ -537,6 +552,7 @@ const TEXT = {
       heavy: "Изведи 50 t в орбита.",
       gravity: "Изведи 5 t в орбита, със загубата заради гравитацията.",
       saturn: "Изведи 118 t в орбита, като Сатурн V.",
+      falcon9: "Изведи 12 t в орбита с двигатели Merlin, като Falcon 9.",
     },
     chkLift: "Ракетата излита",
     chkPayload: (t) => `Полезен товар поне ${t} t`,
@@ -544,7 +560,7 @@ const TEXT = {
     chooseMission: "Мисии",
     detailsTitle: "Числа по степени",
     dvTotal: "Скорост (Δv)",
-    engineDesc: { F1: "Много мощен. Създаден за най-долната степен.", RS25: "Мощен и икономичен. За големи ракети.", RL10: "Слаб, но много икономичен. За горните степени." },
+    engineDesc: { MERLIN: "Двигател на първата степен на Falcon 9: девет вдигат около 550 t. Многократен.", MVAC: "Двигателят на горната степен на Falcon 9, с голяма дюза за вакуум.", F1: "Много мощен. Създаден за най-долната степен.", RS25: "Мощен и икономичен. За големи ракети.", RL10: "Слаб, но много икономичен. За горните степени." },
     guideGoal: "Построй ракета, достатъчно бърза, за да обиколи Земята.",
     guideTitle: "Кратко ръководство",
     isp: (a) => `Ефективност (Isp ≈): ${a} s`,
@@ -593,12 +609,13 @@ const TEXT = {
       orbit: ["В орбита", "1 t полезен товар до 7,6 km/s (идеално, без загуби)."],
       heavy: ["Тежък товар", "50 t полезен товар до 7,6 km/s (идеално)."],
       gravity: ["Срещу гравитацията", "5 t до 7,6 km/s, със загубата от гравитацията в първата степен."],
+      falcon9: ["Като Falcon 9", "12 t до 7,6 km/s с двигатели Merlin и загубата заради гравитацията. Истинската ракета носи до 22,8 t (SpaceX); моделът смята резервоарите по-предпазливо."],
       saturn: ["Като Сатурн V", "118 t, приблизително колкото Сатурн V изведе в ниска околоземна орбита, със загубата от гравитацията."],
     },
     done: "изпълнено",
     payload: (t) => `Полезен товар: ${t} t`,
     stageN: (i) => `Степен ${i}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
     count: (n) => `Двигатели: ${n}`,
     prop: (t) => `Гориво: ${t} t`,
     addStage: "Степен отгоре",
@@ -640,7 +657,7 @@ const TEXT = {
 let svgId = 0;
 function engineArt(id, colour) {
   const n = `eg${svgId++}`;
-  const bw = { F1: 27, RS25: 21, RL10: 15 }[id] ?? 20; // half the width of the bell
+  const bw = { F1: 27, RS25: 21, RL10: 15, MERLIN: 17, MVAC: 24 }[id] ?? 20; // half the width of the bell
   const top = 24;
   const bottom = 70;
   const half = (y) => 6 + (bw - 6) * ((y - top) / (bottom - top)) ** 1.5;
@@ -698,6 +715,7 @@ const MISSION_ART = {
   orbit: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="11" fill="#2f7fd8"/><path d="M17 20q6-4 9 1t-3 8q-6 3-9-2z" fill="#4fb36a"/><ellipse cx="24" cy="25" rx="21" ry="8" transform="rotate(-24 24 25)" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-dasharray="3 3"/><rect x="38" y="9" width="7" height="4" rx="1" transform="rotate(-24 41 11)" fill="#ffd25a"/></svg>`,
   heavy: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 18h28l4 24H6z" fill="#8a96b3"/><path d="M14 18c1-6 4-9 10-9s9 3 10 9" fill="none" stroke="#cfd8ea" stroke-width="3.5" stroke-linecap="round"/><text x="24" y="37" text-anchor="middle" font-size="12" font-weight="800" fill="#0e1424">50t</text></svg>`,
   gravity: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 44q22-14 44 0v4H2z" fill="#2f7fd8"/><path d="M9 38q3-4 8-3" stroke="#4fb36a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 4c4 3 6 8 5 15h-10c-1-7 1-12 5-15z" fill="#eef3ff"/><path d="M24 4c2 2 3 4 4 6h-8c1-2 2-4 4-6z" fill="#ff5a4a"/><path d="M12 14v14m-4-4l4 4 4-4M36 14v14m-4-4l4 4 4-4" stroke="#ffb347" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 19h6l-3 8z" fill="#ffb347"/></svg>`,
+  falcon9: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="4" width="10" height="34" rx="4" fill="#e8ecf5"/><path d="M19 8q5-8 10 0z" fill="#cfd6e6"/><rect x="19" y="30" width="10" height="3" fill="#8795b3"/><path d="M17 40l4-3h6l4 3-3 6h-8z" fill="#ffb066"/><path d="M12 44l5-6 2 6z M36 44l-5-6-2 6z" fill="#8795b3"/></svg>`,
   saturn: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2c3 3 4 6 4 10H20c0-4 1-7 4-10z" fill="#eef3ff"/><rect x="20" y="12" width="8" height="8" fill="#fff"/><rect x="20" y="20" width="8" height="5" fill="#222b40"/><rect x="19" y="25" width="10" height="9" fill="#fff"/><rect x="19" y="34" width="10" height="4" fill="#222b40"/><path d="M19 38l-4 6h18l-4-6z" fill="#8795b3"/><path d="M17 44h14l-7 4z" fill="#ffb347"/><path d="M19 28v6M29 28v6" stroke="#222b40" stroke-width="1" /></svg>`,
 };
 const textOf = (lang) => ({ ...TEXT.en, ...(TEXT[lang] ?? {}) }); // a language without a new text uses the English one
