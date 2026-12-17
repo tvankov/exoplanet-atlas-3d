@@ -8669,3 +8669,15 @@ button.ch-tab.nudge {
 .sims-chip small {
   color: #a9b6d3;
 }
+
+.sims-history {
+  margin-top: 6px;
+}
+.sims-history summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #a9b6d3;
+}
+.sims-history p {
+  margin: 4px 0 0;
+}

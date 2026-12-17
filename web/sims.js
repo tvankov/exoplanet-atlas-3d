@@ -522,7 +522,14 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
         box2.append(set);
         watchBox.append(box2);
       }
-      for (const l of (st.log ?? []).slice(0, 3)) watchBox.append(el("p", "hint", `${wt.day} ${l.day}: ${incidentText(wt, id, l.id)?.[0] ?? l.id} · ${wt.how[l.how]}`));
+      // the earlier reports in a closed list: they take no room until they are wanted
+      const past = (st.log ?? []).slice(0, 8);
+      if (past.length) {
+        const hist = el("details", "sims-history");
+        hist.append(el("summary", "", `${{ en: "Earlier reports", de: "Frühere Meldungen", ja: "過去の報告", bg: "По-ранни съобщения" }[lang] ?? "Earlier reports"} (${past.length})`));
+        for (const l of past) hist.append(el("p", "hint", `${wt.day} ${l.day}: ${incidentText(wt, id, l.id)?.[0] ?? l.id} · ${wt.how[l.how]}`));
+        watchBox.append(hist);
+      }
     };
     window.addEventListener("basewatch", (e) => {
       if (!watchBox.isConnected) return;
