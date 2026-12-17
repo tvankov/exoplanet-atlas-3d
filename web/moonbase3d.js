@@ -688,7 +688,7 @@ function roverMaterials() {
   };
   roverSkin = {
     foil: mk({ map: rep(foilMap, 2, 2), bumpMap: rep(foilBump, 2, 2), bumpScale: 2.2, roughness: 0.3, metalness: 0.75 }),
-    cells: mk({ map: cellMap, bumpMap: cellBump, bumpScale: 1.2, roughness: 0.28, metalness: 0.5 }),
+    cells: mk({ map: rep(cellMap, 4, 1), bumpMap: rep(cellBump, 4, 1), bumpScale: 1.2, roughness: 0.28, metalness: 0.5 }), // the hull has four sides: the picture is laid once on each, so that the lines run straight round the corners
     panel: mk({ map: rep(panelMap, 2, 1), roughness: 0.55, metalness: 0.5 }),
     rubber: mk({ map: rep(rubberMap, 2, 1), roughness: 0.95, metalness: 0.0 }),
   };
