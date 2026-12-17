@@ -1397,7 +1397,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const K = roverMaterials();
     bx(2.7, 0.8, 3.3, K.foil, 0, 1.3, 0, g); // the lower body in gold foil
     bx(2.9, 0.12, 3.5, K.panel, 0, 0.95, 0, g);
-    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 2.15, 1.5, 4, 1), K.cells); // the tapered hull covered with solar cells
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 2.15, 1.5, 4, 24, true), K.cells); // the tapered hull covered with solar cells (cut into 24 rows: a single long trapezoid bends the straight lines of the picture where its two triangles meet)
     hull.rotation.y = Math.PI / 4;
     hull.position.y = 2.45;
     hull.castShadow = hull.receiveShadow = true;
