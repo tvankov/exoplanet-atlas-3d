@@ -188,3 +188,20 @@ test("an own mission is made for the load, an open one is changed and not double
   assert.equal(r.custom.length, 2);
   assert.ok(r.removed.includes(b.mission.id));
 });
+test("the depot lists what was built and what stands on the Moon and on Mars", async () => {
+  const { inventory } = await import("../web/moonplan-model.js");
+  assert.deepEqual(inventory({}).rockets, []);
+  assert.equal(inventory({}).delivered.moon, null);
+  const design = { site: "pole", crew: 3, modules: 2, coverM: 1, areaM2: 60, batteryKwh: 100, reactor: false, mine: false, days: 14 };
+  const inv = inventory({
+    moonbase: { last: design },
+    satellite: { projects: [{ id: "s1", name: "Relay A" }] },
+    control: { delivered: { moon: { crew: 3, modules: 2 }, mars: { crew: 0 } }, base: { moon: { day: 4, energy: 90, air: 100, health: 80 } } },
+  });
+  assert.equal(inv.satellites[0].name, "Relay A");
+  assert.equal(inv.bases.moon.modules, 2);
+  assert.equal(inv.bases.mars, null);
+  assert.equal(inv.delivered.moon.crew, 3);
+  assert.equal(inv.delivered.mars, null); // nothing but zeros
+  assert.equal(inv.reports.moon.day, 4);
+});

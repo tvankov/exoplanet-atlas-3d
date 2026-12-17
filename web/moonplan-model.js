@@ -171,3 +171,32 @@ export function upsertRocketMission(c = {}, programme, payloadT, cargoKg, launch
 export function removeMission(c = {}, id) {
   return { custom: (c.custom ?? []).filter((m) => m.id !== id), removed: [...new Set([...(c.removed ?? []), id])].slice(-50) };
 }
+
+// ---- the depot: what has been built (saved in the workshops) and what stands on the Moon and on Mars (delivered). Only a view of what is saved.
+export function inventory(sims = {}) {
+  const rockets = new Map();
+  for (const world of ["moon", "mars"]) {
+    for (const r of rocketChoices(sims, world)) {
+      const old = rockets.get(r.id) ?? { id: r.id, name: r.name, payloadT: r.payloadT, moon: false, mars: false };
+      old[world] = r.reach;
+      rockets.set(r.id, old);
+    }
+  }
+  const base = (d) => {
+    if (!d || typeof d !== "object") return null;
+    const c = clean(d);
+    return { modules: c.modules, areaM2: c.areaM2, batteryKwh: c.batteryKwh, crew: c.crew, reactor: !!c.reactor, mine: !!c.mine };
+  };
+  const have = (w) => {
+    const h = sims.control?.delivered?.[w];
+    return h && Object.values(h).some((v) => v > 0) ? h : null;
+  };
+  return {
+    rockets: [...rockets.values()],
+    rovers: roverChoices(sims),
+    satellites: (sims.satellite?.projects ?? []).filter((p) => p && typeof p.id === "string").map((p) => ({ id: p.id, name: String(p.name ?? "Satellite").slice(0, 60) })),
+    bases: { moon: base(sims.moonbase?.last), mars: base(sims.moonbase?.lastMars) },
+    delivered: { moon: have("moon"), mars: have("mars") },
+    reports: { moon: sims.control?.base?.moon ?? null, mars: sims.control?.base?.mars ?? null },
+  };
+}

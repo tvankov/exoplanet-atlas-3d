@@ -7973,12 +7973,12 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
   gap: 3px;
   top: 52px; /* stays in sight under the areas of the panel while the list is scrolled */
   z-index: 2;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   margin-bottom: 10px;
 }
 .sims-tab-art {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
 }
 .sims-tab-art svg {
   display: block;
@@ -8048,10 +8048,14 @@ body.diving #dock {
 }
 .ch-tabs.sims-tabs button.ch-tab {
   min-height: 0;
-  flex-direction: row;
+  flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  padding: 4px 6px;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 0.74rem;
+  line-height: 1.15;
+  text-align: center;
+  min-width: 0;
 }
 /* going up the list the small menu leaves, it comes back with the first move down */
 .ch-tabs.sims-tabs {
@@ -8611,4 +8615,13 @@ button.ch-tab.nudge {
   color: #fca5a5;
   font: inherit;
   cursor: pointer;
+}
+
+.sims-depot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sims-depot small {
+  white-space: pre-line;
 }
