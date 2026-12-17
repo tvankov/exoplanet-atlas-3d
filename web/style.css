@@ -8915,7 +8915,7 @@ button.ch-tab.nudge {
 .sims-road .sims-step > span {
   font-weight: 600;
 }
-.sims-road .sims-step small {
+.sims-road .sims-step .sims-chip {
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -8927,7 +8927,7 @@ button.ch-tab.nudge {
   border-color: #3fd694;
   color: #7dffc0;
 }
-.sims-road .sims-step.done small {
+.sims-road .sims-step.done .sims-chip {
   background: rgba(63, 214, 148, 0.14);
   color: #7dffc0;
 }
@@ -8942,7 +8942,7 @@ button.ch-tab.nudge {
   box-shadow: 0 0 0 0 rgba(130, 190, 255, 0.6);
   animation: road-pulse 2.2s ease-out infinite;
 }
-.sims-road .sims-step.open small {
+.sims-road .sims-step.open .sims-chip {
   background: #4a8cff;
   color: #fff;
   font-weight: 600;
@@ -8999,4 +8999,30 @@ button.ch-tab.nudge {
 }
 .sims-own[open] > summary {
   margin-bottom: 8px;
+}
+
+.sims-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.sims-step-text em {
+  font-style: normal;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9fd0ff;
+  opacity: 0.8;
+}
+.sims-step-text b {
+  font-size: 1rem;
+}
+.sims-step-text small {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  opacity: 0.7;
+}
+.sims-road .sims-step.locked .sims-step-text small {
+  display: none;
 }

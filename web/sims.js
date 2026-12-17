@@ -156,7 +156,7 @@ const PROGRAMS = {
       title: "Titan programme", sub: "Not buildable yet. This is what a base there will need:",
       needs: { flight: "A flight of about 6 years (Dragonfly: launch 2028, arrival 2034).", power: "A reactor or RTG: Saturn is 9.5 times as far from the Sun, the light there is only about 1 %.", cold: "Cold: the ground is about −179 °C.", air: "Thick air of 1.5 bar, but no oxygen: it has to be made from water ice.", drone: "A flying drone in place of a rover: the thick air carries it (Dragonfly)." },
     },
-    moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Relay round the Moon", rover: "Rover to the ice", base: "Moon base" } },
+    moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Radio bridge to the far side", rover: "Ice hunter at the south pole", base: "Base camp Artemis" }, real: { relay: "Like Queqiao (China, 2018): a satellite behind the Moon keeps the radio link to Earth open.", rover: "Like VIPER: a rover looks for water ice in craters that never see the Sun (LCROSS found it in 2009).", base: "Like NASA's Artemis Base Camp: habitat modules, power and an ice mine at the south pole." }, mission: "MISSION" },
     mars: { title: "Mars programme", steps: { rocket: "Rocket to Mars", relay: "Relay round Mars", rover: "Rover to the ice", base: "Mars base" } },
     soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
@@ -179,7 +179,7 @@ const PROGRAMS = {
       title: "Titanprogramm", sub: "Noch nicht baubar. Das braucht eine Basis dort:",
       needs: { flight: "Einen Flug von etwa 6 Jahren (Dragonfly: Start 2028, Ankunft 2034).", power: "Einen Reaktor oder RTG: Der Saturn ist 9,5-mal so weit von der Sonne weg, das Licht dort beträgt nur etwa 1 %.", cold: "Kälte: Der Boden hat etwa −179 °C.", air: "Dichte Luft von 1,5 bar, aber ohne Sauerstoff: Er muss aus Wassereis gemacht werden.", drone: "Eine Flugdrohne statt eines Rovers: Die dichte Luft trägt sie (Dragonfly)." },
     },
-    moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkrelais am Mond", rover: "Rover zum Eis", base: "Mondbasis" } },
+    moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkbrücke zur Rückseite", rover: "Eisjäger am Südpol", base: "Basislager Artemis" }, real: { relay: "Wie Queqiao (China, 2018): Ein Satellit hinter dem Mond hält den Funk zur Erde offen.", rover: "Wie VIPER: Ein Rover sucht Wassereis in Kratern, die nie Sonne sehen (LCROSS fand es 2009).", base: "Wie NASAs Artemis Base Camp: Wohnmodule, Strom und eine Eis-Mine am Südpol." }, mission: "MISSION" },
     mars: { title: "Marsprogramm", steps: { rocket: "Rakete zum Mars", relay: "Funkrelais am Mars", rover: "Rover zum Eis", base: "Marsbasis" } },
     soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
@@ -202,7 +202,7 @@ const PROGRAMS = {
       title: "タイタン計画", sub: "まだ作れません。基地に必要なもの:",
       needs: { flight: "約6年の飛行(ドラゴンフライ:2028年打ち上げ、2034年到着)。", power: "原子炉またはRTG:土星は太陽から9.5倍遠く、光は約1%しかありません。", cold: "寒さ:地表は約−179 ℃。", air: "1.5気圧の濃い大気。ただし酸素はなく、水の氷から作ります。", drone: "探査車の代わりに飛ぶドローン:濃い大気が支えます(ドラゴンフライ)。" },
     },
-    moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "月の中継衛星", rover: "氷へ向かう探査車", base: "月面基地" } },
+    moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "裏側への通信ブリッジ", rover: "南極の氷ハンター", base: "アルテミス・ベースキャンプ" }, real: { relay: "嫦娥の鵲橋（2018年）のように、月の裏側に置いた衛星が地球との通信をつなぎます。", rover: "VIPERのように、太陽の当たらないクレーターで水の氷を探します（2009年にLCROSSが確認）。", base: "NASAのアルテミス・ベースキャンプのように、居住モジュール、電力、氷の採掘を南極に置きます。" }, mission: "ミッション" },
     mars: { title: "火星計画", steps: { rocket: "火星へのロケット", relay: "火星の中継衛星", rover: "氷へ向かう探査車", base: "火星基地" } },
     soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
@@ -225,7 +225,7 @@ const PROGRAMS = {
       title: "Програма Титан", sub: "Още не може да се построи. Това трябва на една база там:",
       needs: { flight: "Полет от около 6 години (Dragonfly: старт 2028, пристигане 2034).", power: "Реактор или РИТЕГ: Сатурн е 9,5 пъти по-далеч от Слънцето, светлината там е само около 1 %.", cold: "Студ: повърхността е около −179 °C.", air: "Гъст въздух от 1,5 bar, но без кислород: прави се от воден лед.", drone: "Летящ дрон вместо роувър: гъстият въздух го носи (Dragonfly)." },
     },
-    moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Реле при Луната", rover: "Роувър към леда", base: "Лунна база" } },
+    moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Радиомост към обратната страна", rover: "Ловец на лед на южния полюс", base: "Базов лагер Артемида" }, real: { relay: "Като Цюецяо (Китай, 2018): спътник зад Луната поддържа връзката със Земята.", rover: "Като VIPER: роувър търси воден лед в кратери, които никога не виждат Слънцето (LCROSS го откри през 2009).", base: "Като Artemis Base Camp на НАСА: жилищни модули, ток и ледена мина на южния полюс." }, mission: "МИСИЯ" },
     mars: { title: "Марсианска програма", steps: { rocket: "Ракета към Марс", relay: "Реле при Марс", rover: "Роувър към леда", base: "Марсианска база" } },
     soon: { europa: ["Програма Европа", "Орбитална сонда и спускаем апарат, който пробива леда."], asteroid: ["Програма Астероиди", "Откриване, отклоняване и добив от астероиди."] },
   },
@@ -419,7 +419,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       const row = el("button", `sims-step${step.done ? " done" : step.open ? " open" : " locked"}`);
       row.type = "button";
       row.disabled = !step.open;
-      row.append(el("i", "", step.done ? "✓" : step.open ? String(i + 2) : "🔒"), el("span", "", plan[id].steps[step.id]), el("small", "", step.done ? plan.done : step.open ? plan.go : plan.locked));
+      const text = el("span", "sims-step-text");
+      text.append(el("em", "", `${plan[id].mission ?? ""} ${i + 2}`.trim()), el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""));
+      row.append(el("i", "", step.done ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.done ? plan.done : step.open ? plan.go : plan.locked));
       row.addEventListener("click", () => {
         wantMission(step.mission);
         enter(row, SIMS.find((x) => x.id === step.sim));
