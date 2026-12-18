@@ -138,14 +138,14 @@ const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, statio
 // A programme that is not built yet stands there as "soon".
 const PROGRAMS = {
   en: {
-    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", stage: { build: "Build", send: "Send", arrive: "On the Moon", arrived: "arrived", buildGo: "Build ›", sendGo: "Send ›" }, go: "Continue ›", done: "done", locked: "locked",
+    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", stage: { startGo: "Start ›", build: "Build", send: "Send", arrive: "On the Moon", arrived: "arrived", buildGo: "Build ›", sendGo: "Send ›" }, go: "Continue ›", done: "done", locked: "locked",
     cargo: {
       head: "Cargo list", there: "delivered", need: "needed", opt: "optional", on: "in the base", off: "left out", done: "done", todo: "to do", kg: "kg",
       base: (kg) => `The base with its supplies weighs ${kg} kg.`,
       launches: (n, t) => `It takes ${n} launches of your rocket (${t} t each).`,
       noRocket: "Build a rocket for this programme first: then you see how many launches it takes.",
       example: "Example base, until you save your own.", mine: "From your last saved base.",
-      items: { crew: "Crew (people)", rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine" },
+      items: { crew: "Crew (people)", rocket: "Rocket", relay: "Relay satellite", rover: "Rover", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" },
     },
     depot: {"tab": "Depot", "build": "Build", "load": "Load cargo", "built": "Built", "rockets": "Rockets", "rovers": "Rovers", "sats": "Satellites", "bases": "Base designs", "there": "On the Moon and Mars", "orbitOnly": "orbit only", "world": {"moon": "Moon", "mars": "Mars"}, "day": "Day", "noneBuilt": "Nothing saved yet. Build rockets, rovers and satellites in the workshops.", "noneThere": "Nothing has landed yet. Load cargo in mission control and start the mission."},
     load: {
@@ -156,19 +156,19 @@ const PROGRAMS = {
       title: "Titan programme", sub: "Not buildable yet. This is what a base there will need:",
       needs: { flight: "A flight of about 6 years (Dragonfly: launch 2028, arrival 2034).", power: "A reactor or RTG: Saturn is 9.5 times as far from the Sun, the light there is only about 1 %.", cold: "Cold: the ground is about −179 °C.", air: "Thick air of 1.5 bar, but no oxygen: it has to be made from water ice.", drone: "A flying drone in place of a rover: the thick air carries it (Dragonfly)." },
     },
-    moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Radio bridge to the far side", rover: "Ice hunter at the south pole", base: "Base camp Artemis" }, real: { relay: "Like Queqiao (China, 2018): a satellite behind the Moon keeps the radio link to Earth open.", rover: "Like VIPER: a rover looks for water ice in craters that never see the Sun (LCROSS found it in 2009).", base: "Like NASA's Artemis Base Camp: habitat modules, power and an ice mine at the south pole." }, mission: "MISSION" },
+    moon: { title: "Moon programme", steps: { rocket: "Rocket to the Moon", relay: "Radio bridge to the far side", rover: "Ice hunter at the south pole", base: "Base camp Artemis", survey: "Choose the landing site", power: "Power plant for the lunar night", ice: "Ice mine", ltv: "Moon car for the crew", farm: "Greenhouse", scope: "Radio telescope on the far side" }, real: { relay: "Like Queqiao (China, 2018): a satellite behind the Moon keeps the radio link to Earth open.", rover: "Like VIPER: a rover looks for water ice in craters that never see the Sun (LCROSS found it in 2009).", base: "Like NASA's Artemis Base Camp: habitat modules, power and an ice mine at the south pole.", survey: "Like LRO (NASA, since 2009): an orbiter maps the south pole, and you choose where the base stands.", power: "Like NASA's Fission Surface Power: a reactor gives power when the Sun is gone for 14 days.", ice: "Like NASA's ISRU experiments: ice becomes water, air to breathe and fuel.", ltv: "Like the Lunar Terrain Vehicle of Artemis: two astronauts drive far beyond the base.", farm: "Like the plant experiments on the ISS: fresh food and oxygen from your own harvest.", scope: "Like LuSEE-Night: behind the Moon it is radio-silent, ideal to listen to the early universe." }, mission: "MISSION" },
     mars: { title: "Mars programme", steps: { rocket: "Rocket to Mars", relay: "Relay round Mars", rover: "Rover to the ice", base: "Mars base" } },
     soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
   de: {
-    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", stage: { build: "Bauen", send: "Senden", arrive: "Auf dem Mond", arrived: "angekommen", buildGo: "Bauen ›", sendGo: "Senden ›" }, go: "Weiter ›", done: "geschafft", locked: "gesperrt",
+    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", stage: { startGo: "Starten ›", build: "Bauen", send: "Senden", arrive: "Auf dem Mond", arrived: "angekommen", buildGo: "Bauen ›", sendGo: "Senden ›" }, go: "Weiter ›", done: "geschafft", locked: "gesperrt",
     cargo: {
       head: "Frachtliste", there: "geliefert", need: "nötig", opt: "wahlweise", on: "in der Basis", off: "weggelassen", done: "geschafft", todo: "offen", kg: "kg",
       base: (kg) => `Die Basis mit Vorrat wiegt ${kg} kg.`,
       launches: (n, t) => `Es braucht ${n} Starts deiner Rakete (je ${t} t).`,
       noRocket: "Baue zuerst eine Rakete für dieses Programm: dann siehst du, wie viele Starts nötig sind.",
       example: "Beispiel-Basis, bis du deine eigene speicherst.", mine: "Aus deiner zuletzt gespeicherten Basis.",
-      items: { crew: "Besatzung (Menschen)", rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine" },
+      items: { crew: "Besatzung (Menschen)", rocket: "Rakete", relay: "Relais-Satellit", rover: "Rover", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" },
     },
     depot: {"tab": "Lager", "build": "Bauen", "load": "Fracht laden", "built": "Gebaut", "rockets": "Raketen", "rovers": "Rover", "sats": "Satelliten", "bases": "Basis-Entwürfe", "there": "Auf Mond und Mars", "orbitOnly": "nur Orbit", "world": {"moon": "Mond", "mars": "Mars"}, "day": "Tag", "noneBuilt": "Noch nichts gespeichert. Baue Raketen, Rover und Satelliten in den Werkstätten.", "noneThere": "Noch ist nichts gelandet. Lade in Mission Control Fracht und starte die Mission."},
     load: {
@@ -179,19 +179,19 @@ const PROGRAMS = {
       title: "Titanprogramm", sub: "Noch nicht baubar. Das braucht eine Basis dort:",
       needs: { flight: "Einen Flug von etwa 6 Jahren (Dragonfly: Start 2028, Ankunft 2034).", power: "Einen Reaktor oder RTG: Der Saturn ist 9,5-mal so weit von der Sonne weg, das Licht dort beträgt nur etwa 1 %.", cold: "Kälte: Der Boden hat etwa −179 °C.", air: "Dichte Luft von 1,5 bar, aber ohne Sauerstoff: Er muss aus Wassereis gemacht werden.", drone: "Eine Flugdrohne statt eines Rovers: Die dichte Luft trägt sie (Dragonfly)." },
     },
-    moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkbrücke zur Rückseite", rover: "Eisjäger am Südpol", base: "Basislager Artemis" }, real: { relay: "Wie Queqiao (China, 2018): Ein Satellit hinter dem Mond hält den Funk zur Erde offen.", rover: "Wie VIPER: Ein Rover sucht Wassereis in Kratern, die nie Sonne sehen (LCROSS fand es 2009).", base: "Wie NASAs Artemis Base Camp: Wohnmodule, Strom und eine Eis-Mine am Südpol." }, mission: "MISSION" },
+    moon: { title: "Mondprogramm", steps: { rocket: "Rakete zum Mond", relay: "Funkbrücke zur Rückseite", rover: "Eisjäger am Südpol", base: "Basislager Artemis", survey: "Landeplatz erkunden", power: "Kraftwerk für die Mondnacht", ice: "Eis-Mine", ltv: "Mondauto für die Besatzung", farm: "Gewächshaus", scope: "Radioteleskop auf der Rückseite" }, real: { relay: "Wie Queqiao (China, 2018): Ein Satellit hinter dem Mond hält den Funk zur Erde offen.", rover: "Wie VIPER: Ein Rover sucht Wassereis in Kratern, die nie Sonne sehen (LCROSS fand es 2009).", base: "Wie NASAs Artemis Base Camp: Wohnmodule, Strom und eine Eis-Mine am Südpol.", survey: "Wie LRO (NASA, seit 2009): Ein Orbiter kartiert den Südpol, und du wählst, wo die Basis steht.", power: "Wie NASAs Fission Surface Power: Ein Reaktor liefert Strom, wenn 14 Tage keine Sonne scheint.", ice: "Wie die ISRU-Versuche der NASA: Aus Eis werden Wasser, Atemluft und Treibstoff.", ltv: "Wie das Lunar Terrain Vehicle von Artemis: Zwei Astronauten fahren weit über die Basis hinaus.", farm: "Wie die Pflanzen-Versuche auf der ISS: Frisches Essen und Sauerstoff aus eigener Ernte.", scope: "Wie LuSEE-Night: Hinter dem Mond herrscht Funkstille, ideal zum Lauschen ins frühe Universum." }, mission: "MISSION" },
     mars: { title: "Marsprogramm", steps: { rocket: "Rakete zum Mars", relay: "Funkrelais am Mars", rover: "Rover zum Eis", base: "Marsbasis" } },
     soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
   ja: {
-    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", stage: { build: "製作", send: "打ち上げ", arrive: "月面に到着", arrived: "到着済み", buildGo: "作る ›", sendGo: "送る ›" }, go: "進む ›", done: "達成", locked: "未開放",
+    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", stage: { startGo: "開始 ›", build: "製作", send: "打ち上げ", arrive: "月面に到着", arrived: "到着済み", buildGo: "作る ›", sendGo: "送る ›" }, go: "進む ›", done: "達成", locked: "未開放",
     cargo: {
       head: "貨物リスト", there: "配達済み", need: "必須", opt: "任意", on: "基地に入れる", off: "入れない", done: "達成", todo: "未了", kg: "kg",
       base: (kg) => `備蓄を含めた基地の重さは${kg} kgです。`,
       launches: (n, t) => `あなたのロケット(1回${t} t)で${n}回の打ち上げが必要です。`,
       noRocket: "まずこの計画用のロケットを作りましょう。必要な打ち上げ回数が分かります。",
       example: "自分の基地を保存するまでは見本の基地です。", mine: "最後に保存した基地から。",
-      items: { crew: "乗組員", rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機" },
+      items: { crew: "乗組員", rocket: "ロケット", relay: "中継衛星", rover: "探査車", modules: "居住モジュール", solar: "太陽電池パネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", ltv: "月面車", greenhouse: "温室", telescope: "電波望遠鏡" },
     },
     depot: {"tab": "倉庫", "build": "作る", "load": "貨物を積む", "built": "作ったもの", "rockets": "ロケット", "rovers": "探査車", "sats": "衛星", "bases": "基地の設計", "there": "月と火星", "orbitOnly": "軌道まで", "world": {"moon": "月", "mars": "火星"}, "day": "日目", "noneBuilt": "まだ保存されたものはありません。工房でロケット・探査車・衛星を作りましょう。", "noneThere": "まだ何も着陸していません。ミッションコントロールで貨物を積んで開始しましょう。"},
     load: {
@@ -202,19 +202,19 @@ const PROGRAMS = {
       title: "タイタン計画", sub: "まだ作れません。基地に必要なもの:",
       needs: { flight: "約6年の飛行(ドラゴンフライ:2028年打ち上げ、2034年到着)。", power: "原子炉またはRTG:土星は太陽から9.5倍遠く、光は約1%しかありません。", cold: "寒さ:地表は約−179 ℃。", air: "1.5気圧の濃い大気。ただし酸素はなく、水の氷から作ります。", drone: "探査車の代わりに飛ぶドローン:濃い大気が支えます(ドラゴンフライ)。" },
     },
-    moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "裏側への通信ブリッジ", rover: "南極の氷ハンター", base: "アルテミス・ベースキャンプ" }, real: { relay: "嫦娥の鵲橋（2018年）のように、月の裏側に置いた衛星が地球との通信をつなぎます。", rover: "VIPERのように、太陽の当たらないクレーターで水の氷を探します（2009年にLCROSSが確認）。", base: "NASAのアルテミス・ベースキャンプのように、居住モジュール、電力、氷の採掘を南極に置きます。" }, mission: "ミッション" },
+    moon: { title: "月面計画", steps: { rocket: "月へのロケット", relay: "裏側への通信ブリッジ", rover: "南極の氷ハンター", base: "アルテミス・ベースキャンプ", survey: "着陸地点をえらぶ", power: "月の夜のための発電所", ice: "氷の採掘場", ltv: "乗組員のための月面車", farm: "温室", scope: "裏側の電波望遠鏡" }, real: { relay: "嫦娥の鵲橋（2018年）のように、月の裏側に置いた衛星が地球との通信をつなぎます。", rover: "VIPERのように、太陽の当たらないクレーターで水の氷を探します（2009年にLCROSSが確認）。", base: "NASAのアルテミス・ベースキャンプのように、居住モジュール、電力、氷の採掘を南極に置きます。", survey: "NASAのLRO（2009年から）のように、周回機が南極を地図にし、基地の場所をあなたが選びます。", power: "NASAの月面核分裂発電のように、14日間太陽がなくても電気をつくります。", ice: "NASAのISRU実験のように、氷から水、空気、燃料をつくります。", ltv: "アルテミスの月面車のように、2人の宇宙飛行士が基地の遠くまで走ります。", farm: "ISSの植物実験のように、自分たちの収穫で新鮮な食べ物と酸素を得ます。", scope: "LuSEE-Nightのように、月の裏側は電波が静かで、初期宇宙を聞くのに最適です。" }, mission: "ミッション" },
     mars: { title: "火星計画", steps: { rocket: "火星へのロケット", relay: "火星の中継衛星", rover: "氷へ向かう探査車", base: "火星基地" } },
     soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
   bg: {
-    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", stage: { build: "Строене", send: "Изпращане", arrive: "На Луната", arrived: "пристигнал", buildGo: "Строй ›", sendGo: "Изпрати ›" }, go: "Напред ›", done: "готово", locked: "заключено",
+    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", stage: { startGo: "Старт ›", build: "Строене", send: "Изпращане", arrive: "На Луната", arrived: "пристигнал", buildGo: "Строй ›", sendGo: "Изпрати ›" }, go: "Напред ›", done: "готово", locked: "заключено",
     cargo: {
       head: "Списък на товара", there: "доставено", need: "нужно", opt: "по избор", on: "в базата", off: "пропуснато", done: "готово", todo: "предстои", kg: "kg",
       base: (kg) => `Базата със запасите тежи ${kg} kg.`,
       launches: (n, t) => `Трябват ${n} изстрелвания на твоята ракета (по ${t} t).`,
       noRocket: "Първо построй ракета за тази програма: тогава ще видиш колко изстрелвания трябват.",
       example: "Примерна база, докато запазиш своя.", mine: "От последната ти запазена база.",
-      items: { crew: "Екипаж (хора)", rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед" },
+      items: { crew: "Екипаж (хора)", rocket: "Ракета", relay: "Реле-спътник", rover: "Роувър", modules: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Мина за лед", ltv: "Лунна кола", greenhouse: "Оранжерия", telescope: "Радиотелескоп" },
     },
     depot: {"tab": "Склад", "build": "Построй", "load": "Натовари", "built": "Построено", "rockets": "Ракети", "rovers": "Роувъри", "sats": "Спътници", "bases": "Проекти на бази", "there": "На Луната и Марс", "orbitOnly": "само орбита", "world": {"moon": "Луната", "mars": "Марс"}, "day": "Ден", "noneBuilt": "Още няма запазено. Построй ракети, роувъри и спътници в работилниците.", "noneThere": "Още нищо не е кацнало. Натовари товар в мисиен контрол и стартирай мисията."},
     load: {
@@ -225,7 +225,7 @@ const PROGRAMS = {
       title: "Програма Титан", sub: "Още не може да се построи. Това трябва на една база там:",
       needs: { flight: "Полет от около 6 години (Dragonfly: старт 2028, пристигане 2034).", power: "Реактор или РИТЕГ: Сатурн е 9,5 пъти по-далеч от Слънцето, светлината там е само около 1 %.", cold: "Студ: повърхността е около −179 °C.", air: "Гъст въздух от 1,5 bar, но без кислород: прави се от воден лед.", drone: "Летящ дрон вместо роувър: гъстият въздух го носи (Dragonfly)." },
     },
-    moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Радиомост към обратната страна", rover: "Ловец на лед на южния полюс", base: "Базов лагер Артемида" }, real: { relay: "Като Цюецяо (Китай, 2018): спътник зад Луната поддържа връзката със Земята.", rover: "Като VIPER: роувър търси воден лед в кратери, които никога не виждат Слънцето (LCROSS го откри през 2009).", base: "Като Artemis Base Camp на НАСА: жилищни модули, ток и ледена мина на южния полюс." }, mission: "МИСИЯ" },
+    moon: { title: "Лунна програма", steps: { rocket: "Ракета към Луната", relay: "Радиомост към обратната страна", rover: "Ловец на лед на южния полюс", base: "Базов лагер Артемида", survey: "Избор на място за кацане", power: "Електроцентрала за лунната нощ", ice: "Ледена мина", ltv: "Лунна кола за екипажа", farm: "Оранжерия", scope: "Радиотелескоп на обратната страна" }, real: { relay: "Като Цюецяо (Китай, 2018): спътник зад Луната поддържа връзката със Земята.", rover: "Като VIPER: роувър търси воден лед в кратери, които никога не виждат Слънцето (LCROSS го откри през 2009).", base: "Като Artemis Base Camp на НАСА: жилищни модули, ток и ледена мина на южния полюс.", survey: "Като LRO (НАСА, от 2009): орбитър картографира южния полюс, а ти избираш къде да е базата.", power: "Като Fission Surface Power на НАСА: реактор дава ток, когато 14 дни няма Слънце.", ice: "Като ISRU опитите на НАСА: от леда стават вода, въздух и гориво.", ltv: "Като Lunar Terrain Vehicle на Артемида: двама астронавти пътуват далеч от базата.", farm: "Като опитите с растения на МКС: пресна храна и кислород от собствена реколта.", scope: "Като LuSEE-Night: зад Луната е радиотишина, идеално за слушане на ранната Вселена." }, mission: "МИСИЯ" },
     mars: { title: "Марсианска програма", steps: { rocket: "Ракета към Марс", relay: "Реле при Марс", rover: "Роувър към леда", base: "Марсианска база" } },
     soon: { europa: ["Програма Европа", "Орбитална сонда и спускаем апарат, който пробива леда."], asteroid: ["Програма Астероиди", "Откриване, отклоняване и добив от астероиди."] },
   },
@@ -259,6 +259,9 @@ const ICONS = {
   supply: ICON('<path d="M4 9l8-4 8 4v10l-8 3-8-3z"/><path d="M4 9l8 4 8-4M12 13v9"/>'),
   day: ICON('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
   power: ICON('<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'),
+  ltv: ICON('<path d="M3 15h18l-2-5h-5l-2-3H8L6 10H4z"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/>'),
+  greenhouse: ICON('<path d="M3 20V11l9-7 9 7v9z"/><path d="M12 20v-6M12 15c-3 0-4-2-4-4 3 0 4 2 4 4zM12 15c3 0 4-2 4-4-3 0-4 2-4 4z"/>'),
+  telescope: ICON('<path d="M12 3v11M7 21l5-7 5 7M5 8a7 7 0 0 0 14 0"/><path d="M8 6l4 2 4-2"/>'),
   relay: ICON('<path d="M5 17a8 8 0 0 1 14-5l-6 4z"/><path d="M12 16v5M9 21h6M15 8l3-3"/>'),
 };
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it).
@@ -400,21 +403,26 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   let openOne = true;
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
   const LOCKED = new Set(["mars"]);
+const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when their mission is open
 const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
   for (const id of Object.keys(PROGRAMMES)) {
     if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
-    const steps = missions(explorer.getState().sims, id); // the rocket belongs to the mission preparation (it is no mission of its own)
-    const count = steps.filter((x) => x.arrived).length;
+    const first = missions(explorer.getState().sims, id); // the rocket belongs to the mission preparation (it is no mission of its own)
     const box = el("details", "sims-plan");
-    box.open = openOne && count < steps.length;
+    box.open = openOne && first.filter((x) => x.arrived).length < first.length;
     if (box.open) openOne = false;
     const head = el("summary", "");
-    head.append(el("strong", "", plan[id].title), el("small", "", `${count} / ${steps.length}`));
+    const counter = el("small", "", "");
+    head.append(el("strong", "", plan[id].title), counter);
     box.append(head);
     // the road of the programme: a line with a station for every step (done, the one that is next, the ones that wait)
     const road = el("div", "sims-road");
     box.append(road);
+    const drawRoad = () => {
+    const steps = missions(explorer.getState().sims, id);
+    counter.textContent = `${steps.filter((x) => x.arrived).length} / ${steps.length}`;
+    road.replaceChildren();
     steps.forEach((step, i) => {
       const row = el("button", `sims-step${step.arrived ? " done" : step.open ? " open" : " locked"}`);
       row.type = "button";
@@ -422,14 +430,19 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       const text = el("span", "sims-step-text");
       // the three stages of a mission: built in the workshop, sent with the rocket, arrived on the Moon
       const pips = el("span", "sims-pips");
-      for (const [k, label, ok] of [["build", plan.stage.build, step.built], ["send", plan.stage.arrive, step.arrived]]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
+      for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ["send", plan.stage.arrive, step.arrived]]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
       text.append(el("em", "", `${plan[id].mission ?? ""} ${i + 2}`.trim()), el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
-      row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.arrived ? plan.stage.arrived : step.stage === "send" ? plan.stage.sendGo : step.open ? plan.stage.buildGo : plan.locked));
+      row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.arrived ? plan.stage.arrived : step.stage === "send" ? (step.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : step.open ? plan.stage.buildGo : plan.locked));
       row.addEventListener("click", () => {
+        if (step.stage === "send" && step.kind === "survey") {
+          // the orbiter: a flight over the south pole, then the choice of the landing site
+          import("./surveyscene.js").then((m) => m.playSurvey({ lang, onChoose: (site) => (control.set((c) => ((c.survey ??= {})[id] = site)), drawRoad()) })).catch(() => {});
+          return;
+        }
         if (step.stage === "send") {
           // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
           const big = 1e9; // (the list holds it to what is left to send)
-          const want = step.id === "relay" ? { relay: 1 } : step.id === "rover" ? { rover: 1 } : { crew: big, modules: big, solar: big, battery: big };
+          const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big };
           control.set((c) => ((c.loading ??= {})[id] = want)); // only this mission goes in the list
           drawLoad();
           loadWrap.open = true;
@@ -441,6 +454,8 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       });
       road.append(row);
     });
+    };
+    drawRoad();
     // the cargo list: what goes there, and how many launches carry it
     const cg = plan.cargo;
     // (the list of the cargo and the loading are one card: see below)
@@ -651,7 +666,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       const chosen = choices.find((c) => c.id === sims.control?.roverPick?.[id]) ?? choices[0] ?? null;
       const open = sims.control?.base?.[id]?.incident;
       // on top of the design: spare parts for an incident, and what the base is short of (power) or eats every day (stock)
-      const pl = cargoPlan(designed, id, chosen, spareFor(have, open));
+      const openItems = {};
+      for (const ms of missions(sims, id)) if (ms.item && ms.open && !ms.arrived && ms.stage !== "locked") openItems[ms.item] = true; // the items whose mission is open can go
+      const pl = cargoPlan(designed, id, chosen, spareFor(have, open), openItems);
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rockets = rocketChoices(sims, id).filter((r) => r.reach); // only the rockets that are allowed for this mission (they have the speed for the way)
       // a rocket that has just flown a mission is on its way back for a few minutes
@@ -742,7 +759,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
         const pic = el("span", "sims-ico");
         pic.innerHTML = ICONS[item] ?? ""; // (fixed markup)
         row.append(pic, name, stepper);
-        if (pl[item].need > 0 || pl[item].extra || item === "supply") loadBox.append(row);
+        if ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply") loadBox.append(row);
       }
       loadBox.append(el("p", "hint sims-baseline", cg.base(Math.round(manifest(sims, id).baseKg).toLocaleString(lang)) + " " + (designed ? cg.mine : cg.example)));
       if (shp.perLaunchKg) loadBox.append(el("p", "hint", ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang))));
@@ -803,6 +820,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
         };
         const refresh = () => {
           msg = ld.sent(shp.launches.toLocaleString(lang));
+          drawRoad();
           drawLoad();
           drawWatch();
         };

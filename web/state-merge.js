@@ -76,7 +76,7 @@ export function mergeSims(a = {}, b = {}) {
         if (!old || number(k.t) >= number(old.t)) byId.set(k.id, k);
       }
       const custom = [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, 12);
-      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), survey: { ...(x.survey ?? {}), ...(y.survey ?? {}) }, t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();

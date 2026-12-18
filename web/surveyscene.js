@@ -1,0 +1,289 @@
+// Mission "choose the landing site": an orbiter flies over the south pole of the Moon and maps it; then three places are found and the player picks
+// where the base will stand. (The places are real: Shackleton crater rim and Malapert massif at the south pole, Mare Tranquillitatis where Apollo 11
+// landed. The descriptions are short facts; the choice is saved and shown in the base.)
+import * as THREE from "three";
+
+const SITES = {
+  shackleton: { lat: -89.5, lon: 0 },
+  malapert: { lat: -85.9, lon: 0.1 },
+  mare: { lat: 8.5, lon: 31.4 },
+};
+
+const TEXT = {
+  en: {
+    kicker: "MISSION 3",
+    title: "Choose the landing site",
+    skip: "Skip",
+    cap: ["The orbiter reaches the Moon", "It flies over the poles and measures the ground with a laser", "Mapping the south pole …", "Three places are possible. Where should the base stand?"],
+    pick: "Tap a place",
+    go: "Build the base here",
+    chosen: (n) => `Landing site chosen: ${n}`,
+    sites: {
+      shackleton: { name: "Shackleton crater rim", facts: "A crater 21 km wide and 4 km deep. Its floor never sees the Sun and holds ice. The rim is lit most of the year: good for solar power.", tags: ["❄ ice nearby", "☀ long daylight"] },
+      malapert: { name: "Malapert massif", facts: "A mountain about 5 km high near the south pole. From its top Earth is almost always in view: the radio link is easy.", tags: ["📡 Earth in view", "☀ long daylight"] },
+      mare: { name: "Mare Tranquillitatis", facts: "A flat plain of lava where Apollo 11 landed in 1969. Easy to land, but no ice and a night that lasts 14 days.", tags: ["🛬 flat", "🌑 14-day night"] },
+    },
+  },
+  de: {
+    kicker: "MISSION 3",
+    title: "Landeplatz erkunden",
+    skip: "Überspringen",
+    cap: ["Der Orbiter erreicht den Mond", "Er fliegt über die Pole und misst den Boden mit einem Laser", "Der Südpol wird kartiert …", "Drei Orte kommen in Frage. Wo soll die Basis stehen?"],
+    pick: "Tippe einen Ort an",
+    go: "Basis hier bauen",
+    chosen: (n) => `Landeplatz gewählt: ${n}`,
+    sites: {
+      shackleton: { name: "Rand des Shackleton-Kraters", facts: "Ein Krater, 21 km breit und 4 km tief. Sein Boden sieht nie die Sonne und enthält Eis. Der Rand liegt fast das ganze Jahr im Licht: gut für Solarstrom.", tags: ["❄ Eis in der Nähe", "☀ lange Tage"] },
+      malapert: { name: "Malapert-Berg", facts: "Ein etwa 5 km hoher Berg nahe dem Südpol. Von oben sieht man die Erde fast immer: Der Funkkontakt ist einfach.", tags: ["📡 Erde in Sicht", "☀ lange Tage"] },
+      mare: { name: "Mare Tranquillitatis", facts: "Eine flache Lavaebene, auf der 1969 Apollo 11 landete. Leicht zu landen, aber ohne Eis und mit einer Nacht von 14 Tagen.", tags: ["🛬 flach", "🌑 14 Tage Nacht"] },
+    },
+  },
+  ja: {
+    kicker: "ミッション3",
+    title: "着陸地点をえらぶ",
+    skip: "スキップ",
+    cap: ["周回機が月に到着", "極の上を飛び、レーザーで地面を測ります", "南極を地図にしています …", "候補は3か所。基地はどこに建てますか？"],
+    pick: "場所をタップ",
+    go: "ここに基地を建てる",
+    chosen: (n) => `着陸地点: ${n}`,
+    sites: {
+      shackleton: { name: "シャクルトン・クレーターの縁", facts: "幅21km、深さ4kmのクレーター。底は太陽が当たらず氷があります。縁は一年のほとんどが日なた。太陽電池に向いています。", tags: ["❄ 近くに氷", "☀ 日照が長い"] },
+      malapert: { name: "マラパート山", facts: "南極近くの高さ約5kmの山。頂上からはほぼいつも地球が見え、通信が簡単です。", tags: ["📡 地球が見える", "☀ 日照が長い"] },
+      mare: { name: "静かの海", facts: "1969年にアポロ11号が着陸した平らな溶岩の平原。着陸は簡単ですが、氷はなく、夜が14日続きます。", tags: ["🛬 平ら", "🌑 夜が14日"] },
+    },
+  },
+  bg: {
+    kicker: "МИСИЯ 3",
+    title: "Избор на място за кацане",
+    skip: "Пропусни",
+    cap: ["Орбитърът достига Луната", "Прелита над полюсите и мери терена с лазер", "Картографира се южният полюс …", "Възможни са три места. Къде да е базата?"],
+    pick: "Докосни място",
+    go: "Строй базата тук",
+    chosen: (n) => `Избрано място: ${n}`,
+    sites: {
+      shackleton: { name: "Ръбът на кратер Шакълтън", facts: "Кратер, широк 21 км и дълбок 4 км. Дъното му никога не вижда Слънцето и има лед. Ръбът е огрян почти цялата година: добър за соларен ток.", tags: ["❄ лед наблизо", "☀ дълги дни"] },
+      malapert: { name: "Връх Малапърт", facts: "Планина, висока около 5 км, близо до южния полюс. От върха Земята се вижда почти винаги: радиовръзката е лесна.", tags: ["📡 Земята се вижда", "☀ дълги дни"] },
+      mare: { name: "Море на спокойствието", facts: "Равна лавова равнина, където през 1969 каца Аполо 11. Лесна за кацане, но без лед и с нощ от 14 дни.", tags: ["🛬 равно", "🌑 14 дни нощ"] },
+    },
+  },
+};
+
+const onSphere = (lat, lon, r) => {
+  const phi = (((lon + 180) / 360) * 2 * Math.PI);
+  const th = Math.PI / 2 - (lat * Math.PI) / 180;
+  return new THREE.Vector3(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
+};
+
+export function playSurvey({ lang = "en", onChoose }) {
+  const tx = TEXT[lang] ?? TEXT.en;
+  const root = document.createElement("div");
+  root.className = "survey-scene";
+  root.innerHTML = '<canvas></canvas><div class="survey-head"><small></small><b></b></div><button type="button" class="survey-skip"></button><div class="survey-cap"></div><div class="survey-bar"><i></i></div><div class="survey-cards" hidden></div>';
+  document.body.append(root);
+  const canvas = root.querySelector("canvas");
+  root.querySelector(".survey-head small").textContent = tx.kicker;
+  root.querySelector(".survey-head b").textContent = tx.title;
+  const skip = root.querySelector(".survey-skip");
+  skip.textContent = tx.skip;
+  const capEl = root.querySelector(".survey-cap");
+  const bar = root.querySelector(".survey-bar i");
+  const cards = root.querySelector(".survey-cards");
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#000");
+  const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000);
+  const R = 100;
+  const tex = new THREE.TextureLoader().load("textures/moon.jpg");
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+  scene.add(moon);
+  const sun = new THREE.DirectionalLight("#ffffff", 3.2);
+  sun.position.set(200, -180, 400);
+  scene.add(sun, new THREE.AmbientLight("#223", 0.7));
+  // stars
+  const sp = [];
+  for (let i = 0; i < 1800; i++) sp.push(...new THREE.Vector3().randomDirection().multiplyScalar(3000));
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#fff", size: 5, sizeAttenuation: false })));
+  // the orbiter: a body, two solar wings and a dish
+  const orb = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: "#d9a441", metalness: 0.8, roughness: 0.35 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#23408a", metalness: 0.6, roughness: 0.4 });
+  orb.add(new THREE.Mesh(new THREE.BoxGeometry(3, 3, 4), gold));
+  for (const sx of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 2.6), blue);
+    w.position.set(sx * 5.5, 0, 0);
+    orb.add(w);
+  }
+  const dish = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1, 20, 1, true), new THREE.MeshStandardMaterial({ color: "#eee", side: THREE.DoubleSide }));
+  dish.position.set(0, 2.2, 0);
+  orb.add(dish);
+  orb.scale.setScalar(1.6);
+  scene.add(orb);
+  // the scan: a beam from the orbiter down and a ring on the ground
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(9, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5affb0", transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  scene.add(beam);
+  const markers = {};
+  for (const [id, p] of Object.entries(SITES)) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), new THREE.MeshBasicMaterial({ color: "#ffd27d" }));
+    m.position.copy(onSphere(p.lat, p.lon, R + 1.2));
+    m.visible = false;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.6, 32), new THREE.MeshBasicMaterial({ color: "#ffd27d", side: THREE.DoubleSide, transparent: true }));
+    ring.position.copy(m.position);
+    ring.lookAt(0, 0, 0);
+    ring.visible = false;
+    scene.add(m, ring);
+    markers[id] = { m, ring };
+  }
+
+  const ease = (u) => u * u * (3 - 2 * u);
+  const clock = new THREE.Clock();
+  let t = 0;
+  let phase = 0; // 0 arrive, 1 scan, 2 choose, 3 done
+  let selected = null;
+  let focus = null; // camera target while a place is selected
+  let closed = false;
+  const lookAt = new THREE.Vector3();
+  const resize = () => {
+    const w = root.clientWidth, h = root.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener("resize", resize);
+  resize();
+  const caption = (text) => {
+    capEl.textContent = text;
+    capEl.classList.remove("pop");
+    void capEl.offsetWidth;
+    capEl.classList.add("pop");
+  };
+  caption(tx.cap[0]);
+
+  function showCards() {
+    cards.hidden = false;
+    const hint = document.createElement("p");
+    hint.textContent = tx.pick;
+    cards.append(hint);
+    const row = document.createElement("div");
+    row.className = "survey-row";
+    cards.append(row);
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "survey-go";
+    confirm.textContent = tx.go;
+    confirm.disabled = true;
+    for (const id of Object.keys(SITES)) {
+      const s = tx.sites[id];
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "survey-card";
+      c.innerHTML = "<b></b><small></small><span></span>";
+      c.querySelector("b").textContent = s.name;
+      c.querySelector("small").textContent = s.facts;
+      c.querySelector("span").textContent = s.tags.join(" · ");
+      c.addEventListener("click", () => {
+        selected = id;
+        for (const x of row.children) x.classList.toggle("on", x === c);
+        confirm.disabled = false;
+        focus = { id, from: camera.position.clone(), t: 0 };
+        for (const k of Object.keys(markers)) markers[k].ring.material.opacity = k === id ? 1 : 0.35;
+      });
+      row.append(c);
+    }
+    cards.append(confirm);
+    confirm.addEventListener("click", () => {
+      if (!selected) return;
+      cards.hidden = true;
+      phase = 3;
+      t = 0;
+      caption(tx.chosen(tx.sites[selected].name));
+      setTimeout(() => finish(selected), 2600);
+    });
+  }
+
+  function finish(choice) {
+    if (closed) return;
+    closed = true;
+    cancelAnimationFrame(raf);
+    removeEventListener("resize", resize);
+    removeEventListener("keydown", onKey);
+    renderer.dispose();
+    moon.geometry.dispose();
+    tex.dispose();
+    root.remove();
+    if (choice) onChoose?.(choice);
+  }
+  const onKey = (e) => e.key === "Escape" && finish(null);
+  addEventListener("keydown", onKey);
+  skip.addEventListener("click", () => finish(null));
+
+  let raf = 0;
+  const frame = () => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, clock.getDelta());
+    t += dt;
+    moon.rotation.y += dt * (phase === 1 ? 0.5 : 0.05);
+    // the orbiter circles over the poles
+    const a = performance.now() * 0.0004 + 1;
+    const orbitR = R + 22;
+    orb.position.set(Math.cos(a) * orbitR, Math.sin(a) * orbitR, 0);
+    orb.lookAt(0, 0, 0);
+    beam.position.copy(orb.position).multiplyScalar(0.5);
+    beam.lookAt(0, 0, 0);
+    beam.rotateX(Math.PI / 2);
+    beam.scale.set(1, orbitR - R + 1, 1);
+    beam.scale.y = orbitR - R;
+    if (phase === 0) {
+      // arrive: the camera swings in from far away
+      const u = Math.min(1, t / 5);
+      camera.position.set(0, 60 - 40 * ease(u), 900 - 480 * ease(u));
+      lookAt.set(0, 0, 0);
+      if (t > 5) (phase = 1), (t = 0), caption(tx.cap[1]);
+    } else if (phase === 1) {
+      const u = Math.min(1, t / 9);
+      beam.material.opacity = 0.35 + Math.sin(t * 9) * 0.1;
+      bar.style.width = `${Math.round(u * 100)}%`;
+      // the camera goes down to the south pole
+      const k = ease(Math.min(1, t / 6));
+      camera.position.set(0, 20 - 240 * k, 420 - 170 * k);
+      lookAt.set(0, -150 * k, 0);
+      if (t > 4 && capEl.textContent === tx.cap[1]) caption(tx.cap[2]);
+      if (t > 9) {
+        phase = 2;
+        t = 0;
+        beam.material.opacity = 0;
+        for (const k2 of Object.keys(markers)) markers[k2].m.visible = markers[k2].ring.visible = true;
+        caption(tx.cap[3]);
+        capEl.classList.add("high");
+        showCards();
+      }
+    } else if (phase >= 2) {
+      for (const k of Object.keys(markers)) {
+        const mk = markers[k];
+        const s = 1 + 0.25 * Math.sin(performance.now() * 0.006 + (k === selected ? 0 : 2));
+        mk.ring.scale.setScalar(s * (k === selected ? 1.4 : 1));
+      }
+      if (focus) {
+        focus.t = Math.min(1, focus.t + dt / 1.6);
+        const p = SITES[focus.id];
+        const surf = onSphere(p.lat, p.lon, R);
+        const to = surf.clone().normalize().multiplyScalar(R + 120);
+        camera.position.lerpVectors(focus.from, to, ease(focus.t));
+        lookAt.copy(surf);
+      } else {
+        const wob = Math.sin(t * 0.3) * 20;
+        camera.position.set(wob, -220, 250);
+        lookAt.set(0, -150, 0);
+      }
+    }
+    camera.lookAt(lookAt);
+    renderer.render(scene, camera);
+  };
+  frame();
+  return { finish };
+}

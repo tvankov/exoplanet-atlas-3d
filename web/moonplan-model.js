@@ -39,7 +39,35 @@ export function progress(sims = {}, programme = "moon") {
 
 // The missions of a programme as the player lives them: build it in its workshop, send it (load it into the rocket of Fracht & Start), and then it
 // has arrived. A mission counts as done only when it stands on the Moon; the next one opens then. (rocket: not a mission of its own, see progress)
+export const MOON_MISSIONS = [
+  { id: "relay", sim: "satellite", item: "relay" },
+  { id: "survey", kind: "survey" }, // the orbiter maps the south pole, and the landing site is chosen
+  { id: "rover", sim: "rover", item: "rover" },
+  { id: "base", sim: "moonbase" },
+  { id: "power", item: "reactor" },
+  { id: "ice", item: "mine" },
+  { id: "ltv", item: "ltv" },
+  { id: "farm", item: "greenhouse" },
+  { id: "scope", item: "telescope" },
+];
+export const SURVEY_SITES = ["shackleton", "malapert", "mare"]; // the three places the orbiter finds
 export function missions(sims = {}, programme = "moon") {
+  const have = sims.control?.delivered?.[programme] ?? {};
+  if (programme !== "moon") return legacyMissions(sims, programme);
+  const prog = progress(sims, programme);
+  const built = (id) => prog.find((s) => s.id === id)?.done ?? true; // a mission without a workshop counts as built
+  const got = (s) => (s.id === "base" ? (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 : s.kind === "survey" ? SURVEY_SITES.includes(sims.control?.survey?.[programme]) : (have[s.item] ?? 0) > 0);
+  let before = true;
+  return MOON_MISSIONS.map((s) => {
+    const arrived = !!got(s);
+    const open = before || arrived;
+    before = before && arrived;
+    const b = s.sim ? built(s.id === "base" ? "base" : s.id) : true;
+    const stage = arrived ? "arrived" : !open ? "locked" : b ? "send" : "build";
+    return { ...s, built: b, arrived, open, stage };
+  });
+}
+function legacyMissions(sims, programme) {
   const have = sims.control?.delivered?.[programme] ?? {};
   const got = { relay: (have.relay ?? 0) > 0, rover: (have.rover ?? 0) > 0, base: (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 };
   let before = true;
@@ -92,14 +120,19 @@ export const TITAN_NEEDS = ["flight", "power", "cold", "air", "drone"];
 export const ROVER_KG = 1025;
 export const RELAY_KG = 2000;
 export const PERSON_KG = 100; // a person with the suit and the seat (assumption)
-export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply"];
+export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply", "ltv", "greenhouse", "telescope"];
+// the items of the later missions: each is sent once (masses are model assumptions: a lunar terrain vehicle for two suited astronauts about 1.7 t,
+// a greenhouse module about 2.5 t, a radio telescope with its array of antennas about 0.8 t)
+export const LTV_KG = 1700;
+export const GREENHOUSE_KG = 2500;
+export const TELESCOPE_KG = 800;
 // per item: how much the base needs, the mass of one unit, and the size of one click
 // the rovers that were built and saved in the rover workshop, with their mass: the choice for the cargo
 export function roverChoices(sims = {}) {
   return (sims.rover?.projects ?? []).filter((p) => p?.design && typeof p.id === "string").map((p) => ({ id: p.id, name: String(p.name ?? "Rover").slice(0, 60), kg: Math.round(analyseRover(p.design).massKg) }));
 }
 // extra: what an incident on the base asks for, on top of the base itself (spare parts)
-export function cargoPlan(design, programme = "moon", rover = null, extra = {}) {
+export function cargoPlan(design, programme = "moon", rover = null, extra = {}, open = {}) {
   const d = clean(design ?? (programme === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN));
   const a = analyse(d);
   const mineOn = d.mine && !!SITES[d.site]?.ice;
@@ -110,9 +143,12 @@ export function cargoPlan(design, programme = "moon", rover = null, extra = {}) 
     modules: { need: d.modules, kg1: MODULE.kg, step: 1 },
     solar: { need: d.areaM2, kg1: PANEL_KG_M2, step: 50 },
     battery: { need: d.batteryKwh, kg1: 1000 / BATTERY_WH_KG, step: 100 },
-    reactor: { need: d.reactor ? 1 : 0, kg1: REACTOR.kg, step: 1 },
-    mine: { need: mineOn ? 1 : 0, kg1: MINE.kg, step: 1 },
+    reactor: { need: d.reactor || open.reactor ? 1 : 0, kg1: REACTOR.kg, step: 1 }, // (the mission "power plant" asks for it whatever the design says)
+    mine: { need: mineOn || (open.mine && SITES[d.site]?.ice) ? 1 : 0, kg1: MINE.kg, step: 1 },
     supply: { need: d.days, kg1: a.fromEarthKgDay, step: 10 }, // the stock of food, water and air: days of stay
+    ltv: { need: 1, kg1: LTV_KG, step: 1, cap: open.ltv ? 1 : 0 }, // these three can only go when their mission is open
+    greenhouse: { need: 1, kg1: GREENHOUSE_KG, step: 1, cap: open.greenhouse ? 1 : 0 },
+    telescope: { need: 1, kg1: TELESCOPE_KG, step: 1, cap: open.telescope ? 1 : 0 },
   };
   for (const [k, v] of Object.entries(extra)) if (plan[k]) plan[k].extra = v;
   return plan;
