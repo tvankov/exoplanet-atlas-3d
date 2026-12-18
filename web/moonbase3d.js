@@ -1098,10 +1098,36 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   };
   // the heaps are the soil of the ground itself: the same surface (the shader of the ground, read at the world position), so that a bank
   // blends into the ground around it and has no seam of its own
-  const soil = new THREE.MeshStandardMaterial({ vertexColors: true, map: packed.map, roughness: 1, metalness: 0 });
+  const soil = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xd6d3cb, roughness: 1, metalness: 0 });
+  // fully procedural in three directions (no picture to stretch on a slope, no seams): grains, crumbs and clods as a bump, and patches of colour;
+  // the fine part fades with the distance (it would only flicker)
   soil.onBeforeCompile = (sh) => {
-    groundMat.onBeforeCompile(sh);
-    sh.vertexShader = sh.vertexShader.replace("vWp = position;", "vWp = (modelMatrix * vec4(position, 1.0)).xyz;");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWq;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWq = (modelMatrix * vec4(position, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vWq;
+        float h3(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+        float n3(vec3 p){ vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        vec3 bumpedN(vec3 p, vec3 n, vec2 dh, float face){
+          vec3 sx = dFdx(p), sy = dFdy(p); vec3 r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1) * face;
+          return normalize(abs(det) * n - sign(det) * (dh.x * r1 + dh.y * r2));
+        }`
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float sd = length(vViewPosition);
+        float fine = 1.0 - smoothstep(5.0, 28.0, sd);
+        float mid = 1.0 - smoothstep(18.0, 80.0, sd);
+        float sh0 = n3(vWq * 0.9) * 0.45 + n3(vWq * 2.6) * 0.3 + n3(vWq * 7.0) * 0.17 * mid + n3(vWq * 19.0) * 0.08 * fine;
+        normal = bumpedN(-vViewPosition, normal, vec2(dFdx(sh0), dFdy(sh0)) * 0.45, faceDirection);
+        float blotch = n3(vWq * 0.35 + 7.0);
+        diffuseColor.rgb *= (0.7 + 0.5 * sh0) * (0.88 + 0.24 * blotch);`
+      );
   };
   soil.customProgramCacheKey = () => "soil";
   if (mars) soil.color.copy(groundMat.color);
