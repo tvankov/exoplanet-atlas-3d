@@ -714,10 +714,10 @@ const DRIVE_TEXT = {
 // ---------------------------------------------------------------- the open island: the Moon base
 // the words of the live view (mission control)
 const EDIT_TEXT = {
-  en: { edit: "✎ Arrange the base", done: "✔ Done", reset: "Reset", hint: "Tap a part and drag it over the ground. The arrows turn it.", picked: (id) => `Selected: ${id}. Drag it, or turn it with the arrows.`, rotL: "Turn left", rotR: "Turn right" },
-  de: { edit: "✎ Basis gestalten", done: "✔ Fertig", reset: "Zurücksetzen", hint: "Tippe ein Teil an und ziehe es über den Boden. Mit den Pfeilen drehst du es.", picked: (id) => `Gewählt: ${id}. Ziehen oder mit den Pfeilen drehen.`, rotL: "Nach links drehen", rotR: "Nach rechts drehen" },
-  ja: { edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
-  bg: { edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
+  en: { drive: { rover: "Drive the rover", ltv: "Drive the moon car" }, stopDrive: "Stop driving", edit: "✎ Arrange the base", done: "✔ Done", reset: "Reset", hint: "Tap a part and drag it over the ground. The arrows turn it.", picked: (id) => `Selected: ${id}. Drag it, or turn it with the arrows.`, rotL: "Turn left", rotR: "Turn right" },
+  de: { drive: { rover: "Rover fahren", ltv: "Mondauto fahren" }, stopDrive: "Fahren beenden", edit: "✎ Basis gestalten", done: "✔ Fertig", reset: "Zurücksetzen", hint: "Tippe ein Teil an und ziehe es über den Boden. Mit den Pfeilen drehst du es.", picked: (id) => `Gewählt: ${id}. Ziehen oder mit den Pfeilen drehen.`, rotL: "Nach links drehen", rotR: "Nach rechts drehen" },
+  ja: { drive: { rover: "ローバーを運転", ltv: "月面車を運転" }, stopDrive: "運転をやめる", edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
+  bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
 };
 const LIVE_TEXT = {
   en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
@@ -1096,11 +1096,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     pad: new THREE.MeshStandardMaterial({ map: padTexture(), bumpMap: regolith, bumpScale: 1.2, roughness: 0.95, metalness: 0 }),
     flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 3.2, 1.1), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   };
-  const bags = surface(bagTextures(), 5, 2); // the heaps are bags of Moon soil
-  M.dust.map = bags.map;
-  M.dust.normalMap = bags.normalMap;
-  M.dust.bumpMap = null;
-  M.dust.color.set(0xc4c1ba);
+  // the heaps are loose Moon soil: fine grey regolith with a little grit, tiled finely so that it is not stretched over a whole mound
+  M.dust.map = rep(regolith, 10, 5);
+  M.dust.bumpMap = rep(regolith, 10, 5);
+  M.dust.bumpScale = 2.4;
+  M.dust.color.set(0xb3b0a8);
   const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
     p.position.set(x, y, z);
@@ -1215,8 +1215,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // a mound of moon dust over a module (long) or over the hub (round), the module sits inside it
   function makeMound(kind, cover) {
     const g = new THREE.Group();
-    const sv = (kind === "hub" ? 2.4 : R) + cover + 0.1;
-    const sz = (kind === "hub" ? 2.4 : R) + 0.35 + cover * 0.45; // steep sides, as held by bags of dust: nothing around is buried
+    // a low bank along the sides, not a blanket: it stays well below the top of the module, so the white radiators, the hatches and the rails stay free
+    const hh = kind === "hub" ? 2.4 : R;
+    const sv = hh * 0.6 + cover * 0.1;
+    const sz = hh + 0.5 + cover * 0.4;
     const yc = kind === "hub" ? 2.4 : R;
     const inner = new THREE.Group();
     inner.position.y = yc;
@@ -1240,6 +1242,19 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         inner.add(cap);
       }
     }
+    // not a smooth egg: the soil lies uneven (low waves along the surface, a little different on every mound)
+    const seed = Math.random() * 100;
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        const n = 1 + 0.07 * Math.sin(v.x * 5.1 + seed) * Math.cos(v.z * 4.3 + seed * 0.7) + 0.05 * Math.sin(v.y * 6.2 + v.x * 3.3 + seed * 1.3);
+        pos.setXYZ(i, v.x * n, v.y * (1 + (n - 1) * 0.8), v.z * n);
+      }
+      o.geometry.computeVertexNormals();
+    });
     return g;
   }
   function makeSolarField(areaM2) {
@@ -2796,6 +2811,38 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     };
     renderer.domElement.addEventListener("pointerup", endDrag);
     renderer.domElement.addEventListener("pointercancel", endDrag);
+    // the vehicles of the base can be driven (rover and moon car): W A S D or the stick
+    const cars = document.createElement("div");
+    cars.className = "mb-edit-tools mb-cars";
+    let realRover = null;
+    const drawCars = () => {
+      cars.replaceChildren();
+      const list3 = [["rover", parts.find((p) => p.key === "rover")?.g ?? (drive ? realRover : rover) ?? null], ["ltv", anchors.ltv ?? null]];
+      for (const [k, g] of list3) {
+        if (!g || !g.parent) continue;
+        const on = !!drive && rover === g;
+        const b = mk(on ? E.stopDrive : E.drive[k], () => {
+          if (drive) {
+            const same = rover === g;
+            stopDrive();
+            rover = realRover;
+            drawCars();
+            if (same) return;
+          }
+          if (editing) toggle.click();
+          realRover = parts.find((p) => p.key === "rover")?.g ?? null;
+          rover = g;
+          if (!startDrive()) rover = realRover;
+          drawCars();
+        });
+        b.classList.toggle("on", on);
+        cars.append(b);
+      }
+    };
+    info.insertBefore(cars, bar);
+    const drawBase = drawLive;
+    drawLive = () => (drawBase(), drawCars());
+    drawLive();
     panel.replaceChildren(info);
   }
 
