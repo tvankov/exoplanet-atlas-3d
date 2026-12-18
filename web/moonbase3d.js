@@ -1111,7 +1111,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const pos = geo.attributes.position;
     const col = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
-      const k = 0.78 + 0.12 * Math.sin(pos.getX(i) * 2.3 + seed) * Math.cos(pos.getZ(i) * 1.9 + seed * 0.6) + 0.04 * Math.sin(pos.getY(i) * 7 + seed);
+      const k = 0.5 + 0.1 * Math.sin(pos.getX(i) * 2.3 + seed) * Math.cos(pos.getZ(i) * 1.9 + seed * 0.6) + 0.04 * Math.sin(pos.getY(i) * 7 + seed);
       col.set([k, k, k], i * 3);
     }
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -1249,12 +1249,33 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
-      const n = 1 + 0.1 * Math.sin(v.x * 2.1 + seed) * Math.cos(v.y * 1.7 + v.z * 2.3 + seed * 0.7) + 0.05 * Math.sin(v.y * 4.3 + v.z * 3.1 + seed * 1.3);
+      const n = 1 + 0.1 * Math.sin(v.x * 2.1 + seed) * Math.cos(v.y * 1.7 + v.z * 2.3 + seed * 0.7) + 0.05 * Math.sin(v.y * 4.3 + v.z * 3.1 + seed * 1.3) + 0.035 * Math.sin(v.x * 9.7 + v.z * 8.3 + seed * 2.1) * Math.sin(v.y * 11.3 + v.x * 6.1 + seed) + 0.02 * Math.sin(v.x * 23 + v.y * 19 + v.z * 17 + seed);
       pos.setXYZ(i, v.x * (1 + (n - 1) * 0.5), v.y, v.z * n);
     }
     geo.computeVertexNormals();
     soilColors(geo, seed);
     g.add(mesh);
+    // stones and clods lie on the bank (the same soil, in all sizes), more on the long banks
+    const rr = lcg(Math.floor(seed * 1000));
+    const stones = kind === "hub" ? 16 : 22;
+    for (let i = 0; i < stones; i++) {
+      const a = 0.15 + rr() * 1.2; // up the slope
+      const side = rr() < 0.5 ? -1 : 1;
+      const along = kind === "hub" ? 0 : (rr() - 0.5) * (L - 1);
+      const ang = rr() * Math.PI * 2;
+      const size = 0.1 + rr() * rr() * 0.42;
+      const geoS = new THREE.IcosahedronGeometry(size, 1);
+      const sp = geoS.attributes.position;
+      for (let k = 0; k < sp.count; k++) sp.setXYZ(k, sp.getX(k) * (1 + (rr() - 0.5) * 0.4), sp.getY(k) * (0.55 + rr() * 0.3), sp.getZ(k) * (1 + (rr() - 0.5) * 0.4));
+      geoS.computeVertexNormals();
+      soilColors(geoS, i);
+      const st = new THREE.Mesh(geoS, M.dust);
+      if (kind === "hub") st.position.set(Math.cos(ang) * sz * Math.cos(a) * 0.96, sv * Math.sin(a) * 0.96 - size * 0.2, Math.sin(ang) * sz * Math.cos(a) * 0.96);
+      else st.position.set(along, sv * Math.sin(a) * 0.96 - size * 0.2, side * sz * Math.cos(a) * 0.96);
+      st.rotation.set(rr() * 3, rr() * 3, rr() * 3);
+      st.castShadow = st.receiveShadow = true;
+      g.add(st);
+    }
     return g;
   }
   function makeSolarField(areaM2) {
