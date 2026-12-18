@@ -1232,16 +1232,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   function makeMound(kind, cover) {
     const g = new THREE.Group();
     const hh = kind === "hub" ? 2.4 : R;
-    const sv = hh * 0.8 + cover * 0.08; // height (the bank stands on the ground: its middle is at ground level, only the upper half shows)
-    const sz = hh + 0.9 + cover * 0.5; // width: a long, gentle slope
-    const geo = kind === "hub" ? new THREE.SphereGeometry(1, 56, 28) : new THREE.CapsuleGeometry(1, L - 1.2, 14, 56);
+    const sv = hh + 0.35 + cover * 0.15; // the soil lies over the whole module (the shield against radiation), but only a thin cover: the top of it stays under the white radiators
+    const sz = hh + 1.2 + cover * 0.6; // wide at the foot: a long, gentle slope down to the ground
+    const geo = kind === "hub" ? new THREE.SphereGeometry(1, 56, 28) : new THREE.CapsuleGeometry(1, L - 3, 14, 56);
     const mesh = new THREE.Mesh(geo, M.dust);
     if (kind === "hub") mesh.scale.set(sz, sv, sz);
     else {
       mesh.rotation.z = Math.PI / 2;
       mesh.scale.set(sv, 1, sz);
     }
-    mesh.position.y = 0;
+    mesh.position.y = hh;
     mesh.castShadow = mesh.receiveShadow = true;
     // the soil lies uneven: waves of two sizes along the surface (computed once, a little different on every bank)
     const seed = Math.random() * 100;
@@ -1270,8 +1270,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       geoS.computeVertexNormals();
       soilColors(geoS, i);
       const st = new THREE.Mesh(geoS, M.dust);
-      if (kind === "hub") st.position.set(Math.cos(ang) * sz * Math.cos(a) * 0.96, sv * Math.sin(a) * 0.96 - size * 0.2, Math.sin(ang) * sz * Math.cos(a) * 0.96);
-      else st.position.set(along, sv * Math.sin(a) * 0.96 - size * 0.2, side * sz * Math.cos(a) * 0.96);
+      if (kind === "hub") st.position.set(Math.cos(ang) * sz * Math.cos(a) * 0.96, hh + sv * Math.sin(a) * 0.96 - size * 0.2, Math.sin(ang) * sz * Math.cos(a) * 0.96);
+      else st.position.set(along * 0.85, hh + sv * Math.sin(a) * 0.96 - size * 0.2, side * sz * Math.cos(a) * 0.96);
       st.rotation.set(rr() * 3, rr() * 3, rr() * 3);
       st.castShadow = st.receiveShadow = true;
       g.add(st);
