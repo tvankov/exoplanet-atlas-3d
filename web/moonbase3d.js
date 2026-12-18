@@ -1259,7 +1259,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const g = new THREE.Group();
     const hh = kind === "hub" ? 2.4 : R;
     const sv = hh + 0.35 + cover * 0.15; // the soil lies over the whole module (the shield against radiation), but only a thin cover: the top of it stays under the white radiators
-    const sz = hh + 1.2 + cover * 0.6; // wide at the foot: a long, gentle slope down to the ground
+    const sz = hh + 0.55 + cover * 0.3; // wide at the foot: a long, gentle slope down to the ground
     const geo = kind === "hub" ? new THREE.SphereGeometry(1, 56, 28) : new THREE.CapsuleGeometry(1, L - 3, 14, 56);
     const mesh = new THREE.Mesh(geo, M.dust);
     if (kind === "hub") mesh.scale.set(sz, sv, sz);
