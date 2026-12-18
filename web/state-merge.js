@@ -76,7 +76,7 @@ export function mergeSims(a = {}, b = {}) {
         if (!old || number(k.t) >= number(old.t)) byId.set(k.id, k);
       }
       const custom = [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, 12);
-      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), survey: { ...(x.survey ?? {}), ...(y.survey ?? {}) }, t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), survey: { ...(x.survey ?? {}), ...(y.survey ?? {}) }, layout: layoutMerge(x, y), t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();
@@ -144,6 +144,22 @@ export function mergeState(local = {}, remote = {}) {
 }
 
 // the rockets on their way home: the later return time of each wins
+// where the player put the parts of a base: per programme the newer side wins as a whole (so that "reset" also wins), numbers only
+function layoutMerge(x, y) {
+  const newer = Number(x.t) >= Number(y.t) ? [y, x] : [x, y];
+  const out = {};
+  for (const side of newer) {
+    for (const [prog, parts] of Object.entries(side.layout ?? {})) {
+      const clean = {};
+      for (const [k, v] of Object.entries(parts ?? {})) {
+        if (v && Number.isFinite(v.x) && Number.isFinite(v.z)) clean[k] = { x: v.x, z: v.z, ry: Number.isFinite(v.ry) ? v.ry : 0 };
+      }
+      out[prog] = clean;
+    }
+  }
+  return out;
+}
+
 function awayMerge(a = {}, b = {}) {
   const out = {};
   for (const k of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {

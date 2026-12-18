@@ -90,3 +90,13 @@ test("mission control: own missions are joined, and one that was deleted on one 
   assert.deepEqual(m.custom.map((x) => x.id), ["custom-b"]);
   assert.ok(m.removed.includes("custom-a"));
 });
+
+test("the layout of a base: the newer side wins as a whole, so a reset is not undone by an older device", () => {
+  const mk = (t, layout) => ({ ...empty, sims: { control: { delivered: {}, t, layout } } });
+  const old = mk(10, { moon: { ltv: { x: 5, z: 6, ry: 1 }, farm: { x: 1, z: 2, ry: 0 } } });
+  const reset = mk(20, { moon: {} });
+  assert.deepEqual(mergeState(old, reset).sims.control.layout, { moon: {} });
+  assert.deepEqual(mergeState(reset, old).sims.control.layout, { moon: {} });
+  const moved = mk(30, { moon: { ltv: { x: 7, z: 8, ry: 2 }, bad: { x: "a", z: 1 } } });
+  assert.deepEqual(mergeState(old, moved).sims.control.layout, { moon: { ltv: { x: 7, z: 8, ry: 2 } } });
+});

@@ -132,6 +132,11 @@ export function simStore(explorer, id) {
   };
 }
 
+// where the player has put the parts of a base (moonbase3d.js: edit mode); saved with the rest of the control state
+const layoutOf = (explorer, id) => ({
+  layout: () => ({ ...(explorer.getState().sims?.control?.layout?.[id] ?? {}) }),
+  saveLayout: (l) => simStore(explorer, "control").set((c) => { (c.layout ??= {})[id] = l; }),
+});
 const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, station: 4 };
 
 // The two groups of the list: the programmes, step by step, and everything to explore freely.
@@ -575,7 +580,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       seeBtn.textContent = `🌙 ${wt.live}`;
       seeBtn.addEventListener("click", () => {
         wantMission(id);
-        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
+        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
       });
       watchBox.append(seeBtn);
       if (!st || !running(have)) return void watchBox.append(el("p", "hint", wt.quiet));
@@ -870,7 +875,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           drawLoad();
           drawWatch();
         };
-        const live = { programme: id, stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const live = { programme: id, ...layoutOf(explorer, id), stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
         const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
         const mission = {
           design: rocket.design,

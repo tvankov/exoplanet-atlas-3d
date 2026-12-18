@@ -9246,3 +9246,32 @@ button.ch-tab.nudge {
   font: inherit;
   cursor: pointer;
 }
+
+.mb-edit {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.mb-edit-tools {
+  display: flex;
+  gap: 8px;
+}
+.mb-edit-btn {
+  background: #1b2434;
+  color: #e8eefc;
+  border: 1px solid #3a4a68;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.mb-edit-btn.on {
+  background: #1f4f7a;
+  border-color: #7fd0ff;
+}
+.mb-edit-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

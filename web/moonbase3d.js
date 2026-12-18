@@ -713,6 +713,12 @@ const DRIVE_TEXT = {
 
 // ---------------------------------------------------------------- the open island: the Moon base
 // the words of the live view (mission control)
+const EDIT_TEXT = {
+  en: { edit: "✎ Arrange the base", done: "✔ Done", reset: "Reset", hint: "Tap a part and drag it over the ground. The arrows turn it.", picked: (id) => `Selected: ${id}. Drag it, or turn it with the arrows.`, rotL: "Turn left", rotR: "Turn right" },
+  de: { edit: "✎ Basis gestalten", done: "✔ Fertig", reset: "Zurücksetzen", hint: "Tippe ein Teil an und ziehe es über den Boden. Mit den Pfeilen drehst du es.", picked: (id) => `Gewählt: ${id}. Ziehen oder mit den Pfeilen drehen.`, rotL: "Nach links drehen", rotR: "Nach rechts drehen" },
+  ja: { edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
+  bg: { edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
+};
 const LIVE_TEXT = {
   en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
   de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" } },
@@ -2071,6 +2077,22 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       crew.add(a);
     }
     add(crew, 5, "pop", { key: "crew" });
+    if (live) {
+      // the places the player chose (edit mode, see below): every part with a key can be moved; the rover drives by itself, the lander stays on its pad
+      const seen = {};
+      for (const p of parts) {
+        if (!p.key || p.key === "ship" || p.key === "crew" || p.key === "rover") continue;
+        seen[p.key] = (seen[p.key] ?? 0) + 1;
+        p.id = seen[p.key] > 1 ? `${p.key}#${seen[p.key]}` : p.key;
+        p.def = { x: p.g.position.x, z: p.g.position.z, ry: p.g.rotation.y, y: p.g.position.y };
+        const l = live.layout?.()[p.id];
+        if (l) {
+          p.g.position.set(l.x, p.def.y + groundY(l.x, l.z) - groundY(p.def.x, p.def.z), l.z);
+          p.g.rotation.y = l.ry;
+          p.moved = true;
+        }
+      }
+    }
     for (const p of parts) p.fin = p.g.position.clone();
     placeAll(live ? 99 : step);
   }
@@ -2646,6 +2668,134 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     };
     drawLive();
     info.append(note, list);
+    // edit mode: the player arranges the parts of the base as they like (saved with the base; "reset" brings the standard places back)
+    const E = EDIT_TEXT[lang] ?? EDIT_TEXT.en;
+    const bar = document.createElement("div");
+    bar.className = "mb-edit";
+    const mk = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mb-edit-btn";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      return b;
+    };
+    const tools = document.createElement("div");
+    tools.className = "mb-edit-tools";
+    tools.hidden = true;
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = E.hint;
+    let editing = false;
+    let sel = null;
+    let drag = null;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56), new THREE.MeshBasicMaterial({ color: 0x7fd0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthTest: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 20;
+    ring.visible = false;
+    scene.add(ring);
+    const saveLayout = () => {
+      const l = {};
+      for (const p of parts) if (p.id && p.moved) l[p.id] = { x: +p.g.position.x.toFixed(2), z: +p.g.position.z.toFixed(2), ry: +p.g.rotation.y.toFixed(3) };
+      live.saveLayout?.(l);
+    };
+    const showRing = () => {
+      ring.visible = !!sel && editing;
+      if (!sel) return;
+      const box = new THREE.Box3().setFromObject(sel.g);
+      const c = box.getCenter(new THREE.Vector3());
+      const r = Math.max(2.5, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 1);
+      ring.position.set(c.x, groundY(c.x, c.z) + 0.4, c.z);
+      ring.scale.set(r, r, r);
+    };
+    const select = (p) => {
+      sel = p;
+      showRing();
+      rotL.disabled = rotR.disabled = !p;
+      hint.textContent = p ? E.picked(p.id) : E.hint;
+    };
+    const rot = (d) => {
+      if (!sel) return;
+      sel.g.rotation.y += d;
+      sel.moved = true;
+      saveLayout();
+      showRing();
+    };
+    const rotL = mk("⟲", () => rot(Math.PI / 12));
+    const rotR = mk("⟳", () => rot(-Math.PI / 12));
+    rotL.title = E.rotL;
+    rotR.title = E.rotR;
+    rotL.disabled = rotR.disabled = true;
+    const resetBtn = mk(E.reset, () => {
+      for (const p of parts) {
+        if (!p.id || !p.def) continue;
+        p.g.position.set(p.def.x, p.def.y, p.def.z);
+        p.g.rotation.y = p.def.ry;
+        p.fin.copy(p.g.position);
+        p.moved = false;
+      }
+      live.saveLayout?.({});
+      select(null);
+    });
+    const toggle = mk(E.edit, () => {
+      editing = !editing;
+      toggle.textContent = editing ? E.done : E.edit;
+      toggle.classList.toggle("on", editing);
+      tools.hidden = !editing;
+      hint.hidden = !editing;
+      renderer.domElement.style.cursor = editing ? "pointer" : "";
+      select(null);
+    });
+    hint.hidden = true;
+    tools.append(rotL, rotR, resetBtn);
+    bar.append(toggle, tools, hint);
+    info.append(bar);
+    const ndcRay = new THREE.Raycaster();
+    const pointerRay = (ev) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      ndcRay.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+      return ndcRay;
+    };
+    const movable = () => parts.filter((p) => p.id && p.state === "placed" && p.g.visible);
+    renderer.domElement.addEventListener("pointerdown", (ev) => {
+      if (!editing || ev.button !== 0) return;
+      const list2 = movable();
+      const hit = pointerRay(ev).intersectObjects(list2.map((p) => p.g), true)[0];
+      if (!hit) return; // empty ground: the camera turns as usual
+      const p = list2.find((q) => {
+        for (let o = hit.object; o; o = o.parent) if (o === q.g) return true;
+        return false;
+      });
+      if (!p) return;
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      select(p);
+      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.g.position.y);
+      const at = pointerRay(ev).ray.intersectPlane(plane, new THREE.Vector3());
+      if (!at) return;
+      drag = { p, plane, off: p.g.position.clone().sub(at), y0: p.g.position.y, g0: groundY(p.g.position.x, p.g.position.z), pid: ev.pointerId };
+      controls.enabled = false;
+      renderer.domElement.setPointerCapture?.(ev.pointerId);
+    }, true);
+    renderer.domElement.addEventListener("pointermove", (ev) => {
+      if (!drag) return;
+      const at = pointerRay(ev).ray.intersectPlane(drag.plane, new THREE.Vector3());
+      if (!at) return;
+      const x = Math.max(-135, Math.min(135, at.x + drag.off.x));
+      const z = Math.max(-135, Math.min(135, at.z + drag.off.z));
+      drag.p.g.position.set(x, drag.y0 + groundY(x, z) - drag.g0, z);
+      drag.p.moved = true;
+      showRing();
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag.p.fin.copy(drag.p.g.position);
+      drag = null;
+      controls.enabled = true;
+      saveLayout();
+    };
+    renderer.domElement.addEventListener("pointerup", endDrag);
+    renderer.domElement.addEventListener("pointercancel", endDrag);
     panel.replaceChildren(info);
   }
 
