@@ -1096,11 +1096,26 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     pad: new THREE.MeshStandardMaterial({ map: padTexture(), bumpMap: regolith, bumpScale: 1.2, roughness: 0.95, metalness: 0 }),
     flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 3.2, 1.1), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   };
-  // the heaps are loose Moon soil: fine grey regolith with a little grit, tiled finely so that it is not stretched over a whole mound
-  M.dust.map = rep(regolith, 10, 5);
-  M.dust.bumpMap = rep(regolith, 10, 5);
-  M.dust.bumpScale = 2.4;
-  M.dust.color.set(0xb3b0a8);
+  // the heaps are the soil of the ground itself: the same surface (the shader of the ground, read at the world position), so that a bank
+  // blends into the ground around it and has no seam of its own
+  const soil = new THREE.MeshStandardMaterial({ vertexColors: true, map: packed.map, roughness: 1, metalness: 0 });
+  soil.onBeforeCompile = (sh) => {
+    groundMat.onBeforeCompile(sh);
+    sh.vertexShader = sh.vertexShader.replace("vWp = position;", "vWp = (modelMatrix * vec4(position, 1.0)).xyz;");
+  };
+  soil.customProgramCacheKey = () => "soil";
+  if (mars) soil.color.copy(groundMat.color);
+  M.dust = soil;
+  // vertex colours of a heap: a little lighter or darker from place to place
+  const soilColors = (geo, seed = 0) => {
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const k = 0.78 + 0.12 * Math.sin(pos.getX(i) * 2.3 + seed) * Math.cos(pos.getZ(i) * 1.9 + seed * 0.6) + 0.04 * Math.sin(pos.getY(i) * 7 + seed);
+      col.set([k, k, k], i * 3);
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  };
   const sticker = (text, ground, ink, w, h, x, y, z, parent, ry = 0) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: labelTexture(text, ground, ink), roughness: 0.7, side: THREE.DoubleSide }));
     p.position.set(x, y, z);
@@ -1212,49 +1227,34 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.position.y = R;
     return g;
   }
-  // a mound of moon dust over a module (long) or over the hub (round), the module sits inside it
+  // a bank of moon soil along a module (long) or round the hub (round): low, so that it stays well below the top of the module and the white radiators,
+  // the hatches and the rails stay free; one seamless uneven shape of the same surface as the ground
   function makeMound(kind, cover) {
     const g = new THREE.Group();
-    // a low bank along the sides, not a blanket: it stays well below the top of the module, so the white radiators, the hatches and the rails stay free
     const hh = kind === "hub" ? 2.4 : R;
-    const sv = hh * 0.6 + cover * 0.1;
-    const sz = hh + 0.5 + cover * 0.4;
-    const yc = kind === "hub" ? 2.4 : R;
-    const inner = new THREE.Group();
-    inner.position.y = yc;
-    g.add(inner);
-    if (kind === "hub") {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 20), M.dust);
-      s.scale.set(sz, sv, sz);
-      s.castShadow = s.receiveShadow = true;
-      inner.add(s);
-    } else {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, L, 36, 1), M.dust);
-      c.rotation.z = Math.PI / 2;
-      c.scale.set(sv, 1, sz);
-      c.castShadow = c.receiveShadow = true;
-      inner.add(c);
-      for (const s of [-1, 1]) {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), M.dust);
-        cap.position.x = s * (L / 2);
-        cap.scale.set(0.8 + cover * 0.35, sv, sz);
-        cap.castShadow = cap.receiveShadow = true;
-        inner.add(cap);
-      }
+    const sv = hh * 0.8 + cover * 0.08; // height (the bank stands on the ground: its middle is at ground level, only the upper half shows)
+    const sz = hh + 0.9 + cover * 0.5; // width: a long, gentle slope
+    const geo = kind === "hub" ? new THREE.SphereGeometry(1, 56, 28) : new THREE.CapsuleGeometry(1, L - 1.2, 14, 56);
+    const mesh = new THREE.Mesh(geo, M.dust);
+    if (kind === "hub") mesh.scale.set(sz, sv, sz);
+    else {
+      mesh.rotation.z = Math.PI / 2;
+      mesh.scale.set(sv, 1, sz);
     }
-    // not a smooth egg: the soil lies uneven (low waves along the surface, a little different on every mound)
+    mesh.position.y = 0;
+    mesh.castShadow = mesh.receiveShadow = true;
+    // the soil lies uneven: waves of two sizes along the surface (computed once, a little different on every bank)
     const seed = Math.random() * 100;
-    g.traverse((o) => {
-      if (!o.isMesh) return;
-      const pos = o.geometry.attributes.position;
-      const v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i);
-        const n = 1 + 0.07 * Math.sin(v.x * 5.1 + seed) * Math.cos(v.z * 4.3 + seed * 0.7) + 0.05 * Math.sin(v.y * 6.2 + v.x * 3.3 + seed * 1.3);
-        pos.setXYZ(i, v.x * n, v.y * (1 + (n - 1) * 0.8), v.z * n);
-      }
-      o.geometry.computeVertexNormals();
-    });
+    const pos = geo.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const n = 1 + 0.1 * Math.sin(v.x * 2.1 + seed) * Math.cos(v.y * 1.7 + v.z * 2.3 + seed * 0.7) + 0.05 * Math.sin(v.y * 4.3 + v.z * 3.1 + seed * 1.3);
+      pos.setXYZ(i, v.x * (1 + (n - 1) * 0.5), v.y, v.z * n);
+    }
+    geo.computeVertexNormals();
+    soilColors(geo, seed);
+    g.add(mesh);
     return g;
   }
   function makeSolarField(areaM2) {
@@ -1310,6 +1310,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 2.6, 12, 40), M.dust);
     ring.rotation.x = Math.PI / 2;
     ring.scale.z = 0.8;
+    soilColors(ring.geometry, 3);
     ring.position.y = 0.2;
     ring.castShadow = ring.receiveShadow = true;
     g.add(ring);
@@ -1992,6 +1993,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     });
     o.removeFromParent();
   }
+  const hideBank = (p) => {
+    const m = /^mod(\d+)$/.exec(p.id ?? "");
+    const bank = m && moundGroup?.children[+m[1] + 1]; // (child 0 is the bank of the hub)
+    if (bank) bank.visible = false;
+  };
   function buildParts(design) {
     stopDrive();
     for (const p of parts) disposeGroup(p.g);
@@ -2105,6 +2111,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
           p.g.position.set(l.x, p.def.y + groundY(l.x, l.z) - groundY(p.def.x, p.def.z), l.z);
           p.g.rotation.y = l.ry;
           p.moved = true;
+          hideBank(p);
         }
       }
     }
@@ -2733,6 +2740,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (!sel) return;
       sel.g.rotation.y += d;
       sel.moved = true;
+      hideBank(sel);
       saveLayout();
       showRing();
     };
@@ -2749,6 +2757,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         p.fin.copy(p.g.position);
         p.moved = false;
       }
+      for (const c of moundGroup?.children ?? []) c.visible = true;
       live.saveLayout?.({});
       select(null);
     });
@@ -2800,6 +2809,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       const z = Math.max(-135, Math.min(135, at.z + drag.off.z));
       drag.p.g.position.set(x, drag.y0 + groundY(x, z) - drag.g0, z);
       drag.p.moved = true;
+      hideBank(drag.p);
       showRing();
     });
     const endDrag = () => {
