@@ -2872,26 +2872,52 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const cars = document.createElement("div");
     cars.className = "mb-edit-tools mb-cars";
     let realRover = null;
+    const driveToggle = (g) => {
+      if (drive) {
+        const same = rover === g;
+        stopDrive();
+        rover = realRover;
+        drawCars();
+        if (same) return;
+      }
+      if (editing) toggle.click();
+      realRover = parts.find((p) => p.key === "rover")?.g ?? null;
+      rover = g;
+      if (!startDrive()) rover = realRover;
+      drawCars();
+    };
+    // a tap on a vehicle itself starts the drive (a drag still turns the camera)
+    const vehicleAt = (ev) => {
+      const gs = [parts.find((p) => p.key === "rover")?.g, anchors.ltv].filter((g) => g && g.parent && g.visible);
+      const hit = pointerRay(ev).intersectObjects(gs, true)[0];
+      if (!hit) return null;
+      return gs.find((g) => {
+        for (let o = hit.object; o; o = o.parent) if (o === g) return true;
+        return false;
+      });
+    };
+    let tapAt = null;
+    renderer.domElement.addEventListener("pointerdown", (ev) => {
+      tapAt = !editing && !drive && ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
+    });
+    renderer.domElement.addEventListener("pointerup", (ev) => {
+      const t = tapAt;
+      tapAt = null;
+      if (!t || editing || drive || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 6) return;
+      const g = vehicleAt(ev);
+      if (g) driveToggle(g);
+    });
+    renderer.domElement.addEventListener("pointermove", (ev) => {
+      if (drive || editing || ev.buttons) return;
+      renderer.domElement.style.cursor = vehicleAt(ev) ? "pointer" : "";
+    });
     const drawCars = () => {
       cars.replaceChildren();
       const list3 = [["rover", parts.find((p) => p.key === "rover")?.g ?? (drive ? realRover : rover) ?? null], ["ltv", anchors.ltv ?? null]];
       for (const [k, g] of list3) {
         if (!g || !g.parent) continue;
         const on = !!drive && rover === g;
-        const b = mk(on ? E.stopDrive : E.drive[k], () => {
-          if (drive) {
-            const same = rover === g;
-            stopDrive();
-            rover = realRover;
-            drawCars();
-            if (same) return;
-          }
-          if (editing) toggle.click();
-          realRover = parts.find((p) => p.key === "rover")?.g ?? null;
-          rover = g;
-          if (!startDrive()) rover = realRover;
-          drawCars();
-        });
+        const b = mk(on ? E.stopDrive : E.drive[k], () => driveToggle(g));
         b.classList.toggle("on", on);
         cars.append(b);
       }
