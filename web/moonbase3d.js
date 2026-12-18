@@ -1920,14 +1920,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const data = live.stories[id];
     const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope }[id] ?? anchors.lander;
     if (!data || !node) return false;
-    const target = new THREE.Vector3();
-    node.getWorldPosition(target);
+    // the middle and the size of the part (a greenhouse reaches far from the point where it stands): the camera keeps its distance by that
+    const box = new THREE.Box3().setFromObject(node);
+    const target = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).length();
     const light = new THREE.PointLight(STORY_COLOR[id] ?? 0xffffff, 0, 70, 1.4);
     light.position.copy(target).add(new THREE.Vector3(0, 5, 0));
     scene.add(light);
     const dx = camera.position.x - target.x;
     const dz = camera.position.z - target.z;
-    story = { id, data, t: 0, target, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
+    story = { id, data, t: 0, target, size, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
     const [kick, title] = storyUi.querySelectorAll("small, b");
     kick.textContent = data.k;
     title.textContent = data.t;
@@ -1943,7 +1945,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const lines = S.data.l;
     const total = 1.2 + lines.length * 3.4 + 1.6;
     const ang = S.ang0 + S.t * 0.14;
-    const r = Math.max(16, 30 - S.t * 1.1);
+    const r0 = Math.min(46, Math.max(24, S.size * 1.2 + 12));
+    const r = Math.max(r0 * 0.6, r0 - S.t * 1.1);
     camera.position.set(S.target.x + Math.cos(ang) * r, S.target.y + 6 + 2.5 * Math.sin(S.t * 0.6), S.target.z + Math.sin(ang) * r);
     controls.target.set(S.target.x, S.target.y + 2.5, S.target.z);
     camera.lookAt(controls.target);

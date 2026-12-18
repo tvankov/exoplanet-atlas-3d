@@ -289,6 +289,7 @@ const STORY = {
   },
 };
 
+if (typeof location !== "undefined" && /[?&]dev\b/.test(location.search)) window.__story = STORY; // (to play the films one by one in tests)
 const ICONS = {
   rocket: ICON('<path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z"/><circle cx="12" cy="9" r="1.6"/><path d="M8 14l-3 3 1 3 3-2M16 14l3 3-1 3-3-2M12 17v4"/>'),
   rover: ICON('<rect x="6" y="8" width="12" height="6" rx="1"/><circle cx="7" cy="17" r="2.2"/><circle cx="12" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/><path d="M12 8V4l3-1"/>'),
