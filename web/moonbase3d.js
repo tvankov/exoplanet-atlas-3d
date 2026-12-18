@@ -1336,29 +1336,240 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     return g;
   }
+  // ---- procedural surfaces for the mine and the telescope (canvas pictures: worn paint with seams and rivets, hazard stripes, frost, tracks, grating)
+  const paintTex = (w, h, draw, rx = 1, ry = 1) => {
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    draw(cv.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = 8;
+    return t;
+  };
+  const lcg = (seed) => {
+    let a = seed;
+    return () => (a = (a * 1664525 + 1013904223) >>> 0) / 4294967296;
+  };
+  let mineSurfaces = null;
+  const mineMats = () =>
+    (mineSurfaces ??= (() => {
+      const r = lcg(7);
+      const speckle = (g, w, h, n, light = true) => {
+        for (let i = 0; i < n; i++) {
+          g.fillStyle = r() < 0.5 ? `rgba(0,0,0,${0.03 + r() * 0.06})` : `rgba(255,250,225,${0.03 + r() * 0.05})`;
+          g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+        }
+      };
+      const paint = paintTex(512, 512, (g, w, h) => {
+        g.fillStyle = "#d8a815";
+        g.fillRect(0, 0, w, h);
+        speckle(g, w, h, 12000);
+        g.strokeStyle = "rgba(50,32,0,0.6)";
+        g.lineWidth = 2;
+        for (let x = 0; x <= w; x += 128) (g.beginPath(), g.moveTo(x, 0), g.lineTo(x, h), g.stroke());
+        for (let y = 0; y <= h; y += 128) (g.beginPath(), g.moveTo(0, y), g.lineTo(w, y), g.stroke());
+        for (let y = 12; y < h; y += 128) for (let x = 12; x < w; x += 16) (g.fillStyle = "rgba(60,40,5,0.7)", g.beginPath(), g.arc(x, y, 2.2, 0, 7), g.fill());
+        for (let i = 0; i < 160; i++) {
+          g.strokeStyle = r() < 0.6 ? "rgba(40,28,8,0.4)" : "rgba(255,238,170,0.35)";
+          g.lineWidth = 0.5 + r();
+          const x = r() * w, y = r() * h;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + (r() - 0.5) * 50, y + (r() - 0.5) * 50);
+          g.stroke();
+        }
+        for (let i = 0; i < 14; i++) (g.fillStyle = `rgba(120,70,20,${0.08 + r() * 0.1})`, g.beginPath(), g.ellipse(r() * w, r() * h, 8 + r() * 30, 3 + r() * 10, r() * 3, 0, 7), g.fill());
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, "rgba(150,140,125,0)");
+        gr.addColorStop(1, "rgba(150,140,125,0.4)");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+      });
+      const hazard = paintTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#1b1b1b";
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = "#e8b81a";
+        for (let k = -h; k < w + h; k += 64) (g.beginPath(), g.moveTo(k, h), g.lineTo(k + 32, h), g.lineTo(k + 32 + h, 0), g.lineTo(k + h, 0), g.fill());
+        speckle(g, w, h, 4000);
+      });
+      const frost = paintTex(512, 512, (g, w, h) => {
+        g.fillStyle = "#cfe4f2";
+        g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 260; i++) (g.fillStyle = `rgba(${200 + r() * 55},${225 + r() * 30},255,${0.15 + r() * 0.3})`, g.beginPath(), g.ellipse(r() * w, r() * h, 3 + r() * 24, 2 + r() * 14, r() * 3, 0, 7), g.fill());
+        for (let i = 0; i < 700; i++) {
+          g.strokeStyle = `rgba(255,255,255,${0.25 + r() * 0.5})`;
+          g.lineWidth = 0.6;
+          const x = r() * w, y = r() * h, a = r() * 6.28, L = 3 + r() * 9;
+          for (let k = 0; k < 3; k++) (g.beginPath(), g.moveTo(x, y), g.lineTo(x + Math.cos(a + k * 1.05) * L, y + Math.sin(a + k * 1.05) * L), g.stroke());
+        }
+        for (let x = 0; x < w; x += 64) (g.fillStyle = "rgba(70,100,140,0.28)", g.fillRect(x, 0, 3, h));
+        speckle(g, w, h, 6000);
+      });
+      const tread = paintTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#191a1c";
+        g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 32) (g.fillStyle = "#2a2b2f", g.fillRect(x + 2, 0, 24, h), g.fillStyle = "#0b0b0c", g.fillRect(x + 26, 0, 6, h));
+        for (let y = 0; y < h; y += 64) (g.fillStyle = "rgba(60,60,64,0.7)", g.fillRect(0, y, w, 4));
+        speckle(g, w, h, 7000);
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, "rgba(140,130,118,0.35)");
+        gr.addColorStop(1, "rgba(140,130,118,0.05)");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+      });
+      const grate = paintTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#26282c";
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = "#08090a";
+        for (let y = 8; y < h; y += 24) for (let x = 8; x < w; x += 24) (g.beginPath(), g.arc(x, y, 7, 0, 7), g.fill());
+        speckle(g, w, h, 3000);
+      });
+      return {
+        paint: e({ map: paint, bumpMap: paint, bumpScale: 0.6, metalness: 0.35, roughness: 0.55 }),
+        hazard: e({ map: hazard, metalness: 0.2, roughness: 0.6 }),
+        frost: e({ map: frost, bumpMap: frost, bumpScale: 1.2, metalness: 0.05, roughness: 0.32, color: 0xf2f8ff }),
+        tread: e({ map: tread, bumpMap: tread, bumpScale: 1.5, roughness: 0.95, metalness: 0 }),
+        grate: e({ map: grate, metalness: 0.85, roughness: 0.45 }),
+      };
+    })());
+  // a thin wire or tube between two points
+  const wire = (a, b, r, material, parent) => {
+    const len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), material);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    parent.add(m);
+    return m;
+  };
+  const hose = (pts, r, material, parent) => {
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, r, 8), material);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+  // the ice mine: a tracked bucket-wheel excavator that digs the frozen ground and a depot of two frosted tanks with pipes, valves and a ladder
   function makeMine() {
     const g = new THREE.Group();
-    const x = -45;
-    const z = -62;
-    g.position.set(x, groundY(x, z), z);
-    bx(3.4, 1.2, 2.2, M.yellow, 0, 1.4, 0, g);
-    bx(1.5, 1.0, 1.7, M.dark, -0.4, 2.45, 0, g);
-    for (const sx of [-1.3, 1.3]) for (const sz of [-1.2, 1.2]) {
-      const w = cyl(0.62, 0.6, M.rubber, sx, 0.62, sz, g, 18);
-      w.rotation.x = Math.PI / 2;
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * Math.PI * 2;
-        bx(0.16, 0.12, 0.62, M.dark, sx + Math.cos(a) * 0.65, 0.62 + Math.sin(a) * 0.65, sz, g).rotation.z = a;
+    const x0 = -45;
+    const z0 = -62;
+    g.position.set(x0, groundY(x0, z0), z0);
+    const K = mineMats();
+    const V = THREE.Vector3;
+    // 1. the tracks: two long units, every with drive wheels, idlers and a belt of cleated plates
+    for (const sz of [-1.7, 1.7]) {
+      bx(5.4, 0.55, 1.15, K.tread, 0, 0.62, sz, g);
+      for (const sx of [-2.5, 2.5]) {
+        const w = cyl(0.62, 1.0, M.dark, sx, 0.62, sz, g, 22);
+        w.rotation.x = Math.PI / 2;
+        const hub = cyl(0.3, 1.08, M.steel, sx, 0.62, sz, g, 14);
+        hub.rotation.x = Math.PI / 2;
       }
+      for (let i = 0; i < 5; i++) {
+        const w = cyl(0.26, 0.9, M.dark, -1.8 + i * 0.9, 0.5, sz, g, 14);
+        w.rotation.x = Math.PI / 2;
+      }
+      bx(5.6, 0.14, 1.3, K.paint, 0, 1.0, sz, g); // the fender
     }
-    const drum = cyl(0.8, 1.9, M.steel, 2.5, 1.2, 0, g, 20);
-    drum.rotation.x = Math.PI / 2;
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2;
-      bx(0.1, 0.36, 0.34, M.dark, 2.5 + Math.cos(a) * 0.85, 1.2 + Math.sin(a) * 0.85, (k % 3 - 1) * 0.55, g).rotation.z = a;
+    // 2. the body: chassis, engine deck with grille and exhaust, the cab with its roll cage and glass
+    bx(5.2, 0.9, 3.0, K.paint, 0, 1.45, 0, g);
+    bx(2.4, 0.95, 2.7, K.paint, -1.4, 2.3, 0, g);
+    bx(0.12, 0.8, 2.3, K.grate, -2.62, 2.3, 0, g);
+    cyl(0.14, 1.2, M.dark, -0.8, 3.3, 0.9, g, 10);
+    cyl(0.18, 0.1, M.dark, -0.8, 3.95, 0.9, g, 10);
+    bx(1.8, 0.14, 0.4, K.hazard, 2.5, 1.0, 0, g).scale.set(1, 1, 7); // the front bumper in hazard stripes
+    const cab = bx(1.7, 1.5, 1.9, K.paint, 0.6, 2.6, 0, g);
+    cab.scale.set(1, 1, 1);
+    const glass = bx(0.06, 1.0, 1.6, M.glass, 1.47, 2.75, 0, g);
+    glass.castShadow = false;
+    for (const [px, pz] of [[1.4, -0.9], [1.4, 0.9], [-0.2, -0.9], [-0.2, 0.9]]) cyl(0.05, 1.6, M.dark, px, 3.45, pz, g, 6);
+    bx(1.8, 0.08, 2.0, M.dark, 0.6, 4.25, 0, g);
+    for (const sz of [-0.6, 0, 0.6]) ball(0.12, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.6, 2.8), toneMapped: false }), 1.4, 4.3, sz, g, 8);
+    ball(0.16, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.2, 0.2), toneMapped: false }), 0.6, 4.45, 0.7, g, 10);
+    for (const sz of [-1.2, 1.2]) ball(0.18, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.2), toneMapped: false }), 2.62, 1.6, sz, g, 10);
+    // 3. the boom with the bucket wheel: hydraulic cylinders, a lattice, the wheel with its buckets and teeth
+    const boom = new THREE.Group();
+    boom.position.set(2.4, 1.9, 0);
+    boom.rotation.z = -0.38;
+    bx(4.6, 0.38, 0.5, K.paint, 2.3, 0, 0.55, boom);
+    bx(4.6, 0.38, 0.5, K.paint, 2.3, 0, -0.55, boom);
+    for (let i = 0; i < 6; i++) {
+      const d = bx(1.16, 0.1, 0.1, M.steel, 0.4 + i * 0.8, 0, 0, boom);
+      d.rotation.y = i % 2 ? 0.5 : -0.5;
+      d.scale.z = 11;
     }
-    bx(0.3, 0.3, 2.6, M.steel, 1.9, 1.6, 0, g).rotation.y = 0.2;
-    sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.12, g);
+    g.add(boom);
+    const ram = new THREE.Group();
+    wire(new V(1.2, 1.6, 0.7), new V(3.6, 2.5, 0.7), 0.1, M.steel, ram);
+    wire(new V(1.2, 1.6, -0.7), new V(3.6, 2.5, -0.7), 0.1, M.steel, ram);
+    wire(new V(2.4, 2.05, 0.7), new V(3.6, 2.5, 0.7), 0.17, M.silver, ram);
+    wire(new V(2.4, 2.05, -0.7), new V(3.6, 2.5, -0.7), 0.17, M.silver, ram);
+    g.add(ram);
+    const wheelAt = new V(2.4 + Math.cos(-0.38) * 4.6, 1.9 + Math.sin(-0.38) * 4.6, 0);
+    const wheel = new THREE.Group();
+    wheel.position.copy(wheelAt);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.1, 10, 40), M.steel);
+    wheel.add(rim);
+    const hubW = cyl(0.34, 0.9, M.dark, 0, 0, 0, wheel, 14);
+    hubW.rotation.x = Math.PI / 2;
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      const bucket = bx(0.62, 0.55, 0.8, K.paint, Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0, wheel);
+      bucket.rotation.z = a;
+      for (const tz of [-0.28, 0, 0.28]) {
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 6), M.steel);
+        tooth.position.set(Math.cos(a) * 1.62, Math.sin(a) * 1.62, tz);
+        tooth.rotation.z = a - Math.PI / 2;
+        wheel.add(tooth);
+      }
+      const spoke = bx(0.07, 1.12, 0.12, M.dark, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0, wheel);
+      spoke.rotation.z = a - Math.PI / 2;
+    }
+    wheel.rotation.x = 0;
+    g.add(wheel);
+    // 4. the conveyor from the wheel back over the roof to the tank
+    const belt = bx(4.4, 0.18, 0.7, K.grate, -0.2, 3.35, 1.5, g);
+    belt.rotation.z = 0.2;
+    bx(4.4, 0.22, 0.12, M.steel, -0.2, 3.5, 1.9, g).rotation.z = 0.2;
+    bx(4.4, 0.22, 0.12, M.steel, -0.2, 3.5, 1.1, g).rotation.z = 0.2;
+    // 5. the ice depot next to it: two frosted tanks on a frame, pipes and valves between them, a ladder, hazard bands, gauges, a small solar panel
+    const depot = new THREE.Group();
+    depot.position.set(-6.5, 0, 6.5);
+    bx(6.2, 0.3, 3.0, K.grate, 0, 0.35, 0, depot);
+    for (const tx of [-1.5, 1.5]) {
+      cyl(1.05, 3.4, K.frost, tx, 2.2, 0, depot, 36);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(1.05, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), K.frost);
+      cap.position.set(tx, 3.9, 0);
+      depot.add(cap);
+      cyl(1.1, 0.3, K.hazard, tx, 0.95, 0, depot, 36);
+      cyl(1.1, 0.12, M.steel, tx, 2.3, 0, depot, 36);
+      cyl(1.1, 0.12, M.steel, tx, 3.5, 0, depot, 36);
+      for (const a of [0.9, 2.4, 4.2]) bx(0.12, 0.7, 0.25, M.dark, tx + Math.cos(a) * 1.0, 0.7, Math.sin(a) * 1.0, depot); // the legs
+      ball(0.2, M.white, tx + 1.0, 2.8, 0.4, depot, 16); // gauge
+      cyl(0.17, 0.08, M.dark, tx + 1.04, 2.8, 0.4, depot, 16).rotation.z = Math.PI / 2;
+    }
+    hose([new V(-1.5, 4.8, 0), new V(-0.8, 5.3, 0.3), new V(0.8, 5.3, 0.3), new V(1.5, 4.8, 0)], 0.11, M.steel, depot);
+    hose([new V(-0.5, 0.9, 0.9), new V(0, 0.6, 1.5), new V(0.5, 0.9, 0.9)], 0.12, M.dark, depot);
+    for (const [vx, vy] of [[-0.8, 5.3], [0.8, 5.3]]) {
+      cyl(0.16, 0.3, M.steel, vx, vy + 0.25, 0.3, depot, 12);
+      const wh = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16), new THREE.MeshStandardMaterial({ color: 0xc23b2a, roughness: 0.5 }));
+      wh.position.set(vx, vy + 0.5, 0.3);
+      wh.rotation.x = Math.PI / 2;
+      depot.add(wh);
+    }
+    for (let i = 0; i < 9; i++) bx(0.7, 0.05, 0.05, M.steel, 0, 0.8 + i * 0.42, 1.25, depot).rotation.set(0, 0, 0); // ladder rungs
+    for (const lx of [-0.35, 0.35]) bx(0.05, 3.8, 0.05, M.steel, lx, 2.6, 1.25, depot);
+    sticker("H₂O  ICE", "#e6f2ff", "#0b3d91", 1.5, 0.6, -1.5, 2.3, 1.07, depot);
+    const post = cyl(0.06, 2.2, M.steel, 3.6, 1.4, 0.8, depot, 8);
+    const pan = bx(1.8, 0.06, 1.2, M.solar, 3.6, 2.7, 0.8, depot);
+    pan.rotation.x = -0.6;
+    g.add(depot);
+    // the heated hose from the excavator to the depot, and a drip of vapour lights
+    hose([new V(-2.4, 1.6, 1.8), new V(-3.6, 0.5, 3.4), new V(-5.0, 0.4, 5.0), new V(-6.0, 1.0, 6.2)], 0.14, M.rubber, g);
+    sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.52, g);
+    g.scale.setScalar(1.15);
     return g;
   }
   function makeGreenhouse() {
@@ -1412,31 +1623,85 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.scale.setScalar(1.25);
     return g;
   }
-  // the radio telescope on the far side: many small dipole antennas on a gold foil mat, in three arms, with the electronics in the middle (LuSEE-Night
-  // has two crossed antennas on a lander; this is an array in the same spirit)
+  // the radio telescope on the far side (in the spirit of LuSEE-Night): a sheet of crinkled gold foil with sandbags at the edges, white electronics with
+  // a foil blanket, twelve dipole antennas of aluminium tubes on insulators, guyed with fine wires, cables to the electronics, a solar panel and a star tracker
   function makeTelescope() {
     const g = new THREE.Group();
-    const mat = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: "#d4a93c", metalness: 0.35, roughness: 0.45 }));
-    mat.rotation.x = -Math.PI / 2;
-    mat.position.y = 0.06;
-    g.add(mat);
-    bx(2.4, 1.6, 2.4, M.white, 0, 0.9, 0, g);
-    const panel = bx(3.6, 0.1, 2.2, M.dark, 0, 2.3, 0, g);
-    panel.rotation.x = -0.5;
+    const V = THREE.Vector3;
+    const rr = lcg(41);
+    const fil = foilTextures([222, 166, 62], 31);
+    const gold = e({ ...surface(fil, 22, 22), normalScale: new THREE.Vector2(3.2, 3.2), metalness: 0.7, roughness: 0.38, emissive: 0x7a5516, side: THREE.DoubleSide }); // (lit gold: a metal alone turns almost black under the dim lunar sky)
+    // the foil: a wide sheet that lies a little uneven, lower at the edges
+    const S = 30;
+    const sheetGeo = new THREE.PlaneGeometry(S, S, 70, 70);
+    sheetGeo.rotateX(-Math.PI / 2);
+    const pos = sheetGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const edge = Math.max(Math.abs(x), Math.abs(z)) / (S / 2);
+      pos.setY(i, 0.09 + 0.05 * Math.sin(x * 0.9) * Math.cos(z * 0.7) + (rr() - 0.5) * 0.05 - Math.max(0, edge - 0.82) * 0.5);
+    }
+    sheetGeo.computeVertexNormals();
+    const sheet = new THREE.Mesh(sheetGeo, gold);
+    sheet.receiveShadow = true;
+    g.add(sheet);
+    const bagM = e({ color: 0x4b4944, roughness: 1, metalness: 0 });
+    for (let i = 0; i < 44; i++) {
+      const t = (i / 44) * 4;
+      const side = Math.floor(t);
+      const u = (t - side) * S - S / 2;
+      const [bx2, bz2] = [[u, -S / 2], [S / 2, u], [-u, S / 2], [-S / 2, -u]][side];
+      const bag = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), bagM);
+      bag.scale.set(1, 0.45, 0.8);
+      bag.position.set(bx2 * 0.985, 0.2, bz2 * 0.985);
+      bag.rotation.y = rr() * 3;
+      bag.castShadow = true;
+      g.add(bag);
+    }
+    // the electronics: a white box with panel seams, a gold blanket on the top and the sides, a radiator and the star tracker
+    bx(2.6, 1.5, 2.4, M.white, 0, 0.95, 0, g);
+    bx(2.72, 0.5, 2.52, M.gold, 0, 1.6, 0, g);
+    bx(0.14, 1.0, 2.2, M.gold, 1.36, 0.9, 0, g);
+    bx(0.14, 1.0, 2.2, M.gold, -1.36, 0.9, 0, g);
+    bx(1.6, 0.08, 1.1, M.silver, 0.1, 1.9, 0.2, g);
+    const tracker = cyl(0.26, 0.7, M.dark, -0.8, 2.15, -0.7, g, 16);
+    tracker.rotation.z = 0.35;
+    cyl(0.3, 0.14, M.dark, -0.95, 2.45, -0.7, g, 16).rotation.z = 0.35;
+    cyl(0.05, 1.4, M.steel, 0.9, 2.3, -0.7, g, 8);
+    const pv = bx(3.2, 0.06, 2.0, M.solar, 0.9, 3.1, -0.7, g);
+    pv.rotation.x = -0.5;
+    bx(0.12, 0.06, 2.1, M.silver, 0.9, 3.1, -0.7, g).rotation.x = -0.5;
+    // the antennas: tube mast on an insulator and a base plate, a crossbar with caps, a guy wire to three stakes, a cable to the box
+    const alu = e({ color: 0xd2d6db, metalness: 1, roughness: 0.3 });
+    const plastic = e({ color: 0xe9e6dc, roughness: 0.55, metalness: 0 });
+    const cableM = e({ color: 0x1b1c1f, roughness: 0.8, metalness: 0 });
+    const wireM = e({ color: 0xc8c8c8, roughness: 0.4, metalness: 0.9 });
     for (let arm = 0; arm < 3; arm++) {
       for (let k = 1; k <= 4; k++) {
         const a = (arm / 3) * Math.PI * 2 + k * 0.22;
-        const r = 3 + k * 2.8;
+        const r = 3.6 + k * 2.7;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
         const grp = new THREE.Group();
-        grp.position.set(x, 0, z);
+        grp.position.set(x, 0.1, z);
         grp.rotation.y = -a;
-        cyl(0.07, 2.6, M.steel, 0, 1.3, 0, grp, 6);
-        const bar = cyl(0.05, 4.2, M.silver, 0, 2.5, 0, grp, 6);
+        cyl(0.42, 0.07, M.dark, 0, 0.04, 0, grp, 20);
+        for (let b = 0; b < 4; b++) ball(0.04, M.steel, Math.cos(b * 1.57) * 0.3, 0.09, Math.sin(b * 1.57) * 0.3, grp, 6);
+        cyl(0.09, 0.55, plastic, 0, 0.35, 0, grp, 12);
+        cyl(0.045, 3.2, alu, 0, 2.2, 0, grp, 10);
+        cyl(0.06, 0.12, plastic, 0, 3.85, 0, grp, 8);
+        const bar = cyl(0.035, 3.0, alu, 0, 3.1, 0, grp, 8);
         bar.rotation.x = Math.PI / 2;
-        ball(0.12, M.dark, 0, 2.5, 0, grp, 8);
+        for (const s2 of [-1.5, 1.5]) ball(0.07, plastic, 0, 3.1, s2, grp, 8);
+        for (let q = 0; q < 3; q++) {
+          const sa = q * 2.09 + 0.5;
+          const stake = new V(Math.cos(sa) * 2.0, 0.05, Math.sin(sa) * 2.0);
+          wire(new V(0, 3.84, 0), stake, 0.008, wireM, grp);
+          cyl(0.03, 0.3, M.steel, stake.x, 0.12, stake.z, grp, 6);
+        }
         g.add(grp);
+        const local = new V(x, 0.2, z);
+        hose([local, local.clone().multiplyScalar(0.6).setY(0.08), new V(Math.cos(a) * 1.5, 0.12, Math.sin(a) * 1.5), new V(1.25, 0.6, Math.sin(a) * 0.5)], 0.025, cableM, g);
       }
     }
     return g;
@@ -1888,6 +2153,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // ---- the story of a mission: when its cargo has landed, a short film with captions (live.stories: the texts, in the language of the page).
   // The camera circles the new part, a light pulses over it, and the part itself acts (the moon car drives in, the reactor and the mine power up).
   let pendingStory = [];
+  const storyRay = new THREE.Raycaster();
   let story = null;
   const storyUi = document.createElement("div");
   storyUi.className = "mb-story";
@@ -1929,7 +2195,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     scene.add(light);
     const dx = camera.position.x - target.x;
     const dz = camera.position.z - target.z;
-    story = { id, data, t: 0, target, size, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
+    story = { id, data, node, t: 0, target, size, dist: 0, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
     const [kick, title] = storyUi.querySelectorAll("small, b");
     kick.textContent = data.k;
     title.textContent = data.t;
@@ -1947,7 +2213,27 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const ang = S.ang0 + S.t * 0.14;
     const r0 = Math.min(46, Math.max(24, S.size * 1.2 + 12));
     const r = Math.max(r0 * 0.6, r0 - S.t * 1.1);
-    camera.position.set(S.target.x + Math.cos(ang) * r, S.target.y + 6 + 2.5 * Math.sin(S.t * 0.6), S.target.z + Math.sin(ang) * r);
+    const want = new THREE.Vector3(S.target.x + Math.cos(ang) * r, S.target.y + 6 + 2.5 * Math.sin(S.t * 0.6), S.target.z + Math.sin(ang) * r);
+    // the camera never goes through the buildings: a ray from the part to the wanted place; where something else stands in the way, the camera
+    // stays in front of it (and a little higher), and it never goes below the ground
+    const dir = want.clone().sub(S.target);
+    const full = dir.length();
+    dir.normalize();
+    storyRay.set(S.target, dir);
+    storyRay.far = full;
+    let free = full;
+    for (const h of storyRay.intersectObjects(parts.map((q) => q.g).filter((g) => g.visible && g !== S.node), true)) {
+      let o = h.object;
+      let own = false;
+      while (o) (own ||= o === S.node), (o = o.parent);
+      if (own || h.object.material?.transparent) continue; // (the part itself and glass do not count)
+      free = Math.max(5, h.distance - 2.2);
+      break;
+    }
+    S.dist = S.dist ? S.dist + (free - S.dist) * Math.min(1, dt * (free < S.dist ? 6 : 1.5)) : free;
+    camera.position.copy(S.target).addScaledVector(dir, S.dist);
+    camera.position.y += (full - S.dist) * 0.35; // closer in front of an obstacle: higher up
+    camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + 2.2);
     controls.target.set(S.target.x, S.target.y + 2.5, S.target.z);
     camera.lookAt(controls.target);
     S.light.intensity = 220 * Math.min(1, S.t) * (0.55 + 0.45 * Math.sin(S.t * 3.2));
