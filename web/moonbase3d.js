@@ -714,10 +714,10 @@ const DRIVE_TEXT = {
 // ---------------------------------------------------------------- the open island: the Moon base
 // the words of the live view (mission control)
 const LIVE_TEXT = {
-  en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover" } },
-  de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover" } },
-  ja: { title: "基地ライブ", note: "実際に着陸したものだけが立っています。", empty: "まだ何も着陸していません。着陸機だけです。ミッションコントロールで貨物を積んで開始しましょう。", items: { crew: "乗組員", modules: "居住モジュール", solar: "ソーラーパネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", rover: "探査車" } },
-  bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър" } },
+  en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
+  de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" } },
+  ja: { title: "基地ライブ", note: "実際に着陸したものだけが立っています。", empty: "まだ何も着陸していません。着陸機だけです。ミッションコントロールで貨物を積んで開始しましょう。", items: { crew: "乗組員", modules: "居住モジュール", solar: "ソーラーパネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", rover: "探査車", ltv: "月面車", greenhouse: "温室", telescope: "電波望遠鏡" } },
+  bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър", ltv: "Лунна кола", greenhouse: "Оранжерия", telescope: "Радиотелескоп" } },
 };
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
@@ -1389,6 +1389,58 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.rotation.y = Math.atan2(-d.y, d.x);
     return g;
   }
+  // the moon car for the crew (Lunar Terrain Vehicle): a white chassis on four big wheels, two seats, a mast with a dish and the lights. Forward is +z.
+  function makeLtv() {
+    const g = new THREE.Group();
+    bx(3.2, 0.5, 5.6, M.white, 0, 1.5, 0, g);
+    bx(3.0, 0.18, 4.6, M.gold, 0, 1.2, 0, g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const w = cyl(0.95, 0.7, M.dark, sx * 2.0, 0.95, sz * 2.0, g, 20);
+      w.rotation.z = Math.PI / 2;
+      cyl(0.18, 0.9, M.steel, sx * 1.55, 1.1, sz * 2.0, g, 8).rotation.z = Math.PI / 2;
+    }
+    for (const sx of [-0.8, 0.8]) {
+      bx(0.9, 0.2, 0.9, M.steel, sx, 1.95, -0.6, g);
+      bx(0.9, 1.0, 0.18, M.steel, sx, 2.45, -1.1, g);
+    }
+    cyl(0.07, 2.4, M.steel, 0, 3.0, 1.9, g, 8);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M.white);
+    head.position.set(0, 4.2, 1.9);
+    head.rotation.x = -0.9;
+    g.add(head);
+    for (const sx of [-1, 1]) ball(0.16, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false }), sx * 1.2, 1.55, 2.85, g, 8);
+    g.scale.setScalar(1.25);
+    return g;
+  }
+  // the radio telescope on the far side: many small dipole antennas on a gold foil mat, in three arms, with the electronics in the middle (LuSEE-Night
+  // has two crossed antennas on a lander; this is an array in the same spirit)
+  function makeTelescope() {
+    const g = new THREE.Group();
+    const mat = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: "#d4a93c", metalness: 0.35, roughness: 0.45 }));
+    mat.rotation.x = -Math.PI / 2;
+    mat.position.y = 0.06;
+    g.add(mat);
+    bx(2.4, 1.6, 2.4, M.white, 0, 0.9, 0, g);
+    const panel = bx(3.6, 0.1, 2.2, M.dark, 0, 2.3, 0, g);
+    panel.rotation.x = -0.5;
+    for (let arm = 0; arm < 3; arm++) {
+      for (let k = 1; k <= 4; k++) {
+        const a = (arm / 3) * Math.PI * 2 + k * 0.22;
+        const r = 3 + k * 2.8;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        const grp = new THREE.Group();
+        grp.position.set(x, 0, z);
+        grp.rotation.y = -a;
+        cyl(0.07, 2.6, M.steel, 0, 1.3, 0, grp, 6);
+        const bar = cyl(0.05, 4.2, M.silver, 0, 2.5, 0, grp, 6);
+        bar.rotation.x = Math.PI / 2;
+        ball(0.12, M.dark, 0, 2.5, 0, grp, 8);
+        g.add(grp);
+      }
+    }
+    return g;
+  }
   function makeDish() {
     const g = new THREE.Group();
     g.position.set(9, 0, -11);
@@ -1727,12 +1779,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (lived) {
       add(makeAirlock(), 4, "land", { key: "hub" });
       add(makePlant(), 4, "land", { key: "hub" });
-      add(makeGreenhouse(), 4, "land", { key: "hub" });
+      if (!live || (liveHave().greenhouse ?? 0) > 0) anchors.farm = add(makeGreenhouse(), 4, "land", { key: live ? "farm" : "hub" }); // live: only when the greenhouse mission has landed
     }
     if (design.mine && SITES[design.site].ice) anchors.mine = add(makeMine(), 4, "land", { key: "mine" });
     // 6
     if (lived) add(makeDish(), 5, "land", { key: "hub" });
     rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land", { key: "rover" }) : null;
+    if (live && (liveHave().ltv ?? 0) > 0) {
+      const car = makeLtv();
+      car.position.set(6, groundY(6, 48), 48);
+      car.rotation.y = 0.7;
+      anchors.ltv = add(car, 5, "land", { key: "ltv" });
+    }
+    if (live && (liveHave().telescope ?? 0) > 0) {
+      const scope = makeTelescope();
+      scope.position.set(-62, groundY(-62, -34), -34);
+      anchors.scope = add(scope, 5, "land", { key: "scope" });
+    }
     const crew = new THREE.Group();
     for (let i = 0; i < Math.min(design.crew, 8); i++) {
       const a = makeAstronaut(i);
@@ -1822,11 +1885,96 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (p.kind === "pop") p.g.scale.set(0.01, 0.01, 0.01);
     if (p.kind === "deploy") p.g.userData.deploy?.(0);
   }
-  // ---- after the delivery the rocket of a mission start lifts off again (it is on its way back and cannot be used for a few minutes)
+  // ---- the story of a mission: when its cargo has landed, a short film with captions (live.stories: the texts, in the language of the page).
+  // The camera circles the new part, a light pulses over it, and the part itself acts (the moon car drives in, the reactor and the mine power up).
+  let pendingStory = [];
+  let story = null;
+  const storyUi = document.createElement("div");
+  storyUi.className = "mb-story";
+  storyUi.hidden = true;
+  storyUi.innerHTML = '<div class="mb-story-bar top"></div><div class="mb-story-bar bottom"></div><div class="mb-story-text"><small></small><b></b><p></p></div><button type="button" class="mb-story-skip">»</button>';
+  view.append(storyUi);
+  const STORY_COLOR = { relay: 0x9fd0ff, rover: 0xffe0a0, base: 0xffd27d, power: 0xff9a3c, ice: 0x7fd4ff, ltv: 0xffffff, farm: 0x7dff9a, scope: 0x9fb4ff };
+  const storiesFor = (a, b) => {
+    const out = [];
+    if ((a.relay ?? 0) <= 0 && (b.relay ?? 0) > 0) out.push("relay");
+    if ((a.rover ?? 0) <= 0 && (b.rover ?? 0) > 0) out.push("rover");
+    if (((a.crew ?? 0) <= 0 || (a.modules ?? 0) <= 0) && (b.crew ?? 0) > 0 && (b.modules ?? 0) > 0) out.push("base");
+    if ((a.reactor ?? 0) <= 0 && (b.reactor ?? 0) > 0) out.push("power");
+    if ((a.mine ?? 0) <= 0 && (b.mine ?? 0) > 0) out.push("ice");
+    if ((a.ltv ?? 0) <= 0 && (b.ltv ?? 0) > 0) out.push("ltv");
+    if ((a.greenhouse ?? 0) <= 0 && (b.greenhouse ?? 0) > 0) out.push("farm");
+    if ((a.telescope ?? 0) <= 0 && (b.telescope ?? 0) > 0) out.push("scope");
+    return out.filter((id) => live?.stories?.[id]);
+  };
+  const endStory = () => {
+    if (!story) return;
+    scene.remove(story.light);
+    story.light.dispose?.();
+    if (story.car) story.car.position.copy(story.carFin);
+    storyUi.hidden = true;
+    controls.enabled = true;
+    story = null;
+  };
+  function startStory(id) {
+    const data = live.stories[id];
+    const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope }[id] ?? anchors.lander;
+    if (!data || !node) return false;
+    const target = new THREE.Vector3();
+    node.getWorldPosition(target);
+    const light = new THREE.PointLight(STORY_COLOR[id] ?? 0xffffff, 0, 70, 1.4);
+    light.position.copy(target).add(new THREE.Vector3(0, 5, 0));
+    scene.add(light);
+    const dx = camera.position.x - target.x;
+    const dz = camera.position.z - target.z;
+    story = { id, data, t: 0, target, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
+    const [kick, title] = storyUi.querySelectorAll("small, b");
+    kick.textContent = data.k;
+    title.textContent = data.t;
+    storyUi.querySelector("p").textContent = "";
+    storyUi.hidden = false;
+    storyUi.querySelector(".mb-story-skip").onclick = endStory;
+    controls.enabled = false;
+    return true;
+  }
+  function stepStory(dt) {
+    const S = story;
+    S.t += dt;
+    const lines = S.data.l;
+    const total = 1.2 + lines.length * 3.4 + 1.6;
+    const ang = S.ang0 + S.t * 0.14;
+    const r = Math.max(16, 30 - S.t * 1.1);
+    camera.position.set(S.target.x + Math.cos(ang) * r, S.target.y + 6 + 2.5 * Math.sin(S.t * 0.6), S.target.z + Math.sin(ang) * r);
+    controls.target.set(S.target.x, S.target.y + 2.5, S.target.z);
+    camera.lookAt(controls.target);
+    S.light.intensity = 220 * Math.min(1, S.t) * (0.55 + 0.45 * Math.sin(S.t * 3.2));
+    // the captions, one after the other, typed
+    const idx = Math.floor((S.t - 1.2) / 3.4);
+    if (idx >= 0 && idx < lines.length) {
+      const into = (S.t - 1.2 - idx * 3.4) * 28;
+      storyUi.querySelector("p").textContent = lines[idx].slice(0, Math.max(0, Math.floor(into)));
+      if (idx !== S.beat) {
+        S.beat = idx;
+        // what happens on the picture with every line
+        const key = { power: "reactor", ice: "mine", base: "hub" }[S.id];
+        if (key) fx.repair(key);
+        else fx.touch(S.target.clone());
+      }
+    }
+    // the moon car drives in from far away during the first seconds
+    if (S.car) {
+      const u = Math.min(1, S.t / 6);
+      const k = 1 - u * u * (3 - 2 * u);
+      S.car.position.set(S.carFin.x - 46 * k, S.carFin.y, S.carFin.z - 30 * k);
+      S.car.rotation.y = Math.atan2(46, 30) * (u < 1 ? 1 : 0) + (u < 1 ? 0 : 0.7);
+    }
+    if (S.t > total) endStory();
+  }
+  // after the delivery the rocket of a mission start lifts off again (it is on its way back and cannot be used for a few minutes)
   let liftWait = null; // { p, t }
   let lift = null; // { p, t }
   function stepLift(dt) {
-    if (liftWait && !current && !queue.length) {
+    if (liftWait && !current && !queue.length && !story && !pendingStory.length) {
       liftWait.t += dt;
       if (liftWait.t >= (DEV ? 2 : 5)) {
         lift = { p: liftWait.p, t: 0 };
@@ -1856,6 +2004,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
   }
   function stepAnim(dt) {
+    if (pendingStory.length && !story && !current && !queue.length) startStory(pendingStory.shift());
+    if (story) stepStory(dt);
     stepLift(dt);
     if (!current) {
       if (!queue.length) return;
@@ -1908,6 +2058,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if ((a.mine ?? 0) <= 0 && (b.mine ?? 0) > 0) k.add("mine");
     if ((a.rover ?? 0) <= 0 && (b.rover ?? 0) > 0) k.add("rover");
     if ((b.crew ?? 0) > (a.crew ?? 0)) k.add("crew");
+    if ((a.ltv ?? 0) <= 0 && (b.ltv ?? 0) > 0) k.add("ltv");
+    if ((a.greenhouse ?? 0) <= 0 && (b.greenhouse ?? 0) > 0) k.add("farm");
+    if ((a.telescope ?? 0) <= 0 && (b.telescope ?? 0) > 0) k.add("scope");
     return k;
   }
   function pollDelivery(dt) {
@@ -1919,6 +2072,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (!seen) return void ((seen = now), window.dispatchEvent(new CustomEvent("moonbase-ready"))); // (the film of a mission start waits for this)
     if (JSON.stringify(now) === JSON.stringify(seen)) return;
     const keys = newKeys(seen, now);
+    for (const id of storiesFor(seen, now)) pendingStory.push(id);
     seen = now;
     drawLive();
     if (!design) return;
@@ -2192,7 +2346,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const list = document.createElement("ul");
     drawLive = () => {
       const h = liveHave();
-      const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover]].filter(([, n]) => n > 0);
+      const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover], ["ltv", h.ltv], ["greenhouse", h.greenhouse], ["telescope", h.telescope]].filter(([, n]) => n > 0);
       note.textContent = rows.length ? L.note : L.empty;
       list.replaceChildren();
       for (const [k, n, u] of rows) {
@@ -2846,7 +3000,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.render(dt);
     requestAnimationFrame(frame);
   };
-  if (DEV) window.__mb = { live, fx: { set: (id) => { if (live) live.incident = () => id; }, repair: (id) => fx.repair(id) }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
+  if (DEV) window.__mb = { live, get anchors() { return anchors; }, fx: { set: (id) => { if (live) live.incident = () => id; }, repair: (id) => fx.repair(id) }, camera, controls, scene, get step() { return step; }, goStep, get queue() { return queue; }, get parts() { return parts; }, startTest: () => startTest(() => {}), finishIntro };
   resize();
   if (reducedMotion) finishIntro();
   requestAnimationFrame(frame);

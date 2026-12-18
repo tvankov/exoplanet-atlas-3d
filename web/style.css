@@ -9191,3 +9191,58 @@ button.ch-tab.nudge {
   bottom: 52%;
   font-size: 1.05rem;
 }
+
+/* the story of a mission in the live base: black bars above and below, the title and the captions */
+.mb-story {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.mb-story[hidden] { display: none; }
+.mb-story-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11%;
+  background: #000;
+}
+.mb-story-bar.top { top: 0; }
+.mb-story-bar.bottom { bottom: 0; }
+.mb-story-text {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 13%;
+  text-shadow: 0 2px 10px #000;
+}
+.mb-story-text small {
+  display: block;
+  letter-spacing: 0.2em;
+  font-size: 0.7rem;
+  color: #ffd27d;
+}
+.mb-story-text b {
+  display: block;
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+.mb-story-text p {
+  margin: 0;
+  min-height: 2.8em;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+.mb-story-skip {
+  position: absolute;
+  right: 12px;
+  top: 12%;
+  pointer-events: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}

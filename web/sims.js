@@ -245,6 +245,50 @@ const DIVE_RATE = 1.3;
 
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+// the stories of the missions: shown over the live base when the cargo of the mission has landed (the numbers are those of the road)
+const STORY = {
+  en: {
+    relay: { k: "MISSION 2", t: "The radio bridge", l: ["The relay satellite swings in behind the Moon.", "Its antenna finds the Earth, 384,000 km away.", "From now on the far side is no longer silent."] },
+    rover: { k: "MISSION 4", t: "The ice hunter", l: ["The rover rolls off the lander, wheel by wheel.", "Its drill reaches into craters that have not seen the Sun for billions of years.", "Water ice. The Moon is not dry."] },
+    base: { k: "MISSION 5", t: "Base camp", l: ["The first module touches the ground.", "Seals, air, light: the crew moves in.", "For the first time people live on the Moon."] },
+    power: { k: "MISSION 6", t: "The power plant", l: ["The reactor core wakes up.", "10 percent … 60 percent … 100 percent.", "The lunar night lasts 14 days. Now it can come."] },
+    ice: { k: "MISSION 7", t: "The ice mine", l: ["The drill bites into the frozen ground.", "Ice melts. Water, air to breathe, fuel for the rockets.", "The base starts to live from the Moon itself."] },
+    ltv: { k: "MISSION 8", t: "The moon car", l: ["Dust flies from four wheels.", "Two astronauts at the wheel head far beyond the base.", "The Moon is now a place to explore, not only to visit."] },
+    farm: { k: "MISSION 9", t: "The greenhouse", l: ["Light floods the dome.", "The first seedlings reach for it.", "Fresh food and oxygen from your own harvest, 384,000 km from home."] },
+    scope: { k: "MISSION 10", t: "Listening to the dawn of time", l: ["Behind the Moon the Earth's noise cannot reach.", "Antenna after antenna unfolds on the foil.", "The telescope listens to the universe before the first stars."] },
+  },
+  de: {
+    relay: { k: "MISSION 2", t: "Die Funkbrücke", l: ["Der Relais-Satellit schwenkt hinter dem Mond ein.", "Seine Antenne findet die Erde, 384.000 km entfernt.", "Ab jetzt ist die Rückseite nicht mehr stumm."] },
+    rover: { k: "MISSION 4", t: "Der Eisjäger", l: ["Der Rover rollt vom Lander, Rad für Rad.", "Sein Bohrer greift in Krater, die seit Milliarden Jahren keine Sonne sahen.", "Wassereis. Der Mond ist nicht trocken."] },
+    base: { k: "MISSION 5", t: "Basislager", l: ["Das erste Modul setzt auf.", "Dichtungen, Luft, Licht: Die Besatzung zieht ein.", "Zum ersten Mal wohnen Menschen auf dem Mond."] },
+    power: { k: "MISSION 6", t: "Das Kraftwerk", l: ["Der Reaktorkern erwacht.", "10 Prozent … 60 Prozent … 100 Prozent.", "Die Mondnacht dauert 14 Tage. Jetzt darf sie kommen."] },
+    ice: { k: "MISSION 7", t: "Die Eis-Mine", l: ["Der Bohrer beißt in den gefrorenen Boden.", "Eis schmilzt. Wasser, Atemluft, Treibstoff für die Raketen.", "Die Basis beginnt, vom Mond selbst zu leben."] },
+    ltv: { k: "MISSION 8", t: "Das Mondauto", l: ["Staub fliegt von vier Rädern.", "Zwei Astronauten am Steuer fahren weit über die Basis hinaus.", "Der Mond ist jetzt ein Ort zum Erkunden, nicht nur zum Besuchen."] },
+    farm: { k: "MISSION 9", t: "Das Gewächshaus", l: ["Licht flutet die Kuppel.", "Die ersten Keimlinge strecken sich ihm entgegen.", "Frisches Essen und Sauerstoff aus eigener Ernte, 384.000 km von zu Hause."] },
+    scope: { k: "MISSION 10", t: "Lauschen am Anfang der Zeit", l: ["Hinter dem Mond erreicht der Lärm der Erde nichts.", "Antenne um Antenne entfaltet sich auf der Folie.", "Das Teleskop hört das Universum vor den ersten Sternen."] },
+  },
+  ja: {
+    relay: { k: "ミッション2", t: "通信ブリッジ", l: ["中継衛星が月の裏側へ入ります。", "アンテナが38万4千km先の地球をとらえます。", "もう裏側は静かではありません。"] },
+    rover: { k: "ミッション4", t: "氷ハンター", l: ["探査車がランダーから降ります。", "何十億年も太陽を見ていないクレーターに、ドリルが届きます。", "水の氷。月は乾いていません。"] },
+    base: { k: "ミッション5", t: "ベースキャンプ", l: ["最初のモジュールが着地します。", "密閉、空気、光。乗組員が入ります。", "人が初めて月に住みます。"] },
+    power: { k: "ミッション6", t: "発電所", l: ["原子炉の心臓が目を覚まします。", "10％ … 60％ … 100％。", "月の夜は14日続きます。もう怖くありません。"] },
+    ice: { k: "ミッション7", t: "氷の採掘場", l: ["ドリルが凍った地面にかみつきます。", "氷がとけて、水、空気、ロケットの燃料に。", "基地は月そのものから暮らし始めます。"] },
+    ltv: { k: "ミッション8", t: "月面車", l: ["4つの車輪から砂ぼこりが舞います。", "2人の宇宙飛行士が基地のずっと先へ走ります。", "月は訪れる場所から、探検する場所になりました。"] },
+    farm: { k: "ミッション9", t: "温室", l: ["光がドームにあふれます。", "最初の芽が光へ伸びます。", "家から38万4千km離れた場所で、自分の収穫による食べ物と酸素。"] },
+    scope: { k: "ミッション10", t: "宇宙のはじまりに耳をすます", l: ["月の裏側には地球の雑音が届きません。", "アンテナが次々と広がります。", "望遠鏡は最初の星より前の宇宙を聞きます。"] },
+  },
+  bg: {
+    relay: { k: "МИСИЯ 2", t: "Радиомостът", l: ["Спътникът-реле зави зад Луната.", "Антената му намира Земята на 384 000 км.", "Оттук нататък обратната страна не мълчи."] },
+    rover: { k: "МИСИЯ 4", t: "Ловецът на лед", l: ["Роувърът слиза от кацалката колело по колело.", "Свредлото му стига в кратери, които не са виждали Слънце милиарди години.", "Воден лед. Луната не е суха."] },
+    base: { k: "МИСИЯ 5", t: "Базов лагер", l: ["Първият модул докосва земята.", "Уплътнения, въздух, светлина: екипажът се нанася.", "За първи път хора живеят на Луната."] },
+    power: { k: "МИСИЯ 6", t: "Електроцентралата", l: ["Ядрото на реактора се събужда.", "10 процента … 60 процента … 100 процента.", "Лунната нощ трае 14 дни. Вече може да дойде."] },
+    ice: { k: "МИСИЯ 7", t: "Ледената мина", l: ["Свредлото захапва замръзналата земя.", "Ледът се топи: вода, въздух за дишане, гориво за ракетите.", "Базата започва да живее от самата Луна."] },
+    ltv: { k: "МИСИЯ 8", t: "Лунната кола", l: ["Прах хвърчи от четири колела.", "Двама астронавти потеглят далеч отвъд базата.", "Луната вече е място за изследване, не само за посещение."] },
+    farm: { k: "МИСИЯ 9", t: "Оранжерията", l: ["Светлина залива купола.", "Първите кълнове се протягат към нея.", "Пресна храна и кислород от собствена реколта, на 384 000 км от дома."] },
+    scope: { k: "МИСИЯ 10", t: "Да слушаш зората на времето", l: ["Зад Луната шумът на Земята не стига.", "Антена след антена се разгръща върху фолиото.", "Телескопът слуша Вселената преди първите звезди."] },
+  },
+};
+
 const ICONS = {
   rocket: ICON('<path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z"/><circle cx="12" cy="9" r="1.6"/><path d="M8 14l-3 3 1 3 3-2M16 14l3 3-1 3-3-2M12 17v4"/>'),
   rover: ICON('<rect x="6" y="8" width="12" height="6" rx="1"/><circle cx="7" cy="17" r="2.2"/><circle cx="12" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/><path d="M12 8V4l3-1"/>'),
@@ -403,6 +447,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   let openOne = true;
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
   const LOCKED = new Set(["mars"]);
+
 const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when their mission is open
 const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
   for (const id of Object.keys(PROGRAMMES)) {
@@ -824,7 +869,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           drawLoad();
           drawWatch();
         };
-        const live = { programme: id, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const live = { programme: id, stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
         const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
         const mission = {
           design: rocket.design,
