@@ -2897,6 +2897,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       }
     };
     info.insertBefore(cars, bar);
+    // the switch for the moon dust over the modules (the same as in the workshop)
+    const dustLive = mk(dustBtn.textContent, () => {
+      dustBtn.click();
+      dustLive.textContent = dustBtn.textContent;
+    });
+    info.insertBefore(dustLive, bar);
     const drawBase = drawLive;
     drawLive = () => (drawBase(), drawCars());
     drawLive();
