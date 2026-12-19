@@ -496,10 +496,13 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
           const big = 1e9; // (the list holds it to what is left to send)
           const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big };
+          // (the area may be drawn again at once by the change of the log, before the lines below: so the card is marked as open first)
+          cargoOpen[id] = "new";
           control.set((c) => ((c.loading ??= {})[id] = want)); // only this mission goes in the list
+          if (!loadWrap.isConnected) return; // drawn again: the new card is open and scrolled to by itself
+          cargoOpen[id] = true;
           drawLoad();
           loadWrap.open = true;
-          cargoOpen[id] = "new";
           loadWrap.scrollIntoView({ block: "start", behavior: "smooth" });
           return;
         }
