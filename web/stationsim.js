@@ -486,14 +486,17 @@ export function stationWidget(lang, store, hooks = {}) {
   });
 
   const altIn = slider(0, 1000, 1, toLog(design.altKm, 300, 600), tx.alt);
+  altIn.dataset.sbLo = "300"; altIn.dataset.sbHi = "600"; // (a log slider: the box beside it takes the real value)
   const crewIn = slider(1, 12, 1, design.crew, tx.crew);
   const habIn = slider(0, 6, 1, design.hab, tx.hab);
   const labIn = slider(0, 4, 1, design.lab, tx.lab);
   const pairsIn = slider(1, 4, 1, design.pairs, tx.pairs);
   const radIn = slider(0, 8, 1, design.radiators, tx.radiators);
   const batIn = slider(0, 1000, 1, toLog(design.batteryKwh, 5, 400), tx.battery);
+  batIn.dataset.sbLo = "5"; batIn.dataset.sbHi = "400"; // (a log slider: the box beside it takes the real value)
   const portIn = slider(1, 6, 1, design.ports, tx.ports);
   const daysIn = slider(0, 1000, 1, toLog(design.days, 30, 730), tx.days);
+  daysIn.dataset.sbLo = "30"; daysIn.dataset.sbHi = "730"; // (a log slider: the box beside it takes the real value)
   const keys = ["alt", "crew", "hab", "lab", "pairs", "radiators", "battery", "ports", "days"];
   const outs = Object.fromEntries(keys.map((k) => [k, el("p", "rk-line")]));
   const armLabel = el("label", "sat-box");

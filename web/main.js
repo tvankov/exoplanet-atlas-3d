@@ -1,3 +1,4 @@
+import "./sliderbox.js"; // a box to type the exact value beside every slider
 import { initDaily } from "./daily.js";
 import { initExplorer } from "./explorer.js";
 import { track, trackOnce, trackLoadTime, startSessionStats, startTechStats, trackShareArrival } from "./stats.js";

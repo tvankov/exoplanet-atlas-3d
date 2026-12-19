@@ -597,8 +597,11 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const modIn = slider(1, 8, 1, design.modules, tx.modules);
   const coverIn = slider(0, 40, 1, Math.round(design.coverM * 10), tx.cover);
   const areaIn = slider(0, 1000, 1, toLog(design.areaM2, 10, 1200), tx.area);
+  areaIn.dataset.sbLo = "10"; areaIn.dataset.sbHi = "1200"; // (a log slider: the box beside it takes the real value)
   const batIn = slider(0, 100, 1, Math.round(design.batteryKwh / 50), tx.battery);
+  batIn.dataset.sbScale = "50";
   const daysIn = slider(0, 1000, 1, toLog(design.days, 7, 730), tx.days);
+  daysIn.dataset.sbLo = "7"; daysIn.dataset.sbHi = "730"; // (a log slider: the box beside it takes the real value)
   const outs = Object.fromEntries(["crew", "modules", "cover", "area", "battery", "days"].map((k) => [k, el("p", "rk-line")]));
   const box = (key) => {
     const label = el("label", "sat-box");

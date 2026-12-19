@@ -587,9 +587,12 @@ export function satelliteWidget(lang, store, hooks = {}) {
 
   // the controls
   const altIn = slider(0, 1000, 1, toLog(design.altKm, 300, 40000), tx.alt);
+  altIn.dataset.sbLo = "300"; altIn.dataset.sbHi = "40000"; // (a log slider: the box beside it takes the real value)
   const incIn = slider(0, 110, 1, design.incDeg, tx.inc);
   const areaIn = slider(0, 1000, 1, toLog(design.areaM2, 0.2, 40), tx.area);
+  areaIn.dataset.sbLo = "0.2"; areaIn.dataset.sbHi = "40"; // (a log slider: the box beside it takes the real value)
   const batIn = slider(0, 1000, 1, toLog(design.batteryWh, 20, 8000), tx.battery);
+  batIn.dataset.sbLo = "20"; batIn.dataset.sbHi = "8000"; // (a log slider: the box beside it takes the real value)
   const altOut = el("p", "rk-line");
   const incOut = el("p", "rk-line");
   const areaOut = el("p", "rk-line");

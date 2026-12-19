@@ -6,7 +6,7 @@
 // (satellitesim.js, roversim.js, with a 3D picture of their own, sim3d.js) have been added.
 
 import { registerHub } from "./hub.js";
-import { wantMission, setSaves } from "./workshop-kit.js";
+import { wantMission, setSaves, setFromControl } from "./workshop-kit.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
@@ -432,6 +432,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   setSaves(() => explorer.getState().sims ?? {});
   // while the island is built only the pressed thing stays, so it is seen that something happens
   const enter = (node, sim, extra = {}) => {
+    setFromControl(!!extra.fromMission); // (a workshop opened from a mission shows "back to the mission" after a good test)
     const area = node.closest(".uni-area");
     area?.classList.add("sims-opening");
     node.classList.add("chosen");
@@ -501,7 +502,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           return;
         }
         wantMission(step.mission);
-        enter(row, SIMS.find((x) => x.id === step.sim));
+        enter(row, SIMS.find((x) => x.id === step.sim), { fromMission: true });
       });
       road.append(row);
     });
@@ -806,7 +807,21 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
         if (pickEl) name.append(pickEl);
         name.append(el("small", "", sub));
         const stepper = el("div", "sims-stepper");
-        stepper.append(less, el("b", "", `${loading[item].toLocaleString(lang)}${unit}`), more);
+        // the amount can also be typed (exact value): the box takes it within what is possible
+        const typed = el("input", "sb-box sims-qty-box");
+        typed.type = "number";
+        typed.min = "0";
+        typed.max = String(max);
+        typed.step = String(pl[item].step || 1);
+        typed.value = String(loading[item]);
+        typed.setAttribute("aria-label", label.textContent);
+        typed.addEventListener("keydown", (ev) => (ev.stopPropagation(), ev.key === "Enter" && typed.blur()));
+        typed.addEventListener("change", () => {
+          const v = parseFloat(typed.value);
+          if (Number.isFinite(v)) setLoad(item, Math.max(0, Math.min(max, Math.round(v))));
+          drawLoad();
+        });
+        stepper.append(less, typed, unit ? el("small", "", unit.trim()) : "", more);
         const pic = el("span", "sims-ico");
         pic.innerHTML = ICONS[item] ?? ""; // (fixed markup)
         row.append(pic, name, stepper);

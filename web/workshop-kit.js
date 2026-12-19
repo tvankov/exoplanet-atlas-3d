@@ -542,6 +542,16 @@ export function dropLost(store, clean) {
   return lost.length > 0;
 }
 
+// Opened from a mission of mission control (sims.js says so): after a test that worked, a button leads back to the mission, to go on there
+// (send what was built).
+let fromControl = false;
+export const setFromControl = (v) => (fromControl = !!v);
+const BACK = {
+  en: "← Back to the mission",
+  de: "← Zurück zur Mission",
+  ja: "← ミッションに戻る",
+  bg: "← Обратно към мисията",
+};
 export function resultCard() {
   const c = el("section", "rk-card rk-result");
   c.hidden = true;
@@ -565,6 +575,11 @@ export function resultCard() {
       const todo = el("div", "rk-todo");
       todo.append(el("strong", "", `${t.todo}: `), el("span", "", miss[3] ? `${miss[1]}: ${miss[3]}` : miss[1]), button("rk-next-go", `${t.fix} →`, miss[2]));
       c.append(todo);
+    }
+    if (fromControl && stars >= 1) {
+      const back = button("rk-next-go rk-back", BACK[kit.lang] ?? BACK.en, () => document.querySelector(".island-close")?.click());
+      c.append(el("div", "rk-todo rk-backrow", ""));
+      c.lastChild.append(back);
     }
     c.hidden = false;
   };

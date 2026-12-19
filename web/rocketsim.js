@@ -983,6 +983,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   };
   const payloadOut = el("p", "rk-line");
   const payload = slider(0, 1000, 1, toLog(design.payloadT, 0.1, 150), tx.payload(""));
+  payload.dataset.sbLo = "0.1"; payload.dataset.sbHi = "150"; // (a log slider: the box beside it takes the real value)
   payload.addEventListener("input", () => {
     design.payloadT = nice(fromLog(+payload.value, 0.1, 150));
     flight = null;
@@ -1060,6 +1061,7 @@ export function rocketWidget(lang, store, hooks = {}) {
       });
       const propOut = el("p", "rk-line", tx.prop(num(tx, st.propT)));
       const prop = slider(0, 1000, 1, toLog(st.propT, 1, 3000), tx.prop(""));
+      prop.dataset.sbLo = "1"; prop.dataset.sbHi = "3000"; // (a log slider: the box beside it takes the real value)
       prop.addEventListener("input", () => {
         st.propT = nice(fromLog(+prop.value, 1, 3000));
         toStep(3);

@@ -9275,3 +9275,59 @@ button.ch-tab.nudge {
   opacity: 0.4;
   cursor: default;
 }
+
+/* the road of missions: only the open mission shows its story, the real example and the stages; the others are one short row each, so that all nine fit */
+.sims-road .sims-step:not(.open) .sims-step-text small,
+.sims-road .sims-step:not(.open) .sims-step-text em,
+.sims-road .sims-step:not(.open) .sims-pips {
+  display: none;
+}
+.sims-road .sims-step:not(.open) {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  margin-top: 2px;
+  align-items: center;
+}
+.sims-road .sims-step:not(.open) i {
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+}
+
+/* the box beside every slider to type the exact value (sliderbox.js) */
+.sb-box {
+  -moz-appearance: textfield;
+  box-sizing: border-box;
+  width: 5.2em;
+  margin-left: 8px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 0.85em;
+  color: #e8eefc;
+  background: rgba(14, 20, 34, 0.9);
+  border: 1px solid rgba(159, 208, 255, 0.4);
+  border-radius: 6px;
+  vertical-align: middle;
+}
+.sb-box:focus {
+  outline: 2px solid #4a8cff;
+  outline-offset: 1px;
+}
+
+/* Mission control on a phone gets more of the screen (the missions road is long): the sheet can be pulled down with its handle as before */
+@media (max-width: 640px) {
+  #profile-panel[data-area="sims"] {
+    max-height: 82dvh !important;
+    height: 82dvh;
+  }
+}
+.sims-qty-box {
+  width: 4.4em;
+  margin: 0 4px;
+  text-align: center;
+}
+.rk-backrow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
