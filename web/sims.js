@@ -455,6 +455,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
   const LOCKED = new Set(["mars"]);
 
+const cargoOpen = {}; // per programme: is the loading card open (kept when the area is drawn again)
 const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when their mission is open
 const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
   for (const id of Object.keys(PROGRAMMES)) {
@@ -498,6 +499,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           control.set((c) => ((c.loading ??= {})[id] = want)); // only this mission goes in the list
           drawLoad();
           loadWrap.open = true;
+          cargoOpen[id] = "new";
           loadWrap.scrollIntoView({ block: "start", behavior: "smooth" });
           return;
         }
@@ -518,7 +520,15 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
     const loadBox = el("div", "sims-load");
     // one card that can be folded: the title stays, the rest goes
     const loadWrap = el("details", "sims-cargo sims-fold");
-    loadWrap.open = false; // closed: it opens with "Fracht laden", with a suggestion, or by a tap on the title
+    // closed at first: it opens with "Fracht laden", with a suggestion, or by a tap on the title. The area is drawn again whenever the log
+    // changes (a delivery, a save): what the visitor opened must stay open then (cargoOpen outlives the drawing)
+    const justSent = cargoOpen[id] === "new"; // a mission was just sent to the list and the area is drawn again: scroll to the card again
+    loadWrap.open = !!cargoOpen[id];
+    if (justSent) {
+      cargoOpen[id] = true;
+      setTimeout(() => loadWrap.isConnected && loadWrap.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+    }
+    loadWrap.addEventListener("toggle", () => (cargoOpen[id] = loadWrap.open ? cargoOpen[id] || true : false));
     const loadHead = el("summary", "");
     loadWrap.append(loadHead, loadBox);
     const watchBox = el("div", "sims-cargo sims-watch");
