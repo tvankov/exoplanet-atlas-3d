@@ -234,15 +234,29 @@ export function initAuth({ getLang, explorer, universe }) {
     saved = !error;
     if (error) console.warn(error);
   }
+  let pushPending = false;
   function schedulePush() {
     clearTimeout(pushTimer);
+    pushPending = true;
     pushTimer = setTimeout(async () => {
+      pushPending = false;
       await push();
       render();
     }, PUSH_DELAY);
   }
+  // A change made in the last two seconds before the visitor leaves (the tab goes to the background, the phone is locked, the page is closed)
+  // was lost for the account: the timer never ran. It is saved at once then (the copy in this browser was kept anyway).
+  const flushPush = () => {
+    if (!pushPending || !client || !user) return;
+    clearTimeout(pushTimer);
+    pushPending = false;
+    push();
+  };
+  document.addEventListener("visibilitychange", () => document.hidden && flushPush());
+  window.addEventListener("pagehide", flushPush);
   function stopSaving() {
     clearTimeout(pushTimer);
+    pushPending = false;
     explorer.onChange(null);
     username = null;
     saved = null;
