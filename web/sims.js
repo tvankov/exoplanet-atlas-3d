@@ -914,6 +914,12 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
               return refresh();
             }
             const ready = new Promise((r) => (window.addEventListener("moonbase-ready", r, { once: true }), setTimeout(r, 14000)));
+            // The scene of the rocket has closed itself; the scene of the Moon still has to be loaded and built (seconds, longer on a phone). Until it
+            // is there the page showed the map: the flight seemed to fall out of the film. A black layer with the caption bridges the gap.
+            const bridge = el("div", "island-bridge", caption);
+            document.body.append(bridge);
+            const dropBridge = () => bridge.remove();
+            setTimeout(dropBridge, 30000);
             // the rocket of the film lands itself: its last stage with the nose, on four legs
             Promise.all([import("./rocket3d.js"), import("three")])
               .then(([rk, THREE]) => {
@@ -949,7 +955,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
               })
               .catch(() => {})
               .finally(() => {
-                openSim("moonbase", true, false, DIVE_RATE, { live }).catch(() => {});
+                openSim("moonbase", true, false, DIVE_RATE, { live })
+                  .catch(() => {})
+                  .finally(() => requestAnimationFrame(() => requestAnimationFrame(dropBridge)));
                 ready.then(() => (bookOnce(), refresh()));
               });
           },
