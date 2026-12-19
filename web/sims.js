@@ -936,11 +936,14 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
                   const r = ((box.max.x - box.min.x) / 2) * k;
                   for (let i = 0; i < 4; i++) {
                     const a = (i * Math.PI) / 2 + Math.PI / 4;
+                    // a landing leg: the top at the hull, the foot out to the side (the tilt was the other way round: the four legs crossed below the rocket)
                     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.4, 8), steel);
-                    leg.position.set(Math.cos(a) * (r + 0.9), 1.3, Math.sin(a) * (r + 0.9));
-                    leg.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+                    leg.position.set(Math.cos(a) * (r + 0.9), 1.5, Math.sin(a) * (r + 0.9));
+                    leg.rotation.set(-Math.sin(a) * 0.45, 0, Math.cos(a) * 0.45);
                     g.add(leg);
                   }
+                  g.userData.nozzleY = 1.4; // where the engines end above the ground (the flame starts there), and how wide the rocket is
+                  g.userData.radius = r;
                   return g;
                 };
               })

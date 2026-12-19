@@ -2382,8 +2382,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     q.g.position.x = q.fin.x + y * 0.04; // a slight lean on the way up
     const bbox2 = new THREE.Box3().setFromObject(q.g);
     flame.visible = true;
-    flame.position.set(q.g.position.x, bbox2.min.y - 1.2, q.fin.z);
-    flame.scale.set(1.1 + Math.sin(lift.t * 60) * 0.1, 1.5 + Math.sin(lift.t * 47) * 0.3, 1.1);
+    const ny = q.g.userData.nozzleY;
+    const fw = Math.max(1.1, (q.g.userData.radius ?? 0) * 0.55);
+    flame.position.set(q.g.position.x, ny !== undefined ? q.g.position.y + ny - 2.5 : bbox2.min.y - 1.2, q.fin.z);
+    flame.scale.set(fw * (1 + Math.sin(lift.t * 60) * 0.1), 1.5 + Math.sin(lift.t * 47) * 0.3, fw);
     flame.rotation.x = Math.PI;
     if (lift.t < 3) controls.target.lerp(new THREE.Vector3(q.fin.x, q.fin.y + 12 + y * 0.5, q.fin.z), 0.04);
     if (y > 420) {
@@ -2410,8 +2412,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       const h = 42 * (1 - t) * (1 - t);
       p.g.position.y = p.fin.y + h;
       flame.visible = t < 0.97;
-      flame.position.set(p.fin.x, p.fin.y + h - c.bottom - 1.7, p.fin.z);
-      flame.scale.set(1 + Math.sin(c.t * 60) * 0.1, 0.8 + Math.sin(c.t * 47) * 0.2, 1);
+      // the flame starts at the engines of the rocket of the film (userData.nozzleY), not at the feet of its legs
+      const ny = p.g.userData.nozzleY;
+      const fw = Math.max(1, (p.g.userData.radius ?? 0) * 0.55); // as wide as the engines
+      flame.position.set(p.fin.x, ny !== undefined ? p.fin.y + h + ny - 1.4 : p.fin.y + h - c.bottom - 1.7, p.fin.z);
+      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), 0.8 + Math.sin(c.t * 47) * 0.2, fw);
       flame.rotation.x = Math.PI;
     } else if (p.kind === "grow") p.g.scale.y = 0.02 + ease(t) * 0.98;
     else if (p.kind === "deploy") p.g.userData.deploy?.(t);
