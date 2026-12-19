@@ -5097,10 +5097,27 @@ function stepOrbitsAway() {
   u.value += (want - u.value) * 0.12;
 }
 
+// A scene of the island (rocket, Moon base, station, workshops) is a black layer over the whole page. The map behind it is not seen, but drawing it
+// went on (4x smoothing, a float image, glow): on a phone two such scenes at once were more than the graphics card holds, and the scene of the Moon
+// flight broke off. So while the layer is whole (not while it melts in or out) the map waits. The look is checked four times a second only.
+let coverCheck = 0;
+let covered = false;
+function mapCovered(now) {
+  if (now - coverCheck > 0.25) {
+    coverCheck = now;
+    const layer = document.querySelector(".island");
+    covered = !!layer && getComputedStyle(layer).opacity === "1";
+  }
+  return covered;
+}
 function animate() {
   stepOrbitsAway();
   requestAnimationFrame(animate);
   if (window.__hero?.open) return; // the first screen (hero.js) covers the map: nothing to draw behind it
+  if (mapCovered(performance.now() / 1000)) {
+    lastFrame = performance.now() / 1000; // (so the first frame after it has a small step)
+    return;
+  }
   const now = performance.now() / 1000;
   const dt = Math.min(0.1, now - lastFrame); // capped so a background tab does not make a big jump
   lastFrame = now;

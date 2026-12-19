@@ -530,7 +530,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
 
   // the renderer
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const phone = Math.min(window.innerWidth, window.innerHeight) < 700; // a phone: less memory, so smaller pictures and a lower resolution
+  renderer.setPixelRatio(Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // soft, film-like light
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
@@ -657,14 +658,15 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   function loadSpacePictures() {
     if (spacePictures) return;
     spacePictures = true;
-    const day = load(bigScreen ? "textures/earth_day_8k.jpg" : "textures/earth_day_4k.jpg");
+    // (a phone gets the pictures of 2048 x 1024: the 4096 ones are 44 MB each on the card, with the sky and the clouds more than a phone holds)
+    const day = load(bigScreen ? "textures/earth_day_8k.jpg" : phone ? "textures/earth_day.jpg" : "textures/earth_day_4k.jpg");
     day.anisotropy = renderer.capabilities.getMaxAnisotropy();
     earth.material.uniforms.uDay.value = day;
-    earth.material.uniforms.uNight.value = load(bigScreen ? "textures/earth_lights_8k.jpg" : "textures/earth_lights_4k.jpg");
+    earth.material.uniforms.uNight.value = load(bigScreen ? "textures/earth_lights_8k.jpg" : phone ? "textures/earth_lights.jpg" : "textures/earth_lights_4k.jpg");
     const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
     cloudMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
     clouds.material.uniforms.uMap.value = cloudMap;
-    new THREE.TextureLoader().load("textures/milkyway.jpg", (t) => {
+    new THREE.TextureLoader().load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.jpg", (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
       milky.material.map = t;
@@ -934,7 +936,31 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   });
   const clock = new THREE.Clock();
   let running = true;
+  // One faulty frame must not stop the picture for good (an error in a frame ended the loop, and the scene stood still or went black):
+  // the frame is tried again; only when it fails again and again the scene is closed in order, see bail().
+  let faults = 0;
   const frame = () => {
+    try {
+      frameInner();
+      faults = 0;
+    } catch (err) {
+      console.error(err);
+      if (++faults > 12) return bail();
+      requestAnimationFrame(frame);
+    }
+  };
+  // The scene cannot go on (the graphics card took the drawing context away, or frames fail again and again): a film of a mission is ended as if
+  // it had run on, so that the cargo is booked and the flight goes on with the next scene; a workshop is closed.
+  function bail() {
+    if (!running) return;
+    if (film) film.finish(orbit ? "orbit" : "closed");
+    shut();
+  }
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    bail();
+  });
+  const frameInner = () => {
     if (!running) return;
     if (!began) return requestAnimationFrame(frame); // the world is being made ready
     const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long

@@ -785,7 +785,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const phone = Math.min(window.innerWidth, window.innerHeight) < 700; // a phone: a lower resolution and less smoothing, it holds much less
+  renderer.setPixelRatio(Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
@@ -794,7 +795,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 32000);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0));
   composer.addPass(new OutputPass());
@@ -3522,7 +3523,25 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const clock = new THREE.Clock();
   let running = true;
   const tmpQ = new THREE.Quaternion();
+  // One faulty frame must not stop the picture for good: it is tried again; only when it fails again and again the scene is closed in order.
+  let faults = 0;
   const frame = () => {
+    try {
+      frameInner();
+      faults = 0;
+    } catch (err) {
+      console.error(err);
+      if (++faults > 12) return void shut();
+      requestAnimationFrame(frame);
+    }
+  };
+  // the graphics card took the drawing context away (a phone does that when it runs short of memory): the scene is closed in order, so that
+  // the page comes back (the delivery of the mission is booked by the list, not by the picture)
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    if (running) shut();
+  });
+  const frameInner = () => {
     if (!running) return;
     if (!intro.began) return void requestAnimationFrame(frame); // from the map: the base waits hidden
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
