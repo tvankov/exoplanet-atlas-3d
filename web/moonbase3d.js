@@ -741,6 +741,15 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   const root = document.createElement("div");
   root.className = "island";
+  // from a mission start the film goes on without a break: like the rocket scene before it, the landing fills the whole screen without the panel
+  // (a black picture with the panel and its words about "nothing landed yet" was the cut between the flight and the landing). The panel comes
+  // when the lander has unloaded and flies home, at the latest after two minutes.
+  const filmMode = !!opts.live?.makeShip;
+  const endFilm = () => root.classList.remove("island-film");
+  if (filmMode) {
+    root.classList.add("island-film");
+    setTimeout(endFilm, 120000);
+  }
   root.setAttribute("role", "dialog");
   root.setAttribute("aria-label", tx.title);
   const view = document.createElement("div");
@@ -2361,6 +2370,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         lift = { p: liftWait.p, t: 0 };
         liftWait = null;
         live.makeShip = null;
+        endFilm();
         fx.touch(lift.p.fin);
       }
     }
