@@ -9652,3 +9652,33 @@ button.ch-4 { --ch: 110, 240, 165; }
 .uni-area.sims-opening .sims-watch > :not(.chosen) {
   display: none;
 }
+
+/* the tab Basis: which base it is (there will be more than one) */
+.sims-base-name {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(160, 200, 255, 0.2);
+}
+.sims-base-name .sims-ico {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(10, 18, 36, 0.7);
+}
+.sims-base-name .sims-ico svg {
+  width: 28px;
+  height: 28px;
+}
+.sims-base-name b {
+  display: block;
+  font-size: 1.05rem;
+}
+.sims-base-name small {
+  opacity: 0.75;
+}

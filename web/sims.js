@@ -257,6 +257,13 @@ const FLOW = {
   ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
   bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
 };
+// which base it is: the world and the landing site chosen by the orbiter (names as in surveyscene.js); later there will be more than one base
+const BASE_AT = {
+  en: { moon: "Moon", none: "landing site not chosen yet", sites: { shackleton: "Shackleton crater rim", malapert: "Malapert massif", mare: "Mare Tranquillitatis" } },
+  de: { moon: "Mond", none: "Landeplatz noch nicht gewählt", sites: { shackleton: "Rand des Shackleton-Kraters", malapert: "Malapert-Berg", mare: "Mare Tranquillitatis" } },
+  ja: { moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
+  bg: { moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
+};
 const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
 const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
 const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
@@ -688,7 +695,15 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const sims = explorer.getState().sims ?? {};
       const have = sims.control?.delivered?.[id];
       const st = sims.control?.base?.[id];
-      watchBox.replaceChildren(el("strong", "", `📡 ${wt.head}`));
+      const at = BASE_AT[lang] ?? BASE_AT.en;
+      const siteId = sims.control?.survey?.[id];
+      const name = el("div", "sims-base-name");
+      const pic = el("span", "sims-ico");
+      pic.innerHTML = ICONS.base; // (fixed markup)
+      const nm = el("div", "");
+      nm.append(el("b", "", plan[id].steps.base), el("small", "", `${at[id] ?? id} · ${at.sites[siteId] ?? at.none}`));
+      name.append(pic, nm);
+      watchBox.replaceChildren(name, el("strong", "", `📡 ${wt.head}`));
       alarm.hidden = true;
       // the base as it is: only what has landed stands there (the 3D scene of the moon base, in its live view)
       const seeBtn = el("button", "sims-build");
