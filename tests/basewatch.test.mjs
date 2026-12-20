@@ -113,3 +113,27 @@ test("power: panels, reactor and battery against what the base uses; a shortage 
   const c = step({ ...fresh(poor), energy: 0, air: 80 }, poor, () => 0.99);
   assert.ok(c.air < 80);
 });
+
+import { waterFarm, harvestFarm, farmGrowth, addIce, siteOf, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, ICE_TRIP_DAYS } from "../web/basewatch-model.js";
+
+test("greenhouse: water costs stock, the crop is ripe after the growing days, the harvest feeds the crew", () => {
+  const b = { day: 10, supplyLeft: 5 };
+  const w = waterFarm(b);
+  assert.equal(w.supplyLeft, 5 - FARM_WATER_DAYS);
+  assert.equal(farmGrowth(w), 0);
+  assert.equal(waterFarm(w), w); // not twice while growing
+  assert.equal(harvestFarm(w), w); // not ripe yet
+  const ripe = { ...w, day: 10 + FARM_GROW_DAYS };
+  const h = harvestFarm(ripe);
+  assert.equal(h.supplyLeft, 5 - FARM_WATER_DAYS + FARM_YIELD_DAYS);
+  assert.equal(h.farm, undefined);
+  assert.equal(waterFarm({ day: 1, supplyLeft: 0.1 }).farm, undefined); // too little water
+});
+
+test("ice trip and landing site", () => {
+  assert.equal(addIce({ supplyLeft: 1 }).supplyLeft, 1 + ICE_TRIP_DAYS);
+  assert.equal(siteOf({ control: { survey: { moon: "mare" } } }, "moon"), "equator");
+  assert.equal(siteOf({ control: { survey: { moon: "malapert" } } }, "moon"), "pole");
+  const noIce = step({ day: 1, supplyLeft: 10, site: "equator" }, { crew: 2, modules: 1, mine: 1, solar: 100, battery: 200 }, () => 0.99);
+  assert.equal(noIce.supplyLeft, 9); // the mine brings nothing on the plain
+});

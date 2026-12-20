@@ -706,10 +706,10 @@ const ROVER_TEXT = {
 
 // the texts of driving the rover
 const DRIVE_TEXT = {
-  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine." },
-  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Probe an Bord. Zurück zur Basis", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient." },
-  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "サンプルを積んだ。基地へ戻ろう", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!", gain: (n) => `基地の備蓄が${n}日分増えた`, mine: "氷の採掘機", mineInfo: (n) => `自動で動きます。乗員がいる間、毎日約${n}日分の備蓄。ローバーなら手で多く運べます。`, fetch: "ローバーで氷を取りに行く", noRover: "基地にまだローバーがありません(ミッション4)。", noCrew: "採掘機を動かす人がまだいません。" },
-  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Пробата е на борда. Обратно към базата", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!", gain: (n) => `+${n} дни запас за базата`, mine: "Ледената мина", mineInfo: (n) => `Работи сама: около +${n} дни запас всеки ден, докато има екипаж. Роверът носи повече на ръка.`, fetch: "Донеси лед с ровъра", noRover: "Още няма ровър на базата (мисия 4).", noCrew: "Още няма кой да обслужва мината." },
+  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine.", farm: "The greenhouse", farmInfo: (c, y, g) => `Water costs ${c} days of the stock. After ${g} days on the base the plants are ripe and feed the crew for ${y} days.`, water: "Water the plants", harvest: "Harvest", growing: (p) => `The plants are growing: ${p} %`, noStock: "Not enough water in the stock.", noBase: "The base has not started yet.", ripe: "The plants are ripe!" },
+  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Probe an Bord. Zurück zur Basis", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient.", farm: "Das Gewächshaus", farmInfo: (c, y, g) => `Gießen kostet ${c} Tage vom Vorrat. Nach ${g} Tagen auf der Basis sind die Pflanzen reif und ernähren die Crew für ${y} Tage.`, water: "Pflanzen gießen", harvest: "Ernten", growing: (p) => `Die Pflanzen wachsen: ${p} %`, noStock: "Zu wenig Wasser im Vorrat.", noBase: "Die Basis hat noch nicht begonnen.", ripe: "Die Pflanzen sind reif!" },
+  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "サンプルを積んだ。基地へ戻ろう", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!", gain: (n) => `基地の備蓄が${n}日分増えた`, mine: "氷の採掘機", mineInfo: (n) => `自動で動きます。乗員がいる間、毎日約${n}日分の備蓄。ローバーなら手で多く運べます。`, fetch: "ローバーで氷を取りに行く", noRover: "基地にまだローバーがありません(ミッション4)。", noCrew: "採掘機を動かす人がまだいません。", farm: "温室", farmInfo: (c, y, g) => `水やりは備蓄${c}日分。基地で${g}日たつと実り、乗員を${y}日養います。`, water: "水をやる", harvest: "収穫する", growing: (p) => `育っています:${p} %`, noStock: "備蓄の水が足りません。", noBase: "基地はまだ始まっていません。", ripe: "実りました!" },
+  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Пробата е на борда. Обратно към базата", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!", gain: (n) => `+${n} дни запас за базата`, mine: "Ледената мина", mineInfo: (n) => `Работи сама: около +${n} дни запас всеки ден, докато има екипаж. Роверът носи повече на ръка.`, fetch: "Донеси лед с ровъра", noRover: "Още няма ровър на базата (мисия 4).", noCrew: "Още няма кой да обслужва мината.", farm: "Оранжерията", farmInfo: (c, y, g) => `Поливането струва ${c} дни от запаса. След ${g} дни на базата растенията зреят и хранят екипажа ${y} дни.`, water: "Полей растенията", harvest: "Бране", growing: (p) => `Растенията растат: ${p} %`, noStock: "Няма достатъчно вода в запаса.", noBase: "Базата още не е започнала.", ripe: "Растенията са зрели!" },
 };
 
 // ---------------------------------------------------------------- the open island: the Moon base
@@ -2948,28 +2948,53 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     act.hidden = true;
     view.append(act);
     const closeAct = () => (act.hidden = true);
-    function openAct(g) {
+    let actKind = null;
+    function openAct(kind) {
+      actKind = kind;
       const h = liveHave();
       const el2 = (t, c, txt) => Object.assign(document.createElement(t), { className: c, textContent: txt });
       act.replaceChildren();
       const x = el2("button", "mb-act-x", "×");
       x.type = "button";
       x.addEventListener("click", closeAct);
+      const btn = (label, on, off) => {
+        const b2 = el2("button", "mb-act-go", label);
+        b2.type = "button";
+        b2.disabled = !!off;
+        b2.addEventListener("click", on);
+        act.append(b2);
+      };
+      if (kind === "farm") {
+        const f = live?.farm;
+        const st = f?.state() ?? { has: false };
+        act.append(x, el2("b", "", DT.farm), el2("p", "", DT.farmInfo((f?.costDays ?? 0).toLocaleString(lang), f?.yieldDays, f?.growDays)));
+        if (!st.has) act.append(el2("small", "", DT.noBase));
+        else if (st.watered && st.growth >= 1) {
+          act.append(el2("small", "ok", DT.ripe));
+          btn(DT.harvest, () => (f.harvest(), openAct("farm")));
+        } else if (st.watered) act.append(el2("small", "", DT.growing(Math.round(st.growth * 100))));
+        else {
+          btn(DT.water, () => (f.water(), openAct("farm")), st.stock < f.costDays);
+          if (st.stock < f.costDays) act.append(el2("small", "", DT.noStock));
+        }
+        act.hidden = false;
+        return;
+      }
       act.append(x, el2("b", "", DT.mine), el2("p", "", DT.mineInfo(((h.mine ?? 0) > 0 ? Math.min(h.mine, 5) * 0.4 : 0).toLocaleString(lang, { maximumFractionDigits: 1 }))));
       const realR = parts.find((p) => p.key === "rover")?.g ?? null;
       const ok = !!realR && (h.crew ?? 0) > 0;
-      const go = el2("button", "mb-act-go", DT.fetch);
-      go.type = "button";
-      go.disabled = !ok || !!drive;
-      go.addEventListener("click", () => {
+      btn(DT.fetch, () => {
         closeAct();
         if (!drive) driveToggle(realR);
-      });
-      act.append(go);
+      }, !ok || !!drive);
       if (!realR) act.append(el2("small", "", DT.noRover));
       else if ((h.crew ?? 0) <= 0) act.append(el2("small", "", DT.noCrew));
       act.hidden = false;
     }
+    // the card shows the state of the plants: it follows the days of the base while it is open
+    window.addEventListener("basewatch", () => {
+      if (!act.hidden && actKind === "farm") openAct("farm");
+    });
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {
       tapAt = !editing && !drive && ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
@@ -2980,8 +3005,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (!t || editing || drive || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 6) return;
       const g = vehicleAt(ev);
       if (g) return driveToggle(g);
-      const m = anchors.mine;
-      if (m && m.parent && m.visible && pointerRay(ev).intersectObject(m, true).length) openAct(m);
+      for (const [kind, node] of [["mine", anchors.mine], ["farm", anchors.farm]]) {
+        if (node && node.parent && node.visible && pointerRay(ev).intersectObject(node, true).length) return openAct(kind);
+      }
     });
     renderer.domElement.addEventListener("pointermove", (ev) => {
       if (drive || editing || ev.buttons) return;

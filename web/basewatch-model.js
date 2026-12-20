@@ -30,6 +30,24 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
 export const MINE_DAYS = 0.4; // days of stock one working ice mine gives back every day
 export const STOCK_MAX = 99;
 export const ICE_TRIP_DAYS = 2; // days of stock one trip of the rover brings home (a sample of ice from the crater, melted and cleaned)
+// the greenhouse: water the plants (it costs water, as part of the stock), after FARM_GROW_DAYS days of the base there is a harvest that
+// feeds the crew for FARM_YIELD days. The state is base.farm = { watered: day of the base }.
+export const FARM_GROW_DAYS = 3;
+export const FARM_WATER_DAYS = 0.5;
+export const FARM_YIELD_DAYS = 4;
+// 0 (nothing planted or not watered) to 1 (ready to harvest)
+export const farmGrowth = (state) => (state?.farm && Number.isFinite(state.farm.watered) ? Math.min(1, Math.max(0, (num(state.day) - state.farm.watered) / FARM_GROW_DAYS)) : 0);
+export const farmReady = (state) => farmGrowth(state) >= 1;
+// water the plants: only with a stock that can pay for it, and not while a crop is growing
+export function waterFarm(state) {
+  if (!state || state.farm || num(state.supplyLeft) < FARM_WATER_DAYS) return state;
+  return { ...state, supplyLeft: num(state.supplyLeft) - FARM_WATER_DAYS, farm: { watered: num(state.day) } };
+}
+export function harvestFarm(state) {
+  if (!farmReady(state)) return state;
+  const { farm: _f, ...rest } = state;
+  return { ...rest, supplyLeft: Math.min(STOCK_MAX, num(state.supplyLeft) + FARM_YIELD_DAYS) };
+}
 // the stock after a trip with the rover to the ice
 export const addIce = (state) => ({ ...state, supplyLeft: Math.min(STOCK_MAX, num(state.supplyLeft) + ICE_TRIP_DAYS) });
 export const basis = (have = {}) => ({

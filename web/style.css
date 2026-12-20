@@ -9357,3 +9357,4 @@ button.ch-tab.nudge {
 .mb-act-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: #9fb4d8; font-size: 20px; cursor: pointer; }
 .mb-act-go { border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 600; background: #4aa8ff; color: #04101f; cursor: pointer; }
 .mb-act-go:disabled { opacity: 0.4; cursor: not-allowed; }
+.mb-act small.ok { color: #7dff9a; }

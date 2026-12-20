@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves, setFromControl } from "./workshop-kit.js";
-import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, ICE_TRIP_DAYS } from "./basewatch-model.js";
+import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
 import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
@@ -598,7 +598,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       seeBtn.textContent = `🌙 ${wt.live}`;
       seeBtn.addEventListener("click", () => {
         wantMission(id);
-        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
+        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, farm: { growDays: FARM_GROW_DAYS, costDays: FARM_WATER_DAYS, yieldDays: FARM_YIELD_DAYS, state: () => { const b = explorer.getState().sims?.control?.base?.[id]; return { has: !!b, watered: !!b?.farm, growth: farmGrowth(b), stock: b?.supplyLeft ?? 0 }; }, water: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = waterFarm(b); }), harvest: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = harvestFarm(b); }) }, collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
       });
       watchBox.append(seeBtn);
       if (!st || !running(have)) return void watchBox.append(el("p", "hint", wt.quiet));
@@ -907,7 +907,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           drawLoad();
           drawWatch();
         };
-        const live = { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const live = { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, farm: { growDays: FARM_GROW_DAYS, costDays: FARM_WATER_DAYS, yieldDays: FARM_YIELD_DAYS, state: () => { const b = explorer.getState().sims?.control?.base?.[id]; return { has: !!b, watered: !!b?.farm, growth: farmGrowth(b), stock: b?.supplyLeft ?? 0 }; }, water: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = waterFarm(b); }), harvest: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = harvestFarm(b); }) }, collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
         const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
         const mission = {
           design: rocket.design,
