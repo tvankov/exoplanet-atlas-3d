@@ -249,6 +249,16 @@ const MENU_ART = [
 const DIVE_RATE = 1.3;
 
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
+// Mission Control as a road in chapters: one card says what is next, the chapters hold the steps (only the one that is going on stands open)
+const FLOW = {
+  en: { next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research" } },
+  de: { next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung" } },
+  ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
+  bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
+};
+const CHAPTERS = [["contact", ["relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
+const STEP_ICON = { relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
+const chapShow = {}; // which chapters the visitor opened or closed by hand (outlives the drawing)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 // the stories of the missions: shown over the live base when the cargo of the mission has landed (the numbers are those of the road)
 const STORY = {
@@ -482,7 +492,6 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // two sub-menus, as the chapters of a workshop: the programmes and everything to explore freely
   const programmes = el("div", "sims-menu");
   const free = el("div", "sims-menu");
-  programmes.append(el("p", "hint sims-intro", plan.sub));
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
@@ -503,6 +512,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     // the road of the programme: a line with a station for every step (done, the one that is next, the ones that wait)
     const road = el("div", "sims-road");
     box.append(road);
+    const ft = FLOW[lang] ?? FLOW.en;
+    const hero = el("div", "sims-hero"); // the next goal, with the one button that leads to it (moon programme)
     const drawRoad = () => {
     const steps = missions(explorer.getState().sims, id);
     counter.textContent = `${steps.filter((x) => x.arrived).length} / ${steps.length}`;
@@ -542,8 +553,51 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
         wantMission(step.mission ?? id);
         enter(row, SIMS.find((x) => x.id === step.sim), { fromMission: true });
       });
+      if (id === "moon" && STEP_ICON[step.id] && !step.arrived && step.open) row.firstChild.innerHTML = ICONS[STEP_ICON[step.id]]; // (fixed markup)
       road.append(row);
     });
+    if (id !== "moon") return;
+    const rows = [...road.children];
+    const nextI = steps.findIndex((x) => !x.arrived);
+    const cur = CHAPTERS.findIndex(([, ids]) => ids.some((k) => !steps.find((x) => x.id === k)?.arrived));
+    // the card of the next goal
+    hero.replaceChildren();
+    const nowStep = steps[nextI];
+    if (!nowStep) hero.append(el("b", "", `🏁 ${ft.done}`));
+    else {
+      const pic = el("span", "sims-ico");
+      pic.innerHTML = ICONS[STEP_ICON[nowStep.id]] ?? ICONS.rocket; // (fixed markup)
+      const go = el("button", "sims-go");
+      go.type = "button";
+      go.textContent = nowStep.stage === "send" ? (nowStep.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : plan.stage.buildGo;
+      go.addEventListener("click", () => rows[nextI].click());
+      const bar = el("i", "sims-mini");
+      const fill = el("b", "");
+      fill.style.width = `${Math.round((steps.filter((x) => x.arrived).length / steps.length) * 100)}%`;
+      bar.append(fill);
+      const text = el("div", "sims-hero-text");
+      text.append(el("small", "", ft.next), el("b", "", plan[id].steps[nowStep.id]), bar);
+      hero.append(pic, text, go);
+    }
+    // the chapters: a head with the count; the rows of a chapter show only when it is open (the one going on is)
+    road.replaceChildren();
+    CHAPTERS.forEach(([key, ids], ci) => {
+      const mine = ids.map((k) => steps.findIndex((x) => x.id === k));
+      const nDone = mine.filter((j) => steps[j].arrived).length;
+      const g = el("div", `sims-chap ${nDone === ids.length ? "done" : ci === cur ? "now" : "later"}`);
+      if (chapShow[id]?.[key] ?? ci === cur) g.classList.add("show");
+      const h = el("button", "sims-chap-head");
+      h.type = "button";
+      h.append(el("i", "", nDone === ids.length ? "✓" : String(ci + 1)), el("b", "", ft.chap[key]), el("small", "", `${nDone}/${ids.length}`));
+      h.addEventListener("click", () => (g.classList.toggle("show"), ((chapShow[id] ??= {})[key] = g.classList.contains("show"))));
+      g.append(h, ...mine.map((j) => rows[j]));
+      road.append(g);
+    });
+    const mars = el("div", "sims-chap later");
+    const mh = el("div", "sims-chap-head");
+    mh.append(el("i", "", "🔒"), el("b", "", ft.mars));
+    mars.append(mh);
+    road.append(mars);
     };
     drawRoad();
     // the cargo list: what goes there, and how many launches carry it
@@ -1020,11 +1074,11 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     const pend = explorer.getState().sims?.control?.flight;
     if (pend && pend.id === id && !flightLive && Date.now() - (pend.at ?? 0) > 20000) store.set((c) => (applyBooking(c, id, pend.rocket, pend.loading ?? {}), delete c.flight));
     drawLoad();
-    head.after(watchBox, loadWrap);
+    road.after(watchBox, loadWrap); // (the road with its chapters first, then the report of the base and the cargo)
     box.append(ownBox);
     drawOwn();
     drawWatch(); // the preparation is step 1, the steps of the programme follow as 2, 3, ...
-    programmes.append(box);
+    programmes.append(...(id === "moon" ? [hero] : []), box);
   }
   // Titan: not buildable yet, but the plan says what it will need
   for (const id of LOCKED) {

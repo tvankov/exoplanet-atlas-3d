@@ -9488,3 +9488,111 @@ button.ch-tab.nudge {
     box-shadow: 0 0 14px rgba(127, 208, 255, 0.7);
   }
 }
+
+/* Mission Control: the card of the next goal, and the chapters of the road */
+.sims-hero {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(80, 150, 255, 0.28), rgba(80, 150, 255, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(130, 190, 255, 0.55);
+}
+.sims-hero:empty {
+  display: none;
+}
+.sims-hero > b {
+  grid-column: 1 / -1;
+}
+.sims-hero .sims-ico {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(10, 18, 36, 0.7);
+}
+.sims-hero .sims-ico svg {
+  width: 34px;
+  height: 34px;
+}
+.sims-hero-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sims-hero-text small {
+  opacity: 0.75;
+}
+.sims-hero-text b {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.sims-hero .sims-mini {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.sims-hero .sims-mini b {
+  display: block;
+  height: 100%;
+  background: #6fe3a1;
+}
+.sims-chap {
+  margin-top: 6px;
+}
+.sims-chap-head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.sims-chap-head {
+  cursor: pointer;
+}
+.sims-chap-head i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0.85rem;
+  background: #1b2438;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+}
+.sims-chap-head small {
+  opacity: 0.7;
+}
+.sims-chap.done .sims-chap-head i {
+  background: #14452f;
+  border-color: #3fd694;
+  color: #7dffc0;
+}
+.sims-chap.now .sims-chap-head i {
+  background: #2a63c9;
+  border-color: #9fd0ff;
+  color: #fff;
+}
+.sims-chap.later .sims-chap-head {
+  opacity: 0.55;
+}
+.sims-chap:not(.show) .sims-step {
+  display: none;
+}
