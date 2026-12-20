@@ -987,6 +987,9 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
                 };
               })
               .catch(() => {})
+              // the scene of the rocket is taken down at this very moment: the graphics card gets a moment to let go of it before the next scene is built
+              // (a phone that holds both for an instant is closed by the system)
+              .then(() => new Promise((r) => setTimeout(r, 900)))
               .finally(() => {
                 openSim("moonbase", true, false, DIVE_RATE, { live })
                   .catch(() => {})

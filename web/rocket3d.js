@@ -1320,7 +1320,13 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     for (const g of [space, world]) g.traverse((o) => {
       o.geometry?.dispose?.();
       const m = o.material;
-      if (m) for (const x of Array.isArray(m) ? m : [m]) (x.map?.dispose?.(), x.alphaMap?.dispose?.(), x.dispose?.());
+      if (m)
+        for (const x of Array.isArray(m) ? m : [m]) {
+          // every picture of the material, also those in the uniforms of a shader (the Earth): they would stay on the graphics card otherwise
+          for (const k in x) if (x[k]?.isTexture) x[k].dispose();
+          for (const u of Object.values(x.uniforms ?? {})) if (u?.value?.isTexture) u.value.dispose();
+          x.dispose?.();
+        }
     });
     root.remove();
     document.removeEventListener("keydown", onKey);
