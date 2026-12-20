@@ -5128,8 +5128,9 @@ function mapCovered(now) {
   if (now - coverCheck > 0.25) {
     coverCheck = now;
     const layer = document.querySelector(".island");
-    // (on a phone the map stops at once, as soon as a scene begins to build itself: the black layer between the flight and the Moon counts too)
-    covered = PHONE_GPU ? !!(layer || document.querySelector(".island-bridge")) : !!layer && getComputedStyle(layer).opacity === "1";
+    // (the map must go on while a scene still waits for the dive from the map: it melts in only at its end. On a phone the black layer between the
+    // flight and the Moon counts as cover too.)
+    covered = (!!layer && getComputedStyle(layer).opacity === "1") || (PHONE_GPU && !!document.querySelector(".island-bridge"));
     if (covered && PHONE_GPU && !mapReleased) releaseMap();
     if (!covered) mapReleased = false;
   }
