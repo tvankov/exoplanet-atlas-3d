@@ -5130,7 +5130,7 @@ function mapCovered(now) {
     const layer = document.querySelector(".island");
     // (the map must go on while a scene still waits for the dive from the map: it melts in only at its end. On a phone the black layer between the
     // flight and the Moon counts as cover too.)
-    covered = (!!layer && getComputedStyle(layer).opacity === "1") || (PHONE_GPU && !!document.querySelector(".island-bridge"));
+    covered = PHONE_GPU ? !!(layer || document.querySelector(".island-bridge")) : !!layer && getComputedStyle(layer).opacity === "1";
     if (covered && PHONE_GPU && !mapReleased) releaseMap();
     // the scene is gone: the map does not put all its pictures on the graphics card in one picture (that was the moment a phone gave up when the Moon
     // base was closed); it wakes one picture at a time and keeps waiting until the last one is up

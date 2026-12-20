@@ -450,7 +450,9 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   const visit = (sim, extra = {}) => {
     // (with ?mond2 the live view of the base is the test scene too)
     const sid = sim.id === "moonbase" && extra.live && /[?&]mond2(&|$)/.test(location.search) ? "moonbase2" : sim.id;
-    if (!diveTo || !sim.place) return openSim(sid, false, false, DIVE_RATE, extra);
+    // a phone does not dive from the map: the dive keeps the whole map on the graphics card while the scene is built behind it (both at once were
+    // too much); the scene opens at once over the map, which lets go of its pictures
+    if (!diveTo || !sim.place || Math.min(window.innerWidth, window.innerHeight) < 700) return openSim(sid, false, false, DIVE_RATE, extra);
     // the island is built first and waits hidden (the building is the heavy part); when it is ready the map starts its flight, and at the
     // height where the picture melts in the flight hands over (go): every island does it (rocket3d.js, workshop3d.js, station3d.js, moonbase3d.js)
     let go;
