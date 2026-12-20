@@ -30,7 +30,7 @@ def main() -> None:
         # a list like ["./moonbase3d.js", "moonbaseWidget"] that is imported when a scene opens (without the stamp a phone kept the old scene
         # for ten minutes or longer, next to a new page)
         count += stamp_file(script, r'(["\']\./[\w-]+\.js)(\?v=\w+)?(["\'])', stamp)
-    count += stamp_file(WEB / "index.html", r'((?:src="main\.js|href="style\.css))(\?v=\w+)?(")', stamp)
+    count += stamp_file(WEB / "index.html", r'((?:src="main\.js|src="hero\.js|href="style\.css))(\?v=\w+)?(")', stamp)
     print(f"stamped {count} addresses with ?v={stamp}")
 
 
