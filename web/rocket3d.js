@@ -529,9 +529,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   document.body.append(root);
 
   // the renderer
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
   const phone = Math.min(window.innerWidth, window.innerHeight) < 700; // a phone: less memory, so smaller pictures and a lower resolution
-  renderer.setPixelRatio(Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1));
+  const renderer = new THREE.WebGLRenderer({ antialias: !phone }); // (a phone does without the smoothing: a quarter less memory for the picture)
+  renderer.setPixelRatio(Math.min(phone ? 1.25 : 2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // soft, film-like light
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
@@ -569,7 +569,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const sunU = { value: sunDirSpace };
   // the Earth: the photo map of the day side, the lights of the night side, a glint of the Sun on the sea, fine grain so that it does not blur close up
   const earth = new THREE.Mesh(
-    new THREE.SphereGeometry(1000, 96, 64),
+    new THREE.SphereGeometry(1000, phone ? 64 : 96, phone ? 44 : 64),
     new THREE.ShaderMaterial({
       uniforms: { uDay: { value: null }, uNight: { value: null }, uSun: sunU }, // the pictures come with the first orbit (loadSpacePictures)
       vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vP; varying vec3 vL; void main(){ vUv = uv; vL = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
@@ -604,7 +604,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   );
   // clouds: the photo map decides where they are, noise draws their edges and grain, the Sun lights them from the side
   const clouds = new THREE.Mesh(
-    new THREE.SphereGeometry(1007, 96, 64),
+    new THREE.SphereGeometry(1007, phone ? 64 : 96, phone ? 44 : 64),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -629,7 +629,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   clouds.renderOrder = 2;
   // the thin blue band of air at the edge: brighter on the side of the Sun, orange at sunrise and sunset
   const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(1024, 96, 64),
+    new THREE.SphereGeometry(1024, phone ? 64 : 96, phone ? 44 : 64),
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -783,6 +783,19 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     rocket.quaternion.setFromUnitVectors(UP, orbitTangent(theta)); // the nose points the way it flies
     return p;
   }
+  // the launch site is not seen again in the film of a mission: what it holds on the graphics card (pictures, shapes, the shadow maps) goes now,
+  // while the Earth and the Moon are loaded (the rocket itself stays)
+  function letGoOfLaunchPad() {
+    world.traverse((o) => {
+      if (o.isLight && o.shadow?.map) (o.shadow.map.dispose(), (o.castShadow = false));
+      if (o === rocket || rocket.getObjectById?.(o.id)) return;
+      o.geometry?.dispose?.();
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        for (const k in m) if (m[k]?.isTexture) m[k].dispose();
+        m.dispose?.();
+      }
+    });
+  }
   function enterOrbit() {
     loadSpacePictures();
     orbit = { theta: Math.PI / 2, fade: 1 };
@@ -793,6 +806,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     rocket.userData.light.visible = false;
     rocket.removeFromParent();
     space.add(rocket);
+    if (film) letGoOfLaunchPad(); // the film never goes back: the pad, its shadows and pictures are taken off the graphics card
     // what is left of the rocket, about 2.5 units long next to an Earth of 1,000 (much larger than it would be)
     rocket.scale.setScalar(1);
     rocket.updateMatrixWorld(true);
@@ -825,7 +839,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     const moonAt = from.clone().addScaledVector(dir, 26000);
     const tex = new THREE.TextureLoader().load("textures/moon.jpg");
     tex.colorSpace = THREE.SRGBColorSpace;
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(moonR, 64, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(moonR, phone ? 40 : 64, phone ? 30 : 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
     moon.position.copy(moonAt);
     space.add(moon);
     trans = { t: 0, dur: 5.5, from: from.clone(), to: moonAt.clone().addScaledVector(dir, -(moonR + 900)), dir, moon };

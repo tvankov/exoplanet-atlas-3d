@@ -2107,7 +2107,8 @@ export function islandWorld(tx) {
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
   sun.position.copy(SUN_DIR).multiplyScalar(600);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const smallShadow = Math.min(window.innerWidth, window.innerHeight) < 700 ? 1024 : 2048; // (a phone: a quarter of the memory)
+  sun.shadow.mapSize.set(smallShadow, smallShadow);
   const sc = sun.shadow.camera;
   sc.left = sc.bottom = -420;
   sc.right = sc.top = 420;
