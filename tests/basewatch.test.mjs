@@ -191,3 +191,32 @@ test("reactor boost gives more power and wears out, service resets; telescope li
   assert.equal(canObserve({ day: 3, energy: 80 }), false); // not by day
   assert.equal(canObserve({ day: 20, energy: 10 }), false); // too little power
 });
+
+import { plantState, togglePlant, PLANT_MIN_STOCK } from "../web/basewatch-model.js";
+import { PLANT, MINE, H2_SHARE } from "../web/moonbase-model.js";
+test("propellant plant: the numbers follow electrolysis (53 kWh per kg of hydrogen) and liquefying (12), and the mixture of the engines (6 : 1)", () => {
+  assert.ok(Math.abs(H2_SHARE - 0.1119) < 0.0005); // water is 11.2 % hydrogen by mass
+  assert.equal(PLANT.w, 12100); // 40 kg of water a day: 4.5 kg of hydrogen × 65 kWh = 291 kWh a day, about 12 kW
+  assert.equal(PLANT.kgFuelDay, 31); // 4.5 kg of hydrogen with 6 times as much oxygen
+  assert.ok(PLANT.kgFuelDay < MINE.kgWaterDay); // never more propellant than water
+});
+test("propellant plant: runs only on spare power, with a mine, with enough stock; then the depot grows and one mine gives no stock", () => {
+  const base = { crew: 2, modules: 2, mine: 1, plant: 1, reactor: 1, solar: 30, battery: 400 };
+  const rich = { ...base, reactor: 3 };
+  const st = { day: 5, energy: 100, air: 100, health: 100, supplyLeft: 50, log: [], site: "pole" };
+  assert.equal(plantState(st, { ...base, plant: 0 }).why, "none");
+  const weak = plantState(st, base);
+  assert.equal(weak.why, "power"); // one reactor carries the base, not the plant as well
+  assert.ok(weak.needW > 0 && weak.addSolarM2 > 0);
+  assert.equal(plantState(st, rich).on, true);
+  assert.equal(plantState({ ...st, supplyLeft: PLANT_MIN_STOCK }, rich).why, "stock"); // the crew needs the water
+  assert.equal(plantState(togglePlant(st), rich).why, "off");
+  assert.equal(plantState({ ...st, incident: { id: "drill", since: 1 } }, rich).why, "drill");
+  assert.equal(plantState(st, rich, "equator").why, "mine"); // no ice on the plain
+  const next = step(st, rich, () => 0.99);
+  assert.equal(next.fuelKg, PLANT.kgFuelDay);
+  assert.equal(next.supplyLeft, 49); // the water of the mine went to the plant: one day eaten, nothing back
+  const without = step(st, { ...rich, plant: 0 }, () => 0.99);
+  assert.equal(without.fuelKg, undefined);
+  assert.ok(Math.abs(without.supplyLeft - 49.4) < 1e-9);
+});

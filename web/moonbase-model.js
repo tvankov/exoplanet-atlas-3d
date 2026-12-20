@@ -44,6 +44,20 @@ export const PANEL_KG_M2 = 3;
 export const BATTERY_WH_KG = 130;
 export const REACTOR = { kg: 3500, w: 10000 };
 export const MINE = { kg: 800, w: 3000, kgWaterDay: 40 }; // makes water from ice, a day's work in a day of power
+// The propellant plant (ISRU): it splits the water of one ice mine into hydrogen and oxygen and cools both until they are liquid, the propellant
+// of the RL10 and the RS-25. Water is 11.2 % hydrogen by mass (2.016 of 18.015). Splitting it takes about 53 kWh per kg of hydrogen (commercial
+// electrolysis, 2022) and liquefying 10 to 13 kWh per kg, 12 here (Wikipedia: Electrolysis of water, Liquid hydrogen; the oxygen, which is
+// much easier to cool, is left out). For 40 kg of water a day that is about 12 kW. The engines burn about 6 kg of oxygen for 1 kg of hydrogen
+// (RS-25 6.03 : 1, RL10B-2 5.88 : 1, Wikipedia): a kg of water gives 0.78 kg of propellant, the oxygen left over goes to the air of the crew.
+// The mass of the plant (electrolyser, cooler, tanks) is a model assumption.
+export const H2_SHARE = 2.016 / 18.015;
+export const OX_PER_FUEL = 6;
+export const PLANT_KWH_PER_KG_H2 = 53 + 12;
+export const PLANT = {
+  kg: 2000,
+  w: Math.round((MINE.kgWaterDay * H2_SHARE * PLANT_KWH_PER_KG_H2 * 1000) / 24 / 100) * 100,
+  kgFuelDay: Math.round(MINE.kgWaterDay * H2_SHARE * (1 + OX_PER_FUEL)),
+};
 export const KWH_PER_KG_O2 = 6;
 export const SITES = {
   pole: { ice: true, nightH: 100, factor: 0.75 }, // the rim of a crater at the south pole: low Sun, mostly light, the longest dark spell a few days (assumption: 100 hours)

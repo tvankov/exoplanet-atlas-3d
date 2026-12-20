@@ -206,12 +206,12 @@ test("the depot lists what was built and what stands on the Moon and on Mars", a
   assert.equal(inv.reports.moon.day, 4);
 });
 
-test("missions: the chain of nine, a mission is done only when it is on the Moon, the next opens then", async () => {
+test("missions: the chain of ten, a mission is done only when it is on the Moon, the next opens then", async () => {
   const { missions, SURVEY_SITES } = await import("../web/moonplan-model.js");
   const ids = missions({}).map((m) => m.id);
-  assert.deepEqual(ids, ["relay", "survey", "rover", "base", "power", "ice", "ltv", "farm", "scope"]);
+  assert.deepEqual(ids, ["relay", "survey", "rover", "base", "power", "ice", "ltv", "farm", "scope", "fuel"]);
   const built = { satellite: { done: { moon: 1 } } };
-  assert.deepEqual(missions({}).map((m) => m.stage), ["build", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked"]);
+  assert.deepEqual(missions({}).map((m) => m.stage), ["build", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked"]);
   assert.equal(missions(built)[0].stage, "send");
   const sent = { ...built, control: { delivered: { moon: { relay: 1 } } } };
   assert.deepEqual(missions(sent).slice(0, 3).map((m) => m.stage), ["arrived", "send", "locked"]); // the survey has no workshop: it can start at once
@@ -219,9 +219,9 @@ test("missions: the chain of nine, a mission is done only when it is on the Moon
   assert.equal(missions(surveyed)[1].stage, "arrived");
   assert.equal(missions(surveyed)[2].stage, "build");
   const late = { satellite: { done: { moon: 1 } }, rover: { done: { moon: 1 } }, moonbase: { done: { moon: 1 } }, control: { survey: { moon: "mare" }, delivered: { moon: { relay: 1, rover: 1, crew: 4, modules: 2, reactor: 1, mine: 1 } } } };
-  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "send", "locked", "locked"]); // (on the plain without ice the ice mine is left out)
+  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "send", "locked", "locked", "locked"]); // (on the plain without ice the ice mine is left out)
   const pole = { ...late, control: { ...late.control, survey: { moon: "malapert" } } };
-  assert.deepEqual(missions(pole).map((m) => m.stage).slice(4), ["arrived", "arrived", "send", "locked", "locked"]);
+  assert.deepEqual(missions(pole).map((m) => m.stage).slice(4), ["arrived", "arrived", "send", "locked", "locked", "locked"]);
 });
 
 test("cargo: the items of the later missions can go only when their mission is open", async () => {

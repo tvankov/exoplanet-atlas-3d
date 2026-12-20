@@ -4,7 +4,7 @@
 // Time only passes while the app is open (the caller decides). Pure functions, tested in tests/basewatch.test.mjs. All numbers are model
 // assumptions for the game, not measurements.
 
-import { MODULE, CREW_W, REACTOR, MINE, SOLAR_W_M2, MONTH_H, SITES } from "./moonbase-model.js";
+import { MODULE, CREW_W, REACTOR, MINE, PLANT, SOLAR_W_M2, MONTH_H, SITES } from "./moonbase-model.js";
 
 export const DAY_MS = 30000; // one day on the base lasts 30 seconds of play
 export const START = { energy: 100, air: 100, health: 100 };
@@ -59,6 +59,7 @@ export const basis = (have = {}) => ({
   mine: num(have.mine),
   rover: num(have.rover),
   supply: num(have.supply),
+  plant: num(have.plant),
 });
 
 // The power of the base (the same numbers as the Moon base workshop): the panels (in sunlight, at the pole of the Moon the Sun is low), the
@@ -92,7 +93,7 @@ export const cleanPanels = (state) => ({ ...state, dust: 0 });
 export const toggleSaver = (state) => ({ ...state, saver: !state.saver });
 export function power(have, site = "pole", opts = {}) {
   const b = basis(have);
-  if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0 };
+  if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0, spareW: 0, perM2: 0 };
   const s = SITES[site] ?? SITES.pole;
   const loadW = (b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0)) * (opts.saver ? SAVER_FACTOR : 1);
   const reactorW = REACTOR.w * Math.min(b.reactor, 5) * (opts.boost ? REACTOR_BOOST : 1) * (1 - 0.5 * Math.min(1, Math.max(0, num(opts.wear))));
@@ -114,8 +115,38 @@ export function power(have, site = "pole", opts = {}) {
     addBatteryKwh: Math.max(0, Math.ceil(nightKwh - b.battery)),
     addSolarM2: gapW > 0 && perM2 > 0 ? Math.ceil(gapW / perM2) : 0,
     addReactors: gapW > 0 ? Math.ceil(gapW / REACTOR.w) : 0,
+    spareW: Math.max(0, avgW - loadW), // what is left over the month: the propellant plant runs on it
+    perM2,
   };
 }
+
+// The propellant plant (PLANT in moonbase-model.js): it takes the water of one ice mine and turns it into propellant for the depot
+// (state.fuelKg). It runs only on power that the base does not need, and only while the stock is above PLANT_MIN_STOCK days: below that the
+// crew needs the water. The crew can switch it off (state.plantOff). why says what stops it.
+export const PLANT_MIN_STOCK = 10;
+export function plantState(state, have, site = state?.site ?? "pole") {
+  const b = basis(have);
+  const pw = power(have, site, { dust: state?.dust, saver: state?.saver, boost: state?.boost, wear: state?.wear });
+  const needW = Math.max(0, PLANT.w - pw.spareW);
+  let why = null;
+  if (b.plant <= 0) why = "none";
+  else if (b.mine <= 0 || !(SITES[site] ?? SITES.pole).ice) why = "mine";
+  else if (b.crew <= 0 || b.modules <= 0) why = "crew";
+  else if (state?.incident?.id === "drill") why = "drill";
+  else if (state?.plantOff) why = "off";
+  else if (num(state?.supplyLeft) <= PLANT_MIN_STOCK) why = "stock";
+  else if (needW > 0) why = "power";
+  return {
+    has: b.plant > 0,
+    on: !why,
+    why,
+    kgDay: why ? 0 : PLANT.kgFuelDay,
+    depotKg: num(state?.fuelKg),
+    needW,
+    addSolarM2: needW > 0 && pw.perM2 > 0 ? Math.ceil(needW / pw.perM2) : 0,
+  };
+}
+export const togglePlant = (state) => ({ ...state, plantOff: !state.plantOff });
 
 // the base runs when someone lives in a module there
 // the site of a base: the landing site that was chosen in mission 3 of the Moon programme ("mare" is the plain with no ice and a night of 14 days);
@@ -138,7 +169,10 @@ export function step(state, have, rng = Math.random) {
   // (the landing site of the Moon programme: the plain of Mare Tranquillitatis has no ice, so a mine there brings nothing and cannot break)
   const site = state.site ?? "pole";
   const ice = !!(SITES[site] ?? SITES.pole).ice;
-  const gain = b.crew > 0 && ice && s.incident?.id !== "drill" ? MINE_DAYS * Math.min(b.mine, 5) : 0;
+  // (a propellant plant that runs takes the water of one mine: that mine gives nothing to the stock, the depot grows instead)
+  const plant = plantState(state, have, site);
+  if (plant.on) s.fuelKg = num(s.fuelKg) + plant.kgDay;
+  const gain = b.crew > 0 && ice && s.incident?.id !== "drill" ? MINE_DAYS * Math.max(0, Math.min(b.mine, 5) - (plant.on ? 1 : 0)) : 0;
   s.supplyLeft = Math.min(STOCK_MAX, Math.max(0, num(s.supplyLeft) + gain - 1));
   if (s.supplyLeft <= 0) s.health = clamp(num(s.health) - 3); // nothing left to eat
   if (s.incident) {

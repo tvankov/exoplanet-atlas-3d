@@ -2,7 +2,7 @@
 // Pure functions, tested in tests/moonplan.test.mjs.
 import { analyse as analyseRover } from "./rover-model.js";
 import { analyse as analyseRocket, MOON_MS, MARS_MS } from "./rocketsim.js";
-import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, PLANT, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
 const steps = (mission) => [
@@ -49,6 +49,7 @@ export const MOON_MISSIONS = [
   { id: "ltv", item: "ltv" },
   { id: "farm", item: "greenhouse" },
   { id: "scope", item: "telescope" },
+  { id: "fuel", item: "plant" }, // the propellant plant: water from the ice becomes propellant, the springboard to Mars
 ];
 export const SURVEY_SITES = ["shackleton", "malapert", "mare"]; // the three places the orbiter finds
 export function missions(sims = {}, programme = "moon") {
@@ -123,7 +124,7 @@ export const TITAN_NEEDS = ["flight", "power", "cold", "air", "drone"];
 export const ROVER_KG = 1025;
 export const RELAY_KG = 2000;
 export const PERSON_KG = 100; // a person with the suit and the seat (assumption)
-export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply", "ltv", "greenhouse", "telescope"];
+export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply", "ltv", "greenhouse", "telescope", "plant"];
 // the items of the later missions: each is sent once (masses are model assumptions: a lunar terrain vehicle for two suited astronauts about 1.7 t,
 // a greenhouse module about 2.5 t, a radio telescope with its array of antennas about 0.8 t)
 export const LTV_KG = 1700;
@@ -152,6 +153,7 @@ export function cargoPlan(design, programme = "moon", rover = null, extra = {}, 
     ltv: { need: 1, kg1: LTV_KG, step: 1, cap: open.ltv ? 1 : 0 }, // these three can only go when their mission is open
     greenhouse: { need: 1, kg1: GREENHOUSE_KG, step: 1, cap: open.greenhouse ? 1 : 0 },
     telescope: { need: 1, kg1: TELESCOPE_KG, step: 1, cap: open.telescope ? 1 : 0 },
+    plant: { need: 1, kg1: PLANT.kg, step: 1, cap: open.plant ? 1 : 0 },
   };
   for (const [k, v] of Object.entries(extra)) if (plan[k]) plan[k].extra = v;
   return plan;
