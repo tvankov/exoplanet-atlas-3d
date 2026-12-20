@@ -732,6 +732,7 @@ const OV_TEXT = {
     cr: { health: "Health", air: "Air", energy: "Power", stock: "Stock", rest: "Let the crew rest", wait: (d) => `Next rest in ${d} day(s).`, fit: "The crew is fit: no rest needed.", gain: (g) => `A day of rest: health +${g} %. It can be done every second day of the base.`, incident: "Something is wrong on the base: see the report in mission control.", noBase: "The base has not started yet." },
     rx: { boost: "Boost on: +30 % power, but it wears faster.", normal: "Normal operation: steady power, slow wear.", wear: (p) => `Wear: ${p} %`, wearBad: "The wear takes away power: service it.", on: "Switch boost on", off: "Switch boost off", service: "Service the reactor", noCrew: "Nobody on the base to service it.", ok: "Nothing to service yet." },
     sc: { night: "It is night on the far side: the telescope can listen.", day: (d) => `It is day: the telescope listens again in ${d} day(s) (at night).`, points: (n) => `Research: ${n} observation(s)`, go: "Start an observation", done: "Observation done today. Next one tomorrow.", low: "Not enough power for the telescope.", hint: "One observation a day, only at night." },
+    inside: "🚪 Go inside",
     drive: "Drive it",
   },
   de: {
@@ -744,6 +745,7 @@ const OV_TEXT = {
     cr: { health: "Gesundheit", air: "Luft", energy: "Strom", stock: "Vorrat", rest: "Crew ausruhen lassen", wait: (d) => `Nächste Ruhe in ${d} Tag(en).`, fit: "Die Crew ist fit: keine Ruhe nötig.", gain: (g) => `Ein Ruhetag: Gesundheit +${g} %. Möglich jeden zweiten Tag der Basis.`, incident: "Auf der Basis ist etwas los: Meldung in Mission Control.", noBase: "Die Basis hat noch nicht begonnen." },
     rx: { boost: "Boost an: +30 % Leistung, aber er nutzt sich schneller ab.", normal: "Normalbetrieb: gleichmäßiger Strom, langsamer Verschleiß.", wear: (p) => `Verschleiß: ${p} %`, wearBad: "Der Verschleiß nimmt Leistung: warten lassen.", on: "Boost einschalten", off: "Boost ausschalten", service: "Reaktor warten", noCrew: "Niemand auf der Basis, der ihn warten kann.", ok: "Noch nichts zu warten." },
     sc: { night: "Es ist Nacht auf der Rückseite: das Teleskop kann lauschen.", day: (d) => `Es ist Tag: das Teleskop lauscht wieder in ${d} Tag(en) (nachts).`, points: (n) => `Forschung: ${n} Beobachtung(en)`, go: "Beobachtung starten", done: "Heute schon beobachtet. Die nächste morgen.", low: "Zu wenig Strom für das Teleskop.", hint: "Eine Beobachtung pro Tag, nur nachts." },
+    inside: "🚪 Hineingehen",
     drive: "Fahren",
   },
   ja: {
@@ -756,6 +758,7 @@ const OV_TEXT = {
     cr: { health: "健康", air: "空気", energy: "電力", stock: "備蓄", rest: "乗員を休ませる", wait: (d) => `次の休息まであと${d}日。`, fit: "乗員は元気です。休息は不要。", gain: (g) => `休息日:健康+${g} %。基地の2日ごとに可能。`, incident: "基地で問題が起きています。ミッションコントロールを見てください。", noBase: "基地はまだ始まっていません。" },
     rx: { boost: "ブースト中:電力+30 %、ただし消耗が早い。", normal: "通常運転:安定した電力、消耗はゆっくり。", wear: (p) => `消耗:${p} %`, wearBad: "消耗で出力が落ちています。整備を。", on: "ブーストをオン", off: "ブーストをオフ", service: "原子炉を整備する", noCrew: "整備する人が基地にいません。", ok: "まだ整備は不要です。" },
     sc: { night: "裏側は夜です。望遠鏡が聴けます。", day: (d) => `昼です。あと${d}日で夜になり観測できます。`, points: (n) => `研究:観測${n}回`, go: "観測を始める", done: "今日の観測は終わり。次は明日。", low: "望遠鏡の電力が足りません。", hint: "観測は1日1回、夜だけ。" },
+    inside: "🚪 中に入る",
     drive: "運転する",
   },
   bg: {
@@ -768,6 +771,7 @@ const OV_TEXT = {
     cr: { health: "Здраве", air: "Въздух", energy: "Ток", stock: "Запас", rest: "Остави екипажа да почива", wait: (d) => `Следваща почивка след ${d} дни.`, fit: "Екипажът е във форма.", gain: (g) => `Ден почивка: здраве +${g} %. Може през ден.`, incident: "Нещо не е наред на базата: виж съобщението.", noBase: "Базата още не е започнала." },
     rx: { boost: "Бустът е включен: +30 % ток, но се износва по-бързо.", normal: "Нормална работа: равномерен ток.", wear: (p) => `Износване: ${p} %`, wearBad: "Износването взима мощност: поддръж го.", on: "Включи буста", off: "Изключи буста", service: "Поддръжка на реактора", noCrew: "Няма кой да го поддържа.", ok: "Още няма нужда от поддръжка." },
     sc: { night: "Нощ е на обратната страна: телескопът слуша.", day: (d) => `Ден е: телескопът слуша след ${d} дни (нощем).`, points: (n) => `Изследване: ${n} наблюдения`, go: "Започни наблюдение", done: "Днес вече е наблюдавано.", low: "Няма достатъчно ток за телескопа.", hint: "Едно наблюдение на ден, само нощем." },
+    inside: "🚪 Влез вътре",
     drive: "Карай",
   },
 };
@@ -3110,6 +3114,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         const f = live?.farm;
         const st = f?.state() ?? { has: false };
         act.append(el2("p", "mb-act-rule", DT.farmInfo((f?.costDays ?? 0).toLocaleString(lang), f?.yieldDays, f?.growDays)));
+        btn(OVT.inside, () => {
+          closeAct();
+          import("./greenhouse3d.js").then((m) => m.openGreenhouseIsland(lang, { farm: f, onClose: () => (drawLive(), openAct("farm")) }));
+        }, !st.has);
         if (!st.has) note(DT.noBase);
         else if (st.watered && st.growth >= 1) {
           note(DT.ripe, "ok");

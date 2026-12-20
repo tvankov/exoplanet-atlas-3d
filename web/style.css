@@ -9387,3 +9387,13 @@ button.ch-tab.nudge {
 .mb-act-bar u.warn { background: #ffc24d; }
 .mb-act-bar u.bad { background: #ff6b5e; }
 .mb-act-bar b { text-align: right; color: #e8f4ff; font-weight: 600; }
+
+/* the inside of the greenhouse */
+.gh-info { display: grid; gap: 10px; padding: 14px 16px 18px; }
+.gh-state { margin: 0; font-size: 15px; color: #e8f4ff; }
+.gh-stock { margin: 0; font-size: 12px; color: #9fb4d8; }
+.gh-meter { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.gh-meter i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #4fb04a, #9be26b); transition: width 0.6s; }
+.gh-meter.ripe i { background: linear-gradient(90deg, #ffb347, #ff6b5e); }
+.gh-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.gh-buttons .mb-act-go[hidden] { display: none; }
