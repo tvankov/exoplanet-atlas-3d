@@ -238,7 +238,13 @@ const readLevel = (key) => {
     return 0;
   }
 };
-export const startLevel = (store) => (store.get().last || Object.keys(store.get().done ?? {}).length ? 2 : 0);
+// where a workshop starts: a visitor who has built something before is past the first chapter; so is one who comes from a mission of the programme
+// (the mission is chosen then: before, the line "what next" still asked to pick one and two chapters stayed dimmed)
+export function startLevel(store) {
+  const asked = !!wanted || Date.now() - taken < 60000; // (the Moon base workshop is built before it takes the wish, the others after)
+  taken = 0;
+  return asked || store.get().last || Object.keys(store.get().done ?? {}).length ? 2 : 0;
+}
 export function chapters(lang, panel, groups, key = "ws", start = 0) {
   const t = CHAPTERS[lang] ?? CHAPTERS.en;
   const bar = el("div", "ch-tabs");
@@ -346,9 +352,11 @@ export function leadTo(at, showBuild) {
 let wanted = null;
 export const wantMission = (id) => (wanted = id);
 export const peekMission = () => wanted;
+let taken = 0; // when a workshop took the mission that the programme asked for
 export function takeMission() {
   const id = wanted;
   wanted = null;
+  if (id) taken = Date.now();
   return id;
 }
 let saves = () => ({});
@@ -577,7 +585,7 @@ export function resultCard() {
       c.append(todo);
     }
     if (fromControl && stars >= 1) {
-      const back = button("rk-next-go rk-back", BACK[kit.lang] ?? BACK.en, () => document.querySelector(".island-close")?.click());
+      const back = button("rk-next-go rk-back", BACK[kit.lang] ?? BACK.en, () => (document.querySelector(".island-mission") ?? document.querySelector(".island-close"))?.click()); // (the button of the bar closes the workshop and opens Mission Control; the plain close ends at the map)
       c.append(el("div", "rk-todo rk-backrow", ""));
       c.lastChild.append(back);
     }

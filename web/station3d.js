@@ -11,6 +11,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
 import { chapters, startLevel } from "./workshop-kit.js";
+import { missionButton } from "./hub.js";
 import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
@@ -1392,6 +1393,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     onClose?.();
   };
   close.addEventListener("click", shut);
+  bar.insertBefore(missionButton(lang, shut), close); // back to Mission Control, as in the other workshops
   const onKey = (ev) => {
     if (ev.key === "Escape") {
       document.removeEventListener("keydown", onKey);

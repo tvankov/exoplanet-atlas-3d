@@ -7,7 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves, setFromControl } from "./workshop-kit.js";
-import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS } from "./basewatch-model.js";
+import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
 import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
@@ -404,6 +404,9 @@ function depotView(explorer, plan, lang, el, go = {}) {
   return box;
 }
 
+// per programme: is the loading card open. Module level on purpose: the area is built anew at every redraw (the log changes), a variable inside would start
+// again each time and the card would shut again one or two seconds after "Senden" opened it
+const cargoOpen = {};
 let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
@@ -455,7 +458,6 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
   const LOCKED = new Set(["mars"]);
 
-const cargoOpen = {}; // per programme: is the loading card open (kept when the area is drawn again)
 const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when their mission is open
 const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
   for (const id of Object.keys(PROGRAMMES)) {
@@ -506,7 +508,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           loadWrap.scrollIntoView({ block: "start", behavior: "smooth" });
           return;
         }
-        wantMission(step.mission);
+        // (the missions of the Moon road have no "mission" of their own: the workshop is opened on the challenge of the programme, "moon". Before,
+        // the satellite workshop of the relay opened on the first challenge, "Karte", and the rover workshop on its first one)
+        wantMission(step.mission ?? id);
         enter(row, SIMS.find((x) => x.id === step.sim), { fromMission: true });
       });
       road.append(row);
@@ -594,7 +598,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       seeBtn.textContent = `🌙 ${wt.live}`;
       seeBtn.addEventListener("click", () => {
         wantMission(id);
-        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
+        enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
       });
       watchBox.append(seeBtn);
       if (!st || !running(have)) return void watchBox.append(el("p", "hint", wt.quiet));
@@ -610,7 +614,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       }
       // the facts of the base as four tiles: day, stock (with the mine), power (with the night battery); red when something is short
       {
-        const pw = power(have);
+        const pw = power(have, siteOf(explorer.getState().sims, id));
         const TP = { en: ["Power", "made", "needed", "night battery", "too little power: the energy falls"], de: ["Strom", "erzeugt", "Bedarf", "Nacht-Speicher", "zu wenig Strom: die Energie sinkt"], ja: ["電力", "発電", "需要", "夜間バッテリー", "電力不足：エネルギーが減っています"], bg: ["Ток", "произвеждан", "нужен", "батерия за нощта", "малко ток: енергията пада"] }[lang] ?? ["Power", "made", "needed", "night battery", "too little power"];
         const TM = { en: ["Ice mine", "days of stock a day", "stopped: the rig is broken"], de: ["Eis-Mine", "Tage Vorrat am Tag", "steht: der Bohrer ist kaputt"], ja: ["氷の鉱山", "日分の備蓄 / 日", "停止中：掘削機の故障"], bg: ["Ледена мина", "дни запас на ден", "спряна: сондата е повредена"] }[lang] ?? ["Ice mine", "days of stock a day", "stopped"];
         const kw = (w) => (w / 1000).toLocaleString(lang, { maximumFractionDigits: 1 });
@@ -714,7 +718,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
     const spareFor = (have, open) => {
       const extra = { ...(open ? INCIDENTS[open.id].needs : {}) };
       if (running(have)) {
-        const pw = power(have);
+        const pw = power(have, siteOf(explorer.getState().sims, id));
         extra.battery = (extra.battery ?? 0) + up(pw.addBatteryKwh, 100);
         if (pw.ratio < 1) extra.solar = (extra.solar ?? 0) + up(pw.addSolarM2, 50);
         extra.supply = (extra.supply ?? 0) + 60;
@@ -903,7 +907,7 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
           drawLoad();
           drawWatch();
         };
-        const live = { programme: id, ...layoutOf(explorer, id), stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const live = { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
         const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
         const mission = {
           design: rocket.design,

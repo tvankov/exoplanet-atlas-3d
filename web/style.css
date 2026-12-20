@@ -6544,6 +6544,8 @@ body:has(#dpath:not([hidden])) #exhibit-button {
   min-width: 0;
 }
 .island-view canvas {
+  position: absolute; /* out of the flow: its size must not hold the view open (after a film that fills the screen the panel was pushed off it) */
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

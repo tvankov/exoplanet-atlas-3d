@@ -5,7 +5,7 @@ import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
 import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
-import { launches, PROGRAMMES } from "./moonplan-model.js";
+import { launches, PROGRAMMES, rocketChoices, pickRocket } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, SITES, missionsOf, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
 export * from "./moonbase-model.js";
@@ -517,7 +517,10 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const missionsHere = missionsOf(world);
   const way = (massKg) => {
     const t = (world === "mars" ? MARS_LAUNCH : LAUNCH)[lang] ?? (world === "mars" ? MARS_LAUNCH : LAUNCH).en;
-    const rocket = otherSaves().rocket?.built?.[world];
+    // the rocket of the flights: the one picked in mission control, else the best of those that exist (before, only the rocket of the mission "Moon"
+    // was looked for, and a rocket built in mission control for this load was not found: "build the rocket first", though it stood there)
+    const sims = otherSaves();
+    const rocket = pickRocket(rocketChoices(sims, world), sims.control?.rocketPick?.[world])?.design ?? sims.rocket?.built?.[world];
     const n = launches(massKg, rocket, PROGRAMMES[world].cargo);
     return n ? t.some(n.toLocaleString(lang), Number(rocket.payloadT).toLocaleString(lang)) : t.none;
   };

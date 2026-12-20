@@ -10,6 +10,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
 import { chapters, startLevel, peekMission } from "./workshop-kit.js";
+import { missionButton } from "./hub.js";
 import { onPress } from "./presspick.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { plainTexture, labelTexture } from "./workshop3d.js";
@@ -720,10 +721,10 @@ const EDIT_TEXT = {
   bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
 };
 const LIVE_TEXT = {
-  en: { title: "Base live", note: "Only what has really landed stands here.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
-  de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" } },
-  ja: { title: "基地ライブ", note: "実際に着陸したものだけが立っています。", empty: "まだ何も着陸していません。着陸機だけです。ミッションコントロールで貨物を積んで開始しましょう。", items: { crew: "乗組員", modules: "居住モジュール", solar: "ソーラーパネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", rover: "探査車", ltv: "月面車", greenhouse: "温室", telescope: "電波望遠鏡" } },
-  bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър", ltv: "Лунна кола", greenhouse: "Оранжерия", telescope: "Радиотелескоп" } },
+  en: { title: "Base live", note: "Only what has really landed stands here.", orbit: "The relay satellite already circles the Moon. On the ground only the lander stands so far.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
+  de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", orbit: "Der Relais-Satellit kreist schon um den Mond. Am Boden steht bisher nur der Lander.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" } },
+  ja: { title: "基地ライブ", note: "実際に着陸したものだけが立っています。", orbit: "中継衛星はすでに月を周回しています。地上にはまだ着陸機だけです。", empty: "まだ何も着陸していません。着陸機だけです。ミッションコントロールで貨物を積んで開始しましょう。", items: { crew: "乗組員", modules: "居住モジュール", solar: "ソーラーパネル", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", rover: "探査車", ltv: "月面車", greenhouse: "温室", telescope: "電波望遠鏡" } },
+  bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", orbit: "Релейният сателит вече обикаля Луната. На повърхността засега стои само спускаемият апарат.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър", ltv: "Лунна кола", greenhouse: "Оранжерия", telescope: "Радиотелескоп" } },
 };
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
@@ -736,7 +737,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const liveHave = () => live?.have?.() ?? {};
   const liveDesign = (d) => {
     const h = liveHave();
-    return { ...d, modules: Math.max(0, Math.round(h.modules ?? 0)), areaM2: h.solar ?? 0, batteryKwh: h.battery ?? 0, reactor: (h.reactor ?? 0) > 0, mine: (h.mine ?? 0) > 0, crew: Math.max(0, Math.round(h.crew ?? 0)) };
+    return { ...d, site: live?.site?.() ?? d.site, modules: Math.max(0, Math.round(h.modules ?? 0)), areaM2: h.solar ?? 0, batteryKwh: h.battery ?? 0, reactor: (h.reactor ?? 0) > 0, mine: (h.mine ?? 0) > 0, crew: Math.max(0, Math.round(h.crew ?? 0)) };
   };
 
   const root = document.createElement("div");
@@ -1063,7 +1064,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.font = "600 46px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(tx.iceLabel, 512, 58);
+    // the board names the landing site that was chosen in mission 3 (the picture of the ground is the same for all three: a crater on the horizon)
+    const SIGN = {
+      malapert: { en: "Malapert massif: Earth almost always in view", de: "Malapert-Berg: Erde fast immer in Sicht", ja: "マラパート山:地球がほぼ常に見える", bg: "Връх Малаперт: Земята почти винаги се вижда" },
+      mare: { en: "Mare Tranquillitatis: flat plain, no ice", de: "Mare Tranquillitatis: flache Ebene, kein Eis", ja: "静かの海:平らな平原、氷なし", bg: "Море на спокойствието: равнина, без лед" },
+    };
+    g.fillText(SIGN[live?.siteId?.()]?.[lang] ?? tx.iceLabel, 512, 58);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
@@ -2743,7 +2749,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     drawLive = () => {
       const h = liveHave();
       const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover], ["ltv", h.ltv], ["greenhouse", h.greenhouse], ["telescope", h.telescope]].filter(([, n]) => n > 0);
-      note.textContent = rows.length ? L.note : L.empty;
+      note.textContent = rows.length ? L.note : (h.relay ?? 0) > 0 ? L.orbit : L.empty;
       list.replaceChildren();
       for (const [k, n, u] of rows) {
         const li = document.createElement("li");
@@ -3648,6 +3654,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     onClose?.();
   };
   close.addEventListener("click", shut);
+  if (!live) bar.insertBefore(missionButton(lang, shut), close); // the workshop: back to Mission Control, as in the other workshops
   const onKey = (ev) => {
     if (ev.key === "Escape") {
       document.removeEventListener("keydown", onKey);

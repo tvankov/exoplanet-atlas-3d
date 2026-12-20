@@ -71,6 +71,10 @@ export function power(have, site = "pole") {
 }
 
 // the base runs when someone lives in a module there
+// the site of a base: the landing site that was chosen in mission 3 of the Moon programme ("mare" is the plain with no ice and a night of 14 days);
+// the others are at the south pole
+export const siteOf = (sims, programme) => (programme === "moon" && sims?.control?.survey?.[programme] === "mare" ? "equator" : "pole");
+
 export const running = (have) => basis(have).crew > 0 && basis(have).modules > 0;
 
 export function fresh(have, day = 0) {
@@ -84,7 +88,10 @@ export function step(state, have, rng = Math.random) {
   s.day = num(s.day) + 1;
   // the stock: one day of it is eaten every day. An ice mine that works (someone is there, the rig is not broken, there is ice: at the pole of
   // the Moon) makes water, and water is about two fifths of what a crew uses up in a day (assumption): so every mine gives back 0.4 of a day.
-  const gain = b.crew > 0 && s.incident?.id !== "drill" ? MINE_DAYS * Math.min(b.mine, 5) : 0;
+  // (the landing site of the Moon programme: the plain of Mare Tranquillitatis has no ice, so a mine there brings nothing and cannot break)
+  const site = state.site ?? "pole";
+  const ice = !!(SITES[site] ?? SITES.pole).ice;
+  const gain = b.crew > 0 && ice && s.incident?.id !== "drill" ? MINE_DAYS * Math.min(b.mine, 5) : 0;
   s.supplyLeft = Math.min(STOCK_MAX, Math.max(0, num(s.supplyLeft) + gain - 1));
   if (s.supplyLeft <= 0) s.health = clamp(num(s.health) - 3); // nothing left to eat
   if (s.incident) {
@@ -92,12 +99,12 @@ export function step(state, have, rng = Math.random) {
   } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0 && gain < 1) {
     s.incident = { id: "stock", since: s.day };
   } else if (rng() < CHANCE_PER_DAY) {
-    const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(b));
+    const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(ice ? b : { ...b, mine: 0 }));
     if (ids.length) s.incident = { id: ids[Math.floor(rng() * ids.length) % ids.length], since: s.day };
   }
   // the energy and the air come back slowly when nothing is wrong; with too little power (panels, reactor, battery) the energy falls instead,
   // and when it is gone the air plant stops
-  const pw = power(have);
+  const pw = power(have, site);
   if (!s.incident) {
     s.health = clamp(num(s.health) + 3);
     s.energy = clamp(num(s.energy) + (pw.short > 0 ? -Math.ceil(pw.short * 3) : 3));
