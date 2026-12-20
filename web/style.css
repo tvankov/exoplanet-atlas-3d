@@ -9682,3 +9682,73 @@ button.ch-4 { --ch: 110, 240, 165; }
 .sims-base-name small {
   opacity: 0.75;
 }
+
+/* the tab Basis as a list: one card per base (the running one open), the ones to come as locked lines */
+.sims-basecard {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(160, 200, 255, 0.3);
+  border-radius: 14px;
+  background: rgba(20, 30, 55, 0.6);
+}
+.sims-basecard > summary {
+  cursor: pointer;
+  list-style: none;
+  grid-template-columns: 44px 1fr auto;
+}
+.sims-basecard > summary::-webkit-details-marker {
+  display: none;
+}
+.sims-basecard > summary::after {
+  content: "▾";
+  opacity: 0.6;
+  grid-column: 3;
+  grid-row: 1;
+}
+.sims-basecard:not([open]) > summary::after {
+  content: "▸";
+}
+.sims-basecard:not([open]) > summary,
+.sims-basecard.locked .sims-base-name {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sims-basecard .sims-base-warn {
+  grid-column: 2 / -1;
+  color: #ffd79a;
+  opacity: 1;
+  font-weight: 600;
+}
+.sims-basecard .sims-watch {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sims-basecard.locked {
+  opacity: 0.55;
+}
+.sims-basecard.mars .sims-ico svg {
+  filter: hue-rotate(160deg) saturate(1.6);
+}
+.sims-basecard.titan .sims-ico svg {
+  filter: hue-rotate(200deg) saturate(1.3);
+}
+
+/* the steps inside a chapter have smaller circles than the chapters themselves, so it is seen which belongs to which */
+.sims-chap .sims-step i,
+.sims-chap .sims-step:not(.open) i {
+  width: 22px;
+  height: 22px;
+  margin-left: 5px;
+  font-size: 0.7rem;
+  border-width: 1.5px;
+}
+.sims-chap .sims-step i svg {
+  width: 14px;
+  height: 14px;
+}
+.sims-road .sims-chap .sims-step.open i {
+  animation: none;
+}

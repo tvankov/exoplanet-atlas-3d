@@ -259,11 +259,12 @@ const FLOW = {
 };
 // which base it is: the world and the landing site chosen by the orbiter (names as in surveyscene.js); later there will be more than one base
 const BASE_AT = {
-  en: { moon: "Moon", none: "landing site not chosen yet", sites: { shackleton: "Shackleton crater rim", malapert: "Malapert massif", mare: "Mare Tranquillitatis" } },
-  de: { moon: "Mond", none: "Landeplatz noch nicht gewählt", sites: { shackleton: "Rand des Shackleton-Kraters", malapert: "Malapert-Berg", mare: "Mare Tranquillitatis" } },
-  ja: { moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
-  bg: { moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
+  en: { mars: "Mars", titan: "Titan", locked: "locked", bases: { mars: "Mars base", titan: "Titan base" }, moon: "Moon", none: "landing site not chosen yet", sites: { shackleton: "Shackleton crater rim", malapert: "Malapert massif", mare: "Mare Tranquillitatis" } },
+  de: { mars: "Mars", titan: "Titan", locked: "gesperrt", bases: { mars: "Marsbasis", titan: "Titanbasis" }, moon: "Mond", none: "Landeplatz noch nicht gewählt", sites: { shackleton: "Rand des Shackleton-Kraters", malapert: "Malapert-Berg", mare: "Mare Tranquillitatis" } },
+  ja: { mars: "火星", titan: "タイタン", locked: "ロック中", bases: { mars: "火星基地", titan: "タイタン基地" }, moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
+  bg: { mars: "Марс", titan: "Титан", locked: "заключено", bases: { mars: "Марсианска база", titan: "База на Титан" }, moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
 };
+const baseOpen = {}; // which cards of bases the visitor closed (outlives the drawing)
 const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
 const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
 const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
@@ -531,6 +532,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     const road = el("div", "sims-road");
     box.append(road);
     const ft = FLOW[lang] ?? FLOW.en;
+    const baseSum = el("summary", "sims-base-name"); // the line of this base in the tab Basis: name, world, landing site, a warning
     const alarm = el("button", "sims-alarm"); // only there when the base has a problem; a tap leads to the report of the base
     alarm.type = "button";
     alarm.hidden = true;
@@ -697,13 +699,12 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const st = sims.control?.base?.[id];
       const at = BASE_AT[lang] ?? BASE_AT.en;
       const siteId = sims.control?.survey?.[id];
-      const name = el("div", "sims-base-name");
       const pic = el("span", "sims-ico");
       pic.innerHTML = ICONS.base; // (fixed markup)
       const nm = el("div", "");
       nm.append(el("b", "", plan[id].steps.base), el("small", "", `${at[id] ?? id} · ${at.sites[siteId] ?? at.none}`));
-      name.append(pic, nm);
-      watchBox.replaceChildren(name, el("strong", "", `📡 ${wt.head}`));
+      baseSum.replaceChildren(pic, nm);
+      watchBox.replaceChildren(el("strong", "", `📡 ${wt.head}`));
       alarm.hidden = true;
       // the base as it is: only what has landed stands there (the 3D scene of the moon base, in its live view)
       const seeBtn = el("button", "sims-build");
@@ -722,6 +723,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
         const msg = st.incident ? incidentText(wt, id, st.incident.id)[0] : pwA.short > 0 ? lowT.power : Math.floor(st.supplyLeft) <= 5 ? lowT.supply : "";
         alarm.hidden = !msg;
         alarm.textContent = msg ? `⚠ ${msg} ›` : "";
+        if (msg) baseSum.append(el("small", "sims-base-warn", `⚠ ${msg}`));
       }
       const meters = el("div", "sims-meters");
       for (const [k, label] of [["energy", wt.energy], ["air", wt.air], ["health", wt.health]]) {
@@ -1119,7 +1121,11 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       alarm.addEventListener("click", () => (localStorage.setItem(MENU_KEY, "1"), show(1)));
       loadHead.addEventListener("click", (e) => e.preventDefault()); // (the card stays open)
       programmes.append(alarm, hero, road);
-      base.append(watchBox);
+      const card = el("details", "sims-basecard");
+      card.open = baseOpen[id] ?? true;
+      card.addEventListener("toggle", () => (baseOpen[id] = card.open));
+      card.append(baseSum, watchBox);
+      base.append(card);
       ramp.append(loadWrap, ownBox);
       continue;
     }
@@ -1186,6 +1192,21 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       }
     },
   });
+  // the bases still to come: one line each, so it is seen that more will be built
+  {
+    const at = BASE_AT[lang] ?? BASE_AT.en;
+    for (const w of ["mars", "titan"]) {
+      const row = el("div", `sims-basecard locked ${w}`);
+      const head = el("div", "sims-base-name");
+      const pic = el("span", "sims-ico");
+      pic.innerHTML = ICONS.base; // (fixed markup)
+      const nm = el("div", "");
+      nm.append(el("b", "", at.bases[w]), el("small", "", `${at[w]} · 🔒 ${at.locked}`));
+      head.append(pic, nm);
+      row.append(head);
+      base.append(row);
+    }
+  }
   const lw = ramp.querySelector(".sims-fold");
   if (lw) lw.after(depot);
   else ramp.append(depot);
