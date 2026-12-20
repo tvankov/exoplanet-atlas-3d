@@ -8,6 +8,59 @@ const SITES = {
   malapert: { lat: -85.9, lon: 0.1 },
   mare: { lat: 8.5, lon: 31.4 },
 };
+// Mars (world "mars"): three real places in the north. The latitudes are real (Jezero 18.4° N, Utopia Planitia about 45° N, Arcadia Planitia about
+// 40° N); the longitudes are spread over the side that faces the camera, so that all three can be seen (the globe is a picture, not a map)
+const MARS_SITES = {
+  jezero: { lat: 18.4, lon: -60 },
+  utopia: { lat: 45, lon: -95 },
+  arcadia: { lat: 40, lon: -130 },
+};
+const MARS_TEXT = {
+  en: {
+    kicker: "MARS · MISSION 3",
+    title: "Choose the landing site",
+    cap: ["The orbiter swings into its orbit round Mars", "Its camera photographs the ground, details the size of a table", "Checking landing sites …", "Three places are possible. Where should the Mars base stand?"],
+    go: "Build the Mars base here",
+    sites: {
+      jezero: { name: "Jezero crater", facts: "A crater 45 km wide with an old river delta. Perseverance has searched for traces of life here since 2021. There is no ice near the ground.", tags: ["🔬 old river delta", "🏜 no ice near the ground"] },
+      utopia: { name: "Utopia Planitia", facts: "A huge plain. Viking 2 landed here in 1976 and Zhurong in 2021. Radar found a thick layer of ice under the ground.", tags: ["❄ ice in the ground", "🛬 flat"] },
+      arcadia: { name: "Arcadia Planitia", facts: "A flat plain in the north. The ice often lies less than a metre deep: a favourite for the first bases.", tags: ["❄ ice just under the ground", "🛬 flat"] },
+    },
+  },
+  de: {
+    kicker: "MARS · MISSION 3",
+    title: "Landeplatz wählen",
+    cap: ["Der Orbiter schwenkt in eine Bahn um den Mars ein", "Seine Kamera fotografiert den Boden, Dinge so groß wie ein Tisch", "Landeplätze werden geprüft …", "Drei Orte kommen in Frage. Wo soll die Marsbasis stehen?"],
+    go: "Marsbasis hier bauen",
+    sites: {
+      jezero: { name: "Jezero-Krater", facts: "Ein Krater, 45 km breit, mit einem alten Flussdelta. Hier sucht Perseverance seit 2021 nach Spuren von Leben. Eis liegt hier nicht nah am Boden.", tags: ["🔬 altes Flussdelta", "🏜 kein Eis nah am Boden"] },
+      utopia: { name: "Utopia Planitia", facts: "Eine riesige Ebene. Viking 2 landete hier 1976, Zhurong 2021. Radar fand eine dicke Schicht Eis unter dem Boden.", tags: ["❄ Eis im Boden", "🛬 flach"] },
+      arcadia: { name: "Arcadia Planitia", facts: "Eine flache Ebene im Norden. Das Eis liegt oft weniger als einen Meter tief: ein Favorit für die ersten Basen.", tags: ["❄ Eis knapp unter dem Boden", "🛬 flach"] },
+    },
+  },
+  ja: {
+    kicker: "火星 · ミッション3",
+    title: "着陸地点をえらぶ",
+    cap: ["周回機が火星の軌道に入ります", "カメラが地面を撮影します。机ほどの大きさまで見えます", "着陸地点を調べています …", "候補は3か所。火星基地はどこに建てますか？"],
+    go: "ここに火星基地を建てる",
+    sites: {
+      jezero: { name: "ジェゼロ・クレーター", facts: "幅45kmのクレーターで、古い川の三角州があります。2021年からパーサヴィアランスが生命の痕跡を探しています。地面の近くに氷はありません。", tags: ["🔬 古い三角州", "🏜 浅い氷なし"] },
+      utopia: { name: "ユートピア平原", facts: "広大な平原。1976年にバイキング2号、2021年に祝融号が着陸しました。レーダーが地下に厚い氷の層を見つけました。", tags: ["❄ 地下に氷", "🛬 平ら"] },
+      arcadia: { name: "アルカディア平原", facts: "北の平らな平原。氷が1mより浅いところにあることが多く、最初の基地の有力候補です。", tags: ["❄ すぐ下に氷", "🛬 平ら"] },
+    },
+  },
+  bg: {
+    kicker: "МАРС · МИСИЯ 3",
+    title: "Избор на място за кацане",
+    cap: ["Орбитърът влиза в орбита около Марс", "Камерата му снима терена, неща колкото маса", "Проверяват се места за кацане …", "Възможни са три места. Къде да е марсианската база?"],
+    go: "Строй марсианската база тук",
+    sites: {
+      jezero: { name: "Кратерът Йезеро", facts: "Кратер, широк 45 км, със старо речно устие. Тук Perseverance търси следи от живот от 2021. Близо до повърхността няма лед.", tags: ["🔬 старо речно устие", "🏜 няма плитък лед"] },
+      utopia: { name: "Утопийска равнина", facts: "Огромна равнина. Тук кацат Viking 2 през 1976 и Zhurong през 2021. Радар намери дебел слой лед под земята.", tags: ["❄ лед в почвата", "🛬 равно"] },
+      arcadia: { name: "Аркадийска равнина", facts: "Равна равнина на север. Ледът често е на по-малко от метър дълбочина: любимец за първите бази.", tags: ["❄ лед точно под повърхността", "🛬 равно"] },
+    },
+  },
+};
 
 const TEXT = {
   en: {
@@ -74,8 +127,15 @@ const onSphere = (lat, lon, r) => {
   return new THREE.Vector3(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
 };
 
-export function playSurvey({ lang = "en", onChoose }) {
-  const tx = TEXT[lang] ?? TEXT.en;
+export function playSurvey({ lang = "en", onChoose, world = "moon" }) {
+  const mars = world === "mars";
+  const base = TEXT[lang] ?? TEXT.en;
+  const tx = mars ? { ...base, ...(MARS_TEXT[lang] ?? MARS_TEXT.en) } : base;
+  const PLACES = mars ? MARS_SITES : SITES;
+  // the Moon sites are at the south pole, those of Mars in the north: Mars is turned upside down, so that the camera (from below, as at the Moon)
+  // sees its north under it and the cards do not cover it
+  const up = 1;
+  const flip = mars ? -1 : 1;
   const root = document.createElement("div");
   root.className = "survey-scene";
   root.innerHTML = '<canvas></canvas><div class="survey-head"><small></small><b></b></div><button type="button" class="survey-skip"></button><div class="survey-cap"></div><div class="survey-bar"><i></i></div><div class="survey-cards" hidden></div>';
@@ -95,10 +155,11 @@ export function playSurvey({ lang = "en", onChoose }) {
   scene.background = new THREE.Color("#000");
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000);
   const R = 100;
-  const tex = new THREE.TextureLoader().load("textures/moon.jpg");
+  const tex = new THREE.TextureLoader().load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const moon = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+  if (mars) moon.rotation.z = Math.PI;
   scene.add(moon);
   const sun = new THREE.DirectionalLight("#ffffff", 3.2);
   sun.position.set(200, -180, 400);
@@ -128,9 +189,9 @@ export function playSurvey({ lang = "en", onChoose }) {
   const beam = new THREE.Mesh(new THREE.ConeGeometry(9, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#5affb0", transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   scene.add(beam);
   const markers = {};
-  for (const [id, p] of Object.entries(SITES)) {
+  for (const [id, p] of Object.entries(PLACES)) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), new THREE.MeshBasicMaterial({ color: "#ffd27d" }));
-    m.position.copy(onSphere(p.lat, p.lon, R + 1.2));
+    m.position.copy(onSphere(p.lat * flip, p.lon, R + 1.2));
     m.visible = false;
     const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.6, 32), new THREE.MeshBasicMaterial({ color: "#ffd27d", side: THREE.DoubleSide, transparent: true }));
     ring.position.copy(m.position);
@@ -177,7 +238,7 @@ export function playSurvey({ lang = "en", onChoose }) {
     confirm.className = "survey-go";
     confirm.textContent = tx.go;
     confirm.disabled = true;
-    for (const id of Object.keys(SITES)) {
+    for (const id of Object.keys(PLACES)) {
       const s = tx.sites[id];
       const c = document.createElement("button");
       c.type = "button";
@@ -250,8 +311,8 @@ export function playSurvey({ lang = "en", onChoose }) {
       bar.style.width = `${Math.round(u * 100)}%`;
       // the camera goes down to the south pole
       const k = ease(Math.min(1, t / 6));
-      camera.position.set(0, 20 - 240 * k, 420 - 170 * k);
-      lookAt.set(0, -150 * k, 0);
+      camera.position.set(0, up * (20 - 240 * k), 420 - 170 * k);
+      lookAt.set(0, up * -150 * k, 0);
       if (t > 4 && capEl.textContent === tx.cap[1]) caption(tx.cap[2]);
       if (t > 9) {
         phase = 2;
@@ -270,15 +331,15 @@ export function playSurvey({ lang = "en", onChoose }) {
       }
       if (focus) {
         focus.t = Math.min(1, focus.t + dt / 1.6);
-        const p = SITES[focus.id];
-        const surf = onSphere(p.lat, p.lon, R);
+        const p = PLACES[focus.id];
+        const surf = onSphere(p.lat * flip, p.lon, R);
         const to = surf.clone().normalize().multiplyScalar(R + 120);
         camera.position.lerpVectors(focus.from, to, ease(focus.t));
         lookAt.copy(surf);
       } else {
         const wob = Math.sin(t * 0.3) * 20;
-        camera.position.set(wob, -220, 250);
-        lookAt.set(0, -150, 0);
+        camera.position.set(wob, up * -220, 250);
+        lookAt.set(0, up * -150, 0);
       }
     }
     camera.lookAt(lookAt);

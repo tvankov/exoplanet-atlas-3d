@@ -11,7 +11,7 @@ import { starTotal, nextUnlock, unlockText } from "./unlocks.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, plantState, togglePlant, PLANT_MIN_STOCK } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
-import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG } from "./moonplan-model.js";
+import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG, refuelNeedKg, canRefuel, takeFuel } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -275,9 +275,73 @@ const BASE_AT = {
   ja: { open: "開放: ミッションコントロールで建設", mars: "火星", titan: "タイタン", locked: "ロック中", bases: { mars: "火星基地", titan: "タイタン基地" }, moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
   bg: { open: "отворено: строи в Mission Control", mars: "Марс", titan: "Титан", locked: "заключено", bases: { mars: "Марсианска база", titan: "База на Титан" }, moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
 };
+// the texts of the Mars programme (the steps that the Moon does not have, the facts, the stories over the live base, the stop at the Moon depot)
+const MARS_TX = {
+  en: {
+    steps: { rocket: "Rocket with a stop at the Moon", survey: "Choose the landing site" },
+    real: { rocket: "It fills its tanks at the depot of the Moon base: propellant from the ice of the Moon, as the plans for filling stations in space foresee.", relay: "Like the Mars Reconnaissance Orbiter (NASA, since 2006): it passes most of what the rovers send on to the Earth.", survey: "Like the HiRISE camera of that orbiter: it sees details the size of a table, and you choose where the base will stand.", rover: "Like Perseverance (NASA, 2021): a rover checks rocks and ground before people come.", base: "Like the plans for a first base on Mars: modules, power, shelter from radiation. A radio call to the Earth takes 3 to 22 minutes." },
+    sites: { jezero: "Jezero crater", utopia: "Utopia Planitia", arcadia: "Arcadia Planitia" },
+    done: "Part 1 done: the Mars base stands. Part 2 (power, oxygen, ice and the way home) comes next.",
+    refuel: (need, have) => `⛽ Stop at the Moon depot: ${need} kg of propellant (the depot holds ${have} kg)`,
+    short: "Too little propellant in the Moon depot. Let the propellant plant on the Moon run: it fills the depot every day.",
+    caption: "On to Mars, with a stop at the Moon depot …",
+    stories: {
+      relay: { k: "MARS · MISSION 2", t: "The relay at Mars", l: ["The orbiter brakes and swings into its orbit round Mars.", "A radio call to the Earth takes 3 to 22 minutes from here.", "From now on the Earth hears every step on Mars."] },
+      rover: { k: "MARS · MISSION 4", t: "The rover", l: ["The rover rolls into the red dust.", "It checks rocks and ground for the base.", "Its tracks are the first at this place."] },
+      base: { k: "MARS · MISSION 5", t: "The Mars base", l: ["The first module sets down in the red dust.", "Seals, air, light: the crew moves in.", "For the first time people live on another planet."] },
+    },
+  },
+  de: {
+    steps: { rocket: "Rakete mit Tankstopp am Mond", survey: "Landeplatz wählen" },
+    real: { rocket: "Sie füllt ihre Tanks am Depot der Mondbasis: Treibstoff aus dem Eis des Mondes, wie es die Pläne für Tankstellen im All vorsehen.", relay: "Wie der Mars Reconnaissance Orbiter (NASA, seit 2006): Er leitet das meiste, was die Rover senden, zur Erde weiter.", survey: "Wie die Kamera HiRISE dieses Orbiters: Sie sieht Dinge so groß wie ein Tisch, und du wählst, wo die Basis steht.", rover: "Wie Perseverance (NASA, 2021): Ein Rover prüft Steine und Boden, bevor Menschen kommen.", base: "Wie die Pläne für eine erste Marsbasis: Wohnmodule, Strom, Schutz vor Strahlung. Ein Funkspruch zur Erde braucht 3 bis 22 Minuten." },
+    sites: { jezero: "Jezero-Krater", utopia: "Utopia Planitia", arcadia: "Arcadia Planitia" },
+    done: "Teil 1 geschafft: Die Marsbasis steht. Als Nächstes kommt Teil 2 (Strom, Sauerstoff, Eis und der Heimweg).",
+    refuel: (need, have) => `⛽ Tankstopp am Monddepot: ${need} kg Treibstoff (im Depot ${have} kg)`,
+    short: "Zu wenig Treibstoff im Monddepot. Lass die Treibstoff-Anlage auf dem Mond laufen: Sie füllt das Depot jeden Tag.",
+    caption: "Weiter zum Mars, mit Tankstopp am Monddepot …",
+    stories: {
+      relay: { k: "MARS · MISSION 2", t: "Das Relais am Mars", l: ["Der Orbiter bremst und schwenkt in die Bahn um den Mars ein.", "Ein Funkspruch zur Erde braucht von hier 3 bis 22 Minuten.", "Ab jetzt hört die Erde jeden Schritt auf dem Mars."] },
+      rover: { k: "MARS · MISSION 4", t: "Der Rover", l: ["Der Rover rollt in den roten Staub.", "Er prüft Steine und Boden für die Basis.", "Seine Spuren sind die ersten an diesem Ort."] },
+      base: { k: "MARS · MISSION 5", t: "Die Marsbasis", l: ["Das erste Modul setzt im roten Staub auf.", "Dichtungen, Luft, Licht: Die Besatzung zieht ein.", "Zum ersten Mal wohnen Menschen auf einem anderen Planeten."] },
+    },
+  },
+  ja: {
+    steps: { rocket: "月で給油するロケット", survey: "着陸地点をえらぶ" },
+    real: { rocket: "月面基地のデポでタンクを満たします。月の氷から作った推進剤で、宇宙の給油所の計画と同じ考えです。", relay: "マーズ・リコネッサンス・オービター(NASA、2006年から)のように、探査車のデータの多くを地球へ中継します。", survey: "その周回機のカメラHiRISEのように、机ほどの大きさまで見分けます。基地の場所はあなたが選びます。", rover: "パーサヴィアランス(NASA、2021年)のように、人が来る前に岩と地面を調べます。", base: "最初の火星基地の計画のように、居住モジュール、電力、放射線からの守り。地球への通信は3〜22分かかります。" },
+    sites: { jezero: "ジェゼロ・クレーター", utopia: "ユートピア平原", arcadia: "アルカディア平原" },
+    done: "第1部クリア: 火星基地が建ちました。次は第2部(電力、酸素、氷、帰り道)です。",
+    refuel: (need, have) => `⛽ 月のデポで給油: 推進剤 ${need} kg (デポに ${have} kg)`,
+    short: "月のデポの推進剤が足りません。月の推進剤プラントを動かしてください。毎日デポが満ちていきます。",
+    caption: "月のデポで給油して火星へ …",
+    stories: {
+      relay: { k: "火星 · ミッション2", t: "火星の中継衛星", l: ["周回機がブレーキをかけ、火星の軌道に入ります。", "ここから地球への通信は3〜22分かかります。", "これで地球は火星の一歩一歩を聞けます。"] },
+      rover: { k: "火星 · ミッション4", t: "探査車", l: ["探査車が赤い砂の上へ走り出します。", "基地のために岩と地面を調べます。", "この場所で最初のわだちです。"] },
+      base: { k: "火星 · ミッション5", t: "火星基地", l: ["最初のモジュールが赤い砂に降ります。", "密閉、空気、明かり。クルーが入ります。", "人がはじめて別の惑星に住みます。"] },
+    },
+  },
+  bg: {
+    steps: { rocket: "Ракета със спирка на Луната", survey: "Избор на място за кацане" },
+    real: { rocket: "Пълни резервоарите си в депото на лунната база: гориво от леда на Луната, както предвиждат плановете за бензиностанции в космоса.", relay: "Като Mars Reconnaissance Orbiter (NASA, от 2006): препраща към Земята повечето данни на роувърите.", survey: "Като камерата HiRISE на този орбитър: вижда неща колкото маса, а ти избираш къде ще е базата.", rover: "Като Perseverance (NASA, 2021): роувър проверява скали и почва, преди да дойдат хора.", base: "Като плановете за първа база на Марс: модули, ток, защита от радиация. Радиосигнал до Земята пътува от 3 до 22 минути." },
+    sites: { jezero: "Кратерът Йезеро", utopia: "Утопийска равнина", arcadia: "Аркадийска равнина" },
+    done: "Част 1 е готова: марсианската база стои. Следва част 2 (ток, кислород, лед и пътят към дома).",
+    refuel: (need, have) => `⛽ Спирка в лунното депо: ${need} kg гориво (в депото ${have} kg)`,
+    short: "Твърде малко гориво в лунното депо. Остави инсталацията за гориво на Луната да работи: тя пълни депото всеки ден.",
+    caption: "Към Марс, със спирка в лунното депо …",
+    stories: {
+      relay: { k: "МАРС · МИСИЯ 2", t: "Релето при Марс", l: ["Орбитърът спира и влиза в орбита около Марс.", "Оттук радиосигнал до Земята пътува от 3 до 22 минути.", "Отсега Земята чува всяка стъпка на Марс."] },
+      rover: { k: "МАРС · МИСИЯ 4", t: "Роувърът", l: ["Роувърът се спуска в червения прах.", "Проверява скали и почва за базата.", "Следите му са първите на това място."] },
+      base: { k: "МАРС · МИСИЯ 5", t: "Марсианската база", l: ["Първият модул каца в червения прах.", "Уплътнения, въздух, светлина: екипажът се нанася.", "За първи път хора живеят на друга планета."] },
+    },
+  },
+};
+for (const [l, t] of Object.entries(MARS_TX)) Object.assign(BASE_AT[l].sites, t.sites);
+// the texts of the programmes with those of Mars put in
+const withMars = (p, mt) => ({ ...p, mars: { ...p.mars, steps: { ...p.mars.steps, ...mt.steps }, real: { ...(p.mars.real ?? {}), ...mt.real } } });
 const baseOpen = {}; // which cards of bases the visitor closed (outlives the drawing)
 const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
 const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]], ["leap", ["fuel"]]];
+// the Mars programme, part 1: the same first two chapters as on the Moon (the steps of part 2 come later)
+const CHAPTERS_OF = { moon: CHAPTERS, mars: [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]]] };
 const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope", fuel: "plant" };
 const chapShow = {}; // which chapters the visitor opened or closed by hand (outlives the drawing)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -446,7 +510,8 @@ const cargoOpen = {};
 // a flight that is under way in this page: its cargo is booked when the film ends. If the page dies in the middle (a phone closes a tab that holds too much
 // memory), the flight stays noted in control.flight and the next visit books it, so that the base is not lost.
 let flightLive = false;
-function applyBooking(c, id, rocketId, loading) {
+function applyBooking(c, id, rocketId, loading, launches = 1) {
+  if (id === "mars") takeFuel(c, launches); // the flights to Mars filled their tanks at the depot of the Moon base
   if (rocketId) c.away = { ...(c.away ?? {}), [rocketId]: Date.now() + RETURN_MS }; // the rocket flies home: free again in a few minutes
   c.delivered ??= {};
   c.delivered[id] = addDelivered(c.delivered[id], loading);
@@ -512,7 +577,8 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
       node.removeAttribute("aria-busy");
     });
   };
-  const plan = PROGRAMS[lang] ?? PROGRAMS.en;
+  const MT = MARS_TX[lang] ?? MARS_TX.en;
+  const plan = withMars(PROGRAMS[lang] ?? PROGRAMS.en, MT);
   watchPlan = plan; // the message of an incident is worded in the language of the last visit
   startWatch(explorer, (p, incident) => `📡 ${plan.watch.toastp[p]}: ${incidentText(plan.watch, p, incident)[0]}`);
   // two sub-menus, as the chapters of a workshop: the programmes and everything to explore freely
@@ -561,7 +627,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     const drawRoad = () => {
     const raw = missions(explorer.getState().sims, id);
     // the rocket is the first step of the Moon road: built once in its workshop, it carries everything that follows
-    const rk = id === "moon" ? progress(explorer.getState().sims, id).find((x) => x.id === "rocket") : null;
+    const rk = CHAPTERS_OF[id] ? progress(explorer.getState().sims, id).find((x) => x.id === "rocket") : null;
     // (any rocket that passed a test counts, and so does anything that already arrived: it flew with a rocket)
     const rkDone = !!rk && (rk.done || Object.keys(explorer.getState().sims?.rocket?.done ?? {}).length > 0 || raw.some((x) => x.arrived));
     const steps = rk ? [{ ...rk, built: rkDone, arrived: rkDone, open: true, stage: rkDone ? "arrived" : "build" }, ...raw] : raw;
@@ -572,7 +638,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       if (!step.sim) return null;
       const all = sv[step.sim]?.stars ?? {};
       if (step.sim === "rocket") return Math.max(0, ...Object.values(all)); // (any rocket that passed counts, see rkDone)
-      if (step.sim === "moonbase") return Math.max(0, ...Object.entries(all).filter(([k]) => k !== "mars").map(([, v]) => v));
+      if (step.sim === "moonbase" && id === "moon") return Math.max(0, ...Object.entries(all).filter(([k]) => k !== "mars").map(([, v]) => v)); // (on Mars: the mission "mars" alone)
       return all[step.mission ?? id] ?? 0;
     };
     const starLine = (n) => "★".repeat(n) + "☆".repeat(3 - n);
@@ -591,7 +657,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       row.addEventListener("click", () => {
         if (step.stage === "send" && step.kind === "survey") {
           // the orbiter: a flight over the south pole, then the choice of the landing site
-          import("./surveyscene.js").then((m) => m.playSurvey({ lang, onChoose: (site) => (control.set((c) => ((c.survey ??= {})[id] = site)), drawRoad()) })).catch(() => {});
+          import("./surveyscene.js").then((m) => m.playSurvey({ lang, world: id, onChoose: (site) => (control.set((c) => ((c.survey ??= {})[id] = site)), drawRoad()) })).catch(() => {});
           return;
         }
         if (step.stage === "send") {
@@ -613,20 +679,22 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
         wantMission(step.mission ?? id);
         enter(row, SIMS.find((x) => x.id === step.sim), { fromMission: true });
       });
-      if (id === "moon" && STEP_ICON[step.id] && !step.arrived && step.open) row.firstChild.innerHTML = ICONS[STEP_ICON[step.id]]; // (fixed markup)
+      if (CHAPTERS_OF[id] && STEP_ICON[step.id] && !step.arrived && step.open) row.firstChild.innerHTML = ICONS[STEP_ICON[step.id]]; // (fixed markup)
       road.append(row);
     });
-    if (id !== "moon") return;
+    if (!CHAPTERS_OF[id]) return;
+    const CH = CHAPTERS_OF[id];
     const rows = [...road.children];
     const nextI = steps.findIndex((x) => !x.arrived);
-    const cur = CHAPTERS.findIndex(([, ids]) => ids.some((k) => steps.some((x) => x.id === k && !x.arrived)));
+    const cur = CH.findIndex(([, ids]) => ids.some((k) => steps.some((x) => x.id === k && !x.arrived)));
     // the card of the next goal
     hero.replaceChildren();
     const nowStep = steps[nextI];
     const starSteps = steps.filter((x) => x.sim);
     const got = starSteps.reduce((n, x) => n + (starsOf(x) ?? 0), 0);
     const total = `★ ${got}/${starSteps.length * 3}`;
-    if (!nowStep && !marsOpen(sv)) {
+    if (!nowStep && id === "mars") hero.append(el("b", "", `🏁 ${MT.done} · ${total}`));
+    else if (!nowStep && !marsOpen(sv)) {
       // all missions are there: the springboard to Mars is the depot of propellant (mission 11) that fills by itself while the plant runs
       const pic = el("span", "sims-ico");
       pic.innerHTML = ICONS.plant; // (fixed markup)
@@ -688,7 +756,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     }
     // the chapters: a head with the count; the rows of a chapter show only when it is open (the one going on is)
     road.replaceChildren();
-    CHAPTERS.forEach(([key, ids], ci) => {
+    CH.forEach(([key, ids], ci) => {
       const mine = ids.map((k) => steps.findIndex((x) => x.id === k)).filter((j) => j >= 0); // (a step may be left out: no ice mine on a plain without ice)
       const nDone = mine.filter((j) => steps[j].arrived).length;
       const g = el("div", `sims-chap ${nDone === mine.length ? "done" : ci === cur ? "now" : "later"}`);
@@ -981,7 +1049,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
         });
         drawLoad();
       });
-      loadHead.replaceChildren(el("strong", "", ld.head), fillBtn);
+      // (with Mars open there are two cargo cards on the launch pad: the title says which programme)
+      loadHead.replaceChildren(el("strong", "", LOCKED.has("mars") ? ld.head : `${ld.head} · ${plan[id].title}`), fillBtn);
       if (rockets.length) {
         // which rocket: one of the saved ones, with its payload and whether it has the speed for the way
         const rr = el("div", "sims-load-row");
@@ -1105,6 +1174,12 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
         }
         loadBox.append(adv);
       }
+      if (id === "mars" && shp.launches > 0) {
+        // the stop at the Moon: what these flights take from the depot of the Moon base
+        const need = refuelNeedKg(shp.launches);
+        const haveKg = Math.floor(moonDepotKg(sims));
+        loadBox.append(el("p", `hint sims-refuel${haveKg < need ? " low" : ""}`, MT.refuel(need.toLocaleString(lang), haveKg.toLocaleString(lang))));
+      }
       const go = el("button", "sims-go");
       go.type = "button";
       go.textContent = ld.go;
@@ -1113,6 +1188,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
         if (!rocket) return void ((msg = ld.needRocket), drawLoad());
         if (!rocket.reach) return void ((msg = ld.noReachMsg), drawLoad());
         if (shp.kg <= 0) return void ((msg = ld.empty), drawLoad());
+        if (id === "mars" && !canRefuel(explorer.getState().sims, shp.launches)) return void ((msg = MT.short), drawLoad());
         // the start is shown with the scenes of the island: the rocket on its pad, the launch into orbit (rocket island), then the base on the
         // Moon, where the cargo lands. The load is booked when it lands (or at once when the film is closed early).
         let booked = false;
@@ -1121,20 +1197,20 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
           booked = true;
           flightLive = false;
           store.set((c) => {
-            applyBooking(c, id, rocket?.id, loading);
+            applyBooking(c, id, rocket?.id, loading, shp.launches);
             delete c.flight;
           });
         };
         flightLive = true;
-        store.set((c) => (c.flight = { id, rocket: rocket?.id ?? null, loading: { ...loading }, at: Date.now() }));
+        store.set((c) => (c.flight = { id, rocket: rocket?.id ?? null, loading: { ...loading }, launches: shp.launches, at: Date.now() }));
         const refresh = () => {
           msg = ld.sent(shp.launches.toLocaleString(lang));
           drawRoad();
           drawLoad();
           drawWatch();
         };
-        const live = { before: { ...(explorer.getState().sims?.control?.delivered?.[id] ?? {}) }, programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, reactor: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, boost: !!bs.boost, wear: bs.wear ?? 0 } : { has: false }; }, boost: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleBoost(bs); }), service: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = serviceReactor(bs); }) }, scope: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, night: isNight(bs.day), nightIn: nightIn(bs.day), can: canObserve(bs), done: bs.observedDay === bs.day, science: bs.science ?? 0 } : { has: false }; }, observe: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = observe(bs); }) }, care: { gain: REST_GAIN, state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, health: bs.health ?? 0, air: bs.air ?? 0, energy: bs.energy ?? 0, stock: bs.supplyLeft ?? 0, can: canRest(bs), left: restLeft(bs), incident: bs.incident?.id ?? null } : { has: false }; }, rest: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = restCrew(bs); }) }, panels: { loss: DUST_LOSS, saver: SAVER_FACTOR, state: () => { const sm = explorer.getState().sims; const bs = sm?.control?.base?.[id]; const hv = sm?.control?.delivered?.[id] ?? {}; const pw = power(hv, siteOf(sm, id), { dust: bs?.dust, saver: bs?.saver, boost: bs?.boost, wear: bs?.wear }); return { has: !!bs, dust: bs?.dust ?? 0, saver: !!bs?.saver, ratio: pw.ratio, nightRatio: pw.batteryRatio, loadW: pw.loadW, avgW: pw.avgW }; }, clean: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = cleanPanels(bs); }), saver: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleSaver(bs); }) }, fleet: () => { const sm = explorer.getState().sims ?? {}; const now = Date.now(); const rs = rocketChoices(sm, id).filter((r) => r.reach); const back = rs.map((r) => Math.max(0, ((sm.control?.away?.[r.id] ?? 0) - now) / 1000)); return { total: rs.length, away: back.filter((x) => x > 0), load: Object.values(sm.control?.loading?.[id] ?? {}).reduce((n, x) => n + (x > 0 ? 1 : 0), 0) }; }, status: () => { const b = explorer.getState().sims?.control?.base?.[id]; return b ? { day: b.day ?? 0, energy: b.energy ?? 0, air: b.air ?? 0, health: b.health ?? 0, stock: b.supplyLeft ?? 0, incident: b.incident?.id ?? null } : null; }, farm: { growDays: FARM_GROW_DAYS, costDays: FARM_WATER_DAYS, yieldDays: FARM_YIELD_DAYS, state: () => { const b = explorer.getState().sims?.control?.base?.[id]; return { has: !!b, watered: !!b?.farm, growth: farmGrowth(b), stock: b?.supplyLeft ?? 0 }; }, water: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = waterFarm(b); }), harvest: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = harvestFarm(b); }) }, plant: plantHook(explorer, id), collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), stories: STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
-        const caption = { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
+        const live = { before: { ...(explorer.getState().sims?.control?.delivered?.[id] ?? {}) }, programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, reactor: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, boost: !!bs.boost, wear: bs.wear ?? 0 } : { has: false }; }, boost: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleBoost(bs); }), service: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = serviceReactor(bs); }) }, scope: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, night: isNight(bs.day), nightIn: nightIn(bs.day), can: canObserve(bs), done: bs.observedDay === bs.day, science: bs.science ?? 0 } : { has: false }; }, observe: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = observe(bs); }) }, care: { gain: REST_GAIN, state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, health: bs.health ?? 0, air: bs.air ?? 0, energy: bs.energy ?? 0, stock: bs.supplyLeft ?? 0, can: canRest(bs), left: restLeft(bs), incident: bs.incident?.id ?? null } : { has: false }; }, rest: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = restCrew(bs); }) }, panels: { loss: DUST_LOSS, saver: SAVER_FACTOR, state: () => { const sm = explorer.getState().sims; const bs = sm?.control?.base?.[id]; const hv = sm?.control?.delivered?.[id] ?? {}; const pw = power(hv, siteOf(sm, id), { dust: bs?.dust, saver: bs?.saver, boost: bs?.boost, wear: bs?.wear }); return { has: !!bs, dust: bs?.dust ?? 0, saver: !!bs?.saver, ratio: pw.ratio, nightRatio: pw.batteryRatio, loadW: pw.loadW, avgW: pw.avgW }; }, clean: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = cleanPanels(bs); }), saver: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleSaver(bs); }) }, fleet: () => { const sm = explorer.getState().sims ?? {}; const now = Date.now(); const rs = rocketChoices(sm, id).filter((r) => r.reach); const back = rs.map((r) => Math.max(0, ((sm.control?.away?.[r.id] ?? 0) - now) / 1000)); return { total: rs.length, away: back.filter((x) => x > 0), load: Object.values(sm.control?.loading?.[id] ?? {}).reduce((n, x) => n + (x > 0 ? 1 : 0), 0) }; }, status: () => { const b = explorer.getState().sims?.control?.base?.[id]; return b ? { day: b.day ?? 0, energy: b.energy ?? 0, air: b.air ?? 0, health: b.health ?? 0, stock: b.supplyLeft ?? 0, incident: b.incident?.id ?? null } : null; }, farm: { growDays: FARM_GROW_DAYS, costDays: FARM_WATER_DAYS, yieldDays: FARM_YIELD_DAYS, state: () => { const b = explorer.getState().sims?.control?.base?.[id]; return { has: !!b, watered: !!b?.farm, growth: farmGrowth(b), stock: b?.supplyLeft ?? 0 }; }, water: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = waterFarm(b); }), harvest: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = harvestFarm(b); }) }, plant: plantHook(explorer, id), collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), stories: id === "mars" ? MT.stories : STORY[lang] ?? STORY.en, have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null };
+        const caption = id === "mars" ? MT.caption : { en: "On to the Moon …", de: "Weiter zum Mond …", ja: "月へ向かいます …", bg: "Към Луната …" }[lang] ?? "On to the Moon …";
         const mission = {
           design: rocket.design,
           caption,
@@ -1202,7 +1278,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     };
     // a flight of an earlier visit that never ended (the page was closed by the phone): book it now
     const pend = explorer.getState().sims?.control?.flight;
-    if (pend && pend.id === id && !flightLive && Date.now() - (pend.at ?? 0) > 20000) store.set((c) => (applyBooking(c, id, pend.rocket, pend.loading ?? {}), delete c.flight));
+    if (pend && pend.id === id && !flightLive && Date.now() - (pend.at ?? 0) > 20000) store.set((c) => (applyBooking(c, id, pend.rocket, pend.loading ?? {}, pend.launches ?? 1), delete c.flight));
     drawLoad();
     road.after(watchBox, loadWrap); // (the road with its chapters first, then the report of the base and the cargo)
     box.append(ownBox);
@@ -1214,6 +1290,23 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       alarm.addEventListener("click", () => (localStorage.setItem(MENU_KEY, "1"), show(1)));
       loadHead.addEventListener("click", (e) => e.preventDefault()); // (the card stays open)
       programmes.append(alarm, hero, unl, road);
+      const card = el("details", "sims-basecard");
+      card.open = baseOpen[id] ?? true;
+      card.addEventListener("toggle", () => (baseOpen[id] = card.open));
+      card.append(baseSum, watchBox);
+      base.append(card);
+      ramp.append(loadWrap, ownBox);
+      continue;
+    }
+    if (id === "mars") {
+      // Mars as the Moon: the goal and the chapters in Mission Control (in a box of its own that can be folded), the base in the tab Basis, the
+      // cargo on the launch pad
+      alarm.addEventListener("click", () => (localStorage.setItem(MENU_KEY, "1"), show(1)));
+      loadHead.addEventListener("click", (e) => e.preventDefault());
+      head.after(alarm, hero);
+      box.open = baseOpen["plan-mars"] ?? box.open;
+      box.addEventListener("toggle", () => (baseOpen["plan-mars"] = box.open));
+      programmes.append(box);
       const card = el("details", "sims-basecard");
       card.open = baseOpen[id] ?? true;
       card.addEventListener("toggle", () => (baseOpen[id] = card.open));
@@ -1295,7 +1388,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       pic.innerHTML = ICONS.base; // (fixed markup)
       const nm = el("div", "");
       const isOpen = w === "mars" && marsOpen(explorer.getState().sims);
-      if (isOpen) row.classList.remove("locked");
+      if (isOpen) continue; // (an open Mars has its own card above, as the Moon)
       nm.append(el("b", "", at.bases[w]), el("small", "", isOpen ? `${at[w]} · 🔓 ${at.open}` : `${at[w]} · 🔒 ${at.locked}`));
       head.append(pic, nm);
       row.append(head);

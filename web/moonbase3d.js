@@ -806,7 +806,8 @@ const LIVE_TEXT = {
 };
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   Object.assign(MB, MB_START);
-  const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
+  // the Mars programme opens the same workshop on Mars (the live base says its programme itself: the film after a flight sets no mission)
+  const mars = opts.live?.programme ? opts.live.programme === "mars" : peekMission() === "mars";
   const tx = textOf(lang, mars);
   const steps = tx.steps;
   const reducedMotion = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;

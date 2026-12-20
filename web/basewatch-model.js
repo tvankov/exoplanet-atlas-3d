@@ -150,8 +150,9 @@ export const togglePlant = (state) => ({ ...state, plantOff: !state.plantOff });
 
 // the base runs when someone lives in a module there
 // the site of a base: the landing site that was chosen in mission 3 of the Moon programme ("mare" is the plain with no ice and a night of 14 days);
-// the others are at the south pole
-export const siteOf = (sims, programme) => (programme === "moon" && sims?.control?.survey?.[programme] === "mare" ? "equator" : "pole");
+// the others are at the south pole. A base on Mars is a Mars base wherever it stands (the light there is less than half of that at the Earth, and a
+// day is a sol)
+export const siteOf = (sims, programme) => (programme === "mars" ? "mars" : programme === "moon" && sims?.control?.survey?.[programme] === "mare" ? "equator" : "pole");
 
 export const running = (have) => basis(have).crew > 0 && basis(have).modules > 0;
 

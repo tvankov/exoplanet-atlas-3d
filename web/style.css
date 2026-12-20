@@ -9886,3 +9886,10 @@ button.ch-4 { --ch: 110, 240, 165; }
   font: 11px system-ui, sans-serif;
   color: rgba(255, 255, 255, 0.5);
 }
+/* the stop at the Moon depot of a flight to Mars: red when the depot holds too little */
+.sims-refuel {
+  margin: 8px 0 4px;
+}
+.sims-refuel.low {
+  color: #ff8a7a;
+}

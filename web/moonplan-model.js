@@ -1,7 +1,7 @@
 // The programmes: what is built and passed opens the next step. A rocket, a relay satellite, a rover, then the base, for the Moon and for Mars.
 // Pure functions, tested in tests/moonplan.test.mjs.
 import { analyse as analyseRover } from "./rover-model.js";
-import { analyse as analyseRocket, MOON_MS, MARS_MS } from "./rocketsim.js";
+import { analyse as analyseRocket, MOON_MS } from "./rocketsim.js";
 import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, PLANT, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
@@ -52,6 +52,31 @@ export const MOON_MISSIONS = [
   { id: "fuel", item: "plant" }, // the propellant plant: water from the ice becomes propellant, the springboard to Mars
 ];
 export const SURVEY_SITES = ["shackleton", "malapert", "mare"]; // the three places the orbiter finds
+// The Mars programme, the same way: a relay round Mars, an orbiter that finds the landing site, a rover, then the base (part 1 of the programme).
+// The places are real: Jezero crater (Perseverance, a river delta, no ice near the ground), Utopia Planitia (Viking 2 in 1976; radar of the
+// Mars Reconnaissance Orbiter found a layer of ice under it) and Arcadia Planitia (ice a metre or less under the ground, a flat plain).
+export const MARS_MISSIONS = [
+  { id: "relay", sim: "satellite", item: "relay" },
+  { id: "survey", kind: "survey" },
+  { id: "rover", sim: "rover", item: "rover" },
+  { id: "base", sim: "moonbase" },
+];
+export const MARS_SURVEY_SITES = ["jezero", "utopia", "arcadia"];
+export const MARS_ICE_SITES = ["utopia", "arcadia"];
+const LISTS = { moon: [MOON_MISSIONS, SURVEY_SITES], mars: [MARS_MISSIONS, MARS_SURVEY_SITES] };
+// The way to Mars goes over the Moon: a flight fills its tanks at the depot of the Moon base (propellant made from the ice there, mission 11). So a
+// rocket that reaches the Moon reaches Mars (the speed for the rest comes from the second tank), and every launch takes MARS_REFUEL_KG from the depot.
+// (Model choice: a real flight to Mars would need hundreds of tonnes; 100 kg a launch keeps it in the game: the 1 t that opens Mars carries ten
+// launches, and the plant makes 31 kg a day.)
+export const MARS_REFUEL_KG = 100;
+export const refuelNeedKg = (launches) => Math.max(0, Math.round(launches) || 0) * MARS_REFUEL_KG;
+export const canRefuel = (sims, launches) => moonDepotKg(sims) >= refuelNeedKg(launches);
+// the depot after the flights: what the launches took
+export function takeFuel(control = {}, launches) {
+  const b = control.base?.moon;
+  if (b) b.fuelKg = Math.max(0, (Number(b.fuelKg) || 0) - refuelNeedKg(launches));
+  return control;
+}
 // The springboard: when the depot of the Moon base holds MARS_FUEL_KG of propellant (from the plant of mission 11), the Mars programme opens.
 // Once it was open it stays open (control.marsOpen). 1 t is a first tank, a fraction of what a real flight to Mars would take (a model choice).
 export const MARS_FUEL_KG = 1000;
@@ -59,15 +84,16 @@ export const moonDepotKg = (sims) => Math.max(0, Number(sims?.control?.base?.moo
 export const marsOpen = (sims) => !!sims?.control?.marsOpen || moonDepotKg(sims) >= MARS_FUEL_KG;
 export function missions(sims = {}, programme = "moon") {
   const have = sims.control?.delivered?.[programme] ?? {};
-  if (programme !== "moon") return legacyMissions(sims, programme);
+  if (!LISTS[programme]) return legacyMissions(sims, programme);
+  const [LIST, SITES_OF] = LISTS[programme];
   const prog = progress(sims, programme);
   const built = (id) => prog.find((s) => s.id === id)?.done ?? true; // a mission without a workshop counts as built
-  const got = (s) => (s.id === "base" ? (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 : s.kind === "survey" ? SURVEY_SITES.includes(sims.control?.survey?.[programme]) : (have[s.item] ?? 0) > 0);
+  const got = (s) => (s.id === "base" ? (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 : s.kind === "survey" ? SITES_OF.includes(sims.control?.survey?.[programme]) : (have[s.item] ?? 0) > 0);
   let before = true;
   // a base on the plain of Apollo 11 (the site "mare" of the orbiter) has no ice under it: there the mission of the ice mine is left out, it could
   // never be done
   const noIce = sims.control?.survey?.[programme] === "mare";
-  return MOON_MISSIONS.filter((s) => !(noIce && s.id === "ice")).map((s) => {
+  return LIST.filter((s) => !(noIce && s.id === "ice")).map((s) => {
     const arrived = !!got(s);
     const open = before || arrived;
     before = before && arrived;
@@ -188,7 +214,7 @@ export function delivered(have = {}, loading = {}) {
 // ---- the rockets that exist: every saved design of the rocket workshop (and the ones that passed a mission), with their payload and whether they
 // have the speed for the way to the Moon or to Mars. The choice for the flights is one of these.
 export function rocketChoices(sims = {}, programme = "moon") {
-  const need = programme === "mars" ? MARS_MS : MOON_MS;
+  const need = MOON_MS; // (to Mars too: the flight fills its tanks at the Moon, see MARS_REFUEL_KG)
   const out = [];
   const seen = new Set();
   const add = (id, name, design) => {

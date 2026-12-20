@@ -243,3 +243,35 @@ test("the springboard: a depot of 1 t of propellant on the Moon opens the Mars p
   assert.equal(marsOpen({ control: { base: { moon: { fuelKg: 1000 } } } }), true);
   assert.equal(marsOpen({ control: { marsOpen: true, base: { moon: { fuelKg: 0 } } } }), true);
 });
+
+test("the Mars programme: relay, landing site, rover and base, one after the other; only the three real places count", async () => {
+  const { missions, MARS_SURVEY_SITES } = await import("../web/moonplan-model.js");
+  assert.deepEqual(missions({}, "mars").map((m) => m.id), ["relay", "survey", "rover", "base"]);
+  assert.deepEqual(missions({}, "mars").map((m) => m.open), [true, false, false, false]);
+  const relay = { control: { delivered: { mars: { relay: 1 } } } };
+  assert.equal(missions(relay, "mars")[1].stage, "send"); // the survey has no workshop: it can start at once
+  const moonSite = { control: { delivered: { mars: { relay: 1 } }, survey: { mars: "shackleton" } } };
+  assert.equal(missions(moonSite, "mars")[1].arrived, false); // a place of the Moon is no place on Mars
+  for (const s of MARS_SURVEY_SITES) assert.equal(missions({ control: { delivered: { mars: { relay: 1 } }, survey: { mars: s } } }, "mars")[1].arrived, true);
+  const all = { control: { delivered: { mars: { relay: 1, rover: 1, crew: 2, modules: 1 } }, survey: { mars: "arcadia" } } };
+  assert.ok(missions(all, "mars").every((m) => m.arrived));
+});
+
+test("to Mars over the Moon: a rocket for the Moon will do, and every launch takes propellant from the depot of the Moon base", async () => {
+  const { rocketChoices, refuelNeedKg, canRefuel, takeFuel, MARS_REFUEL_KG } = await import("../web/moonplan-model.js");
+  const sims = { rocket: { projects: [{ id: "r1", name: "R", design: { payloadT: 3, stages: [{ engine: "RS25", count: 1, propT: 80 }, { engine: "RL10", count: 1, propT: 10 }] } }] } };
+  assert.equal(rocketChoices(sims, "mars")[0].reach, rocketChoices(sims, "moon")[0].reach);
+  assert.equal(refuelNeedKg(3), 3 * MARS_REFUEL_KG);
+  assert.equal(canRefuel({ control: { base: { moon: { fuelKg: 2 * MARS_REFUEL_KG } } } }, 2), true);
+  assert.equal(canRefuel({ control: { base: { moon: { fuelKg: 2 * MARS_REFUEL_KG - 1 } } } }, 2), false);
+  const c = { base: { moon: { fuelKg: 3 * MARS_REFUEL_KG } } };
+  takeFuel(c, 2);
+  assert.equal(c.base.moon.fuelKg, MARS_REFUEL_KG);
+  assert.equal(takeFuel({ base: { moon: { fuelKg: 10 } } }, 3).base.moon.fuelKg, 0);
+});
+
+test("a base on Mars is a Mars base: its power and its day are those of Mars", async () => {
+  const { siteOf } = await import("../web/basewatch-model.js");
+  assert.equal(siteOf({ control: { survey: { mars: "jezero" } } }, "mars"), "mars");
+  assert.equal(siteOf({}, "mars"), "mars");
+});
