@@ -407,6 +407,20 @@ function depotView(explorer, plan, lang, el, go = {}) {
 // per programme: is the loading card open. Module level on purpose: the area is built anew at every redraw (the log changes), a variable inside would start
 // again each time and the card would shut again one or two seconds after "Senden" opened it
 const cargoOpen = {};
+// a flight that is under way in this page: its cargo is booked when the film ends. If the page dies in the middle (a phone closes a tab that holds too much
+// memory), the flight stays noted in control.flight and the next visit books it, so that the base is not lost.
+let flightLive = false;
+function applyBooking(c, id, rocketId, loading) {
+  if (rocketId) c.away = { ...(c.away ?? {}), [rocketId]: Date.now() + RETURN_MS }; // the rocket flies home: free again in a few minutes
+  c.delivered ??= {};
+  c.delivered[id] = addDelivered(c.delivered[id], loading);
+  (c.loading ??= {})[id] = {};
+  // the base: a flight with what an incident needs closes it, supplies fill the stock; the first crew and module start the base
+  let b = c.base?.[id];
+  if (b) b = addSupply(deliverTo(b, loading), loading);
+  else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
+  if (b) (c.base ??= {})[id] = b;
+}
 let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
@@ -889,18 +903,14 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
         const bookOnce = () => {
           if (booked) return;
           booked = true;
+          flightLive = false;
           store.set((c) => {
-            if (rocket?.id) c.away = { ...(c.away ?? {}), [rocket.id]: Date.now() + RETURN_MS }; // the rocket flies home: free again in a few minutes
-            c.delivered ??= {};
-            c.delivered[id] = addDelivered(c.delivered[id], loading);
-            (c.loading ??= {})[id] = {};
-            // the base: a flight with what an incident needs closes it, supplies fill the stock; the first crew and module start the base
-            let b = c.base?.[id];
-            if (b) b = addSupply(deliverTo(b, loading), loading);
-            else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
-            if (b) (c.base ??= {})[id] = b;
+            applyBooking(c, id, rocket?.id, loading);
+            delete c.flight;
           });
         };
+        flightLive = true;
+        store.set((c) => (c.flight = { id, rocket: rocket?.id ?? null, loading: { ...loading }, at: Date.now() }));
         const refresh = () => {
           msg = ld.sent(shp.launches.toLocaleString(lang));
           drawRoad();
@@ -971,6 +981,9 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       const note = el("p", "hint sims-sent", msg);
       loadBox.append(go, note);
     };
+    // a flight of an earlier visit that never ended (the page was closed by the phone): book it now
+    const pend = explorer.getState().sims?.control?.flight;
+    if (pend && pend.id === id && !flightLive && Date.now() - (pend.at ?? 0) > 20000) store.set((c) => (applyBooking(c, id, pend.rocket, pend.loading ?? {}), delete c.flight));
     drawLoad();
     head.after(watchBox, loadWrap);
     box.append(ownBox);

@@ -2219,6 +2219,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   };
 
   const shut = () => {
+    document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     stopReading();
     running = false;
     ro.disconnect();

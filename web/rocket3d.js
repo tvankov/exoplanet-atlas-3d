@@ -1306,6 +1306,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
 
   const shut = () => {
+    document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     if (film) film.finish("closed"); // closed before the orbit: the mission is booked all the same
     running = false;
     ro.disconnect();

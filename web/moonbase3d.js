@@ -789,6 +789,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const DEV = /[?&]dev(&|$)/.test(location.search);
   // live: opened from mission control, the base shows only what has really been delivered there (opts.live = { programme, have() })
   const live = opts.live ?? null;
+  // what has to be taken away again when the scene closes (listeners on the window keep the whole scene alive: a phone ran out of memory after a few visits)
+  const cleanups = [];
+  let paused = false; // another scene (the inside of the greenhouse) stands on top: this one waits, without drawing
   const liveHave = () => live?.have?.() ?? {};
   const liveDesign = (d) => {
     const h = liveHave();
@@ -849,9 +852,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   }
   document.body.append(root);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
   const phone = Math.min(window.innerWidth, window.innerHeight) < 700; // a phone: a lower resolution and less smoothing, it holds much less
-  renderer.setPixelRatio(Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1));
+  const renderer = new THREE.WebGLRenderer({ antialias: !phone }); // (the picture goes through the composer: the smoothing of the canvas itself is wasted)
+  renderer.setPixelRatio(Math.min(phone ? 1.35 : 2, window.devicePixelRatio || 1)); // (an iPhone has 3: a lower value keeps the pictures small)
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
@@ -860,7 +863,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 32000);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: phone ? 0 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0));
   composer.addPass(new OutputPass());
@@ -960,7 +963,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     milky.scale.y = 0.62;
   }
   scene.add(milky);
-  loader.load("textures/milkyway.jpg", (t) => {
+  loader.load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.jpg", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     milky.material.map = t;
     milky.material.needsUpdate = true;
@@ -2906,7 +2909,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         grid.append(c);
       }
     }
-    window.addEventListener("basewatch", () => info.isConnected && drawLive());
+    const onBaseDay = () => info.isConnected && drawLive();
+    window.addEventListener("basewatch", onBaseDay);
+    cleanups.push(() => window.removeEventListener("basewatch", onBaseDay));
     drawLive();
     info.append(note, stats, grid, list);
     // edit mode: the player arranges the parts of the base as they like (saved with the base; "reset" brings the standard places back)
@@ -3116,7 +3121,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         act.append(el2("p", "mb-act-rule", DT.farmInfo((f?.costDays ?? 0).toLocaleString(lang), f?.yieldDays, f?.growDays)));
         btn(OVT.inside, () => {
           closeAct();
-          import("./greenhouse3d.js").then((m) => m.openGreenhouseIsland(lang, { farm: f, onClose: () => (drawLive(), openAct("farm")) }));
+          // the base below waits: two scenes drawing at once are too much for a phone
+          paused = true;
+          root.style.visibility = "hidden";
+          const back = () => {
+            paused = false;
+            root.style.visibility = "";
+            drawLive();
+            openAct("farm");
+          };
+          import("./greenhouse3d.js").then((m) => m.openGreenhouseIsland(lang, { farm: f, onClose: back })).catch(back);
         }, !st.has);
         if (!st.has) note(DT.noBase);
         else if (st.watered && st.growth >= 1) {
@@ -3232,10 +3246,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       act.hidden = false;
     }
     // the card follows the days of the base while it is open
-    window.addEventListener("basewatch", () => {
+    const onActDay = () => {
       if (!act.isConnected) return;
       if (!act.hidden && (actKind === "farm" || actKind === "hub" || actKind === "reactor" || actKind === "scope" || actKind === "mine" || actKind === "lander" || actKind === "solar" || actKind === "battery")) openAct(actKind);
-    });
+    };
+    window.addEventListener("basewatch", onActDay);
+    cleanups.push(() => window.removeEventListener("basewatch", onActDay));
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {
       tapAt = !editing && !drive && ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
@@ -3890,7 +3906,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
   const frameInner = () => {
     if (!running) return;
-    if (!intro.began) return void requestAnimationFrame(frame); // from the map: the base waits hidden
+    if (!intro.began || paused) return void requestAnimationFrame(frame); // from the map: the base waits hidden (or another scene stands on top)
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
     if (!intro.done) {
       intro.t += dt;
@@ -3961,8 +3977,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
 
   const shut = () => {
+    document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     stopReading();
     running = false;
+    stopDrive();
+    for (const f of cleanups.splice(0)) f();
     ro.disconnect();
     controls.dispose();
     composer.dispose();
