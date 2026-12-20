@@ -1454,7 +1454,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
     const mm = missions(sm, "moon");
     const got = mm.filter((m) => m.arrived).length;
     const kg = Math.floor(moonDepotKg(sm));
-    lh.append(el("strong", "", plan[id].title), el("small", "", `🔒 ${dry ? U.whenDry : U.when(MARS_FUEL_KG.toLocaleString(lang))}`));
+    lh.append(el("strong", "", plan[id].title), el("small", "", `🔒 ${plan.locked}`)); // (short: a long text floats into the title on a phone; the list says what opens it)
     const ul = el("ul", "sims-unlock-list");
     const tick = (ok, t) => ul.append(el("li", ok ? "ok" : "", `${ok ? "✓" : "○"} ${t}`));
     tick(got === mm.length, U.all(got, mm.length));
@@ -1462,7 +1462,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       tick((sm.control?.delivered?.moon?.plant ?? 0) > 0, U.plant);
       tick(kg >= MARS_FUEL_KG, U.depot(kg.toLocaleString(lang), MARS_FUEL_KG.toLocaleString(lang)));
     }
-    lock.append(lh, ul, el("p", "hint", dry ? U.whyDry : U.why));
+    lock.append(lh, el("p", "sims-unlock-head", dry ? U.whenDry : U.when(MARS_FUEL_KG.toLocaleString(lang))), ul, el("p", "hint", dry ? U.whyDry : U.why));
     lock.open = got === mm.length; // (open once the Moon is done: then this is the next thing to look at)
     programmes.append(lock);
   }

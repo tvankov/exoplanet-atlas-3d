@@ -9923,7 +9923,16 @@ button.ch-4 { --ch: 110, 240, 165; }
 }
 
 /* the locked Mars programme: what opens it, with ticks */
+.sims-unlock-head {
+  clear: both;
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+.sims-unlock-head::first-letter {
+  text-transform: uppercase;
+}
 .sims-unlock-list {
+  clear: both;
   list-style: none;
   margin: 8px 0 6px;
   padding: 0;
