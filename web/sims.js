@@ -428,6 +428,14 @@ let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
 const incidentText = (wt, programme, id) => wt.inc[id === "dust" && programme === "mars" ? "dustMars" : id];
+// with ?mond2 a small badge says that the test scene is switched on (so that one can see that the page is the new one and not an old copy)
+if (/[?&]mond2(&|$)/.test(location.search) && !document.getElementById("mond2-badge")) {
+  const badge = document.createElement("div");
+  badge.id = "mond2-badge";
+  badge.textContent = "TEST mond2 aktiv";
+  badge.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:100000;padding:3px 8px;border-radius:8px;background:#2a6df4;color:#fff;font:12px sans-serif;pointer-events:none";
+  document.body.append(badge);
+}
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null }) {
   const tx = simsText(lang);
   const openSim = (id, quick, fromMap = false, rate = DIVE_RATE, link = {}) => {
