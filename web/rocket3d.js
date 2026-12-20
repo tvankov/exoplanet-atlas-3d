@@ -14,7 +14,7 @@ import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
 import { rocketWidget, ENGINES, ORBIT_MS, analyse } from "./rocketsim.js";
-import { islandWorld, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
+import { islandWorld, lazySlots, ISLAND_LEAN, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
 
 const TEXT = {
   en: {
@@ -534,7 +534,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   renderer.setPixelRatio(Math.min(phone ? 1.25 : 2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // soft, film-like light
   renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = ISLAND_LEAN.shadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
@@ -1222,7 +1222,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   const widget = rocketWidget(lang, store, hooks);
   const guideLine = widget.querySelector(".rk-guide-text");
   guideLine?.after(readToggle(lang, () => [guideLine.textContent])); // start and stop the reading of the quick guide
-  panel.append(widget, note); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
+  panel.append(widget, note, ...[lazySlots(lang, isle, renderer)].filter(Boolean)); // (the three buttons Rocket / Satellite / Rover are gone from the top: the other workshops are reached over their buildings on the island)
   // two things to look at in the chapter "Verstehen": the stages pulled apart, and the way it looks up in orbit
   const pk = peekText(lang, "rocket");
   const free = () => intro.done && rocket && !orbit && !flight && !leaving;

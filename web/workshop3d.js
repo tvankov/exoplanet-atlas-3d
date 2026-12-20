@@ -13,7 +13,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { islandWorld, heightAt } from "./islandworld.js";
+import { islandWorld, lazySlots, ISLAND_LEAN, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
 import { chapters, startLevel } from "./workshop-kit.js";
@@ -1026,11 +1026,11 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   }
   document.body.append(root);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: Math.min(window.innerWidth, window.innerHeight) >= 700 });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = ISLAND_LEAN.shadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
@@ -1398,7 +1398,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   panel.append(guide); // (no buttons Rocket / Satellite / Rover at the top, as in the rocket workshop)
   drawGuide();
   const widget = kind === "sat" ? satelliteWidget(lang, store, hooks) : roverWidget(lang, store, hooks);
-  panel.append(widget, note);
+  panel.append(widget, note, ...[lazySlots(lang, isle, renderer)].filter(Boolean));
   // a picture of each of NASA's rovers, taken from the same model that stands in the hall
   if (kind === "rov") {
     const studio = new THREE.Scene();

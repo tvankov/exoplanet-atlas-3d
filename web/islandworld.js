@@ -23,6 +23,13 @@ function noise(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 const fbm = (x, z) => noise(x, z) * 0.5 + noise(x * 2.1, z * 2.1) * 0.25 + noise(x * 4.3, z * 4.3) * 0.125;
+// What the island draws, by the weight of the device (the same idea as in the Moon base): a phone starts lean, with a coarser ground, few palms and bushes and
+// no shadows; what is left out can be loaded from the placeholders in the panel (lazySlots below) or through the address: ?is=shadow,plants (or ?is=all).
+const IS_PHONE = Math.min(window.innerWidth, window.innerHeight) < 700;
+const IS_FLAGS = new Set(((/[?&]is=([a-z,]*)/.exec(location.search) ?? [])[1] ?? "").split(","));
+const IS_ON = (name) => !IS_PHONE || IS_FLAGS.has(name) || IS_FLAGS.has("all");
+export const ISLAND_LEAN = { shadow: IS_ON("shadow"), plants: IS_ON("plants") };
+export const ISLAND_PHONE = IS_PHONE;
 export const ISLAND_R = 300;
 export const PAD_R = 45;
 export const PAD_H = 6;
@@ -324,7 +331,7 @@ function untile(mat, rows = 0) {
   return mat;
 }
 function islandMesh() {
-  const g = new THREE.PlaneGeometry(LAND_SPAN, LAND_SPAN, 380, 380);
+  const g = new THREE.PlaneGeometry(LAND_SPAN, LAND_SPAN, IS_PHONE ? 230 : 380, IS_PHONE ? 230 : 380);
   g.rotateX(-Math.PI / 2);
   g.translate(LAND_C.x, 0, LAND_C.z);
   const pos = g.attributes.position;
@@ -402,12 +409,12 @@ function boulderGeometry(seed) {
   g.computeVertexNormals();
   return g;
 }
-function rocks() {
+function rocks(max = 170) {
   const group = new THREE.Group();
   const shapes = [0, 1, 2, 3, 4].map((s) => boulderGeometry(s * 7.3));
   const mats = ["#9a8d79", "#8a7e6c", "#a89a83"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0 }));
   let placed = 0;
-  for (let i = 0; i < 5000 && placed < 170; i++) {
+  for (let i = 0; i < 5000 && placed < max; i++) {
     const a = hash(i, 11) * Math.PI * 2;
     const r = 120 + hash(i, 12) * 820;
     const x = Math.cos(a) * r;
@@ -523,12 +530,12 @@ function palm(seed, leafMat, trunkMat) {
   tree.add(crown);
   return tree;
 }
-function palms() {
+function palms(max = 110) {
   const group = new THREE.Group();
   const trunk = new THREE.MeshStandardMaterial({ color: "#8a6f52", roughness: 0.95 });
   const leaf = new THREE.MeshStandardMaterial({ map: frondPicture(), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.8, color: "#ffffff" });
   let placed = 0;
-  for (let i = 0; i < 3000 && placed < 110; i++) {
+  for (let i = 0; i < 3000 && placed < max; i++) {
     const a = hash(i, 1) * Math.PI * 2;
     const r = PAD_R * 1.8 + hash(i, 2) * 720;
     const x = Math.cos(a) * r;
@@ -548,7 +555,7 @@ function palms() {
   return shadows(group, true, false);
 }
 // bushes: a few lumpy balls of green together
-function bushes() {
+function bushes(max = 190) {
   const group = new THREE.Group();
   // round, soft lumps: a fine sphere pushed in and out a little, with smooth shading and the grass photo as leafy speckle
   const shapes = [0, 1, 2].map((s) => {
@@ -581,7 +588,7 @@ function bushes() {
   leafy.repeat.set(3, 2);
   const greens = ["#ffffff", "#e8f4d8", "#d4e8c0", "#f4ffe0"].map((col) => new THREE.MeshStandardMaterial({ color: col, map: leafy, roughness: 0.85 }));
   let placed = 0;
-  for (let i = 0; i < 5000 && placed < 190; i++) {
+  for (let i = 0; i < 5000 && placed < max; i++) {
     const a = hash(i, 31) * Math.PI * 2;
     const r = PAD_R * 1.6 + hash(i, 32) * 720;
     const x = Math.cos(a) * r;
@@ -2070,14 +2077,16 @@ export function islandWorld(tx) {
   ocean.rotation.x = -Math.PI / 2;
   const pad = padAndTower();
   const town = buildings(tx);
-  const palmGroup = palms();
+  let palmGroup = palms(ISLAND_LEAN.plants ? 110 : 22);
   // the island is lean: no harbour with ships, no airfield with planes, no trucks (they cost memory, and a phone closed the page). The two buildings
   // that belonged to them are hidden too; the functions that draw them stay in the file.
   town.byId.airport.b.visible = false;
   town.byId.harbour.b.visible = false;
   const birds = gulls();
   const cars = { group: new THREE.Group(), send() {}, hurry() {}, update() {}, near: () => false };
-  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, birds.group);
+  let rockGroup = rocks(ISLAND_LEAN.plants ? 170 : 40);
+  let bushGroup = bushes(ISLAND_LEAN.plants ? 190 : 36);
+  world.add(sky, ocean, islandMesh(), rockGroup, palmGroup, bushGroup, pad.group, town.group, birds.group);
   // smoke from the chimney of the engine works, and a quiet truck now and then even when nothing changes
   const chimney = new THREE.Vector3();
   world.updateMatrixWorld(true);
@@ -2108,7 +2117,7 @@ export function islandWorld(tx) {
   // the Sun of a late afternoon: warm, low enough for long shadows
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
   sun.position.copy(SUN_DIR).multiplyScalar(600);
-  sun.castShadow = true;
+  sun.castShadow = ISLAND_LEAN.shadow;
   const smallShadow = Math.min(window.innerWidth, window.innerHeight) < 700 ? 1024 : 2048; // (a phone: a quarter of the memory)
   sun.shadow.mapSize.set(smallShadow, smallShadow);
   const sc = sun.shadow.camera;
@@ -2126,6 +2135,24 @@ export function islandWorld(tx) {
     ocean,
     town,
     pad,
+    // the parts a phone loads on demand (see lazySlots): the shadows of the Sun, and the full growth of palms, bushes and rocks
+    shadow(on, renderer) {
+      ISLAND_LEAN.shadow = on;
+      sun.castShadow = on;
+      if (renderer) renderer.shadowMap.enabled = on;
+      if (!on && sun.shadow.map) (sun.shadow.map.dispose(), (sun.shadow.map = null));
+      world.traverse((o) => {
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.needsUpdate = true;
+      });
+    },
+    plants(on) {
+      ISLAND_LEAN.plants = on;
+      for (const g of [palmGroup, rockGroup, bushGroup]) (world.remove(g), disposeChildren(g));
+      palmGroup = palms(on ? 110 : 22);
+      rockGroup = rocks(on ? 170 : 40);
+      bushGroup = bushes(on ? 190 : 36);
+      world.add(rockGroup, palmGroup, bushGroup);
+    },
     send: (kind) => cars.send(kind),
     hurry: (on) => cars.hurry(on),
     setDark(v) {
@@ -2231,4 +2258,46 @@ export function changedParts(before, after) {
     if (o.propT !== s.propT) out.add("tanks");
   });
   return [...out];
+}
+
+// ---------------------------------------------------------------- the placeholders for what a phone loads later
+const LAZY_TEXT = {
+  en: { head: "Extras for a strong device", name: { shadow: "Shadows", plants: "Full growth" }, on: "on · tap to switch off", off: "tap to load", busy: "loading …" },
+  de: { head: "Extras für ein starkes Gerät", name: { shadow: "Schatten", plants: "Voller Bewuchs" }, on: "an · tippen zum Ausschalten", off: "tippen zum Nachladen", busy: "lädt …" },
+  ja: { head: "高性能な端末向けの追加機能", name: { shadow: "影", plants: "豊かな緑" }, on: "オン · タップでオフ", off: "タップして読み込み", busy: "読み込み中 …" },
+  bg: { head: "Допълнения за мощно устройство", name: { shadow: "Сенки", plants: "Пълна растителност" }, on: "включено · докосни за изключване", off: "докосни за зареждане", busy: "зарежда …" },
+};
+const LAZY_ICON = { shadow: "🌓", plants: "🌴" };
+// a box of hologram placeholders (styles .mb-gfx in style.css); null on a computer, where everything is on from the start
+export function lazySlots(lang, isle, renderer) {
+  if (!IS_PHONE) return null;
+  const G = LAZY_TEXT[lang] ?? LAZY_TEXT.en;
+  const box = document.createElement("div");
+  box.className = "mb-gfx";
+  const head = document.createElement("p");
+  head.className = "mb-gfx-head";
+  head.textContent = G.head;
+  box.append(head);
+  const run = { shadow: (on) => isle.shadow(on, renderer), plants: (on) => isle.plants(on) };
+  for (const key of ["shadow", "plants"]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    const paint = () => {
+      b.className = "mb-gfx-slot " + (ISLAND_LEAN[key] ? "on" : "off");
+      b.innerHTML = `<span class="ic"></span><b></b><small></small>`;
+      b.querySelector(".ic").textContent = LAZY_ICON[key];
+      b.querySelector("b").textContent = G.name[key];
+      b.querySelector("small").textContent = ISLAND_LEAN[key] ? G.on : G.off;
+    };
+    paint();
+    b.addEventListener("click", () => {
+      if (b.classList.contains("busy")) return;
+      const turnOn = !ISLAND_LEAN[key];
+      b.className = "mb-gfx-slot busy";
+      b.querySelector("small").textContent = G.busy;
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => (run[key](turnOn), paint()), 60)));
+    });
+    box.append(b);
+  }
+  return box;
 }
