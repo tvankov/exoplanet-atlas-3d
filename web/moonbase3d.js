@@ -719,10 +719,10 @@ const ROVER_TEXT = {
 
 // the texts of driving the rover
 const DRIVE_TEXT = {
-  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Ice on board: back to the living modules (green marker)", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine.", farm: "The greenhouse", farmInfo: (c, y, g) => `Water costs ${c} days of the stock. After ${g} days on the base the plants are ripe and feed the crew for ${y} days.`, water: "Water the plants", harvest: "Harvest", growing: (p) => `The plants are growing: ${p} %`, noStock: "Not enough water in the stock.", noBase: "The base has not started yet.", ripe: "The plants are ripe!" },
-  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Eis an Bord: zurück zu den Wohnmodulen (grüne Markierung)", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient.", farm: "Das Gewächshaus", farmInfo: (c, y, g) => `Gießen kostet ${c} Tage vom Vorrat. Nach ${g} Tagen auf der Basis sind die Pflanzen reif und ernähren die Crew für ${y} Tage.`, water: "Pflanzen gießen", harvest: "Ernten", growing: (p) => `Die Pflanzen wachsen: ${p} %`, noStock: "Zu wenig Wasser im Vorrat.", noBase: "Die Basis hat noch nicht begonnen.", ripe: "Die Pflanzen sind reif!" },
-  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "氷を積みました: 居住モジュールへ戻る(緑の目印)", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!", gain: (n) => `基地の備蓄が${n}日分増えた`, mine: "氷の採掘機", mineInfo: (n) => `自動で動きます。乗員がいる間、毎日約${n}日分の備蓄。ローバーなら手で多く運べます。`, fetch: "ローバーで氷を取りに行く", noRover: "基地にまだローバーがありません(ミッション4)。", noCrew: "採掘機を動かす人がまだいません。", farm: "温室", farmInfo: (c, y, g) => `水やりは備蓄${c}日分。基地で${g}日たつと実り、乗員を${y}日養います。`, water: "水をやる", harvest: "収穫する", growing: (p) => `育っています:${p} %`, noStock: "備蓄の水が足りません。", noBase: "基地はまだ始まっていません。", ripe: "実りました!" },
-  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Ледът е на борда: обратно към жилищните модули (зелен маркер)", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!", gain: (n) => `+${n} дни запас за базата`, mine: "Ледената мина", mineInfo: (n) => `Работи сама: около +${n} дни запас всеки ден, докато има екипаж. Роверът носи повече на ръка.`, fetch: "Донеси лед с ровъра", noRover: "Още няма ровър на базата (мисия 4).", noCrew: "Още няма кой да обслужва мината.", farm: "Оранжерията", farmInfo: (c, y, g) => `Поливането струва ${c} дни от запаса. След ${g} дни на базата растенията зреят и хранят екипажа ${y} дни.`, water: "Полей растенията", harvest: "Бране", growing: (p) => `Растенията растат: ${p} %`, noStock: "Няма достатъчно вода в запаса.", noBase: "Базата още не е започнала.", ripe: "Растенията са зрели!" },
+  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", unload: "Unloading: stand still", load: "Load", empty: "empty", full: "full", again: "Drive to the ice again for the next load", back: "Load full: follow the blue marker to the unloading place", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine.", farm: "The greenhouse", farmInfo: (c, y, g) => `Water costs ${c} days of the stock. After ${g} days on the base the plants are ripe and feed the crew for ${y} days.`, water: "Water the plants", harvest: "Harvest", growing: (p) => `The plants are growing: ${p} %`, noStock: "Not enough water in the stock.", noBase: "The base has not started yet.", ripe: "The plants are ripe!" },
+  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", unload: "Abladen: stehen bleiben", load: "Ladung", empty: "leer", full: "voll", again: "Fahr wieder zum Eis für die nächste Ladung", back: "Ladung voll: folge der blauen Markierung zum Abladeplatz", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient.", farm: "Das Gewächshaus", farmInfo: (c, y, g) => `Gießen kostet ${c} Tage vom Vorrat. Nach ${g} Tagen auf der Basis sind die Pflanzen reif und ernähren die Crew für ${y} Tage.`, water: "Pflanzen gießen", harvest: "Ernten", growing: (p) => `Die Pflanzen wachsen: ${p} %`, noStock: "Zu wenig Wasser im Vorrat.", noBase: "Die Basis hat noch nicht begonnen.", ripe: "Die Pflanzen sind reif!" },
+  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", unload: "荷降ろし中: 止まってください", load: "積荷", empty: "空", full: "満載", again: "次の積荷のためにもう一度氷へ", back: "満載: 青い目印に従って荷降ろし場所へ", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!", gain: (n) => `基地の備蓄が${n}日分増えた`, mine: "氷の採掘機", mineInfo: (n) => `自動で動きます。乗員がいる間、毎日約${n}日分の備蓄。ローバーなら手で多く運べます。`, fetch: "ローバーで氷を取りに行く", noRover: "基地にまだローバーがありません(ミッション4)。", noCrew: "採掘機を動かす人がまだいません。", farm: "温室", farmInfo: (c, y, g) => `水やりは備蓄${c}日分。基地で${g}日たつと実り、乗員を${y}日養います。`, water: "水をやる", harvest: "収穫する", growing: (p) => `育っています:${p} %`, noStock: "備蓄の水が足りません。", noBase: "基地はまだ始まっていません。", ripe: "実りました!" },
+  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", unload: "Разтоварване: спри", load: "Товар", empty: "празно", full: "пълно", again: "Карай пак до леда за следващия товар", back: "Товарът е пълен: следвай синия маркер до мястото за разтоварване", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!", gain: (n) => `+${n} дни запас за базата`, mine: "Ледената мина", mineInfo: (n) => `Работи сама: около +${n} дни запас всеки ден, докато има екипаж. Роверът носи повече на ръка.`, fetch: "Донеси лед с ровъра", noRover: "Още няма ровър на базата (мисия 4).", noCrew: "Още няма кой да обслужва мината.", farm: "Оранжерията", farmInfo: (c, y, g) => `Поливането струва ${c} дни от запаса. След ${g} дни на базата растенията зреят и хранят екипажа ${y} дни.`, water: "Полей растенията", harvest: "Бране", growing: (p) => `Растенията растат: ${p} %`, noStock: "Няма достатъчно вода в запаса.", noBase: "Базата още не е започнала.", ripe: "Растенията са зрели!" },
 };
 
 // ---------------------------------------------------------------- the open island: the Moon base
@@ -3578,27 +3578,41 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     marker.add(beam);
     marker.position.set(goal.x, groundY(goal.x, goal.z), goal.z);
     scene.add(marker);
-    // where the ice is unloaded: at the living modules (it is melted and cleaned there), shown by a green beam while the rover carries ice
+    // where the ice is unloaded: at the living modules (it is melted and cleaned there). While the rover carries ice the blue marker moves there:
+    // one blue marker always shows the way (at the ice, then at the unloading place)
     const hubAt = anchors.hub?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(30, 0, 18);
     const drop = { x: hubAt.x + 14, z: hubAt.z + 10 }; // (in front of the modules, not inside them)
     const dropMark = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.RingGeometry(5, 6.5, 40), new THREE.MeshBasicMaterial({ color: 0x5dff9a, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(5, 6.5, 40), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.3;
-    const dropBeam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x5dff9a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const dropBeam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 160, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
     dropBeam.position.y = 80;
     dropMark.add(ring, dropBeam);
     dropMark.position.set(drop.x, groundY(drop.x, drop.z), drop.z);
     dropMark.visible = false;
     scene.add(dropMark);
+    // the load on the rover: blocks of ice in a frame on its back, as many as it carries (they grow while it drills and go while it unloads)
+    const rb = new THREE.Box3().setFromObject(rover);
+    const cargo = new THREE.Group();
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xcdeeff, emissive: 0x2a7cff, emissiveIntensity: 0.6, roughness: 0.2 });
+    for (let i = 0; i < 6; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.62), iceMat);
+      b.position.set(((i % 3) - 1) * 0.7, 0.3, (Math.floor(i / 3) - 0.5) * 0.7 - 0.4);
+      b.rotation.y = i * 0.4;
+      cargo.add(b);
+    }
+    cargo.position.y = Math.max(1.2, (rb.max.y - rover.position.y) * 0.55) / (rover.scale.y || 1);
+    cargo.visible = false;
+    rover.add(cargo);
     const hud = document.createElement("div");
     hud.className = "moon-hud";
-    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-stick" hidden><i></i></div>';
+    hud.innerHTML = '<div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-load" hidden><small></small><i><b></b></i></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-stick" hidden><i></i></div>';
     view.append(hud);
     const stickEl = hud.querySelector(".moon-stick");
     const knob = stickEl.querySelector("i");
     if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
-    drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, orbit: { az: 0, el: 0.3 }, goal, marker, drop, dropMark, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
+    drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, orbit: { az: 0, el: 0.3 }, goal, marker, drop, dropMark, cargo, load: 0, trips: 0, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
     const setStick = (ev) => {
       const r = stickEl.getBoundingClientRect();
       let dx = (ev.clientX - (r.left + r.width / 2)) / (r.width / 2);
@@ -3649,6 +3663,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     d.hud.remove();
     scene.remove(d.marker);
     d.marker.traverse((o) => o.geometry?.dispose?.());
+    d.cargo.removeFromParent();
+    d.cargo.traverse((o) => (o.geometry?.dispose?.(), o.material?.dispose?.()));
     scene.remove(d.dropMark);
     d.dropMark.traverse((o) => (o.geometry?.dispose?.(), o.material?.dispose?.()));
     rover.position.copy(d.home.pos);
@@ -3703,10 +3719,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     controls.target.set(d.x + fx * 4, rover.position.y + 1.6, d.z + fz * 4);
     camera.lookAt(controls.target);
     // the mission
-    const target = d.phase === "back" ? d.drop : d.goal;
-    // the blue beam marks the ice, the green one the place to unload it: only the one that counts now is shown
-    d.marker.visible = d.phase !== "back";
-    d.dropMark.visible = d.phase === "back";
+    const toDrop = d.phase === "back" || d.phase === "unload";
+    const target = toDrop ? d.drop : d.goal;
+    // the blue marker shows the way: at the ice, and with a full load at the unloading place
+    d.marker.visible = !toDrop;
+    d.dropMark.visible = toDrop;
     const dx = target.x - d.x;
     const dz = target.z - d.z;
     const dist = Math.hypot(dx, dz);
@@ -3717,16 +3734,38 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (d.phase === "drill") {
       if (Math.abs(d.v) < 0.6 && dist < 18) d.drill = Math.min(1, d.drill + dt / 3.5);
       else d.drill = Math.max(0, d.drill - dt * 0.5);
-      if (d.drill >= 1) d.phase = "back";
+      if (hasIce()) d.load = Math.max(d.load, d.drill); // the blocks of ice come on board while it drills
+      if (d.drill >= 1) (d.phase = "back"), hasIce() && (d.load = 1);
       else if (dist > 26) d.phase = "go";
     }
-    if (d.phase === "back" && dist < 12) {
-      d.phase = "done";
-      d.told = 6;
-      if (hasIce() && live?.collectIce) {
-        live.collectIce(); // the sample is melted and cleaned: the base has more in stock
-        d.gained = true;
+    if (d.phase === "back" && dist < 12) d.phase = "unload";
+    if (d.phase === "unload") {
+      // unloading: stand still in the ring, the blocks go off one after the other
+      if (Math.abs(d.v) < 0.6 && dist < 14) d.load = Math.max(0, d.load - dt / 2.5);
+      if (dist > 20) d.phase = "back";
+      else if (d.load <= 0 || !hasIce()) {
+        d.phase = "done";
+        d.told = 6;
+        d.load = 0;
+        d.trips++;
+        if (hasIce() && live?.collectIce) {
+          live.collectIce(); // the ice is melted and cleaned: the base has more in stock
+          d.gained = true;
+        }
       }
+    }
+    // the load: on the rover and as a bar
+    d.cargo.visible = d.load > 0.02;
+    d.cargo.children.forEach((b, i) => (b.visible = d.load * 6 > i + 0.2));
+    const lb = d.hud.querySelector(".moon-load");
+    lb.hidden = !hasIce();
+    if (!lb.hidden) {
+      const pct = Math.round(d.load * 100);
+      lb.querySelector("b").style.width = `${pct}%`;
+      const t = `${DT.load}: ${pct >= 100 ? DT.full : pct <= 0 ? DT.empty : pct + " %"}`;
+      const sm = lb.querySelector("small");
+      if (sm.textContent !== t) sm.textContent = t;
+      lb.classList.toggle("full", pct >= 100);
     }
     if (d.phase === "done") {
       d.told -= dt;
@@ -3734,7 +3773,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     const ice = hasIce();
     const label =
-      d.phase === "go" ? `${ice ? DT.go : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? (d.gained ? `${DT.done} ${DT.gain(live.iceTripDays)}` : DT.done) : DT.doneSurvey;
+      d.phase === "go" ? `${ice ? (d.trips ? DT.again : DT.go) : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "unload" ? `${DT.unload} ${Math.round((1 - d.load) * 100)} %` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? (d.gained ? `${DT.done} ${DT.gain(live.iceTripDays)}` : DT.done) : DT.doneSurvey;
     const span = d.hud.querySelector(".moon-goal span");
     if (span.textContent !== label) span.textContent = label;
     const arrow = d.hud.querySelector(".moon-arrow");
