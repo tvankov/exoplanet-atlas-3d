@@ -431,7 +431,8 @@ const incidentText = (wt, programme, id) => wt.inc[id === "dust" && programme ==
 export function simsArea({ lang, explorer, el, button, rerender, paths = [], openPath = null, diveTo = null, diveLeave = null }) {
   const tx = simsText(lang);
   const openSim = (id, quick, fromMap = false, rate = DIVE_RATE, link = {}) => {
-    const sim = SIMS.find((x) => x.id === id);
+    // moonbase2: the test scene with one blue square (?mond2 in the address), see moonbase2.js
+    const sim = id === "moonbase2" ? { id: "moonbase", island: ["./moonbase2.js", "openMoonbase2Island"] } : SIMS.find((x) => x.id === id);
     // closing a scene ends at the map, never back in this list (the panel was closed for the flight)
     const back = fromMap ? () => (diveLeave?.(), rerender()) : rerender;
     return import(sim.island[0]).then((m) => m[sim.island[1]](lang, simStore(explorer, sim.id), back, { quick, fromMap, rate, ...link }));
@@ -991,7 +992,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
               // (a phone that holds both for an instant is closed by the system)
               .then(() => new Promise((r) => setTimeout(r, 900)))
               .finally(() => {
-                openSim("moonbase", true, false, DIVE_RATE, { live })
+                openSim(/[?&]mond2(&|$)/.test(location.search) ? "moonbase2" : "moonbase", true, false, DIVE_RATE, { live })
                   .catch(() => {})
                   .finally(() => requestAnimationFrame(() => requestAnimationFrame(dropBridge)));
                 ready.then(() => (bookOnce(), refresh()));
