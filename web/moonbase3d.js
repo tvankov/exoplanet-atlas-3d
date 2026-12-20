@@ -2601,7 +2601,13 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (seenAt < 1) return;
     seenAt = 0;
     const now = snap();
-    if (!seen) return void ((seen = now), window.dispatchEvent(new CustomEvent("moonbase-ready"))); // (the film of a mission start waits for this)
+    // (a mission start books its cargo before this scene is built, and says what was there before: the cargo lands as a delivery all the same)
+    if (!seen) {
+      seen = live.before ? { ...live.before } : now;
+      // nothing new to land (the booking did not happen): the film would wait two minutes for a lander that never comes, without the panel
+      if (JSON.stringify(seen) === JSON.stringify(now)) endFilm();
+      return void window.dispatchEvent(new CustomEvent("moonbase-ready")); // (the film of a mission start waits for this)
+    }
     if (JSON.stringify(now) === JSON.stringify(seen)) return;
     const keys = newKeys(seen, now);
     for (const id of storiesFor(seen, now)) pendingStory.push(id);
