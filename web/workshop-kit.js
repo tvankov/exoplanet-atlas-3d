@@ -560,6 +560,7 @@ export function dropLost(store, clean) {
 // (send what was built).
 let fromControl = false;
 export const setFromControl = (v) => (fromControl = !!v);
+export const isFromControl = () => fromControl;
 // (the button of the bar closes the workshop and opens Mission Control; the plain close ends at the map)
 const backToControl = () => (document.querySelector(".island-mission") ?? document.querySelector(".island-close"))?.click();
 const BACK = {

@@ -3,7 +3,8 @@
 // (moonbase3d.js), which calls this widget and hears of every change through hooks. The numbers and their sources are in moonbase-model.js.
 import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
-import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
+import { siteOf } from "./basewatch-model.js";
+import { isFromControl, builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
 import { isOpen, starTotal, unlockOf, unlockText } from "./unlocks.js";
 import { launches, PROGRAMMES, rocketChoices, pickRocket } from "./moonplan-model.js";
@@ -539,7 +540,13 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const saved = store.get()[lastKey];
   let design = clean(saved && ofWorld(saved) ? saved : world === "mars" ? MARS_DEFAULT : DEFAULT_DESIGN);
   takeMission(); // the programme asked for this world; the mission is one of its own
-  let challenge = missionsHere.find((c) => !store.get().done?.[c.id]) ?? missionsHere[0];
+  // opened from Mission Control after the landing site was explored: the base stands there, the site is not chosen a second time here (and the
+  // mission asks for that place; before, a design "at the equator" was built for a base that landed at the pole, or the other way round)
+  const sv0 = world === "moon" && isFromControl() ? otherSaves() : null;
+  const fixedSite = sv0?.control?.survey?.moon ? siteOf(sv0, "moon") : null;
+  if (fixedSite) design.site = fixedSite;
+  const atSite = (c) => (fixedSite && c ? { ...c, site: fixedSite } : c);
+  let challenge = atSite(missionsHere.find((c) => !store.get().done?.[c.id]) ?? missionsHere[0]);
   const root = el("div", "sun-play rocket-sim sat-sim");
   const foldable = folds("moonbase-folds"); // the cards keep their state in this browser
   const hasPlayed = !!saved && Object.keys(store.get().done ?? {}).length > 0;
@@ -568,7 +575,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   const verdictOut = el("strong", "rk-verdict");
   const selectChallenge = (id) => {
     solving.hide();
-    challenge = missionsHere.find((c) => c.id === id);
+    challenge = atSite(missionsHere.find((c) => c.id === id));
     verdictOut.textContent = "";
     result.hide();
     drawAll();
@@ -590,8 +597,9 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   };
 
   const siteRow = el("div", "rocket-challenges");
+  const FIXED = { en: "chosen when the landing site was explored", de: "gewählt bei der Erkundung des Landeplatzes", ja: "着陸地点の調査で選んだ場所", bg: "избрано при проучването на мястото за кацане" };
   const drawSite = () =>
-    siteRow.replaceChildren(
+    fixedSite ? siteRow.replaceChildren(el("p", "hint", `📍 ${tx[fixedSite]} · ${FIXED[lang] ?? FIXED.en}`)) : siteRow.replaceChildren(
       ...(world === "mars" ? ["mars"] : ["pole", "equator"]).map((k) =>
         button(`sun-layer${design.site === k ? " on" : ""}`, tx[k], () => {
           design.site = k;
@@ -712,6 +720,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   };
   const apply = (d) => {
     design = clean(d);
+    if (fixedSite) design.site = fixedSite; // (a loaded or solved design stands at the explored site too)
     syncControls();
     readout();
   };

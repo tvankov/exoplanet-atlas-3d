@@ -836,7 +836,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // (a black picture with the panel and its words about "nothing landed yet" was the cut between the flight and the landing). The panel comes
   // when the lander has unloaded and flies home, at the latest after two minutes.
   const filmMode = !!opts.live?.makeShip;
-  const endFilm = () => root.classList.remove("island-film");
+  const endFilm = () => (root.classList.remove("island-film"), showNext());
+  // the film of a mission start is over: one button leads on to the next goal of the programme (in Mission Control), so that nobody is left in
+  // the base without knowing what comes next (live.next is given only by a mission start, not by "Basis live ansehen")
+  let nextBtn = null;
+  function showNext() {
+    const n = opts.live?.next?.();
+    if (!n || nextBtn) return;
+    nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "uni-primary mb-next-goal";
+    nextBtn.textContent = `${{ en: "Next", de: "Weiter", ja: "次へ", bg: "Напред" }[lang] ?? "Next"}: ${n} ›`;
+    nextBtn.addEventListener("click", () => {
+      opts.live.toControl?.(); // (first: closing draws the area anew, with the tab that is kept)
+      close.click();
+    });
+    view.append(nextBtn);
+  }
   if (filmMode) {
     root.classList.add("island-film");
     setTimeout(endFilm, 120000);

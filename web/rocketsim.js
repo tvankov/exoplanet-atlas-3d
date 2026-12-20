@@ -50,6 +50,7 @@ export const SATURN_V = { liftoffKg: 6.2e6 * LB_KG, leoKg: 260000 * LB_KG };
 
 // a design: { payloadT, stages: [{ engine, count, propT }] } (the first stage at the bottom); tonnes in the design, kg in the results
 export const DEFAULT_DESIGN = { payloadT: 1, stages: [{ engine: "F1", count: 1, propT: 200 }] };
+const MOON_START = { payloadT: 27, stages: [{ engine: "F1", count: 3, propT: 900 }, { engine: "RL10", count: 1, propT: 50 }] };
 
 export function stageDry(stage) {
   const e = ENGINES[stage.engine];
@@ -784,6 +785,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   let design = clean(store.get().last ?? DEFAULT_DESIGN);
   const wish = takeMission(); // the Moon programme asks for its mission
   let challenge = challenges.find((c) => c.id === wish) ?? challenges.find((c) => !store.get().done?.[c.id]) ?? challenges[0];
+  // the very first rocket of somebody who comes for the Moon: a two-stage rocket that gets most of the way (about 9 of 10.75 km/s), so that the
+  // first task is to add propellant, not to find out what a stage is (the single small stage of the default had 40 %)
+  if (!store.get().last && challenge.id === "moon") design = clean(MOON_START);
   if (design.payloadT < challenge.payloadT) design.payloadT = challenge.payloadT; // the challenge that is open needs at least its payload
   let flight = null; // { start, result } while a launch is shown
   const root = el("div", "sun-play rocket-sim");

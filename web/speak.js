@@ -52,13 +52,13 @@ export function stopReading() {
   mirror();
 }
 
-// The reading on its own, after a flight to a discovery: a switch at the top of the page (on unless the visitor turned it off, kept in this
+// The reading on its own, after a flight to a discovery: a switch at the top of the page (off until the visitor turns it on, kept in this
 // browser only) and readAloud(), which calls onEnd() when the last paragraph was read to the end, not when it was stopped. Like the buttons
 // it uses only a voice on the device.
 const AUTO_KEY = "disc-voice";
-let auto = true;
+let auto = false; // (off at first: a workshop that starts to speak by itself surprised new visitors)
 try {
-  auto = localStorage.getItem(AUTO_KEY) !== "off";
+  auto = localStorage.getItem(AUTO_KEY) === "on";
 } catch {
   // storage blocked
 }

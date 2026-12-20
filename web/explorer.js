@@ -78,6 +78,7 @@ const XP_MISSION = { day: 20, week: 50 };
 const XP_PLANET = 2;
 const XP_CANDIDATE = 5;
 const XP_CONSTELLATION = 2;
+export const XP_SIM = 25; // a mission of a space programme that arrived (sims.js: the rocket, the relay, the base ...), once each
 export const XP_LEARN = { step: 10, path: 50 }; // a step of a learning path done, the final test of a path passed (learn.js)
 export const xpForLevel = (level) => 25 * level * (level - 1);
 export function levelOf(xp) {
@@ -392,6 +393,7 @@ export function initExplorer({ getLang, text, explore, actions = {}, openInUnive
     else if (event === "learnTask") first("learnTasks", id);
     else if (event === "learnStep") first("learnSteps", id) && award(XP_LEARN.step);
     else if (event === "learnPath") first("learnPaths", id) && award(XP_LEARN.path);
+    else if (event === "simMission") first("simMissions", id) && (award(XP_SIM), toast(`+${XP_SIM} XP`));
     else state.total[event] = (state.total[event] ?? 0) + 1;
   }
   function checkBadges() {
