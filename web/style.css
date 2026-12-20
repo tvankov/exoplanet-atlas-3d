@@ -9921,3 +9921,20 @@ button.ch-4 { --ch: 110, 240, 165; }
     transform: translate(-50%, 12px);
   }
 }
+
+/* the locked Mars programme: what opens it, with ticks */
+.sims-unlock-list {
+  list-style: none;
+  margin: 8px 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.sims-unlock-list li {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.sims-unlock-list li.ok {
+  color: #7cffb2;
+  opacity: 1;
+}

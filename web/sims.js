@@ -8,10 +8,10 @@
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves, setFromControl } from "./workshop-kit.js";
 import { starTotal, nextUnlock, unlockText } from "./unlocks.js";
-import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, plantState, togglePlant, PLANT_MIN_STOCK } from "./basewatch-model.js";
+import { DAY_MS, MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, plantState, togglePlant, PLANT_MIN_STOCK } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
-import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG, refuelNeedKg, canRefuel, takeFuel, marsDepotKg, MARS_HOME_KG } from "./moonplan-model.js";
+import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG, refuelNeedKg, canRefuel, takeFuel, marsDepotKg, MARS_HOME_KG, moonDry } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -575,6 +575,20 @@ const FILL_TIP = { en: "Loads everything that is still missing", de: "Lädt alle
 let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
+// the line under the depot that opens Mars: the plant runs (and how long it takes), or why it stands and what to do
+// the box of the locked Mars programme: what opens it
+const UNLOCK_TX = {
+  en: { when: (kg) => `opens at ${kg} kg of propellant in the Moon depot`, whenDry: "opens when every mission of the Moon is done", all: (a, b) => `Every mission of the Moon: ${a} / ${b}`, plant: "A propellant plant on the Moon (last mission)", depot: (a, b) => `Depot on the Moon: ${a} / ${b} kg of propellant`, why: "The rockets to Mars fill their tanks at the Moon: the plant makes propellant from the ice, and once enough is stored the journey can begin.", whyDry: "Your base stands where there is no ice, so no propellant is made there: the flights to Mars fill up on the Earth." },
+  de: { when: (kg) => `öffnet bei ${kg} kg Treibstoff im Mond-Depot`, whenDry: "öffnet, wenn alle Mondmissionen geschafft sind", all: (a, b) => `Alle Mondmissionen: ${a} / ${b}`, plant: "Eine Treibstoff-Anlage auf dem Mond (letzte Mission)", depot: (a, b) => `Depot auf dem Mond: ${a} / ${b} kg Treibstoff`, why: "Die Raketen zum Mars tanken am Mond: Die Anlage macht aus dem Eis Treibstoff, und wenn genug lagert, kann die Reise beginnen.", whyDry: "Deine Basis steht dort, wo es kein Eis gibt, also wird dort kein Treibstoff gemacht: Die Flüge zum Mars tanken auf der Erde." },
+  ja: { when: (kg) => `月の貯蔵庫に推進剤 ${kg} kg で開放`, whenDry: "月のミッションをすべて終えると開放", all: (a, b) => `月のミッション：${a} / ${b}`, plant: "月の推進剤プラント（最後のミッション）", depot: (a, b) => `月の貯蔵庫：推進剤 ${a} / ${b} kg`, why: "火星へのロケットは月で給油します。プラントが氷から推進剤を作り、十分にたまると旅が始まります。", whyDry: "基地は氷のない場所にあるので推進剤は作られません。火星への便は地球で給油します。" },
+  bg: { when: (kg) => `отваря се при ${kg} kg гориво в лунното депо`, whenDry: "отваря се, когато всички лунни мисии са изпълнени", all: (a, b) => `Всички лунни мисии: ${a} / ${b}`, plant: "Инсталация за гориво на Луната (последна мисия)", depot: (a, b) => `Депо на Луната: ${a} / ${b} kg гориво`, why: "Ракетите за Марс зареждат на Луната: инсталацията прави гориво от леда и когато има достатъчно, пътуването може да започне.", whyDry: "Базата ти е там, където няма лед, затова там не се прави гориво: полетите до Марс зареждат на Земята." },
+};
+const PLANT_TX = {
+  en: { on: (kg, d, m) => `⛽ The plant runs: +${kg} kg a day, about ${d} days to go (${m} min while the app is open).`, power: (m2) => `⏸ The plant stands: not enough power. Load ${m2} m² of solar panels.`, stock: (n) => `⏸ The plant stands: the stock is below ${n} days, the crew needs the water. Load supplies.`, mine: "⏸ The plant needs an ice mine.", off: "⏸ The plant is switched off.", drill: "⏸ The drill of the ice mine is broken: mend it in the base.", other: "⏸ The plant stands.", load: "Load the cargo", turnOn: "Switch it on", toBase: "To the base" },
+  de: { on: (kg, d, m) => `⛽ Die Anlage läuft: +${kg} kg am Tag, noch etwa ${d} Tage (${m} Min., solange die App offen ist).`, power: (m2) => `⏸ Die Anlage steht: zu wenig Strom. Lade ${m2} m² Solarpanele.`, stock: (n) => `⏸ Die Anlage steht: Der Vorrat ist unter ${n} Tagen, die Crew braucht das Wasser. Lade Vorrat.`, mine: "⏸ Die Anlage braucht eine Eis-Mine.", off: "⏸ Die Anlage ist ausgeschaltet.", drill: "⏸ Der Bohrer der Eis-Mine ist kaputt: repariere ihn in der Basis.", other: "⏸ Die Anlage steht.", load: "Fracht laden", turnOn: "Einschalten", toBase: "Zur Basis" },
+  ja: { on: (kg, d, m) => `⛽ プラント稼働中：1日 +${kg} kg、あと約${d}日（アプリを開いている間で約${m}分）。`, power: (m2) => `⏸ プラント停止中：電力不足。太陽電池 ${m2} m² を積みましょう。`, stock: (n) => `⏸ プラント停止中：備蓄が${n}日分を下回り、乗員が水を必要としています。備蓄を積みましょう。`, mine: "⏸ プラントには氷の鉱山が必要です。", off: "⏸ プラントはオフです。", drill: "⏸ 氷の鉱山のドリルが故障：基地で修理しましょう。", other: "⏸ プラント停止中。", load: "貨物を積む", turnOn: "オンにする", toBase: "基地へ" },
+  bg: { on: (kg, d, m) => `⛽ Инсталацията работи: +${kg} kg на ден, остават около ${d} дни (${m} мин., докато приложението е отворено).`, power: (m2) => `⏸ Инсталацията стои: няма достатъчно ток. Натовари ${m2} m² слънчеви панели.`, stock: (n) => `⏸ Инсталацията стои: запасите са под ${n} дни, екипажът има нужда от водата. Натовари запаси.`, mine: "⏸ Инсталацията има нужда от ледена мина.", off: "⏸ Инсталацията е изключена.", drill: "⏸ Свредлото на ледената мина е повредено: поправи го в базата.", other: "⏸ Инсталацията стои.", load: "Натовари", turnOn: "Включи", toBase: "Към базата" },
+};
 const incidentText = (wt, programme, id) => wt.inc[id === "dust" && programme === "mars" ? "dustMars" : id];
 // with ?mond2 a small badge says that the test scene is switched on (so that one can see that the page is the new one and not an old copy)
 if (typeof document !== "undefined" && /[?&]mond2(&|$)/.test(location.search) && !document.getElementById("mond2-badge")) {
@@ -771,6 +785,33 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       bar.append(fill);
       const text = el("div", "sims-hero-text");
       text.append(el("small", "", `🔴 ${ft.mars} · ${total}`), el("b", "", ft.depot(Math.floor(kg).toLocaleString(lang), MARS_FUEL_KG.toLocaleString(lang))), bar, el("small", "", ft.marsHint));
+      // how the depot fills, and why it does not: the plant needs spare power, an ice mine and more than ten days of stock. Before, only the
+      // bar stood here, and a plant that stood still for lack of power left the player waiting for nothing
+      const ps = plantState(sv.control?.base?.moon, sv.control?.delivered?.moon ?? {}, siteOf(sv, "moon"));
+      const PT = PLANT_TX[lang] ?? PLANT_TX.en;
+      const line = el("small", `sims-sub${ps.on ? "" : " low"}`);
+      let fix = null;
+      const load = (want) => () => {
+        control.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), ...want }));
+        drawLoad();
+        toRamp();
+      };
+      if (ps.on) {
+        const days = Math.ceil(Math.max(0, MARS_FUEL_KG - kg) / ps.kgDay);
+        line.textContent = PT.on(ps.kgDay, days, Math.max(1, Math.ceil((days * DAY_MS) / 60000)));
+      } else if (ps.why === "power") ((line.textContent = PT.power(up(ps.addSolarM2, 50).toLocaleString(lang))), (fix = [PT.load, load({ solar: up(ps.addSolarM2, 50) })]));
+      else if (ps.why === "stock") ((line.textContent = PT.stock(PLANT_MIN_STOCK)), (fix = [PT.load, load({ supply: 30 })]));
+      else if (ps.why === "mine") ((line.textContent = PT.mine), (fix = [PT.load, load({ mine: 1 })]));
+      else if (ps.why === "off") ((line.textContent = PT.off), (fix = [PT.turnOn, () => (explorer.update((s) => { const b = s.sims?.control?.base?.moon; if (b) s.sims.control.base.moon = togglePlant(b); }), drawRoad())]));
+      else if (ps.why === "drill") ((line.textContent = PT.drill), (fix = [PT.toBase, () => (localStorage.setItem(MENU_KEY, "1"), show(1))]));
+      else line.textContent = PT.other;
+      text.append(line);
+      if (fix) {
+        const b = el("button", "sims-go sims-more", `${fix[0]} ›`);
+        b.type = "button";
+        b.addEventListener("click", fix[1]);
+        text.append(b);
+      }
       hero.append(pic, text);
     } else if (!nowStep) {
       hero.append(el("b", "", `🏁 ${ft.done} · ${total}`));
@@ -1056,6 +1097,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
     window.addEventListener("basewatch", (e) => {
       if (!watchBox.isConnected) return;
       if (e.detail.programme === id) drawWatch();
+      if (e.detail.programme === "moon" && id === "moon" && !marsOpen(explorer.getState().sims)) drawRoad(); // (the depot that opens Mars grows: its bar and its line follow)
     });
     let msg = "";
     const AWAY_MSG = "\u0000away"; // (the note of a rocket on its way back: its time is written anew each time the card is drawn)
@@ -1258,7 +1300,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         }
         loadBox.append(adv);
       }
-      if (id === "mars" && shp.launches > 0) {
+      if (id === "mars" && shp.launches > 0 && !moonDry(sims)) {
         // the stop at the Moon: what these flights take from the depot of the Moon base
         const need = refuelNeedKg(shp.launches);
         const haveKg = Math.floor(moonDepotKg(sims));
@@ -1405,8 +1447,23 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
   for (const id of LOCKED) {
     const lock = el("details", "sims-plan");
     const lh = el("summary", "");
-    lh.append(el("strong", "", plan[id].title), el("small", "", `🔒 ${plan.locked}`));
-    lock.append(lh, el("p", "hint", { en: "This programme is locked for now.", de: "Dieses Programm ist vorerst gesperrt.", ja: "このプログラムは今のところロックされています。", bg: "Тази програма засега е заключена." }[lang] ?? "This programme is locked for now."));
+    // what opens it, as a list with ticks (before: "locked for now", and nobody knew what to do for Mars)
+    const sm = explorer.getState().sims ?? {};
+    const U = UNLOCK_TX[lang] ?? UNLOCK_TX.en;
+    const dry = moonDry(sm);
+    const mm = missions(sm, "moon");
+    const got = mm.filter((m) => m.arrived).length;
+    const kg = Math.floor(moonDepotKg(sm));
+    lh.append(el("strong", "", plan[id].title), el("small", "", `🔒 ${dry ? U.whenDry : U.when(MARS_FUEL_KG.toLocaleString(lang))}`));
+    const ul = el("ul", "sims-unlock-list");
+    const tick = (ok, t) => ul.append(el("li", ok ? "ok" : "", `${ok ? "✓" : "○"} ${t}`));
+    tick(got === mm.length, U.all(got, mm.length));
+    if (!dry) {
+      tick((sm.control?.delivered?.moon?.plant ?? 0) > 0, U.plant);
+      tick(kg >= MARS_FUEL_KG, U.depot(kg.toLocaleString(lang), MARS_FUEL_KG.toLocaleString(lang)));
+    }
+    lock.append(lh, ul, el("p", "hint", dry ? U.whyDry : U.why));
+    lock.open = got === mm.length; // (open once the Moon is done: then this is the next thing to look at)
     programmes.append(lock);
   }
   const titan = el("details", "sims-plan");

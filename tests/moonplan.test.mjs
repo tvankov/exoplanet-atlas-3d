@@ -219,7 +219,7 @@ test("missions: the chain of ten, a mission is done only when it is on the Moon,
   assert.equal(missions(surveyed)[1].stage, "arrived");
   assert.equal(missions(surveyed)[2].stage, "build");
   const late = { satellite: { done: { moon: 1 } }, rover: { done: { moon: 1 } }, moonbase: { done: { moon: 1 } }, control: { survey: { moon: "mare" }, delivered: { moon: { relay: 1, rover: 1, crew: 4, modules: 2, reactor: 1, mine: 1 } } } };
-  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "send", "locked", "locked", "locked"]); // (on the plain without ice the ice mine is left out)
+  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "send", "locked", "locked"]); // (on the plain without ice the ice mine and the propellant plant are left out)
   const pole = { ...late, control: { ...late.control, survey: { moon: "malapert" } } };
   assert.deepEqual(missions(pole).map((m) => m.stage).slice(4), ["arrived", "arrived", "send", "locked", "locked", "locked"]);
 });
@@ -315,4 +315,21 @@ test("a restart of the missions is not undone by the account: older progress sta
   // played on after the reset: a later delivery merges as always
   const later = { control: { delivered: { moon: { relay: 1 } }, t: 300 } };
   assert.equal(mergeSims(reset, later).control.delivered.moon.relay, 1);
+});
+
+test("a Moon base without ice (mare): no propellant plant, Mars opens when every mission of the Moon is there, and its flights need no stop", async () => {
+  const { marsOpen, canRefuel, moonDry, takeFuel, missions } = await import("../web/moonplan-model.js");
+  const done = { satellite: { done: { moon: 1 } }, rover: { done: { moon: 1 } }, moonbase: { done: { moon: 1 } } };
+  const all = { relay: 1, rover: 1, crew: 4, modules: 2, reactor: 1, ltv: 1, greenhouse: 1, telescope: 1 };
+  const mare = { ...done, control: { survey: { moon: "mare" }, delivered: { moon: all } } };
+  assert.equal(moonDry(mare), true);
+  assert.equal(missions(mare).some((m) => m.id === "fuel"), false);
+  assert.equal(marsOpen(mare), true);
+  assert.equal(marsOpen({ ...mare, control: { ...mare.control, delivered: { moon: { ...all, telescope: 0 } } } }), false);
+  assert.equal(canRefuel(mare, 5), true);
+  const c = { survey: { moon: "mare" }, base: { moon: { fuelKg: 0 } } };
+  assert.equal(takeFuel(c, 3).base.moon.fuelKg, 0);
+  // at the pole the depot still decides
+  const pole = { ...mare, control: { ...mare.control, survey: { moon: "malapert" } } };
+  assert.equal(marsOpen(pole), false);
 });

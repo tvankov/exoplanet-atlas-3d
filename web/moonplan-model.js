@@ -82,10 +82,13 @@ const LISTS = { moon: [MOON_MISSIONS, SURVEY_SITES], mars: [MARS_MISSIONS, MARS_
 // launches, and the plant makes 31 kg a day.)
 export const MARS_REFUEL_KG = 100;
 export const refuelNeedKg = (launches) => Math.max(0, Math.round(launches) || 0) * MARS_REFUEL_KG;
-export const canRefuel = (sims, launches) => moonDepotKg(sims) >= refuelNeedKg(launches);
+// (a Moon base on the plain of Apollo 11, "mare", has no ice: it makes no propellant, so its flights to Mars go without the stop at the Moon, with
+// propellant from the Earth, and Mars opens when every mission of the Moon is done; before, Mars could never open there)
+export const moonDry = (sims) => sims?.control?.survey?.moon === "mare";
+export const canRefuel = (sims, launches) => moonDry(sims) || moonDepotKg(sims) >= refuelNeedKg(launches);
 // the depot after the flights: what the launches took
 export function takeFuel(control = {}, launches) {
-  const b = control.base?.moon;
+  const b = control.survey?.moon === "mare" ? null : control.base?.moon; // (no stop at a base without ice: see moonDry)
   if (b) b.fuelKg = Math.max(0, (Number(b.fuelKg) || 0) - refuelNeedKg(launches));
   return control;
 }
@@ -93,7 +96,7 @@ export function takeFuel(control = {}, launches) {
 // Once it was open it stays open (control.marsOpen). 1 t is a first tank, a fraction of what a real flight to Mars would take (a model choice).
 export const MARS_FUEL_KG = 1000;
 export const moonDepotKg = (sims) => Math.max(0, Number(sims?.control?.base?.moon?.fuelKg) || 0);
-export const marsOpen = (sims) => !!sims?.control?.marsOpen || moonDepotKg(sims) >= MARS_FUEL_KG;
+export const marsOpen = (sims) => !!sims?.control?.marsOpen || moonDepotKg(sims) >= MARS_FUEL_KG || (moonDry(sims) && missions(sims, "moon").every((m) => m.arrived));
 export function missions(sims = {}, programme = "moon") {
   const have = sims.control?.delivered?.[programme] ?? {};
   if (!LISTS[programme]) return legacyMissions(sims, programme);
@@ -106,7 +109,7 @@ export function missions(sims = {}, programme = "moon") {
   // never be done
   // (on Mars Jezero has no ice near the ground: no mine, and so no propellant made there; the crew lives there without the way home of its own)
   const noIce = ["mare", "jezero"].includes(sims.control?.survey?.[programme]);
-  return LIST.filter((s) => !(noIce && (s.id === "ice" || (programme === "mars" && s.id === "fuel")))).map((s) => {
+  return LIST.filter((s) => !(noIce && (s.id === "ice" || s.id === "fuel"))).map((s) => { // (no ice: no mine, and no propellant made from it)
     const arrived = !!got(s);
     const open = before || arrived;
     before = before && arrived;
