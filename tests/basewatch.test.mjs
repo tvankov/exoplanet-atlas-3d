@@ -137,3 +137,18 @@ test("ice trip and landing site", () => {
   const noIce = step({ day: 1, supplyLeft: 10, site: "equator" }, { crew: 2, modules: 1, mine: 1, solar: 100, battery: 200 }, () => 0.99);
   assert.equal(noIce.supplyLeft, 9); // the mine brings nothing on the plain
 });
+
+import { power, cleanPanels, toggleSaver, DUST_LOSS, SAVER_FACTOR } from "../web/basewatch-model.js";
+
+test("dust makes less power, wiping brings it back, the saving mode cuts the load", () => {
+  const clean = power(have, "pole", { dust: 0 });
+  const dusty = power(have, "pole", { dust: 1 });
+  assert.ok(Math.abs(dusty.avgW - (clean.avgW - clean.avgW * DUST_LOSS)) < 1e-6 || dusty.avgW < clean.avgW);
+  assert.ok(dusty.avgW < clean.avgW);
+  const saving = power(have, "pole", { saver: true });
+  assert.ok(Math.abs(saving.loadW - clean.loadW * SAVER_FACTOR) < 1e-6);
+  assert.equal(cleanPanels({ dust: 0.7 }).dust, 0);
+  assert.equal(toggleSaver({ saver: false }).saver, true);
+  const day = step({ day: 1, supplyLeft: 20, dust: 0 }, have, () => 0.99);
+  assert.ok(day.dust > 0 && day.dust <= 1);
+});

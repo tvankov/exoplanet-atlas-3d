@@ -65,14 +65,22 @@ export const basis = (have = {}) => ({
 // reactor and the battery against what the crew, the modules and the ice mine use. Over a month the panels only work while the Sun is up, and
 // the battery (and the reactor) carry the base through the dark spell. ratio: power made against needed, over the month; batteryRatio: how much
 // of the dark spell the battery can carry. Both 1 or more is a base that runs without a shortage.
-export function power(have, site = "pole") {
+// dust settles on the panels day by day (static charge holds it, there is no wind): DUST_PER_DAY of the way to DUST_LOSS less power; wiping
+// them clean brings it back. The saving mode of the base switches off what can wait: SAVER_FACTOR of the load.
+export const DUST_PER_DAY = 0.03;
+export const DUST_LOSS = 0.3;
+export const SAVER_FACTOR = 0.8;
+export const cleanPanels = (state) => ({ ...state, dust: 0 });
+export const toggleSaver = (state) => ({ ...state, saver: !state.saver });
+export function power(have, site = "pole", opts = {}) {
   const b = basis(have);
   if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0 };
   const s = SITES[site] ?? SITES.pole;
-  const loadW = b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0);
+  const loadW = (b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0)) * (opts.saver ? SAVER_FACTOR : 1);
   const reactorW = REACTOR.w * Math.min(b.reactor, 5);
   const lit = Math.max(0, MONTH_H - s.nightH) / MONTH_H;
-  const avgW = b.solar * SOLAR_W_M2 * s.factor * lit + reactorW;
+  const dustK = 1 - DUST_LOSS * Math.min(1, Math.max(0, num(opts.dust)));
+  const avgW = b.solar * SOLAR_W_M2 * s.factor * lit * dustK + reactorW;
   const nightKwh = (Math.max(0, loadW - reactorW) * s.nightH) / 1000 / 0.8;
   const ratio = loadW > 0 ? avgW / loadW : 1;
   const batteryRatio = nightKwh > 0 ? b.battery / nightKwh : 1;
@@ -125,7 +133,8 @@ export function step(state, have, rng = Math.random) {
   }
   // the energy and the air come back slowly when nothing is wrong; with too little power (panels, reactor, battery) the energy falls instead,
   // and when it is gone the air plant stops
-  const pw = power(have, site);
+  const pw = power(have, site, { dust: s.dust, saver: s.saver });
+  s.dust = Math.min(1, num(s.dust) + DUST_PER_DAY);
   if (!s.incident) {
     s.health = clamp(num(s.health) + 3);
     s.energy = clamp(num(s.energy) + (pw.short > 0 ? -Math.ceil(pw.short * 3) : 3));
