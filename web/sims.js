@@ -440,13 +440,15 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // First the map flies in an arc round the Earth and down into it, without a stop; while it is still falling at its speed, the picture of the
   // island melts in over it, and the camera of the island starts with the same speed (rate) and brakes gently.
   const visit = (sim, extra = {}) => {
-    if (!diveTo || !sim.place) return openSim(sim.id, false, false, DIVE_RATE, extra);
+    // (with ?mond2 the live view of the base is the test scene too)
+    const sid = sim.id === "moonbase" && extra.live && /[?&]mond2(&|$)/.test(location.search) ? "moonbase2" : sim.id;
+    if (!diveTo || !sim.place) return openSim(sid, false, false, DIVE_RATE, extra);
     // the island is built first and waits hidden (the building is the heavy part); when it is ready the map starts its flight, and at the
     // height where the picture melts in the flight hands over (go): every island does it (rocket3d.js, workshop3d.js, station3d.js, moonbase3d.js)
     let go;
     const link = { ...extra, go: new Promise((r) => (go = r)) };
     const built = new Promise((r) => (link.onReady = r));
-    openSim(sim.id, false, true, DIVE_RATE, link);
+    openSim(sid, false, true, DIVE_RATE, link);
     return Promise.race([built, new Promise((r) => setTimeout(r, 6000))]).then(() => diveTo(sim.place, DIVE_RATE).then(go));
   };
   registerHub(openSim); // the buttons inside the workshops switch from one to another through this
