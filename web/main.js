@@ -40,9 +40,30 @@ const DEFAULT_RADIUS = 1; // solar radii, display only, used where st_rad is mis
 // A page opened with ?safe in the address draws in the plainest way (no smoothing of the edges, no glow, normal colour depth instead of a float
 // image). It is for finding out whether a picture error on one computer comes from the graphics driver: a black rectangle over the map.
 const SAFE = new URLSearchParams(location.search).has("safe");
+// A phone holds far less on its graphics card than a computer: an iPhone closed the whole page when the Moon base was opened over the map (the map alone
+// held 330 MB of pictures, five of them 4096 wide). On a phone no picture is put on the card wider than 2048 (a quarter of the memory), in every scene,
+// and while a scene of the island covers the map the pictures of the map are taken off the card (they come back by themselves when the map is drawn).
+const PHONE_GPU = Math.min(window.innerWidth, window.innerHeight) < 700;
+if (PHONE_GPU) {
+  const load = THREE.TextureLoader.prototype.load;
+  THREE.TextureLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    return load.call(this, url, (t) => (shrinkPicture(t, 2048), onLoad?.(t)), onProgress, onError);
+  };
+}
+function shrinkPicture(t, max) {
+  const im = t.image;
+  if (!im?.width || Math.max(im.width, im.height) <= max) return;
+  const k = max / Math.max(im.width, im.height);
+  const c = document.createElement("canvas");
+  c.width = Math.round(im.width * k);
+  c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  t.image = c; // (the big picture itself is let go)
+  t.needsUpdate = true;
+}
 const canvas = document.getElementById("map");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SAFE });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, PHONE_GPU ? 1.5 : 2));
 
 const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
@@ -5102,13 +5123,37 @@ function stepOrbitsAway() {
 // flight broke off. So while the layer is whole (not while it melts in or out) the map waits. The look is checked four times a second only.
 let coverCheck = 0;
 let covered = false;
+let mapReleased = false;
 function mapCovered(now) {
   if (now - coverCheck > 0.25) {
     coverCheck = now;
     const layer = document.querySelector(".island");
-    covered = !!layer && getComputedStyle(layer).opacity === "1";
+    // (on a phone the map stops at once, as soon as a scene begins to build itself: the black layer between the flight and the Moon counts too)
+    covered = PHONE_GPU ? !!(layer || document.querySelector(".island-bridge")) : !!layer && getComputedStyle(layer).opacity === "1";
+    if (covered && PHONE_GPU && !mapReleased) releaseMap();
+    if (!covered) mapReleased = false;
   }
   return covered;
+}
+// the pictures and the drawing images of the map are taken off the graphics card (not out of the page): three.js puts them on again when they are used
+function releaseMap() {
+  mapReleased = true;
+  const seen = new Set();
+  const drop = (t) => {
+    if (!t?.isTexture || seen.has(t) || t.isRenderTargetTexture) return;
+    seen.add(t);
+    t.dispose();
+  };
+  scene.traverse((o) => {
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+      for (const k in m) drop(m[k]);
+      for (const u of Object.values(m.uniforms ?? {})) drop(u?.value);
+    }
+  });
+  drop(scene.background);
+  drop(scene.environment);
+  composer.renderTarget1.dispose();
+  composer.renderTarget2.dispose();
 }
 function animate() {
   stepOrbitsAway();

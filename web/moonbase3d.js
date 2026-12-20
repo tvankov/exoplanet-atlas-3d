@@ -184,7 +184,10 @@ const ball = (r, material, x = 0, y = 0, z = 0, parent = null, seg = 24) => {
 // ---------------------------------------------------------------- the ground of the Moon
 // Three surfaces of lunar ground, drawn as heights in grey (dark low, light high), each seamless: 0 fine dust with tiny craters, 1 strewn with
 // pebbles, 2 old craters with low rims. No baked shadows: the pictures are turned at random on the ground, the light comes from the bumps.
-function regolithCanvas(kind, S = 1024) {
+// a phone draws the ground pictures at half the size: a quarter of the memory while they are worked out, and on the graphics card
+const GROUND_PX = Math.min(window.innerWidth, window.innerHeight) < 700 ? 512 : 1024;
+function regolithCanvas(kind, S = GROUND_PX) {
+  const u = S / 1024; // (sizes and numbers below are for 1024 pixels)
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d");
@@ -200,22 +203,22 @@ function regolithCanvas(kind, S = 1024) {
       g.fillStyle = gr;
       g.fillRect(px - r, py - r, r * 2, r * 2);
     });
-  for (let i = 0; i < [14000, 9000, 11000][kind]; i++) {
+  for (let i = 0; i < [14000, 9000, 11000][kind] * u * u; i++) {
     const v = (65 + Math.random() * 165) | 0;
     g.fillStyle = `rgba(${v},${v},${v - 4},${0.12 + Math.random() * 0.25})`;
-    const s = Math.random() < 0.6 ? 2 : 3; // coarse grains that do not glitter
+    const s = Math.max(1, (Math.random() < 0.6 ? 2 : 3) * u); // coarse grains that do not glitter
     g.fillRect(Math.random() * S, Math.random() * S, s, s);
   }
   const crater = (r, strength) =>
-    spot(Math.random() * S, Math.random() * S, r, [[0, 20, 0.42 * strength], [0.55, 40, 0.3 * strength], [0.76, 255, 0.34 * strength], [1, 255, 0]]);
-  if (kind === 0) for (let i = 0; i < 650; i++) crater(3 + Math.pow(Math.random(), 3) * 20, 0.8);
+    spot(Math.random() * S, Math.random() * S, r * u, [[0, 20, 0.42 * strength], [0.55, 40, 0.3 * strength], [0.76, 255, 0.34 * strength], [1, 255, 0]]);
+  if (kind === 0) for (let i = 0; i < 650 * u * u; i++) crater(3 + Math.pow(Math.random(), 3) * 20, 0.8);
   if (kind === 1) {
-    for (let i = 0; i < 2600; i++) spot(Math.random() * S, Math.random() * S, 2 + Math.pow(Math.random(), 4) * 17, [[0, 235, 0.9], [0.6, 205, 0.75], [1, 40, 0]]);
-    for (let i = 0; i < 120; i++) crater(4 + Math.random() * 14, 0.7);
+    for (let i = 0; i < 2600 * u * u; i++) spot(Math.random() * S, Math.random() * S, (2 + Math.pow(Math.random(), 4) * 17) * u, [[0, 235, 0.9], [0.6, 205, 0.75], [1, 40, 0]]);
+    for (let i = 0; i < 120 * u * u; i++) crater(4 + Math.random() * 14, 0.7);
   }
   if (kind === 2) {
-    for (let i = 0; i < 70; i++) crater(18 + Math.pow(Math.random(), 2) * 85, 1);
-    for (let i = 0; i < 380; i++) crater(4 + Math.random() * 14, 0.9);
+    for (let i = 0; i < 70 * u * u; i++) crater(18 + Math.pow(Math.random(), 2) * 85, 1);
+    for (let i = 0; i < 380 * u * u; i++) crater(4 + Math.random() * 14, 0.9);
   }
   return c;
 }
@@ -228,7 +231,7 @@ const asTexture = (c, colorSpace = THREE.SRGBColorSpace) => {
 };
 // the three surfaces in the red, green and blue of one picture (one look-up gives all three); mean: the middle grey of each, for the mixing
 function packedRegolith() {
-  const S = 1024;
+  const S = GROUND_PX;
   const layers = [0, 1, 2].map((k) => regolithCanvas(k, S).getContext("2d").getImageData(0, 0, S, S));
   const out = new ImageData(S, S);
   const mean = [0, 0, 0];
