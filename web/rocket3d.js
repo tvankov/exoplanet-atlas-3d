@@ -1331,6 +1331,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     stopReading();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once: a phone allows only a few, and takes the oldest (the map) otherwise
+    renderer.domElement.width = renderer.domElement.height = 1; // (the drawing buffer of the picture goes at once: a phone keeps it until it cleans up)
     for (const g of [space, world]) g.traverse((o) => {
       o.geometry?.dispose?.();
       const m = o.material;

@@ -4062,6 +4062,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     composer.dispose();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once (a phone allows only a few)
+    renderer.domElement.width = renderer.domElement.height = 1; // (the drawing buffer of the picture goes at once: a phone keeps it until it cleans up)
     scene.traverse((o) => {
       o.geometry?.dispose?.();
       const m = o.material;

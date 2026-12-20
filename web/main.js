@@ -5134,9 +5134,12 @@ function mapCovered(now) {
     if (covered && PHONE_GPU && !mapReleased) releaseMap();
     // the scene is gone: the map does not put all its pictures on the graphics card in one picture (that was the moment a phone gave up when the Moon
     // base was closed); it wakes one picture at a time and keeps waiting until the last one is up
+    if (covered) goneAt = 0;
     if (!covered && mapReleased) {
+      if (!goneAt) goneAt = now;
       if (!wakeQueue) wakeQueue = [...released];
-      if (wakeQueue.length && now - wakeAt > 0.1) {
+      if (now - goneAt < 0.7) covered = true; // (the scene that closed is given a moment to leave the memory first)
+      else if (wakeQueue.length && now - wakeAt > 0.1) {
         wakeAt = now;
         // about two big pictures (8 million pixels) per step, the small ones together
         for (let budget = 8e6; wakeQueue.length && budget > 0; ) {
@@ -5154,6 +5157,7 @@ function mapCovered(now) {
   return covered;
 }
 let wakeQueue = null;
+let goneAt = 0;
 let wakeAt = 0;
 let released = [];
 // the pictures and the drawing images of the map are taken off the graphics card (not out of the page): three.js puts them on again when they are used
