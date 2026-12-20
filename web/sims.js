@@ -236,12 +236,13 @@ const PROGRAMS = {
   },
 };
 
-const MENU_KEY = "sims-menu"; // which of the two sub-menus was open last
+const MENU_KEY = "sims-tab"; // which of the two sub-menus was open last
 // the pictures of the two sub-menus: a rocket on its way to a moon, and a compass
 const MENU_ART = [
   `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="35" cy="13" r="10" fill="#c9ced9"/><circle cx="32" cy="10" r="2.4" fill="#99a1b3"/><circle cx="39" cy="16" r="2" fill="#99a1b3"/><path d="M29 19Q14 23 12 37" stroke="#7fb8ff" stroke-width="2" stroke-dasharray="3 3" fill="none"/><g transform="rotate(42 17 29)"><path d="M17 16q6 6 6 15v7H11v-7q0-9 6-15z" fill="#f2f5fb"/><circle cx="17" cy="27" r="3" fill="#2f8cff"/><path d="M11 32l-5 8h5zM23 32l5 8h-5z" fill="#ff6b6b"/><path d="M13 39h8l-4 8z" fill="#ffb347"/></g></svg>`,
-  `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#16305c" stroke="#8fd0ff" stroke-width="2.5"/><path d="M33 15l-6 12-12 6 6-12z" fill="#f2f5fb"/><path d="M33 15l-6 12-6-6z" fill="#ff6b6b"/><circle cx="24" cy="24" r="2.4" fill="#16305c"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4" stroke="#8fd0ff" stroke-width="2" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 39h38" stroke="#8fd0ff" stroke-width="2.5" stroke-linecap="round"/><path d="M9 39a15 15 0 0 1 30 0z" fill="#2d4a7a" stroke="#8fd0ff" stroke-width="2"/><path d="M17 39v-6h6v6" fill="#16305c" stroke="#8fd0ff" stroke-width="1.6"/><circle cx="30" cy="31" r="2.5" fill="#ffd27a"/><path d="M33 17l5-8M38 9l3 2" stroke="#c9ced9" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
   `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="16" width="36" height="26" rx="3" fill="#2d4a7a" stroke="#8fd0ff" stroke-width="2.2"/><path d="M4 18L24 6l20 12" fill="#3d63a0" stroke="#8fd0ff" stroke-width="2.2" stroke-linejoin="round"/><rect x="16" y="26" width="16" height="16" fill="#16305c" stroke="#8fd0ff" stroke-width="1.8"/><path d="M16 34h16M24 26v16" stroke="#8fd0ff" stroke-width="1.6"/></svg>`,
+  `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#16305c" stroke="#8fd0ff" stroke-width="2.5"/><path d="M33 15l-6 12-12 6 6-12z" fill="#f2f5fb"/><path d="M33 15l-6 12-6-6z" fill="#ff6b6b"/><circle cx="24" cy="24" r="2.4" fill="#16305c"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4" stroke="#8fd0ff" stroke-width="2" stroke-linecap="round"/></svg>`,
 ];
 
 // the area: the list of the simulations. el and button are the helpers of universe.js; rerender draws the area again.
@@ -256,8 +257,9 @@ const FLOW = {
   ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
   bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
 };
-const CHAPTERS = [["contact", ["relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
-const STEP_ICON = { relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
+const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
+const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
+const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
 const chapShow = {}; // which chapters the visitor opened or closed by hand (outlives the drawing)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 // the stories of the missions: shown over the live base when the cargo of the mission has landed (the numbers are those of the road)
@@ -492,6 +494,15 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   // two sub-menus, as the chapters of a workshop: the programmes and everything to explore freely
   const programmes = el("div", "sims-menu");
   const free = el("div", "sims-menu");
+  const base = el("div", "sims-menu sims-base"); // the base: live view, report, warnings
+  const ramp = el("div", "sims-menu sims-ramp"); // the launch pad: cargo and start, the depot, the own missions
+  // to the launch pad, with the card of the cargo in view (the tab is kept, so a drawing anew of the area stays there)
+  const toRamp = () => {
+    localStorage.setItem(MENU_KEY, "2");
+    show(2);
+    const f = ramp.querySelector(".sims-fold");
+    if (f) ((f.open = true), f.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
   // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
@@ -518,7 +529,12 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     alarm.hidden = true;
     const hero = el("div", "sims-hero"); // the next goal, with the one button that leads to it (moon programme)
     const drawRoad = () => {
-    const steps = missions(explorer.getState().sims, id);
+    const raw = missions(explorer.getState().sims, id);
+    // the rocket is the first step of the Moon road: built once in its workshop, it carries everything that follows
+    const rk = id === "moon" ? progress(explorer.getState().sims, id).find((x) => x.id === "rocket") : null;
+    // (any rocket that passed a test counts, and so does anything that already arrived: it flew with a rocket)
+    const rkDone = !!rk && (rk.done || Object.keys(explorer.getState().sims?.rocket?.done ?? {}).length > 0 || raw.some((x) => x.arrived));
+    const steps = rk ? [{ ...rk, built: rkDone, arrived: rkDone, open: true, stage: rkDone ? "arrived" : "build" }, ...raw] : raw;
     counter.textContent = `${steps.filter((x) => x.arrived).length} / ${steps.length}`;
     road.replaceChildren();
     steps.forEach((step, i) => {
@@ -528,9 +544,9 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const text = el("span", "sims-step-text");
       // the three stages of a mission: built in the workshop, sent with the rocket, arrived on the Moon
       const pips = el("span", "sims-pips");
-      for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ["send", plan.stage.arrive, step.arrived]]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
-      text.append(el("em", "", `${plan[id].mission ?? ""} ${i + 2}`.trim()), el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
-      row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 2) : "🔒"), text, el("small", "sims-chip", step.arrived ? plan.stage.arrived : step.stage === "send" ? (step.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : step.open ? plan.stage.buildGo : plan.locked));
+      for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ...(step.id === "rocket" ? [] : [["send", plan.stage.arrive, step.arrived]])]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
+      text.append(el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
+      row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 1) : "🔒"), text, el("small", "sims-chip", step.arrived ? (step.id === "rocket" ? plan.done : plan.stage.arrived) : step.stage === "send" ? (step.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : step.open ? plan.stage.buildGo : plan.locked));
       row.addEventListener("click", () => {
         if (step.stage === "send" && step.kind === "survey") {
           // the orbiter: a flight over the south pole, then the choice of the landing site
@@ -539,6 +555,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
         }
         if (step.stage === "send") {
           // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
+          localStorage.setItem(MENU_KEY, "2"); // (the launch pad stays the open tab when the area is drawn anew)
           const big = 1e9; // (the list holds it to what is left to send)
           const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big };
           // (the area may be drawn again at once by the change of the log, before the lines below: so the card is marked as open first)
@@ -547,8 +564,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
           if (!loadWrap.isConnected) return; // drawn again: the new card is open and scrolled to by itself
           cargoOpen[id] = true;
           drawLoad();
-          loadWrap.open = true;
-          loadWrap.scrollIntoView({ block: "start", behavior: "smooth" });
+          toRamp();
           return;
         }
         // (the missions of the Moon road have no "mission" of their own: the workshop is opened on the challenge of the programme, "moon". Before,
@@ -596,11 +612,6 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       g.append(h, ...mine.map((j) => rows[j]));
       road.append(g);
     });
-    const mars = el("div", "sims-chap later");
-    const mh = el("div", "sims-chap-head");
-    mh.append(el("i", "", "🔒"), el("b", "", ft.mars));
-    mars.append(mh);
-    road.append(mars);
     };
     drawRoad();
     // the cargo list: what goes there, and how many launches carry it
@@ -616,7 +627,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     // closed at first: it opens with "Fracht laden", with a suggestion, or by a tap on the title. The area is drawn again whenever the log
     // changes (a delivery, a save): what the visitor opened must stay open then (cargoOpen outlives the drawing)
     const justSent = cargoOpen[id] === "new"; // a mission was just sent to the list and the area is drawn again: scroll to the card again
-    loadWrap.open = !!cargoOpen[id];
+    loadWrap.open = true; // (on the launch pad the card is always open)
     if (justSent) {
       cargoOpen[id] = true;
       setTimeout(() => loadWrap.isConnected && loadWrap.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
@@ -683,7 +694,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const seeBtn = el("button", "sims-build");
       seeBtn.type = "button";
       seeBtn.textContent = `🌙 ${wt.live}`;
-      seeBtn.classList.add("sims-see-hidden"); // (the button at the top of Mission Control presses this one)
+      seeBtn.className = "sims-see"; // the first thing in the tab of the base
       seeBtn.addEventListener("click", () => {
         wantMission(id);
         enter(seeBtn, SIMS.find((x) => x.id === "moonbase"), { live: { programme: id, ...layoutOf(explorer, id), site: () => siteOf(explorer.getState().sims, id), siteId: () => explorer.getState().sims?.control?.survey?.[id], iceTripDays: ICE_TRIP_DAYS, reactor: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, boost: !!bs.boost, wear: bs.wear ?? 0 } : { has: false }; }, boost: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleBoost(bs); }), service: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = serviceReactor(bs); }) }, scope: { state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, night: isNight(bs.day), nightIn: nightIn(bs.day), can: canObserve(bs), done: bs.observedDay === bs.day, science: bs.science ?? 0 } : { has: false }; }, observe: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = observe(bs); }) }, care: { gain: REST_GAIN, state: () => { const bs = explorer.getState().sims?.control?.base?.[id]; return bs ? { has: true, health: bs.health ?? 0, air: bs.air ?? 0, energy: bs.energy ?? 0, stock: bs.supplyLeft ?? 0, can: canRest(bs), left: restLeft(bs), incident: bs.incident?.id ?? null } : { has: false }; }, rest: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = restCrew(bs); }) }, panels: { loss: DUST_LOSS, saver: SAVER_FACTOR, state: () => { const sm = explorer.getState().sims; const bs = sm?.control?.base?.[id]; const hv = sm?.control?.delivered?.[id] ?? {}; const pw = power(hv, siteOf(sm, id), { dust: bs?.dust, saver: bs?.saver, boost: bs?.boost, wear: bs?.wear }); return { has: !!bs, dust: bs?.dust ?? 0, saver: !!bs?.saver, ratio: pw.ratio, nightRatio: pw.batteryRatio, loadW: pw.loadW, avgW: pw.avgW }; }, clean: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = cleanPanels(bs); }), saver: () => explorer.update((s) => { const bs = s.sims?.control?.base?.[id]; if (bs) s.sims.control.base[id] = toggleSaver(bs); }) }, fleet: () => { const sm = explorer.getState().sims ?? {}; const now = Date.now(); const rs = rocketChoices(sm, id).filter((r) => r.reach); const back = rs.map((r) => Math.max(0, ((sm.control?.away?.[r.id] ?? 0) - now) / 1000)); return { total: rs.length, away: back.filter((x) => x > 0), load: Object.values(sm.control?.loading?.[id] ?? {}).reduce((n, x) => n + (x > 0 ? 1 : 0), 0) }; }, status: () => { const b = explorer.getState().sims?.control?.base?.[id]; return b ? { day: b.day ?? 0, energy: b.energy ?? 0, air: b.air ?? 0, health: b.health ?? 0, stock: b.supplyLeft ?? 0, incident: b.incident?.id ?? null } : null; }, farm: { growDays: FARM_GROW_DAYS, costDays: FARM_WATER_DAYS, yieldDays: FARM_YIELD_DAYS, state: () => { const b = explorer.getState().sims?.control?.base?.[id]; return { has: !!b, watered: !!b?.farm, growth: farmGrowth(b), stock: b?.supplyLeft ?? 0 }; }, water: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = waterFarm(b); }), harvest: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = harvestFarm(b); }) }, collectIce: () => explorer.update((s) => { const b = s.sims?.control?.base?.[id]; if (b) s.sims.control.base[id] = addIce(b); }), have: () => explorer.getState().sims?.control?.delivered?.[id] ?? {}, incident: () => explorer.getState().sims?.control?.base?.[id]?.incident?.id ?? null } });
@@ -761,11 +772,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
           go.addEventListener("click", () => {
             control.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), ...prefill })); // the suggestion is filled in; the flight itself is still started by hand
             drawLoad();
-            const fold = watchBox.closest("details.sims-plan")?.querySelector(".sims-fold");
-            if (fold) {
-              fold.open = true;
-              fold.scrollIntoView({ block: "start", behavior: "smooth" });
-            }
+            toRamp();
           });
           row.append(go);
           watchBox.append(row);
@@ -791,6 +798,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
         set.addEventListener("click", () => {
           control.set((c) => ((c.loading ??= {})[id] = Object.fromEntries(needs)));
           drawLoad();
+          toRamp();
         });
         box2.append(set);
         watchBox.append(box2);
@@ -863,7 +871,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
         });
         drawLoad();
       });
-      loadHead.replaceChildren(el("strong", "", `1 · ${ld.head}`), fillBtn);
+      loadHead.replaceChildren(el("strong", "", ld.head), fillBtn);
       if (rockets.length) {
         // which rocket: one of the saved ones, with its payload and whether it has the speed for the way
         const rr = el("div", "sims-load-row");
@@ -1092,11 +1100,13 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     drawWatch(); // the preparation is step 1, the steps of the programme follow as 2, 3, ...
     if (id === "moon") {
       // the live view of the base is the button people press just to look: it stands at the very top
-      const see = el("button", "sims-see", `🌙 ${plan.watch.live}`);
-      see.type = "button";
-      see.addEventListener("click", () => watchBox.querySelector(".sims-see-hidden")?.click());
-      alarm.addEventListener("click", () => ((box.open = true), watchBox.scrollIntoView({ block: "start", behavior: "smooth" })));
-      programmes.append(see, alarm, hero);
+      // one place for each thing: the road in Mission Control, the base in its own tab, the cargo with the depot on the launch pad
+      alarm.addEventListener("click", () => (localStorage.setItem(MENU_KEY, "1"), show(1)));
+      loadHead.addEventListener("click", (e) => e.preventDefault()); // (the card stays open)
+      programmes.append(alarm, hero, road);
+      base.append(watchBox);
+      ramp.append(loadWrap, ownBox);
+      continue;
     }
     programmes.append(box);
   }
@@ -1151,7 +1161,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
   const depot = depotView(explorer, plan, lang, el, {
     build: (key, node) => enter(node, SIMS.find((x) => x.id === key)),
     load: () => {
-      show(0);
+      toRamp();
+      return;
       // the card "Fracht & Start" is closed by itself: the shortcut opens it
       const fold = document.querySelector(".sims-fold");
       if (fold) {
@@ -1160,8 +1171,12 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       }
     },
   });
-  const menus = [programmes, free, depot];
-  const tabs = [plan.programmes, plan.free, plan.depot.tab].map((name, i) => {
+  const lw = ramp.querySelector(".sims-fold");
+  if (lw) lw.after(depot);
+  else ramp.append(depot);
+  const t4 = TABS4[lang] ?? TABS4.en;
+  const menus = [programmes, base, ramp, free];
+  const tabs = [plan.programmes, t4[0], t4[1], t4[2]].map((name, i) => {
     const b = el("button", `ch-tab ch-${i + 1}`);
     b.type = "button";
     b.setAttribute("role", "tab");
@@ -1196,6 +1211,6 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     lastTop = top;
   };
   document.addEventListener("scroll", onScroll, true);
-  show(Math.min(2, Number(localStorage.getItem(MENU_KEY)) || 0));
+  show(Math.min(3, Number(localStorage.getItem(MENU_KEY)) || 0));
   return [el("p", "hint sims-intro", tx.intro), bar, ...menus];
 }

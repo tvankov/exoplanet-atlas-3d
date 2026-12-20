@@ -7975,7 +7975,7 @@ button.ch-next.ch-4 { --ch: 110, 180, 255; }
   gap: 3px;
   top: 52px; /* stays in sight under the areas of the panel while the list is scrolled */
   z-index: 2;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   margin-bottom: 10px;
 }
 .sims-tab-art {
@@ -9630,5 +9630,25 @@ button.sims-chap-head {
   cursor: pointer;
 }
 .sims-alarm[hidden] {
+  display: none;
+}
+
+/* Simulationen in four tabs: Mission Control, Basis, Startrampe, Werkstatt */
+button.ch-4 { --ch: 110, 240, 165; }
+.sims-ramp .sims-fold > summary {
+  cursor: default;
+}
+.sims-ramp .sims-fold > summary::after {
+  display: none;
+}
+.sims-base .sims-watch {
+  margin-top: 0;
+}
+.uni-area.sims-opening .sims-hero,
+.uni-area.sims-opening .sims-alarm,
+.uni-area.sims-opening .sims-chap:not(:has(.chosen)),
+.uni-area.sims-opening .sims-chap .sims-step:not(.chosen),
+.uni-area.sims-opening .sims-chap-head,
+.uni-area.sims-opening .sims-watch > :not(.chosen) {
   display: none;
 }
