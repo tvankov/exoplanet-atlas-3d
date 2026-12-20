@@ -501,6 +501,9 @@ const MB_PHONE = Math.min(window.innerWidth, window.innerHeight) < 700;
 const MB_FLAGS = new Set(((/[?&]mb=([a-z,]*)/.exec(location.search) ?? [])[1] ?? "").split(","));
 const MB_ON = (name) => !MB_PHONE || MB_FLAGS.has(name) || MB_FLAGS.has("all");
 const MB = { shadow: MB_ON("shadow"), bloom: MB_ON("bloom"), rocks: MB_ON("rocks") };
+// what was switched on by a tap is for that one visit: every opening starts lean again (before, shadows and rocks switched on once stayed on for
+// the next landing in the same page, and a phone that had managed the first visit could not hold the second)
+const MB_START = { ...MB };
 function makeRocks(groundY, rnd, tex, N = 1700) {
   // N: the last 800 lie along the rim of the big crater
   const geo = new THREE.IcosahedronGeometry(1, 2);
@@ -797,6 +800,7 @@ const LIVE_TEXT = {
   bg: { title: "Базата на живо", note: "Тук стои само това, което наистина е кацнало.", orbit: "Релейният сателит вече обикаля Луната. На повърхността засега стои само спускаемият апарат.", empty: "Още нищо не е кацнало: стои само спускаемият апарат. Натовари товар в мисиен контрол и стартирай мисията.", items: { crew: "Екипаж", modules: "Жилищни модули", solar: "Соларни панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", rover: "Роувър", ltv: "Лунна кола", greenhouse: "Оранжерия", telescope: "Радиотелескоп" } },
 };
 export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
+  Object.assign(MB, MB_START);
   const mars = peekMission() === "mars"; // the Mars programme opens the same workshop on Mars
   const tx = textOf(lang, mars);
   const steps = tx.steps;

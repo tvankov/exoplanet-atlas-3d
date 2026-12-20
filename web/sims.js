@@ -1086,10 +1086,10 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
           design: rocket.design,
           caption,
           onDone: (why) => {
-            if (why !== "orbit") {
-              bookOnce();
-              return refresh();
-            }
+            // the cargo counts as soon as the rocket is on its way to the Moon: if the scene of the Moon is too much for a phone and the page
+            // dies while it is built, the mission is not lost (before, it was booked only when the base had been built)
+            bookOnce();
+            if (why !== "orbit") return refresh();
             const ready = new Promise((r) => (window.addEventListener("moonbase-ready", r, { once: true }), setTimeout(r, 14000)));
             // The scene of the rocket has closed itself; the scene of the Moon still has to be loaded and built (seconds, longer on a phone). Until it
             // is there the page showed the map: the flight seemed to fall out of the film. A black layer with the caption bridges the gap.
@@ -1138,7 +1138,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
                 openSim(/[?&]mond2(&|$)/.test(location.search) ? "moonbase2" : "moonbase", true, false, DIVE_RATE, { live })
                   .catch(() => {})
                   .finally(() => requestAnimationFrame(() => requestAnimationFrame(dropBridge)));
-                ready.then(() => (bookOnce(), refresh()));
+                ready.then(refresh);
               });
           },
         };
