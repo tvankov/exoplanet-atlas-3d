@@ -251,10 +251,10 @@ const DIVE_RATE = 1.3;
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
 // Mission Control as a road in chapters: one card says what is next, the chapters hold the steps (only the one that is going on stands open)
 const FLOW = {
-  en: { next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research" } },
-  de: { next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung" } },
-  ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
-  bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
+  en: { next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", low: { power: "Not enough power", supply: "Supplies running low" }, chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research" } },
+  de: { next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", low: { power: "Zu wenig Strom", supply: "Vorräte werden knapp" }, chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung" } },
+  ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
+  bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
 };
 const CHAPTERS = [["contact", ["relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]]];
 const STEP_ICON = { relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope" };
@@ -513,6 +513,9 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     const road = el("div", "sims-road");
     box.append(road);
     const ft = FLOW[lang] ?? FLOW.en;
+    const alarm = el("button", "sims-alarm"); // only there when the base has a problem; a tap leads to the report of the base
+    alarm.type = "button";
+    alarm.hidden = true;
     const hero = el("div", "sims-hero"); // the next goal, with the one button that leads to it (moon programme)
     const drawRoad = () => {
     const steps = missions(explorer.getState().sims, id);
@@ -675,6 +678,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const have = sims.control?.delivered?.[id];
       const st = sims.control?.base?.[id];
       watchBox.replaceChildren(el("strong", "", `📡 ${wt.head}`));
+      alarm.hidden = true;
       // the base as it is: only what has landed stands there (the 3D scene of the moon base, in its live view)
       const seeBtn = el("button", "sims-build");
       seeBtn.type = "button";
@@ -686,6 +690,13 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       });
       watchBox.append(seeBtn);
       if (!st || !running(have)) return void watchBox.append(el("p", "hint", wt.quiet));
+      {
+        const pwA = power(have, siteOf(explorer.getState().sims, id));
+        const lowT = (FLOW[lang] ?? FLOW.en).low;
+        const msg = st.incident ? incidentText(wt, id, st.incident.id)[0] : pwA.short > 0 ? lowT.power : Math.floor(st.supplyLeft) <= 5 ? lowT.supply : "";
+        alarm.hidden = !msg;
+        alarm.textContent = msg ? `⚠ ${msg} ›` : "";
+      }
       const meters = el("div", "sims-meters");
       for (const [k, label] of [["energy", wt.energy], ["air", wt.air], ["health", wt.health]]) {
         const m = el("div", `sims-meter${st[k] < 35 ? " low" : ""}`);
@@ -1084,7 +1095,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const see = el("button", "sims-see", `🌙 ${plan.watch.live}`);
       see.type = "button";
       see.addEventListener("click", () => watchBox.querySelector(".sims-see-hidden")?.click());
-      programmes.append(see, hero);
+      alarm.addEventListener("click", () => ((box.open = true), watchBox.scrollIntoView({ block: "start", behavior: "smooth" })));
+      programmes.append(see, alarm, hero);
     }
     programmes.append(box);
   }
