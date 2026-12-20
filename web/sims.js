@@ -711,7 +711,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
           // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
           localStorage.setItem(MENU_KEY, "2"); // (the launch pad stays the open tab when the area is drawn anew)
           const big = 1e9; // (the list holds it to what is left to send)
-          const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big };
+          const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big, supply: big }; // (with the stock: a crew that lands without food and water loses health from the first day)
           // (the area may be drawn again at once by the change of the log, before the lines below: so the card is marked as open first)
           cargoOpen[id] = "new";
           control.set((c) => ((c.loading ??= {})[id] = want)); // only this mission goes in the list
@@ -1054,6 +1054,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       if (e.detail.programme === id) drawWatch();
     });
     let msg = "";
+    const AWAY_MSG = "\u0000away"; // (the note of a rocket on its way back: its time is written anew each time the card is drawn)
     // what can be loaded beyond the design: the parts an open incident needs, batteries and panels for a power gap, and more stock (it is eaten every day)
     const spareFor = (have, open) => {
       const extra = { ...(open ? INCIDENTS[open.id].needs : {}) };
@@ -1083,7 +1084,21 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       // on the Moon the base stands where the orbiter chose, whatever site the last design of the workshop had: a design "at the equator" left
       // the ice mine with nothing to load (0 of 0), and the mission of the ice stayed open for good
       const pl = cargoPlan(designed ? { ...designed, site: siteOf(sims, id) } : designed, id, chosen, spareFor(have, open), openItems);
+      // a base that is not there yet goes with the panels and batteries it needs to last at its site: the camp of the workshop passes with a
+      // stay of two weeks, the base on the Moon stays (it landed with a third of the power it needed and nothing for the night)
+      if (!running(have)) {
+        const fut = { ...have };
+        for (const k of ["crew", "modules", "solar", "battery"]) fut[k] = Math.max(have[k] ?? 0, pl[k].need);
+        const pw = power(fut, siteOf(sims, id));
+        if (pw.addBatteryKwh > 0) pl.battery.need += up(pw.addBatteryKwh, 100); // (as part of the base: the row says "0 / 700 kWh", not "0 / 0")
+        if (pw.ratio < 1) pl.solar.need += up(pw.addSolarM2, 50);
+      }
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
+      // the list shows only what the open missions need (and what is loaded or already there): the rest comes with its mission, so the order of the
+      // road is kept (before, the base could be loaded on the first flight)
+      const roadMs = CHAPTERS_OF[id] ? missions(sims, id) : null;
+      const BASE_ROWS = ["crew", "modules", "solar", "battery", "supply"];
+      const showRow = (k) => !roadMs || (have[k] ?? 0) > 0 || (loading[k] ?? 0) > 0 || (pl[k].extra ?? 0) > 0 || roadMs.some((m) => m.stage !== "locked" && (m.item === k || (m.id === "base" && BASE_ROWS.includes(k))));
       const rockets = rocketChoices(sims, id).filter((r) => r.reach); // only the rockets that are allowed for this mission (they have the speed for the way)
       // a rocket that has just flown a mission is on its way back for a few minutes
       const nowMs = Date.now();
@@ -1108,7 +1123,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         loadWrap.open = true;
         store.set((c) => {
           const all = { ...(c.loading ??= {})[id] };
-          for (const item of CARGO_ITEMS) if ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply") all[item] = room(pl, have, item);
+          for (const item of CARGO_ITEMS) if (showRow(item) && ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply")) all[item] = room(pl, have, item);
           c.loading[id] = all;
         });
         drawLoad();
@@ -1150,6 +1165,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       }
       const setLoad = (item, v) => ((msg = ""), store.set((c) => ((c.loading ??= {})[id] = { ...(c.loading[id] ?? {}), [item]: v })));
       for (const item of CARGO_ITEMS) {
+        if (!showRow(item)) continue;
         const max = room(pl, have, item);
         const row = el("div", "sims-load-row");
         const less = el("button", "sims-qty");
@@ -1181,7 +1197,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         }
         const there = have[item] ?? 0;
         const kg = Math.round(pl[item].need * pl[item].kg1);
-        const sub = `${cg.there} ${there.toLocaleString(lang)} / ${pl[item].need.toLocaleString(lang)}${unit} · ${kg.toLocaleString(lang)} ${cg.kg}${item === "reactor" || item === "mine" ? " · " + cg.opt : ""}`;
+        const sub = `${cg.there} ${there.toLocaleString(lang)} / ${Math.max(pl[item].need, there).toLocaleString(lang)}${unit} · ${kg.toLocaleString(lang)} ${cg.kg}${item === "reactor" || item === "mine" ? " · " + cg.opt : ""}`;
         const name = el("div", "sims-load-name");
         name.append(label);
         if (pickEl) name.append(pickEl);
@@ -1205,7 +1221,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         const pic = el("span", "sims-ico");
         pic.innerHTML = ICONS[item] ?? ""; // (fixed markup)
         row.append(pic, name, stepper);
-        if ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply") loadBox.append(row);
+        if ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply" || there > 0) loadBox.append(row); // (what is there is always listed: "60 / 60 m²", not "60 / 10")
       }
       loadBox.append(el("p", "hint sims-baseline", cg.base(Math.round(manifest(sims, id).baseKg).toLocaleString(lang)) + " " + (designed ? cg.mine : cg.example)));
       if (shp.perLaunchKg) loadBox.append(el("p", "hint", ld.total(Math.round(shp.kg).toLocaleString(lang), Math.round(shp.perLaunchKg).toLocaleString(lang), shp.launches.toLocaleString(lang))));
@@ -1248,7 +1264,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       go.type = "button";
       go.textContent = ld.go;
       go.addEventListener("click", () => {
-        if (!rocket && allAway) return void ((msg = ld.away(mmss(Math.min(...rockets.map(left))))), drawLoad());
+        if (!rocket && allAway) return void ((msg = AWAY_MSG), drawLoad());
         if (!rocket) return void ((msg = ld.needRocket), drawLoad());
         if (!rocket.reach) return void ((msg = ld.noReachMsg), drawLoad());
         if (shp.kg <= 0) return void ((msg = ld.empty), drawLoad());
@@ -1337,7 +1353,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         };
         openSim("rocket", true, false, DIVE_RATE, { mission }).catch(() => (bookOnce(), refresh()));
       });
-      const note = el("p", "hint sims-sent", msg);
+      const note = el("p", "hint sims-sent", msg === AWAY_MSG ? (allAway ? ld.away(mmss(Math.min(...rockets.map(left)))) : "") : msg); // (drawn again every second while a rocket is away)
       loadBox.append(go, note);
     };
     // a flight of an earlier visit that never ended (the page was closed by the phone): book it now
