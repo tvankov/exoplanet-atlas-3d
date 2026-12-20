@@ -729,6 +729,7 @@ const OV_TEXT = {
     desc: { hub: "Here the crew lives and sleeps. Every module holds air for four people and is the heart of the base.", solar: "Panels make power in the sunlight. In the long night of the Moon they stand still: then the batteries carry the base.", battery: "Stores the power of the day for the night, which lasts 14 days at the equator and almost as long at the pole.", reactor: "A small fission reactor makes power day and night, whatever the Sun does (NASA Fission Surface Power).", mine: "Heats ice from the crater and makes water and air. A working mine feeds the stock.", farm: "Plants make fresh food and oxygen. They need water and a few days of time.", scope: "A radio telescope on the far side listens to the early universe: no noise from Earth reaches it there.", rover: "A small rover for the way to the crater. It brings samples of ice to the base.", ltv: "An open car for two astronauts, for longer ways than the rover.", lander: "Here the rockets land and take off. Cargo is unloaded here." },
     pad: { fleet: (t, a, l) => `${t} rocket(s) · ${a} on the way home · ${l} item(s) loaded`, back: (m) => `back in ${m}`, call: "Request a transport rocket", none: "No rocket built yet: build one in the rocket workshop.", hint: "Mission control loads the cargo and starts the flight." },
     pw: { dust: (p, l) => `Dust on the panels: ${p} % · ${l} % less power`, wipe: "Wipe the panels", clean: "The panels are clean.", noCrew: "Nobody on the base to do it.", night: (r) => `Night reserve: ${r} % of what the base needs`, nightOk: "The batteries carry the base through the night.", nightLow: "Too little for the whole night: add batteries or panels.", saverOn: "Saving mode is on: the base uses 20 % less.", saverOff: "Saving mode switches off what can wait (-20 % load).", saver: "Switch saving mode on", saverStop: "Switch saving mode off", made: (a, l) => `Power made ${a} kW · needed ${l} kW (average)` },
+    cr: { health: "Health", air: "Air", energy: "Power", stock: "Stock", rest: "Let the crew rest", wait: (d) => `Next rest in ${d} day(s).`, fit: "The crew is fit: no rest needed.", gain: (g) => `A day of rest: health +${g} %. It can be done every second day of the base.`, incident: "Something is wrong on the base: see the report in mission control.", noBase: "The base has not started yet." },
     drive: "Drive it",
   },
   de: {
@@ -738,6 +739,7 @@ const OV_TEXT = {
     desc: { hub: "Hier wohnt und schläft die Crew. Jedes Modul hält Luft für vier Menschen und ist das Herz der Basis.", solar: "Die Panele machen Strom im Sonnenlicht. In der langen Mondnacht stehen sie still: dann tragen die Batterien die Basis.", battery: "Speichert den Strom des Tages für die Nacht, die am Äquator 14 Tage dauert und am Pol fast so lang.", reactor: "Ein kleiner Spaltreaktor macht Tag und Nacht Strom, egal was die Sonne tut (NASA Fission Surface Power).", mine: "Erhitzt Eis aus dem Krater und macht Wasser und Luft. Eine Mine, die läuft, füllt den Vorrat.", farm: "Pflanzen machen frisches Essen und Sauerstoff. Sie brauchen Wasser und ein paar Tage Zeit.", scope: "Ein Radioteleskop auf der Rückseite lauscht dem frühen Universum: dort erreicht es kein Lärm von der Erde.", rover: "Ein kleiner Rover für den Weg zum Krater. Er bringt Eisproben zur Basis.", ltv: "Ein offenes Auto für zwei Astronauten, für weitere Wege als der Rover.", lander: "Hier landen und starten die Raketen. Hier wird die Fracht ausgeladen." },
     pad: { fleet: (t, a, l) => `${t} Rakete(n) · ${a} auf dem Rückweg · ${l} Posten geladen`, back: (m) => `zurück in ${m}`, call: "Transportrakete anfordern", none: "Noch keine Rakete gebaut: baue eine in der Raketen-Werkstatt.", hint: "In Mission Control lädst du die Fracht und startest den Flug." },
     pw: { dust: (p, l) => `Staub auf den Panelen: ${p} % · ${l} % weniger Strom`, wipe: "Panele abwischen", clean: "Die Panele sind sauber.", noCrew: "Niemand auf der Basis, der das tun kann.", night: (r) => `Nachtreserve: ${r} % von dem, was die Basis braucht`, nightOk: "Die Batterien tragen die Basis durch die Nacht.", nightLow: "Zu wenig für die ganze Nacht: mehr Batterien oder Panele.", saverOn: "Sparmodus ist an: die Basis braucht 20 % weniger.", saverOff: "Der Sparmodus schaltet ab, was warten kann (-20 % Verbrauch).", saver: "Sparmodus einschalten", saverStop: "Sparmodus ausschalten", made: (a, l) => `Strom erzeugt ${a} kW · gebraucht ${l} kW (Durchschnitt)` },
+    cr: { health: "Gesundheit", air: "Luft", energy: "Strom", stock: "Vorrat", rest: "Crew ausruhen lassen", wait: (d) => `Nächste Ruhe in ${d} Tag(en).`, fit: "Die Crew ist fit: keine Ruhe nötig.", gain: (g) => `Ein Ruhetag: Gesundheit +${g} %. Möglich jeden zweiten Tag der Basis.`, incident: "Auf der Basis ist etwas los: Meldung in Mission Control.", noBase: "Die Basis hat noch nicht begonnen." },
     drive: "Fahren",
   },
   ja: {
@@ -747,6 +749,7 @@ const OV_TEXT = {
     desc: { hub: "乗員が暮らし、眠る場所。基地の心臓部です。", solar: "日光で電力を作ります。長い夜は止まり、バッテリーが基地を支えます。", battery: "昼の電力を夜のために貯めます。", reactor: "小さな原子炉が昼も夜も電力を作ります。", mine: "クレーターの氷から水と空気を作り、備蓄を満たします。", farm: "植物が新鮮な食べ物と酸素を作ります。水と数日が必要です。", scope: "裏側の電波望遠鏡が初期宇宙を聴きます。", rover: "クレーターへ行く小さなローバー。氷のサンプルを運びます。", ltv: "宇宙飛行士2人用のオープンカー。", lander: "ロケットが着陸し離陸する場所。" },
     pad: { fleet: (t, a, l) => `ロケット${t}機 · 帰還中${a}機 · 積み荷${l}件`, back: (m) => `あと${m}`, call: "輸送ロケットを要請する", none: "ロケットがまだありません。ロケット工房で作ってください。", hint: "ミッションコントロールで積み荷を選んで打ち上げます。" },
     pw: { dust: (p, l) => `パネルのほこり:${p} % · 電力${l} %減`, wipe: "パネルを拭く", clean: "パネルはきれいです。", noCrew: "作業する人が基地にいません。", night: (r) => `夜の備え:必要量の${r} %`, nightOk: "バッテリーで夜を越せます。", nightLow: "夜には足りません。バッテリーかパネルを増やして。", saverOn: "節電モード中:消費が20 %減ります。", saverOff: "節電モードは後回しにできるものを止めます(消費-20 %)。", saver: "節電モードをオン", saverStop: "節電モードをオフ", made: (a, l) => `発電${a} kW · 必要${l} kW(平均)` },
+    cr: { health: "健康", air: "空気", energy: "電力", stock: "備蓄", rest: "乗員を休ませる", wait: (d) => `次の休息まであと${d}日。`, fit: "乗員は元気です。休息は不要。", gain: (g) => `休息日:健康+${g} %。基地の2日ごとに可能。`, incident: "基地で問題が起きています。ミッションコントロールを見てください。", noBase: "基地はまだ始まっていません。" },
     drive: "運転する",
   },
   bg: {
@@ -756,6 +759,7 @@ const OV_TEXT = {
     desc: { hub: "Тук живее и спи екипажът. Сърцето на базата.", solar: "Панелите дават ток на светло. В дългата нощ батериите носят базата.", battery: "Пазят тока на деня за нощта.", reactor: "Малък реактор дава ток денем и нощем.", mine: "Топи лед от кратера и прави вода и въздух. Пълни запаса.", farm: "Растенията дават храна и кислород. Трябват им вода и няколко дни.", scope: "Радиотелескоп на обратната страна слуша ранната Вселена.", rover: "Малък ровър до кратера. Носи проби лед.", ltv: "Открита кола за двама астронавти.", lander: "Тук кацат и излитат ракетите." },
     pad: { fleet: (t, a, l) => `${t} ракети · ${a} на връщане · ${l} товара`, back: (m) => `след ${m}`, call: "Поискай транспортна ракета", none: "Още няма ракета: направи я в работилницата.", hint: "В Контрола на мисията зареждаш товара и започваш полета." },
     pw: { dust: (p, l) => `Прах по панелите: ${p} % · ${l} % по-малко ток`, wipe: "Избърши панелите", clean: "Панелите са чисти.", noCrew: "Няма кой да го направи.", night: (r) => `Резерв за нощта: ${r} % от нужното`, nightOk: "Батериите издържат нощта.", nightLow: "Не стига за цялата нощ: още батерии или панели.", saverOn: "Икономичният режим е включен: с 20 % по-малко.", saverOff: "Икономичният режим спира каквото може да почака (-20 %).", saver: "Включи икономичния режим", saverStop: "Изключи икономичния режим", made: (a, l) => `Произведен ток ${a} kW · нужен ${l} kW (средно)` },
+    cr: { health: "Здраве", air: "Въздух", energy: "Ток", stock: "Запас", rest: "Остави екипажа да почива", wait: (d) => `Следваща почивка след ${d} дни.`, fit: "Екипажът е във форма.", gain: (g) => `Ден почивка: здраве +${g} %. Може през ден.`, incident: "Нещо не е наред на базата: виж съобщението.", noBase: "Базата още не е започнала." },
     drive: "Карай",
   },
 };
@@ -3117,6 +3121,29 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         }, !ok || !!drive);
         if (!realR) note(DT.noRover);
         else if ((h.crew ?? 0) <= 0) note(DT.noCrew);
+      } else if (kind === "hub") {
+        const C = OVT.cr;
+        const care = live?.care;
+        const st = care?.state() ?? { has: false };
+        if (!st.has) note(C.noBase);
+        else {
+          const rows = el2("div", "mb-act-bars", "");
+          for (const [label, v, unit] of [[C.health, st.health, "%"], [C.air, st.air, "%"], [C.energy, st.energy, "%"], [C.stock, st.stock, OVT.days]]) {
+            const r = el2("div", "mb-act-bar", "");
+            const pct = unit === "%" ? v : Math.min(100, v * 5);
+            const fill = el2("u", pct < 25 ? "bad" : pct < 55 ? "warn" : "", "");
+            fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+            const track = el2("i", "", "");
+            track.append(fill);
+            r.append(el2("span", "", label), track, el2("b", "", `${Math.round(v)} ${unit}`));
+            rows.append(r);
+          }
+          act.append(rows);
+          if (st.incident) note(C.incident);
+          act.append(el2("p", "mb-act-rule", C.gain(care.gain)));
+          btn(`🛏️ ${C.rest}`, () => (care.rest(), drawLive(), openAct("hub")), !st.can);
+          if (!st.can) note(st.left > 0 ? C.wait(st.left) : C.fit, st.left > 0 ? "" : "ok");
+        }
       } else if (kind === "solar" || kind === "battery") {
         const P = OVT.pw;
         const pw = live?.panels;
@@ -3164,7 +3191,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the card follows the days of the base while it is open
     window.addEventListener("basewatch", () => {
       if (!act.isConnected) return;
-      if (!act.hidden && (actKind === "farm" || actKind === "mine" || actKind === "lander" || actKind === "solar" || actKind === "battery")) openAct(actKind);
+      if (!act.hidden && (actKind === "farm" || actKind === "hub" || actKind === "mine" || actKind === "lander" || actKind === "solar" || actKind === "battery")) openAct(actKind);
     });
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {

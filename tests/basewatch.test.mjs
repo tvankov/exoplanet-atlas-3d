@@ -152,3 +152,17 @@ test("dust makes less power, wiping brings it back, the saving mode cuts the loa
   const day = step({ day: 1, supplyLeft: 20, dust: 0 }, have, () => 0.99);
   assert.ok(day.dust > 0 && day.dust <= 1);
 });
+
+import { restCrew, canRest, restLeft, REST_GAIN, REST_COOLDOWN } from "../web/basewatch-model.js";
+
+test("a day of rest brings health back, but not every day", () => {
+  const b = { day: 10, health: 50 };
+  assert.equal(canRest(b), true);
+  const r = restCrew(b);
+  assert.equal(r.health, 50 + REST_GAIN);
+  assert.equal(canRest(r), false);
+  assert.equal(restLeft(r), REST_COOLDOWN);
+  assert.equal(canRest({ ...r, day: 10 + REST_COOLDOWN }), true);
+  assert.equal(canRest({ day: 1, health: 100 }), false); // nothing to rest from
+  assert.equal(restCrew({ day: 1, health: 100 }).health, 100);
+});

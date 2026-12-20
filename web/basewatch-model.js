@@ -70,6 +70,12 @@ export const basis = (have = {}) => ({
 export const DUST_PER_DAY = 0.03;
 export const DUST_LOSS = 0.3;
 export const SAVER_FACTOR = 0.8;
+// a day of rest for the crew: health comes back faster, but not every day (REST_COOLDOWN days of the base between two rests)
+export const REST_GAIN = 20;
+export const REST_COOLDOWN = 2;
+export const restLeft = (state) => Math.max(0, REST_COOLDOWN - (num(state?.day) - (Number.isFinite(state?.rested) ? state.rested : -999)));
+export const canRest = (state) => !!state && num(state.health) < 100 && restLeft(state) <= 0;
+export const restCrew = (state) => (canRest(state) ? { ...state, health: clamp(num(state.health) + REST_GAIN), rested: num(state.day) } : state);
 export const cleanPanels = (state) => ({ ...state, dust: 0 });
 export const toggleSaver = (state) => ({ ...state, saver: !state.saver });
 export function power(have, site = "pole", opts = {}) {
