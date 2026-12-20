@@ -730,6 +730,8 @@ const OV_TEXT = {
     pad: { fleet: (t, a, l) => `${t} rocket(s) · ${a} on the way home · ${l} item(s) loaded`, back: (m) => `back in ${m}`, call: "Request a transport rocket", none: "No rocket built yet: build one in the rocket workshop.", hint: "Mission control loads the cargo and starts the flight." },
     pw: { dust: (p, l) => `Dust on the panels: ${p} % · ${l} % less power`, wipe: "Wipe the panels", clean: "The panels are clean.", noCrew: "Nobody on the base to do it.", night: (r) => `Night reserve: ${r} % of what the base needs`, nightOk: "The batteries carry the base through the night.", nightLow: "Too little for the whole night: add batteries or panels.", saverOn: "Saving mode is on: the base uses 20 % less.", saverOff: "Saving mode switches off what can wait (-20 % load).", saver: "Switch saving mode on", saverStop: "Switch saving mode off", made: (a, l) => `Power made ${a} kW · needed ${l} kW (average)` },
     cr: { health: "Health", air: "Air", energy: "Power", stock: "Stock", rest: "Let the crew rest", wait: (d) => `Next rest in ${d} day(s).`, fit: "The crew is fit: no rest needed.", gain: (g) => `A day of rest: health +${g} %. It can be done every second day of the base.`, incident: "Something is wrong on the base: see the report in mission control.", noBase: "The base has not started yet." },
+    rx: { boost: "Boost on: +30 % power, but it wears faster.", normal: "Normal operation: steady power, slow wear.", wear: (p) => `Wear: ${p} %`, wearBad: "The wear takes away power: service it.", on: "Switch boost on", off: "Switch boost off", service: "Service the reactor", noCrew: "Nobody on the base to service it.", ok: "Nothing to service yet." },
+    sc: { night: "It is night on the far side: the telescope can listen.", day: (d) => `It is day: the telescope listens again in ${d} day(s) (at night).`, points: (n) => `Research: ${n} observation(s)`, go: "Start an observation", done: "Observation done today. Next one tomorrow.", low: "Not enough power for the telescope.", hint: "One observation a day, only at night." },
     drive: "Drive it",
   },
   de: {
@@ -740,6 +742,8 @@ const OV_TEXT = {
     pad: { fleet: (t, a, l) => `${t} Rakete(n) · ${a} auf dem Rückweg · ${l} Posten geladen`, back: (m) => `zurück in ${m}`, call: "Transportrakete anfordern", none: "Noch keine Rakete gebaut: baue eine in der Raketen-Werkstatt.", hint: "In Mission Control lädst du die Fracht und startest den Flug." },
     pw: { dust: (p, l) => `Staub auf den Panelen: ${p} % · ${l} % weniger Strom`, wipe: "Panele abwischen", clean: "Die Panele sind sauber.", noCrew: "Niemand auf der Basis, der das tun kann.", night: (r) => `Nachtreserve: ${r} % von dem, was die Basis braucht`, nightOk: "Die Batterien tragen die Basis durch die Nacht.", nightLow: "Zu wenig für die ganze Nacht: mehr Batterien oder Panele.", saverOn: "Sparmodus ist an: die Basis braucht 20 % weniger.", saverOff: "Der Sparmodus schaltet ab, was warten kann (-20 % Verbrauch).", saver: "Sparmodus einschalten", saverStop: "Sparmodus ausschalten", made: (a, l) => `Strom erzeugt ${a} kW · gebraucht ${l} kW (Durchschnitt)` },
     cr: { health: "Gesundheit", air: "Luft", energy: "Strom", stock: "Vorrat", rest: "Crew ausruhen lassen", wait: (d) => `Nächste Ruhe in ${d} Tag(en).`, fit: "Die Crew ist fit: keine Ruhe nötig.", gain: (g) => `Ein Ruhetag: Gesundheit +${g} %. Möglich jeden zweiten Tag der Basis.`, incident: "Auf der Basis ist etwas los: Meldung in Mission Control.", noBase: "Die Basis hat noch nicht begonnen." },
+    rx: { boost: "Boost an: +30 % Leistung, aber er nutzt sich schneller ab.", normal: "Normalbetrieb: gleichmäßiger Strom, langsamer Verschleiß.", wear: (p) => `Verschleiß: ${p} %`, wearBad: "Der Verschleiß nimmt Leistung: warten lassen.", on: "Boost einschalten", off: "Boost ausschalten", service: "Reaktor warten", noCrew: "Niemand auf der Basis, der ihn warten kann.", ok: "Noch nichts zu warten." },
+    sc: { night: "Es ist Nacht auf der Rückseite: das Teleskop kann lauschen.", day: (d) => `Es ist Tag: das Teleskop lauscht wieder in ${d} Tag(en) (nachts).`, points: (n) => `Forschung: ${n} Beobachtung(en)`, go: "Beobachtung starten", done: "Heute schon beobachtet. Die nächste morgen.", low: "Zu wenig Strom für das Teleskop.", hint: "Eine Beobachtung pro Tag, nur nachts." },
     drive: "Fahren",
   },
   ja: {
@@ -750,6 +754,8 @@ const OV_TEXT = {
     pad: { fleet: (t, a, l) => `ロケット${t}機 · 帰還中${a}機 · 積み荷${l}件`, back: (m) => `あと${m}`, call: "輸送ロケットを要請する", none: "ロケットがまだありません。ロケット工房で作ってください。", hint: "ミッションコントロールで積み荷を選んで打ち上げます。" },
     pw: { dust: (p, l) => `パネルのほこり:${p} % · 電力${l} %減`, wipe: "パネルを拭く", clean: "パネルはきれいです。", noCrew: "作業する人が基地にいません。", night: (r) => `夜の備え:必要量の${r} %`, nightOk: "バッテリーで夜を越せます。", nightLow: "夜には足りません。バッテリーかパネルを増やして。", saverOn: "節電モード中:消費が20 %減ります。", saverOff: "節電モードは後回しにできるものを止めます(消費-20 %)。", saver: "節電モードをオン", saverStop: "節電モードをオフ", made: (a, l) => `発電${a} kW · 必要${l} kW(平均)` },
     cr: { health: "健康", air: "空気", energy: "電力", stock: "備蓄", rest: "乗員を休ませる", wait: (d) => `次の休息まであと${d}日。`, fit: "乗員は元気です。休息は不要。", gain: (g) => `休息日:健康+${g} %。基地の2日ごとに可能。`, incident: "基地で問題が起きています。ミッションコントロールを見てください。", noBase: "基地はまだ始まっていません。" },
+    rx: { boost: "ブースト中:電力+30 %、ただし消耗が早い。", normal: "通常運転:安定した電力、消耗はゆっくり。", wear: (p) => `消耗:${p} %`, wearBad: "消耗で出力が落ちています。整備を。", on: "ブーストをオン", off: "ブーストをオフ", service: "原子炉を整備する", noCrew: "整備する人が基地にいません。", ok: "まだ整備は不要です。" },
+    sc: { night: "裏側は夜です。望遠鏡が聴けます。", day: (d) => `昼です。あと${d}日で夜になり観測できます。`, points: (n) => `研究:観測${n}回`, go: "観測を始める", done: "今日の観測は終わり。次は明日。", low: "望遠鏡の電力が足りません。", hint: "観測は1日1回、夜だけ。" },
     drive: "運転する",
   },
   bg: {
@@ -760,6 +766,8 @@ const OV_TEXT = {
     pad: { fleet: (t, a, l) => `${t} ракети · ${a} на връщане · ${l} товара`, back: (m) => `след ${m}`, call: "Поискай транспортна ракета", none: "Още няма ракета: направи я в работилницата.", hint: "В Контрола на мисията зареждаш товара и започваш полета." },
     pw: { dust: (p, l) => `Прах по панелите: ${p} % · ${l} % по-малко ток`, wipe: "Избърши панелите", clean: "Панелите са чисти.", noCrew: "Няма кой да го направи.", night: (r) => `Резерв за нощта: ${r} % от нужното`, nightOk: "Батериите издържат нощта.", nightLow: "Не стига за цялата нощ: още батерии или панели.", saverOn: "Икономичният режим е включен: с 20 % по-малко.", saverOff: "Икономичният режим спира каквото може да почака (-20 %).", saver: "Включи икономичния режим", saverStop: "Изключи икономичния режим", made: (a, l) => `Произведен ток ${a} kW · нужен ${l} kW (средно)` },
     cr: { health: "Здраве", air: "Въздух", energy: "Ток", stock: "Запас", rest: "Остави екипажа да почива", wait: (d) => `Следваща почивка след ${d} дни.`, fit: "Екипажът е във форма.", gain: (g) => `Ден почивка: здраве +${g} %. Може през ден.`, incident: "Нещо не е наред на базата: виж съобщението.", noBase: "Базата още не е започнала." },
+    rx: { boost: "Бустът е включен: +30 % ток, но се износва по-бързо.", normal: "Нормална работа: равномерен ток.", wear: (p) => `Износване: ${p} %`, wearBad: "Износването взима мощност: поддръж го.", on: "Включи буста", off: "Изключи буста", service: "Поддръжка на реактора", noCrew: "Няма кой да го поддържа.", ok: "Още няма нужда от поддръжка." },
+    sc: { night: "Нощ е на обратната страна: телескопът слуша.", day: (d) => `Ден е: телескопът слуша след ${d} дни (нощем).`, points: (n) => `Изследване: ${n} наблюдения`, go: "Започни наблюдение", done: "Днес вече е наблюдавано.", low: "Няма достатъчно ток за телескопа.", hint: "Едно наблюдение на ден, само нощем." },
     drive: "Карай",
   },
 };
@@ -3121,6 +3129,33 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         }, !ok || !!drive);
         if (!realR) note(DT.noRover);
         else if ((h.crew ?? 0) <= 0) note(DT.noCrew);
+      } else if (kind === "reactor") {
+        const X = OVT.rx;
+        const rx = live?.reactor;
+        const st = rx?.state() ?? { has: false };
+        const crew = (h.crew ?? 0) > 0;
+        if (st.has) {
+          act.append(el2("p", "mb-act-rule", st.boost ? X.boost : X.normal));
+          note(X.wear(Math.round(st.wear * 100)), st.wear > 0.5 ? "" : "ok");
+          if (st.wear > 0.5) note(X.wearBad);
+          btn(`⚡ ${st.boost ? X.off : X.on}`, () => (rx.boost(), drawLive(), openAct("reactor")));
+          btn(`🔧 ${X.service}`, () => (rx.service(), drawLive(), openAct("reactor")), !crew || st.wear < 0.05);
+          if (!crew) note(X.noCrew);
+          else if (st.wear < 0.05) note(X.ok);
+        }
+      } else if (kind === "scope") {
+        const X = OVT.sc;
+        const sc = live?.scope;
+        const st = sc?.state() ?? { has: false };
+        const stat = live?.care?.state() ?? { energy: 0 };
+        if (st.has) {
+          act.append(el2("p", "mb-act-rule", st.night ? X.night : X.day(st.nightIn)));
+          note(X.points(st.science), "ok");
+          btn(`📡 ${X.go}`, () => (sc.observe(), drawLive(), openAct("scope")), !st.can);
+          if (st.can === false && st.night && st.done) note(X.done);
+          else if (st.can === false && st.night) note(X.low);
+          note(X.hint);
+        }
       } else if (kind === "hub") {
         const C = OVT.cr;
         const care = live?.care;
@@ -3191,7 +3226,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the card follows the days of the base while it is open
     window.addEventListener("basewatch", () => {
       if (!act.isConnected) return;
-      if (!act.hidden && (actKind === "farm" || actKind === "hub" || actKind === "mine" || actKind === "lander" || actKind === "solar" || actKind === "battery")) openAct(actKind);
+      if (!act.hidden && (actKind === "farm" || actKind === "hub" || actKind === "reactor" || actKind === "scope" || actKind === "mine" || actKind === "lander" || actKind === "solar" || actKind === "battery")) openAct(actKind);
     });
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {

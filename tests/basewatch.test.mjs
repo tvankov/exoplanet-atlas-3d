@@ -166,3 +166,28 @@ test("a day of rest brings health back, but not every day", () => {
   assert.equal(canRest({ day: 1, health: 100 }), false); // nothing to rest from
   assert.equal(restCrew({ day: 1, health: 100 }).health, 100);
 });
+
+import { toggleBoost, serviceReactor, isNight, nightIn, canObserve, observe, REACTOR_BOOST, WEAR_BOOST_PER_DAY } from "../web/basewatch-model.js";
+
+test("reactor boost gives more power and wears out, service resets; telescope listens only at night, once a day", () => {
+  const hr = { ...have, reactor: 1 };
+  const normal = power(hr, "pole", {});
+  const boost = power(hr, "pole", { boost: true });
+  const worn = power(hr, "pole", { wear: 1 });
+  assert.ok(boost.avgW > normal.avgW && worn.avgW < normal.avgW);
+  const d = step({ day: 1, supplyLeft: 20, boost: true, wear: 0 }, hr, () => 0.99);
+  assert.ok(Math.abs(d.wear - WEAR_BOOST_PER_DAY) < 1e-9);
+  assert.equal(serviceReactor({ wear: 0.8 }).wear, 0);
+  assert.equal(toggleBoost({}).boost, true);
+  assert.equal(REACTOR_BOOST > 1, true);
+  assert.equal(isNight(3), false);
+  assert.equal(isNight(20), true);
+  assert.ok(nightIn(3) > 0 && nightIn(20) === 0);
+  const n = { day: 20, energy: 80 };
+  assert.equal(canObserve(n), true);
+  const o = observe(n);
+  assert.equal(o.science, 1);
+  assert.equal(canObserve(o), false); // once a day
+  assert.equal(canObserve({ day: 3, energy: 80 }), false); // not by day
+  assert.equal(canObserve({ day: 20, energy: 10 }), false); // too little power
+});

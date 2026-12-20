@@ -76,6 +76,18 @@ export const REST_COOLDOWN = 2;
 export const restLeft = (state) => Math.max(0, REST_COOLDOWN - (num(state?.day) - (Number.isFinite(state?.rested) ? state.rested : -999)));
 export const canRest = (state) => !!state && num(state.health) < 100 && restLeft(state) <= 0;
 export const restCrew = (state) => (canRest(state) ? { ...state, health: clamp(num(state.health) + REST_GAIN), rested: num(state.day) } : state);
+// the reactor: boost makes REACTOR_BOOST times the power but wears it out faster; the wear takes away up to half of the power until it is serviced
+export const REACTOR_BOOST = 1.3;
+export const WEAR_PER_DAY = 0.01;
+export const WEAR_BOOST_PER_DAY = 0.04;
+export const toggleBoost = (state) => ({ ...state, boost: !state.boost });
+export const serviceReactor = (state) => ({ ...state, wear: 0 });
+// the radio telescope listens only in the dark of the lunar night (14.77 days of the 29.53); an observation is a point of research, one a day
+export const LUNAR_DAY = 29.53;
+export const isNight = (day) => num(day) % LUNAR_DAY >= LUNAR_DAY / 2;
+export const nightIn = (day) => (isNight(day) ? 0 : Math.ceil(LUNAR_DAY / 2 - (num(day) % LUNAR_DAY)));
+export const canObserve = (state) => !!state && isNight(state.day) && num(state.observedDay ?? -1) !== num(state.day) && num(state.energy) >= 30;
+export const observe = (state) => (canObserve(state) ? { ...state, science: num(state.science) + 1, observedDay: num(state.day) } : state);
 export const cleanPanels = (state) => ({ ...state, dust: 0 });
 export const toggleSaver = (state) => ({ ...state, saver: !state.saver });
 export function power(have, site = "pole", opts = {}) {
@@ -83,7 +95,7 @@ export function power(have, site = "pole", opts = {}) {
   if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0 };
   const s = SITES[site] ?? SITES.pole;
   const loadW = (b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0)) * (opts.saver ? SAVER_FACTOR : 1);
-  const reactorW = REACTOR.w * Math.min(b.reactor, 5);
+  const reactorW = REACTOR.w * Math.min(b.reactor, 5) * (opts.boost ? REACTOR_BOOST : 1) * (1 - 0.5 * Math.min(1, Math.max(0, num(opts.wear))));
   const lit = Math.max(0, MONTH_H - s.nightH) / MONTH_H;
   const dustK = 1 - DUST_LOSS * Math.min(1, Math.max(0, num(opts.dust)));
   const avgW = b.solar * SOLAR_W_M2 * s.factor * lit * dustK + reactorW;
@@ -139,8 +151,9 @@ export function step(state, have, rng = Math.random) {
   }
   // the energy and the air come back slowly when nothing is wrong; with too little power (panels, reactor, battery) the energy falls instead,
   // and when it is gone the air plant stops
-  const pw = power(have, site, { dust: s.dust, saver: s.saver });
+  const pw = power(have, site, { dust: s.dust, saver: s.saver, boost: s.boost, wear: s.wear });
   s.dust = Math.min(1, num(s.dust) + DUST_PER_DAY);
+  if (b.reactor > 0) s.wear = Math.min(1, num(s.wear) + (s.boost ? WEAR_BOOST_PER_DAY : WEAR_PER_DAY));
   if (!s.incident) {
     s.health = clamp(num(s.health) + 3);
     s.energy = clamp(num(s.energy) + (pw.short > 0 ? -Math.ceil(pw.short * 3) : 3));
