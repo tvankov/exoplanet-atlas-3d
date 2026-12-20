@@ -26,8 +26,10 @@ def main() -> None:
     stamp = re.sub(r"\W", "", sys.argv[1])[:8] if len(sys.argv) > 1 else "dev"
     count = 0
     for script in WEB.glob("*.js"):
-        # import { x } from "./other.js";  (also after a line break of a long import)
-        count += stamp_file(script, r'(from "\./[\w-]+\.js)(\?v=\w+)?(")', stamp)
+        # every address of a script of the page in a script: import { x } from "./other.js", and the ones loaded later, import("./other.js") or
+        # a list like ["./moonbase3d.js", "moonbaseWidget"] that is imported when a scene opens (without the stamp a phone kept the old scene
+        # for ten minutes or longer, next to a new page)
+        count += stamp_file(script, r'(["\']\./[\w-]+\.js)(\?v=\w+)?(["\'])', stamp)
     count += stamp_file(WEB / "index.html", r'((?:src="main\.js|href="style\.css))(\?v=\w+)?(")', stamp)
     print(f"stamped {count} addresses with ?v={stamp}")
 
