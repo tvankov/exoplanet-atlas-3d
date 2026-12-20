@@ -3547,7 +3547,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // ---- driving the rover: W A S D or the arrow keys, or the stick on a touch screen. The mission: drive to the blue marker (the ice in the crater),
   // stand still while the drill works, and bring the sample back to the base.
   const DT = DRIVE_TEXT[lang] ?? DRIVE_TEXT.en;
-  const hasIce = () => !!design && !!SITES[design.site]?.ice;
+  // the live base stands where Mission Control landed it (the survey), not where the last design of the workshop stood: a design for the equator
+  // had made the drive at a polar base the old one without ice
+  const hasIce = () => (live?.site ? !!SITES[mars ? "mars" : live.site()]?.ice : !!design && !!SITES[design.site]?.ice);
   const goalPoint = () => {
     if (hasIce()) {
       const far = Math.hypot(ICE.x, ICE.z);
