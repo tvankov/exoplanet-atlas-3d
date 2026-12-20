@@ -706,10 +706,10 @@ const ROVER_TEXT = {
 
 // the texts of driving the rover
 const DRIVE_TEXT = {
-  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!" },
-  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Probe an Bord. Zurück zur Basis", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!" },
-  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "サンプルを積んだ。基地へ戻ろう", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!" },
-  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Пробата е на борда. Обратно към базата", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!" },
+  en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", back: "Sample on board. Back to the base", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine." },
+  de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", back: "Probe an Bord. Zurück zur Basis", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient." },
+  ja: { btn: "ローバーを運転", stop: "運転をやめる", go: "クレーターの氷へ(青い目印)", goSurvey: "測定地点へ(青い目印)", drill: "掘削中:止まったまま", back: "サンプルを積んだ。基地へ戻ろう", done: "ミッション達成:氷を持ち帰った!", doneSurvey: "ミッション達成:測定完了!", gain: (n) => `基地の備蓄が${n}日分増えた`, mine: "氷の採掘機", mineInfo: (n) => `自動で動きます。乗員がいる間、毎日約${n}日分の備蓄。ローバーなら手で多く運べます。`, fetch: "ローバーで氷を取りに行く", noRover: "基地にまだローバーがありません(ミッション4)。", noCrew: "採掘機を動かす人がまだいません。" },
+  bg: { btn: "Карай ровъра", stop: "Спри", go: "Карай до леда в кратера (синия знак)", goSurvey: "Карай до точката за измерване (синия знак)", drill: "Пробиване: стой на място", back: "Пробата е на борда. Обратно към базата", done: "Мисията е изпълнена: ледът е донесен!", doneSurvey: "Мисията е изпълнена: измерването е готово!", gain: (n) => `+${n} дни запас за базата`, mine: "Ледената мина", mineInfo: (n) => `Работи сама: около +${n} дни запас всеки ден, докато има екипаж. Роверът носи повече на ръка.`, fetch: "Донеси лед с ровъра", noRover: "Още няма ровър на базата (мисия 4).", noCrew: "Още няма кой да обслужва мината." },
 };
 
 // ---------------------------------------------------------------- the open island: the Moon base
@@ -2027,18 +2027,42 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     return g;
   }
   function makeAstronaut(k) {
+    // a suit made of rounded parts (capsules and spheres): helmet with a gold visor, a chest unit, a backpack, bent arms and legs, big boots
     const g = new THREE.Group();
-    bx(0.62, 0.78, 0.4, M.white, 0, 1.25, 0, g);
-    bx(0.5, 0.74, 0.32, M.white, 0, 1.3, -0.34, g);
+    const part = (geo, material, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, material);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(rx, 0, rz);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 14);
+    const sph = (r) => new THREE.SphereGeometry(r, 18, 14);
+    // torso, a belt, the chest unit
+    part(cap(0.33, 0.36), M.white, 0, 1.42, 0, 1, 1, 0.78);
+    part(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 20), M.dark, 0, 1.08, 0, 1, 1, 0.78);
+    part(new THREE.BoxGeometry(0.3, 0.2, 0.08), M.dark, 0, 1.45, 0.27);
+    // backpack: rounded, with a cap on top
+    part(sph(0.36), M.white, 0, 1.5, -0.36, 0.95, 1.25, 0.62);
+    part(sph(0.22), M.white, 0, 2.0, -0.34, 1, 0.5, 0.8);
     for (const s of [-1, 1]) {
-      cyl(0.15, 0.8, M.white, s * 0.17, 0.5, 0, g, 12);
-      bx(0.26, 0.16, 0.4, M.dark, s * 0.17, 0.08, 0.06, g);
-      const arm = cyl(0.1, 0.7, M.white, s * 0.42, 1.2, 0.05, g, 10);
-      arm.rotation.z = s * 0.15;
+      // legs: thigh, knee, shin, a big boot (both bent a little forward)
+      part(cap(0.16, 0.34), M.white, s * 0.17, 0.78, 0.02, 1, 1, 1, -0.12);
+      part(sph(0.17), M.white, s * 0.17, 0.52, 0.07);
+      part(cap(0.14, 0.3), M.white, s * 0.17, 0.3, 0.04, 1, 1, 1, 0.1);
+      part(sph(0.2), M.dark, s * 0.17, 0.1, 0.08, 1, 0.62, 1.55);
+      // arms: shoulder, upper arm out and down, forearm forward, glove
+      part(sph(0.15), M.white, s * 0.4, 1.68, 0);
+      part(cap(0.11, 0.3), M.white, s * 0.5, 1.46, 0.02, 1, 1, 1, 0.05, s * 0.28);
+      part(cap(0.1, 0.26), M.white, s * 0.56, 1.2, 0.17, 1, 1, 1, -0.9, s * 0.12);
+      part(sph(0.12), M.dark, s * 0.58, 1.08, 0.33);
     }
-    ball(0.28, M.white, 0, 1.9, 0, g, 18);
-    const v = ball(0.25, M.visor, 0, 1.9, 0.07, g, 18);
-    v.scale.set(1, 0.9, 0.85);
+    // neck ring, helmet and the gold visor
+    part(new THREE.TorusGeometry(0.2, 0.05, 8, 18), M.dark, 0, 1.78, 0, 1, 1, 1, Math.PI / 2);
+    part(sph(0.32), M.white, 0, 2.02, 0.02);
+    part(sph(0.26), M.visor, 0, 2.0, 0.1, 1, 0.92, 0.82);
     g.userData.sway = k;
     return g;
   }
@@ -2918,6 +2942,34 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         return false;
       });
     };
+    // a card with the things a building can do (tap the ice mine: fetch ice with the rover)
+    const act = document.createElement("div");
+    act.className = "mb-act";
+    act.hidden = true;
+    view.append(act);
+    const closeAct = () => (act.hidden = true);
+    function openAct(g) {
+      const h = liveHave();
+      const el2 = (t, c, txt) => Object.assign(document.createElement(t), { className: c, textContent: txt });
+      act.replaceChildren();
+      const x = el2("button", "mb-act-x", "×");
+      x.type = "button";
+      x.addEventListener("click", closeAct);
+      act.append(x, el2("b", "", DT.mine), el2("p", "", DT.mineInfo(((h.mine ?? 0) > 0 ? Math.min(h.mine, 5) * 0.4 : 0).toLocaleString(lang, { maximumFractionDigits: 1 }))));
+      const realR = parts.find((p) => p.key === "rover")?.g ?? null;
+      const ok = !!realR && (h.crew ?? 0) > 0;
+      const go = el2("button", "mb-act-go", DT.fetch);
+      go.type = "button";
+      go.disabled = !ok || !!drive;
+      go.addEventListener("click", () => {
+        closeAct();
+        if (!drive) driveToggle(realR);
+      });
+      act.append(go);
+      if (!realR) act.append(el2("small", "", DT.noRover));
+      else if ((h.crew ?? 0) <= 0) act.append(el2("small", "", DT.noCrew));
+      act.hidden = false;
+    }
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {
       tapAt = !editing && !drive && ev.button === 0 ? { x: ev.clientX, y: ev.clientY } : null;
@@ -2927,7 +2979,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       tapAt = null;
       if (!t || editing || drive || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 6) return;
       const g = vehicleAt(ev);
-      if (g) driveToggle(g);
+      if (g) return driveToggle(g);
+      const m = anchors.mine;
+      if (m && m.parent && m.visible && pointerRay(ev).intersectObject(m, true).length) openAct(m);
     });
     renderer.domElement.addEventListener("pointermove", (ev) => {
       if (drive || editing || ev.buttons) return;
@@ -3222,6 +3276,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (d.phase === "back" && dist < 22) {
       d.phase = "done";
       d.told = 6;
+      if (hasIce() && live?.collectIce) {
+        live.collectIce(); // the sample is melted and cleaned: the base has more in stock
+        d.gained = true;
+      }
     }
     if (d.phase === "done") {
       d.told -= dt;
@@ -3229,7 +3287,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     const ice = hasIce();
     const label =
-      d.phase === "go" ? `${ice ? DT.go : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? DT.done : DT.doneSurvey;
+      d.phase === "go" ? `${ice ? DT.go : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? (d.gained ? `${DT.done} ${DT.gain(live.iceTripDays)}` : DT.done) : DT.doneSurvey;
     const span = d.hud.querySelector(".moon-goal span");
     if (span.textContent !== label) span.textContent = label;
     const arrow = d.hud.querySelector(".moon-arrow");

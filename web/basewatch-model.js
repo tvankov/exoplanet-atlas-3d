@@ -29,6 +29,9 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
 // what the base is made of, from what has been delivered
 export const MINE_DAYS = 0.4; // days of stock one working ice mine gives back every day
 export const STOCK_MAX = 99;
+export const ICE_TRIP_DAYS = 2; // days of stock one trip of the rover brings home (a sample of ice from the crater, melted and cleaned)
+// the stock after a trip with the rover to the ice
+export const addIce = (state) => ({ ...state, supplyLeft: Math.min(STOCK_MAX, num(state.supplyLeft) + ICE_TRIP_DAYS) });
 export const basis = (have = {}) => ({
   crew: num(have.crew),
   modules: num(have.modules),
