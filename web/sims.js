@@ -1322,6 +1322,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     });
     programmes.append(rb);
   }
+  // the version of this page (the publishing stamps it into the address of the script): small, at the end, to see whether a phone runs an old copy
+  programmes.append(el("small", "sims-ver", `v ${(/[?&]v=(\w+)/.exec(import.meta.url) ?? [])[1] ?? "dev"}`));
   const lw = ramp.querySelector(".sims-fold");
   if (lw) lw.after(depot);
   else ramp.append(depot);

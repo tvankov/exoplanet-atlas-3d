@@ -3607,8 +3607,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     rover.add(cargo);
     const hud = document.createElement("div");
     hud.className = "moon-hud";
-    hud.innerHTML = '<div class="moon-top"><div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-load" hidden><small></small><i><b></b></i></div></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-stick" hidden><i></i></div>';
+    hud.innerHTML = '<div class="moon-top"><div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-load" hidden><small></small><i><b></b></i></div></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-ver"></div><div class="moon-stick" hidden><i></i></div>';
     view.append(hud);
+    // the version of this scene (the publishing stamps it into the address): to see on a phone whether an old copy runs
+    hud.querySelector(".moon-ver").textContent = `v ${(/[?&]v=(\w+)/.exec(import.meta.url) ?? [])[1] ?? "dev"}`;
     const stickEl = hud.querySelector(".moon-stick");
     const knob = stickEl.querySelector("i");
     if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;

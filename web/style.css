@@ -9871,3 +9871,18 @@ button.ch-4 { --ch: 110, 240, 165; }
 .moon-top > .moon-load {
   font-size: 14px;
 }
+/* the version of the page and of the scene, small (to see whether a phone runs an old copy) */
+.sims-ver {
+  display: block;
+  margin: 12px 0 2px;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.45;
+}
+.moon-ver {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  font: 11px system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.5);
+}
