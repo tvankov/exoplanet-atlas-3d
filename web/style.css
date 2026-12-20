@@ -9752,3 +9752,19 @@ button.ch-4 { --ch: 110, 240, 165; }
 .sims-road .sims-chap .sims-step.open i {
   animation: none;
 }
+
+/* the stars of the workshops on the road */
+.sims-stars {
+  display: block;
+  color: #ffd27a;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+.sims-stars.full {
+  color: #ffc94d;
+}
+.sims-hero .sims-more {
+  grid-column: 1 / -1;
+  justify-self: start;
+}

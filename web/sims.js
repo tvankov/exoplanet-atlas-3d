@@ -252,10 +252,10 @@ const DIVE_RATE = 1.3;
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
 // Mission Control as a road in chapters: one card says what is next, the chapters hold the steps (only the one that is going on stands open)
 const FLOW = {
-  en: { next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", low: { power: "Not enough power", supply: "Supplies running low" }, chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research" } },
-  de: { next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", low: { power: "Zu wenig Strom", supply: "Vorräte werden knapp" }, chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung" } },
-  ja: { next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
-  bg: { next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
+  en: { more: "Get the missing stars", next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", low: { power: "Not enough power", supply: "Supplies running low" }, chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research" } },
+  de: { more: "Fehlende Sterne holen", next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", low: { power: "Zu wenig Strom", supply: "Vorräte werden knapp" }, chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung" } },
+  ja: { more: "足りない星を集める", next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究" } },
+  bg: { more: "Събери липсващите звезди", next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука" } },
 };
 // which base it is: the world and the landing site chosen by the orbiter (names as in surveyscene.js); later there will be more than one base
 const BASE_AT = {
@@ -545,6 +545,16 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     const rkDone = !!rk && (rk.done || Object.keys(explorer.getState().sims?.rocket?.done ?? {}).length > 0 || raw.some((x) => x.arrived));
     const steps = rk ? [{ ...rk, built: rkDone, arrived: rkDone, open: true, stage: rkDone ? "arrived" : "build" }, ...raw] : raw;
     counter.textContent = `${steps.filter((x) => x.arrived).length} / ${steps.length}`;
+    // the stars of the workshops (up to 3 for the best test, saved by saveStars in workshop-kit.js); steps without a workshop have none
+    const sv = explorer.getState().sims ?? {};
+    const starsOf = (step) => {
+      if (!step.sim) return null;
+      const all = sv[step.sim]?.stars ?? {};
+      if (step.sim === "rocket") return Math.max(0, ...Object.values(all)); // (any rocket that passed counts, see rkDone)
+      if (step.sim === "moonbase") return Math.max(0, ...Object.entries(all).filter(([k]) => k !== "mars").map(([, v]) => v));
+      return all[step.mission ?? id] ?? 0;
+    };
+    const starLine = (n) => "★".repeat(n) + "☆".repeat(3 - n);
     road.replaceChildren();
     steps.forEach((step, i) => {
       const row = el("button", `sims-step${step.arrived ? " done" : step.open ? " open" : " locked"}`);
@@ -554,7 +564,8 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       // the three stages of a mission: built in the workshop, sent with the rocket, arrived on the Moon
       const pips = el("span", "sims-pips");
       for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ...(step.id === "rocket" ? [] : [["send", plan.stage.arrive, step.arrived]])]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
-      text.append(el("b", "", plan[id].steps[step.id]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
+      const st = step.built || step.arrived ? starsOf(step) : null;
+      text.append(el("b", "", plan[id].steps[step.id]), ...(st == null ? [] : [el("span", `sims-stars${st >= 3 ? " full" : ""}`, starLine(st))]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
       row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 1) : "🔒"), text, el("small", "sims-chip", step.arrived ? (step.id === "rocket" ? plan.done : plan.stage.arrived) : step.stage === "send" ? (step.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : step.open ? plan.stage.buildGo : plan.locked));
       row.addEventListener("click", () => {
         if (step.stage === "send" && step.kind === "survey") {
@@ -591,7 +602,20 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     // the card of the next goal
     hero.replaceChildren();
     const nowStep = steps[nextI];
-    if (!nowStep) hero.append(el("b", "", `🏁 ${ft.done}`));
+    const starSteps = steps.filter((x) => x.sim);
+    const got = starSteps.reduce((n, x) => n + (starsOf(x) ?? 0), 0);
+    const total = `★ ${got}/${starSteps.length * 3}`;
+    if (!nowStep) {
+      hero.append(el("b", "", `🏁 ${ft.done} · ${total}`));
+      // everything is there: the stars still missing are the next goal (the first workshop with less than three)
+      const j = steps.findIndex((x) => x.sim && (starsOf(x) ?? 3) < 3);
+      if (j >= 0) {
+        const go = el("button", "sims-go sims-more", `★ ${ft.more} ›`);
+        go.type = "button";
+        go.addEventListener("click", () => rows[j].click());
+        hero.append(go);
+      }
+    }
     else {
       const pic = el("span", "sims-ico");
       pic.innerHTML = ICONS[STEP_ICON[nowStep.id]] ?? ICONS.rocket; // (fixed markup)
@@ -604,7 +628,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       fill.style.width = `${Math.round((steps.filter((x) => x.arrived).length / steps.length) * 100)}%`;
       bar.append(fill);
       const text = el("div", "sims-hero-text");
-      text.append(el("small", "", ft.next), el("b", "", plan[id].steps[nowStep.id]), bar);
+      text.append(el("small", "", `${ft.next} · ${total}`), el("b", "", plan[id].steps[nowStep.id]), bar);
       hero.append(pic, text, go);
     }
     // the chapters: a head with the count; the rows of a chapter show only when it is open (the one going on is)
