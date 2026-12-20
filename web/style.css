@@ -8251,6 +8251,13 @@ button.rk-next-go {
   top: 46px;
 }
 
+/* on a phone the line stays in its place: held at the top it covered the buttons that scrolled under it ("Zurück zur Startrampe") */
+@media (max-width: 640px) {
+  .rk-next {
+    position: static;
+  }
+}
+
 /* a tab that is not yet needed is dimmed (still a button); the one that has just opened up pulses once */
 button.ch-tab.soon {
   opacity: 0.5;

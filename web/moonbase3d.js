@@ -2180,6 +2180,38 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sticker("LTV", "#f2f2f2", "#1b2a55", 0.8, 0.3, 1.41, 1.7, 0.0, g, Math.PI / 2);
     return g;
   }
+  // the pressurized rover of a Mars base (after NASA's Small Pressurized Rover and the Lunar Cruiser of JAXA and Toyota, a generic design): a
+  // closed cabin in which the crew drives without suits, windows at the front, two suit ports at the back, panels on the roof, six wheels
+  function makePressRover() {
+    const g = new THREE.Group();
+    const K = roverMaterials();
+    const R = 0.8;
+    Object.assign(g.userData, { wheelR: R, hl: 3.3, hw: 2.1, vmax: 18 });
+    bx(2.8, 0.25, 6.6, M.white, 0, 1.4, 0, g); // the chassis
+    bx(2.7, 1.9, 5.2, M.white, 0, 2.5, -0.3, g); // the cabin
+    bx(2.6, 1.0, 0.9, M.white, 0, 2.05, 2.75, g); // the nose, under the windows
+    bx(2.72, 0.14, 5.3, M.dark, 0, 1.62, -0.3, g); // a dark band along the foot of the cabin
+    bx(2.2, 0.62, 0.06, M.window, 0, 2.95, 2.31, g); // the front windows
+    for (const sx of [-1, 1]) bx(0.06, 0.5, 1.3, M.window, sx * 1.36, 2.95, 1.35, g); // and one at each side
+    for (const sx of [-0.62, 0.62]) {
+      // the suit ports: a suit hangs outside on the back wall, the crew climbs in from the cabin
+      bx(0.9, 1.3, 0.1, M.dark, sx, 2.45, -2.95, g);
+      bx(0.62, 0.8, 0.3, M.white, sx, 2.55, -3.1, g);
+    }
+    bx(2.6, 0.08, 4.2, K.cells, 0, 3.5, -0.5, g); // panels on the roof
+    cyl(0.05, 1.6, M.steel, 0.9, 4.2, -2.4, g, 6);
+    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.35, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide }));
+    dish.position.set(0.9, 5.0, -2.4);
+    dish.rotation.x = -2.0;
+    g.add(dish);
+    for (const sx of [-0.8, 0.8]) ball(0.14, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false }), sx, 2.1, 3.22, g, 10);
+    for (const sx of [-1.45, 1.45]) for (const sz of [-2.5, 0, 2.5]) {
+      bx(0.14, 0.6, 0.14, M.steel, sx * 0.9, 1.1, sz, g);
+      wheelOf(g, R, 0.6, sx, sz, K.rubber, 20, 0.34);
+    }
+    sticker("SPR", "#f2f2f2", "#7a2f1b", 0.8, 0.3, 1.37, 2.2, -1.0, g, Math.PI / 2);
+    return g;
+  }
   const ROVER_KINDS = { viper: makeViper, lrv: makeLrv, ltv: makeLtv, lunokhod: makeLunokhod, yutu: makeYutu, pragyan: makePragyan };
   let roverKind = "viper";
   function makeRover(kind = roverKind) {
@@ -2328,7 +2360,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (lived) add(makeDish(), 5, "land", { key: "hub" });
     rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land", { key: "rover" }) : null;
     if (live && (liveHave().ltv ?? 0) > 0) {
-      const car = makeLtv();
+      const car = mars ? makePressRover() : makeLtv(); // (on Mars the crew drives in a closed cabin: the open car of the Moon is not for its cold and dust)
       car.position.set(6, groundY(6, 48), 48);
       car.rotation.y = 0.7;
       anchors.ltv = add(car, 5, "land", { key: "ltv" });
@@ -2489,6 +2521,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     storyUi.hidden = true;
     controls.enabled = true;
     story = null;
+    // back up to the view over the whole base: the film ended close to the new part and low, and the base stood out of the picture (the next
+    // film, if one waits, takes the camera over at once)
+    if (!drive) fly = { t: reducedMotion ? 1 : 0, dur: 2.4, from: camera.position.clone(), fromLook: controls.target.clone(), to: HOME.clone(), look: AIM.clone() };
   };
   function startStory(id) {
     const data = live.stories[id];
@@ -2511,6 +2546,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     storyUi.hidden = false;
     storyUi.querySelector(".mb-story-skip").onclick = endStory;
     controls.enabled = false;
+    fly = null; // (the way back to the overview of a film before)
     return true;
   }
   function stepStory(dt) {
@@ -2742,14 +2778,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   next.className = "uni-primary";
   const dots = document.createElement("span");
   dots.className = "island-guide-dots";
-  const speakStep = () => readAloud(lang, [steps[step].join(". ")], null);
+  const speakStep = () => readAloud(lang, [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")], null);
   const stepBy = (n) => {
     if (goStep(n)) speakStep();
   };
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
@@ -3587,7 +3623,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const DT = DRIVE_TEXT[lang] ?? DRIVE_TEXT.en;
   // the live base stands where Mission Control landed it (the survey), not where the last design of the workshop stood: a design for the equator
   // had made the drive at a polar base the old one without ice
-  const hasIce = () => (live?.site ? !!SITES[mars ? "mars" : live.site()]?.ice : !!design && !!SITES[design.site]?.ice);
+  const hasIce = () => (live?.site ? !!SITES[live.site()]?.ice : !!design && !!SITES[design.site]?.ice);
   const goalPoint = () => {
     if (hasIce()) {
       const far = Math.hypot(ICE.x, ICE.z);

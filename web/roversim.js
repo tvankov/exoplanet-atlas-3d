@@ -28,7 +28,7 @@ export * from "./rover-model.js";
 
 const TEXT = {
   en: {
-    title: "Mars Rover Engineer",
+    title: "Rover Engineer",
     nasa: "NASA's rovers",
     own: "Choose a real rover and send it over the missions. Change a part below and it becomes your own design.",
     rov: {
@@ -68,7 +68,7 @@ const TEXT = {
     forDriving: "left for driving",
     speed: "Speed",
     perSol: "Distance in a sol",
-    sols: "Sols for the mission",
+    sols: "Sols for the mission", solUnit: "sols",
     go: "Send the rover",
     again: "Again",
     verdictOk: "Mission accomplished: the rover reaches the goal in time.",
@@ -112,7 +112,7 @@ const TEXT = {
     sources: "Sources: NASA (Mars fact sheet, 3.71 m/s²; Curiosity, Perseverance, Spirit and Opportunity facts at mars.nasa.gov; RPS). The rest are model assumptions.",
   },
   de: {
-    title: "Mars-Rover",
+    title: "Rover-Werkstatt",
     nasa: "Die Rover der NASA",
     own: "Wähle einen echten Rover und schick ihn durch die Missionen. Änderst du unten ein Teil, wird daraus dein eigener Entwurf.",
     rov: {
@@ -152,7 +152,7 @@ const TEXT = {
     forDriving: "bleiben zum Fahren",
     speed: "Geschwindigkeit",
     perSol: "Strecke an einem Sol",
-    sols: "Sol für die Mission",
+    sols: "Sol für die Mission", solUnit: "Sol",
     go: "Rover losschicken",
     again: "Nochmal",
     verdictOk: "Mission geschafft: Der Rover erreicht das Ziel rechtzeitig.",
@@ -196,7 +196,7 @@ const TEXT = {
     sources: "Quellen: NASA (Mars-Datenblatt, 3,71 m/s²; Fakten zu Curiosity, Perseverance, Spirit und Opportunity auf mars.nasa.gov; RPS). Der Rest sind Modellannahmen.",
   },
   ja: {
-    title: "火星探査車",
+    title: "探査車の工房",
     nasa: "NASAの探査車",
     own: "実際の探査車を選んでミッションに送り出そう。下の部品を変えると、あなた自身の設計になります。",
     rov: {
@@ -236,7 +236,7 @@ const TEXT = {
     forDriving: "走行に使える",
     speed: "速さ",
     perSol: "1ソルに進む距離",
-    sols: "ミッションのソル数",
+    sols: "ミッションのソル数", solUnit: "ソル",
     go: "探査車を送り出す",
     again: "もう一度",
     verdictOk: "ミッション達成：探査車は時間内にゴールに着きます。",
@@ -280,7 +280,7 @@ const TEXT = {
     solveSum: (kg, sols, max) => `合計 ${kg} kg（着陸システムは最大1,100 kg）。${max}ソル中${sols}ソルで着きます。`,
   },
   bg: {
-    title: "Марсоход",
+    title: "Работилница за роувъри",
     nasa: "Марсоходите на НАСА",
     own: "Избери истински марсоход и го изпрати по мисиите. Смениш ли част отдолу, той става твой собствен проект.",
     rov: {
@@ -320,7 +320,7 @@ const TEXT = {
     forDriving: "остават за каране",
     speed: "Скорост",
     perSol: "Път за сол",
-    sols: "Сола за мисията",
+    sols: "Сола за мисията", solUnit: "сола",
     go: "Изпрати ровъра",
     again: "Пак",
     verdictOk: "Мисията е изпълнена: роувърът стига целта навреме.",
@@ -544,6 +544,8 @@ export function roverWidget(lang, store, hooks = {}) {
   const root = el("div", "sun-play rocket-sim rov-sim");
   // on the Moon a "sol" is an Earth day
   const inDays = (s) => (challenge.body === "moon" ? tx.earthDays.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+  // what a row asks for, in the language of the page and in days on the Moon (the model gives the unit "sols": "≤ 14 sols" stood on the Moon)
+  const goalOf = (c) => (c?.goal?.unit === "sols" ? inDays(goalText(c, nf).replace(/sols$/, tx.solUnit)) : goalText(c, nf));
 
   // the picture
   const view = stage3d({ height: 300, label: tx.title, clear: 0x1b1210 });
@@ -842,9 +844,9 @@ export function roverWidget(lang, store, hooks = {}) {
     if (act.follow(design)) drawList();
     const marks = r.checks.map((c) => [c.ok, tx.rows[c.id]]);
     marks.push([saved(), savedText(lang).row]);
-    missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalText(r.checks[i], nf)]));
+    missions.tick(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalOf(r.checks[i])]));
     ready.say(marks, tx.go);
-    next.say(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalText(r.checks[i], nf)]), () => leadTo(go, hooks.showTest));
+    next.say(marks.map((m, i) => [...m, () => goTo(r.checks[i]?.id ?? "saved"), goalOf(r.checks[i])]), () => leadTo(go, hooks.showTest));
   }
   const saveNow = () => {
     if (!act.id) {
@@ -894,7 +896,7 @@ export function roverWidget(lang, store, hooks = {}) {
             [rt.reserve, tx.star2, () => goTo(r.a.obstacleM < challenge.obstacleM * MARGIN.obstacle ? "obstacle" : "time")],
             [rt.light, tx.star3(nf(Math.round(rt.limitKg))), () => goTo("mass")],
           ]
-        : [...r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalText(c, nf)]), [saved(), savedText(lang).row, () => goTo("saved")]],
+        : [...r.checks.map((c) => [c.ok, tx.rows[c.id], () => goTo(c.id), goalOf(c)]), [saved(), savedText(lang).row, () => goTo("saved")]],
     });
     if (ok) saveStars(store, challenge.id, rt.stars);
     result.card.scrollIntoView({ behavior: "smooth", block: "nearest" });

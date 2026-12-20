@@ -1026,14 +1026,14 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   next.className = "uni-primary";
   const dots = document.createElement("span");
   dots.className = "island-guide-dots";
-  const speakStep = () => readAloud(lang, [steps[step].join(". ")], null);
+  const speakStep = () => readAloud(lang, [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")], null);
   const stepBy = (n) => {
     if (goStep(n)) speakStep();
   };
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];

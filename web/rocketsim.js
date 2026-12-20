@@ -843,7 +843,9 @@ export function rocketWidget(lang, store, hooks = {}) {
   const guideText = el("p", "rk-guide-text");
   const guideHead = el("div", "rk-card-head");
   guideHead.append(el("h4", "", tx.guideTitle));
-  guide.append(guideHead, el("p", "rk-goal-line", tx.guideGoal), partsFigure("rocket", lang), guideSteps, guideText);
+  // the goal line names the open mission ("Schicke 27 t auf den Weg zum Mond"), not always the first one (the orbit of the Earth)
+  const goalLine = el("p", "rk-goal-line", tx.chGoal[challenge.id] ?? tx.guideGoal);
+  guide.append(guideHead, goalLine, partsFigure("rocket", lang), guideSteps, guideText);
   foldable(guide, guideHead, "guide", !!store.get().last && Object.keys(store.get().done ?? {}).length > 0);
   const drawGuide = () => {
     guideSteps.replaceChildren(
@@ -881,6 +883,7 @@ export function rocketWidget(lang, store, hooks = {}) {
   const selectChallenge = (c) => {
     solveNote.hidden = true;
     challenge = c;
+    goalLine.textContent = tx.chGoal[c.id] ?? tx.guideGoal;
     const built = store.get().built?.[c.id]; // what was built for this mission before comes back, and its saved design is chosen
     if (built) {
       design = clean(built);

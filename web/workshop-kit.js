@@ -483,11 +483,17 @@ export function nextBar(lang) {
     const open = items.filter(([ok]) => !ok);
     if (!gate.chosen && gate.show) open.unshift([false, t.pick, () => gate.show(1)]); // no mission chosen yet: that comes first
     const m = box.mission?.();
-    if (m === "all" && gate.chosen) {
+    if (m === "all" && gate.chosen && !fromControl) {
       box.hidden = true; // every mission is done: nothing left to point at
       return;
     }
     box.hidden = false;
+    if (m && fromControl) {
+      // opened from Mission Control: the way on is back there (to send what was built), not the next exercise of this workshop
+      box.className = "rk-next go";
+      box.replaceChildren(el("small", "", t.nextM), button("rk-next-go", BACK[lang] ?? BACK.en, backToControl));
+      return;
+    }
     if (m && m !== "all") {
       box.className = "rk-next go";
       box.replaceChildren(el("small", "", t.nextM), button("rk-next-go", `${m.name} →`, m.go));
@@ -554,6 +560,8 @@ export function dropLost(store, clean) {
 // (send what was built).
 let fromControl = false;
 export const setFromControl = (v) => (fromControl = !!v);
+// (the button of the bar closes the workshop and opens Mission Control; the plain close ends at the map)
+const backToControl = () => (document.querySelector(".island-mission") ?? document.querySelector(".island-close"))?.click();
 const BACK = {
   en: "← Back to the mission",
   de: "← Zurück zur Mission",
@@ -585,7 +593,7 @@ export function resultCard() {
       c.append(todo);
     }
     if (fromControl && stars >= 1) {
-      const back = button("rk-next-go rk-back", BACK[kit.lang] ?? BACK.en, () => (document.querySelector(".island-mission") ?? document.querySelector(".island-close"))?.click()); // (the button of the bar closes the workshop and opens Mission Control; the plain close ends at the map)
+      const back = button("rk-next-go rk-back", BACK[kit.lang] ?? BACK.en, backToControl);
       c.append(el("div", "rk-todo rk-backrow", ""));
       c.lastChild.append(back);
     }

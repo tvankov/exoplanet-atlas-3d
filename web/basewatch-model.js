@@ -10,6 +10,7 @@ export const DAY_MS = 30000; // one day on the base lasts 30 seconds of play
 export const START = { energy: 100, air: 100, health: 100 };
 export const CHANCE_PER_DAY = 0.09; // about one incident every 11 days of play (every 5 or 6 minutes)
 export const LOG_MAX = 8;
+export const CALM_DAYS = 3; // the first days of a new base pass without a chance incident: the crew settles in, the player looks around first
 
 // per incident: what suffers every day it stays open (dmg), what a flight must bring (needs), and the price of the crew's own repair
 // (crew: needs this many people, costs health). `when` says whether it can happen to this base.
@@ -184,7 +185,7 @@ export function step(state, have, rng = Math.random) {
     for (const [k, v] of Object.entries(INCIDENTS[s.incident.id].dmg)) s[k] = clamp(num(s[k]) - v);
   } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0 && gain + air < 1) {
     s.incident = { id: "stock", since: s.day };
-  } else if (rng() < CHANCE_PER_DAY) {
+  } else if (s.day > CALM_DAYS && rng() < CHANCE_PER_DAY) {
     const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(ice ? b : { ...b, mine: 0 }));
     if (ids.length) s.incident = { id: ids[Math.floor(rng() * ids.length) % ids.length], since: s.day };
   }

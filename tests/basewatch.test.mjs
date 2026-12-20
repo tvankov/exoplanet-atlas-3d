@@ -1,7 +1,7 @@
 // Tests of the reports from the base (web/basewatch-model.js). Run with: node --test tests/
 import test from "node:test";
 import assert from "node:assert/strict";
-import { running, fresh, step, advance, repairByCrew, deliverTo, addSupply, crewCan, INCIDENTS, DAY_MS } from "../web/basewatch-model.js";
+import { running, fresh, step, advance, repairByCrew, deliverTo, addSupply, crewCan, INCIDENTS, DAY_MS, CALM_DAYS } from "../web/basewatch-model.js";
 
 const have = { crew: 4, modules: 3, solar: 100, battery: 200, supply: 30, rover: 1 };
 
@@ -20,7 +20,7 @@ test("a quiet day: the stock gets smaller by one day, nothing happens", () => {
 });
 
 test("an incident opens by chance, only one that can happen to this base, and hurts every day it stays", () => {
-  let s = step(fresh(have), have, () => 0.0); // chance hits, the first kind
+  let s = step(fresh(have, CALM_DAYS), have, () => 0.0); // chance hits, the first kind (after the quiet first days)
   assert.ok(s.incident);
   assert.ok(INCIDENTS[s.incident.id].when({ crew: 4, modules: 3, solar: 100, battery: 200, supply: 30, rover: 1, reactor: 0, mine: 0 }));
   const id = s.incident.id;
@@ -30,9 +30,18 @@ test("an incident opens by chance, only one that can happen to this base, and hu
   assert.equal(s[k], before - v);
 });
 
+test("the first days of a new base are quiet: no chance incident, even when the chance hits", () => {
+  let s = fresh(have);
+  for (let d = 1; d <= CALM_DAYS; d++) {
+    s = step(s, have, () => 0.0);
+    assert.equal(s.incident, null);
+  }
+  assert.ok(step(s, have, () => 0.0).incident);
+});
+
 test("without a reactor there is no reactor fault", () => {
   for (let i = 0; i < 50; i++) {
-    const s = step(fresh(have), have, () => i / 50 === 0 ? 0 : (i % 7) / 100);
+    const s = step(fresh(have, CALM_DAYS), have, () => i / 50 === 0 ? 0 : (i % 7) / 100);
     assert.notEqual(s.incident?.id, "reactor");
     assert.notEqual(s.incident?.id, "drill");
   }
@@ -82,7 +91,7 @@ test("time: days come one at a time, at most a few in one go, and the rest of a 
   assert.equal(Math.round(a.state.rest), DAY_MS / 2);
   const b = advance(s0, have, DAY_MS * 100, () => 0.99, 5);
   assert.equal(b.state.day, 5);
-  const c = advance(s0, have, DAY_MS, () => 0);
+  const c = advance(fresh(have, CALM_DAYS), have, DAY_MS, () => 0);
   assert.ok(c.opened);
 });
 

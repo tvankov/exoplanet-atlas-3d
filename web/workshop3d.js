@@ -27,7 +27,7 @@ import { diveIntro, mapGate } from "./dive-intro.js";
 const TEXT = {
   en: {
     sat: { title: "Satellite workshop on the island", sign: "SATELLITE WORKSHOP" },
-    rov: { title: "Mars rover workshop on the island", sign: "MARS ROVER WORKSHOP" },
+    rov: { title: "Rover workshop on the island", sign: "ROVER WORKSHOP" },
     close: "Close",
     skip: "Skip",
     model: "Play model: the island and the hall are made up, and sizes in the picture are not to scale. The numbers use real NASA values and model assumptions (see the simulation).",
@@ -56,7 +56,7 @@ const TEXT = {
   },
   de: {
     sat: { title: "Satelliten-Werkstatt auf der Insel", sign: "SATELLITEN-WERKSTATT" },
-    rov: { title: "Mars-Rover-Werkstatt auf der Insel", sign: "MARS-ROVER-WERKSTATT" },
+    rov: { title: "Rover-Werkstatt auf der Insel", sign: "ROVER-WERKSTATT" },
     close: "Schließen",
     skip: "Überspringen",
     model: "Spielmodell: Die Insel und die Halle sind erfunden, Größen im Bild sind nicht maßstäblich. Die Zahlen nutzen echte NASA-Werte und Modellannahmen (siehe Simulation).",
@@ -1363,7 +1363,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   const dots = document.createElement("span");
   dots.className = "island-guide-dots";
   // every step the visitor opens is read aloud (only with a voice on the device, and only while the voice switch of the page is on)
-  const speakStep = () => readAloud(lang, [steps[step].join(". ")], null);
+  const speakStep = () => readAloud(lang, [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")], null);
   const stepBy = (n) => {
     const before = step;
     goStep(n);
@@ -1372,7 +1372,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   prev.addEventListener("click", () => stepBy(step - 1));
   next.addEventListener("click", () => stepBy(step + 1));
   gRow.append(prev, dots, next);
-  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ")])); // start and stop the reading
+  gHead.append(gTitle, readToggle(lang, () => [steps[step].join(". ").replace(/([?!.])\. /g, "$1 ")])); // start and stop the reading
   guide.append(gHead, gText, gRow);
   function drawGuide() {
     const [name, text] = steps[step];
