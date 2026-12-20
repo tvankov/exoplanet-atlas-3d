@@ -814,7 +814,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     message.hidden = false;
     // the start of a mission (mission control): after a moment in orbit the film goes on to the base (opts.mission.onDone)
     // film: a moment in orbit, then the way to the Moon (the Earth shrinks behind, the Moon grows ahead), then the base
-    if (film) setTimeout(() => startTransfer(p), 1800);
+    if (film) setTimeout(() => startTransfer(p), 500);
   }
   // the way to the Moon. Not to scale (the real distance is 30 Earth diameters): the Moon is 27 Earth radii away and 0.27 of the Earth's size
   let trans = null; // { t, from, to, moon }
@@ -828,7 +828,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     const moon = new THREE.Mesh(new THREE.SphereGeometry(moonR, 64, 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
     moon.position.copy(moonAt);
     space.add(moon);
-    trans = { t: 0, dur: 11, from: from.clone(), to: moonAt.clone().addScaledVector(dir, -(moonR + 900)), dir, moon };
+    trans = { t: 0, dur: 5.5, from: from.clone(), to: moonAt.clone().addScaledVector(dir, -(moonR + 900)), dir, moon };
     message.textContent = opts.mission?.caption || tx.orbit;
     fade.style.background = "#000";
   }
@@ -1044,7 +1044,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       orbit.fade = Math.max(0, orbit.fade - dt / 1.2);
       fade.style.opacity = String(orbit.fade);
     } else if (flight && rocket) {
-      flight.t += dt;
+      flight.t += film ? dt * 1.7 : dt; // the film of a mission runs faster: the way up is shortened
       const a = flight.analysis;
       const stagesData = rocket.userData.stages;
       // the countdown: the numbers, then "liftoff" for a moment
@@ -1134,8 +1134,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
         // fast enough for an orbit: a moment after the flight, on into space
         if (share >= 1 && a.dv >= ORBIT_MS) {
           flight.after = (flight.after ?? 0) + dt;
-          fade.style.opacity = String(Math.min(1, Math.max(0, (flight.after - 1.5) / 0.8)));
-          if (flight.after >= 2.3) enterOrbit();
+          const end = film ? 0.5 : 2.3; // (the film leaves for the Moon sooner)
+          fade.style.opacity = String(Math.min(1, Math.max(0, (flight.after - (end - 0.8)) / 0.8)));
+          if (flight.after >= end) enterOrbit();
         }
       }
     }

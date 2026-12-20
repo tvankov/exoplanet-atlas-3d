@@ -421,6 +421,7 @@ function applyBooking(c, id, rocketId, loading) {
   else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
   if (b) (c.base ??= {})[id] = b;
 }
+const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
 const FILL_TEXT = { en: "Fill all", de: "Alles füllen", ja: "すべて積む", bg: "Напълни всичко" };
 const FILL_TIP = { en: "Loads everything that is still missing", de: "Lädt alles, was noch fehlt", ja: "足りないものをすべて積みます", bg: "Товари всичко, което още липсва" };
 let watchPlan = null;
@@ -475,7 +476,6 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   const LOCKED = new Set(["mars"]);
 
 const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when their mission is open
-const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home before it can fly the next mission
   for (const id of Object.keys(PROGRAMMES)) {
     if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
