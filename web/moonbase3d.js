@@ -495,8 +495,14 @@ function makeMoon(rnd) {
   return { geo, groundY };
 }
 
-function makeRocks(groundY, rnd, tex) {
-  const N = 1700; // the last 800 lie along the rim of the big crater
+// What the scene draws, by the weight of the device. A computer has everything; a phone starts lean (a phone closed the page while the base was built).
+// What was left out can be switched on again through the address: ?mb=shadow,bloom,rocks (or ?mb=all), one by one, to see what a phone still carries.
+const MB_PHONE = Math.min(window.innerWidth, window.innerHeight) < 700;
+const MB_FLAGS = new Set(((/[?&]mb=([a-z,]*)/.exec(location.search) ?? [])[1] ?? "").split(","));
+const MB_ON = (name) => !MB_PHONE || MB_FLAGS.has(name) || MB_FLAGS.has("all");
+const MB = { shadow: MB_ON("shadow"), bloom: MB_ON("bloom"), rocks: MB_ON("rocks") };
+function makeRocks(groundY, rnd, tex, N = 1700) {
+  // N: the last 800 lie along the rim of the big crater
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -724,6 +730,12 @@ const EDIT_TEXT = {
   bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
 };
 // the overview of the live base: the numbers of the base and one card for every building (tap: the camera flies there and the card of the building opens)
+const GFX_TEXT = {
+  en: { head: "Extras for a strong device", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "Shadows", bloom: "Glow", rocks: "Many rocks" }, on: "on · tap to switch off", off: "tap to load", busy: "loading …" },
+  de: { head: "Extras für ein starkes Gerät", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "Schatten", bloom: "Leuchten", rocks: "Viele Felsen" }, on: "an · tippen zum Ausschalten", off: "tippen zum Nachladen", busy: "lädt …" },
+  ja: { head: "高性能な端末向けの追加機能", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "影", bloom: "輝き", rocks: "たくさんの岩" }, on: "オン · タップでオフ", off: "タップして読み込み", busy: "読み込み中 …" },
+  bg: { head: "Допълнения за мощно устройство", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "Сенки", bloom: "Сияние", rocks: "Много скали" }, on: "включено · докосни за изключване", off: "докосни за зареждане", busy: "зарежда …" },
+};
 const OV_TEXT = {
   en: {
     stats: { day: "Day", power: "Power", air: "Air", crew: "Crew", stock: "Stock" }, days: "days", none: "The base has not started yet.", buildings: "Buildings", tap: "Tap a building: it shows what it can do.",
@@ -860,7 +872,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   renderer.setPixelRatio(Math.min(phone ? 1.35 : 2, window.devicePixelRatio || 1)); // (an iPhone has 3: a lower value keeps the pictures small)
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = MB.shadow;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
@@ -868,7 +880,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 32000);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: phone ? 0 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0));
+  const firstBloom = MB.bloom ? new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0) : null;
+  if (firstBloom) composer.addPass(firstBloom);
   composer.addPass(new OutputPass());
   const resize = () => {
     const w = view.clientWidth;
@@ -893,7 +906,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const earthDir = dirOf(EARTH_AZ, 9); // near the south pole the Earth never rises far above the horizon
   const sunDir = dirOf(SUN_AZ, 12);
   const sun = new THREE.DirectionalLight(0xfff3e2, 4.4);
-  sun.castShadow = true;
+  sun.castShadow = MB.shadow;
   const smallGpu = DEV || Math.min(window.innerWidth, window.innerHeight) < 700; // a phone gets a smaller shadow map
   sun.shadow.mapSize.set(smallGpu ? 2048 : 4096, smallGpu ? 2048 : 4096);
   Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 700 });
@@ -1103,7 +1116,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const ground = new THREE.Mesh(moon.geo, groundMat);
   ground.receiveShadow = true;
   scene.add(ground);
-  const rocks = makeRocks(moon.groundY, rnd, regolith);
+  let rocks = makeRocks(moon.groundY, rnd, regolith, MB.rocks ? 1700 : 260);
   scene.add(rocks);
   if (mars) {
     // the same ground and rocks, in the rust colour of Mars
@@ -1111,6 +1124,34 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     rocks.traverse((o) => o.isMesh && o.material.color.set(0x9a5a3e));
   }
   const groundY = moon.groundY;
+  // what a phone left out at first, loaded on demand (the placeholders of the panel call these; on a computer all of it is on from the start)
+  let bloomPass = firstBloom;
+  const gfx = {
+    shadow: (on) => {
+      MB.shadow = on;
+      renderer.shadowMap.enabled = on;
+      sun.castShadow = on;
+      if (!on && sun.shadow.map) (sun.shadow.map.dispose(), (sun.shadow.map = null));
+      scene.traverse((o) => {
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.needsUpdate = true; // (the shaders change with the shadows)
+      });
+    },
+    bloom: (on) => {
+      MB.bloom = on;
+      if (on) (bloomPass ??= new UnrealBloomPass(new THREE.Vector2(2, 2), 0.35, 0.5, 3.0)), composer.insertPass(bloomPass, 1);
+      else if (bloomPass) (composer.removePass(bloomPass), bloomPass.dispose?.(), (bloomPass = null));
+    },
+    rocks: (on) => {
+      MB.rocks = on;
+      const fresh = makeRocks(moon.groundY, mulberry32(20261213), regolith, on ? 1700 : 260);
+      if (mars) fresh.traverse((o) => o.isMesh && o.material.color.set(0x9a5a3e));
+      scene.remove(rocks);
+      rocks.geometry.dispose();
+      rocks.material.dispose();
+      rocks = fresh;
+      scene.add(rocks);
+    },
+  };
   // the name of the big crater, on a board that always faces the camera
   const iceSign = (() => {
     const c = document.createElement("canvas");
@@ -2912,11 +2953,42 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         grid.append(c);
       }
     }
+    // the parts a phone does not carry at first: placeholders that look like a hologram scan; a tap loads the real thing (and a second tap takes it away)
+    const slots = document.createElement("div");
+    slots.className = "mb-gfx";
+    if (MB_PHONE) {
+      const G = GFX_TEXT[lang] ?? GFX_TEXT.en;
+      const head = document.createElement("p");
+      head.className = "mb-gfx-head";
+      head.textContent = G.head;
+      slots.append(head);
+      for (const key of ["shadow", "bloom", "rocks"]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        const paint = () => {
+          b.className = "mb-gfx-slot " + (MB[key] ? "on" : "off");
+          b.innerHTML = `<span class="ic"></span><b></b><small></small>`;
+          b.querySelector(".ic").textContent = G.icon[key];
+          b.querySelector("b").textContent = G.name[key];
+          b.querySelector("small").textContent = MB[key] ? G.on : G.off;
+        };
+        paint();
+        b.addEventListener("click", () => {
+          if (b.classList.contains("busy")) return;
+          const turnOn = !MB[key];
+          b.className = "mb-gfx-slot busy";
+          b.querySelector("small").textContent = G.busy;
+          // two frames of rest, so that the placeholder is seen before the work (and the graphics card gets its breath)
+          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => (gfx[key](turnOn), paint()), 60)));
+        });
+        slots.append(b);
+      }
+    }
     const onBaseDay = () => info.isConnected && drawLive();
     window.addEventListener("basewatch", onBaseDay);
     cleanups.push(() => window.removeEventListener("basewatch", onBaseDay));
     drawLive();
-    info.append(note, stats, grid, list);
+    info.append(note, stats, grid, slots, list);
     // edit mode: the player arranges the parts of the base as they like (saved with the base; "reset" brings the standard places back)
     const E = EDIT_TEXT[lang] ?? EDIT_TEXT.en;
     const bar = document.createElement("div");

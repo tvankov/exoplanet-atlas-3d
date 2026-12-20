@@ -9413,3 +9413,78 @@ button.ch-tab.nudge {
 .sims-fold > summary .sims-fill:hover {
   background: rgba(60, 170, 120, 0.4);
 }
+
+/* the placeholders for what a phone loads later (moonbase3d.js): a hologram scan that moves while it waits */
+.mb-gfx {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mb-gfx-head {
+  margin: 0;
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8fb4ff;
+}
+.mb-gfx-slot {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(127, 180, 255, 0.6);
+  background: repeating-linear-gradient(135deg, rgba(60, 100, 190, 0.14) 0 8px, rgba(60, 100, 190, 0.05) 8px 16px);
+  color: #cfe0ff;
+  font: inherit;
+  cursor: pointer;
+}
+.mb-gfx-slot .ic {
+  grid-row: 1 / 3;
+  font-size: 26px;
+  text-align: center;
+  filter: grayscale(0.7) drop-shadow(0 0 6px rgba(127, 180, 255, 0.8));
+}
+.mb-gfx-slot small {
+  opacity: 0.75;
+}
+.mb-gfx-slot.off::after,
+.mb-gfx-slot.busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(150, 200, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: mb-gfx-scan 2.6s linear infinite;
+  pointer-events: none;
+}
+.mb-gfx-slot.busy {
+  border-style: solid;
+  border-color: #7fd0ff;
+  animation: mb-gfx-pulse 0.9s ease-in-out infinite;
+}
+.mb-gfx-slot.busy::after {
+  animation-duration: 0.9s;
+}
+.mb-gfx-slot.on {
+  border: 1px solid rgba(110, 230, 170, 0.7);
+  background: rgba(50, 160, 110, 0.16);
+}
+.mb-gfx-slot.on .ic {
+  filter: drop-shadow(0 0 6px rgba(110, 230, 170, 0.9));
+}
+@keyframes mb-gfx-scan {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes mb-gfx-pulse {
+  50% {
+    box-shadow: 0 0 14px rgba(127, 208, 255, 0.7);
+  }
+}
