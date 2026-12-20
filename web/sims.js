@@ -429,7 +429,7 @@ let watchPlan = null;
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
 const incidentText = (wt, programme, id) => wt.inc[id === "dust" && programme === "mars" ? "dustMars" : id];
 // with ?mond2 a small badge says that the test scene is switched on (so that one can see that the page is the new one and not an old copy)
-if (/[?&]mond2(&|$)/.test(location.search) && !document.getElementById("mond2-badge")) {
+if (typeof document !== "undefined" && /[?&]mond2(&|$)/.test(location.search) && !document.getElementById("mond2-badge")) {
   const badge = document.createElement("div");
   badge.id = "mond2-badge";
   badge.textContent = "TEST mond2 aktiv";
