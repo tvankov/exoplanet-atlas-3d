@@ -9348,13 +9348,35 @@ button.ch-tab.nudge {
   font-size: 0.95rem;
 }
 
-/* the card of a building on the live base (tap the ice mine) */
-.mb-act { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(340px, calc(100% - 24px)); z-index: 6; padding: 12px 14px; border-radius: 14px; background: rgba(12, 18, 32, 0.92); border: 1px solid rgba(159, 208, 255, 0.35); color: #e8f0ff; display: grid; gap: 8px; font-size: 13px; }
+/* the card of a building on the live base (tap a building or a card of the overview) */
+.mb-act { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(380px, calc(100% - 20px)); z-index: 6; padding: 14px 16px 14px; border-radius: 18px; background: linear-gradient(160deg, rgba(16, 26, 46, 0.95), rgba(8, 12, 24, 0.96)); border: 1px solid rgba(143, 200, 255, 0.35); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08); color: #e8f0ff; display: grid; gap: 9px; font-size: 13px; backdrop-filter: blur(8px); }
 .mb-act[hidden] { display: none; }
-.mb-act b { font-size: 15px; color: #bfe6ff; }
-.mb-act p { margin: 0; line-height: 1.4; color: #c4d2ea; }
+.mb-act-head { display: flex; align-items: center; gap: 10px; padding-right: 26px; }
+.mb-act-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 22px; background: rgba(74, 168, 255, 0.16); border: 1px solid rgba(143, 200, 255, 0.3); }
+.mb-act-head b { font-size: 16px; color: #d6ecff; flex: 1; }
+.mb-act-head em { font-style: normal; font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(125, 255, 154, 0.14); color: #8dffa8; border: 1px solid rgba(125, 255, 154, 0.35); white-space: nowrap; }
+.mb-act p { margin: 0; line-height: 1.45; color: #c4d2ea; }
+.mb-act p.mb-act-rule { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: #aebfdc; font-size: 12px; }
 .mb-act small { color: #ffb86b; }
-.mb-act-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: #9fb4d8; font-size: 20px; cursor: pointer; }
-.mb-act-go { border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 600; background: #4aa8ff; color: #04101f; cursor: pointer; }
-.mb-act-go:disabled { opacity: 0.4; cursor: not-allowed; }
-.mb-act small.ok { color: #7dff9a; }
+.mb-act small.ok { color: #7dff9a; font-weight: 600; }
+.mb-act-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: #9fb4d8; font-size: 22px; cursor: pointer; line-height: 1; }
+.mb-act-go { border: 0; border-radius: 12px; padding: 11px 14px; font-weight: 700; font-size: 14px; background: linear-gradient(180deg, #5db4ff, #3a8fe0); color: #04101f; cursor: pointer; box-shadow: 0 4px 14px rgba(58, 143, 224, 0.4); }
+.mb-act-go:hover:not(:disabled) { filter: brightness(1.1); }
+.mb-act-go:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+/* the overview of the live base: the numbers and a card for every building */
+.mb-ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.mb-ov-tile { padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09); display: grid; gap: 3px; }
+.mb-ov-tile small { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #8fa3c6; }
+.mb-ov-tile b { font-size: 17px; color: #e8f4ff; }
+.mb-ov-tile i { display: block; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.mb-ov-tile u { display: block; height: 100%; border-radius: 3px; background: #6fe08a; text-decoration: none; }
+.mb-ov-tile.warn u { background: #ffc24d; }
+.mb-ov-tile.bad u { background: #ff6b5e; }
+.mb-ov-tile.bad { border-color: rgba(255, 107, 94, 0.5); }
+.mb-ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.mb-ov-card { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; text-align: left; padding: 9px 11px; border-radius: 14px; background: linear-gradient(160deg, rgba(40, 62, 104, 0.45), rgba(20, 30, 54, 0.55)); border: 1px solid rgba(143, 200, 255, 0.2); color: #e8f0ff; cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
+.mb-ov-card:hover { transform: translateY(-1px); border-color: rgba(143, 200, 255, 0.55); }
+.mb-ov-card .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 19px; background: rgba(74, 168, 255, 0.15); }
+.mb-ov-card b { font-size: 13px; }
+.mb-ov-card small { font-size: 11px; color: #9fb4d8; }

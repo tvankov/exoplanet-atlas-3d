@@ -720,6 +720,37 @@ const EDIT_TEXT = {
   ja: { drive: { rover: "ローバーを運転", ltv: "月面車を運転" }, stopDrive: "運転をやめる", edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
   bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
 };
+// the overview of the live base: the numbers of the base and one card for every building (tap: the camera flies there and the card of the building opens)
+const OV_TEXT = {
+  en: {
+    stats: { day: "Day", power: "Power", air: "Air", crew: "Crew", stock: "Stock" }, days: "days", none: "The base has not started yet.", buildings: "Buildings", tap: "Tap a building: it shows what it can do.",
+    state: { ready: "ready", landed: "landed", growing: (p) => `growing ${p} %`, ripe: "ripe", empty: "not planted", crew: (c, m) => `${c} crew · ${m} modules` },
+    name: { hub: "Living modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", farm: "Greenhouse", scope: "Radio telescope", rover: "Rover", ltv: "Moon car", lander: "Landing pad" },
+    desc: { hub: "Here the crew lives and sleeps. Every module holds air for four people and is the heart of the base.", solar: "Panels make power in the sunlight. In the long night of the Moon they stand still: then the batteries carry the base.", battery: "Stores the power of the day for the night, which lasts 14 days at the equator and almost as long at the pole.", reactor: "A small fission reactor makes power day and night, whatever the Sun does (NASA Fission Surface Power).", mine: "Heats ice from the crater and makes water and air. A working mine feeds the stock.", farm: "Plants make fresh food and oxygen. They need water and a few days of time.", scope: "A radio telescope on the far side listens to the early universe: no noise from Earth reaches it there.", rover: "A small rover for the way to the crater. It brings samples of ice to the base.", ltv: "An open car for two astronauts, for longer ways than the rover.", lander: "Here the rockets land and take off. Cargo is unloaded here." },
+    drive: "Drive it",
+  },
+  de: {
+    stats: { day: "Tag", power: "Strom", air: "Luft", crew: "Crew", stock: "Vorrat" }, days: "Tage", none: "Die Basis hat noch nicht begonnen.", buildings: "Gebäude", tap: "Tippe ein Gebäude an: es zeigt, was es kann.",
+    state: { ready: "bereit", landed: "gelandet", growing: (p) => `wächst ${p} %`, ripe: "reif", empty: "nicht gepflanzt", crew: (c, m) => `${c} Crew · ${m} Module` },
+    name: { hub: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", farm: "Gewächshaus", scope: "Radioteleskop", rover: "Rover", ltv: "Mondauto", lander: "Landeplatz" },
+    desc: { hub: "Hier wohnt und schläft die Crew. Jedes Modul hält Luft für vier Menschen und ist das Herz der Basis.", solar: "Die Panele machen Strom im Sonnenlicht. In der langen Mondnacht stehen sie still: dann tragen die Batterien die Basis.", battery: "Speichert den Strom des Tages für die Nacht, die am Äquator 14 Tage dauert und am Pol fast so lang.", reactor: "Ein kleiner Spaltreaktor macht Tag und Nacht Strom, egal was die Sonne tut (NASA Fission Surface Power).", mine: "Erhitzt Eis aus dem Krater und macht Wasser und Luft. Eine Mine, die läuft, füllt den Vorrat.", farm: "Pflanzen machen frisches Essen und Sauerstoff. Sie brauchen Wasser und ein paar Tage Zeit.", scope: "Ein Radioteleskop auf der Rückseite lauscht dem frühen Universum: dort erreicht es kein Lärm von der Erde.", rover: "Ein kleiner Rover für den Weg zum Krater. Er bringt Eisproben zur Basis.", ltv: "Ein offenes Auto für zwei Astronauten, für weitere Wege als der Rover.", lander: "Hier landen und starten die Raketen. Hier wird die Fracht ausgeladen." },
+    drive: "Fahren",
+  },
+  ja: {
+    stats: { day: "日", power: "電力", air: "空気", crew: "乗員", stock: "備蓄" }, days: "日", none: "基地はまだ始まっていません。", buildings: "建物", tap: "建物をタップすると、できることが表示されます。",
+    state: { ready: "準備完了", landed: "着陸済み", growing: (p) => `成長中 ${p} %`, ripe: "実った", empty: "未植え", crew: (c, m) => `乗員${c}人 · モジュール${m}` },
+    name: { hub: "居住モジュール", solar: "太陽電池", battery: "バッテリー", reactor: "原子炉", mine: "氷の採掘機", farm: "温室", scope: "電波望遠鏡", rover: "ローバー", ltv: "月面車", lander: "着陸台" },
+    desc: { hub: "乗員が暮らし、眠る場所。基地の心臓部です。", solar: "日光で電力を作ります。長い夜は止まり、バッテリーが基地を支えます。", battery: "昼の電力を夜のために貯めます。", reactor: "小さな原子炉が昼も夜も電力を作ります。", mine: "クレーターの氷から水と空気を作り、備蓄を満たします。", farm: "植物が新鮮な食べ物と酸素を作ります。水と数日が必要です。", scope: "裏側の電波望遠鏡が初期宇宙を聴きます。", rover: "クレーターへ行く小さなローバー。氷のサンプルを運びます。", ltv: "宇宙飛行士2人用のオープンカー。", lander: "ロケットが着陸し離陸する場所。" },
+    drive: "運転する",
+  },
+  bg: {
+    stats: { day: "Ден", power: "Ток", air: "Въздух", crew: "Екипаж", stock: "Запас" }, days: "дни", none: "Базата още не е започнала.", buildings: "Сгради", tap: "Докосни сграда: тя показва какво може.",
+    state: { ready: "готов", landed: "кацнал", growing: (p) => `расте ${p} %`, ripe: "зряло", empty: "не е засято", crew: (c, m) => `${c} души · ${m} модула` },
+    name: { hub: "Жилищни модули", solar: "Слънчеви панели", battery: "Батерии", reactor: "Реактор", mine: "Ледена мина", farm: "Оранжерия", scope: "Радиотелескоп", rover: "Ровър", ltv: "Лунен автомобил", lander: "Площадка" },
+    desc: { hub: "Тук живее и спи екипажът. Сърцето на базата.", solar: "Панелите дават ток на светло. В дългата нощ батериите носят базата.", battery: "Пазят тока на деня за нощта.", reactor: "Малък реактор дава ток денем и нощем.", mine: "Топи лед от кратера и прави вода и въздух. Пълни запаса.", farm: "Растенията дават храна и кислород. Трябват им вода и няколко дни.", scope: "Радиотелескоп на обратната страна слуша ранната Вселена.", rover: "Малък ровър до кратера. Носи проби лед.", ltv: "Открита кола за двама астронавти.", lander: "Тук кацат и излитат ракетите." },
+    drive: "Карай",
+  },
+};
 const LIVE_TEXT = {
   en: { title: "Base live", note: "Only what has really landed stands here.", orbit: "The relay satellite already circles the Moon. On the ground only the lander stands so far.", empty: "Nothing has landed yet: only the lander stands here. Load cargo in mission control and start the mission.", items: { crew: "Crew", modules: "Habitat modules", solar: "Solar panels", battery: "Batteries", reactor: "Reactor", mine: "Ice mine", rover: "Rover", ltv: "Moon car", greenhouse: "Greenhouse", telescope: "Radio telescope" } },
   de: { title: "Basis live", note: "Hier steht nur, was wirklich gelandet ist.", orbit: "Der Relais-Satellit kreist schon um den Mond. Am Boden steht bisher nur der Lander.", empty: "Noch ist nichts gelandet: Es steht nur der Lander da. Lade in Mission Control Fracht und starte die Mission.", items: { crew: "Besatzung", modules: "Wohnmodule", solar: "Solarpanele", battery: "Batterien", reactor: "Reaktor", mine: "Eis-Mine", rover: "Rover", ltv: "Mondauto", greenhouse: "Gewächshaus", telescope: "Radioteleskop" } },
@@ -2770,19 +2801,90 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const note = document.createElement("p");
     note.className = "hint";
     const list = document.createElement("ul");
+    const OVT = OV_TEXT[lang] ?? OV_TEXT.en;
+    const stats = document.createElement("div");
+    stats.className = "mb-ov-stats";
+    const grid = document.createElement("div");
+    grid.className = "mb-ov-grid";
+    const ICON = { hub: "🏠", solar: "☀️", battery: "🔋", reactor: "⚛️", mine: "⛏️", farm: "🌱", scope: "📡", rover: "🛞", ltv: "🚙", lander: "🚀" };
     drawLive = () => {
       const h = liveHave();
+      drawOverview(h);
       const rows = [["crew", h.crew], ["modules", h.modules], ["solar", h.solar, "m²"], ["battery", h.battery, "kWh"], ["reactor", h.reactor], ["mine", h.mine], ["rover", h.rover], ["ltv", h.ltv], ["greenhouse", h.greenhouse], ["telescope", h.telescope]].filter(([, n]) => n > 0);
-      note.textContent = rows.length ? L.note : (h.relay ?? 0) > 0 ? L.orbit : L.empty;
-      list.replaceChildren();
-      for (const [k, n, u] of rows) {
-        const li = document.createElement("li");
-        li.textContent = `${L.items[k]}: ${Math.round(n).toLocaleString(lang)}${u ? " " + u : ""}`;
-        list.append(li);
-      }
+      note.textContent = rows.length ? OVT.tap : (h.relay ?? 0) > 0 ? L.orbit : L.empty;
+      list.replaceChildren(); // (the overview above replaces the plain list)
     };
+    // the node a building stands for (the camera flies there)
+    const nodeOf = (kind) => ({ hub: anchors.hub, solar: anchors.solar, reactor: anchors.reactor, mine: anchors.mine, farm: anchors.farm, scope: anchors.scope, ltv: anchors.ltv, lander: anchors.lander, rover: parts.find((p) => p.key === "rover")?.g }[kind] ?? null);
+    const stateOf = (kind, h) => {
+      const S = OVT.state;
+      if (kind === "hub") return S.crew(Math.round(h.crew ?? 0), Math.round(h.modules ?? 0));
+      if (kind === "solar") return `${Math.round(h.solar ?? 0).toLocaleString(lang)} m²`;
+      if (kind === "battery") return `${Math.round(h.battery ?? 0).toLocaleString(lang)} kWh`;
+      if (kind === "mine") return `+${(Math.min(h.mine ?? 0, 5) * 0.4).toLocaleString(lang, { maximumFractionDigits: 1 })} / ${OVT.stats.day}`;
+      if (kind === "farm") {
+        const st = live?.farm?.state();
+        return !st?.has ? S.ready : !st.watered ? S.empty : st.growth >= 1 ? S.ripe : S.growing(Math.round(st.growth * 100));
+      }
+      if (kind === "lander") return S.landed;
+      return S.ready;
+    };
+    function drawOverview(h) {
+      const st = live?.status?.();
+      stats.replaceChildren();
+      const tile = (label, value, pct, tone) => {
+        const t = document.createElement("div");
+        t.className = "mb-ov-tile" + (tone ? " " + tone : "");
+        const v = document.createElement("b");
+        v.textContent = value;
+        const l = document.createElement("small");
+        l.textContent = label;
+        t.append(l, v);
+        if (pct !== null) {
+          const bar = document.createElement("i");
+          const fill = document.createElement("u");
+          fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          bar.append(fill);
+          t.append(bar);
+        }
+        stats.append(t);
+      };
+      const T = OVT.stats;
+      if (!st) tile(T.day, "–", null);
+      else {
+        const tone = (p) => (p < 25 ? "bad" : p < 55 ? "warn" : "");
+        tile(T.day, String(st.day), null, st.incident ? "bad" : "");
+        tile(T.power, `${Math.round(st.energy)} %`, st.energy, tone(st.energy));
+        tile(T.air, `${Math.round(st.air)} %`, st.air, tone(st.air));
+        tile(T.crew, `${Math.round(st.health)} %`, st.health, tone(st.health));
+        tile(T.stock, `${Math.round(st.stock)} ${OVT.days}`, Math.min(100, st.stock * 5), st.stock < 3 ? "bad" : st.stock < 8 ? "warn" : "");
+      }
+      grid.replaceChildren();
+      const kinds = ["lander"];
+      if ((h.modules ?? 0) > 0) kinds.push("hub");
+      if ((h.solar ?? 0) > 0) kinds.push("solar");
+      if ((h.battery ?? 0) > 0) kinds.push("battery");
+      if ((h.reactor ?? 0) > 0) kinds.push("reactor");
+      if ((h.mine ?? 0) > 0) kinds.push("mine");
+      if ((h.greenhouse ?? 0) > 0) kinds.push("farm");
+      if ((h.telescope ?? 0) > 0) kinds.push("scope");
+      if ((h.rover ?? 0) > 0) kinds.push("rover");
+      if ((h.ltv ?? 0) > 0) kinds.push("ltv");
+      for (const kind of kinds) {
+        const c = document.createElement("button");
+        c.type = "button";
+        c.className = "mb-ov-card";
+        c.innerHTML = `<span class="ic"></span><b></b><small></small>`;
+        c.querySelector(".ic").textContent = ICON[kind];
+        c.querySelector("b").textContent = OVT.name[kind];
+        c.querySelector("small").textContent = stateOf(kind, h);
+        c.addEventListener("click", () => openAct(kind, true));
+        grid.append(c);
+      }
+    }
+    window.addEventListener("basewatch", () => info.isConnected && drawLive());
     drawLive();
-    info.append(note, list);
+    info.append(note, stats, grid, list);
     // edit mode: the player arranges the parts of the base as they like (saved with the base; "reset" brings the standard places back)
     const E = EDIT_TEXT[lang] ?? EDIT_TEXT.en;
     const bar = document.createElement("div");
@@ -2949,14 +3051,33 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     view.append(act);
     const closeAct = () => (act.hidden = true);
     let actKind = null;
-    function openAct(kind) {
+    // the camera flies to a building
+    function focusOn(node) {
+      if (!node || !node.parent || !intro.done || drive) return;
+      const box = new THREE.Box3().setFromObject(node);
+      if (box.isEmpty()) return;
+      const look = box.getCenter(new THREE.Vector3());
+      const ball = Math.max(4, box.getSize(new THREE.Vector3()).length() / 2);
+      const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect));
+      const dist = Math.max(controls.minDistance, (ball / Math.sin(half)) * 1.1);
+      const to = look.clone().addScaledVector(new THREE.Vector3(0.5, 0.55, 0.67).normalize(), dist);
+      closeUp = true;
+      fly = { t: reducedMotion ? 1 : 0, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
+    }
+    // the card of a building: its picture, what it is, how it is, and what it can do
+    function openAct(kind, focus = false) {
       actKind = kind;
+      const OVT = OV_TEXT[lang] ?? OV_TEXT.en;
       const h = liveHave();
       const el2 = (t, c, txt) => Object.assign(document.createElement(t), { className: c, textContent: txt });
+      if (focus) focusOn(nodeOf(kind));
       act.replaceChildren();
       const x = el2("button", "mb-act-x", "×");
       x.type = "button";
       x.addEventListener("click", closeAct);
+      const head = el2("div", "mb-act-head", "");
+      head.append(el2("span", "mb-act-ic", ICON[kind] ?? "•"), el2("b", "", OVT.name[kind] ?? kind), el2("em", "", stateOf(kind, h)));
+      act.append(x, head, el2("p", "", OVT.desc[kind] ?? ""));
       const btn = (label, on, off) => {
         const b2 = el2("button", "mb-act-go", label);
         b2.type = "button";
@@ -2964,36 +3085,43 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         b2.addEventListener("click", on);
         act.append(b2);
       };
+      const note = (txt, cls = "") => act.append(el2("small", cls, txt));
       if (kind === "farm") {
         const f = live?.farm;
         const st = f?.state() ?? { has: false };
-        act.append(x, el2("b", "", DT.farm), el2("p", "", DT.farmInfo((f?.costDays ?? 0).toLocaleString(lang), f?.yieldDays, f?.growDays)));
-        if (!st.has) act.append(el2("small", "", DT.noBase));
+        act.append(el2("p", "mb-act-rule", DT.farmInfo((f?.costDays ?? 0).toLocaleString(lang), f?.yieldDays, f?.growDays)));
+        if (!st.has) note(DT.noBase);
         else if (st.watered && st.growth >= 1) {
-          act.append(el2("small", "ok", DT.ripe));
-          btn(DT.harvest, () => (f.harvest(), openAct("farm")));
-        } else if (st.watered) act.append(el2("small", "", DT.growing(Math.round(st.growth * 100))));
+          note(DT.ripe, "ok");
+          btn(DT.harvest, () => (f.harvest(), drawLive(), openAct("farm")));
+        } else if (st.watered) note(DT.growing(Math.round(st.growth * 100)));
         else {
-          btn(DT.water, () => (f.water(), openAct("farm")), st.stock < f.costDays);
-          if (st.stock < f.costDays) act.append(el2("small", "", DT.noStock));
+          btn(DT.water, () => (f.water(), drawLive(), openAct("farm")), st.stock < f.costDays);
+          if (st.stock < f.costDays) note(DT.noStock);
         }
-        act.hidden = false;
-        return;
+      } else if (kind === "mine") {
+        const realR = parts.find((p) => p.key === "rover")?.g ?? null;
+        const ok = !!realR && (h.crew ?? 0) > 0;
+        act.append(el2("p", "mb-act-rule", DT.mineInfo(((h.mine ?? 0) > 0 ? Math.min(h.mine, 5) * 0.4 : 0).toLocaleString(lang, { maximumFractionDigits: 1 }))));
+        btn(DT.fetch, () => {
+          closeAct();
+          if (!drive) driveToggle(realR);
+        }, !ok || !!drive);
+        if (!realR) note(DT.noRover);
+        else if ((h.crew ?? 0) <= 0) note(DT.noCrew);
+      } else if (kind === "rover" || kind === "ltv") {
+        const g = nodeOf(kind);
+        btn(`${ICON[kind]} ${OVT.drive}`, () => {
+          closeAct();
+          if (g && !drive) driveToggle(g);
+        }, !g || !!drive);
       }
-      act.append(x, el2("b", "", DT.mine), el2("p", "", DT.mineInfo(((h.mine ?? 0) > 0 ? Math.min(h.mine, 5) * 0.4 : 0).toLocaleString(lang, { maximumFractionDigits: 1 }))));
-      const realR = parts.find((p) => p.key === "rover")?.g ?? null;
-      const ok = !!realR && (h.crew ?? 0) > 0;
-      btn(DT.fetch, () => {
-        closeAct();
-        if (!drive) driveToggle(realR);
-      }, !ok || !!drive);
-      if (!realR) act.append(el2("small", "", DT.noRover));
-      else if ((h.crew ?? 0) <= 0) act.append(el2("small", "", DT.noCrew));
       act.hidden = false;
     }
-    // the card shows the state of the plants: it follows the days of the base while it is open
+    // the card follows the days of the base while it is open
     window.addEventListener("basewatch", () => {
-      if (!act.hidden && actKind === "farm") openAct("farm");
+      if (!act.isConnected) return;
+      if (!act.hidden && (actKind === "farm" || actKind === "mine")) openAct(actKind);
     });
     let tapAt = null;
     renderer.domElement.addEventListener("pointerdown", (ev) => {
@@ -3004,9 +3132,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       tapAt = null;
       if (!t || editing || drive || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 6) return;
       const g = vehicleAt(ev);
-      if (g) return driveToggle(g);
-      for (const [kind, node] of [["mine", anchors.mine], ["farm", anchors.farm]]) {
-        if (node && node.parent && node.visible && pointerRay(ev).intersectObject(node, true).length) return openAct(kind);
+      if (g) return openAct(g === anchors.ltv ? "ltv" : "rover", true);
+      for (const kind of ["mine", "farm", "hub", "solar", "reactor", "scope", "lander"]) {
+        const node = nodeOf(kind);
+        if (node && node.parent && node.visible && pointerRay(ev).intersectObject(node, true).length) return openAct(kind, true);
       }
     });
     renderer.domElement.addEventListener("pointermove", (ev) => {
