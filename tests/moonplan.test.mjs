@@ -233,3 +233,13 @@ test("cargo: the items of the later missions can go only when their mission is o
   assert.equal(room(open, { ltv: 1 }, "ltv"), 0);
   assert.equal(room(open, {}, "reactor"), 1); // the power plant mission asks for a reactor whatever the design says
 });
+
+test("the springboard: a depot of 1 t of propellant on the Moon opens the Mars programme, and it stays open", async () => {
+  const { marsOpen, moonDepotKg, MARS_FUEL_KG } = await import("../web/moonplan-model.js");
+  assert.equal(MARS_FUEL_KG, 1000);
+  assert.equal(marsOpen({}), false);
+  assert.equal(moonDepotKg({ control: { base: { moon: { fuelKg: 310 } } } }), 310);
+  assert.equal(marsOpen({ control: { base: { moon: { fuelKg: 999 } } } }), false);
+  assert.equal(marsOpen({ control: { base: { moon: { fuelKg: 1000 } } } }), true);
+  assert.equal(marsOpen({ control: { marsOpen: true, base: { moon: { fuelKg: 0 } } } }), true);
+});

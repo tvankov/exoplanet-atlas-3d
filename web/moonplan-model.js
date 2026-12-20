@@ -52,6 +52,11 @@ export const MOON_MISSIONS = [
   { id: "fuel", item: "plant" }, // the propellant plant: water from the ice becomes propellant, the springboard to Mars
 ];
 export const SURVEY_SITES = ["shackleton", "malapert", "mare"]; // the three places the orbiter finds
+// The springboard: when the depot of the Moon base holds MARS_FUEL_KG of propellant (from the plant of mission 11), the Mars programme opens.
+// Once it was open it stays open (control.marsOpen). 1 t is a first tank, a fraction of what a real flight to Mars would take (a model choice).
+export const MARS_FUEL_KG = 1000;
+export const moonDepotKg = (sims) => Math.max(0, Number(sims?.control?.base?.moon?.fuelKg) || 0);
+export const marsOpen = (sims) => !!sims?.control?.marsOpen || moonDepotKg(sims) >= MARS_FUEL_KG;
 export function missions(sims = {}, programme = "moon") {
   const have = sims.control?.delivered?.[programme] ?? {};
   if (programme !== "moon") return legacyMissions(sims, programme);

@@ -11,7 +11,7 @@ import { starTotal, nextUnlock, unlockText } from "./unlocks.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, plantState, togglePlant, PLANT_MIN_STOCK } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
-import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered } from "./moonplan-model.js";
+import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -154,7 +154,7 @@ const CHALLENGE_COUNT = { rocket: 8, satellite: 6, rover: 6, moonbase: 4, statio
 // A programme that is not built yet stands there as "soon".
 const PROGRAMS = {
   en: {
-    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", stage: { startGo: "Start ›", build: "Build", send: "Send", arrive: "On the Moon", arrived: "arrived", buildGo: "Build ›", sendGo: "Send ›" }, go: "Continue ›", done: "done", locked: "locked",
+    programmes: "Mission Control", free: "Explore freely", sub: "What you build and pass is saved and opens the next step.", stage: { startGo: "Start ›", build: "Build", send: "Send", arriveMars: "On Mars", arrive: "On the Moon", arrived: "arrived", buildGo: "Build ›", sendGo: "Send ›" }, go: "Continue ›", done: "done", locked: "locked",
     cargo: {
       head: "Cargo list", there: "delivered", need: "needed", opt: "optional", on: "in the base", off: "left out", done: "done", todo: "to do", kg: "kg",
       base: (kg) => `The base with its supplies weighs ${kg} kg.`,
@@ -177,7 +177,7 @@ const PROGRAMS = {
     soon: { europa: ["Europa programme", "An orbiter and a lander that drills into the ice."], asteroid: ["Asteroid programme", "Find, deflect and mine asteroids."] },
   },
   de: {
-    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", stage: { startGo: "Starten ›", build: "Bauen", send: "Senden", arrive: "Auf dem Mond", arrived: "angekommen", buildGo: "Bauen ›", sendGo: "Senden ›" }, go: "Weiter ›", done: "geschafft", locked: "gesperrt",
+    programmes: "Mission Control", free: "Freies Erkunden", sub: "Was du baust und bestehst, wird gespeichert und öffnet die nächste Stufe.", stage: { startGo: "Starten ›", build: "Bauen", send: "Senden", arriveMars: "Auf dem Mars", arrive: "Auf dem Mond", arrived: "angekommen", buildGo: "Bauen ›", sendGo: "Senden ›" }, go: "Weiter ›", done: "geschafft", locked: "gesperrt",
     cargo: {
       head: "Frachtliste", there: "geliefert", need: "nötig", opt: "wahlweise", on: "in der Basis", off: "weggelassen", done: "geschafft", todo: "offen", kg: "kg",
       base: (kg) => `Die Basis mit Vorrat wiegt ${kg} kg.`,
@@ -200,7 +200,7 @@ const PROGRAMS = {
     soon: { europa: ["Europaprogramm", "Eine Umlaufsonde und ein Lander, der ins Eis bohrt."], asteroid: ["Asteroidenprogramm", "Asteroiden finden, ablenken und abbauen."] },
   },
   ja: {
-    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", stage: { startGo: "開始 ›", build: "製作", send: "打ち上げ", arrive: "月面に到着", arrived: "到着済み", buildGo: "作る ›", sendGo: "送る ›" }, go: "進む ›", done: "達成", locked: "未開放",
+    programmes: "ミッションコントロール", free: "自由に探検", sub: "作って合格したものは保存され、次の段階が開きます。", stage: { startGo: "開始 ›", build: "製作", send: "打ち上げ", arriveMars: "火星に到着", arrive: "月面に到着", arrived: "到着済み", buildGo: "作る ›", sendGo: "送る ›" }, go: "進む ›", done: "達成", locked: "未開放",
     cargo: {
       head: "貨物リスト", there: "配達済み", need: "必須", opt: "任意", on: "基地に入れる", off: "入れない", done: "達成", todo: "未了", kg: "kg",
       base: (kg) => `備蓄を含めた基地の重さは${kg} kgです。`,
@@ -223,7 +223,7 @@ const PROGRAMS = {
     soon: { europa: ["エウロパ計画", "周回機と、氷を掘る着陸機。"], asteroid: ["小惑星計画", "小惑星を見つけ、軌道を変え、採掘する。"] },
   },
   bg: {
-    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", stage: { startGo: "Старт ›", build: "Строене", send: "Изпращане", arrive: "На Луната", arrived: "пристигнал", buildGo: "Строй ›", sendGo: "Изпрати ›" }, go: "Напред ›", done: "готово", locked: "заключено",
+    programmes: "Мисиен контрол", free: "Свободно изследване", sub: "Каквото построиш и издържи теста, се запазва и отваря следващата стъпка.", stage: { startGo: "Старт ›", build: "Строене", send: "Изпращане", arriveMars: "На Марс", arrive: "На Луната", arrived: "пристигнал", buildGo: "Строй ›", sendGo: "Изпрати ›" }, go: "Напред ›", done: "готово", locked: "заключено",
     cargo: {
       head: "Списък на товара", there: "доставено", need: "нужно", opt: "по избор", on: "в базата", off: "пропуснато", done: "готово", todo: "предстои", kg: "kg",
       base: (kg) => `Базата със запасите тежи ${kg} kg.`,
@@ -263,17 +263,17 @@ const DIVE_RATE = 1.3;
 // ---- the depot: what has been built and what stands out there; only a view of what is saved (mission control and the workshops write it)
 // Mission Control as a road in chapters: one card says what is next, the chapters hold the steps (only the one that is going on stands open)
 const FLOW = {
-  en: { more: "Get the missing stars", next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", low: { power: "Not enough power", supply: "Supplies running low" }, chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research", leap: "Springboard" } },
-  de: { more: "Fehlende Sterne holen", next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", low: { power: "Zu wenig Strom", supply: "Vorräte werden knapp" }, chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung", leap: "Sprungbrett" } },
-  ja: { more: "足りない星を集める", next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究", leap: "踏み台" } },
-  bg: { more: "Събери липсващите звезди", next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука", leap: "Трамплин" } },
+  en: { depot: (a, b) => `Depot ${a} / ${b} kg of propellant`, marsGo: "To the Mars programme ›", marsHint: "When the propellant plant has filled the depot, Mars opens.", marsOpen: "The Mars programme is open", more: "Get the missing stars", next: "Next goal", chapter: "Chapter", done: "All goals reached", mars: "Leap to Mars", low: { power: "Not enough power", supply: "Supplies running low" }, chap: { contact: "First contact", foothold: "Gaining a foothold", survive: "Survive", life: "Life", research: "Research", leap: "Springboard" } },
+  de: { depot: (a, b) => `Depot ${a} / ${b} kg Treibstoff`, marsGo: "Zum Marsprogramm ›", marsHint: "Hat die Treibstoff-Anlage das Depot gefüllt, öffnet sich der Mars.", marsOpen: "Das Marsprogramm ist offen", more: "Fehlende Sterne holen", next: "Nächstes Ziel", chapter: "Kapitel", done: "Alle Ziele erreicht", mars: "Sprung zum Mars", low: { power: "Zu wenig Strom", supply: "Vorräte werden knapp" }, chap: { contact: "Erster Kontakt", foothold: "Fuß fassen", survive: "Überleben", life: "Leben", research: "Forschung", leap: "Sprungbrett" } },
+  ja: { depot: (a, b) => `貯蔵庫 ${a} / ${b} kg の推進剤`, marsGo: "火星計画へ ›", marsHint: "推進剤プラントが貯蔵庫を満たすと、火星が開きます。", marsOpen: "火星計画が開きました", more: "足りない星を集める", next: "次の目標", chapter: "章", done: "すべての目標を達成", mars: "火星へ", low: { power: "電力が足りません", supply: "備蓄が残りわずか" }, chap: { contact: "ファーストコンタクト", foothold: "足がかり", survive: "生き延びる", life: "暮らし", research: "研究", leap: "踏み台" } },
+  bg: { depot: (a, b) => `Депо ${a} / ${b} kg гориво`, marsGo: "Към програмата за Марс ›", marsHint: "Когато инсталацията напълни депото, Марс се отваря.", marsOpen: "Програмата за Марс е отворена", more: "Събери липсващите звезди", next: "Следваща цел", chapter: "Глава", done: "Всички цели са постигнати", mars: "Скок към Марс", low: { power: "Не достига ток", supply: "Запасите свършват" }, chap: { contact: "Първи контакт", foothold: "Опора", survive: "Оцеляване", life: "Живот", research: "Наука", leap: "Трамплин" } },
 };
 // which base it is: the world and the landing site chosen by the orbiter (names as in surveyscene.js); later there will be more than one base
 const BASE_AT = {
-  en: { mars: "Mars", titan: "Titan", locked: "locked", bases: { mars: "Mars base", titan: "Titan base" }, moon: "Moon", none: "landing site not chosen yet", sites: { shackleton: "Shackleton crater rim", malapert: "Malapert massif", mare: "Mare Tranquillitatis" } },
-  de: { mars: "Mars", titan: "Titan", locked: "gesperrt", bases: { mars: "Marsbasis", titan: "Titanbasis" }, moon: "Mond", none: "Landeplatz noch nicht gewählt", sites: { shackleton: "Rand des Shackleton-Kraters", malapert: "Malapert-Berg", mare: "Mare Tranquillitatis" } },
-  ja: { mars: "火星", titan: "タイタン", locked: "ロック中", bases: { mars: "火星基地", titan: "タイタン基地" }, moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
-  bg: { mars: "Марс", titan: "Титан", locked: "заключено", bases: { mars: "Марсианска база", titan: "База на Титан" }, moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
+  en: { open: "open: build it in Mission Control", mars: "Mars", titan: "Titan", locked: "locked", bases: { mars: "Mars base", titan: "Titan base" }, moon: "Moon", none: "landing site not chosen yet", sites: { shackleton: "Shackleton crater rim", malapert: "Malapert massif", mare: "Mare Tranquillitatis" } },
+  de: { open: "offen: im Mission Control aufbauen", mars: "Mars", titan: "Titan", locked: "gesperrt", bases: { mars: "Marsbasis", titan: "Titanbasis" }, moon: "Mond", none: "Landeplatz noch nicht gewählt", sites: { shackleton: "Rand des Shackleton-Kraters", malapert: "Malapert-Berg", mare: "Mare Tranquillitatis" } },
+  ja: { open: "開放: ミッションコントロールで建設", mars: "火星", titan: "タイタン", locked: "ロック中", bases: { mars: "火星基地", titan: "タイタン基地" }, moon: "月", none: "着陸地点はまだ未定", sites: { shackleton: "シャクルトン・クレーターの縁", malapert: "マラパート山", mare: "静かの海" } },
+  bg: { open: "отворено: строи в Mission Control", mars: "Марс", titan: "Титан", locked: "заключено", bases: { mars: "Марсианска база", titan: "База на Титан" }, moon: "Луната", none: "мястото за кацане още не е избрано", sites: { shackleton: "Ръбът на кратер Шакълтън", malapert: "Връх Малапърт", mare: "Море на спокойствието" } },
 };
 const baseOpen = {}; // which cards of bases the visitor closed (outlives the drawing)
 const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
@@ -529,15 +529,19 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   };
   // one box per programme; the first one that is not finished stands open
   let openOne = true;
-  // the Mars programme is locked for now: its card is only shown (below), nothing of it can be opened
-  const LOCKED = new Set(["mars"]);
+  // the Mars programme opens with a full depot of propellant on the Moon (mission 11, see marsOpen); until then its card is only shown (below)
+  {
+    const sm = explorer.getState().sims;
+    if (!sm?.control?.marsOpen && marsOpen(sm)) simStore(explorer, "control").set((c) => (c.marsOpen = true)); // (once open, it stays open)
+  }
+  const LOCKED = new Set(marsOpen(explorer.getState().sims) ? [] : ["mars"]);
 
 const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only when their mission is open
   for (const id of Object.keys(PROGRAMMES)) {
     if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
     const first = missions(explorer.getState().sims, id); // the rocket belongs to the mission preparation (it is no mission of its own)
-    const box = el("details", "sims-plan");
+    const box = el("details", `sims-plan ${id}`);
     box.open = openOne && first.filter((x) => x.arrived).length < first.length;
     if (box.open) openOne = false;
     const head = el("summary", "");
@@ -580,7 +584,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       const text = el("span", "sims-step-text");
       // the three stages of a mission: built in the workshop, sent with the rocket, arrived on the Moon
       const pips = el("span", "sims-pips");
-      for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ...(step.id === "rocket" ? [] : [["send", plan.stage.arrive, step.arrived]])]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
+      for (const [k, label, ok] of [...(step.sim ? [["build", plan.stage.build, step.built]] : []), ...(step.id === "rocket" ? [] : [["send", id === "mars" ? plan.stage.arriveMars : plan.stage.arrive, step.arrived]])]) pips.append(el("u", ok ? "ok" : step.stage === k ? "now" : "", `${ok ? "✓" : "○"} ${label}`)); // (a sent mission is on the Moon at once: the stage "send" ends with the landing)
       const st = step.built || step.arrived ? starsOf(step) : null;
       text.append(el("b", "", plan[id].steps[step.id]), ...(st == null ? [] : [el("span", `sims-stars${st >= 3 ? " full" : ""}`, starLine(st))]), el("small", "", plan[id].real?.[step.id] ?? ""), pips);
       row.append(el("i", "", step.arrived ? "✓" : step.open ? String(i + 1) : "🔒"), text, el("small", "sims-chip", step.arrived ? (step.id === "rocket" ? plan.done : plan.stage.arrived) : step.stage === "send" ? (step.kind === "survey" ? plan.stage.startGo : plan.stage.sendGo) : step.open ? plan.stage.buildGo : plan.locked));
@@ -622,8 +626,28 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     const starSteps = steps.filter((x) => x.sim);
     const got = starSteps.reduce((n, x) => n + (starsOf(x) ?? 0), 0);
     const total = `★ ${got}/${starSteps.length * 3}`;
-    if (!nowStep) {
+    if (!nowStep && !marsOpen(sv)) {
+      // all missions are there: the springboard to Mars is the depot of propellant (mission 11) that fills by itself while the plant runs
+      const pic = el("span", "sims-ico");
+      pic.innerHTML = ICONS.plant; // (fixed markup)
+      const kg = moonDepotKg(sv);
+      const bar = el("i", "sims-mini");
+      const fill = el("b", "");
+      fill.style.width = `${Math.round(Math.min(1, kg / MARS_FUEL_KG) * 100)}%`;
+      bar.append(fill);
+      const text = el("div", "sims-hero-text");
+      text.append(el("small", "", `🔴 ${ft.mars} · ${total}`), el("b", "", ft.depot(Math.floor(kg).toLocaleString(lang), MARS_FUEL_KG.toLocaleString(lang))), bar, el("small", "", ft.marsHint));
+      hero.append(pic, text);
+    } else if (!nowStep) {
       hero.append(el("b", "", `🏁 ${ft.done} · ${total}`));
+      // (the box of Mars is built after this one: it is looked up when the button is pressed)
+      const go = el("button", "sims-go sims-more", `🔴 ${ft.marsGo}`);
+      go.type = "button";
+      go.addEventListener("click", () => {
+        const mb = programmes.querySelector(".sims-plan.mars");
+        if (mb) ((mb.open = true), mb.scrollIntoView({ block: "start", behavior: "smooth" }));
+      });
+      hero.append(go);
       // everything is there: the stars still missing are the next goal (the first workshop with less than three)
       const j = steps.findIndex((x) => x.sim && (starsOf(x) ?? 3) < 3);
       if (j >= 0) {
@@ -1270,7 +1294,9 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       const pic = el("span", "sims-ico");
       pic.innerHTML = ICONS.base; // (fixed markup)
       const nm = el("div", "");
-      nm.append(el("b", "", at.bases[w]), el("small", "", `${at[w]} · 🔒 ${at.locked}`));
+      const isOpen = w === "mars" && marsOpen(explorer.getState().sims);
+      if (isOpen) row.classList.remove("locked");
+      nm.append(el("b", "", at.bases[w]), el("small", "", isOpen ? `${at[w]} · 🔓 ${at.open}` : `${at[w]} · 🔒 ${at.locked}`));
       head.append(pic, nm);
       row.append(head);
       base.append(row);
