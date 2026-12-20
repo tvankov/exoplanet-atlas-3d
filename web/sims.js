@@ -11,7 +11,7 @@ import { starTotal, nextUnlock, unlockText } from "./unlocks.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS, plantState, togglePlant, PLANT_MIN_STOCK } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
-import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG, refuelNeedKg, canRefuel, takeFuel } from "./moonplan-model.js";
+import { progress, missions, PROGRAMMES, manifest, TITAN_NEEDS, CARGO_ITEMS, cargoPlan, roverChoices, rocketChoices, pickRocket, upsertRocketMission, removeMission, inventory, clampLoad, room, shipment, delivered as addDelivered, marsOpen, moonDepotKg, MARS_FUEL_KG, refuelNeedKg, canRefuel, takeFuel, marsDepotKg, MARS_HOME_KG } from "./moonplan-model.js";
 
 export const SIMS = [
   { id: "rocket", kind: "build", ready: true, place: "Earth", module: ["./rocketsim.js", "rocketWidget"], island: ["./rocket3d.js", "openIsland"], paths: ["solar"] },
@@ -278,10 +278,15 @@ const BASE_AT = {
 // the texts of the Mars programme (the steps that the Moon does not have, the facts, the stories over the live base, the stop at the Moon depot)
 const MARS_TX = {
   en: {
-    steps: { rocket: "Rocket with a stop at the Moon", survey: "Choose the landing site" },
-    real: { rocket: "It fills its tanks at the depot of the Moon base: propellant from the ice of the Moon, as the plans for filling stations in space foresee.", relay: "Like the Mars Reconnaissance Orbiter (NASA, since 2006): it passes most of what the rovers send on to the Earth.", survey: "Like the HiRISE camera of that orbiter: it sees details the size of a table, and you choose where the base will stand.", rover: "Like Perseverance (NASA, 2021): a rover checks rocks and ground before people come.", base: "Like the plans for a first base on Mars: modules, power, shelter from radiation. A radio call to the Earth takes 3 to 22 minutes." },
+    steps: { rocket: "Rocket with a stop at the Moon", survey: "Choose the landing site", power: "Power for the dust storms", oxygen: "Oxygen from the Mars air", ice: "Ice mine", ltv: "Pressurised rover", farm: "Greenhouse", fuel: "Methane for the way home" },
+    real: { rocket: "It fills its tanks at the depot of the Moon base: propellant from the ice of the Moon, as the plans for filling stations in space foresee.", relay: "Like the Mars Reconnaissance Orbiter (NASA, since 2006): it passes most of what the rovers send on to the Earth.", survey: "Like the HiRISE camera of that orbiter: it sees details the size of a table, and you choose where the base will stand.", rover: "Like Perseverance (NASA, 2021): a rover checks rocks and ground before people come.", base: "Like the plans for a first base on Mars: modules, power, shelter from radiation. A radio call to the Earth takes 3 to 22 minutes.", power: "Like NASA's Fission Surface Power: a reactor runs on, when a dust storm darkens the sky for weeks (in 2018 one ended the rover Opportunity).", oxygen: "Like MOXIE on Perseverance (2021 to 2023): it made real oxygen on Mars from the carbon dioxide of the air.", ice: "Like the radar of the Mars Reconnaissance Orbiter: it found ice under the plains of the north. A mine digs it out: water to drink.", ltv: "Like the plans for a pressurised rover: the crew drives in shirtsleeves, many kilometres from the base.", farm: "Like the greenhouses planned for Mars: fresh food from its own harvest, under glass against the cold.", fuel: "Like SpaceX's plan for Starship: carbon dioxide from the air and water from the ice become methane and oxygen (Sabatier), the propellant of the Raptor." },
     sites: { jezero: "Jezero crater", utopia: "Utopia Planitia", arcadia: "Arcadia Planitia" },
-    done: "Part 1 done: the Mars base stands. Part 2 (power, oxygen, ice and the way home) comes next.",
+    items: { oxygen: "Oxygen plant", ltv: "Pressurised rover", plant: "Methane plant" },
+    home: (a, b) => `Way home: depot ${a} / ${b} kg of methane and oxygen`,
+    homeHint: "The methane plant fills the depot of the Mars base. When it is full, the crew can fly home.",
+    doneDry: "The Mars programme is done: the base lives in Jezero crater. (There is no ice here: the propellant for the way home has to come from the Earth.)",
+    chap: "Way home",
+    done: "The Mars programme is done: the base lives on Mars, and the propellant for the way home is there.",
     refuel: (need, have) => `⛽ Stop at the Moon depot: ${need} kg of propellant (the depot holds ${have} kg)`,
     short: "Too little propellant in the Moon depot. Let the propellant plant on the Moon run: it fills the depot every day.",
     caption: "On to Mars, with a stop at the Moon depot …",
@@ -289,13 +294,24 @@ const MARS_TX = {
       relay: { k: "MARS · MISSION 2", t: "The relay at Mars", l: ["The orbiter brakes and swings into its orbit round Mars.", "A radio call to the Earth takes 3 to 22 minutes from here.", "From now on the Earth hears every step on Mars."] },
       rover: { k: "MARS · MISSION 4", t: "The rover", l: ["The rover rolls into the red dust.", "It checks rocks and ground for the base.", "Its tracks are the first at this place."] },
       base: { k: "MARS · MISSION 5", t: "The Mars base", l: ["The first module sets down in the red dust.", "Seals, air, light: the crew moves in.", "For the first time people live on another planet."] },
+      power: { k: "MARS · MISSION 6", t: "The power plant", l: ["The reactor core wakes up.", "A dust storm may darken the sky for weeks.", "The base keeps its light."] },
+      oxygen: { k: "MARS · MISSION 7", t: "Air from Mars", l: ["The plant breathes in the thin Mars air.", "Carbon dioxide is split: oxygen comes out.", "The crew breathes air that Mars made."] },
+      ice: { k: "MARS · MISSION 8", t: "The ice mine", l: ["The drill bites into the frozen ground.", "Under the red dust lies ice.", "Water: to drink, and later for the way home."] },
+      ltv: { k: "MARS · MISSION 9", t: "The pressurised rover", l: ["The hatch closes, the air comes in.", "No suits needed in here.", "The crew drives far out into the plain."] },
+      farm: { k: "MARS · MISSION 10", t: "The greenhouse", l: ["Under the glass the first seeds go into the soil.", "Light, water, warmth.", "Something green grows on Mars."] },
+      fuel: { k: "MARS · MISSION 11", t: "The way home", l: ["Carbon dioxide from the air, water from the ice.", "The plant makes methane and oxygen.", "The tanks fill: the way home is open."] },
     },
   },
   de: {
-    steps: { rocket: "Rakete mit Tankstopp am Mond", survey: "Landeplatz wählen" },
-    real: { rocket: "Sie füllt ihre Tanks am Depot der Mondbasis: Treibstoff aus dem Eis des Mondes, wie es die Pläne für Tankstellen im All vorsehen.", relay: "Wie der Mars Reconnaissance Orbiter (NASA, seit 2006): Er leitet das meiste, was die Rover senden, zur Erde weiter.", survey: "Wie die Kamera HiRISE dieses Orbiters: Sie sieht Dinge so groß wie ein Tisch, und du wählst, wo die Basis steht.", rover: "Wie Perseverance (NASA, 2021): Ein Rover prüft Steine und Boden, bevor Menschen kommen.", base: "Wie die Pläne für eine erste Marsbasis: Wohnmodule, Strom, Schutz vor Strahlung. Ein Funkspruch zur Erde braucht 3 bis 22 Minuten." },
+    steps: { rocket: "Rakete mit Tankstopp am Mond", survey: "Landeplatz wählen", power: "Strom für die Staubstürme", oxygen: "Sauerstoff aus der Marsluft", ice: "Eis-Mine", ltv: "Druck-Rover", farm: "Gewächshaus", fuel: "Methan für den Heimweg" },
+    real: { rocket: "Sie füllt ihre Tanks am Depot der Mondbasis: Treibstoff aus dem Eis des Mondes, wie es die Pläne für Tankstellen im All vorsehen.", relay: "Wie der Mars Reconnaissance Orbiter (NASA, seit 2006): Er leitet das meiste, was die Rover senden, zur Erde weiter.", survey: "Wie die Kamera HiRISE dieses Orbiters: Sie sieht Dinge so groß wie ein Tisch, und du wählst, wo die Basis steht.", rover: "Wie Perseverance (NASA, 2021): Ein Rover prüft Steine und Boden, bevor Menschen kommen.", base: "Wie die Pläne für eine erste Marsbasis: Wohnmodule, Strom, Schutz vor Strahlung. Ein Funkspruch zur Erde braucht 3 bis 22 Minuten.", power: "Wie NASAs Fission Surface Power: Ein Reaktor läuft weiter, wenn ein Staubsturm den Himmel wochenlang verdunkelt (2018 beendete einer den Rover Opportunity).", oxygen: "Wie MOXIE auf Perseverance (2021 bis 2023): Es machte auf dem Mars echten Sauerstoff aus dem Kohlendioxid der Luft.", ice: "Wie das Radar des Mars Reconnaissance Orbiters: Es fand Eis unter den Ebenen im Norden. Eine Mine holt es heraus: Wasser zum Trinken.", ltv: "Wie die Pläne für einen Druck-Rover: Die Crew fährt ohne Raumanzug, viele Kilometer von der Basis weg.", farm: "Wie die Gewächshäuser, die für den Mars geplant sind: frisches Essen aus eigener Ernte, unter Glas gegen die Kälte.", fuel: "Wie der Plan von SpaceX für Starship: Aus Kohlendioxid der Luft und Wasser aus dem Eis werden Methan und Sauerstoff (Sabatier), der Treibstoff des Raptor." },
     sites: { jezero: "Jezero-Krater", utopia: "Utopia Planitia", arcadia: "Arcadia Planitia" },
-    done: "Teil 1 geschafft: Die Marsbasis steht. Als Nächstes kommt Teil 2 (Strom, Sauerstoff, Eis und der Heimweg).",
+    items: { oxygen: "Sauerstoff-Anlage", ltv: "Druck-Rover", plant: "Methan-Anlage" },
+    home: (a, b) => `Heimweg: Depot ${a} / ${b} kg Methan und Sauerstoff`,
+    homeHint: "Die Methan-Anlage füllt das Depot der Marsbasis. Ist es voll, kann die Crew nach Hause fliegen.",
+    doneDry: "Das Marsprogramm ist geschafft: Die Basis lebt im Jezero-Krater. (Hier gibt es kein Eis: Der Treibstoff für den Heimweg muss von der Erde kommen.)",
+    chap: "Heimweg",
+    done: "Das Marsprogramm ist geschafft: Die Basis lebt auf dem Mars, und der Treibstoff für den Heimweg ist da.",
     refuel: (need, have) => `⛽ Tankstopp am Monddepot: ${need} kg Treibstoff (im Depot ${have} kg)`,
     short: "Zu wenig Treibstoff im Monddepot. Lass die Treibstoff-Anlage auf dem Mond laufen: Sie füllt das Depot jeden Tag.",
     caption: "Weiter zum Mars, mit Tankstopp am Monddepot …",
@@ -303,13 +319,24 @@ const MARS_TX = {
       relay: { k: "MARS · MISSION 2", t: "Das Relais am Mars", l: ["Der Orbiter bremst und schwenkt in die Bahn um den Mars ein.", "Ein Funkspruch zur Erde braucht von hier 3 bis 22 Minuten.", "Ab jetzt hört die Erde jeden Schritt auf dem Mars."] },
       rover: { k: "MARS · MISSION 4", t: "Der Rover", l: ["Der Rover rollt in den roten Staub.", "Er prüft Steine und Boden für die Basis.", "Seine Spuren sind die ersten an diesem Ort."] },
       base: { k: "MARS · MISSION 5", t: "Die Marsbasis", l: ["Das erste Modul setzt im roten Staub auf.", "Dichtungen, Luft, Licht: Die Besatzung zieht ein.", "Zum ersten Mal wohnen Menschen auf einem anderen Planeten."] },
+      power: { k: "MARS · MISSION 6", t: "Das Kraftwerk", l: ["Der Reaktorkern erwacht.", "Ein Staubsturm kann den Himmel wochenlang verdunkeln.", "Die Basis behält ihr Licht."] },
+      oxygen: { k: "MARS · MISSION 7", t: "Luft vom Mars", l: ["Die Anlage atmet die dünne Marsluft ein.", "Kohlendioxid wird gespalten: Sauerstoff kommt heraus.", "Die Crew atmet Luft, die der Mars gemacht hat."] },
+      ice: { k: "MARS · MISSION 8", t: "Die Eis-Mine", l: ["Der Bohrer beißt in den gefrorenen Boden.", "Unter dem roten Staub liegt Eis.", "Wasser: zum Trinken, und später für den Heimweg."] },
+      ltv: { k: "MARS · MISSION 9", t: "Der Druck-Rover", l: ["Die Luke schließt, die Luft strömt ein.", "Hier drin braucht niemand einen Raumanzug.", "Die Crew fährt weit hinaus in die Ebene."] },
+      farm: { k: "MARS · MISSION 10", t: "Das Gewächshaus", l: ["Unter dem Glas kommen die ersten Samen in die Erde.", "Licht, Wasser, Wärme.", "Auf dem Mars wächst etwas Grünes."] },
+      fuel: { k: "MARS · MISSION 11", t: "Der Heimweg", l: ["Kohlendioxid aus der Luft, Wasser aus dem Eis.", "Die Anlage macht Methan und Sauerstoff.", "Die Tanks füllen sich: Der Heimweg ist offen."] },
     },
   },
   ja: {
-    steps: { rocket: "月で給油するロケット", survey: "着陸地点をえらぶ" },
-    real: { rocket: "月面基地のデポでタンクを満たします。月の氷から作った推進剤で、宇宙の給油所の計画と同じ考えです。", relay: "マーズ・リコネッサンス・オービター(NASA、2006年から)のように、探査車のデータの多くを地球へ中継します。", survey: "その周回機のカメラHiRISEのように、机ほどの大きさまで見分けます。基地の場所はあなたが選びます。", rover: "パーサヴィアランス(NASA、2021年)のように、人が来る前に岩と地面を調べます。", base: "最初の火星基地の計画のように、居住モジュール、電力、放射線からの守り。地球への通信は3〜22分かかります。" },
+    steps: { rocket: "月で給油するロケット", survey: "着陸地点をえらぶ", power: "砂嵐に負けない電力", oxygen: "火星の空気から酸素", ice: "氷の採掘機", ltv: "与圧ローバー", farm: "温室", fuel: "帰り道のメタン" },
+    real: { rocket: "月面基地のデポでタンクを満たします。月の氷から作った推進剤で、宇宙の給油所の計画と同じ考えです。", relay: "マーズ・リコネッサンス・オービター(NASA、2006年から)のように、探査車のデータの多くを地球へ中継します。", survey: "その周回機のカメラHiRISEのように、机ほどの大きさまで見分けます。基地の場所はあなたが選びます。", rover: "パーサヴィアランス(NASA、2021年)のように、人が来る前に岩と地面を調べます。", base: "最初の火星基地の計画のように、居住モジュール、電力、放射線からの守り。地球への通信は3〜22分かかります。", power: "NASAの核分裂表面電源のように、砂嵐が何週間も空を暗くしても原子炉は動き続けます(2018年、砂嵐で探査車オポチュニティが止まりました)。", oxygen: "パーサヴィアランスのMOXIE(2021〜2023年)のように、空気中の二酸化炭素から火星で本物の酸素を作りました。", ice: "マーズ・リコネッサンス・オービターのレーダーのように、北の平原の下に氷を見つけました。採掘機が取り出します。飲み水です。", ltv: "与圧ローバーの計画のように、宇宙服なしで基地から何kmも先まで走れます。", farm: "火星向けに計画されている温室のように、寒さから守るガラスの下で、自分たちで収穫した新鮮な食べ物。", fuel: "スペースXのスターシップの計画のように、空気中の二酸化炭素と氷の水からメタンと酸素を作ります(サバティエ反応)。ラプターの推進剤です。" },
     sites: { jezero: "ジェゼロ・クレーター", utopia: "ユートピア平原", arcadia: "アルカディア平原" },
-    done: "第1部クリア: 火星基地が建ちました。次は第2部(電力、酸素、氷、帰り道)です。",
+    items: { oxygen: "酸素プラント", ltv: "与圧ローバー", plant: "メタンプラント" },
+    home: (a, b) => `帰り道: デポ ${a} / ${b} kg (メタンと酸素)`,
+    homeHint: "メタンプラントが火星基地のデポを満たします。満タンになればクルーは地球へ帰れます。",
+    doneDry: "火星計画クリア: 基地はジェゼロ・クレーターで暮らしています。(ここには氷がないので、帰り道の推進剤は地球から運ぶ必要があります。)",
+    chap: "帰り道",
+    done: "火星計画クリア: 基地は火星で暮らし、帰り道の推進剤もそろいました。",
     refuel: (need, have) => `⛽ 月のデポで給油: 推進剤 ${need} kg (デポに ${have} kg)`,
     short: "月のデポの推進剤が足りません。月の推進剤プラントを動かしてください。毎日デポが満ちていきます。",
     caption: "月のデポで給油して火星へ …",
@@ -317,13 +344,24 @@ const MARS_TX = {
       relay: { k: "火星 · ミッション2", t: "火星の中継衛星", l: ["周回機がブレーキをかけ、火星の軌道に入ります。", "ここから地球への通信は3〜22分かかります。", "これで地球は火星の一歩一歩を聞けます。"] },
       rover: { k: "火星 · ミッション4", t: "探査車", l: ["探査車が赤い砂の上へ走り出します。", "基地のために岩と地面を調べます。", "この場所で最初のわだちです。"] },
       base: { k: "火星 · ミッション5", t: "火星基地", l: ["最初のモジュールが赤い砂に降ります。", "密閉、空気、明かり。クルーが入ります。", "人がはじめて別の惑星に住みます。"] },
+      power: { k: "火星 · ミッション6", t: "発電所", l: ["原子炉が目を覚まします。", "砂嵐は何週間も空を暗くすることがあります。", "基地の明かりは消えません。"] },
+      oxygen: { k: "火星 · ミッション7", t: "火星の空気", l: ["プラントが薄い火星の空気を吸い込みます。", "二酸化炭素を分けると、酸素が出てきます。", "クルーは火星が作った空気を吸います。"] },
+      ice: { k: "火星 · ミッション8", t: "氷の採掘機", l: ["ドリルが凍った地面に食い込みます。", "赤い砂の下に氷があります。", "水: 飲むために、そして帰り道のために。"] },
+      ltv: { k: "火星 · ミッション9", t: "与圧ローバー", l: ["ハッチが閉まり、空気が入ります。", "ここでは宇宙服はいりません。", "クルーは平原の遠くまで走ります。"] },
+      farm: { k: "火星 · ミッション10", t: "温室", l: ["ガラスの下で最初の種が土に入ります。", "光、水、ぬくもり。", "火星で緑が育ちます。"] },
+      fuel: { k: "火星 · ミッション11", t: "帰り道", l: ["空気から二酸化炭素、氷から水。", "プラントがメタンと酸素を作ります。", "タンクが満ちていきます。帰り道が開きました。"] },
     },
   },
   bg: {
-    steps: { rocket: "Ракета със спирка на Луната", survey: "Избор на място за кацане" },
-    real: { rocket: "Пълни резервоарите си в депото на лунната база: гориво от леда на Луната, както предвиждат плановете за бензиностанции в космоса.", relay: "Като Mars Reconnaissance Orbiter (NASA, от 2006): препраща към Земята повечето данни на роувърите.", survey: "Като камерата HiRISE на този орбитър: вижда неща колкото маса, а ти избираш къде ще е базата.", rover: "Като Perseverance (NASA, 2021): роувър проверява скали и почва, преди да дойдат хора.", base: "Като плановете за първа база на Марс: модули, ток, защита от радиация. Радиосигнал до Земята пътува от 3 до 22 минути." },
+    steps: { rocket: "Ракета със спирка на Луната", survey: "Избор на място за кацане", power: "Ток за праховите бури", oxygen: "Кислород от марсианския въздух", ice: "Ледена мина", ltv: "Херметичен роувър", farm: "Оранжерия", fuel: "Метан за пътя към дома" },
+    real: { rocket: "Пълни резервоарите си в депото на лунната база: гориво от леда на Луната, както предвиждат плановете за бензиностанции в космоса.", relay: "Като Mars Reconnaissance Orbiter (NASA, от 2006): препраща към Земята повечето данни на роувърите.", survey: "Като камерата HiRISE на този орбитър: вижда неща колкото маса, а ти избираш къде ще е базата.", rover: "Като Perseverance (NASA, 2021): роувър проверява скали и почва, преди да дойдат хора.", base: "Като плановете за първа база на Марс: модули, ток, защита от радиация. Радиосигнал до Земята пътува от 3 до 22 минути.", power: "Като Fission Surface Power на NASA: реактор работи и когато прахова буря затъмнява небето със седмици (през 2018 една спря роувъра Opportunity).", oxygen: "Като MOXIE на Perseverance (2021 до 2023): правеше истински кислород на Марс от въглеродния диоксид във въздуха.", ice: "Като радара на Mars Reconnaissance Orbiter: намери лед под равнините на север. Мината го изкопава: вода за пиене.", ltv: "Като плановете за херметичен роувър: екипажът кара без скафандри, на много километри от базата.", farm: "Като оранжериите, планирани за Марс: прясна храна от собствена реколта, под стъкло срещу студа.", fuel: "Като плана на SpaceX за Starship: от въглероден диоксид от въздуха и вода от леда се получават метан и кислород (Сабатие), горивото на Raptor." },
     sites: { jezero: "Кратерът Йезеро", utopia: "Утопийска равнина", arcadia: "Аркадийска равнина" },
-    done: "Част 1 е готова: марсианската база стои. Следва част 2 (ток, кислород, лед и пътят към дома).",
+    items: { oxygen: "Кислородна инсталация", ltv: "Херметичен роувър", plant: "Метанова инсталация" },
+    home: (a, b) => `Път към дома: депо ${a} / ${b} kg метан и кислород`,
+    homeHint: "Метановата инсталация пълни депото на марсианската база. Когато е пълно, екипажът може да полети към дома.",
+    doneDry: "Марсианската програма е изпълнена: базата живее в кратера Йезеро. (Тук няма лед: горивото за пътя към дома трябва да дойде от Земята.)",
+    chap: "Пътят към дома",
+    done: "Марсианската програма е изпълнена: базата живее на Марс и горивото за пътя към дома е тук.",
     refuel: (need, have) => `⛽ Спирка в лунното депо: ${need} kg гориво (в депото ${have} kg)`,
     short: "Твърде малко гориво в лунното депо. Остави инсталацията за гориво на Луната да работи: тя пълни депото всеки ден.",
     caption: "Към Марс, със спирка в лунното депо …",
@@ -331,18 +369,26 @@ const MARS_TX = {
       relay: { k: "МАРС · МИСИЯ 2", t: "Релето при Марс", l: ["Орбитърът спира и влиза в орбита около Марс.", "Оттук радиосигнал до Земята пътува от 3 до 22 минути.", "Отсега Земята чува всяка стъпка на Марс."] },
       rover: { k: "МАРС · МИСИЯ 4", t: "Роувърът", l: ["Роувърът се спуска в червения прах.", "Проверява скали и почва за базата.", "Следите му са първите на това място."] },
       base: { k: "МАРС · МИСИЯ 5", t: "Марсианската база", l: ["Първият модул каца в червения прах.", "Уплътнения, въздух, светлина: екипажът се нанася.", "За първи път хора живеят на друга планета."] },
+      power: { k: "МАРС · МИСИЯ 6", t: "Електроцентралата", l: ["Ядрото на реактора се събужда.", "Прахова буря може да затъмни небето със седмици.", "Базата запазва светлината си."] },
+      oxygen: { k: "МАРС · МИСИЯ 7", t: "Въздух от Марс", l: ["Инсталацията вдишва редкия марсиански въздух.", "Въглеродният диоксид се разделя: излиза кислород.", "Екипажът диша въздух, направен от Марс."] },
+      ice: { k: "МАРС · МИСИЯ 8", t: "Ледената мина", l: ["Свредлото захапва замръзналата почва.", "Под червения прах има лед.", "Вода: за пиене, а после и за пътя към дома."] },
+      ltv: { k: "МАРС · МИСИЯ 9", t: "Херметичният роувър", l: ["Люкът се затваря, влиза въздух.", "Тук вътре не трябва скафандър.", "Екипажът кара далеч в равнината."] },
+      farm: { k: "МАРС · МИСИЯ 10", t: "Оранжерията", l: ["Под стъклото първите семена влизат в почвата.", "Светлина, вода, топлина.", "На Марс расте нещо зелено."] },
+      fuel: { k: "МАРС · МИСИЯ 11", t: "Пътят към дома", l: ["Въглероден диоксид от въздуха, вода от леда.", "Инсталацията прави метан и кислород.", "Резервоарите се пълнят: пътят към дома е отворен."] },
     },
   },
 };
 for (const [l, t] of Object.entries(MARS_TX)) Object.assign(BASE_AT[l].sites, t.sites);
 // the texts of the programmes with those of Mars put in
 const withMars = (p, mt) => ({ ...p, mars: { ...p.mars, steps: { ...p.mars.steps, ...mt.steps }, real: { ...(p.mars.real ?? {}), ...mt.real } } });
+// the cargo items of a programme: on Mars the car is a pressurised rover, the plant makes methane, and there is the oxygen plant
+const cargoOf = (p, id, mt) => (id === "mars" ? { ...p.cargo, items: { ...p.cargo.items, ...mt.items } } : { ...p.cargo, items: { ...p.cargo.items, oxygen: mt.items.oxygen } });
 const baseOpen = {}; // which cards of bases the visitor closed (outlives the drawing)
 const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
 const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]], ["leap", ["fuel"]]];
-// the Mars programme, part 1: the same first two chapters as on the Moon (the steps of part 2 come later)
-const CHAPTERS_OF = { moon: CHAPTERS, mars: [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]]] };
-const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope", fuel: "plant" };
+// the Mars programme: the chapters of the Moon, and at the end the way home (on Mars the propellant is for the flight back)
+const CHAPTERS_OF = { moon: CHAPTERS, mars: [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "oxygen", "ice"]], ["life", ["ltv", "farm"]], ["home", ["fuel"]]] };
+const STEP_ICON = { rocket: "rocket", relay: "relay", survey: "satellite", rover: "rover", base: "base", power: "reactor", ice: "mine", ltv: "ltv", farm: "greenhouse", scope: "telescope", fuel: "plant", oxygen: "oxygen" };
 const chapShow = {}; // which chapters the visitor opened or closed by hand (outlives the drawing)
 const ICON = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8fd0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 // the stories of the missions: shown over the live base when the cargo of the mission has landed (the numbers are those of the road)
@@ -411,6 +457,7 @@ const ICONS = {
   ltv: ICON('<path d="M3 15h18l-2-5h-5l-2-3H8L6 10H4z"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/>'),
   plant: ICON('<path d="M5 21V9a3 3 0 0 1 6 0v12M13 21V6a3 3 0 0 1 6 0v15M3 21h18M11 13h2"/>'),
   greenhouse: ICON('<path d="M3 20V11l9-7 9 7v9z"/><path d="M12 20v-6M12 15c-3 0-4-2-4-4 3 0 4 2 4 4zM12 15c3 0 4-2 4-4-3 0-4 2-4 4z"/>'),
+  oxygen: ICON('<circle cx="9" cy="14" r="5"/><circle cx="17" cy="8" r="3"/><circle cx="18" cy="17" r="2"/>'),
   telescope: ICON('<path d="M12 3v11M7 21l5-7 5 7M5 8a7 7 0 0 0 14 0"/><path d="M8 6l4 2 4-2"/>'),
   relay: ICON('<path d="M5 17a8 8 0 0 1 14-5l-6 4z"/><path d="M12 16v5M9 21h6M15 8l3-3"/>'),
 };
@@ -602,7 +649,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   }
   const LOCKED = new Set(marsOpen(explorer.getState().sims) ? [] : ["mars"]);
 
-const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only when their mission is open
+const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // sent only when their mission is open
   for (const id of Object.keys(PROGRAMMES)) {
     if (LOCKED.has(id)) continue;
     const allSteps = progress(explorer.getState().sims, id);
@@ -693,7 +740,23 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     const starSteps = steps.filter((x) => x.sim);
     const got = starSteps.reduce((n, x) => n + (starsOf(x) ?? 0), 0);
     const total = `★ ${got}/${starSteps.length * 3}`;
-    if (!nowStep && id === "mars") hero.append(el("b", "", `🏁 ${MT.done} · ${total}`));
+    if (!nowStep && id === "mars") {
+      // all missions are there: the way home is the depot of the Mars base, filled by the methane plant (none at Jezero, which has no ice)
+      const dry = !steps.some((x) => x.id === "fuel");
+      const kg = marsDepotKg(sv);
+      if (dry || kg >= MARS_HOME_KG) hero.append(el("b", "", `🏁 ${dry ? MT.doneDry : MT.done} · ${total}`));
+      else {
+        const pic = el("span", "sims-ico");
+        pic.innerHTML = ICONS.plant; // (fixed markup)
+        const bar = el("i", "sims-mini");
+        const fill = el("b", "");
+        fill.style.width = `${Math.round(Math.min(1, kg / MARS_HOME_KG) * 100)}%`;
+        bar.append(fill);
+        const text = el("div", "sims-hero-text");
+        text.append(el("small", "", `🏠 ${MT.chap} · ${total}`), el("b", "", MT.home(Math.floor(kg).toLocaleString(lang), MARS_HOME_KG.toLocaleString(lang))), bar, el("small", "", MT.homeHint));
+        hero.append(pic, text);
+      }
+    }
     else if (!nowStep && !marsOpen(sv)) {
       // all missions are there: the springboard to Mars is the depot of propellant (mission 11) that fills by itself while the plant runs
       const pic = el("span", "sims-ico");
@@ -758,12 +821,13 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     road.replaceChildren();
     CH.forEach(([key, ids], ci) => {
       const mine = ids.map((k) => steps.findIndex((x) => x.id === k)).filter((j) => j >= 0); // (a step may be left out: no ice mine on a plain without ice)
+      if (!mine.length) return; // (a chapter with all its steps left out: the way home of Mars at Jezero)
       const nDone = mine.filter((j) => steps[j].arrived).length;
       const g = el("div", `sims-chap ${nDone === mine.length ? "done" : ci === cur ? "now" : "later"}`);
       if (chapShow[id]?.[key] ?? ci === cur) g.classList.add("show");
       const h = el("button", "sims-chap-head");
       h.type = "button";
-      h.append(el("i", "", nDone === mine.length ? "✓" : String(ci + 1)), el("b", "", ft.chap[key]), el("small", "", `${nDone}/${mine.length}`));
+      h.append(el("i", "", nDone === mine.length ? "✓" : String(ci + 1)), el("b", "", ft.chap[key] ?? MT.chap), el("small", "", `${nDone}/${mine.length}`));
       h.addEventListener("click", () => (g.classList.toggle("show"), ((chapShow[id] ??= {})[key] = g.classList.contains("show"))));
       g.append(h, ...mine.map((j) => rows[j]));
       road.append(g);
@@ -771,7 +835,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
     };
     drawRoad();
     // the cargo list: what goes there, and how many launches carry it
-    const cg = plan.cargo;
+    const cg = cargoOf(plan, id, MT);
     // (the list of the cargo and the loading are one card: see below)
     // loading and sending: the amounts of every item go into the flights; the mission starts them, and what was loaded is delivered
     const ld = plan.load;
@@ -963,7 +1027,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
           box2.append(fix);
         }
         const needs = Object.entries(inc.needs);
-        const list = needs.map(([k, v]) => `${v.toLocaleString(lang)}${plan.load.units[k] ? " " + plan.load.units[k] : ""} ${k === "supply" ? plan.load.supply : plan.cargo.items[k]}`).join(", ");
+        const list = needs.map(([k, v]) => `${v.toLocaleString(lang)}${plan.load.units[k] ? " " + plan.load.units[k] : ""} ${k === "supply" ? plan.load.supply : cg.items[k]}`).join(", ");
         box2.append(el("span", "hint", `${wt.flight} ${list}`));
         const set = el("button", "sims-build");
         set.type = "button";
@@ -1018,7 +1082,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       for (const ms of missions(sims, id)) if (ms.item && ms.open && !ms.arrived && ms.stage !== "locked") openItems[ms.item] = true; // the items whose mission is open can go
       // on the Moon the base stands where the orbiter chose, whatever site the last design of the workshop had: a design "at the equator" left
       // the ice mine with nothing to load (0 of 0), and the mission of the ice stayed open for good
-      const pl = cargoPlan(id === "moon" && designed ? { ...designed, site: siteOf(sims, id) } : designed, id, chosen, spareFor(have, open), openItems);
+      const pl = cargoPlan(designed ? { ...designed, site: siteOf(sims, id) } : designed, id, chosen, spareFor(have, open), openItems);
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rockets = rocketChoices(sims, id).filter((r) => r.reach); // only the rockets that are allowed for this mission (they have the speed for the way)
       // a rocket that has just flown a mission is on its way back for a few minutes

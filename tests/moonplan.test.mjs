@@ -244,17 +244,19 @@ test("the springboard: a depot of 1 t of propellant on the Moon opens the Mars p
   assert.equal(marsOpen({ control: { marsOpen: true, base: { moon: { fuelKg: 0 } } } }), true);
 });
 
-test("the Mars programme: relay, landing site, rover and base, one after the other; only the three real places count", async () => {
+test("the Mars programme: relay, landing site, rover, base, then power, oxygen, ice, rover, greenhouse and the way home; only the three real places count", async () => {
   const { missions, MARS_SURVEY_SITES } = await import("../web/moonplan-model.js");
-  assert.deepEqual(missions({}, "mars").map((m) => m.id), ["relay", "survey", "rover", "base"]);
-  assert.deepEqual(missions({}, "mars").map((m) => m.open), [true, false, false, false]);
+  assert.deepEqual(missions({}, "mars").map((m) => m.id), ["relay", "survey", "rover", "base", "power", "oxygen", "ice", "ltv", "farm", "fuel"]);
+  assert.deepEqual(missions({}, "mars").map((m) => m.open).slice(0, 4), [true, false, false, false]);
   const relay = { control: { delivered: { mars: { relay: 1 } } } };
   assert.equal(missions(relay, "mars")[1].stage, "send"); // the survey has no workshop: it can start at once
   const moonSite = { control: { delivered: { mars: { relay: 1 } }, survey: { mars: "shackleton" } } };
   assert.equal(missions(moonSite, "mars")[1].arrived, false); // a place of the Moon is no place on Mars
   for (const s of MARS_SURVEY_SITES) assert.equal(missions({ control: { delivered: { mars: { relay: 1 } }, survey: { mars: s } } }, "mars")[1].arrived, true);
-  const all = { control: { delivered: { mars: { relay: 1, rover: 1, crew: 2, modules: 1 } }, survey: { mars: "arcadia" } } };
+  const all = { control: { delivered: { mars: { relay: 1, rover: 1, crew: 2, modules: 1, reactor: 1, oxygen: 1, mine: 1, ltv: 1, greenhouse: 1, plant: 1 } }, survey: { mars: "arcadia" } } };
   assert.ok(missions(all, "mars").every((m) => m.arrived));
+  // Jezero has no ice near the ground: no ice mine, and so no propellant of its own
+  assert.deepEqual(missions({ control: { survey: { mars: "jezero" } } }, "mars").map((m) => m.id), ["relay", "survey", "rover", "base", "power", "oxygen", "ltv", "farm"]);
 });
 
 test("to Mars over the Moon: a rocket for the Moon will do, and every launch takes propellant from the depot of the Moon base", async () => {
@@ -272,6 +274,30 @@ test("to Mars over the Moon: a rocket for the Moon will do, and every launch tak
 
 test("a base on Mars is a Mars base: its power and its day are those of Mars", async () => {
   const { siteOf } = await import("../web/basewatch-model.js");
-  assert.equal(siteOf({ control: { survey: { mars: "jezero" } } }, "mars"), "mars");
+  assert.equal(siteOf({ control: { survey: { mars: "arcadia" } } }, "mars"), "mars");
+  assert.equal(siteOf({ control: { survey: { mars: "jezero" } } }, "mars"), "marsDry"); // (the same light, no ice)
   assert.equal(siteOf({}, "mars"), "mars");
+});
+
+test("the oxygen plant of a Mars base: it takes power and gives back a part of the stock every sol", async () => {
+  const { step, power } = await import("../web/basewatch-model.js");
+  const { OXYGEN } = await import("../web/moonbase-model.js");
+  const have = { crew: 2, modules: 1, solar: 0, battery: 5000, reactor: 3 };
+  const st = { day: 0, supplyLeft: 50, energy: 100, air: 100, health: 100, site: "mars", log: [] };
+  assert.equal(power({ ...have, oxygen: 1 }, "mars").loadW - power(have, "mars").loadW, OXYGEN.w);
+  const no = step(st, have, () => 0.99);
+  const yes = step(st, { ...have, oxygen: 1 }, () => 0.99);
+  assert.ok(Math.abs(yes.supplyLeft - no.supplyLeft - OXYGEN.days) < 1e-9);
+  // without the power for it the plant stands still
+  const weak = { crew: 2, modules: 1, solar: 10, battery: 0, oxygen: 1 };
+  assert.equal(step(st, weak, () => 0.99).supplyLeft, 49);
+});
+
+test("the way home from Mars: the depot of the Mars base, and the oxygen plant goes on the cargo list only when its mission is open", async () => {
+  const { marsDepotKg, MARS_HOME_KG, cargoPlan, room } = await import("../web/moonplan-model.js");
+  assert.equal(marsDepotKg({ control: { base: { mars: { fuelKg: 120 } } } }), 120);
+  assert.equal(marsDepotKg({}), 0);
+  assert.ok(MARS_HOME_KG > 0);
+  assert.equal(room(cargoPlan(null, "mars"), {}, "oxygen"), 0);
+  assert.equal(room(cargoPlan(null, "mars", null, {}, { oxygen: true }), {}, "oxygen"), 1);
 });

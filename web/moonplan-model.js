@@ -2,7 +2,7 @@
 // Pure functions, tested in tests/moonplan.test.mjs.
 import { analyse as analyseRover } from "./rover-model.js";
 import { analyse as analyseRocket, MOON_MS } from "./rocketsim.js";
-import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, PLANT, SITES, clean, analyse } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, PLANT, OXYGEN, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
 const steps = (mission) => [
@@ -60,7 +60,19 @@ export const MARS_MISSIONS = [
   { id: "survey", kind: "survey" },
   { id: "rover", sim: "rover", item: "rover" },
   { id: "base", sim: "moonbase" },
+  // part 2: surviving (a reactor for the dust storms, oxygen from the air, water from the ice), living (a pressurised rover, a greenhouse), and the
+  // way home (the plant makes methane and oxygen from the carbon dioxide of the air and the water of the ice: the propellant of the Raptor)
+  { id: "power", item: "reactor" },
+  { id: "oxygen", item: "oxygen" },
+  { id: "ice", item: "mine" },
+  { id: "ltv", item: "ltv" },
+  { id: "farm", item: "greenhouse" },
+  { id: "fuel", item: "plant" },
 ];
+// The way home: when the depot of the Mars base holds MARS_HOME_KG of propellant, the crew can fly home and the programme is done (model choice:
+// a real Starship needs about 1,200 t for the way back; 500 kg keeps the plant, 31 kg a sol, in the game)
+export const MARS_HOME_KG = 500;
+export const marsDepotKg = (sims) => Math.max(0, Number(sims?.control?.base?.mars?.fuelKg) || 0);
 export const MARS_SURVEY_SITES = ["jezero", "utopia", "arcadia"];
 export const MARS_ICE_SITES = ["utopia", "arcadia"];
 const LISTS = { moon: [MOON_MISSIONS, SURVEY_SITES], mars: [MARS_MISSIONS, MARS_SURVEY_SITES] };
@@ -92,8 +104,9 @@ export function missions(sims = {}, programme = "moon") {
   let before = true;
   // a base on the plain of Apollo 11 (the site "mare" of the orbiter) has no ice under it: there the mission of the ice mine is left out, it could
   // never be done
-  const noIce = sims.control?.survey?.[programme] === "mare";
-  return LIST.filter((s) => !(noIce && s.id === "ice")).map((s) => {
+  // (on Mars Jezero has no ice near the ground: no mine, and so no propellant made there; the crew lives there without the way home of its own)
+  const noIce = ["mare", "jezero"].includes(sims.control?.survey?.[programme]);
+  return LIST.filter((s) => !(noIce && (s.id === "ice" || (programme === "mars" && s.id === "fuel")))).map((s) => {
     const arrived = !!got(s);
     const open = before || arrived;
     before = before && arrived;
@@ -155,7 +168,7 @@ export const TITAN_NEEDS = ["flight", "power", "cold", "air", "drone"];
 export const ROVER_KG = 1025;
 export const RELAY_KG = 2000;
 export const PERSON_KG = 100; // a person with the suit and the seat (assumption)
-export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply", "ltv", "greenhouse", "telescope", "plant"];
+export const CARGO_ITEMS = ["crew", "rover", "relay", "modules", "solar", "battery", "reactor", "mine", "supply", "ltv", "greenhouse", "telescope", "plant", "oxygen"];
 // the items of the later missions: each is sent once (masses are model assumptions: a lunar terrain vehicle for two suited astronauts about 1.7 t,
 // a greenhouse module about 2.5 t, a radio telescope with its array of antennas about 0.8 t)
 export const LTV_KG = 1700;
@@ -185,6 +198,7 @@ export function cargoPlan(design, programme = "moon", rover = null, extra = {}, 
     greenhouse: { need: 1, kg1: GREENHOUSE_KG, step: 1, cap: open.greenhouse ? 1 : 0 },
     telescope: { need: 1, kg1: TELESCOPE_KG, step: 1, cap: open.telescope ? 1 : 0 },
     plant: { need: 1, kg1: PLANT.kg, step: 1, cap: open.plant ? 1 : 0 },
+    oxygen: { need: 1, kg1: OXYGEN.kg, step: 1, cap: open.oxygen ? 1 : 0 }, // (Mars only: its mission opens it)
   };
   for (const [k, v] of Object.entries(extra)) if (plan[k]) plan[k].extra = v;
   return plan;

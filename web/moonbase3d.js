@@ -740,6 +740,13 @@ const GFX_TEXT = {
   ja: { head: "高性能な端末向けの追加機能", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "影", bloom: "輝き", rocks: "たくさんの岩" }, on: "オン · タップでオフ", off: "タップして読み込み", busy: "読み込み中 …" },
   bg: { head: "Допълнения за мощно устройство", icon: { shadow: "🌓", bloom: "✨", rocks: "🪨" }, name: { shadow: "Сенки", bloom: "Сияние", rocks: "Много скали" }, on: "включено · докосни за изключване", off: "докосни за зареждане", busy: "зарежда …" },
 };
+// the names of the live view on Mars: the plant makes methane (Sabatier), the car is a pressurised rover, and there is the oxygen plant (MOXIE)
+const MARS_OV = {
+  en: { name: { oxygen: "Oxygen plant", plant: "Methane plant", ltv: "Pressurised rover" }, desc: { oxygen: "Draws in the thin Mars air, which is almost all carbon dioxide, and splits it into oxygen and carbon monoxide, as MOXIE did on Perseverance. The crew breathes the oxygen; it needs power all the time.", plant: "Makes methane and oxygen from the carbon dioxide of the air and the water of the ice mine (Sabatier): the propellant for the way home, kept in the depot.", ltv: "A rover with a cabin under pressure: the crew drives without suits, far out from the base." } },
+  de: { name: { oxygen: "Sauerstoff-Anlage", plant: "Methan-Anlage", ltv: "Druck-Rover" }, desc: { oxygen: "Saugt die dünne Marsluft an, die fast nur aus Kohlendioxid besteht, und spaltet sie in Sauerstoff und Kohlenmonoxid, wie MOXIE auf Perseverance. Die Crew atmet den Sauerstoff; die Anlage braucht immer Strom.", plant: "Macht aus dem Kohlendioxid der Luft und dem Wasser der Eis-Mine Methan und Sauerstoff (Sabatier): der Treibstoff für den Heimweg, gelagert im Depot.", ltv: "Ein Rover mit einer Kabine unter Druck: Die Crew fährt ohne Raumanzug, weit weg von der Basis." } },
+  ja: { name: { oxygen: "酸素プラント", plant: "メタンプラント", ltv: "与圧ローバー" }, desc: { oxygen: "ほとんど二酸化炭素の薄い火星の空気を吸い込み、酸素と一酸化炭素に分けます。パーサヴィアランスのMOXIEと同じしくみです。クルーはこの酸素を吸います。いつも電力が必要です。", plant: "空気中の二酸化炭素と氷の鉱山の水からメタンと酸素を作ります(サバティエ反応)。帰り道の推進剤としてデポにためます。", ltv: "キャビンに空気が入ったローバー。宇宙服なしで基地から遠くまで走れます。" } },
+  bg: { name: { oxygen: "Кислородна инсталация", plant: "Метанова инсталация", ltv: "Херметичен роувър" }, desc: { oxygen: "Всмуква редкия марсиански въздух, който е почти само въглероден диоксид, и го разделя на кислород и въглероден оксид, като MOXIE на Perseverance. Екипажът диша кислорода; инсталацията винаги иска ток.", plant: "Прави метан и кислород от въглеродния диоксид във въздуха и водата от ледената мина (Сабатие): горивото за пътя към дома, в депото.", ltv: "Роувър с кабина под налягане: екипажът кара без скафандри, далеч от базата." } },
+};
 const OV_TEXT = {
   en: {
     stats: { day: "Day", power: "Power", air: "Air", crew: "Crew", stock: "Stock" }, days: "days", none: "The base has not started yet.", buildings: "Buildings", tap: "Tap a building: it shows what it can do.",
@@ -1849,6 +1856,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     ball(0.12, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.4, 4), toneMapped: false }), -0.9, 2.9, 1.2, g, 10); // the running light
     return g;
   }
+  // the oxygen plant of Mars (after MOXIE): a gold box with the electrolysis stack, a filter on top that draws in the dusty air, a compressor,
+  // a row of small oxygen bottles and a radiator for the heat (the stack works at 800 °C)
+  function makeOxygenPlant() {
+    const g = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.75, roughness: 0.35, emissive: 0x3a2508 });
+    bx(5.6, 0.35, 3.6, M.dark, 0, 0.18, 0, g); // the skid
+    bx(2.6, 2.0, 2.6, gold, -1.2, 1.35, 0, g); // the stack in its box
+    cyl(0.75, 0.9, M.silver, -1.2, 2.8, 0, g, 20); // the filter of the air intake
+    cyl(0.8, 0.08, M.dark, -1.2, 3.28, 0, g, 20);
+    cyl(0.5, 1.8, M.white, 1.0, 1.25, -1.0, g, 18).rotation.z = Math.PI / 2; // the compressor
+    for (let i = 0; i < 4; i++) cyl(0.32, 1.7, M.white, 0.6 + i * 0.75, 1.2, 1.0, g, 14); // oxygen bottles
+    for (let i = 0; i < 4; i++) cyl(0.33, 0.1, new THREE.MeshStandardMaterial({ color: 0x58b4ff, roughness: 0.5 }), 0.6 + i * 0.75, 1.7, 1.0, g, 14);
+    cyl(0.07, 2.2, M.steel, -2.9, 1.5, 0, g, 8); // the radiator on its mast
+    bx(0.06, 1.4, 2.8, M.silver, -2.9, 2.6, 0, g).castShadow = false;
+    ball(0.12, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.4, 4), toneMapped: false }), -1.2, 2.45, 1.32, g, 10); // the running light
+    return g;
+  }
   function makeTelescope() {
     const g = new THREE.Group();
     const V = THREE.Vector3;
@@ -2314,6 +2338,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       scope.position.set(-62, groundY(-62, -34), -34);
       anchors.scope = add(scope, 5, "land", { key: "scope" });
     }
+    if (live && (liveHave().oxygen ?? 0) > 0) {
+      const ox = makeOxygenPlant();
+      ox.position.set(44, groundY(44, -22), -22);
+      ox.rotation.y = -0.5;
+      anchors.oxygen = add(ox, 5, "land", { key: "oxygen" });
+    }
     if (live && (liveHave().plant ?? 0) > 0) {
       const plant = makeFuelPlant();
       plant.position.set(-30, groundY(-30, -66), -66); // next to the ice mine: the water goes straight in
@@ -2436,7 +2466,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   storyUi.hidden = true;
   storyUi.innerHTML = '<div class="mb-story-bar top"></div><div class="mb-story-bar bottom"></div><div class="mb-story-text"><small></small><b></b><p></p></div><button type="button" class="mb-story-skip">»</button>';
   view.append(storyUi);
-  const STORY_COLOR = { relay: 0x9fd0ff, rover: 0xffe0a0, base: 0xffd27d, power: 0xff9a3c, ice: 0x7fd4ff, ltv: 0xffffff, farm: 0x7dff9a, scope: 0x9fb4ff, fuel: 0x9fe8ff };
+  const STORY_COLOR = { relay: 0x9fd0ff, rover: 0xffe0a0, base: 0xffd27d, power: 0xff9a3c, ice: 0x7fd4ff, ltv: 0xffffff, farm: 0x7dff9a, scope: 0x9fb4ff, fuel: 0x9fe8ff, oxygen: 0xbfe8ff };
   const storiesFor = (a, b) => {
     const out = [];
     if ((a.relay ?? 0) <= 0 && (b.relay ?? 0) > 0) out.push("relay");
@@ -2447,6 +2477,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if ((a.ltv ?? 0) <= 0 && (b.ltv ?? 0) > 0) out.push("ltv");
     if ((a.greenhouse ?? 0) <= 0 && (b.greenhouse ?? 0) > 0) out.push("farm");
     if ((a.telescope ?? 0) <= 0 && (b.telescope ?? 0) > 0) out.push("scope");
+    if ((a.oxygen ?? 0) <= 0 && (b.oxygen ?? 0) > 0) out.push("oxygen");
     if ((a.plant ?? 0) <= 0 && (b.plant ?? 0) > 0) out.push("fuel");
     return out.filter((id) => live?.stories?.[id]);
   };
@@ -2461,7 +2492,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   };
   function startStory(id) {
     const data = live.stories[id];
-    const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope, fuel: anchors.plant }[id] ?? anchors.lander;
+    const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope, fuel: anchors.plant, oxygen: anchors.oxygen }[id] ?? anchors.lander;
     if (!data || !node) return false;
     // the middle and the size of the part (a greenhouse reaches far from the point where it stands): the camera keeps its distance by that
     const box = new THREE.Box3().setFromObject(node);
@@ -2634,6 +2665,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if ((a.greenhouse ?? 0) <= 0 && (b.greenhouse ?? 0) > 0) k.add("farm");
     if ((a.telescope ?? 0) <= 0 && (b.telescope ?? 0) > 0) k.add("scope");
     if ((a.plant ?? 0) <= 0 && (b.plant ?? 0) > 0) k.add("plant");
+    if ((a.oxygen ?? 0) <= 0 && (b.oxygen ?? 0) > 0) k.add("oxygen");
     return k;
   }
   function pollDelivery(dt) {
@@ -2923,12 +2955,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const note = document.createElement("p");
     note.className = "hint";
     const list = document.createElement("ul");
-    const OVT = OV_TEXT[lang] ?? OV_TEXT.en;
+    const OV0 = OV_TEXT[lang] ?? OV_TEXT.en;
+    const MO = mars ? MARS_OV[lang] ?? MARS_OV.en : null;
+    const OVT = MO ? { ...OV0, name: { ...OV0.name, ...MO.name }, desc: { ...OV0.desc, ...MO.desc } } : OV0;
     const stats = document.createElement("div");
     stats.className = "mb-ov-stats";
     const grid = document.createElement("div");
     grid.className = "mb-ov-grid";
-    const ICON = { hub: "🏠", solar: "☀️", battery: "🔋", reactor: "⚛️", mine: "⛏️", farm: "🌱", scope: "📡", plant: "⛽", rover: "🛞", ltv: "🚙", lander: "🚀" };
+    const ICON = { hub: "🏠", solar: "☀️", battery: "🔋", reactor: "⚛️", mine: "⛏️", farm: "🌱", scope: "📡", plant: "⛽", oxygen: "🫧", rover: "🛞", ltv: "🚙", lander: "🚀" };
     drawLive = () => {
       const h = liveHave();
       drawOverview(h);
@@ -2937,7 +2971,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       list.replaceChildren(); // (the overview above replaces the plain list)
     };
     // the node a building stands for (the camera flies there)
-    const nodeOf = (kind) => ({ plant: anchors.plant, hub: anchors.hub, battery: anchors.hub, solar: anchors.solar, reactor: anchors.reactor, mine: anchors.mine, farm: anchors.farm, scope: anchors.scope, ltv: anchors.ltv, lander: anchors.lander, rover: parts.find((p) => p.key === "rover")?.g }[kind] ?? null);
+    const nodeOf = (kind) => ({ oxygen: anchors.oxygen, plant: anchors.plant, hub: anchors.hub, battery: anchors.hub, solar: anchors.solar, reactor: anchors.reactor, mine: anchors.mine, farm: anchors.farm, scope: anchors.scope, ltv: anchors.ltv, lander: anchors.lander, rover: parts.find((p) => p.key === "rover")?.g }[kind] ?? null);
     const stateOf = (kind, h) => {
       const S = OVT.state;
       if (kind === "hub") return S.crew(Math.round(h.crew ?? 0), Math.round(h.modules ?? 0));
@@ -2998,6 +3032,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if ((h.greenhouse ?? 0) > 0) kinds.push("farm");
       if ((h.telescope ?? 0) > 0) kinds.push("scope");
       if ((h.plant ?? 0) > 0) kinds.push("plant");
+      if ((h.oxygen ?? 0) > 0) kinds.push("oxygen");
       if ((h.rover ?? 0) > 0) kinds.push("rover");
       if ((h.ltv ?? 0) > 0) kinds.push("ltv");
       for (const kind of kinds) {
@@ -3230,7 +3265,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the card of a building: its picture, what it is, how it is, and what it can do
     function openAct(kind, focus = false) {
       actKind = kind;
-      const OVT = OV_TEXT[lang] ?? OV_TEXT.en;
+      const OV0 = OV_TEXT[lang] ?? OV_TEXT.en;
+    const MO = mars ? MARS_OV[lang] ?? MARS_OV.en : null;
+    const OVT = MO ? { ...OV0, name: { ...OV0.name, ...MO.name }, desc: { ...OV0.desc, ...MO.desc } } : OV0;
       const h = liveHave();
       const el2 = (t, c, txt) => Object.assign(document.createElement(t), { className: c, textContent: txt });
       if (focus) focusOn(nodeOf(kind));

@@ -4,7 +4,7 @@
 // Time only passes while the app is open (the caller decides). Pure functions, tested in tests/basewatch.test.mjs. All numbers are model
 // assumptions for the game, not measurements.
 
-import { MODULE, CREW_W, REACTOR, MINE, PLANT, SOLAR_W_M2, MONTH_H, SITES } from "./moonbase-model.js";
+import { MODULE, CREW_W, REACTOR, MINE, PLANT, OXYGEN, SOLAR_W_M2, MONTH_H, SITES } from "./moonbase-model.js";
 
 export const DAY_MS = 30000; // one day on the base lasts 30 seconds of play
 export const START = { energy: 100, air: 100, health: 100 };
@@ -60,6 +60,7 @@ export const basis = (have = {}) => ({
   rover: num(have.rover),
   supply: num(have.supply),
   plant: num(have.plant),
+  oxygen: num(have.oxygen),
 });
 
 // The power of the base (the same numbers as the Moon base workshop): the panels (in sunlight, at the pole of the Moon the Sun is low), the
@@ -95,7 +96,7 @@ export function power(have, site = "pole", opts = {}) {
   const b = basis(have);
   if (!(b.crew > 0 && b.modules > 0)) return { loadW: 0, avgW: 0, ratio: 1, batteryRatio: 1, short: 0, addBatteryKwh: 0, addSolarM2: 0, addReactors: 0, spareW: 0, perM2: 0 };
   const s = SITES[site] ?? SITES.pole;
-  const loadW = (b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0)) * (opts.saver ? SAVER_FACTOR : 1);
+  const loadW = (b.crew * CREW_W + b.modules * MODULE.w + (b.mine > 0 && s.ice ? MINE.w * Math.min(b.mine, 5) : 0) + (b.oxygen > 0 ? OXYGEN.w : 0)) * (opts.saver ? SAVER_FACTOR : 1);
   const reactorW = REACTOR.w * Math.min(b.reactor, 5) * (opts.boost ? REACTOR_BOOST : 1) * (1 - 0.5 * Math.min(1, Math.max(0, num(opts.wear))));
   const lit = Math.max(0, MONTH_H - s.nightH) / MONTH_H;
   const dustK = 1 - DUST_LOSS * Math.min(1, Math.max(0, num(opts.dust)));
@@ -152,7 +153,7 @@ export const togglePlant = (state) => ({ ...state, plantOff: !state.plantOff });
 // the site of a base: the landing site that was chosen in mission 3 of the Moon programme ("mare" is the plain with no ice and a night of 14 days);
 // the others are at the south pole. A base on Mars is a Mars base wherever it stands (the light there is less than half of that at the Earth, and a
 // day is a sol)
-export const siteOf = (sims, programme) => (programme === "mars" ? "mars" : programme === "moon" && sims?.control?.survey?.[programme] === "mare" ? "equator" : "pole");
+export const siteOf = (sims, programme) => (programme === "mars" ? (sims?.control?.survey?.mars === "jezero" ? "marsDry" : "mars") : programme === "moon" && sims?.control?.survey?.[programme] === "mare" ? "equator" : "pole");
 
 export const running = (have) => basis(have).crew > 0 && basis(have).modules > 0;
 
@@ -174,11 +175,14 @@ export function step(state, have, rng = Math.random) {
   const plant = plantState(state, have, site);
   if (plant.on) s.fuelKg = num(s.fuelKg) + plant.kgDay;
   const gain = b.crew > 0 && ice && s.incident?.id !== "drill" ? MINE_DAYS * Math.max(0, Math.min(b.mine, 5) - (plant.on ? 1 : 0)) : 0;
-  s.supplyLeft = Math.min(STOCK_MAX, Math.max(0, num(s.supplyLeft) + gain - 1));
+  // the oxygen plant of a Mars base makes the air of the crew from the air of Mars, while there is power for it
+  const pw0 = power(have, site, { dust: s.dust, saver: s.saver, boost: s.boost, wear: s.wear });
+  const air = b.crew > 0 && b.oxygen > 0 && pw0.short <= 0 ? OXYGEN.days : 0;
+  s.supplyLeft = Math.min(STOCK_MAX, Math.max(0, num(s.supplyLeft) + gain + air - 1));
   if (s.supplyLeft <= 0) s.health = clamp(num(s.health) - 3); // nothing left to eat
   if (s.incident) {
     for (const [k, v] of Object.entries(INCIDENTS[s.incident.id].dmg)) s[k] = clamp(num(s[k]) - v);
-  } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0 && gain < 1) {
+  } else if (s.supplyLeft > 0 && s.supplyLeft <= 5 && b.crew > 0 && gain + air < 1) {
     s.incident = { id: "stock", since: s.day };
   } else if (rng() < CHANCE_PER_DAY) {
     const ids = Object.keys(INCIDENTS).filter((id) => INCIDENTS[id].when(ice ? b : { ...b, mine: 0 }));

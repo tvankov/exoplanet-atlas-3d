@@ -64,6 +64,13 @@ export const SITES = {
   equator: { ice: false, nightH: NIGHT_H, factor: 1 },
   mars: { body: "mars", ice: true, nightH: SOL_H / 2, periodH: SOL_H, factor: 0.25, msvDay: MARS_MSV_DAY }, // a place with ice just under the ground
 };
+// a place on Mars without ice near the ground (Jezero crater): the same light and day, but an ice mine finds nothing there
+SITES.marsDry = { ...SITES.mars, ice: false };
+// The oxygen plant of a Mars base, after MOXIE (on Perseverance, 2021 to 2023): it splits the carbon dioxide of the Mars air into oxygen and carbon
+// monoxide. MOXIE made about 10 g of oxygen an hour with some 300 W; a crew of four breathes about 3.4 kg a day (0.84 kg each, NASA), some 140 g an
+// hour. A plant for that, a little better than MOXIE: about 4 kW (model assumption), 1 t. The oxygen is about a fifth of what the stock of a day
+// holds (assumption), so the plant gives back OXYGEN.days of a day of stock every day.
+export const OXYGEN = { kg: 1000, w: 4000, days: 0.2 };
 export const DEFAULT_DESIGN = { site: "pole", crew: 4, modules: 2, coverM: 1, areaM2: 120, batteryKwh: 200, reactor: false, mine: true, days: 30 };
 
 export function clean(d = {}) {
