@@ -5132,13 +5132,34 @@ function mapCovered(now) {
     // flight and the Moon counts as cover too.)
     covered = (!!layer && getComputedStyle(layer).opacity === "1") || (PHONE_GPU && !!document.querySelector(".island-bridge"));
     if (covered && PHONE_GPU && !mapReleased) releaseMap();
-    if (!covered) mapReleased = false;
+    // the scene is gone: the map does not put all its pictures on the graphics card in one picture (that was the moment a phone gave up when the Moon
+    // base was closed); it wakes one picture at a time and keeps waiting until the last one is up
+    if (!covered && mapReleased) {
+      if (!wakeQueue) wakeQueue = [...released];
+      if (wakeQueue.length && now - wakeAt > 0.1) {
+        wakeAt = now;
+        // about two big pictures (8 million pixels) per step, the small ones together
+        for (let budget = 8e6; wakeQueue.length && budget > 0; ) {
+          const t = wakeQueue.shift();
+          budget -= t.image.width * t.image.height;
+          try {
+            renderer.initTexture(t);
+          } catch {}
+        }
+      }
+      if (wakeQueue.length) covered = true;
+      else (wakeQueue = null), (mapReleased = false), (released = []);
+    }
   }
   return covered;
 }
+let wakeQueue = null;
+let wakeAt = 0;
+let released = [];
 // the pictures and the drawing images of the map are taken off the graphics card (not out of the page): three.js puts them on again when they are used
 function releaseMap() {
   mapReleased = true;
+  wakeQueue = null;
   const seen = new Set();
   const drop = (t) => {
     if (!t?.isTexture || seen.has(t) || t.isRenderTargetTexture) return;
@@ -5153,6 +5174,7 @@ function releaseMap() {
   });
   drop(scene.background);
   drop(scene.environment);
+  released = [...seen].filter((t) => t.image?.width); // (the pictures with real content: they come back one by one)
   composer.renderTarget1.dispose();
   composer.renderTarget2.dispose();
 }
