@@ -2071,11 +2071,13 @@ export function islandWorld(tx) {
   const pad = padAndTower();
   const town = buildings(tx);
   const palmGroup = palms();
-  const port = harbour();
-  const air = airfield();
+  // the island is lean: no harbour with ships, no airfield with planes, no trucks (they cost memory, and a phone closed the page). The two buildings
+  // that belonged to them are hidden too; the functions that draw them stay in the file.
+  town.byId.airport.b.visible = false;
+  town.byId.harbour.b.visible = false;
   const birds = gulls();
-  const cars = traffic();
-  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, port.group, birds.group, cars.group, air.group);
+  const cars = { group: new THREE.Group(), send() {}, hurry() {}, update() {}, near: () => false };
+  world.add(sky, ocean, islandMesh(), rocks(), palmGroup, bushes(), pad.group, town.group, birds.group);
   // smoke from the chimney of the engine works, and a quiet truck now and then even when nothing changes
   const chimney = new THREE.Vector3();
   world.updateMatrixWorld(true);
@@ -2168,9 +2170,6 @@ export function islandWorld(tx) {
         crown.rotation.z = Math.sin(now * 1.6 + ph) * 0.06 * gust;
         crown.rotation.x = Math.sin(now * 1.3 + ph * 0.7) * 0.05 * gust;
       }
-      // the ship rides the swell gently
-      port.update(now);
-      air.update(now);
       // the weather station: the cups turn in the wind, the vane swings, and a balloon rises every minute
       const wx = town.byId.weather;
       wx.cups.rotation.y = now * 6;
