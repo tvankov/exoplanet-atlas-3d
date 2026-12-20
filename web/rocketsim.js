@@ -27,6 +27,7 @@ import { builtFor, dropLost, nextMission, nextBar, activeSave, kitText, buildAre
 import { partsFigure } from "./guide-parts.js";
 import { PICT } from "./picts.js";
 import { el, button, still, stage, disc, label } from "./alphaplay.js";
+import { isOpen, starTotal, unlockOf, unlockText } from "./unlocks.js";
 
 export const G0 = 9.80665; // standard gravity, m/s² (NASA Glenn rounds it to 9.8)
 export const LBF_N = 4.4482216152605; // one pound force in newtons (exact by definition)
@@ -42,6 +43,8 @@ export const ENGINES = {
   RL10: { thrustSl: 24750 * LBF_N, thrustVac: 24750 * LBF_N, ispSl: 465.5, ispVac: 465.5, kg: 664 * LB_KG, colour: "#c8a6ff" },
   MERLIN: { thrustSl: 845e3, thrustVac: 914e3, ispSl: 282, ispVac: 311, kg: 470, colour: "#ffb066" },
   MVAC: { thrustSl: 981e3, thrustVac: 981e3, ispSl: 348, ispVac: 348, kg: 470, colour: "#ffd9a0" },
+  // unlocked with stars (unlocks.js, with the sources of the numbers)
+  RAPTOR: { thrustSl: 2256e3, thrustVac: 2530e3, ispSl: 327, ispVac: 347, kg: 1630, colour: "#7fe0ff", unlock: "raptor" },
 };
 export const SATURN_V = { liftoffKg: 6.2e6 * LB_KG, leoKg: 260000 * LB_KG };
 
@@ -102,7 +105,7 @@ export function verdict(design, ch) {
 // The workshop finds a rocket for a mission when somebody cannot: the lightest one of a coarse grid that still does the mission (one stage,
 // then two, then three; the first number of stages that has an answer wins). null when nothing of the grid does it.
 export function solveDesign(ch) {
-  const names = Object.keys(ENGINES);
+  const names = Object.keys(ENGINES).filter((n) => !ENGINES[n].unlock); // (the helper and the stars stay with the parts everybody has)
   const counts = [1, 2, 3, 4, 5, 7, 9];
   const props = [10, 20, 40, 80, 150, 300, 600, 1000, 1600, 2400, 3000];
   const options = [];
@@ -217,7 +220,7 @@ const TEXT = {
     statusWeak: "Too weak: the thrust is smaller than the weight, so the rocket stays on the pad. Use more engines or less propellant.",
     statusSlow: "It lifts off, but it is not fast enough yet. Add propellant or a second stage.",
     statusOk: "That is enough for this mission. Press Launch!",
-    engineDesc: { MERLIN: "Engine of the Falcon 9 first stage: nine of them lift about 550 t. Reusable.", MVAC: "The Falcon 9 upper stage engine, with a big bell for vacuum.", F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
+    engineDesc: { RAPTOR: "Engine of SpaceX Starship, burns methane: much thrust for little weight. Unlocked with stars.", MERLIN: "Engine of the Falcon 9 first stage: nine of them lift about 550 t. Reusable.", MVAC: "The Falcon 9 upper stage engine, with a big bell for vacuum.", F1: "Very strong. Made for the first stage.", RS25: "Strong and economical. For big rockets.", RL10: "Weak but very economical. For upper stages." },
     twrLine: (x) => `Thrust ÷ weight: ${x} (must be above 1 to lift off)`,
     sub: "Build. Test. Launch.",
     chooseMission: "Missions",
@@ -249,7 +252,7 @@ const TEXT = {
     done: "done",
     payload: (t) => `Payload: ${t} t`,
     stageN: (i, n = 1) => `Stage ${i}${n > 1 ? (i === 1 ? " (bottom)" : i === n ? " (top)" : " (middle)") : ""}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum", RAPTOR: "Raptor 2" },
     count: (n) => `Engines: ${n}`,
     prop: (t) => `Propellant: ${t} t`,
     addStage: "+ Stage",
@@ -275,7 +278,7 @@ const TEXT = {
       "Isp, the specific impulse, says how well an engine uses its propellant: the RL10 with hydrogen reaches about 465 s, the F-1 with kerosene about 265 to 304 s.",
       "The logarithm is the catch: twice the propellant does not give twice the speed. That is why rockets drop empty stages.",
     ],
-    left: "What the model leaves out: the drag of the air, the turn of the flight, and the lower thrust of the RS-25 and RL10 at the ground (only the F-1 has both values). The first stage uses the mean of its Isp at the ground and in vacuum. Tanks and structure: assumed 10 % of the propellant. The speed is the ideal one; real rockets need more.",
+    left: "What the model leaves out: the drag of the air, the turn of the flight, and the lower thrust of the RS-25 and RL10 at the ground (only the F-1 and the Raptor have both values). The first stage uses the mean of its Isp at the ground and in vacuum. Tanks and structure: assumed 10 % of the propellant. The speed is the ideal one; real rockets need more.",
     compare: (t, p) => `For comparison, the Saturn V: about ${t} t at liftoff, about ${p} t to low Earth orbit (NASA).`,
     saveTitle: "Your rockets",
     saveName: "Name",
@@ -347,7 +350,7 @@ const TEXT = {
     statusWeak: "Zu schwach: Der Schub ist kleiner als das Gewicht, die Rakete bleibt am Boden. Nimm mehr Triebwerke oder weniger Treibstoff.",
     statusSlow: "Sie hebt ab, ist aber noch nicht schnell genug. Gib Treibstoff dazu oder füge eine zweite Raketenstufe hinzu.",
     statusOk: "Das reicht für diese Mission. Drücke Starten!",
-    engineDesc: { MERLIN: "Triebwerk der ersten Stufe der Falcon 9: neun davon heben etwa 550 t. Wiederverwendbar.", MVAC: "Oberstufentriebwerk der Falcon 9, mit großer Düse für das Vakuum.", F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
+    engineDesc: { RAPTOR: "Triebwerk des SpaceX Starship, verbrennt Methan: viel Schub bei wenig Gewicht. Mit Sternen freigeschaltet.", MERLIN: "Triebwerk der ersten Stufe der Falcon 9: neun davon heben etwa 550 t. Wiederverwendbar.", MVAC: "Oberstufentriebwerk der Falcon 9, mit großer Düse für das Vakuum.", F1: "Sehr kräftig. Gebaut für die unterste Raketenstufe.", RS25: "Stark und sparsam. Für große Raketen.", RL10: "Schwach, aber sehr sparsam. Für obere Raketenstufen." },
     twrLine: (x) => `Schub ÷ Gewicht: ${x} (muss über 1 liegen, damit sie abhebt)`,
     sub: "Baue. Teste. Starte.",
     chooseMission: "Missionen",
@@ -379,7 +382,7 @@ const TEXT = {
     done: "geschafft",
     payload: (t) => `Nutzlast: ${t} t`,
     stageN: (i, n = 1) => `Raketenstufe ${i}${n > 1 ? (i === 1 ? " (unten)" : i === n ? " (oben)" : " (Mitte)") : ""}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum", RAPTOR: "Raptor 2" },
     count: (n) => `Triebwerke: ${n}`,
     prop: (t) => `Treibstoff: ${t} t`,
     addStage: "+ Raketenstufe",
@@ -405,7 +408,7 @@ const TEXT = {
       "Isp, der spezifische Impuls, sagt, wie gut ein Triebwerk seinen Treibstoff nutzt: Das RL10 mit Wasserstoff erreicht etwa 465 s, das F-1 mit Kerosin etwa 265 bis 304 s.",
       "Der Logarithmus ist der Haken: Doppelt so viel Treibstoff gibt nicht doppelt so viel Geschwindigkeit. Darum werfen Raketen leere Raketenstufen ab.",
     ],
-    left: "Was das Modell weglässt: den Luftwiderstand, das Kippen der Flugbahn und den kleineren Schub von RS-25 und RL10 am Boden (nur beim F-1 sind beide Werte bekannt). Die erste Stufe rechnet mit dem Mittel ihres Isp am Boden und im Vakuum. Tanks und Struktur: angenommen 10 % des Treibstoffs. Die Geschwindigkeit ist die ideale; echte Raketen brauchen mehr.",
+    left: "Was das Modell weglässt: den Luftwiderstand, das Kippen der Flugbahn und den kleineren Schub von RS-25 und RL10 am Boden (nur bei F-1 und Raptor sind beide Werte bekannt). Die erste Stufe rechnet mit dem Mittel ihres Isp am Boden und im Vakuum. Tanks und Struktur: angenommen 10 % des Treibstoffs. Die Geschwindigkeit ist die ideale; echte Raketen brauchen mehr.",
     compare: (t, p) => `Zum Vergleich die Saturn V: etwa ${t} t beim Start, etwa ${p} t in eine niedrige Erdbahn (NASA).`,
     saveTitle: "Deine Raketen",
     saveName: "Name",
@@ -442,7 +445,7 @@ const TEXT = {
     chooseMission: "ミッション",
     detailsTitle: "段ごとの数値",
     dvTotal: "速度 (Δv)",
-    engineDesc: { MERLIN: "ファルコン9の第1段エンジン。9基で約550 tを持ち上げる。再使用できる。", MVAC: "ファルコン9の上段エンジン。真空用の大きなノズル。", F1: "とても強力。最下段用。", RS25: "強力で燃費が良い。大型ロケット用。", RL10: "非力だが非常に燃費が良い。上段用。" },
+    engineDesc: { RAPTOR: "SpaceXスターシップのエンジン。メタンを燃やし、軽いのに推力が大きい。星で解放。", MERLIN: "ファルコン9の第1段エンジン。9基で約550 tを持ち上げる。再使用できる。", MVAC: "ファルコン9の上段エンジン。真空用の大きなノズル。", F1: "とても強力。最下段用。", RS25: "強力で燃費が良い。大型ロケット用。", RL10: "非力だが非常に燃費が良い。上段用。" },
     guideGoal: "地球を周回できる速さのロケットを作ろう。",
     guideTitle: "かんたんガイド",
     isp: (a) => `効率 (Isp ≈): ${a} 秒`,
@@ -497,7 +500,7 @@ const TEXT = {
     done: "達成",
     payload: (t) => `ペイロード：${t} t`,
     stageN: (i) => `第${i}段`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum", RAPTOR: "Raptor 2" },
     count: (n) => `エンジン：${n}基`,
     prop: (t) => `推進剤：${t} t`,
     addStage: "上に段を追加",
@@ -523,7 +526,7 @@ const TEXT = {
       "Isp（比推力）は、エンジンが推進剤をどれだけうまく使うかを示します：水素を使うRL10は約465秒、ケロシンを使うF-1は約265〜304秒です。",
       "対数が落とし穴です：推進剤を2倍にしても速度は2倍になりません。だからロケットは空になった段を切り離します。",
     ],
-    left: "このモデルが省いているもの：空気抵抗、飛行経路の傾き、地上でのRS-25とRL10の小さな推力（両方の値がわかっているのはF-1だけです）。第1段は地上と真空でのIspの平均で計算します。タンクと構造：推進剤の10 %と仮定。速度は理想値で、本物のロケットはもっと必要です。",
+    left: "このモデルが省いているもの：空気抵抗、飛行経路の傾き、地上でのRS-25とRL10の小さな推力（両方の値がわかっているのはF-1とラプターだけです）。第1段は地上と真空でのIspの平均で計算します。タンクと構造：推進剤の10 %と仮定。速度は理想値で、本物のロケットはもっと必要です。",
     compare: (t, p) => `比較のためにサターンV：打ち上げ時に約${t} t、地球低軌道へ約${p} t（NASA）。`,
     saveTitle: "あなたのロケット",
     saveName: "名前",
@@ -560,7 +563,7 @@ const TEXT = {
     chooseMission: "Мисии",
     detailsTitle: "Числа по степени",
     dvTotal: "Скорост (Δv)",
-    engineDesc: { MERLIN: "Двигател на първата степен на Falcon 9: девет вдигат около 550 t. Многократен.", MVAC: "Двигателят на горната степен на Falcon 9, с голяма дюза за вакуум.", F1: "Много мощен. Създаден за най-долната степен.", RS25: "Мощен и икономичен. За големи ракети.", RL10: "Слаб, но много икономичен. За горните степени." },
+    engineDesc: { RAPTOR: "Двигател на SpaceX Starship, гори метан: голяма тяга при малко тегло. Отключва се със звезди.", MERLIN: "Двигател на първата степен на Falcon 9: девет вдигат около 550 t. Многократен.", MVAC: "Двигателят на горната степен на Falcon 9, с голяма дюза за вакуум.", F1: "Много мощен. Създаден за най-долната степен.", RS25: "Мощен и икономичен. За големи ракети.", RL10: "Слаб, но много икономичен. За горните степени." },
     guideGoal: "Построй ракета, достатъчно бърза, за да обиколи Земята.",
     guideTitle: "Кратко ръководство",
     isp: (a) => `Ефективност (Isp ≈): ${a} s`,
@@ -615,7 +618,7 @@ const TEXT = {
     done: "изпълнено",
     payload: (t) => `Полезен товар: ${t} t`,
     stageN: (i) => `Степен ${i}`,
-    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum" },
+    engines: { F1: "F-1", RS25: "RS-25", RL10: "RL10", MERLIN: "Merlin 1D", MVAC: "Merlin Vacuum", RAPTOR: "Raptor 2" },
     count: (n) => `Двигатели: ${n}`,
     prop: (t) => `Гориво: ${t} t`,
     addStage: "Степен отгоре",
@@ -641,7 +644,7 @@ const TEXT = {
       "Isp, специфичният импулс, показва колко добре двигателят използва горивото си: RL10 с водород достига около 465 s, F-1 с керосин около 265 до 304 s.",
       "Логаритъмът е уловката: двойно повече гориво не дава двойно повече скорост. Затова ракетите изхвърлят празните степени.",
     ],
-    left: "Какво моделът пропуска: съпротивлението на въздуха, накланянето на траекторията и по-малката тяга на RS-25 и RL10 на земята (само за F-1 са известни и двете стойности). Първата степен смята със средната стойност на своя Isp на земята и във вакуум. Резервоари и конструкция: приети 10 % от горивото. Скоростта е идеалната; истинските ракети се нуждаят от повече.",
+    left: "Какво моделът пропуска: съпротивлението на въздуха, накланянето на траекторията и по-малката тяга на RS-25 и RL10 на земята (само за F-1 и Raptor са известни и двете стойности). Първата степен смята със средната стойност на своя Isp на земята и във вакуум. Резервоари и конструкция: приети 10 % от горивото. Скоростта е идеалната; истинските ракети се нуждаят от повече.",
     compare: (t, p) => `За сравнение Сатурн V: около ${t} t при старта, около ${p} t в ниска околоземна орбита (NASA).`,
     saveTitle: "Твоите ракети",
     saveName: "Име",
@@ -657,7 +660,7 @@ const TEXT = {
 let svgId = 0;
 function engineArt(id, colour) {
   const n = `eg${svgId++}`;
-  const bw = { F1: 27, RS25: 21, RL10: 15, MERLIN: 17, MVAC: 24 }[id] ?? 20; // half the width of the bell
+  const bw = { F1: 27, RS25: 21, RL10: 15, MERLIN: 17, MVAC: 24, RAPTOR: 19 }[id] ?? 20; // half the width of the bell
   const top = 24;
   const bottom = 70;
   const half = (y) => 6 + (bw - 6) * ((y - top) / (bottom - top)) ** 1.5;
@@ -997,8 +1000,10 @@ export function rocketWidget(lang, store, hooks = {}) {
   const drawStages = () => {
     const rows = [];
     artUpdaters.length = 0;
-    const ids = Object.keys(ENGINES);
+    // an engine that the stars unlock is in the row only when it is open (or already in this stage)
+    const raptorOpen = isOpen(otherSaves(), "raptor");
     design.stages.forEach((st, i) => {
+      const ids = Object.keys(ENGINES).filter((k) => !ENGINES[k].unlock || isOpen(otherSaves(), ENGINES[k].unlock) || st.engine === k);
       const multi = design.stages.length > 1;
       const card = el("div", "rk-stage");
       // the head of the stage folds it up; folded, it still says what is in it
@@ -1049,6 +1054,10 @@ export function rocketWidget(lang, store, hooks = {}) {
       row.append(prev, art, info, nextB);
       show();
       card.append(row);
+      if (!raptorOpen) {
+        const ut = unlockText(lang);
+        card.append(el("p", "hint rk-lock", `${ut.names.raptor}: ${ut.lock(unlockOf("raptor").stars, starTotal(otherSaves()))}`));
+      }
       const countOut = el("p", "rk-line", tx.count(st.count));
       const count = slider(1, 9, 1, st.count, tx.count(""));
       count.addEventListener("input", () => {

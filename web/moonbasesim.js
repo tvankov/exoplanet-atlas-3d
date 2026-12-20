@@ -5,6 +5,7 @@ import { el, button } from "./alphaplay.js";
 import { numText, toLog, fromLog, bundled } from "./sim3d.js";
 import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, otherSaves, takeMission } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
+import { isOpen, starTotal, unlockOf, unlockText } from "./unlocks.js";
 import { launches, PROGRAMMES, rocketChoices, pickRocket } from "./moonplan-model.js";
 import { PICT, shieldPicture } from "./picts.js";
 import { DEFAULT_DESIGN, SITES, missionsOf, clean, analyse, checks, meets, doseMsv, solveDesign, rating, MARGIN } from "./moonbase-model.js";
@@ -30,6 +31,7 @@ const TEXT = {
     area: "Solar panels",
     battery: "Battery",
     reactor: "Small nuclear reactor (10 kW)",
+    inflatable: "Inflatable modules (like BEAM, 12 % lighter)",
     mine: "Ice mine",
     days: "Stay",
     reads: "What it means",
@@ -121,6 +123,7 @@ const TEXT = {
     area: "Solarzellen",
     battery: "Batterie",
     reactor: "Kleiner Kernreaktor (10 kW)",
+    inflatable: "Aufblasbare Module (wie BEAM, 12 % leichter)",
     mine: "Eismine",
     days: "Aufenthalt",
     reads: "Was das bedeutet",
@@ -212,6 +215,7 @@ const TEXT = {
     area: "太陽電池",
     battery: "バッテリー",
     reactor: "小型原子炉（10 kW）",
+    inflatable: "膨張式モジュール（BEAMのように12 %軽い）",
     mine: "氷の採掘場",
     days: "滞在日数",
     reads: "どういう意味か",
@@ -303,6 +307,7 @@ const TEXT = {
     area: "Слънчеви панели",
     battery: "Батерия",
     reactor: "Малък ядрен реактор (10 kW)",
+    inflatable: "Надуваеми модули (като BEAM, 12 % по-леки)",
     mine: "Ледена мина",
     days: "Престой",
     reads: "Какво означава",
@@ -621,6 +626,14 @@ export function moonbaseWidget(lang, store, hooks = {}) {
   };
   const toggles = el("div", "sat-inst");
   toggles.append(box("reactor"), box("mine"));
+  // inflatable modules: a part the stars unlock (unlocks.js); locked, it is seen with what it needs
+  const inflBox = box("inflatable");
+  toggles.append(inflBox);
+  if (!isOpen(otherSaves(), "inflatable") && !design.inflatable) {
+    inflBox.querySelector("input").disabled = true;
+    inflBox.classList.add("locked");
+    toggles.append(el("small", "hint rk-lock", unlockText(lang).lock(unlockOf("inflatable").stars, starTotal(otherSaves()))));
+  }
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
   const next = nextBar(lang);
@@ -694,7 +707,7 @@ export function moonbaseWidget(lang, store, hooks = {}) {
     batIn.value = String(Math.round(design.batteryKwh / 50));
     daysIn.value = String(toLog(design.days, 7, 730));
     const boxes = toggles.querySelectorAll("input");
-    ["reactor", "mine"].forEach((k, i) => (boxes[i].checked = design[k]));
+    ["reactor", "mine", "inflatable"].forEach((k, i) => (boxes[i].checked = !!design[k]));
     drawSite();
   };
   const apply = (d) => {

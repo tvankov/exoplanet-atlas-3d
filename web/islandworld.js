@@ -118,10 +118,12 @@ export function shownHeight(share, dv) {
 }
 
 // the size of a stage in the picture: the height grows with the volume of its propellant, the width with its engines (a picture, not to scale)
-export const ENGINE_SIZE = { F1: 1, RS25: 0.62, RL10: 0.34 };
+// the size of an engine bell, the F-1 as 1 (its mouth: 3.76 m); the Merlins and the Raptor were missing, and their rockets got sizes of NaN
+export const ENGINE_SIZE = { F1: 1, RS25: 0.62, RL10: 0.34, MERLIN: 0.25, MVAC: 0.88, RAPTOR: 0.35 };
+const engineSize = (id) => ENGINE_SIZE[id] ?? 0.5;
 export function stageSize(st) {
   const height = 3.3 * Math.cbrt(st.propT);
-  const radius = Math.max(1.1, 2.3 * ENGINE_SIZE[st.engine] * Math.sqrt(st.count));
+  const radius = Math.max(1.1, 2.3 * engineSize(st.engine) * Math.sqrt(st.count));
   return { height, radius };
 }
 

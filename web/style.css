@@ -9768,3 +9768,40 @@ button.ch-4 { --ch: 110, 240, 165; }
   grid-column: 1 / -1;
   justify-self: start;
 }
+
+/* the next part the stars unlock, and a locked part in a workshop */
+.sims-unlock {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 210, 122, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 122, 0.35);
+}
+.sims-unlock small {
+  opacity: 0.8;
+}
+.sims-unlock .sims-mini {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.sims-unlock .sims-mini b {
+  display: block;
+  height: 100%;
+  background: #ffd27a;
+}
+.uni-area.sims-opening .sims-unlock {
+  display: none;
+}
+.sat-box.locked {
+  opacity: 0.5;
+}
+.rk-lock {
+  display: block;
+  margin: 4px 0 0;
+  color: #ffd27a;
+}

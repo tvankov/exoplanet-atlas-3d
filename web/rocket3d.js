@@ -347,7 +347,7 @@ export function rocketModel(design) {
     const skirtH = bellH * 0.45;
     // the engines in a ring (one in the middle when there are five or more, as on the Saturn V)
     const n = st.count;
-    const e = ENGINE_SIZE[st.engine] * 1.6;
+    const e = (ENGINE_SIZE[st.engine] ?? 0.5) * 1.6;
     const centre = n >= 5 ? 1 : 0;
     const ring = n - centre;
     for (let k = 0; k < n; k++) {

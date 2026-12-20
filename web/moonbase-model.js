@@ -36,6 +36,9 @@ export const LANDER_KG = 40000;
 export const MARS_MSV_DAY = 0.67;
 export const SOL_H = 24.66;
 export const MODULE = { kg: 4000, m3: 40, w: 1500 };
+// an inflatable module (unlocked with stars): the same room at the mass per m³ of BEAM, 1,413 kg for 16 m³ (NASA, see unlocks.js): about 3.5 t
+export const INFLATABLE = { kg: Math.round((MODULE.m3 * 1413) / 16) };
+export const moduleKg = (d) => (d?.inflatable ? INFLATABLE.kg : MODULE.kg);
 export const CREW_W = 1200; // power for each person: lights, computers, kitchen, heat, pumps (assumption)
 export const PANEL_KG_M2 = 3;
 export const BATTERY_WH_KG = 130;
@@ -60,6 +63,7 @@ export function clean(d = {}) {
     batteryKwh: num(d.batteryKwh, 0, 5000, DEFAULT_DESIGN.batteryKwh),
     reactor: !!d.reactor,
     mine: !!d.mine,
+    inflatable: !!d.inflatable,
     days: Math.round(num(d.days, 7, 730, DEFAULT_DESIGN.days)),
   };
 }
@@ -94,7 +98,7 @@ export function analyse(design) {
   const mineCoversShare = Math.min(1, mineKgDay / waterNeedKgDay);
   const stockKg = fromEarthKgDay * d.days;
   const massKg =
-    d.modules * MODULE.kg +
+    d.modules * moduleKg(d) +
     d.areaM2 * PANEL_KG_M2 +
     (d.batteryKwh * 1000) / BATTERY_WH_KG +
     (d.reactor ? REACTOR.kg : 0) +

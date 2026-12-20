@@ -23,6 +23,8 @@ import { el, button } from "./alphaplay.js";
 import { stage3d, numText, toLog, fromLog, bundled } from "./sim3d.js";
 import { builtFor, dropLost, nextMission, goalText, nextBar, activeSave, kitText, withEnglish, folds, headBar, card, guideCard, missionCard, resultCard, saveStars, solver, tools, quickSaveButton, fold, buildArea, nameSaved, pictSlider, readyLine, leadTo, takeMission, isSaved, savedText } from "./workshop-kit.js";
 import { partsFigure } from "./guide-parts.js";
+import { isOpen, starTotal, unlockOf, unlockText } from "./unlocks.js";
+import { otherSaves as allSaves } from "./workshop-kit.js";
 import { PICT, orbitPicture, tiltPicture } from "./picts.js";
 import { EARTH_KM, SIDEREAL_DAY_S, DEFAULT_DESIGN, CHALLENGES, periodS, sunSyncDeg, clean, analyse, checks, meets, solveDesign, rating, BODIES } from "./satellite-model.js";
 export * from "./satellite-model.js";
@@ -50,6 +52,7 @@ const TEXT = {
     camera: "Camera",
     comms: "Radio",
     science: "Science instrument",
+    rosa: "Roll-out solar wings (ROSA, 20 % lighter)",
     reads: "What it means",
     period: "One orbit takes",
     speed: "Speed",
@@ -135,6 +138,7 @@ const TEXT = {
     camera: "Kamera",
     comms: "Funk",
     science: "Wissenschaftliches Instrument",
+    rosa: "Rollbare Solarflügel (ROSA, 20 % leichter)",
     reads: "Was das bedeutet",
     period: "Ein Umlauf dauert",
     speed: "Geschwindigkeit",
@@ -220,6 +224,7 @@ const TEXT = {
     camera: "カメラ",
     comms: "無線",
     science: "科学観測機器",
+    rosa: "巻き取り式太陽電池翼（ROSA、20 %軽い）",
     reads: "どういう意味か",
     period: "1周にかかる時間",
     speed: "速さ",
@@ -305,6 +310,7 @@ const TEXT = {
     camera: "Камера",
     comms: "Радио",
     science: "Научен уред",
+    rosa: "Навиващи се слънчеви крила (ROSA, 20 % по-леки)",
     reads: "Какво означава",
     period: "Един оборот трае",
     speed: "Скорост",
@@ -613,6 +619,15 @@ export function satelliteWidget(lang, store, hooks = {}) {
     return label;
   };
   instRow.append(box("camera"), box("comms"), box("science"));
+  // the roll-out wings: a part the stars unlock (unlocks.js); locked, it is seen with what it needs
+  const rosaRow = el("div", "sat-inst");
+  const rosaBox = box("rosa");
+  rosaRow.append(rosaBox);
+  if (!isOpen(allSaves(), "rosa") && !design.rosa) {
+    rosaBox.querySelector("input").disabled = true;
+    rosaBox.classList.add("locked");
+    rosaRow.append(el("small", "hint rk-lock", unlockText(lang).lock(unlockOf("rosa").stars, starTotal(allSaves()))));
+  }
   const readsOut = el("div", "rocket-numbers");
   const ready = readyLine(lang);
   const next = nextBar(lang);
@@ -701,6 +716,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
     batIn.value = String(toLog(design.batteryWh, 20, 8000));
     const boxes = instRow.querySelectorAll("input");
     ["camera", "comms", "science"].forEach((k, i) => (boxes[i].checked = design[k]));
+    rosaBox.querySelector("input").checked = !!design.rosa;
   };
   const apply = (d) => {
     design = clean(d);
@@ -761,7 +777,7 @@ export function satelliteWidget(lang, store, hooks = {}) {
   };
   orbitCard.head.insertBefore(tools(solving.button, quickSaveButton(kit, saveNow)), orbitCard.head.querySelector(".rk-chev"));
   orbitCard.card.append(solving.note, view.canvas, stateOut, altBox, incBox);
-  craftCard.card.append(areaBox, batBox, el("h4", "", tx.inst), instRow);
+  craftCard.card.append(areaBox, rosaRow, batBox, el("h4", "", tx.inst), instRow);
   const reads = card(tx.reads, foldable, "reads");
   reads.card.append(ready, readsOut);
 

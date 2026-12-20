@@ -23,6 +23,8 @@ export const EARTH_KM = 6371;
 export const SIDEREAL_DAY_S = 86164.1;
 export const SOLAR_W_M2 = 300;
 export const BUS = { kg: 60, w: 40, kgPerM2: 4, whPerKg: 130, depth: 0.8, charge: 0.85 };
+// the roll-out solar wings (ROSA, unlocked with stars): 20 % lighter than rigid panels (NASA, see unlocks.js)
+export const ROSA_SHARE = 0.8;
 export const PARTS = { camera: { kg: 15, w: 40 }, comms: { kg: 10, w: 30 }, science: { kg: 25, w: 50 } };
 export const DEFAULT_DESIGN = { altKm: 700, incDeg: 98, areaM2: 3, batteryWh: 400, camera: true, comms: true, science: false };
 
@@ -56,6 +58,7 @@ export function clean(d = {}) {
     camera: !!d.camera,
     comms: !!d.comms,
     science: !!d.science,
+    rosa: !!d.rosa,
   };
 }
 
@@ -66,7 +69,7 @@ export function analyse(design, ch) {
   const period = periodS(d.altKm, body);
   const share = eclipseShare(d.altKm, body);
   let consumptionW = BUS.w;
-  let massKg = BUS.kg + d.areaM2 * BUS.kgPerM2 + d.batteryWh / BUS.whPerKg;
+  let massKg = BUS.kg + d.areaM2 * BUS.kgPerM2 * (d.rosa ? ROSA_SHARE : 1) + d.batteryWh / BUS.whPerKg;
   for (const k of ["camera", "comms", "science"])
     if (d[k]) {
       consumptionW += PARTS[k].w;

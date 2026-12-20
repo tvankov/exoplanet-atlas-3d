@@ -7,6 +7,7 @@
 
 import { registerHub } from "./hub.js";
 import { wantMission, setSaves, setFromControl } from "./workshop-kit.js";
+import { starTotal, nextUnlock, unlockText } from "./unlocks.js";
 import { MINE_DAYS, power, running, fresh, repairByCrew, crewCan, deliverTo, addSupply, INCIDENTS, siteOf, addIce, cleanPanels, toggleBoost, serviceReactor, canObserve, observe, isNight, nightIn, restCrew, canRest, restLeft, REST_GAIN, toggleSaver, DUST_LOSS, SAVER_FACTOR, ICE_TRIP_DAYS, waterFarm, harvestFarm, farmGrowth, FARM_GROW_DAYS, FARM_WATER_DAYS, FARM_YIELD_DAYS } from "./basewatch-model.js";
 import { startWatch } from "./basewatch.js";
 import { MOON_MS, MARS_MS } from "./rocketsim.js";
@@ -536,6 +537,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     const alarm = el("button", "sims-alarm"); // only there when the base has a problem; a tap leads to the report of the base
     alarm.type = "button";
     alarm.hidden = true;
+    const unl = el("div", "sims-unlock"); // the next part the stars unlock (unlocks.js)
     const hero = el("div", "sims-hero"); // the next goal, with the one button that leads to it (moon programme)
     const drawRoad = () => {
     const raw = missions(explorer.getState().sims, id);
@@ -630,6 +632,20 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       const text = el("div", "sims-hero-text");
       text.append(el("small", "", `${ft.next} · ${total}`), el("b", "", plan[id].steps[nowStep.id]), bar);
       hero.append(pic, text, go);
+    }
+    {
+      const ut = unlockText(lang);
+      const have = starTotal(sv);
+      const nx = nextUnlock(sv);
+      unl.replaceChildren();
+      if (!nx) unl.append(el("small", "", `🔓 ${ut.all}`));
+      else {
+        const bar = el("i", "sims-mini");
+        const fill = el("b", "");
+        fill.style.width = `${Math.round(Math.min(1, have / nx.stars) * 100)}%`;
+        bar.append(fill);
+        unl.append(el("small", "", `🔓 ${ut.next} · ★ ${have}/${nx.stars}`), el("b", "", ut.names[nx.id]), el("small", "", ut.where[nx.sim]), bar);
+      }
     }
     // the chapters: a head with the count; the rows of a chapter show only when it is open (the one going on is)
     road.replaceChildren();
@@ -1144,7 +1160,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       // one place for each thing: the road in Mission Control, the base in its own tab, the cargo with the depot on the launch pad
       alarm.addEventListener("click", () => (localStorage.setItem(MENU_KEY, "1"), show(1)));
       loadHead.addEventListener("click", (e) => e.preventDefault()); // (the card stays open)
-      programmes.append(alarm, hero, road);
+      programmes.append(alarm, hero, unl, road);
       const card = el("details", "sims-basecard");
       card.open = baseOpen[id] ?? true;
       card.addEventListener("toggle", () => (baseOpen[id] = card.open));

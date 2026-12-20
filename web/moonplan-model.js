@@ -2,7 +2,7 @@
 // Pure functions, tested in tests/moonplan.test.mjs.
 import { analyse as analyseRover } from "./rover-model.js";
 import { analyse as analyseRocket, MOON_MS, MARS_MS } from "./rocketsim.js";
-import { DEFAULT_DESIGN, MODULE, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
+import { DEFAULT_DESIGN, MODULE, moduleKg, PANEL_KG_M2, BATTERY_WH_KG, REACTOR, MINE, SITES, clean, analyse } from "./moonbase-model.js";
 export const CARGO_SHARE = 0.3; // of what is sent towards the Moon, this much arrives on the ground as cargo (model assumption; the rest is the lander and its propellant)
 
 const steps = (mission) => [
@@ -103,7 +103,7 @@ export function manifest(sims = {}, programme = "moon") {
     { id: "relay", step: true, done: steps[1].done, have: have.relay ?? 0 },
     { id: "rover", step: true, done: steps[2].done, have: have.rover ?? 0 },
     { id: "crew", qty: d.crew, have: have.crew ?? 0, kg: d.crew * PERSON_KG, unit: "" },
-    { id: "modules", qty: d.modules, have: have.modules ?? 0, kg: d.modules * MODULE.kg, unit: "" },
+    { id: "modules", qty: d.modules, have: have.modules ?? 0, kg: d.modules * moduleKg(d), unit: "" },
     { id: "solar", qty: d.areaM2, have: have.solar ?? 0, kg: d.areaM2 * PANEL_KG_M2, unit: "m²" },
     { id: "battery", qty: d.batteryKwh, have: have.battery ?? 0, kg: (d.batteryKwh * 1000) / BATTERY_WH_KG, unit: "kWh" },
     { id: "reactor", optional: true, on: d.reactor, have: have.reactor ?? 0, kg: d.reactor ? REACTOR.kg : 0 },
@@ -140,7 +140,7 @@ export function cargoPlan(design, programme = "moon", rover = null, extra = {}, 
     crew: { need: d.crew, kg1: PERSON_KG, step: 1 },
     rover: { need: 1, kg1: rover?.kg ?? ROVER_KG, step: 1, cap: rover ? 1 : 0 }, // only a rover that was built can go
     relay: { need: 1, kg1: RELAY_KG, step: 1 },
-    modules: { need: d.modules, kg1: MODULE.kg, step: 1 },
+    modules: { need: d.modules, kg1: moduleKg(d), step: 1 },
     solar: { need: d.areaM2, kg1: PANEL_KG_M2, step: 50 },
     battery: { need: d.batteryKwh, kg1: 1000 / BATTERY_WH_KG, step: 100 },
     reactor: { need: d.reactor || open.reactor ? 1 : 0, kg1: REACTOR.kg, step: 1 }, // (the mission "power plant" asks for it whatever the design says)
