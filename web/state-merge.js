@@ -56,9 +56,15 @@ const PROJECTS_MAX = 20;
 export function mergeSims(a = {}, b = {}) {
   const out = {};
   for (const id of new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])) {
-    const x = a?.[id] ?? {};
-    const y = b?.[id] ?? {};
+    let x = a?.[id] ?? {}; // (let: a reset of mission control takes one side for both, below)
+    let y = b?.[id] ?? {};
     if (id === "control") {
+      // the missions were started again on one side (the button of Mission Control, resetAt) after the other side last changed: the progress
+      // of the other side is older than the reset and must not come back
+      const rx = number(x.resetAt);
+      const ry = number(y.resetAt);
+      const fresh = rx > ry && rx >= number(y.t) ? x : ry > rx && ry >= number(x.t) ? y : null;
+      if (fresh) [x, y] = [fresh, { ...fresh, custom: [...list(x.custom), ...list(y.custom)], removed: [...list(x.removed), ...list(y.removed)] }];
       // mission control: what has been delivered only grows (the higher of two counts), and the flights with it
       const del = {};
       for (const w of new Set([...Object.keys(x.delivered ?? {}), ...Object.keys(y.delivered ?? {})])) {
@@ -76,7 +82,7 @@ export function mergeSims(a = {}, b = {}) {
         if (!old || number(k.t) >= number(old.t)) byId.set(k.id, k);
       }
       const custom = [...byId.values()].sort((p, q) => number(q.t) - number(p.t)).slice(0, 12);
-      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), survey: { ...(x.survey ?? {}), ...(y.survey ?? {}) }, layout: layoutMerge(x, y), t: Math.max(number(x.t), number(y.t)) };
+      out[id] = { delivered: del, base, custom, removed, loading: (number(x.t) >= number(y.t) ? x : y).loading ?? {}, roverPick: (number(x.t) >= number(y.t) ? x : y).roverPick ?? {}, rocketPick: (number(x.t) >= number(y.t) ? x : y).rocketPick ?? {}, away: awayMerge(x.away, y.away), survey: { ...(x.survey ?? {}), ...(y.survey ?? {}) }, layout: layoutMerge(x, y), resetAt: Math.max(number(x.resetAt), number(y.resetAt)), t: Math.max(number(x.t), number(y.t)) };
       continue;
     }
     const byId = new Map();

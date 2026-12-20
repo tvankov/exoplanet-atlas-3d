@@ -1479,11 +1479,17 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       base.append(row);
     }
   }
-  // for testing only (the address has "test" in it, e.g. ?test): a button that sets the missions back to the start. What was built in the
-  // workshops (rockets, rovers, satellites, designs, stars) stays; the deliveries, the base, the landing site, the loading list and the flights go.
-  if (/[?&]test(=|&|$)/.test(location.search)) {
-    const T = { en: ["🧪 Test: reset the missions", "Set all missions back to the start? What was built in the workshops stays."], de: ["🧪 Test: Missionen zurücksetzen", "Alle Missionen auf den Anfang setzen? Was in den Werkstätten gebaut wurde, bleibt."], ja: ["🧪 テスト: ミッションをリセット", "すべてのミッションを最初に戻しますか？工房で作ったものは残ります。"], bg: ["🧪 Тест: нулирай мисиите", "Да върна ли всички мисии в началото? Построеното в работилниците остава."] }[lang] ?? null;
-    const t = T ?? ["🧪 Test: reset the missions", "Set all missions back to the start?"];
+  // a button at the foot of Mission Control that sets the missions back to the start (the programme of the Moon and of Mars begins again). What
+  // was built in the workshops (rockets, rovers, satellites, designs, stars) stays, and so do the XP; the deliveries, the bases, the landing
+  // sites, the loading list and the flights go. (It was there for tests only, with ?test in the address.)
+  {
+    const T = {
+      en: ["↺ Restart the missions", "The Moon and Mars programmes start again from the beginning: the flights, the bases and the landing sites are deleted. Your rockets, rovers, designs and stars stay."],
+      de: ["↺ Missionen neu starten", "Mond- und Marsprogramm beginnen von vorn: Flüge, Basen und Landeplätze werden gelöscht. Deine Raketen, Rover, Entwürfe und Sterne bleiben."],
+      ja: ["↺ ミッションを最初から", "月と火星の計画を最初からやり直します。飛行、基地、着陸地点は消えます。ロケット、探査車、設計、星は残ります。"],
+      bg: ["↺ Започни мисиите отначало", "Лунната и марсианската програма започват отначало: полетите, базите и местата за кацане се изтриват. Ракетите, роувърите, проектите и звездите остават."],
+    }[lang];
+    const t = T ?? ["↺ Restart the missions", "Start the missions again from the beginning?"];
     const rb = el("button", "sims-go sims-reset", t[0]);
     rb.type = "button";
     rb.addEventListener("click", () => {
@@ -1492,7 +1498,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         const c = st.sims?.control;
         if (!c) return;
         for (const k of ["delivered", "base", "survey", "loading", "flight", "away", "marsOpen", "roverPick", "layout"]) delete c[k];
-        c.t = Date.now();
+        c.t = c.resetAt = Date.now(); // (the account keeps the older progress: resetAt tells the merge that it must not come back, state-merge.js)
       });
       localStorage.setItem(MENU_KEY, "0");
       location.reload(); // (the base clock and every open card start from the clean state)

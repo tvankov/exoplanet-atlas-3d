@@ -9813,7 +9813,7 @@ button.ch-4 { --ch: 110, 240, 165; }
   color: #ffd27a;
 }
 
-/* the test button that resets the missions (only with ?test in the address) */
+/* the button at the foot of Mission Control that starts the missions again */
 .sims-reset {
   margin: 14px 0 4px;
   background: rgba(255, 110, 90, 0.2) !important;

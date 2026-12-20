@@ -301,3 +301,18 @@ test("the way home from Mars: the depot of the Mars base, and the oxygen plant g
   assert.equal(room(cargoPlan(null, "mars"), {}, "oxygen"), 0);
   assert.equal(room(cargoPlan(null, "mars", null, {}, { oxygen: true }), {}, "oxygen"), 1);
 });
+
+test("a restart of the missions is not undone by the account: older progress stays away, newer progress counts again", () => {
+  const old = { control: { delivered: { moon: { relay: 1, rover: 1, crew: 2 } }, base: { moon: { day: 40 } }, survey: { moon: "shackleton" }, custom: [{ id: "c1", t: 5 }], t: 100 } };
+  const reset = { control: { resetAt: 200, t: 200 } };
+  const m = mergeSims(old, reset).control;
+  assert.deepEqual(m.delivered, {});
+  assert.deepEqual(m.base, {});
+  assert.deepEqual(m.survey, {});
+  assert.equal(m.resetAt, 200);
+  assert.equal(m.custom.length, 1); // (the own missions are not part of the progress)
+  assert.deepEqual(mergeSims(reset, old).control.delivered, {}); // either order
+  // played on after the reset: a later delivery merges as always
+  const later = { control: { delivered: { moon: { relay: 1 } }, t: 300 } };
+  assert.equal(mergeSims(reset, later).control.delivered.moon.relay, 1);
+});
