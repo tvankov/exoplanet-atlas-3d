@@ -600,7 +600,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     if (id !== "moon") return;
     const rows = [...road.children];
     const nextI = steps.findIndex((x) => !x.arrived);
-    const cur = CHAPTERS.findIndex(([, ids]) => ids.some((k) => !steps.find((x) => x.id === k)?.arrived));
+    const cur = CHAPTERS.findIndex(([, ids]) => ids.some((k) => steps.some((x) => x.id === k && !x.arrived)));
     // the card of the next goal
     hero.replaceChildren();
     const nowStep = steps[nextI];
@@ -650,13 +650,13 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
     // the chapters: a head with the count; the rows of a chapter show only when it is open (the one going on is)
     road.replaceChildren();
     CHAPTERS.forEach(([key, ids], ci) => {
-      const mine = ids.map((k) => steps.findIndex((x) => x.id === k));
+      const mine = ids.map((k) => steps.findIndex((x) => x.id === k)).filter((j) => j >= 0); // (a step may be left out: no ice mine on a plain without ice)
       const nDone = mine.filter((j) => steps[j].arrived).length;
-      const g = el("div", `sims-chap ${nDone === ids.length ? "done" : ci === cur ? "now" : "later"}`);
+      const g = el("div", `sims-chap ${nDone === mine.length ? "done" : ci === cur ? "now" : "later"}`);
       if (chapShow[id]?.[key] ?? ci === cur) g.classList.add("show");
       const h = el("button", "sims-chap-head");
       h.type = "button";
-      h.append(el("i", "", nDone === ids.length ? "✓" : String(ci + 1)), el("b", "", ft.chap[key]), el("small", "", `${nDone}/${ids.length}`));
+      h.append(el("i", "", nDone === mine.length ? "✓" : String(ci + 1)), el("b", "", ft.chap[key]), el("small", "", `${nDone}/${mine.length}`));
       h.addEventListener("click", () => (g.classList.toggle("show"), ((chapShow[id] ??= {})[key] = g.classList.contains("show"))));
       g.append(h, ...mine.map((j) => rows[j]));
       road.append(g);
@@ -897,7 +897,9 @@ const LATE = new Set(["ltv", "greenhouse", "telescope"]); // sent only when thei
       // on top of the design: spare parts for an incident, and what the base is short of (power) or eats every day (stock)
       const openItems = {};
       for (const ms of missions(sims, id)) if (ms.item && ms.open && !ms.arrived && ms.stage !== "locked") openItems[ms.item] = true; // the items whose mission is open can go
-      const pl = cargoPlan(designed, id, chosen, spareFor(have, open), openItems);
+      // on the Moon the base stands where the orbiter chose, whatever site the last design of the workshop had: a design "at the equator" left
+      // the ice mine with nothing to load (0 of 0), and the mission of the ice stayed open for good
+      const pl = cargoPlan(id === "moon" && designed ? { ...designed, site: siteOf(sims, id) } : designed, id, chosen, spareFor(have, open), openItems);
       const loading = clampLoad(pl, have, sims.control?.loading?.[id]);
       const rockets = rocketChoices(sims, id).filter((r) => r.reach); // only the rockets that are allowed for this mission (they have the speed for the way)
       // a rocket that has just flown a mission is on its way back for a few minutes

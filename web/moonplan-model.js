@@ -58,7 +58,10 @@ export function missions(sims = {}, programme = "moon") {
   const built = (id) => prog.find((s) => s.id === id)?.done ?? true; // a mission without a workshop counts as built
   const got = (s) => (s.id === "base" ? (have.crew ?? 0) > 0 && (have.modules ?? 0) > 0 : s.kind === "survey" ? SURVEY_SITES.includes(sims.control?.survey?.[programme]) : (have[s.item] ?? 0) > 0);
   let before = true;
-  return MOON_MISSIONS.map((s) => {
+  // a base on the plain of Apollo 11 (the site "mare" of the orbiter) has no ice under it: there the mission of the ice mine is left out, it could
+  // never be done
+  const noIce = sims.control?.survey?.[programme] === "mare";
+  return MOON_MISSIONS.filter((s) => !(noIce && s.id === "ice")).map((s) => {
     const arrived = !!got(s);
     const open = before || arrived;
     before = before && arrived;

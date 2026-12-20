@@ -219,7 +219,9 @@ test("missions: the chain of nine, a mission is done only when it is on the Moon
   assert.equal(missions(surveyed)[1].stage, "arrived");
   assert.equal(missions(surveyed)[2].stage, "build");
   const late = { satellite: { done: { moon: 1 } }, rover: { done: { moon: 1 } }, moonbase: { done: { moon: 1 } }, control: { survey: { moon: "mare" }, delivered: { moon: { relay: 1, rover: 1, crew: 4, modules: 2, reactor: 1, mine: 1 } } } };
-  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "arrived", "send", "locked", "locked"]);
+  assert.deepEqual(missions(late).map((m) => m.stage).slice(4), ["arrived", "send", "locked", "locked"]); // (on the plain without ice the ice mine is left out)
+  const pole = { ...late, control: { ...late.control, survey: { moon: "malapert" } } };
+  assert.deepEqual(missions(pole).map((m) => m.stage).slice(4), ["arrived", "arrived", "send", "locked", "locked"]);
 });
 
 test("cargo: the items of the later missions can go only when their mission is open", async () => {
