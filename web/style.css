@@ -9397,3 +9397,19 @@ button.ch-tab.nudge {
 .gh-meter.ripe i { background: linear-gradient(90deg, #ffb347, #ff6b5e); }
 .gh-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 .gh-buttons .mb-act-go[hidden] { display: none; }
+
+.sims-fold > summary .sims-fill {
+  margin-left: auto;
+  margin-right: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 220, 170, 0.6);
+  background: rgba(60, 170, 120, 0.22);
+  color: #d9ffec;
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.sims-fold > summary .sims-fill:hover {
+  background: rgba(60, 170, 120, 0.4);
+}

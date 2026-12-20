@@ -421,6 +421,8 @@ function applyBooking(c, id, rocketId, loading) {
   else if (running(c.delivered[id])) b = fresh(c.delivered[id]);
   if (b) (c.base ??= {})[id] = b;
 }
+const FILL_TEXT = { en: "Fill all", de: "Alles füllen", ja: "すべて積む", bg: "Напълни всичко" };
+const FILL_TIP = { en: "Loads everything that is still missing", de: "Lädt alles, was noch fehlt", ja: "足りないものをすべて積みます", bg: "Товари всичко, което още липсва" };
 let watchPlan = null;
 // the words of an incident: the dust is a storm only on Mars (there is no wind on the Moon)
 const up = (n, s) => Math.ceil(n / s) * s; // rounded up to the step of a loading row
@@ -765,7 +767,24 @@ const RETURN_MS = 4 * 60 * 1000; // a rocket needs this long for the way home be
       if (rockets.some(left)) awayTimer = setTimeout(() => loadBox.isConnected && drawLoad(), 1000);
       const shp = shipment(pl, loading, rocket, PROGRAMMES[id].cargo);
       loadBox.replaceChildren();
-      loadHead.replaceChildren(el("strong", "", `1 · ${ld.head}`));
+      // a button beside the title: loads everything that is still missing, for every item that is listed below (it must not fold the card)
+      const fillBtn = el("button", "sims-fill", FILL_TEXT[lang] ?? FILL_TEXT.en);
+      fillBtn.type = "button";
+      fillBtn.title = FILL_TIP[lang] ?? FILL_TIP.en;
+      fillBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        msg = "";
+        cargoOpen[id] = true;
+        loadWrap.open = true;
+        store.set((c) => {
+          const all = { ...(c.loading ??= {})[id] };
+          for (const item of CARGO_ITEMS) if ((pl[item].need > 0 && !(LATE.has(item) && !openItems[item])) || pl[item].extra || item === "supply") all[item] = room(pl, have, item);
+          c.loading[id] = all;
+        });
+        drawLoad();
+      });
+      loadHead.replaceChildren(el("strong", "", `1 · ${ld.head}`), fillBtn);
       if (rockets.length) {
         // which rocket: one of the saved ones, with its payload and whether it has the speed for the way
         const rr = el("div", "sims-load-row");
