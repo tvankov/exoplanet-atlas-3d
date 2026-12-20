@@ -1302,6 +1302,26 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant"]); // sent only 
       base.append(row);
     }
   }
+  // for testing only (the address has "test" in it, e.g. ?test): a button that sets the missions back to the start. What was built in the
+  // workshops (rockets, rovers, satellites, designs, stars) stays; the deliveries, the base, the landing site, the loading list and the flights go.
+  if (/[?&]test(=|&|$)/.test(location.search)) {
+    const T = { en: ["🧪 Test: reset the missions", "Set all missions back to the start? What was built in the workshops stays."], de: ["🧪 Test: Missionen zurücksetzen", "Alle Missionen auf den Anfang setzen? Was in den Werkstätten gebaut wurde, bleibt."], ja: ["🧪 テスト: ミッションをリセット", "すべてのミッションを最初に戻しますか？工房で作ったものは残ります。"], bg: ["🧪 Тест: нулирай мисиите", "Да върна ли всички мисии в началото? Построеното в работилниците остава."] }[lang] ?? null;
+    const t = T ?? ["🧪 Test: reset the missions", "Set all missions back to the start?"];
+    const rb = el("button", "sims-go sims-reset", t[0]);
+    rb.type = "button";
+    rb.addEventListener("click", () => {
+      if (!confirm(t[1])) return;
+      explorer.update((st) => {
+        const c = st.sims?.control;
+        if (!c) return;
+        for (const k of ["delivered", "base", "survey", "loading", "flight", "away", "marsOpen", "roverPick", "layout"]) delete c[k];
+        c.t = Date.now();
+      });
+      localStorage.setItem(MENU_KEY, "0");
+      location.reload(); // (the base clock and every open card start from the clean state)
+    });
+    programmes.append(rb);
+  }
   const lw = ramp.querySelector(".sims-fold");
   if (lw) lw.after(depot);
   else ramp.append(depot);
