@@ -937,6 +937,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
   };
   const earthDir = dirOf(EARTH_AZ, 9); // near the south pole the Earth never rises far above the horizon
+  const SCOPE_FAR = 700; // how far out the radio telescope stands, away from the Earth (m)
   const sunDir = dirOf(SUN_AZ, 12);
   const sun = new THREE.DirectionalLight(0xfff3e2, 4.4);
   sun.castShadow = MB.shadow;
@@ -2383,7 +2384,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     if (live && (liveHave().telescope ?? 0) > 0) {
       const scope = makeTelescope();
-      scope.position.set(-62, groundY(-62, -34), -34);
+      // not at the base: the moon car takes it over the horizon, on the side away from the Earth, where the radio noise of the Earth does not
+      // reach (before it stood beside the tanks, with the Earth in sight)
+      const far = new THREE.Vector3(-earthDir.x, 0, -earthDir.z).normalize().multiplyScalar(SCOPE_FAR);
+      scope.position.set(far.x, groundY(far.x, far.z), far.z);
       anchors.scope = add(scope, 5, "land", { key: "scope" });
     }
     if (live && (liveHave().oxygen ?? 0) > 0) {
@@ -2507,7 +2511,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // fell from the sky with a flame of its own, as if it were a rocket)
     const ship = parts.find((q) => q.key === "ship");
     current.ship = p.key === "ship" && !!live;
-    current.unload = p.kind === "land" && p.key !== "ship" && ship && ship.state === "placed" && ship.g.visible;
+    current.unload = p.kind === "land" && p.key !== "ship" && p.key !== "scope" && ship && ship.state === "placed" && ship.g.visible;
+    if (p.key === "scope" && live) current.dur = 0.01; // (far out: the moon car brings it there in the film of the mission)
     if (current.ship) ((current.dur = DEV ? 2 : 7.5), (current.H = 230), (current.puff = 0));
     else if (current.unload) {
       current.dur = DEV ? 0.5 : 1.15;
@@ -2555,6 +2560,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     scene.remove(story.light);
     story.light.dispose?.();
     if (story.car) (story.car.position.copy(story.carFin), (story.car.rotation.y = story.carRot));
+    if (story.drive) endDrive(story);
+    if (story.id === "scope") story.node.scale.set(1, 1, 1);
     storyUi.hidden = true;
     controls.enabled = true;
     story = null;
@@ -2580,6 +2587,22 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const carFin = carPart ? carPart.fin.clone() : node.position.clone();
     const carFrom = node.position.distanceTo(carFin) > 1 ? node.position.clone() : carFin.clone().add(new THREE.Vector3(-46, 0, -30));
     story = { id, data, node, t: 0, target, size, dist: 0, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin, carFrom, carRot: node.rotation.y };
+    // the radio telescope: first the moon car drives off with it, rolled up on its back, towards the horizon away from the Earth (the first
+    // line), then the picture is at the far site, where the foil unrolls
+    if (id === "scope" && anchors.ltv) {
+      const truck = anchors.ltv;
+      const pack = new THREE.Group();
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.8, 16), new THREE.MeshStandardMaterial({ color: 0xd9a640, metalness: 0.7, roughness: 0.35, emissive: 0x5a3c10 }));
+      roll.rotation.z = Math.PI / 2;
+      roll.position.y = 2.4;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.6), M.white);
+      box.position.set(0, 2.1, -1.6);
+      pack.add(roll, box);
+      truck.add(pack);
+      const dir = new THREE.Vector3(-earthDir.x, 0, -earthDir.z).normalize();
+      story.drive = { truck, pack, from: truck.position.clone(), rot: truck.rotation.y, dir, until: 1.2 + 3.4 };
+      node.scale.set(0.12, 1, 0.12); // (rolled up until the car is there)
+    }
     const [kick, title] = storyUi.querySelectorAll("small, b");
     kick.textContent = data.k;
     title.textContent = data.t;
@@ -2590,9 +2613,42 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     fly = null; // (the way back to the overview of a film before)
     return true;
   }
+  // the end of the drive of the telescope: the car is back at its place (it comes home later, off the picture), the package is gone
+  function endDrive(S) {
+    const D = S.drive;
+    D.truck.remove(D.pack);
+    D.pack.traverse((o) => o.geometry?.dispose());
+    D.truck.position.copy(D.from);
+    D.truck.rotation.y = D.rot;
+    S.drive = null;
+  }
   function stepStory(dt) {
     const S = story;
     S.t += dt;
+    if (S.drive && S.t < S.drive.until) {
+      // the car drives off towards the horizon, the camera behind it
+      const D = S.drive;
+      const p = D.from.clone().addScaledVector(D.dir, S.t * 7);
+      p.y = groundY(p.x, p.z) + (D.from.y - groundY(D.from.x, D.from.z));
+      D.truck.position.copy(p);
+      D.truck.rotation.y = Math.atan2(D.dir.x, D.dir.z);
+      const cam = p.clone().addScaledVector(D.dir, -13);
+      cam.y = Math.max(groundY(cam.x, cam.z) + 2.2, p.y + 9); // (high enough to see the package on the back of the car, over its dish)
+      camera.position.copy(cam);
+      controls.target.copy(p).addScaledVector(D.dir, 12).add(new THREE.Vector3(0, 2, 0));
+      camera.lookAt(controls.target);
+      const into = (S.t - 1.2) * 28;
+      if (S.t > 1.2) storyUi.querySelector("p").textContent = S.data.l[0].slice(0, Math.max(0, Math.floor(into)));
+      S.beat = 0;
+      return;
+    }
+    if (S.drive) ((S.ang0 = Math.atan2(camera.position.z - S.target.z, camera.position.x - S.target.x)), endDrive(S));
+    // the foil of the telescope unrolls at the far site
+    if (S.id === "scope") {
+      const u = Math.min(1, Math.max(0, (S.t - 4.6) / 3.4));
+      const s = 0.12 + 0.88 * u * u * (3 - 2 * u);
+      S.node.scale.set(s, 1, s);
+    }
     const lines = S.data.l;
     const total = 1.2 + lines.length * 3.4 + 1.6;
     const ang = S.ang0 + S.t * 0.14;

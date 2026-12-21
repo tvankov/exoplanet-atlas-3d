@@ -401,7 +401,7 @@ const STORY = {
     ice: { k: "MISSION 7", t: "The ice mine", l: ["The drill bites into the frozen ground.", "Ice melts. Water, air to breathe, fuel for the rockets.", "The base starts to live from the Moon itself."] },
     ltv: { k: "MISSION 8", t: "The moon car", l: ["Dust flies from four wheels.", "Two astronauts at the wheel head far beyond the base.", "The Moon is now a place to explore, not only to visit."] },
     farm: { k: "MISSION 9", t: "The greenhouse", l: ["Light floods the dome.", "The first seedlings reach for it.", "Fresh food and oxygen from your own harvest, 384,000 km from home."] },
-    scope: { k: "MISSION 10", t: "Listening to the dawn of time", l: ["Behind the Moon the Earth's noise cannot reach.", "Antenna after antenna unfolds on the foil.", "The telescope listens to the universe before the first stars."] },
+    scope: { k: "MISSION 10", t: "Listening to the dawn of time", l: ["The moon car takes the telescope over the horizon, where the Earth can no longer be seen.", "There the foil unrolls, antenna after antenna.", "Behind the Moon the radio noise of the Earth cannot reach.", "The telescope listens to the universe before the first stars."] },
     fuel: { k: "MISSION 11", t: "Propellant from the Moon", l: ["Water from the mine flows into the plant.", "Current splits it: hydrogen here, oxygen there, both cooled until they are liquid.", "Rockets can now refuel at the Moon. Mars comes within reach."] },
   },
   de: {
@@ -412,7 +412,7 @@ const STORY = {
     ice: { k: "MISSION 7", t: "Die Eis-Mine", l: ["Der Bohrer beißt in den gefrorenen Boden.", "Eis schmilzt. Wasser, Atemluft, Treibstoff für die Raketen.", "Die Basis beginnt, vom Mond selbst zu leben."] },
     ltv: { k: "MISSION 8", t: "Das Mondauto", l: ["Staub fliegt von vier Rädern.", "Zwei Astronauten am Steuer fahren weit über die Basis hinaus.", "Der Mond ist jetzt ein Ort zum Erkunden, nicht nur zum Besuchen."] },
     farm: { k: "MISSION 9", t: "Das Gewächshaus", l: ["Licht flutet die Kuppel.", "Die ersten Keimlinge strecken sich ihm entgegen.", "Frisches Essen und Sauerstoff aus eigener Ernte, 384.000 km von zu Hause."] },
-    scope: { k: "MISSION 10", t: "Lauschen am Anfang der Zeit", l: ["Hinter dem Mond erreicht der Lärm der Erde nichts.", "Antenne um Antenne entfaltet sich auf der Folie.", "Das Teleskop hört das Universum vor den ersten Sternen."] },
+    scope: { k: "MISSION 10", t: "Lauschen am Anfang der Zeit", l: ["Das Mondauto bringt das Teleskop über den Horizont, wo die Erde nicht mehr zu sehen ist.", "Dort rollt sich die Folie aus, Antenne um Antenne.", "Hinter dem Mond erreicht der Funklärm der Erde nichts.", "Das Teleskop hört das Universum vor den ersten Sternen."] },
     fuel: { k: "MISSION 11", t: "Treibstoff vom Mond", l: ["Wasser aus der Mine fließt in die Anlage.", "Strom spaltet es: Wasserstoff hier, Sauerstoff dort, beide gekühlt, bis sie flüssig sind.", "Raketen können jetzt am Mond tanken. Der Mars rückt näher."] },
   },
   ja: {
@@ -423,7 +423,7 @@ const STORY = {
     ice: { k: "ミッション7", t: "氷の採掘場", l: ["ドリルが凍った地面にかみつきます。", "氷がとけて、水、空気、ロケットの燃料に。", "基地は月そのものから暮らし始めます。"] },
     ltv: { k: "ミッション8", t: "月面車", l: ["4つの車輪から砂ぼこりが舞います。", "2人の宇宙飛行士が基地のずっと先へ走ります。", "月は訪れる場所から、探検する場所になりました。"] },
     farm: { k: "ミッション9", t: "温室", l: ["光がドームにあふれます。", "最初の芽が光へ伸びます。", "家から38万4千km離れた場所で、自分の収穫による食べ物と酸素。"] },
-    scope: { k: "ミッション10", t: "宇宙のはじまりに耳をすます", l: ["月の裏側には地球の雑音が届きません。", "アンテナが次々と広がります。", "望遠鏡は最初の星より前の宇宙を聞きます。"] },
+    scope: { k: "ミッション10", t: "宇宙のはじまりに耳をすます", l: ["月面車が望遠鏡を地平線の向こう、地球が見えない場所へ運びます。", "そこでフォイルが広がり、アンテナが次々と並びます。", "月の裏側には地球の電波雑音が届きません。", "望遠鏡は最初の星より前の宇宙を聞きます。"] },
     fuel: { k: "ミッション11", t: "月の推進剤", l: ["鉱山の水がプラントへ流れ込みます。", "電気で水素と酸素に分け、液体になるまで冷やします。", "ロケットは月で燃料を補給できます。火星が近づきました。"] },
   },
   bg: {
@@ -434,7 +434,7 @@ const STORY = {
     ice: { k: "МИСИЯ 7", t: "Ледената мина", l: ["Свредлото захапва замръзналата земя.", "Ледът се топи: вода, въздух за дишане, гориво за ракетите.", "Базата започва да живее от самата Луна."] },
     ltv: { k: "МИСИЯ 8", t: "Лунната кола", l: ["Прах хвърчи от четири колела.", "Двама астронавти потеглят далеч отвъд базата.", "Луната вече е място за изследване, не само за посещение."] },
     farm: { k: "МИСИЯ 9", t: "Оранжерията", l: ["Светлина залива купола.", "Първите кълнове се протягат към нея.", "Пресна храна и кислород от собствена реколта, на 384 000 км от дома."] },
-    scope: { k: "МИСИЯ 10", t: "Да слушаш зората на времето", l: ["Зад Луната шумът на Земята не стига.", "Антена след антена се разгръща върху фолиото.", "Телескопът слуша Вселената преди първите звезди."] },
+    scope: { k: "МИСИЯ 10", t: "Да слушаш зората на времето", l: ["Луноходът отнася телескопа отвъд хоризонта, където Земята вече не се вижда.", "Там фолиото се разгъва, антена след антена.", "Зад Луната радиошумът на Земята не стига.", "Телескопът слуша Вселената преди първите звезди."] },
     fuel: { k: "МИСИЯ 11", t: "Гориво от Луната", l: ["Водата от мината тече към инсталацията.", "Токът я разделя: водород тук, кислород там, охладени до течност.", "Ракетите вече могат да зареждат при Луната. Марс е по-близо."] },
   },
 };
