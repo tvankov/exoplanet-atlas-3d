@@ -60,6 +60,7 @@ export function stage3d({ height = 300, label = "", fov = 45, clear = 0x05070d }
     dispose() {
       if (disposed) return;
       disposed = true;
+      frames.clear(); // (the functions in it hold the workshop that opened this picture)
       controls.dispose();
       // everything of the scene goes back to the graphics card's memory: the shapes, the pictures on them, the materials
       scene.traverse((o) => {

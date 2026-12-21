@@ -381,8 +381,14 @@ export function stage(W, H, label, draw) {
   canvas.setAttribute("aria-label", label);
   const ctx = canvas.getContext("2d");
   const t0 = performance.now();
+  let lostAt = null; // (a picture that was taken out of the page for good must end its loop: the loop keeps its drawing function, and with it what that holds, alive)
   const frame = (now) => {
-    if (!canvas.isConnected) return void setTimeout(() => requestAnimationFrame(frame), 400);
+    if (!canvas.isConnected) {
+      lostAt ??= now;
+      if (now - lostAt > 20000) return;
+      return void setTimeout(() => requestAnimationFrame(frame), 400);
+    }
+    lostAt = null;
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.fillStyle = "#05070d";
     ctx.fillRect(0, 0, W, H);

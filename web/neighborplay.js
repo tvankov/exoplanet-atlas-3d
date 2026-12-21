@@ -284,8 +284,14 @@ function tripPart(lang, tx) {
       log.replaceChildren(...lines.map((l) => el("li", "", l)));
     }
   };
+  let lostAt = null; // (a picture that was taken out of the page for good must end its loop: the loop keeps its drawing function, and with it what that holds, alive)
   const frame = (now) => {
-    if (!canvas.isConnected) return void setTimeout(() => requestAnimationFrame(frame), 400);
+    if (!canvas.isConnected) {
+      lostAt ??= now;
+      if (now - lostAt > 20000) return;
+      return void setTimeout(() => requestAnimationFrame(frame), 400);
+    }
+    lostAt = null;
     draw(now);
     requestAnimationFrame(frame);
   };

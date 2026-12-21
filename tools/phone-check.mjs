@@ -66,11 +66,13 @@ const ws = new WebSocket(await connect());
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
 const snapChunks = [];
+const scriptUrls = new Map();
 const waiting = new Map();
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
   if (d.id && waiting.has(d.id)) (waiting.get(d.id)(d), waiting.delete(d.id));
   if (d.method === "HeapProfiler.addHeapSnapshotChunk") snapChunks.push(d.params.chunk);
+  if (d.method === "Debugger.scriptParsed") scriptUrls.set(d.params.scriptId, d.params.url.split("/").pop());
 };
 const send = (method, params = {}) => new Promise((r) => (waiting.set(++id, r), ws.send(JSON.stringify({ id, method, params }))));
 const run = async (expr) => {
@@ -86,6 +88,7 @@ const goto = async (url) => {
 
 // a phone: 375 x 812, touch, the user agent of a phone (the scenes read the size of the window)
 await send("Page.enable");
+await send("Debugger.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 3, mobile: true });
 await send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1" });
 
@@ -207,7 +210,11 @@ function printRetainers(j) {
       queue.push(v);
     }
   }
-  const label = (i) => `${ntypes[j.nodes[i * n + iT]] === "object" ? "" : ntypes[j.nodes[i * n + iT]] + ":"}${j.strings[j.nodes[i * n + iN]].slice(0, 28)}`;
+  const lf = m.location_fields ?? [];
+  const where = new Map();
+  if (lf.length && j.locations)
+    for (let k = 0; k < j.locations.length; k += lf.length) where.set(j.locations[k + lf.indexOf("object_index")] / n, `${scriptUrls.get(String(j.locations[k + lf.indexOf("script_id")])) ?? j.locations[k + lf.indexOf("script_id")]}:${j.locations[k + lf.indexOf("line")] + 1}`);
+  const label = (i) => `${ntypes[j.nodes[i * n + iT]] === "object" ? "" : ntypes[j.nodes[i * n + iT]] + ":"}${j.strings[j.nodes[i * n + iN]].slice(0, 28)}${where.has(i) ? "@" + where.get(i) : ""}`;
   const groups = new Map(), deep = new Map();
   for (let i = 0; i < N; i++) {
     if (!seen[i] || j.strings[j.nodes[i * n + iN]] !== "Mesh" || ntypes[j.nodes[i * n + iT]] !== "object") continue;
@@ -257,7 +264,7 @@ async function visitScene(sc, visit) {
   const opening = await run(`localStorage.getItem("memlog-open")`);
   if (rows.length < 3) console.log("  debug: log =", JSON.stringify((JSON.parse((await run(`localStorage.getItem(\"memlog\") ?? \"[]\"`)) || "[]").slice(-4))), "| island:", await run(`!!document.querySelector(\".island\")`), "| canvases:", await run(`document.querySelectorAll(\"canvas\").length`), "| text:", (await run(`document.body.innerText.slice(0, 160).replace(/\\s+/g, \" \")`)));
   await run(`document.querySelector(".island-close")?.click(); true`);
-  await sleep(2500);
+  await sleep(6000); // (the small 3D pictures of the workshops end their loop only 4 seconds after they left the page)
   const marker = await run(`localStorage.getItem("memlog-open")`);
   // the JS memory after a forced clean-up (what stays here is held by something: a leak, not a late garbage collector)
   await send("HeapProfiler.collectGarbage");

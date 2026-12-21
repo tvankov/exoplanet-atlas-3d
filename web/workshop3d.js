@@ -14,7 +14,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { islandWorld, lazySlots, ISLAND_LEAN, heightAt } from "./islandworld.js";
+import { islandWorld, releaseIslandPictures, lazySlots, ISLAND_LEAN, heightAt } from "./islandworld.js";
 import { textOf as islandText } from "./rocket3d.js";
 import { satelliteWidget } from "./satellitesim.js";
 import { chapters, startLevel } from "./workshop-kit.js";
@@ -897,6 +897,11 @@ function fieldTexture(asBump = false) {
   if (!fieldMaps) fieldMaps = makeFieldGround();
   if (asBump === "moon") return fieldMaps.moon; // grey grain without the wind ripples (there is no wind on the Moon)
   return asBump ? fieldMaps.bump : fieldMaps.map;
+}
+// (the pictures that are kept for the next opening must not keep this opening's graphics context: three.js ties the uploaded picture to it, and
+// through it the whole closed scene stays in memory. Disposing only lets go of the upload; the next opening uploads it again.)
+function letGoOfSharedPictures() {
+  for (const set of [sandMaps, fieldMaps]) for (const t of Object.values(set ?? {})) t?.dispose?.();
 }
 function makeFieldGround() {
   const W = 1024;
@@ -2296,6 +2301,8 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     });
     root.remove();
     document.removeEventListener("keydown", onKey);
+    letGoOfSharedPictures();
+    releaseIslandPictures(); // (the island pictures kept in the module point to this scene's graphics context, and through it to the whole closed scene)
     onClose?.();
   };
   const onKey = (e) => {

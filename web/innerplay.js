@@ -343,8 +343,14 @@ function jumpPart(lang, tx) {
       ctx.fillText(`${Math.round(l.height * 100)} cm`, x, GROUND - l.height * PX - 30);
     });
   };
+  let lostAt = null; // (a picture that was taken out of the page for good must end its loop: the loop keeps its drawing function, and with it what that holds, alive)
   const frame = (now) => {
-    if (!canvas.isConnected) return void setTimeout(() => requestAnimationFrame(frame), 400);
+    if (!canvas.isConnected) {
+      lostAt ??= now;
+      if (now - lostAt > 20000) return;
+      return void setTimeout(() => requestAnimationFrame(frame), 400);
+    }
+    lostAt = null;
     draw(now);
     requestAnimationFrame(frame);
   };
