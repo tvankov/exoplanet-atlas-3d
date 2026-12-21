@@ -2662,8 +2662,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     flame.visible = true;
     const ny = q.g.userData.nozzleY;
     const fw = Math.max(1.1, (q.g.userData.radius ?? 0) * 0.55);
-    flame.position.set(q.g.position.x, ny !== undefined ? q.g.position.y + ny - 2.5 : bbox2.min.y - 1.2, q.fin.z);
-    flame.scale.set(fw * (1 + Math.sin(lift.t * 60) * 0.1), 1.5 + Math.sin(lift.t * 47) * 0.3, fw);
+    const ys = (q.g.userData.radius ?? 0) > 3 ? 3 : 1.5; // (the flame of the big ship is longer)
+    flame.position.set(q.g.position.x, ny !== undefined ? q.g.position.y + ny - 1.7 * ys : bbox2.min.y - 1.2, q.fin.z);
+    flame.scale.set(fw * (1 + Math.sin(lift.t * 60) * 0.1), ys + Math.sin(lift.t * 47) * 0.3, fw);
     flame.rotation.x = Math.PI;
     if (lift.t < 3) controls.target.lerp(new THREE.Vector3(q.fin.x, q.fin.y + 12 + y * 0.5, q.fin.z), 0.04);
     if (y > 420) {
@@ -2693,8 +2694,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       const out = new THREE.Vector3(p.fin.x - AIM.x, 0, p.fin.z - AIM.z).normalize();
       const side = out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.0);
       const big = (p.g.userData.radius ?? 1) > 3; // the big ship of a mission start: the camera stands further away
-      c.cam = p.fin.clone().addScaledVector(side, big ? 58 : 36);
-      c.look = big ? 11 : 4;
+      c.cam = p.fin.clone().addScaledVector(side, big ? 78 : 36);
+      c.look = big ? 13 : 4;
       c.cam.y = groundY(c.cam.x, c.cam.z) + 5;
       fly = null;
       controls.enabled = false;
@@ -2745,8 +2746,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       // the flame starts at the engines of the rocket of the film (userData.nozzleY), not at the feet of its legs
       const ny = p.g.userData.nozzleY;
       const fw = Math.max(1, (p.g.userData.radius ?? 0) * 0.55); // as wide as the engines
-      flame.position.set(p.fin.x, ny !== undefined ? p.fin.y + h + ny - 1.4 : p.fin.y + h - c.bottom - 1.7, p.fin.z);
-      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), (c.ship ? 1.5 : 0.8) + Math.sin(c.t * 47) * 0.2, fw);
+      const ys = c.ship ? ((p.g.userData.radius ?? 0) > 3 ? 3.2 : 1.5) : 0.8;
+      flame.position.set(p.fin.x, ny !== undefined ? p.fin.y + h + ny - 1.7 * ys : p.fin.y + h - c.bottom - 1.7, p.fin.z);
+      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), ys + Math.sin(c.t * 47) * 0.2, fw);
       flame.rotation.x = Math.PI;
     } else if (p.kind === "grow") p.g.scale.y = 0.02 + ease(t) * 0.98;
     else if (p.kind === "deploy") p.g.userData.deploy?.(t);

@@ -1411,11 +1411,14 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
                     g.add(leg);
                   }
                   // a big ship: all the cargo of the base comes out of it (at 9 m it was smaller than one living module). Built at 9 m, then scaled.
+                  // (in a group of its own: the scene sets the scale of every part back to 1 when it is placed)
                   const big = 2.6;
                   g.scale.setScalar(big);
-                  g.userData.nozzleY = 1.4 * big; // where the engines end above the ground (the flame starts there), and how wide the rocket is
-                  g.userData.radius = r * big;
-                  return g;
+                  const ship = new THREE.Group();
+                  ship.add(g);
+                  ship.userData.nozzleY = 1.4 * big; // where the engines end above the ground (the flame starts there), and how wide the rocket is
+                  ship.userData.radius = r * big;
+                  return ship;
                 };
               })
               .catch(() => {})
