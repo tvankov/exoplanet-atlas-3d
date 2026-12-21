@@ -1,7 +1,8 @@
 // Phone check: opens the heavy scenes in a phone-sized Chrome (headless, no extra packages) and reads the memory log of the page (memlog.js).
 // It fails when a scene holds more than the limits below, or when closing does not give the memory back, or the scene does not open at all.
 //
-//   node tools/phone-check.mjs            (about 1 minute)
+//   node tools/phone-check.mjs            (about 4 minutes)
+//   node tools/phone-check.mjs --only=rover   (one scene, by a word of its name)
 //   node tools/phone-check.mjs --keep     (keeps the window open at the end of a failure: Chrome is not closed)
 //
 // Needs Chrome or Edge on the computer and Node 22 or newer. Run by hand (it is not part of `node --test`).
@@ -114,50 +115,82 @@ const parse = (line) => {
 };
 const peak = (rows) => rows.map(parse).reduce((a, r) => Object.fromEntries(Object.keys(r).map((k) => [k, Math.max(a[k] ?? 0, Number.isNaN(r[k]) ? 0 : r[k])])), {});
 
-const results = [];
-try {
-  console.log(`Phone check on ${CHROME.split(/[/\\]/).pop()}, 375 x 812, ${VISITS} visits of the Moon base`);
-  for (let visit = 1; visit <= VISITS; visit++) {
-    await goto(`${base}?hero=0&neu=${visit}`);
-    await run(`localStorage.clear(); localStorage.setItem("explorer", ${JSON.stringify(SAVE)}); localStorage.setItem("sims-tab", "1"); true`);
-    await goto(`${base}?hero=0&neu=${visit}`);
-    await sleep(6000);
-    const opened = await run(`(async () => {
-      const w = (ms) => new Promise((r) => setTimeout(r, ms));
-      const click = (re, sel = "button") => [...document.querySelectorAll(sel)].find((b) => re.test(b.textContent.trim()))?.click();
-      click(/Mein Universum/); await w(1500);
-      click(/Simulationen/, "[role=tab],button"); await w(2000);
-      click(/Überspringen|Skip/);
-      const see = document.querySelector(".sims-see");
-      if (!see) return "no .sims-see button";
-      see.click(); return "ok";
-    })()`);
-    if (opened !== "ok") {
-      fail(`visit ${visit}: could not open the Moon base (${opened})`);
-      break;
+// the scenes: the Moon base live view (tab "Basis") and the cards of the workshops (tab "Werkstatt"; a card opens the scene on a phone)
+const SCENES = [
+  { id: "moonbase-live", label: "Moon base (live view)", tab: 1, open: "live", visits: VISITS, wait: 22000 },
+  { id: "rocket", label: "Rocket workshop", tab: 3, card: "Raketen-Werkstatt", visits: 2, wait: 9000 },
+  { id: "workshop", label: "Satellite workshop", tab: 3, card: "Satelliten-Werkstatt", visits: 2, wait: 9000 },
+  { id: "workshop", label: "Rover workshop", tab: 3, card: "Rover-Werkstatt", visits: 2, wait: 9000 },
+  { id: "station", label: "Space station", tab: 3, card: "Raumstation", visits: 2, wait: 9000 },
+  { id: "moonbase", label: "Moon base workshop", tab: 3, card: "Mondbasis", visits: 2, wait: 15000 },
+];
+const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+
+async function visitScene(sc, visit) {
+  await goto(`${base}?hero=0&neu=${sc.id}${visit}`);
+  await run(`localStorage.clear(); localStorage.setItem("explorer", ${JSON.stringify(SAVE)}); localStorage.setItem("sims-tab", "${sc.tab}"); true`);
+  await goto(`${base}?hero=0&neu=${sc.id}${visit}`);
+  await sleep(6000);
+  const opened = await run(`(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms));
+    const click = (re, sel = "button") => [...document.querySelectorAll(sel)].find((b) => re.test(b.textContent.trim()))?.click();
+    click(/Mein Universum/); await w(1500);
+    click(/Simulationen/, "[role=tab],button"); await w(2000);
+    click(/Überspringen|Skip/);
+    ${
+      sc.open === "live"
+        ? `const see = document.querySelector(".sims-see"); if (!see) return "no .sims-see button"; see.click(); return "ok";`
+        : `const card = [...document.querySelectorAll(".sims-card")].find((b) => b.textContent.includes(${JSON.stringify(sc.card)})); if (!card) return "no card ${sc.card}"; card.click(); return "ok";`
     }
-    await sleep(22000); // the staged build lasts about 15 s on a slow computer
-    const rows = JSON.parse((await run(`localStorage.getItem("memlog") ?? "[]"`)) || "[]").filter((l) => l.includes("moonbase-live"));
-    if (rows.length < 5) {
-      fail(`visit ${visit}: the scene wrote only ${rows.length} log lines (did it open?)`);
-      break;
-    }
-    const p = peak(rows);
-    const last = parse(rows[rows.length - 1]);
-    // close it, and look whether the page remembers the scene as open (a scene that does not close well leaves the marker)
-    await run(`document.querySelector(".island-close")?.click(); true`);
-    await sleep(2500);
-    const marker = await run(`localStorage.getItem("memlog-open")`);
-    results.push({ visit, peak: p, last });
-    console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}  texMB ${p.texMB}  heap ${p.heap || "?"} MB`);
-    const lim = LIMITS["moonbase-live"];
-    for (const k of Object.keys(lim)) if (p[k] > lim[k]) fail(`visit ${visit}: ${k} ${p[k]} is over the limit ${lim[k]}`);
-    if (marker) fail(`visit ${visit}: the scene is still marked as open after closing (${marker})`);
+  })()`);
+  if (opened !== "ok") return { error: `could not open (${opened})` };
+  // the scene builds in steps and a slow computer blocks the page for seconds: wait until it has written enough lines, then let it run a while
+  const mine = (l) => new RegExp(` ${sc.id} `).test(l);
+  for (let i = 0; i < 60; i++) {
+    await sleep(1000);
+    const n = JSON.parse((await run(`localStorage.getItem("memlog") ?? "[]"`)) || "[]").filter(mine).length;
+    if (n >= 6) break;
   }
-  if (results.length === VISITS) {
-    const [a, c] = [results[0].peak, results[VISITS - 1].peak];
-    if (a.heap && c.heap > a.heap * 1.5) console.log(`  note  the JS memory grew from ${a.heap} to ${c.heap} MB over ${VISITS} visits (no fail: the garbage collector may only be late)`);
-    for (const k of ["geo", "tex", "prog"]) if (c[k] > a[k] * 1.15 + 5) fail(`leak: ${k} grew from ${a[k]} (1st visit) to ${c[k]} (visit ${VISITS})`);
+  await sleep(sc.wait / 2);
+  const rows = JSON.parse((await run(`localStorage.getItem("memlog") ?? "[]"`)) || "[]").filter((l) => l.includes(` ${sc.id} `) || l.includes(` ${sc.id}\n`) || new RegExp(` ${sc.id}( |$)`).test(l));
+  const opening = await run(`localStorage.getItem("memlog-open")`);
+  if (rows.length < 3) console.log("  debug: log =", JSON.stringify((JSON.parse((await run(`localStorage.getItem(\"memlog\") ?? \"[]\"`)) || "[]").slice(-4))), "| island:", await run(`!!document.querySelector(\".island\")`), "| canvases:", await run(`document.querySelectorAll(\"canvas\").length`), "| text:", (await run(`document.body.innerText.slice(0, 160).replace(/\\s+/g, \" \")`)));
+  await run(`document.querySelector(".island-close")?.click(); true`);
+  await sleep(2500);
+  const marker = await run(`localStorage.getItem("memlog-open")`);
+  return { rows, opening, marker };
+}
+
+const results = new Map();
+try {
+  console.log(`Phone check on ${CHROME.split(/[/\\]/).pop()}, 375 x 812`);
+  for (const sc of SCENES) {
+    if (only && !sc.label.toLowerCase().includes(only.toLowerCase())) continue;
+    console.log(`${sc.label}`);
+    const lim = { ...DEFAULT_LIMITS, ...(LIMITS[sc.id] ?? {}) };
+    const peaks = [];
+    for (let visit = 1; visit <= sc.visits; visit++) {
+      const r = await visitScene(sc, visit);
+      if (r.error) {
+        fail(`${sc.label}, visit ${visit}: ${r.error}`);
+        break;
+      }
+      if (r.rows.length < 3) {
+        fail(`${sc.label}, visit ${visit}: only ${r.rows.length} log lines (the scene did not open, or has no memory log)`);
+        break;
+      }
+      const p = peak(r.rows);
+      peaks.push(p);
+      console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}${p.texMB ? `  texMB ${p.texMB}` : ""}  heap ${p.heap || "?"} MB`);
+      for (const k of Object.keys(lim)) if (p[k] > lim[k]) fail(`${sc.label}, visit ${visit}: ${k} ${p[k]} is over the limit ${lim[k]}`);
+      if (r.marker) fail(`${sc.label}, visit ${visit}: still marked as open after closing (${r.marker})`);
+    }
+    if (peaks.length === sc.visits && peaks.length > 1) {
+      const [a, c] = [peaks[0], peaks[peaks.length - 1]];
+      for (const k of ["geo", "tex", "prog"]) if (c[k] > a[k] * 1.15 + 5) fail(`${sc.label}: leak, ${k} grew from ${a[k]} (1st visit) to ${c[k]} (last visit)`);
+      if (a.heap && c.heap > a.heap * 1.5) console.log(`  note  the JS memory grew from ${a.heap} to ${c.heap} MB (no fail: the garbage collector may only be late)`);
+    }
   }
 } catch (e) {
   fail(`error: ${e.message}`);
