@@ -264,6 +264,15 @@ async function visitScene(sc, visit) {
   await send("HeapProfiler.collectGarbage");
   const usage = (await send("Runtime.getHeapUsage")).result;
   if (process.argv.includes("--timers")) {
+    // the frames asked for in the next second, by the name of the function (a loop that goes on after closing shows here)
+    const frames = await run(`new Promise((done) => {
+      const orig = window.requestAnimationFrame, names = {};
+      window.requestAnimationFrame = (fn) => ((names[fn.name || "(anonymous)"] = (names[fn.name || "(anonymous)"] ?? 0) + 1), orig(fn));
+      setTimeout(() => ((window.requestAnimationFrame = orig), done(names)), 1500);
+    })`);
+    console.log("  frames asked for in 1.5 s after closing:", JSON.stringify(frames));
+  }
+  if (process.argv.includes("--timers")) {
     const list = await run(`[...window.__timers.values()].filter((t) => /moonbase|workshop|rocket|station|surveyscene|greenhouse/.test(t.where)).map((t) => t.name + " " + t.ms + " " + t.where)`);
     console.log("  timers still waiting after closing:", JSON.stringify(list, null, 1));
   }

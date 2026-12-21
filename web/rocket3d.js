@@ -1045,6 +1045,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // One faulty frame must not stop the picture for good (an error in a frame ended the loop, and the scene stood still or went black):
   // the frame is tried again; only when it fails again and again the scene is closed in order, see bail().
   let faults = 0;
+  // one frame loop only, and its next frame is cancelled when the scene closes (a waiting frame keeps the whole closed scene alive)
+  let raf = 0;
+  const nextFrame = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  };
   const frame = () => {
     try {
       frameInner();
@@ -1052,7 +1058,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     } catch (err) {
       console.error(err);
       if (++faults > 12) return bail();
-      requestAnimationFrame(frame);
+      nextFrame();
     }
   };
   // The scene cannot go on (the graphics card took the drawing context away, or frames fail again and again): a film of a mission is ended as if
@@ -1068,7 +1074,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   });
   const frameInner = () => {
     if (!running) return;
-    if (!began) return requestAnimationFrame(frame); // the world is being made ready
+    if (!began) return nextFrame(); // the world is being made ready
     const dt = Math.min(/[?&]dev(&|$)/.test(location.search) ? 0.4 : 0.05, clock.getDelta()); // while developing in a slow software renderer the steps may be long
     const now = clock.elapsedTime;
     // the roar of the engines follows the flight: it swells at the ignition, thins with the height and ends at the burnout
@@ -1264,7 +1270,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (!dive && intro.done) controls.update();
     faceNames(rocket, camera);
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
+    nextFrame();
   };
 
   // the panel: the workshop, without its flat picture
@@ -1418,6 +1424,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     if (film) film.finish("closed"); // closed before the orbit: the mission is booked all the same
     running = false;
+    cancelAnimationFrame(raf);
     ro.disconnect();
     controls.dispose();
     clearTimeout(changeTimer);
@@ -1460,7 +1467,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   }
   bar.insertBefore(missionButton(lang, shut), close);
   resize();
-  requestAnimationFrame(frame);
+  nextFrame();
   close.focus();
   return { close: shut };
 }
