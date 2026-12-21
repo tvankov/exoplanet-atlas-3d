@@ -5,6 +5,7 @@
 // result), and the rover rolls out of the hall onto a test field with rocks and a slope like the mission's.
 // Loaded only when it is opened (sims.js). The island is made up (a play model); sizes in the picture are not to scale, and the numbers are those
 // of the simulations (NASA values and model assumptions, see there).
+import { memWatch } from "./memlog.js";
 import { closableMessage } from "./msgclose.js";
 import { missionButton } from "./hub.js";
 import * as THREE from "three";
@@ -1085,6 +1086,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: Math.min(window.innerWidth, window.innerHeight) >= 700 });
+  const stopMem = memWatch("workshop", renderer);
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -2283,6 +2285,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
     ro.disconnect();
     controls.dispose();
     composer.dispose();
+    stopMem();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once (a phone allows only a few)
     renderer.domElement.width = renderer.domElement.height = 1; // (the drawing buffer of the picture goes at once: a phone keeps it until it cleans up)

@@ -1,6 +1,7 @@
 // Mission "choose the landing site": an orbiter flies over the south pole of the Moon and maps it; then three places are found and the player picks
 // where the base will stand. (The places are real: Shackleton crater rim and Malapert massif at the south pole, Mare Tranquillitatis where Apollo 11
 // landed. The descriptions are short facts; the choice is saved and shown in the base.)
+import { memWatch } from "./memlog.js";
 import * as THREE from "three";
 
 const SITES = {
@@ -149,8 +150,10 @@ export function playSurvey({ lang = "en", onChoose, world = "moon" }) {
   const bar = root.querySelector(".survey-bar i");
   const cards = root.querySelector(".survey-cards");
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const phone = Math.min(innerWidth, innerHeight) < 700;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone });
+  renderer.setPixelRatio(Math.min(phone ? 1.35 : 2, devicePixelRatio));
+  const stopMem = memWatch("survey", renderer);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#000");
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000);
@@ -273,7 +276,9 @@ export function playSurvey({ lang = "en", onChoose, world = "moon" }) {
     cancelAnimationFrame(raf);
     removeEventListener("resize", resize);
     removeEventListener("keydown", onKey);
+    stopMem();
     renderer.dispose();
+    renderer.forceContextLoss(); // (a phone allows only a few contexts)
     moon.geometry.dispose();
     tex.dispose();
     root.remove();
@@ -377,8 +382,10 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
   skip.textContent = ui.close;
   const capEl = root.querySelector(".survey-cap");
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const phone = Math.min(innerWidth, innerHeight) < 700;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone });
+  renderer.setPixelRatio(Math.min(phone ? 1.35 : 2, devicePixelRatio));
+  const stopMem = memWatch("relay", renderer);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#000");
   const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
@@ -637,7 +644,9 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
     cancelAnimationFrame(raf);
     removeEventListener("resize", resize);
     removeEventListener("keydown", onKey);
+    stopMem();
     renderer.dispose();
+    renderer.forceContextLoss();
     globe.geometry.dispose();
     tex.dispose();
     env.dispose();

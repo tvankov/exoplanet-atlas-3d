@@ -3,6 +3,7 @@
 // as the station goes round. The station is built step by step with a guide (truss and node, solar wings and batteries, living and laboratory
 // modules, radiators, docking ports and robot arm, people); the parts fly in from far. At the end a test: four orbits in fast motion, with the
 // shadow of the Earth, and the battery shows whether the power lasts. Sizes are real: the truss of the ISS is 109 m long, a solar wing 35 m.
+import { memWatch } from "./memlog.js";
 import { closableMessage } from "./msgclose.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -483,6 +484,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const stopMem = memWatch("station", renderer);
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -1426,6 +1428,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     ro.disconnect();
     controls.dispose();
     composer.dispose();
+    stopMem();
     renderer.dispose();
     renderer.forceContextLoss(); // gives the drawing context back at once (a phone allows only a few)
     renderer.domElement.width = renderer.domElement.height = 1; // (the drawing buffer of the picture goes at once: a phone keeps it until it cleans up)

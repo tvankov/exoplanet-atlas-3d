@@ -1,6 +1,7 @@
 // A test scene for finding out whether the crash on phones comes from the Moon base scene itself or from the way to it: nothing in it but one blue
 // square. It stands in for the Moon base after the flight of a mission when the address has ?mond2 (see sims.js). If the page lives through this
 // one, the weight of the real scene is the problem; if it does not, the weight lies before it (the rocket scene, the map).
+import { memWatch } from "./memlog.js";
 import * as THREE from "three";
 
 export function openMoonbase2Island(lang, store, onClose = null, opts = {}) {
@@ -23,6 +24,7 @@ export function openMoonbase2Island(lang, store, onClose = null, opts = {}) {
   document.body.append(root);
 
   const renderer = new THREE.WebGLRenderer({ antialias: false });
+  const stopMem = memWatch("moonbase2", renderer);
   renderer.setPixelRatio(1);
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
@@ -65,6 +67,7 @@ export function openMoonbase2Island(lang, store, onClose = null, opts = {}) {
   const shut = () => {
     running = false;
     ro.disconnect();
+    stopMem();
     renderer.dispose();
     renderer.forceContextLoss();
     square.geometry.dispose();

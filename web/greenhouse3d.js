@@ -1,6 +1,7 @@
 // The inside of the greenhouse of the Moon base: a long hall with beds under pink grow lights. The plants stand as the base says (nothing planted, growing,
 // ripe); the crew waters them and harvests them here. The numbers come from the base (opts.farm: state / water / harvest, see sims.js and basewatch-model.js).
 // The scene opens above the live base and closes back to it.
+import { memWatch } from "./memlog.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { closableMessage } from "./msgclose.js";
@@ -146,6 +147,7 @@ export function openGreenhouseIsland(lang, opts = {}) {
 
   // ---- the scene
   const renderer = new THREE.WebGLRenderer({ antialias: !phone });
+  const stopMem = memWatch("greenhouse", renderer);
   renderer.setPixelRatio(Math.min(phone ? 1.5 : 2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -412,6 +414,7 @@ export function openGreenhouseIsland(lang, opts = {}) {
     window.removeEventListener("keydown", onKey, true);
     ro.disconnect();
     controls.dispose();
+    stopMem();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.width = renderer.domElement.height = 1; // (the drawing buffer of the picture goes at once: a phone keeps it until it cleans up)
