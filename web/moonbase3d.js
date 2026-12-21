@@ -2447,6 +2447,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     return g;
   }
   function makeAstronaut(k, sit = false) {
+    if (MB_PHONE) return new THREE.Group(); // a phone does without the astronauts: each one is about sixty parts, and the page was closed by the system
     // a suit made of rounded parts: a helmet with a gold sun visor over a clear bubble and lamps, a hard torso with a chest unit (buttons, hoses),
     // a life-support backpack with an antenna, jointed arms and legs with rings at every joint, gloves with fingers, boots with soles, a stripe for
     // the commander (even k) and a patch on the shoulder. sit: the thighs level, for the seat of a rover (then the soles are on y = 0)
