@@ -333,7 +333,12 @@ for (const c of PLAIN_CRATERS)
       if (!CRATER_GRID.has(key)) CRATER_GRID.set(key, []);
       CRATER_GRID.get(key).push(c);
     }
-function makeMoon(rnd) {
+// The ground of the landing site that was chosen in mission 3 (site): "shackleton" (the default) on the rim of the big crater at the south pole;
+// "malapert" high on the Malapert massif: the land falls away on every side, so the Earth stands free over a low, far horizon; "mare" the plain
+// of Mare Tranquillitatis near Apollo 11: flat dark basalt with small craters, no big crater and no ring of mountains.
+function makeMoon(rnd, site = "shackleton") {
+  const mare = site === "mare";
+  const massif = site === "malapert";
   const craters = [
     { x: 360, z: -300, r: 95, d: 22 },
     { x: -420, z: 180, r: 80, d: 16 },
@@ -349,7 +354,7 @@ function makeMoon(rnd) {
   const groundY = (x, z) => {
     const dist = Math.hypot(x, z);
     let h = (fbm(x * 0.008 + 10, z * 0.008) - 0.5) * 14 + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 1.6 + (fbm(x * 0.25, z * 0.25, 3) - 0.5) * 0.14;
-    h += (fbm(x * 0.0017 + 4, z * 0.0017 + 9, 4) - 0.5) * 75 * smooth(450, 1600, dist) * smooth(1.05, 1.25, iceT(x, z)); // the land rolls
+    h += (fbm(x * 0.0017 + 4, z * 0.0017 + 9, 4) - 0.5) * (mare ? 12 : 75) * smooth(450, 1600, dist) * (mare ? 1 : smooth(1.05, 1.25, iceT(x, z))); // the land rolls (the mare: hardly)
     for (const c of craters) {
       const dx = x - c.x;
       if (dx > c.r * 2 || dx < -c.r * 2) continue;
@@ -361,7 +366,7 @@ function makeMoon(rnd) {
       if (t > 1) h += c.d * 0.06 * Math.exp(-(t - 1) / 0.8);
     }
     // the big crater (it stands for Shackleton): a deep bowl with a broken rim, slumped steps on the wall and rubble
-    const t = iceT(x, z);
+    const t = mare ? 9 : iceT(x, z); // (the mare has no big crater: as far from it as can be)
     if (t < 1.8) {
       const rough = fbm(x * 0.022 + 31, z * 0.022 + 5, 5) - 0.5;
       const broadRough = fbm(x * 0.004 + 3, z * 0.004 + 19, 4) - 0.5; // gullies and spurs, hundreds of metres
@@ -376,7 +381,7 @@ function makeMoon(rnd) {
       }
       h += (55 * Math.exp(-(((t - 1) / 0.07) ** 2)) + lifted(rough * 16 + broadRough * 80) * Math.exp(-(((t - 1) / 0.2) ** 2))) * rimRaise(x, z) * (1 - smooth(1.02, 1.09, t)); // no hills far behind the edge
     }
-    const way = clearWay(x, z);
+    const way = mare ? 0 : clearWay(x, z);
     if (way > 0) {
       const far = Math.hypot(ICE.x, ICE.z);
       const along = (x * ICE.x + z * ICE.z) / far;
@@ -423,7 +428,7 @@ function makeMoon(rnd) {
       }
     }
     if (dist < 7200) {
-      const inside = smooth(20, 45, (t - 1) * ICE.r); // none on the edge itself or in the big crater
+      const inside = mare ? 1 : smooth(20, 45, (t - 1) * ICE.r); // none on the edge itself or in the big crater
       if (inside > 0)
         for (const c of CRATER_GRID.get(craterCell(x, z)) ?? []) {
           const dx = x - c.x;
@@ -445,10 +450,14 @@ function makeMoon(rnd) {
       const q = ((x - hx) ** 2 + (z - hz) ** 2) / (wide * wide);
       if (q < 6) h -= by * Math.exp(-q);
     }
-    // far mountains all round, as at the south pole; behind them the ground sinks away, so the edge of the model is never seen
+    // the Malapert massif: the base stands on its top, the land falls away by hundreds of metres all round (not into the big crater in front,
+    // where the ice is and the rover drives)
+    if (massif) h -= 700 * smooth(170, 1700, dist) * smooth(1.15, 1.55, t);
+    // far mountains all round, as at the south pole (from the top of Malapert they lie low); on the mare only low hills far off, the edge of the
+    // plain. Behind them the ground sinks away, so the edge of the model is never seen
     if (dist > 4500) {
       const a = Math.atan2(z, x);
-      const peak = 150 + 700 * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
+      const peak = (mare ? 30 : massif ? 60 : 150) + (mare ? 110 : massif ? 380 : 700) * fbm(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 8, 5);
       h += peak * Math.exp(-(((dist - 7200) / 1000) ** 2)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006, 4));
       h -= smooth(7800, 8700, dist) * 420;
     }
@@ -482,7 +491,7 @@ function makeMoon(rnd) {
     }
     const k = Math.min(1.45, (0.86 + 0.34 * fbm(pos.getX(i) * 0.03, pos.getZ(i) * 0.03 + 7, 3) + 1.4 * slope) * bright);
     // inside the big crater: dark, with a cold blue tint where the ice is
-    const ti = iceT(pos.getX(i), pos.getZ(i));
+    const ti = mare ? 9 : iceT(pos.getX(i), pos.getZ(i));
     const inside = 1 - smooth(0.82, 1.0, ti);
     const ice = inside * (0.5 + 0.5 * fbm(pos.getX(i) * 0.05, pos.getZ(i) * 0.05 + 3, 3));
     const kk = k * (1 - 0.8 * inside);
@@ -929,16 +938,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   ro.observe(view);
 
   // ---- sky, Sun, Earth
-  const SUN_AZ = 15; // from behind the viewer, so the Earth in the sky shows its lit side
-  const EARTH_AZ = -125;
+  // the landing site of the live base (mission 3): its own ground and its own sky
+  const siteId = !mars && live?.siteId ? live.siteId() : null;
+  const onMare = siteId === "mare";
+  // At the south pole the Sun and the Earth stay low over the horizon. On Mare Tranquillitatis (0.7° N, 23° E) the Earth stands high in the
+  // sky, about 67° up in the west, and stays there; the Sun climbs high over the day (here: the morning, low enough for long shadows).
+  const SUN_AZ = onMare ? 80 : 15; // from behind the viewer, so the Earth in the sky shows its lit side
+  const SUN_EL = onMare ? 22 : 12;
+  const EARTH_AZ = onMare ? -95 : -125;
+  const EARTH_EL = onMare ? 67 : 9;
   const dirOf = (azDeg, elDeg) => {
     const a = (azDeg * Math.PI) / 180;
     const e = (elDeg * Math.PI) / 180;
     return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
   };
-  const earthDir = dirOf(EARTH_AZ, 9); // near the south pole the Earth never rises far above the horizon
+  const earthDir = dirOf(EARTH_AZ, EARTH_EL); // near the south pole the Earth never rises far above the horizon
   const SCOPE_FAR = 700; // how far out the radio telescope stands, away from the Earth (m)
-  const sunDir = dirOf(SUN_AZ, 12);
+  const sunDir = dirOf(SUN_AZ, SUN_EL);
   const sun = new THREE.DirectionalLight(0xfff3e2, 4.4);
   sun.castShadow = MB.shadow;
   const smallGpu = DEV || Math.min(window.innerWidth, window.innerHeight) < 700; // a phone gets a smaller shadow map
@@ -959,10 +975,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sunDisc.lookAt(0, 0, 0);
     sunDisc.visible = k > 0.02 && elDeg > -0.5;
   };
-  setSun(SUN_AZ, 12, 1);
+  setSun(SUN_AZ, SUN_EL, 1);
   // The test changes the light over fast days and nights. What is seen follows the Sun of the test softly, and the night is never black:
   // the light of the Earth on the ground is drawn stronger than it really is, so that the base can still be seen.
-  const DAY_LIGHT = { az: SUN_AZ, el: 12, k: 1 };
+  const DAY_LIGHT = { az: SUN_AZ, el: SUN_EL, k: 1 };
   const want = { ...DAY_LIGHT };
   const shown = { ...DAY_LIGHT };
   const daySky = new THREE.Color(0x1c2a44);
@@ -1079,8 +1095,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     lroMean.value = sum / (S * S);
     t.dispose();
   });
-  const moon = makeMoon(rnd);
+  const moon = makeMoon(rnd, siteId ?? "shackleton");
   const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: packed.map, roughness: 1, metalness: 0 });
+  if (onMare) groundMat.color.setScalar(0.7); // the maria are dark basalt: they reflect about a third less light than the highlands of the pole
   // No repeating: the ground is cut into a net of triangles, at every corner the picture is turned and shifted by chance and the three are
   // blended (hex tiling after Heitz and Neyret). Wide noise masks choose which of the three surfaces shows where.
   groundMat.onBeforeCompile = (sh) => {
@@ -1217,7 +1234,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   scene.add(iceSign);
 
   // ---- materials
-  const env = lunarEnv(renderer, dirOf(SUN_AZ, 12), earthDir);
+  const env = lunarEnv(renderer, dirOf(SUN_AZ, SUN_EL), earthDir);
   scene.environment = null;
   const e = (o) => new THREE.MeshStandardMaterial({ envMap: env, ...o });
   const rep = (t, x, y) => {
@@ -2899,11 +2916,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   controls.enabled = false;
   const START = new THREE.Vector3(160, 900, 1200);
   camera.position.copy(START);
-  const intro = { t: reducedMotion ? 99 : 0, dur: 5, began: !opts.go, done: false };
+  const introFov = camera.fov;
+  let introLook = null; // the mare: where the camera looks during the flight down (first the Earth high in the sky)
+  const intro = { t: reducedMotion ? 99 : 0, dur: onMare ? 7 : 5, began: !opts.go, done: false }; // (the mare: two seconds more for the look at the Earth)
   const introStart = START.clone();
   let introAt = (u) => camera.position.lerpVectors(START, HOME, ease(u));
   const finishIntro = () => {
     intro.done = true;
+    if (onMare) ((camera.fov = introFov), camera.updateProjectionMatrix());
     speakStep(); // the guide reads by itself on arrival (only while the voice switch of the page is on)
     camera.position.copy(HOME);
     controls.target.copy(AIM);
@@ -4389,9 +4409,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
     if (!intro.done) {
       intro.t += dt;
-      introAt(Math.min(1, intro.t / intro.dur));
+      const iu = Math.min(1, intro.t / intro.dur);
+      introAt(iu);
       controls.target.copy(AIM);
-      camera.lookAt(AIM);
+      // on the mare the Earth stands high in the sky, where the camera of the base never looks: the flight down starts with a look up at it,
+      // then the picture sinks down to the base
+      // (set again after controls.update below, which turns the camera back to the target)
+      introLook = onMare ? earthDir.clone().multiplyScalar(10000).lerp(AIM, smooth(0.2, 0.8, iu)) : null; // (the Earth itself: it stands 10 km away in the scene)
+      camera.lookAt(introLook ?? AIM);
+      // (and with a long lens at first: the Earth is only 2° wide, as it really is; then the picture widens to the base)
+      if (onMare) ((camera.fov = introFov + (12 - introFov) * (1 - smooth(0.15, 0.6, iu))), camera.updateProjectionMatrix());
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.6));
       if (intro.t >= intro.dur) finishIntro();
     }
@@ -4419,6 +4446,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (mars) {
         const up = 40 * Math.sin(phase * 2 * Math.PI);
         Object.assign(want, { az: 90 + phase * 360, el: up > 0 ? up : -10, k: up > 0 ? Math.min(1, up / 15) : 0 });
+      } else if (onMare) {
+        // at the equator the Sun rises, goes high over the sky and sets: 14 days of light, then 14 days of night
+        const up = 75 * Math.sin(phase * 2 * Math.PI);
+        Object.assign(want, { az: 90 + phase * 360, el: up > 0 ? up : -10, k: up > 0 ? Math.min(1, up / 8) : 0 });
       } else Object.assign(want, { az: SUN_AZ + phase * 360, el: 4 + 3 * Math.sin(phase * 12.56), k: 1 });
     }
     easeLight(dt);
@@ -4430,6 +4461,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     glow.quaternion.copy(camera.quaternion);
     if (drive) stepDrive(dt);
     controls.update();
+    if (introLook && !intro.done) camera.lookAt(introLook);
     // never below the ground
     const gy = groundY(camera.position.x, camera.position.z) + 1.5;
     if (camera.position.y < gy) camera.position.y = gy;
