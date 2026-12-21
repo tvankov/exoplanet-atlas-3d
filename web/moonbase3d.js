@@ -3,7 +3,7 @@
 // down from the sky on cargo landers. Over it lies the panel of the simulation (moonbasesim.js), and at the end a test: a stay on the Moon runs fast,
 // with day and night, and the battery shows whether the power lasts. Sizes are real: a module is 9 m long, the Earth is 1.9° wide in the sky.
 import { closableMessage } from "./msgclose.js";
-import { memWatch } from "./memlog.js";
+import { memWatch, memLog } from "./memlog.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -4744,18 +4744,33 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       faults = 0;
     } catch (err) {
       console.error(err);
-      if (++faults > 12) return void shut();
+      memLog(`frame error ${faults + 1}: ${String(err?.message ?? err).slice(0, 80)}`, renderer);
+      if (++faults > 12) return (memLog("closing after 12 frame errors", renderer), void shut());
       requestAnimationFrame(frame);
     }
   };
   // the graphics card took the drawing context away (a phone does that when it runs short of memory): the scene is closed in order, so that
   // the page comes back (the delivery of the mission is booked by the list, not by the picture)
+  // (the context is not given up at once: iOS takes it away for a moment while the scene before it is let go, and gives it back. Only if it
+  // does not come back within five seconds the scene is closed.)
+  let lostTimer = 0;
   renderer.domElement.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    if (running) shut();
+    memLog("webgl context lost", renderer);
+    clearTimeout(lostTimer);
+    lostTimer = setTimeout(() => {
+      if (!running) return;
+      memLog("context not back: closing", renderer);
+      shut();
+    }, 5000);
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    clearTimeout(lostTimer);
+    memLog("webgl context restored", renderer);
   });
   const frameInner = () => {
     if (!running) return;
+    if (renderer.getContext().isContextLost()) return void requestAnimationFrame(frame); // (waits for the context to come back)
     stepBuild(); // (one section of the base per frame, also while the map is still diving)
     if (!intro.began || paused) return void requestAnimationFrame(frame); // from the map: the base waits hidden (or another scene stands on top)
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
@@ -4844,6 +4859,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   const stopMem = memWatch(live ? "moonbase-live" : "moonbase", renderer);
   const shut = () => {
+    clearTimeout(lostTimer);
     stopMem();
     building = null;
     document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
