@@ -3,6 +3,7 @@
 //
 //   node tools/phone-check.mjs            (about 4 minutes)
 //   node tools/phone-check.mjs --only=rover   (one scene, by a word of its name)
+//   node tools/phone-check.mjs --visits=5     (more openings per scene: a slow leak shows better)
 //   node tools/phone-check.mjs --keep     (keeps the window open at the end of a failure: Chrome is not closed)
 //
 // Needs Chrome or Edge on the computer and Node 22 or newer. Run by hand (it is not part of `node --test`).
@@ -154,6 +155,8 @@ const SCENES = [
 ];
 const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+const moreVisits = Number(process.argv.find((a) => a.startsWith("--visits="))?.slice(9)) || 0;
+if (moreVisits) for (const sc of SCENES) sc.visits = moreVisits;
 
 // a heap snapshot to "what is held": the number and the size of the objects by kind and name (e.g. "object Mesh", "closure onResize")
 function summarizeSnapshot(j) {
