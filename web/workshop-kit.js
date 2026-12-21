@@ -464,11 +464,19 @@ export const withGoal = (text, goal) => {
 
 // items: [[ok, text, fix, goal], ...] as the mission list has them; press() takes the visitor to the test
 // whether a mission has been chosen in this workshop yet (the chapters set it; the line "what next" asks first for a mission while none is)
+// (the boxes are held weakly: a closed scene must not be kept alive by this list; before, every opening left its whole scene in memory)
 const gate = { chosen: true, show: null, listeners: new Set() };
+const notifyBoxes = () => {
+  for (const ref of [...gate.listeners]) {
+    const box = ref.deref();
+    if (box) box.refresh();
+    else gate.listeners.delete(ref);
+  }
+};
 const choose = () => {
   if (gate.chosen) return;
   gate.chosen = true;
-  gate.listeners.forEach((f) => f());
+  notifyBoxes();
 };
 export function nextBar(lang) {
   const t = nextText(lang);
@@ -477,7 +485,8 @@ export function nextBar(lang) {
   let last = null;
   box.mission = null; // () => null | "all" | { name, go }: where the mission list stands (set by the workshop)
   box.refresh = () => last && box.say(...last);
-  gate.listeners.add(box.refresh);
+  for (const ref of [...gate.listeners]) if (!ref.deref()) gate.listeners.delete(ref);
+  gate.listeners.add(new WeakRef(box));
   box.say = (items, press) => {
     last = [items, press];
     const open = items.filter(([ok]) => !ok);

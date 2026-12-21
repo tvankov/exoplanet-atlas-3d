@@ -65,10 +65,12 @@ async function connect() {
 const ws = new WebSocket(await connect());
 await new Promise((r) => (ws.onopen = r));
 let id = 0;
+const snapChunks = [];
 const waiting = new Map();
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
   if (d.id && waiting.has(d.id)) (waiting.get(d.id)(d), waiting.delete(d.id));
+  if (d.method === "HeapProfiler.addHeapSnapshotChunk") snapChunks.push(d.params.chunk);
 };
 const send = (method, params = {}) => new Promise((r) => (waiting.set(++id, r), ws.send(JSON.stringify({ id, method, params }))));
 const run = async (expr) => {
@@ -86,6 +88,29 @@ const goto = async (url) => {
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 3, mobile: true });
 await send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1" });
+
+// --timers: remember where every timer was made; after closing a scene the ones still waiting are printed (a timer keeps its whole scene alive)
+if (process.argv.includes("--timers"))
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `(() => {
+      const live = (window.__timers = new Map());
+      const wrap = (name, repeat) => {
+        const orig = window[name];
+        window[name] = (fn, ms, ...rest) => {
+          const where = new Error().stack.split("\\n").slice(2, 4).map((l) => l.trim().replace(/^at /, "")).join(" <- ");
+          const id = orig(typeof fn === "function" ? (...a) => (repeat || live.delete(id), fn(...a)) : fn, ms, ...rest);
+          live.set(id, { name, ms, where });
+          return id;
+        };
+      };
+      wrap("setTimeout", false);
+      wrap("setInterval", true);
+      for (const n of ["clearTimeout", "clearInterval"]) {
+        const orig = window[n];
+        window[n] = (id) => (live.delete(id), orig(id));
+      }
+    })()`,
+  });
 
 // the state of a player who has the Moon base (the same as when testing by hand)
 const SAVE = (() => {
@@ -126,6 +151,76 @@ const SCENES = [
 ];
 const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+
+// a heap snapshot to "what is held": the number and the size of the objects by kind and name (e.g. "object Mesh", "closure onResize")
+function summarizeSnapshot(j) {
+  const { node_fields: nf, node_types: nt } = j.snapshot.meta;
+  const n = nf.length, iT = nf.indexOf("type"), iN = nf.indexOf("name"), iS = nf.indexOf("self_size");
+  const types = nt[0], out = new Map();
+  for (let i = 0; i < j.nodes.length; i += n) {
+    const type = types[j.nodes[i + iT]];
+    if (type === "hidden" || type === "synthetic" || type === "code" || type === "number") continue;
+    const name = type === "string" || type === "concatenated string" ? "(string)" : j.strings[j.nodes[i + iN]].slice(0, 60);
+    const key = `${type} ${name}`;
+    const e = out.get(key) ?? { count: 0, size: 0 };
+    e.count++;
+    e.size += j.nodes[i + iS];
+    out.set(key, e);
+  }
+  return out;
+}
+function printHeapDiff(a, b) {
+  const rows = [];
+  for (const [k, e] of b) {
+    const o = a.get(k) ?? { count: 0, size: 0 };
+    if (e.count - o.count > 0) rows.push({ k, dc: e.count - o.count, ds: e.size - o.size });
+  }
+  console.log("  what grew between the first and the last visit (by count):");
+  for (const r of rows.sort((x, y) => y.dc - x.dc).slice(0, 25)) console.log(`    +${String(r.dc).padStart(6)}  ${(r.ds / 1024).toFixed(0).padStart(7)} KB  ${r.k}`);
+  console.log("  by size:");
+  for (const r of rows.sort((x, y) => y.ds - x.ds).slice(0, 12)) console.log(`    +${String(r.dc).padStart(6)}  ${(r.ds / 1024).toFixed(0).padStart(7)} KB  ${r.k}`);
+}
+
+// who holds the leftovers: for every "Mesh" in the snapshot the shortest way from the root of the heap, grouped by the first hops
+function printRetainers(j) {
+  const m = j.snapshot.meta, nf = m.node_fields, ef = m.edge_fields, n = nf.length, e = ef.length;
+  const iT = nf.indexOf("type"), iN = nf.indexOf("name"), iE = nf.indexOf("edge_count");
+  const eT = ef.indexOf("type"), eN = ef.indexOf("name_or_index"), eTo = ef.indexOf("to_node");
+  const etypes = m.edge_types[0], ntypes = m.node_types[0];
+  const N = j.nodes.length / n;
+  const first = new Int32Array(N + 1);
+  for (let i = 0, k = 0; i < N; i++) ((first[i] = k), (k += j.nodes[i * n + iE]));
+  first[N] = j.edges.length / e;
+  const parent = new Int32Array(N).fill(-1), via = new Array(N), seen = new Uint8Array(N);
+  const queue = [0];
+  seen[0] = 1;
+  for (let h = 0; h < queue.length; h++) {
+    const u = queue[h];
+    for (let k = first[u]; k < first[u + 1]; k++) {
+      const type = etypes[j.edges[k * e + eT]];
+      if (type === "weak" || type === "shortcut") continue;
+      const v = j.edges[k * e + eTo] / n;
+      if (seen[v]) continue;
+      seen[v] = 1;
+      parent[v] = u;
+      via[v] = type === "element" || type === "hidden" ? `[${j.edges[k * e + eN]}]` : j.strings[j.edges[k * e + eN]];
+      queue.push(v);
+    }
+  }
+  const label = (i) => `${ntypes[j.nodes[i * n + iT]] === "object" ? "" : ntypes[j.nodes[i * n + iT]] + ":"}${j.strings[j.nodes[i * n + iN]].slice(0, 28)}`;
+  const groups = new Map(), deep = new Map();
+  for (let i = 0; i < N; i++) {
+    if (!seen[i] || j.strings[j.nodes[i * n + iN]] !== "Mesh" || ntypes[j.nodes[i * n + iT]] !== "object") continue;
+    const path = [];
+    for (let v = i; parent[v] >= 0 && path.length < 40; v = parent[v]) path.push(`${label(parent[v])}.${via[v]}`);
+    path.reverse();
+    const key = path.slice(0, 9).join(" > ");
+    if (!deep.has(key)) deep.set(key, path.slice(8, 26).join(" > "));
+    groups.set(key, (groups.get(key) ?? 0) + 1);
+  }
+  console.log("  who holds the Meshes (shortest path from the root, first 9 hops, by number of Meshes):");
+  for (const [k, c] of [...groups].sort((x, y) => y[1] - x[1]).slice(0, 6)) console.log(`    ${c}  ${k}\n       ... ${deep.get(k)}`);
+}
 
 async function visitScene(sc, visit) {
   // the first visit loads the page; the next ones open the scene again in the SAME page (a player does that: the leaks show only here)
@@ -168,7 +263,20 @@ async function visitScene(sc, visit) {
   await send("HeapProfiler.collectGarbage");
   await send("HeapProfiler.collectGarbage");
   const usage = (await send("Runtime.getHeapUsage")).result;
-  return { rows, opening, marker, kept: Math.round((usage?.usedSize ?? 0) / 1048576) };
+  if (process.argv.includes("--timers")) {
+    const list = await run(`[...window.__timers.values()].filter((t) => /moonbase|workshop|rocket|station|surveyscene|greenhouse/.test(t.where)).map((t) => t.name + " " + t.ms + " " + t.where)`);
+    console.log("  timers still waiting after closing:", JSON.stringify(list, null, 1));
+  }
+  let snap = null;
+  if (process.argv.includes("--heap") && (visit === 1 || visit === sc.visits)) {
+    snapChunks.length = 0;
+    await send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+    const raw = JSON.parse(snapChunks.join(""));
+    snap = summarizeSnapshot(raw);
+    if (visit === sc.visits) printRetainers(raw);
+    snapChunks.length = 0;
+  }
+  return { rows, opening, marker, snap, kept: Math.round((usage?.usedSize ?? 0) / 1048576) };
 }
 
 const results = new Map();
@@ -179,6 +287,7 @@ try {
     console.log(`${sc.label}`);
     const lim = { ...DEFAULT_LIMITS, ...(LIMITS[sc.id] ?? {}) };
     const peaks = [];
+    const snaps = [];
     for (let visit = 1; visit <= sc.visits; visit++) {
       const r = await visitScene(sc, visit);
       if (r.error) {
@@ -191,11 +300,13 @@ try {
       }
       const p = peak(r.rows);
       p.kept = r.kept;
+      if (r.snap) snaps.push(r.snap);
       peaks.push(p);
       console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}${p.texMB ? `  texMB ${p.texMB}` : ""}  heap ${p.heap || "?"} MB  after clean-up ${p.kept} MB`);
       for (const k of Object.keys(lim)) if (p[k] > lim[k]) fail(`${sc.label}, visit ${visit}: ${k} ${p[k]} is over the limit ${lim[k]}`);
       if (r.marker) fail(`${sc.label}, visit ${visit}: still marked as open after closing (${r.marker})`);
     }
+    if (snaps.length === 2) printHeapDiff(snaps[0], snaps[1]);
     if (peaks.length === sc.visits && peaks.length > 1) {
       const [a, c] = [peaks[0], peaks[peaks.length - 1]];
       for (const k of ["geo", "tex", "prog"]) if (c[k] > a[k] * 1.15 + 5) fail(`${sc.label}: leak, ${k} grew from ${a[k]} (1st visit) to ${c[k]} (last visit)`);
