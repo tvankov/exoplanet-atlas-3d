@@ -1435,7 +1435,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
               .catch(() => {})
               // the scene of the rocket is taken down at this very moment: the graphics card gets a moment to let go of it before the next scene is built
               // (a phone that holds both for an instant is closed by the system)
-              .then(() => new Promise((r) => setTimeout(r, 900)))
+              .then(() => new Promise((r) => setTimeout(r, Math.min(innerWidth, innerHeight) < 700 ? 2500 : 900))) // (a phone gets the time to let the graphics card free the rocket scene)
               .finally(() => {
                 openSim(/[?&]mond2(&|$)/.test(location.search) ? "moonbase2" : "moonbase", true, false, DIVE_RATE, { live })
                   .catch(() => {})

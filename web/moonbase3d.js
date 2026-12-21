@@ -1017,7 +1017,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
 
   const phone = Math.min(window.innerWidth, window.innerHeight) < 700; // a phone: a lower resolution and less smoothing, it holds much less
   const renderer = new THREE.WebGLRenderer({ antialias: !phone }); // (the picture goes through the composer: the smoothing of the canvas itself is wasted)
-  renderer.setPixelRatio(Math.min(phone ? 1.35 : 2, window.devicePixelRatio || 1)); // (an iPhone has 3: a lower value keeps the pictures small)
+  renderer.setPixelRatio(Math.min(phone ? 1 : 2, window.devicePixelRatio || 1)); // (an iPhone has 3: a lower value keeps the pictures small)
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = MB.shadow;
@@ -2727,7 +2727,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   function stepBuild() {
     if (!building) return;
     if (building.next().done) building = null;
-    else renderer.compileAsync?.(scene, camera)?.catch?.(() => {}); // (the new shaders are made ready without a stop in the flight)
+    else if (!phone) renderer.compileAsync?.(scene, camera)?.catch?.(() => {}); // (the new shaders are made ready without a stop in the flight; a phone does not: it compiles all at once and ran out of room)
   }
   const flushBuild = () => {
     while (building) stepBuild();
@@ -4857,7 +4857,21 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     },
   });
 
-  const stopMem = memWatch(live ? "moonbase-live" : "moonbase", renderer);
+  // the numbers of the log: the pictures on the graphics card in megabytes (every picture once, with its smaller copies), and the parts built so far
+  const texMB = () => {
+    const seenT = new Set();
+    let bytes = 0;
+    scene.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        for (const k in m) {
+          const t = m[k];
+          if (t?.isTexture && !seenT.has(t) && t.image?.width) (seenT.add(t), (bytes += t.image.width * t.image.height * 4 * 1.33));
+        }
+      }
+    });
+    return `texMB ${Math.round(bytes / 1048576)} parts ${parts.length}${building ? " building" : ""}`;
+  };
+  const stopMem = memWatch(live ? "moonbase-live" : "moonbase", renderer, texMB);
   const shut = () => {
     clearTimeout(lostTimer);
     stopMem();

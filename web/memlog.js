@@ -18,25 +18,31 @@ const write = (rows) => {
   }
 };
 const stamp = () => new Date().toLocaleTimeString("de-DE");
-export function memLog(msg, renderer = null) {
+export function memLog(msg, renderer = null, extra = null) {
   const info = renderer?.info;
   const n = info ? `geo ${info.memory.geometries} tex ${info.memory.textures} prog ${info.programs?.length ?? 0} tri ${info.render.triangles}` : "";
   const heap = performance.memory ? ` heap ${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB` : "";
   const cv = ` canvases ${document.querySelectorAll("canvas").length}`;
-  write([...read(), `${stamp()} ${msg} ${n}${heap}${cv}`.trim()]);
+  let more = "";
+  try {
+    more = extra ? ` ${extra()}` : "";
+  } catch {
+    /* the extra numbers are a help only */
+  }
+  write([...read(), `${stamp()} ${msg} ${n}${heap}${cv}${more}`.trim()]);
 }
 // while a scene is open: a line every second, and the marker "open" (removed at a clean close)
-export function memWatch(name, renderer) {
+export function memWatch(name, renderer, extra = null) {
   try {
     localStorage.setItem(OPEN, name);
   } catch {
     /* see above */
   }
-  memLog(`open ${name}`, renderer);
-  const t = setInterval(() => memLog(`.. ${name}`, renderer), 1000);
+  memLog(`open ${name}`, renderer, extra);
+  const t = setInterval(() => memLog(`.. ${name}`, renderer, extra), 1000);
   return () => {
     clearInterval(t);
-    memLog(`closed ${name}`, renderer);
+    memLog(`closed ${name}`, renderer, extra);
     try {
       localStorage.removeItem(OPEN);
     } catch {
