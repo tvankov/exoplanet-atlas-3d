@@ -2399,7 +2399,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       car.rotation.y = 0.7;
       anchors.ltv = add(car, 5, "land", { key: "ltv" });
     }
-    if (live && (liveHave().telescope ?? 0) > 0) {
+    // (on the mare the telescope does not stay at the base: the rocket takes it on to the far side, see the story of mission 10)
+    if (live && (liveHave().telescope ?? 0) > 0 && !onMare) {
       const scope = makeTelescope();
       // not at the base: the moon car takes it over the horizon, on the side away from the Earth, where the radio noise of the Earth does not
       // reach (before it stood beside the tanks, with the Earth in sight)
@@ -2578,7 +2579,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     story.light.dispose?.();
     if (story.car) (story.car.position.copy(story.carFin), (story.car.rotation.y = story.carRot));
     if (story.drive) endDrive(story);
-    if (story.id === "scope") story.node.scale.set(1, 1, 1);
+    if (story.id === "scope" && story.node === anchors.scope) story.node.scale.set(1, 1, 1);
     storyUi.hidden = true;
     controls.enabled = true;
     story = null;
@@ -2606,7 +2607,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     story = { id, data, node, t: 0, target, size, dist: 0, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin, carFrom, carRot: node.rotation.y };
     // the radio telescope: first the moon car drives off with it, rolled up on its back, towards the horizon away from the Earth (the first
     // line), then the picture is at the far site, where the foil unrolls
-    if (id === "scope" && anchors.ltv) {
+    if (id === "scope" && anchors.ltv && node === anchors.scope) {
       const truck = anchors.ltv;
       const pack = new THREE.Group();
       const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.8, 16), new THREE.MeshStandardMaterial({ color: 0xd9a640, metalness: 0.7, roughness: 0.35, emissive: 0x5a3c10 }));
@@ -2661,7 +2662,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     if (S.drive) ((S.ang0 = Math.atan2(camera.position.z - S.target.z, camera.position.x - S.target.x)), endDrive(S));
     // the foil of the telescope unrolls at the far site
-    if (S.id === "scope") {
+    if (S.id === "scope" && S.node === anchors.scope) {
       const u = Math.min(1, Math.max(0, (S.t - 4.6) / 3.4));
       const s = 0.12 + 0.88 * u * u * (3 - 2 * u);
       S.node.scale.set(s, 1, s);
