@@ -2635,7 +2635,7 @@ function peekStart() {
   showSystem(star, planet, true);
   // farther away than the usual view, so that the outermost orbit and its planet are on the screen also of a narrow phone
   if (activeExo) startFlight(() => toMapPosition(star, new THREE.Vector3()), activeExo.viewDistance * 2, viewDirectionOf(activeExo));
-  habCards.tag(UI[lang].peekReal ?? (lang === "de" ? "Echter Maßstab" : "True scale"));
+  habCards.tag(UI[lang].peekReal ?? ({ de: "Echter Maßstab", ja: "実寸スケール", bg: "Истински мащаб" }[lang] ?? "True scale"));
 }
 function peekEnd(resume) {
   if (!peekReal) return;
@@ -17228,25 +17228,25 @@ let pathJump = null; // the jump under way: its timers
 // The real picture beside our drawing of it: a small copy above the bar, a tap shows it large with what it is and whose it is.
 const REAL_PHOTOS = {
   "m87-black-hole": { src: "images/real/m87.jpg", credit: "EHT Collaboration (ESO, eso1907a), CC BY 4.0",
-    de: "Echte Aufnahme: der Schatten des Schwarzen Lochs in M87, gemessen mit Radiowellen (1,3 mm), veröffentlicht 2019.", en: "Real image: the shadow of the black hole in M87, measured with radio waves (1.3 mm), published in 2019." },
+    de: "Echte Aufnahme: der Schatten des Schwarzen Lochs in M87, gemessen mit Radiowellen (1,3 mm), veröffentlicht 2019.", en: "Real image: the shadow of the black hole in M87, measured with radio waves (1.3 mm), published in 2019.", ja: "本物の画像:M87のブラックホールの影を電波(1.3 mm)で測定したもの。2019年に公開されました。", bg: "Истинско изображение: сянката на черната дупка в M87, измерена с радиовълни (1,3 mm), публикувана през 2019 г." },
   "pds-70-b": { src: "images/real/pds70.jpg", credit: "ESO/A. Müller et al. (eso1821a), CC BY 4.0",
-    de: "Echte Aufnahme in Infrarot: der junge Planet PDS 70 b als heller Punkt rechts der Mitte. Der Stern ist abgedeckt.", en: "Real infrared image: the young planet PDS 70 b is the bright point right of the middle. The star is masked." },
+    de: "Echte Aufnahme in Infrarot: der junge Planet PDS 70 b als heller Punkt rechts der Mitte. Der Stern ist abgedeckt.", en: "Real infrared image: the young planet PDS 70 b is the bright point right of the middle. The star is masked.", ja: "本物の赤外線画像:若い惑星PDS 70 bが、中央の右にある明るい点です。恒星は隠してあります。", bg: "Истинско инфрачервено изображение: младата планета PDS 70 b е ярката точка вдясно от средата. Звездата е закрита." },
   "pluto-heart": { src: "images/real/pluto.jpg", credit: "NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute (PIA19952)",
-    de: "Echte Aufnahme der Sonde New Horizons vom 14. Juli 2015. Die Farben sind verstärkt.", en: "Real picture by the New Horizons probe, 14 July 2015. The colours are enhanced." },
+    de: "Echte Aufnahme der Sonde New Horizons vom 14. Juli 2015. Die Farben sind verstärkt.", en: "Real picture by the New Horizons probe, 14 July 2015. The colours are enhanced.", ja: "探査機ニュー・ホライズンズが2015年7月14日に撮った本物の写真です。色は強調してあります。", bg: "Истинска снимка на сондата Ню Хоризонтс от 14 юли 2015 г. Цветовете са усилени." },
   "pillars-of-creation": { src: "images/real/pillars.jpg", credit: "NASA, ESA/Hubble and the Hubble Heritage Team (heic1501a), CC BY 4.0",
-    de: "Echte Aufnahme des Weltraumteleskops Hubble (Kamera WFC3, veröffentlicht 2015): die Säulen der Schöpfung im Adlernebel, in sichtbarem Licht.", en: "Real picture by the Hubble Space Telescope (WFC3 camera, released 2015): the Pillars of Creation in the Eagle Nebula, in visible light." },
+    de: "Echte Aufnahme des Weltraumteleskops Hubble (Kamera WFC3, veröffentlicht 2015): die Säulen der Schöpfung im Adlernebel, in sichtbarem Licht.", en: "Real picture by the Hubble Space Telescope (WFC3 camera, released 2015): the Pillars of Creation in the Eagle Nebula, in visible light.", ja: "ハッブル宇宙望遠鏡(WFC3カメラ、2015年公開)が可視光で撮った本物の写真:わし星雲の「創造の柱」です。", bg: "Истинска снимка на космическия телескоп Хъбъл (камера WFC3, публикувана през 2015 г.): Стълбовете на сътворението в Орловата мъглявина, във видима светлина." },
   "crab-nebula": { src: "images/real/crab.jpg", credit: "NASA, ESA and Allison Loll/Jeff Hester (Arizona State University); Davide De Martin (ESA/Hubble) (heic0515a), CC BY 4.0",
-    de: "Echte Aufnahme von Hubble (Kamera WFPC2, aus 24 Aufnahmen zusammengesetzt, veröffentlicht 2005): der Krebsnebel, der Überrest einer Supernova.", en: "Real picture by Hubble (WFPC2 camera, put together from 24 exposures, released 2005): the Crab Nebula, the remains of a supernova." },
+    de: "Echte Aufnahme von Hubble (Kamera WFPC2, aus 24 Aufnahmen zusammengesetzt, veröffentlicht 2005): der Krebsnebel, der Überrest einer Supernova.", en: "Real picture by Hubble (WFPC2 camera, put together from 24 exposures, released 2005): the Crab Nebula, the remains of a supernova.", ja: "ハッブル(WFPC2カメラ、24枚の画像を合成、2005年公開)が撮った本物の写真:超新星爆発の残がいであるかに星雲です。", bg: "Истинска снимка на Хъбъл (камера WFPC2, сглобена от 24 експозиции, публикувана през 2005 г.): Рачешката мъглявина, остатъкът от свръхнова." },
   "ring-nebula": { src: "images/real/ringneb.jpg", credit: "NASA, ESA and C. Robert O'Dell (Vanderbilt University) (heic1310a), CC BY 4.0",
-    de: "Echte Aufnahme von Hubble (Kamera WFC3, veröffentlicht 2013): der Ringnebel M57, zusammen mit schon vorhandenen Daten von Teleskopen am Boden.", en: "Real picture by Hubble (WFC3 camera, released 2013): the Ring Nebula, M57, together with existing data from ground-based telescopes." },
+    de: "Echte Aufnahme von Hubble (Kamera WFC3, veröffentlicht 2013): der Ringnebel M57, zusammen mit schon vorhandenen Daten von Teleskopen am Boden.", en: "Real picture by Hubble (WFC3 camera, released 2013): the Ring Nebula, M57, together with existing data from ground-based telescopes.", ja: "ハッブル(WFC3カメラ、2013年公開)が撮った本物の写真:こと座のリング星雲M57です。地上望遠鏡の既存データも合わせてあります。", bg: "Истинска снимка на Хъбъл (камера WFC3, публикувана през 2013 г.): Пръстеновидната мъглявина M57, заедно със съществуващи данни от наземни телескопи." },
   "io-volcanoes": { src: "images/real/io.jpg", credit: "NASA/JPL/University of Arizona (PIA02308)",
-    de: "Echte Aufnahme der Sonde Galileo vom 3. Juli 1999, ein Farbmosaik aus etwa 130.000 km Abstand.", en: "Real picture by the Galileo probe, 3 July 1999, a colour mosaic from about 130,000 km away." },
+    de: "Echte Aufnahme der Sonde Galileo vom 3. Juli 1999, ein Farbmosaik aus etwa 130.000 km Abstand.", en: "Real picture by the Galileo probe, 3 July 1999, a colour mosaic from about 130,000 km away.", ja: "探査機ガリレオが1999年7月3日に約13万kmの距離から撮った、本物のカラーモザイク写真です。", bg: "Истинска снимка на сондата Галилео от 3 юли 1999 г., цветна мозайка от разстояние около 130 000 km." },
   "enceladus-plumes": { src: "images/real/enceladus.jpg", credit: "NASA/JPL/Space Science Institute (PIA11688)",
-    de: "Echte Aufnahme der Sonde Cassini vom Februar 2010, in Schwarzweiß: Fontänen aus Wassereis und Dampf entlang der Tigerstreifen am Südpol von Enceladus.", en: "Real picture by the Cassini probe from February 2010, in black and white: plumes of water ice and vapour along the tiger stripes near the south pole of Enceladus." },
+    de: "Echte Aufnahme der Sonde Cassini vom Februar 2010, in Schwarzweiß: Fontänen aus Wassereis und Dampf entlang der Tigerstreifen am Südpol von Enceladus.", en: "Real picture by the Cassini probe from February 2010, in black and white: plumes of water ice and vapour along the tiger stripes near the south pole of Enceladus.", ja: "探査機カッシーニが2010年2月に撮った本物の白黒写真:エンケラドスの南極近くにある「虎の縞模様」から噴き出す、水の氷と水蒸気のふん出です。", bg: "Истинска черно-бяла снимка на сондата Касини от февруари 2010 г.: струи от воден лед и пара по „тигровите ивици“ близо до южния полюс на Енцелад." },
   "titan-huygens": { src: "images/real/titan.jpg", credit: "NASA/JPL/ESA/University of Arizona (PIA07232)",
-    de: "Echte Aufnahme der Sonde Huygens vom 14. Januar 2005 von Titans Oberfläche. Die Farben sind aus Messdaten hinzugefügt.", en: "Real picture by the Huygens probe, 14 January 2005, of the surface of Titan. The colours are added from measured data." },
+    de: "Echte Aufnahme der Sonde Huygens vom 14. Januar 2005 von Titans Oberfläche. Die Farben sind aus Messdaten hinzugefügt.", en: "Real picture by the Huygens probe, 14 January 2005, of the surface of Titan. The colours are added from measured data.", ja: "探査機ホイヘンスが2005年1月14日にタイタンの表面で撮った本物の写真です。色は測定データから付けてあります。", bg: "Истинска снимка на сондата Хюйгенс от 14 януари 2005 г. на повърхността на Титан. Цветовете са добавени по измерени данни." },
   "pale-blue-dot": { src: "images/real/paleblue.jpg", credit: "NASA/JPL-Caltech (PIA00452)",
-    de: "Echte Aufnahme von Voyager 1 vom 14. Februar 1990: Die Erde ist nur ein Lichtpunkt, kleiner als ein Bildpunkt.", en: "Real picture by Voyager 1, 14 February 1990: the Earth is only a point of light, smaller than a pixel." },
+    de: "Echte Aufnahme von Voyager 1 vom 14. Februar 1990: Die Erde ist nur ein Lichtpunkt, kleiner als ein Bildpunkt.", en: "Real picture by Voyager 1, 14 February 1990: the Earth is only a point of light, smaller than a pixel.", ja: "ボイジャー1号が1990年2月14日に撮った本物の写真:地球は小さな光の点で、1ピクセルより小さく写っています。", bg: "Истинска снимка на Вояджър 1 от 14 февруари 1990 г.: Земята е само светла точка, по-малка от пиксел." },
 };
 let realPhoto = null;
 function showRealPhoto(photo) {
@@ -17264,7 +17264,7 @@ function showRealPhoto(photo) {
   if (!photo) return document.getElementById("real-photo")?.remove();
   button.firstChild.src = photo.src;
   button.firstChild.alt = "";
-  button.lastChild.textContent = lang === "de" ? "Echtes Bild" : "Real picture";
+  button.lastChild.textContent = { de: "Echtes Bild", ja: "本物の写真", bg: "Истинска снимка" }[lang] ?? "Real picture";
 }
 function openRealPhoto() {
   if (!realPhoto) return;

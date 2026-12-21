@@ -38,6 +38,7 @@ const TEXT = {
     orbit: "In der Erdbahn! Was von der Rakete übrig ist, kreist jetzt um die Erde. Ziehen zum Umschauen. Das Bild ist nicht maßstäblich: Die Rakete ist viel größer gezeigt.",
   },
   ja: {
+    welcome: "ロケット工場へようこそ! 😊",
     title: "島のロケット工房",
     close: "閉じる",
     model: "遊びのモデル：島は架空のもので、画像の大きさと高さは実際の比率ではありません。数値はNASAの実際の値で計算しています。宇宙から見た地球：NASA Blue Marble。",
@@ -47,6 +48,7 @@ const TEXT = {
     orbit: "地球の軌道に乗りました！ロケットの残った部分が地球を回っています。ドラッグして見回しましょう。画像は実際の比率ではありません：ロケットはずっと大きく描かれています。",
   },
   bg: {
+    welcome: "Добре дошли в ракетната фабрика! 😊",
     title: "Ракетна работилница на острова",
     close: "Затвори",
     model: "Игрален модел: островът е измислен, а размерите и височините на картината не са в мащаб. Числата използват истински стойности на NASA. Земята от космоса: NASA Blue Marble.",
@@ -898,14 +900,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (greeted || opts.quick) return;
     greeted = true;
     sound.start();
-    const words = lang === "de" ? TEXT.de.welcome : TEXT.en.welcome;
+    const words = TEXT[lang]?.welcome ?? TEXT.en.welcome;
     if (!flight && !orbit && message.hidden) {
       message.textContent = words;
       message.classList.remove("bad");
       message.hidden = false;
       setTimeout(() => message.textContent === words && (message.hidden = true), 4500);
     }
-    readAloud(lang === "de" ? "de" : "en", [words.replace(" 😊", "")], null, false);
+    readAloud(TEXT[lang]?.welcome ? lang : "en", [words.replace(" 😊", "")], null, false);
   }
   const startDive = (dur, height) => {
     dive = { t: 0, dur, from: new THREE.Vector3(0, height, height * 0.065), fromLook: new THREE.Vector3(0, 0, 0) };

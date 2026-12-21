@@ -8594,10 +8594,10 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     // a frame at once, the game inside it as soon as its module is there
     const host = el("div", "learn-play-host");
     const lang = getLang();
-    host.append(el("p", "hint", lang === "de" ? "Wird geladen …" : "Loading …"));
+    host.append(el("p", "hint", ({ de: "Wird geladen …", ja: "読み込み中…", bg: "Зарежда се …" }[lang] ?? "Loading …")));
     host.ready = import(game[0])
       .then((mod) => host.replaceChildren(mod[game[1]](lang, game[2] ? { show } : undefined)))
-      .catch(() => host.replaceChildren(el("p", "hint", lang === "de" ? "Konnte nicht geladen werden. Bitte die Seite neu laden." : "Could not be loaded. Please reload the page.")));
+      .catch(() => host.replaceChildren(el("p", "hint", ({ de: "Konnte nicht geladen werden. Bitte die Seite neu laden.", ja: "読み込めませんでした。ページを再読み込みしてください。", bg: "Не можа да се зареди. Моля, презаредете страницата." }[lang] ?? "Could not be loaded. Please reload the page."))));
     return (pieces[key] = host);
     return pieces[key];
   };
