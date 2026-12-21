@@ -4162,12 +4162,58 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     fly = { t: 0, dur: 2, from: camera.position.clone(), fromLook: controls.target.clone(), to, look };
   }
   let focusWait = null;
+  // the card of a problem: what happened and the two ways out, as in the tab of the base (opts.live.trouble, from mission control): the crew
+  // mends it at once (it costs health), or the parts are put on the loading list and the view closes to the launch
+  let troubleEl = null;
+  function drawTrouble() {
+    const info = live?.trouble?.info?.();
+    if (!info) {
+      troubleEl?.remove();
+      troubleEl = null;
+      return;
+    }
+    if (!troubleEl) {
+      troubleEl = document.createElement("div");
+      troubleEl.className = "mb-trouble";
+      troubleEl.setAttribute("role", "alert");
+      view.append(troubleEl);
+    }
+    const b = document.createElement("b");
+    b.textContent = `⚠ ${info.title}`;
+    const p = document.createElement("p");
+    p.textContent = info.body;
+    troubleEl.replaceChildren(b, p);
+    if (info.crew) {
+      const fix = document.createElement("button");
+      fix.type = "button";
+      fix.className = "uni-primary";
+      fix.textContent = `🔧 ${info.crew}`;
+      fix.addEventListener("click", () => {
+        live.trouble.crew();
+        pollIncident(); // (at once: the repair is shown where it happened, and the card goes)
+      });
+      troubleEl.append(fix);
+    }
+    const small = document.createElement("small");
+    small.textContent = info.flight;
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "mb-trouble-load";
+    load.textContent = `🚀 ${info.load}`;
+    load.addEventListener("click", () => {
+      live.trouble.load(); // (first: closing draws the area anew, with the tab that is kept)
+      close.click();
+    });
+    troubleEl.append(small, load);
+  }
   function pollIncident() {
     if (!live?.incident) return;
     const id = live.incident() ?? null;
     if (id === fxId) return;
     const before = fxId;
     fxId = id;
+    drawTrouble();
+    drawLive(); // (the tiles under the picture: the day is no longer red, the health of the crew after a repair)
     const g = fx.set(id);
     focusWait = id ? g : null;
     // an incident that was there has been mended (by the crew or by a delivery): the repair is shown where it happened

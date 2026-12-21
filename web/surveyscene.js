@@ -537,17 +537,58 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
   sat.add(flame);
   sat.scale.setScalar(3.4);
   scene.add(sat);
-  // the links: dashes from the relay to the Earth, and from the far side up to the relay
-  const linkMat = (c) => new THREE.LineDashedMaterial({ color: c, dashSize: 14, gapSize: 10, transparent: true, opacity: 0 });
-  const toEarth = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7fd0ff"));
-  const toFar = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7dffb0"));
-  scene.add(toEarth, toFar);
-  const farSpot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12), new THREE.MeshBasicMaterial({ color: "#7dffb0", transparent: true, opacity: 0 }));
-  scene.add(farSpot);
-  const setLine = (line, a, b) => {
-    line.geometry.setFromPoints([a, b]);
-    line.computeLineDistances();
+  // the signal: a faint beam, and bright pulses of data that run along it (from the far side up to the relay, from the relay on to the Earth);
+  // rings spread from the dish as it sends, a station on the far side pulses, and the Earth lights up a little where the pulses arrive
+  const glowTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.22, "rgba(255,255,255,0.65)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const ADD = { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false };
+  const glow = (color) => new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, ...ADD }));
+  const makeLink = (color, n) => {
+    const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]), new THREE.LineBasicMaterial({ color, ...ADD }));
+    scene.add(beam);
+    const pulses = [];
+    for (let i = 0; i < n; i++) {
+      const sp = glow(color);
+      scene.add(sp);
+      pulses.push(sp);
+    }
+    return { beam, pulses };
   };
+  const toEarth = makeLink("#7fd0ff", 9);
+  const toFar = makeLink("#7dffb0", 5);
+  const moveLink = (L, a, b, on, speed, size) => {
+    L.beam.geometry.setFromPoints([a, b]);
+    L.beam.material.opacity = on * 0.28;
+    L.pulses.forEach((sp, i) => {
+      const u = (t * speed + i / L.pulses.length) % 1;
+      sp.position.lerpVectors(a, b, u);
+      const edge = Math.min(1, u * 8, (1 - u) * 8); // (they grow out of the sender and fade into the receiver)
+      sp.material.opacity = on * edge;
+      sp.scale.setScalar(size * (0.6 + 0.4 * edge));
+    });
+  };
+  const ring = (color) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, ...ADD }));
+    scene.add(m);
+    return m;
+  };
+  const dishRings = [ring("#9fdcff"), ring("#9fdcff"), ring("#9fdcff")];
+  const farRings = [ring("#7dffb0"), ring("#7dffb0")];
+  const farSpot = glow("#7dffb0");
+  scene.add(farSpot);
+  const earthGlow = glow("#8fd4ff");
+  earthGlow.position.copy(EARTH_AT);
+  scene.add(earthGlow);
 
   // the far side looks away from the Earth (+x): the relay circles beyond it, on a wide loop (the halo orbit) that keeps the Earth in sight past
   // the rim of the Moon (the loop of Queqiao is even wider, several Moon radii)
@@ -556,6 +597,9 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
   const start = mars ? new THREE.Vector3(-700, 260, 620) : EARTH_AT.clone().add(new THREE.Vector3(90, 18, 30));
   const farPoint = new THREE.Vector3(0.82, -0.3, 0.48).normalize().multiplyScalar(R + 0.8); // a place on the far side
   farSpot.position.copy(farPoint);
+  // the relay turns smoothly: every frame a little towards where it should look (damped, the same speed at any frame rate)
+  const aim = new THREE.Object3D();
+  let aimed = false;
 
   const ease = (u) => u * u * (3 - 2 * u);
   const clock = new THREE.Clock();
@@ -599,6 +643,7 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
     env.dispose();
     for (const m of Object.values(M)) (m.map?.dispose(), m.dispose());
     milky.material.map?.dispose();
+    glowTex.dispose();
     scene.traverse((o) => o.geometry?.dispose());
     root.remove();
     onDone?.();
@@ -626,29 +671,50 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
       if (mars) pos.z += Math.sin(u * Math.PI) * 120;
       else pos.add(new THREE.Vector3(0, 240, 140).multiplyScalar(Math.sin(u * Math.PI)));
       sat.position.copy(pos);
-      sat.lookAt(haloAt(a0 + 0.3));
-      flame.visible = t > 1.2 && t < ARRIVE - 0.4;
+      flame.visible = t > 1.2 && t < ARRIVE - 1.4;
       flame.scale.set(1, 0.8 + Math.sin(t * 50) * 0.2, 1);
     } else {
       flame.visible = false;
-      sat.position.copy(haloAt(a0 + (t - ARRIVE) * 0.18));
-      // the dish turns to the Earth
-      const k = ease(Math.min(1, (t - ARRIVE) / 2));
-      const q0 = sat.quaternion.clone();
-      sat.lookAt(earthPos);
-      sat.rotateX(Math.PI / 2); // (the dish is on +y of the relay: it turns to the Earth)
-      const q1 = sat.quaternion.clone();
-      sat.quaternion.copy(q0).slerp(q1, Math.max(0.06, k));
+      // on along the loop: the speed grows from nothing (the braking ended at rest), no jolt
+      const tau = t - ARRIVE;
+      sat.position.copy(haloAt(a0 + 0.18 * (tau < 1.5 ? (tau * tau) / 3 : tau - 0.75)));
     }
+    // where it looks: ahead while it brakes (the engine, at the front, pushes against the way); then the dish turns to the Earth
+    aim.position.copy(sat.position);
+    if (t < ARRIVE - 1.4) aim.lookAt(haloAt(a0 + 0.3));
+    else {
+      aim.lookAt(earthPos);
+      aim.rotateX(Math.PI / 2); // (the dish is on +y of the relay)
+    }
+    if (!aimed) ((aimed = true), sat.quaternion.copy(aim.quaternion));
+    else sat.quaternion.slerp(aim.quaternion, 1 - Math.exp(-dt * 1.3));
     turnWings();
-    // the links appear with the second and the third line
+    // the signal: up from the far side, on to the Earth (with the second and the third line)
     const l2 = Math.min(1, Math.max(0, (t - ARRIVE - 2) / 1.2));
     const l3 = Math.min(1, Math.max(0, (t - ARRIVE - 5.4) / 1.2));
-    setLine(toEarth, sat.position, earthPos);
-    setLine(toFar, farPoint, sat.position);
-    toEarth.material.opacity = l2 * 0.9;
-    toFar.material.opacity = l3 * 0.9;
-    farSpot.material.opacity = l3 * (0.6 + 0.4 * Math.sin(t * 6));
+    const dishAt = new THREE.Vector3(0, 1.7 + 1.3, 0).applyQuaternion(sat.quaternion).multiplyScalar(sat.scale.x).add(sat.position);
+    moveLink(toEarth, dishAt, earthPos, l2, 0.32, 7);
+    moveLink(toFar, farPoint, sat.position, l3, 0.75, 5);
+    const toE = earthPos.clone().sub(dishAt).normalize();
+    dishRings.forEach((r, i) => {
+      const u = (t * 0.7 + i / dishRings.length) % 1;
+      r.position.copy(dishAt).addScaledVector(toE, 4 + u * 40);
+      r.lookAt(earthPos);
+      r.scale.setScalar(5 + u * 24);
+      r.material.opacity = l2 * (1 - u) * 0.8;
+    });
+    const out = farPoint.clone().normalize();
+    farRings.forEach((r, i) => {
+      const u = (t * 0.55 + i / farRings.length) % 1;
+      r.position.copy(farPoint).addScaledVector(out, 0.6);
+      r.lookAt(farPoint.clone().multiplyScalar(2));
+      r.scale.setScalar(2 + u * 16);
+      r.material.opacity = l3 * (1 - u) * 0.9;
+    });
+    farSpot.material.opacity = l3 * (0.7 + 0.3 * Math.sin(t * 5));
+    farSpot.scale.setScalar(9);
+    earthGlow.material.opacity = l2 * (0.35 + 0.2 * Math.sin(t * 4));
+    earthGlow.scale.setScalar(mars ? 40 : 150);
     // the captions: one line with every beat
     const idx = t < ARRIVE + 2 ? 0 : t < ARRIVE + 5.4 ? 1 : 2;
     if (idx !== beat && lines[idx]) ((beat = idx), caption(lines[idx]));

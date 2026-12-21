@@ -9958,3 +9958,46 @@ button.ch-4 { --ch: 110, 240, 165; }
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   animation: mb-next-in 0.6s ease both;
 }
+
+/* the card of a problem in the live view of a base (moonbase3d.js drawTrouble): solved there as in the tab of the base */
+.island-view .mb-trouble {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(360px, calc(100% - 24px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(40, 12, 10, 0.88);
+  box-shadow: 0 0 0 1px rgba(255, 120, 100, 0.55), 0 8px 26px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  animation: mb-next-in 0.5s ease both;
+}
+.island-view .mb-trouble b {
+  display: block;
+  color: #ffb4a6;
+}
+.island-view .mb-trouble p {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.island-view .mb-trouble small {
+  display: block;
+  margin: 10px 0 4px;
+  opacity: 0.8;
+}
+.island-view .mb-trouble button {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.island-view .mb-trouble button.mb-trouble-load {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
