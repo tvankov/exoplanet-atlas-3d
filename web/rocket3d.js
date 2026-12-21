@@ -376,11 +376,20 @@ function addName(s, radius, y0, height, text) {
   const Hd = Math.min(height * 0.6, 26);
   const arc = Math.min(1.2, Hd / 4 / radius);
   const mat = nameMaterial(text);
-  for (const side of [0, Math.PI]) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.004, radius * 1.004, Hd, 16, 1, true, side - arc / 2 + Math.PI / 2, arc), mat);
-    d.position.y = y0 + height * 0.55;
-    s.add(d);
-  }
+  // one patch on a pivot that turns the name towards the camera (faceNames, every frame)
+  const pivot = new THREE.Group();
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.004, radius * 1.004, Hd, 16, 1, true, -arc / 2, arc), mat);
+  d.position.y = y0 + height * 0.55;
+  pivot.add(d);
+  s.add(pivot);
+  (s.userData.namePivots ??= []).push(pivot);
+}
+// turn the names of a rocket to the camera
+export function faceNames(rocket, camera) {
+  if (!rocket) return;
+  const c = rocket.worldToLocal(camera.position.clone());
+  const a = Math.atan2(c.x, c.z);
+  for (const st of rocket.userData.stages) for (const p of st.userData.namePivots ?? []) p.rotation.y = a;
 }
 export function rocketModel(design) {
   const group = new THREE.Group();
@@ -463,7 +472,7 @@ export function rocketModel(design) {
     flames.visible = false;
     s.add(flames);
     s.position.y = y;
-    s.userData = { flame: flames, flameMat: mat, height: top, radius };
+    Object.assign(s.userData, { flame: flames, flameMat: mat, height: top, radius });
     group.add(s);
     stages.push(s);
     y += top;
@@ -1233,6 +1242,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     }
     smoke.step(dt);
     if (!dive && intro.done) controls.update();
+    faceNames(rocket, camera);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   };
