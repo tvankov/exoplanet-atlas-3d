@@ -9,7 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
-import { flameMaterial } from "./rocket3d.js";
+import { flameMaterial, faceNames } from "./rocket3d.js";
 import { chapters, startLevel, peekMission } from "./workshop-kit.js";
 import { missionButton, openMission } from "./hub.js";
 import { onPress } from "./presspick.js";
@@ -1663,7 +1663,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   }
   function makePlant() {
     const g = new THREE.Group();
-    g.position.set(-11, 0, 13);
+    // the fuel plant stands in the free corner between the arms of the base (x < 0, z > 0 on the diagonal), clear of every module even in a second ring
+    g.position.set(-25, groundY(-25, 20), 20);
+    g.rotation.y = 0.15;
     for (let i = 0; i < 2; i++) {
       cyl(1.5, 4, M.white, i * 3.5, 2, 0, g, 28);
       cyl(1.52, 0.7, new THREE.MeshStandardMaterial({ color: 0x2a64c9, roughness: 0.5 }), i * 3.5, 1.4, 0, g, 28);
@@ -1672,10 +1674,14 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sticker("H₂O", "#f2f2f2", "#1b4fa0", 1.1, 0.55, 0, 2.4, 1.52, g);
     ball(1.6, M.silver, 8.5, 1.6, 0, g, 26);
     sticker("O₂", "#f2f2f2", "#117a37", 1.0, 0.5, 8.5, 1.8, 1.6, g);
-    bx(3.4, 2.2, 2.2, M.steel, 12.5, 1.1, 0, g);
-    for (let i = 0; i < 5; i++) {
-      const p = cyl(0.12, 3 + i * 0.4, M.steel, 5 + i * 0.5, 2.8, 0.4 + i * 0.1, g, 8);
-      p.rotation.z = Math.PI / 2;
+    bx(3.4, 2.2, 2.2, M.steel, 13.2, 1.1, 0, g); // (the machine stands apart from the sphere: a gap of a metre)
+    // one tidy header pipe along the ground in front of the vessels, with a riser to each of them (nothing goes through a tank)
+    const header = cyl(0.14, 13.8, M.steel, 6.6, 0.45, 2.3, g, 10);
+    header.rotation.z = Math.PI / 2;
+    for (const x of [0, 3.5, 8.5, 13.2]) {
+      cyl(0.12, 1.0, M.steel, x, 0.95, 2.3, g, 8); // the riser
+      const to = cyl(0.12, 0.9, M.steel, x, 1.4, 1.85, g, 8); // and a short feed into the vessel
+      to.rotation.x = Math.PI / 2;
     }
     return g;
   }
@@ -4554,14 +4560,18 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the touch-down of a part: a ring of dust is blown out, flying low in straight arcs (no air on the Moon, on Mars it hangs a little)
     function touch(at) {
       const born = t;
-      const em = emitter({ n: 220, rate: 700, life: mars ? 3 : 2, size: mars ? 2.4 : 1.4, color: mars ? 0xb87a4e : 0xcfc4b3, opacity: 0.7, gravity: mars ? 0.8 : g0, spawn: (P, V, k) => { const a = Math.random() * 6.283; const s = 2 + Math.random() * 5; P[k] = at.x; P[k + 1] = groundY(at.x, at.z) + 0.3; P[k + 2] = at.z; V[k] = Math.cos(a) * s; V[k + 1] = 0.4 + Math.random() * 1.6; V[k + 2] = Math.sin(a) * s; } });
+      // fine: many tiny grains that thin out, and under them a few big soft puffs (before: 220 big round blobs, which looked coarse)
+      const col = mars ? 0xb87a4e : 0xcfc4b3;
+      const grains = emitter({ n: 900, rate: 2600, life: mars ? 3.4 : 2.2, size: mars ? 0.55 : 0.4, color: col, opacity: 0.6, gravity: mars ? 0.8 : g0, spawn: (P, V, k) => { const a = Math.random() * 6.283; const s = (1 + Math.random() * 7) * (0.5 + Math.random()); P[k] = at.x + Math.cos(a) * 1.5; P[k + 1] = groundY(at.x, at.z) + 0.2 + Math.random() * 0.4; P[k + 2] = at.z + Math.sin(a) * 1.5; V[k] = Math.cos(a) * s; V[k + 1] = 0.2 + Math.random() * 2.2; V[k + 2] = Math.sin(a) * s; } });
+      const veil = emitter({ n: 60, rate: 170, life: mars ? 3.6 : 2.4, size: mars ? 3.4 : 2.4, color: col, opacity: 0.14, gravity: mars ? 0.2 : g0 * 0.5, spawn: (P, V, k) => { const a = Math.random() * 6.283; const s = 1 + Math.random() * 4; P[k] = at.x; P[k + 1] = groundY(at.x, at.z) + 0.6; P[k + 2] = at.z; V[k] = Math.cos(a) * s; V[k + 1] = 0.5 + Math.random() * 0.8; V[k + 2] = Math.sin(a) * s; } });
       once.push({
         update(dt) {
-          if (t - born > 0.35) em.stop();
-          em.update(dt);
-          return t - born < (mars ? 3.4 : 2.4);
+          if (t - born > 0.4) (grains.stop(), veil.stop());
+          grains.update(dt);
+          veil.update(dt);
+          return t - born < (mars ? 4.2 : 3);
         },
-        dispose: () => em.dispose(),
+        dispose: () => (grains.dispose(), veil.dispose()),
       });
     }
     // the wake of a vehicle: a light veil of dust from the wheels and a few stones thrown up behind it. s is read at every spawn, so the caller
@@ -4718,6 +4728,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (!running) return;
     if (!intro.began || paused) return void requestAnimationFrame(frame); // from the map: the base waits hidden (or another scene stands on top)
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
+    faceNames(anchors.lander?.userData.rocket, camera); // (the name on the ship turns to the camera)
     if (!intro.done) {
       intro.t += dt;
       const iu = Math.min(1, intro.t / intro.dur);

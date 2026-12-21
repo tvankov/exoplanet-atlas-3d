@@ -1428,6 +1428,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
                   ship.add(g);
                   ship.userData.nozzleY = 1.4 * big; // where the engines end above the ground (the flame starts there), and how wide the rocket is
                   ship.userData.radius = r * big;
+                  ship.userData.rocket = m; // (the name on its side turns to the camera: moonbase3d.js)
                   return ship;
                 };
               })
