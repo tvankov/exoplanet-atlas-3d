@@ -2715,6 +2715,36 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
   }
 
+  // A phone gets the painted pictures at half the size (512 to 256): the base carried 68 pictures of 104 MB, and the page was closed by the system
+  // while the graphics card and the canvases together held too much. The old canvas is set to size 0 at once (Safari frees it only then).
+  const leaned = new WeakSet();
+  function leanTextures() {
+    if (!phone) return;
+    const swap = new Map(); // (one canvas can serve two pictures, a colour and a relief)
+    scene.traverse((o) => {
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+        for (const k in m) {
+          const t = m[k];
+          if (!t?.isTexture || leaned.has(t)) continue;
+          leaned.add(t);
+          const im = t.image;
+          if (!(im instanceof HTMLCanvasElement) || im.width <= 256) continue;
+          let c = swap.get(im);
+          if (!c) {
+            c = document.createElement("canvas");
+            c.width = im.width >> 1;
+            c.height = im.height >> 1;
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            swap.set(im, c);
+          }
+          t.dispose();
+          t.image = c;
+          t.needsUpdate = true;
+        }
+      }
+    });
+    for (const old of swap.keys()) old.width = old.height = 0;
+  }
   let building = null; // the sections of a base that is still being made (see buildPartsGen)
   function buildParts(design, staged = false) {
     building = null;
@@ -2722,11 +2752,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (staged) {
       building = it;
       stepBuild();
-    } else for (const _ of it);
+    } else {
+      for (const _ of it);
+      leanTextures();
+    }
   }
   function stepBuild() {
     if (!building) return;
-    if (building.next().done) building = null;
+    const fin = building.next().done;
+    leanTextures();
+    if (fin) building = null;
     else if (!phone) renderer.compileAsync?.(scene, camera)?.catch?.(() => {}); // (the new shaders are made ready without a stop in the flight; a phone does not: it compiles all at once and ran out of room)
   }
   const flushBuild = () => {
