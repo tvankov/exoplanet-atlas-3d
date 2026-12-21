@@ -128,10 +128,15 @@ const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 
 async function visitScene(sc, visit) {
-  await goto(`${base}?hero=0&neu=${sc.id}${visit}`);
-  await run(`localStorage.clear(); localStorage.setItem("explorer", ${JSON.stringify(SAVE)}); localStorage.setItem("sims-tab", "${sc.tab}"); true`);
-  await goto(`${base}?hero=0&neu=${sc.id}${visit}`);
-  await sleep(6000);
+  // the first visit loads the page; the next ones open the scene again in the SAME page (a player does that: the leaks show only here)
+  if (visit === 1) {
+    await goto(`${base}?hero=0&neu=${sc.id}`);
+    await run(`localStorage.clear(); localStorage.setItem("explorer", ${JSON.stringify(SAVE)}); localStorage.setItem("sims-tab", "${sc.tab}"); true`);
+    await goto(`${base}?hero=0&neu=${sc.id}`);
+    await sleep(6000);
+  } else {
+    await run(`localStorage.removeItem("memlog"); localStorage.setItem("sims-tab", "${sc.tab}"); true`);
+  }
   const opened = await run(`(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms));
     const click = (re, sel = "button") => [...document.querySelectorAll(sel)].find((b) => re.test(b.textContent.trim()))?.click();
@@ -159,7 +164,11 @@ async function visitScene(sc, visit) {
   await run(`document.querySelector(".island-close")?.click(); true`);
   await sleep(2500);
   const marker = await run(`localStorage.getItem("memlog-open")`);
-  return { rows, opening, marker };
+  // the JS memory after a forced clean-up (what stays here is held by something: a leak, not a late garbage collector)
+  await send("HeapProfiler.collectGarbage");
+  await send("HeapProfiler.collectGarbage");
+  const usage = (await send("Runtime.getHeapUsage")).result;
+  return { rows, opening, marker, kept: Math.round((usage?.usedSize ?? 0) / 1048576) };
 }
 
 const results = new Map();
@@ -181,15 +190,16 @@ try {
         break;
       }
       const p = peak(r.rows);
+      p.kept = r.kept;
       peaks.push(p);
-      console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}${p.texMB ? `  texMB ${p.texMB}` : ""}  heap ${p.heap || "?"} MB`);
+      console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}${p.texMB ? `  texMB ${p.texMB}` : ""}  heap ${p.heap || "?"} MB  after clean-up ${p.kept} MB`);
       for (const k of Object.keys(lim)) if (p[k] > lim[k]) fail(`${sc.label}, visit ${visit}: ${k} ${p[k]} is over the limit ${lim[k]}`);
       if (r.marker) fail(`${sc.label}, visit ${visit}: still marked as open after closing (${r.marker})`);
     }
     if (peaks.length === sc.visits && peaks.length > 1) {
       const [a, c] = [peaks[0], peaks[peaks.length - 1]];
       for (const k of ["geo", "tex", "prog"]) if (c[k] > a[k] * 1.15 + 5) fail(`${sc.label}: leak, ${k} grew from ${a[k]} (1st visit) to ${c[k]} (last visit)`);
-      if (a.heap && c.heap > a.heap * 1.5) console.log(`  note  the JS memory grew from ${a.heap} to ${c.heap} MB (no fail: the garbage collector may only be late)`);
+      if (c.kept > a.kept * 1.25 + 15) fail(`${sc.label}: leak, the JS memory after a clean-up grew from ${a.kept} to ${c.kept} MB`);
     }
   }
 } catch (e) {
