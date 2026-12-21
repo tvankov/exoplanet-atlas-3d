@@ -843,10 +843,10 @@ const DRIVE_TEXT = {
 // ---------------------------------------------------------------- the open island: the Moon base
 // the words of the live view (mission control)
 const EDIT_TEXT = {
-  en: { drive: { rover: "Drive the rover", ltv: "Drive the moon car" }, stopDrive: "Stop driving", edit: "✎ Arrange the base", done: "✔ Done", reset: "Reset", hint: "Tap a part and drag it over the ground. The arrows turn it.", picked: (id) => `Selected: ${id}. Drag it, or turn it with the arrows.`, rotL: "Turn left", rotR: "Turn right" },
-  de: { drive: { rover: "Rover fahren", ltv: "Mondauto fahren" }, stopDrive: "Fahren beenden", edit: "✎ Basis gestalten", done: "✔ Fertig", reset: "Zurücksetzen", hint: "Tippe ein Teil an und ziehe es über den Boden. Mit den Pfeilen drehst du es.", picked: (id) => `Gewählt: ${id}. Ziehen oder mit den Pfeilen drehen.`, rotL: "Nach links drehen", rotR: "Nach rechts drehen" },
-  ja: { drive: { rover: "ローバーを運転", ltv: "月面車を運転" }, stopDrive: "運転をやめる", edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
-  bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
+  en: { drive: { rover: "Drive the rover", ltv: "Drive the moon car", excavator: "Drive the excavator" }, stopDrive: "Stop driving", edit: "✎ Arrange the base", done: "✔ Done", reset: "Reset", hint: "Tap a part and drag it over the ground. The arrows turn it.", picked: (id) => `Selected: ${id}. Drag it, or turn it with the arrows.`, rotL: "Turn left", rotR: "Turn right" },
+  de: { drive: { rover: "Rover fahren", ltv: "Mondauto fahren", excavator: "Bagger fahren" }, stopDrive: "Fahren beenden", edit: "✎ Basis gestalten", done: "✔ Fertig", reset: "Zurücksetzen", hint: "Tippe ein Teil an und ziehe es über den Boden. Mit den Pfeilen drehst du es.", picked: (id) => `Gewählt: ${id}. Ziehen oder mit den Pfeilen drehen.`, rotL: "Nach links drehen", rotR: "Nach rechts drehen" },
+  ja: { drive: { rover: "ローバーを運転", ltv: "月面車を運転", excavator: "掘削機を運転" }, stopDrive: "運転をやめる", edit: "✎ 基地を配置する", done: "✔ 完了", reset: "元に戻す", hint: "パーツをタップして地面の上でドラッグします。矢印で回転します。", picked: (id) => `選択中: ${id}。ドラッグするか、矢印で回転します。`, rotL: "左へ回す", rotR: "右へ回す" },
+  bg: { drive: { rover: "Карай ровъра", ltv: "Карай лунния автомобил", excavator: "Карай багера" }, stopDrive: "Спри", edit: "✎ Подреди базата", done: "✔ Готово", reset: "Начално място", hint: "Докосни част и я влачи по земята. Със стрелките я въртиш.", picked: (id) => `Избрано: ${id}. Влачи или върти със стрелките.`, rotL: "Завърти наляво", rotR: "Завърти надясно" },
 };
 // the overview of the live base: the numbers of the base and one card for every building (tap: the camera flies there and the card of the building opens)
 const GFX_TEXT = {
@@ -1888,7 +1888,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     bx(4.4, 0.22, 0.12, M.steel, -0.2, 3.5, 1.1, g).rotation.z = 0.2;
     sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.52, g);
     g.scale.setScalar(1.15);
-    Object.assign(g.userData, { hl: 2.5, hw: 1.7, vmax: 6 }); // (for the drive later: half the track length and width, a slow top speed)
+    Object.assign(g.userData, { hl: 2.5, hw: 1.7, vmax: 6, bucketWheel: wheel, camScale: 1.6, digger: true }); // (for the drive: half the track length and width, a slow top speed, the wheel that spins while it digs)
     return g;
   }
   // the depot of the ice mine: two frosted tanks on a frame, pipes and valves between them, a ladder, hazard bands, gauges, a small solar panel
@@ -3773,7 +3773,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     };
     // a tap on a vehicle itself starts the drive (a drag still turns the camera)
     const vehicleAt = (ev) => {
-      const gs = [parts.find((p) => p.key === "rover")?.g, anchors.ltv].filter((g) => g && g.parent && g.visible);
+      const gs = [parts.find((p) => p.key === "rover")?.g, anchors.ltv, anchors.excavator].filter((g) => g && g.parent && g.visible);
       const hit = pointerRay(ev).intersectObjects(gs, true)[0];
       if (!hit) return null;
       return gs.find((g) => {
@@ -3859,6 +3859,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
           closeAct();
           if (!drive) driveToggle(realR);
         }, !ok || !!drive);
+        // the excavator can be driven too (the same work, on slower tracks): a crew is needed
+        if (anchors.excavator)
+          btn(`⛏️ ${E.drive.excavator}`, () => {
+            closeAct();
+            if (!drive) driveToggle(anchors.excavator);
+          }, (h.crew ?? 0) <= 0 || !!drive);
         if (!realR) note(DT.noRover);
         else if ((h.crew ?? 0) <= 0) note(DT.noCrew);
       } else if (kind === "reactor") {
@@ -3984,7 +3990,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       tapAt = null;
       if (!t || editing || drive || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 6) return;
       const g = vehicleAt(ev);
-      if (g) return openAct(g === anchors.ltv ? "ltv" : "rover", true);
+      if (g) return openAct(g === anchors.ltv ? "ltv" : g === anchors.excavator ? "mine" : "rover", true);
       for (const kind of ["mine", "plant", "farm", "hub", "solar", "reactor", "scope", "lander"]) {
         const node = nodeOf(kind);
         if (node && node.parent && node.visible && pointerRay(ev).intersectObject(node, true).length) return openAct(kind, true);
@@ -3996,7 +4002,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     });
     const drawCars = () => {
       cars.replaceChildren();
-      const list3 = [["rover", parts.find((p) => p.key === "rover")?.g ?? (drive ? realRover : rover) ?? null], ["ltv", anchors.ltv ?? null]];
+      const list3 = [["rover", parts.find((p) => p.key === "rover")?.g ?? (drive ? realRover : rover) ?? null], ["ltv", anchors.ltv ?? null], ["excavator", anchors.excavator ?? null]];
       for (const [k, g] of list3) {
         if (!g || !g.parent) continue;
         const on = !!drive && rover === g;
@@ -4141,7 +4147,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     step = steps.length - 1;
     stopSun();
     fly = null;
-    const goal = goalPoint();
+    const digger = !!rover.userData.digger; // the excavator: the same work (to the ice, dig, back to the depot), on a shorter way for its slow tracks
+    const goal = digger && hasIce() ? { x: goalPoint().x * 0.5, z: goalPoint().z * 0.5 } : goalPoint();
     const marker = new THREE.Group();
     const crystalMat = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x2a7cff, emissiveIntensity: 1.3, roughness: 0.25 });
     for (let i = 0; i < 9; i++) {
@@ -4160,8 +4167,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     scene.add(marker);
     // where the ice is unloaded: at the living modules (it is melted and cleaned there). While the rover carries ice the blue marker moves there:
     // one blue marker always shows the way (at the ice, then at the unloading place)
-    const hubAt = anchors.hub?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(30, 0, 18);
-    const drop = { x: hubAt.x + 14, z: hubAt.z + 10 }; // (in front of the modules, not inside them)
+    const hubAt = (digger ? anchors.mine : anchors.hub)?.getWorldPosition(new THREE.Vector3()) ?? anchors.hub?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(30, 0, 18);
+    const drop = digger ? { x: hubAt.x + 6, z: hubAt.z + 14 } : { x: hubAt.x + 14, z: hubAt.z + 10 }; // (in front of the modules, not inside them; the excavator unloads at the tanks of the ice depot)
     const dropMark = new THREE.Group();
     const ring = new THREE.Mesh(new THREE.RingGeometry(5, 6.5, 40), new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
@@ -4297,7 +4304,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the camera behind and above
     const ca = Math.cos(d.orbit.az);
     const sa = Math.sin(d.orbit.az);
-    const want = new THREE.Vector3(d.x + (-fx * ca + fz * sa) * 14, rover.position.y + 3.4 + d.orbit.el * 12, d.z + (-fx * sa - fz * ca) * 14);
+    const camD = 14 * (rover.userData.camScale ?? 1);
+    const want = new THREE.Vector3(d.x + (-fx * ca + fz * sa) * camD, rover.position.y + 3.4 * (rover.userData.camScale ?? 1) + d.orbit.el * 12, d.z + (-fx * sa - fz * ca) * camD);
     const gy = groundY(want.x, want.z) + 2.5;
     if (want.y < gy) want.y = gy;
     d.cam.lerp(want, 1 - Math.exp(-dt * 3));
@@ -4340,6 +4348,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         }
       }
     }
+    // the bucket wheel of the excavator turns while it digs, and a little when it drives
+    const bw = rover.userData.bucketWheel;
+    if (bw) bw.rotation.z -= ((d.phase === "drill" && d.drill > 0 && d.drill < 1 ? 5 : 0.25 + Math.abs(d.v) * 0.12) * dt);
     // the load: on the rover and as a bar
     d.cargo.visible = d.load > 0.02;
     d.cargo.children.forEach((b, i) => (b.visible = d.load * 6 > i + 0.2));
