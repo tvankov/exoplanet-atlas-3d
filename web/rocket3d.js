@@ -14,7 +14,7 @@ import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
 import { rocketWidget, ENGINES, ORBIT_MS, analyse } from "./rocketsim.js";
-import { islandWorld, lazySlots, ISLAND_LEAN, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
+import { islandWorld, releaseIslandPictures, lazySlots, ISLAND_LEAN, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
 
 const TEXT = {
   en: {
@@ -336,6 +336,25 @@ export function flameMaterial(colour) {
 }
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 const ROCKET_MATS = {};
+// the pictures of the rocket let go (see releaseIslandPictures): canvases set to size 0, the caches emptied, so that the next scene has the room
+export function releaseRocketPictures() {
+  for (const k of Object.keys(pictures)) {
+    for (const t of [pictures[k].map, pictures[k].bump]) {
+      const im = t.image;
+      t.dispose();
+      if (im instanceof HTMLCanvasElement) im.width = im.height = 0;
+    }
+    delete pictures[k];
+  }
+  for (const k of Object.keys(ROCKET_MATS)) (ROCKET_MATS[k].dispose(), delete ROCKET_MATS[k]);
+  for (const m of NAME_MATS.values()) {
+    const im = m.map?.image;
+    m.map?.dispose();
+    m.dispose();
+    if (im instanceof HTMLCanvasElement) im.width = im.height = 0;
+  }
+  NAME_MATS.clear();
+}
 // the name of a rocket as it is painted on its side: the name of the design if it has one, else a type name made from the first engine and the load
 export function rocketName(design) {
   return String(design.name ?? `EXPLORER ${design.stages[0]?.engine ?? "X"}-${Math.round(design.payloadT)}`).toUpperCase().slice(0, 22);
@@ -1418,6 +1437,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     });
     root.remove();
     document.removeEventListener("keydown", onKey);
+    releaseRocketPictures();
+    releaseIslandPictures();
     onClose?.();
   };
   const onKey = (e) => {

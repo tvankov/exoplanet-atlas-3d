@@ -445,6 +445,17 @@ function rocks(max = 170) {
   }
   return shadows(group);
 }
+// the pictures of the island let go when it is closed: Safari on an iPhone counts every canvas against a small budget and frees it late, and the
+// next scene (the Moon) needs that room. A canvas of size 0 is freed at once; the next visit draws them anew.
+export function releaseIslandPictures() {
+  for (const t of [frondTexture, hazardTexture, ...Object.values(photoCache)]) {
+    const im = t?.image;
+    t?.dispose?.();
+    if (im instanceof HTMLCanvasElement) im.width = im.height = 0;
+  }
+  frondTexture = hazardTexture = null;
+  for (const k of Object.keys(photoCache)) delete photoCache[k];
+}
 // a palm frond: a leaf picture (a stem with leaflets, drawn once) on a strip that bends down under its weight
 let frondTexture = null;
 function frondPicture() {
