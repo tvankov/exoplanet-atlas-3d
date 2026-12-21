@@ -10001,3 +10001,32 @@ button.ch-4 { --ch: 110, 240, 165; }
   color: #fff;
   cursor: pointer;
 }
+
+/* the read-out of the landing of the rocket at the base (moonbase3d.js landCam): height and speed of the descent */
+.island-view .mb-landcap {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(6, 12, 24, 0.72);
+  box-shadow: 0 0 0 1px rgba(140, 200, 255, 0.35);
+  color: #dff1ff;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.island-view .mb-landcap b {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.island-view .mb-landcap small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  opacity: 0.8;
+}

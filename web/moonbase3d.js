@@ -2427,6 +2427,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     for (const p of parts) p.fin = p.g.position.clone();
     placeAll(live ? 99 : step);
+    // a mission start: what this flight brings (and the rocket itself) is hidden from the first picture on. Before, it stood there during the
+    // flight of the camera down to the base, vanished all at once and only then came down
+    if (live?.before && !seen && JSON.stringify(live.before) !== JSON.stringify(liveHave())) {
+      const keys = newKeys(live.before, liveHave());
+      for (const p of parts) if (p.key && keys.has(p.key)) ((p.state = "hidden"), setVisible(p, false));
+    }
   }
 
   // ---- state of the guide and the animation of the parts
@@ -2496,7 +2502,20 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     bbox.setFromObject(p.g);
     current.bottom = p.fin.y - bbox.min.y;
     current.mid = new THREE.Vector3().copy(p.fin);
-    if (p.kind === "land") current.dur = DEV ? 1 : 2.6;
+    // the rocket comes down from high up, braking all the way (a constant thrust: the height falls as (1 - t)², the speed to zero at the
+    // touch-down). The cargo does not land by itself: it is unloaded from the rocket and brought to its place (before, every module and panel
+    // fell from the sky with a flame of its own, as if it were a rocket)
+    const ship = parts.find((q) => q.key === "ship");
+    current.ship = p.key === "ship" && !!live;
+    current.unload = p.kind === "land" && p.key !== "ship" && ship && ship.state === "placed" && ship.g.visible;
+    if (current.ship) ((current.dur = DEV ? 2 : 7.5), (current.H = 230), (current.puff = 0));
+    else if (current.unload) {
+      current.dur = DEV ? 0.5 : 1.15;
+      current.from = ship.fin.clone().add(new THREE.Vector3(0, Math.min(8, Math.max(2.5, (ship.g.userData.nozzleY ?? 1) * 1.6)), 0)); // (the hatch of the ship)
+      current.hop = Math.min(9, 2 + current.from.distanceTo(p.fin) * 0.12);
+      p.g.position.copy(current.from);
+      p.g.scale.setScalar(0.3);
+    } else if (p.kind === "land") current.dur = DEV ? 1 : 2.6;
     else if (p.kind === "grow") current.dur = 2.2;
     else if (p.kind === "deploy") current.dur = 3;
     else current.dur = 0.8;
@@ -2655,6 +2674,52 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       window.dispatchEvent(new CustomEvent("moonbase-liftoff"));
     }
   }
+  // the landing of the rocket: a camera at the side of the pad that looks up at it and follows it down, with the base behind, and a read-out
+  // of the height and the speed of the descent (the scene is in metres). The dust is blown away by the engine in the last metres.
+  const landUi = document.createElement("div");
+  landUi.className = "mb-landcap";
+  landUi.hidden = true;
+  view.append(landUi);
+  const LAND_TX = {
+    en: { h: "Height", v: "Descent", down: "Touchdown", many: (n) => `${n} flights bring this cargo: shown here as one landing.` },
+    de: { h: "Höhe", v: "Sinkrate", down: "Aufgesetzt", many: (n) => `${n} Flüge bringen diese Fracht: hier als eine Landung gezeigt.` },
+    ja: { h: "高度", v: "降下速度", down: "着陸", many: (n) => `この貨物は${n}回の飛行で運ばれます。ここでは1回の着陸として表示。` },
+    bg: { h: "Височина", v: "Спускане", down: "Кацане", many: (n) => `${n} полета носят този товар: тук показани като едно кацане.` },
+  };
+  const LT = LAND_TX[lang] ?? LAND_TX.en;
+  function landCam(c, p, h, t) {
+    if (!c.cam) {
+      // beside the pad, a quarter turn away from the middle of the base: the base stands in the picture behind the rocket
+      const out = new THREE.Vector3(p.fin.x - AIM.x, 0, p.fin.z - AIM.z).normalize();
+      const side = out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.0);
+      const big = (p.g.userData.radius ?? 1) > 3; // the big ship of a mission start: the camera stands further away
+      c.cam = p.fin.clone().addScaledVector(side, big ? 58 : 36);
+      c.look = big ? 11 : 4;
+      c.cam.y = groundY(c.cam.x, c.cam.z) + 5;
+      fly = null;
+      controls.enabled = false;
+    }
+    camera.position.set(c.cam.x, c.cam.y + h * 0.3, c.cam.z);
+    controls.target.set(p.fin.x, p.fin.y + c.look + h * 0.92, p.fin.z);
+    camera.lookAt(controls.target);
+    const v = (2 * (c.H ?? 42) * (1 - t)) / c.dur;
+    const n = live?.launches ?? 1;
+    landUi.hidden = false;
+    landUi.innerHTML = "";
+    const row = document.createElement("b");
+    row.textContent = t < 0.995 ? `${LT.h} ${Math.round(h)} m · ${LT.v} ${v.toFixed(1)} m/s` : LT.down;
+    landUi.append(row);
+    if (n > 1) landUi.append(Object.assign(document.createElement("small"), { textContent: LT.many(n) }));
+    // the engine blows the dust away in the last metres
+    if (h < 28 && (c.puff -= 1) <= 0) ((c.puff = 18), fx.touch(p.fin));
+  }
+  function landDone() {
+    landUi.firstChild && (landUi.firstChild.textContent = LT.down);
+    setTimeout(() => (landUi.hidden = true), 1800);
+    // up to the view over the whole base: the cargo is unloaded from there
+    controls.enabled = true;
+    fly = { t: reducedMotion ? 1 : 0, dur: 2.4, from: camera.position.clone(), fromLook: controls.target.clone(), to: HOME.clone(), look: AIM.clone() };
+  }
   function stepAnim(dt) {
     if (pendingStory.length && !story && !current && !queue.length) startStory(pendingStory.shift());
     if (story) stepStory(dt);
@@ -2667,15 +2732,21 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     c.t += dt / c.dur;
     const t = Math.min(1, c.t);
     const p = c.p;
-    if (p.kind === "land") {
-      const h = 42 * (1 - t) * (1 - t);
+    if (c.unload) {
+      const e = ease(t);
+      p.g.position.lerpVectors(c.from, p.fin, e);
+      p.g.position.y += Math.sin(t * Math.PI) * c.hop;
+      p.g.scale.setScalar(0.3 + 0.7 * Math.min(1, t * 1.6));
+    } else if (p.kind === "land") {
+      const h = (c.H ?? 42) * (1 - t) * (1 - t);
+      if (c.ship) landCam(c, p, h, t);
       p.g.position.y = p.fin.y + h;
       flame.visible = t < 0.97;
       // the flame starts at the engines of the rocket of the film (userData.nozzleY), not at the feet of its legs
       const ny = p.g.userData.nozzleY;
       const fw = Math.max(1, (p.g.userData.radius ?? 0) * 0.55); // as wide as the engines
       flame.position.set(p.fin.x, ny !== undefined ? p.fin.y + h + ny - 1.4 : p.fin.y + h - c.bottom - 1.7, p.fin.z);
-      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), 0.8 + Math.sin(c.t * 47) * 0.2, fw);
+      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), (c.ship ? 1.5 : 0.8) + Math.sin(c.t * 47) * 0.2, fw);
       flame.rotation.x = Math.PI;
     } else if (p.kind === "grow") p.g.scale.y = 0.02 + ease(t) * 0.98;
     else if (p.kind === "deploy") p.g.userData.deploy?.(t);
@@ -2685,6 +2756,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
     if (t >= 1) {
       if (p.kind === "land" && live) fx.touch(p.fin);
+      if (c.ship) landDone();
       if (p.key === "ship" && live?.makeShip) liftWait = { p, t: 0 }; // the rocket of the film: the cargo is unloaded, then it flies home
       p.state = "placed";
       p.g.position.copy(p.fin);
@@ -2729,11 +2801,12 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // (a mission start books its cargo before this scene is built, and says what was there before: the cargo lands as a delivery all the same)
     if (!seen) {
       seen = live.before ? { ...live.before } : now;
+      const same = JSON.stringify(seen) === JSON.stringify(now);
       // nothing new to land (the booking did not happen): the film would wait two minutes for a lander that never comes, without the panel
-      if (JSON.stringify(seen) === JSON.stringify(now)) endFilm();
-      return void window.dispatchEvent(new CustomEvent("moonbase-ready")); // (the film of a mission start waits for this)
-    }
-    if (JSON.stringify(now) === JSON.stringify(seen)) return;
+      if (same) endFilm();
+      window.dispatchEvent(new CustomEvent("moonbase-ready")); // (the film of a mission start waits for this)
+      if (same) return;
+    } else if (JSON.stringify(now) === JSON.stringify(seen)) return;
     const keys = newKeys(seen, now);
     for (const id of storiesFor(seen, now)) pendingStory.push(id);
     seen = now;
@@ -2747,7 +2820,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       setVisible(q, false);
     }
     queue = fresh.sort((a, b) => a.step - b.step);
-    if (fresh[0]) focusOn(fresh[0].g);
+    if (fresh[0] && fresh[0].key !== "ship") focusOn(fresh[0].g); // (the landing of the rocket has its own camera, see stepAnim)
   }
 
   // ---- the camera: a flight from far above down to the base
