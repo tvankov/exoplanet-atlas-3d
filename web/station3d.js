@@ -724,12 +724,20 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     g.position.set(0, TRUSS_Y, side * wingZ(k));
     const inner = new THREE.Group(); // turned by the alpha and beta joints (set every frame)
     g.add(inner);
-    cyl(0.4, 4.4, M.steel, 0, 0, 0, inner, 12);
+    // The truss is a square frame (2.1 m from its axis to every beam, 3.1 m to the corners): the wings turn round that axis, so their blankets
+    // start outside it, on a mast that runs through the truss and ends in a joint housing on each side (before they started 2 m from the axis
+    // and the sheets went through the beams)
+    const REACH = 3.9;
+    cyl(0.4, REACH * 2, M.steel, 0, 0, 0, inner, 12);
     cyl(0.6, 0.6, M.dark, 0, 0, 0, inner, 16);
+    for (const s of [-1, 1]) {
+      cyl(0.7, 0.9, M.dark, 0, s * (REACH - 0.45), 0, inner, 16);
+      cyl(0.5, 0.5, M.white, 0, s * (REACH - 1.0), 0, inner, 16);
+    }
     const blankets = [];
     for (const s of [-1, 1]) {
       const b = new THREE.Group();
-      b.position.y = s * 2.0;
+      b.position.y = s * REACH;
       const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 35, 12), [M.solar, M.solarBack, M.dark, M.dark, M.dark, M.dark]);
       sheet.position.y = s * 17.5;
       sheet.castShadow = sheet.receiveShadow = true;
@@ -848,21 +856,6 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
     g.userData.tip = wrist;
     return g;
   }
-  function makeAstronaut() {
-    const g = new THREE.Group();
-    bx(0.62, 0.78, 0.4, M.white, 0, 1.25, 0, g);
-    bx(0.5, 0.74, 0.32, M.white, 0, 1.3, -0.34, g);
-    for (const s of [-1, 1]) {
-      cyl(0.15, 0.8, M.white, s * 0.17, 0.5, 0, g, 12);
-      bx(0.26, 0.16, 0.4, M.dark, s * 0.17, 0.08, 0.06, g);
-      const arm = cyl(0.1, 0.7, M.white, s * 0.42, 1.2, 0.05, g, 10);
-      arm.rotation.z = s * 0.15;
-    }
-    ball(0.28, M.white, 0, 1.9, 0, g, 18);
-    ball(0.25, M.visor, 0, 1.9, 0.07, g, 18).scale.set(1, 0.9, 0.85);
-    return g;
-  }
-
   // ---- the parts as a list, each belongs to a step of the guide
   let parts = [];
   let wings = [];
@@ -944,15 +937,6 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       armPart = makeArm();
       add(armPart, 4, "fly");
     }
-    const crew = new THREE.Group();
-    for (let i = 0; i < Math.min(design.crew, 4); i++) {
-      const a = makeAstronaut();
-      a.position.set(-10 + i * 6, TRUSS_Y + 7 + i * 1.4, 4 + i * 2);
-      a.rotation.set(0.4 * i, 1 + i, 0.2 * i);
-      a.userData.drift = i + 1;
-      crew.add(a);
-    }
-    add(crew, 5, "pop");
     for (const p of parts) p.fin = p.g.position.clone();
     placeAll(step);
   }
@@ -1381,14 +1365,6 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
       j.elbow.rotation.z = -0.9 + Math.sin(tt * 0.21) * 0.35;
       j.wrist.rotation.z = 0.5;
     }
-    for (const p of parts)
-      if (p.step === 5 && p.state !== "hidden")
-        for (const a of p.g.children) {
-          const k = a.userData.drift;
-          const tt = performance.now() / 1000;
-          a.rotation.x += Math.sin(tt * 0.4 + k) * 0.001;
-          a.rotation.y += 0.0008 * k;
-        }
     if (far) {
       far.t = Math.min(1, far.t + dt / 2.6);
       const k = ease(far.t);
