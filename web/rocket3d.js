@@ -134,15 +134,23 @@ function skinPicture() {
       const sz = 6 + rnd() * 40;
       g.fillRect(rnd() * 1024, rnd() * 2048, sz, sz * (0.3 + rnd()));
     }
-    // the roll pattern, near the top and near the bottom
-    g.fillStyle = "#17181c";
-    for (const [y0, h] of [[90, 300], [1660, 300]]) for (const q of [0, 2]) g.fillRect(q * 256 + (y0 > 1000 ? 256 : 0), y0, 256, h);
-    g.fillRect(0, 940, 1024, 28);
+    // a modern livery: a satin white tank with a slim dark band and a thin accent line (cyan into orange, the same at both edges so the seam
+    // of the picture does not show) near the top and a broad one at the foot, like the stage of a new launcher
+    const accent = g.createLinearGradient(0, 0, 1024, 0);
+    accent.addColorStop(0, "#27c7ff");
+    accent.addColorStop(0.5, "#ff8a3d");
+    accent.addColorStop(1, "#27c7ff");
+    for (const [y0, h] of [[170, 90], [1720, 190]]) {
+      g.fillStyle = "#15171c";
+      g.fillRect(0, y0, 1024, h);
+      g.fillStyle = accent;
+      g.fillRect(0, y0 + h, 1024, 9);
+      g.fillStyle = "rgba(255,255,255,0.1)"; // a soft sheen along the band
+      g.fillRect(0, y0 + 6, 1024, 5);
+    }
     // the rings of welded panels, with rivets on both sides of each ring
     for (let y = 128; y < 2048; y += 192) {
       seam(g, r, 0, y, 1024, y);
-      rivets(g, r, 0, y - 7, 1024, y - 7, 16);
-      rivets(g, r, 0, y + 7, 1024, y + 7, 16);
     }
     for (let x = 0; x < 1024; x += 256) for (let y = 128; y < 2048; y += 192) seam(g, r, x + ((y / 192) % 2) * 128, y, x + ((y / 192) % 2) * 128, y + 192);
     // the cable run: a raised strip with brackets
@@ -170,12 +178,12 @@ function skinPicture() {
         g.fillStyle = "#7a7a7a";
         g.fillRect(x + dx - 1, y + dy - 1, 3, 3);
       }
-      g.fillStyle = "#c7372b"; // a small warning label beside it
-      g.fillRect(x + 80, y + 10, 30, 10);
+      g.fillStyle = "#27c7ff"; // a small accent label beside it
+      g.fillRect(x + 80, y + 10, 30, 8);
     }
     // soot and heat streaks from the bottom up
     const soot = g.createLinearGradient(0, 2048, 0, 1650);
-    soot.addColorStop(0, "rgba(40,35,30,0.55)");
+    soot.addColorStop(0, "rgba(40,35,30,0.32)");
     soot.addColorStop(1, "rgba(40,35,30,0)");
     g.fillStyle = soot;
     g.fillRect(0, 1650, 1024, 398);
@@ -270,17 +278,19 @@ function fairingPicture() {
     }
     for (const x of [0, 512]) {
       seam(g, r, x + 2, 0, x + 2, 1024);
-      rivets(g, r, x + 12, 0, x + 12, 1024, 14);
     }
     for (const y of [380, 700, 1000]) {
       seam(g, r, 0, y, 1024, y);
-      rivets(g, r, 0, y - 8, 1024, y - 8, 18);
     }
-    g.fillStyle = "#17181c";
-    g.fillRect(200, 820, 120, 14);
-    g.fillRect(712, 820, 120, 14);
-    g.fillStyle = "#c7372b";
-    g.fillRect(240, 860, 40, 12);
+    // a dark band with an accent line round the foot of the nose
+    const acc2 = g.createLinearGradient(0, 0, 1024, 0);
+    acc2.addColorStop(0, "#27c7ff");
+    acc2.addColorStop(0.5, "#ff8a3d");
+    acc2.addColorStop(1, "#27c7ff");
+    g.fillStyle = "#15171c";
+    g.fillRect(0, 820, 1024, 90);
+    g.fillStyle = acc2;
+    g.fillRect(0, 910, 1024, 8);
   });
 }
 // an engine bell: narrow at the throat, opening wide to the exit, as a turned profile
@@ -326,6 +336,52 @@ export function flameMaterial(colour) {
 }
 // the rocket from the design: stages from the bottom, each with its engines, the payload in a fairing on top
 const ROCKET_MATS = {};
+// the name of a rocket as it is painted on its side: the name of the design if it has one, else a type name made from the first engine and the load
+export function rocketName(design) {
+  return String(design.name ?? `EXPLORER ${design.stages[0]?.engine ?? "X"}-${Math.round(design.payloadT)}`).toUpperCase().slice(0, 22);
+}
+// the name as a decal: white letters on a clear ground that read from the foot upwards, drawn once for each name (a slider makes a new rocket
+// at every move, so the material is kept)
+const NAME_MATS = new Map();
+function nameMaterial(text) {
+  let m = NAME_MATS.get(text);
+  if (m) return m;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 1024;
+  const g = c.getContext("2d");
+  g.translate(128, 512);
+  g.rotate(-Math.PI / 2);
+  let size = 150;
+  g.font = `800 ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
+  const wide = g.measureText(text).width + text.length * 10;
+  if (wide > 960) {
+    size = Math.floor((size * 960) / wide);
+    g.font = `800 ${size}px system-ui, "Segoe UI", Arial, sans-serif`;
+  }
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  if ("letterSpacing" in g) g.letterSpacing = "8px";
+  g.fillStyle = "#15171c";
+  g.fillText(text, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.45, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  NAME_MATS.set(text, m);
+  return m;
+}
+// a patch of the cylinder of a stage, with the name on it (twice: at the front and at the back)
+function addName(s, radius, y0, height, text) {
+  const Hd = Math.min(height * 0.6, 26);
+  const arc = Math.min(1.2, Hd / 4 / radius);
+  const mat = nameMaterial(text);
+  for (const side of [0, Math.PI]) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.004, radius * 1.004, Hd, 16, 1, true, side - arc / 2 + Math.PI / 2, arc), mat);
+    d.position.y = y0 + height * 0.55;
+    s.add(d);
+  }
+}
 export function rocketModel(design) {
   const group = new THREE.Group();
   const skinP = skinPicture(), ribP = ribbedPicture(), skirtP = skirtPicture(), nozP = nozzlePicture(), fairP = fairingPicture();
@@ -367,6 +423,8 @@ export function rocketModel(design) {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 48), skin);
     body.position.y = bellH + skirtH + height / 2 - 0.2;
     s.add(body);
+    // the name of the rocket on the first stage and on the last one (that is the one which lands on the Moon)
+    if (i === 0 || i === design.stages.length - 1) addName(s, radius, bellH + skirtH - 0.2, height, rocketName(design));
     // fins on the first stage
     if (i === 0) {
       const shape = new THREE.Shape();

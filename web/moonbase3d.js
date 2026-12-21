@@ -9,6 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { sunBall } from "./sunball.js";
+import { flameMaterial } from "./rocket3d.js";
 import { chapters, startLevel, peekMission } from "./workshop-kit.js";
 import { missionButton, openMission } from "./hub.js";
 import { onPress } from "./presspick.js";
@@ -693,6 +694,11 @@ function lunarEnv(renderer, sunDir, earthDir) {
 
 // the skins of the rover VIPER, painted once: crinkled gold foil, a blue field of solar cells with silver lines and bus bars, a grey body panel with
 // screws and seams, and rubber with a fine grain; all with a light coat of Moon dust
+let suitGrey = null;
+let suitRing = null;
+let suitRed = null;
+let suitBlue = null;
+let suitGlass = null;
 let roverSkin = null;
 function roverMaterials() {
   if (roverSkin) return roverSkin;
@@ -819,6 +825,13 @@ const ROVER_TEXT = {
 };
 
 // the texts of driving the rover
+// the short words of the one-line read-out on a phone: "Ice · 240 m · Load 45 %"
+const DRIVE_SHORT = {
+  en: { ice: "Ice", survey: "Survey point", base: "Base", unload: "Unloading", drill: "Drilling", done: "Done", load: "Load" },
+  de: { ice: "Eis", survey: "Messpunkt", base: "Basis", unload: "Abladen", drill: "Bohren", done: "Geschafft", load: "Ladung" },
+  ja: { ice: "氷", survey: "測定地点", base: "基地", unload: "荷降ろし", drill: "掘削", done: "完了", load: "積荷" },
+  bg: { ice: "Лед", survey: "Точка", base: "База", unload: "Разтоварване", drill: "Пробиване", done: "Готово", load: "Товар" },
+};
 const DRIVE_TEXT = {
   en: { btn: "Drive the rover", stop: "Stop driving", go: "Drive to the ice in the crater (blue marker)", goSurvey: "Drive to the survey point (blue marker)", drill: "Drilling: hold still", unload: "Unloading: stand still", load: "Load", empty: "empty", full: "full", again: "Drive to the ice again for the next load", back: "Load full: follow the blue marker to the unloading place", done: "Mission done: ice brought home!", doneSurvey: "Mission done: survey finished!", gain: (n) => `+${n} days of supply for the base`, mine: "The ice mine", mineInfo: (n) => `Works on its own: about +${n} days of supply every day, as long as there is a crew. The rover brings more by hand.`, fetch: "Fetch ice with the rover", noRover: "No rover on the base yet (mission 4).", noCrew: "Nobody on the base yet to run the mine.", farm: "The greenhouse", farmInfo: (c, y, g) => `Water costs ${c} days of the stock. After ${g} days on the base the plants are ripe and feed the crew for ${y} days.`, water: "Water the plants", harvest: "Harvest", growing: (p) => `The plants are growing: ${p} %`, noStock: "Not enough water in the stock.", noBase: "The base has not started yet.", ripe: "The plants are ripe!" },
   de: { btn: "Rover fahren", stop: "Fahren beenden", go: "Fahre zum Eis im Krater (blaue Markierung)", goSurvey: "Fahre zum Messpunkt (blaue Markierung)", drill: "Bohren: stehen bleiben", unload: "Abladen: stehen bleiben", load: "Ladung", empty: "leer", full: "voll", again: "Fahr wieder zum Eis für die nächste Ladung", back: "Ladung voll: folge der blauen Markierung zum Abladeplatz", done: "Mission geschafft: Eis geholt!", doneSurvey: "Mission geschafft: Messung fertig!", gain: (n) => `+${n} Tage Vorrat für die Basis`, mine: "Die Eis-Mine", mineInfo: (n) => `Arbeitet von selbst: etwa +${n} Tage Vorrat pro Tag, solange eine Crew da ist. Der Rover holt von Hand mehr.`, fetch: "Eis mit dem Rover holen", noRover: "Noch kein Rover auf der Basis (Mission 4).", noCrew: "Noch niemand auf der Basis, der die Mine bedient.", farm: "Das Gewächshaus", farmInfo: (c, y, g) => `Gießen kostet ${c} Tage vom Vorrat. Nach ${g} Tagen auf der Basis sind die Pflanzen reif und ernähren die Crew für ${y} Tage.`, water: "Pflanzen gießen", harvest: "Ernten", growing: (p) => `Die Pflanzen wachsen: ${p} %`, noStock: "Zu wenig Wasser im Vorrat.", noBase: "Die Basis hat noch nicht begonnen.", ripe: "Die Pflanzen sind reif!" },
@@ -1780,8 +1793,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     parent.add(m);
     return m;
   };
-  // the ice mine: a tracked bucket-wheel excavator that digs the frozen ground and a depot of two frosted tanks with pipes, valves and a ladder
-  function makeMine() {
+  // the excavator of the ice mine: a tracked bucket-wheel excavator that digs the frozen ground. A machine of its own (it can be moved in the edit
+  // mode and is made to be driven later); the depot of the mine, with the tanks, stands beside it
+  function makeExcavator() {
     const g = new THREE.Group();
     const x0 = -45;
     const z0 = -62;
@@ -1864,9 +1878,21 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     belt.rotation.z = 0.2;
     bx(4.4, 0.22, 0.12, M.steel, -0.2, 3.5, 1.9, g).rotation.z = 0.2;
     bx(4.4, 0.22, 0.12, M.steel, -0.2, 3.5, 1.1, g).rotation.z = 0.2;
+    sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.52, g);
+    g.scale.setScalar(1.15);
+    Object.assign(g.userData, { hl: 2.5, hw: 1.7, vmax: 6 }); // (for the drive later: half the track length and width, a slow top speed)
+    return g;
+  }
+  // the depot of the ice mine: two frosted tanks on a frame, pipes and valves between them, a ladder, hazard bands, gauges, a small solar panel
+  function makeMine() {
+    const g = new THREE.Group();
+    const x0 = -52.5;
+    const z0 = -54.5;
+    g.position.set(x0, groundY(x0, z0), z0);
+    const V = THREE.Vector3;
+    const K = mineMats();
     // 5. the ice depot next to it: two frosted tanks on a frame, pipes and valves between them, a ladder, hazard bands, gauges, a small solar panel
-    const depot = new THREE.Group();
-    depot.position.set(-6.5, 0, 6.5);
+    const depot = g;
     bx(6.2, 0.3, 3.0, K.grate, 0, 0.35, 0, depot);
     for (const tx of [-1.5, 1.5]) {
       cyl(1.05, 3.4, K.frost, tx, 2.2, 0, depot, 36);
@@ -1895,10 +1921,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const post = cyl(0.06, 2.2, M.steel, 3.6, 1.4, 0.8, depot, 8);
     const pan = bx(1.8, 0.06, 1.2, M.solar, 3.6, 2.7, 0.8, depot);
     pan.rotation.x = -0.6;
-    g.add(depot);
-    // the heated hose from the excavator to the depot, and a drip of vapour lights
-    hose([new V(-2.4, 1.6, 1.8), new V(-3.6, 0.5, 3.4), new V(-5.0, 0.4, 5.0), new V(-6.0, 1.0, 6.2)], 0.14, M.rubber, g);
-    sticker("ICE", "#e6f2ff", "#0b3d91", 0.9, 0.4, 0, 1.5, 1.52, g);
+    // the hose stub where the excavator's hose is plugged in
+    hose([new V(-3.2, 0.5, 1.6), new V(-4.2, 0.35, 2.4), new V(-5.0, 0.3, 3.2)], 0.14, M.rubber, g);
     g.scale.setScalar(1.15);
     return g;
   }
@@ -1928,29 +1952,6 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       g.add(c);
     }
     g.rotation.y = Math.atan2(-d.y, d.x);
-    return g;
-  }
-  // the moon car for the crew (Lunar Terrain Vehicle): a white chassis on four big wheels, two seats, a mast with a dish and the lights. Forward is +z.
-  function makeLtv() {
-    const g = new THREE.Group();
-    bx(3.2, 0.5, 5.6, M.white, 0, 1.5, 0, g);
-    bx(3.0, 0.18, 4.6, M.gold, 0, 1.2, 0, g);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const w = cyl(0.95, 0.7, M.dark, sx * 2.0, 0.95, sz * 2.0, g, 20);
-      w.rotation.z = Math.PI / 2;
-      cyl(0.18, 0.9, M.steel, sx * 1.55, 1.1, sz * 2.0, g, 8).rotation.z = Math.PI / 2;
-    }
-    for (const sx of [-0.8, 0.8]) {
-      bx(0.9, 0.2, 0.9, M.steel, sx, 1.95, -0.6, g);
-      bx(0.9, 1.0, 0.18, M.steel, sx, 2.45, -1.1, g);
-    }
-    cyl(0.07, 2.4, M.steel, 0, 3.0, 1.9, g, 8);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M.white);
-    head.position.set(0, 4.2, 1.9);
-    head.rotation.x = -0.9;
-    g.add(head);
-    for (const sx of [-1, 1]) ball(0.16, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false }), sx * 1.2, 1.55, 2.85, g, 8);
-    g.scale.setScalar(1.25);
     return g;
   }
   // the radio telescope on the far side (in the spirit of LuSEE-Night): a sheet of crinkled gold foil with sandbags at the edges, white electronics with
@@ -2161,6 +2162,36 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     (g.userData.wheels ??= []).push(spin);
     return spin;
   }
+  // a wire-mesh wheel (as of the Apollo rover and the new moon cars): three hoops of wire on the rim, chevron cleats across them, and spokes to a hub
+  function meshWheel(g, R, wd, x, z, metal) {
+    const spin = new THREE.Group();
+    spin.position.set(x, R, z);
+    g.add(spin);
+    const wireM = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.8, roughness: 0.4 });
+    for (const dx of [-wd * 0.4, 0, wd * 0.4]) {
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(R - 0.05, 0.05, 6, 34), wireM);
+      hoop.rotation.y = Math.PI / 2;
+      hoop.position.x = dx;
+      spin.add(hoop);
+    }
+    for (let k = 0; k < 28; k++) {
+      const a = (k / 28) * Math.PI * 2;
+      const c = bx(wd * 0.95, 0.045, 0.1, wireM, 0, Math.sin(a) * (R - 0.02), Math.cos(a) * (R - 0.02), spin);
+      c.rotation.x = -a;
+      c.rotation.y = k % 2 ? 0.35 : -0.35;
+      c.castShadow = false;
+    }
+    cyl(R * 0.26, wd * 0.55, M.white, 0, 0, 0, spin, 16).rotation.z = Math.PI / 2;
+    cyl(R * 0.12, wd * 0.75, metal, 0, 0, 0, spin, 10).rotation.z = Math.PI / 2;
+    for (const dx of [-wd * 0.32, wd * 0.32]) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const sp = bx(0.02, R * 0.7, 0.02, metal, dx, Math.sin(a) * R * 0.5, Math.cos(a) * R * 0.5, spin);
+      sp.rotation.x = -a;
+      sp.castShadow = false;
+    }
+    (g.userData.wheels ??= []).push(spin);
+    return spin;
+  }
   // the Apollo Lunar Roving Vehicle (1971 to 1972): an open frame for two astronauts on four wire-mesh wheels, a dish on a mast, a TV camera
   function makeLrv() {
     const g = new THREE.Group();
@@ -2189,9 +2220,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     bx(0.6, 0.4, 0.5, M.dark, 0.9, 2.6, 2.1, g); // the TV camera
     sticker("USA", "#f2f2f2", "#1b2a55", 0.8, 0.3, 1.26, 1.45, 0.0, g, Math.PI / 2);
     for (const sx of [-0.55, 0.55]) {
-      const a = makeAstronaut(sx > 0 ? 3 : 4);
+      const a = makeAstronaut(sx > 0 ? 3 : 4, true);
       a.scale.setScalar(0.62);
-      a.position.set(sx, 1.55, 0.0);
+      a.position.set(sx, 1.35, 0.0);
       a.rotation.y = 0;
       g.add(a);
     }
@@ -2273,37 +2304,98 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     sticker("ISRO", "#f2f2f2", "#d27a14", 0.8, 0.3, 1.01, 1.3, 0.2, g, Math.PI / 2);
     return g;
   }
-  // the Lunar Terrain Vehicle (NASA, planned for Artemis, a generic design): an open rover for two astronauts, with a cargo bed, a light bar,
-  // a big antenna and solar panels, on four large wheels
+  // the Lunar Terrain Vehicle (NASA, planned for Artemis, a generic design): an open rover for two astronauts on four large wheels with wire-mesh
+  // tyres and a swing arm and spring at each wheel. A tube frame with a roll hoop, two bucket seats with harnesses and a hand controller between them,
+  // a console with screens, a nose in white and gold foil with a light bar and headlamps, a rear bed with tool boxes and sample bags, a battery in
+  // gold foil, a solar panel, a mast with a big dish, a camera and a whip antenna. Forward is +z.
   function makeLtv() {
     const g = new THREE.Group();
     const K = roverMaterials();
     const R = 0.85;
     Object.assign(g.userData, { wheelR: R, hl: 2.4, hw: 2.1, vmax: 24 });
-    bx(2.8, 0.2, 5.6, M.white, 0, 1.45, 0, g); // the frame
-    bx(2.6, 0.4, 1.6, K.foil, 0, 1.75, -2.0, g); // the battery bed at the rear
-    bx(2.7, 0.12, 1.5, K.cells, 0, 2.25, -2.0, g);
-    for (const sx of [-0.65, 0.65]) {
-      bx(0.8, 0.12, 0.9, M.white, sx, 1.85, 0.5, g);
-      bx(0.8, 1.0, 0.1, M.white, sx, 2.3, 0.05, g);
-      const a = makeAstronaut(sx > 0 ? 5 : 6);
+    const V = THREE.Vector3;
+    const tube = new THREE.MeshStandardMaterial({ color: 0xd9dce1, metalness: 0.7, roughness: 0.35 });
+    const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false });
+    const screen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 2.6), toneMapped: false });
+    const orange = new THREE.MeshStandardMaterial({ color: 0xe0701c, roughness: 0.55, metalness: 0.2 });
+    // the frame: two side rails and cross members, the floor plate with a non-slip strip
+    for (const sx of [-0.95, 0.95]) {
+      cyl(0.07, 5.6, tube, sx, 1.42, 0, g, 10).rotation.x = Math.PI / 2;
+      cyl(0.05, 5.0, tube, sx, 1.85, 0.1, g, 8).rotation.x = Math.PI / 2;
+    }
+    for (const z of [-2.4, -0.8, 0.8, 2.4]) cyl(0.06, 2.0, tube, 0, 1.42, z, g, 8).rotation.z = Math.PI / 2;
+    bx(1.9, 0.1, 3.3, M.white, 0, 1.52, 0.3, g);
+    bx(1.5, 0.02, 0.9, M.dark, 0, 1.585, 1.5, g);
+    // the four wheels: a wire-mesh tyre on a hub, with a swing arm, a spring and a fender that keeps the dust down
+    for (const sx of [-1.45, 1.45]) for (const sz of [-2.4, 2.4]) {
+      const side = Math.sign(sx);
+      wire(new V(side * 0.95, 1.4, sz * 0.82), new V(side * 1.42, 1.05, sz), 0.07, tube, g); // the lower arm
+      wire(new V(side * 0.95, 1.85, sz * 0.82), new V(side * 1.42, 1.55, sz), 0.05, tube, g); // the upper arm
+      wire(new V(side * 0.9, 1.95, sz * 0.72), new V(side * 1.35, 1.2, sz), 0.1, M.gold, g); // the spring
+      wire(new V(side * 0.9, 1.95, sz * 0.72), new V(side * 1.35, 1.2, sz), 0.04, M.dark, g); // and its damper
+      const w = meshWheel(g, R, 0.7, sx, sz, tube);
+      const fender = bx(0.9, 0.05, 1.7, M.white, sx + side * 0.05, R * 2 + 0.28, sz, g);
+      fender.rotation.z = 0;
+    }
+    // the nose: white panels with a gold foil band, the light bar and four headlamps
+    bx(2.0, 0.55, 1.5, M.white, 0, 1.82, 2.3, g).rotation.x = -0.12;
+    bx(2.04, 0.14, 1.52, K.foil, 0, 1.58, 2.3, g);
+    bx(2.2, 0.12, 0.22, M.dark, 0, 2.2, 2.95, g);
+    for (const sx of [-0.9, -0.45, 0, 0.45, 0.9]) ball(0.1, lamp, sx, 2.2, 3.07, g, 10);
+    for (const sx of [-0.8, 0.8]) {
+      ball(0.17, lamp, sx, 1.85, 3.05, g, 12);
+      cyl(0.19, 0.12, M.dark, sx, 1.85, 3.0, g, 14).rotation.x = Math.PI / 2;
+    }
+    // the roll hoop over the seats and the handrails
+    for (const sx of [-0.95, 0.95]) {
+      cyl(0.045, 1.5, tube, sx, 2.2, -0.2, g, 8);
+      cyl(0.04, 1.4, tube, sx * 0.99, 2.88, 0.45, g, 8).rotation.x = Math.PI / 2 + 0.06;
+      cyl(0.04, 0.7, tube, sx, 2.55, 1.15, g, 8).rotation.x = 0.5;
+    }
+    cyl(0.045, 1.9, tube, 0, 2.95, -0.2, g, 8).rotation.z = Math.PI / 2;
+    // the seats: a pan, a back with a headrest, side bolsters, a harness, and the hand controller between them
+    for (const sx of [-0.55, 0.55]) {
+      bx(0.7, 0.14, 0.8, M.dark, sx, 1.7, 0.55, g);
+      bx(0.7, 1.0, 0.13, M.dark, sx, 2.25, 0.05, g).rotation.x = -0.1;
+      ball(0.2, M.dark, sx, 2.85, 0.0, g, 12).scale.set(1.1, 0.8, 0.6);
+      for (const bs of [-1, 1]) bx(0.08, 0.5, 0.5, M.dark, sx + bs * 0.38, 1.95, 0.4, g);
+      for (const hs of [-0.18, 0.18]) bx(0.06, 0.9, 0.03, orange, sx + hs, 2.28, 0.13, g);
+    }
+    cyl(0.03, 0.4, M.steel, 0, 1.9, 0.95, g, 6);
+    ball(0.07, M.dark, 0, 2.12, 0.95, g, 10);
+    // the console: a panel with two screens on a post
+    bx(1.5, 0.12, 0.5, M.dark, 0, 1.95, 1.55, g).rotation.x = -0.5;
+    bx(0.5, 0.3, 0.03, screen, -0.35, 2.1, 1.7, g).rotation.x = -0.5;
+    bx(0.5, 0.3, 0.03, screen, 0.35, 2.1, 1.7, g).rotation.x = -0.5;
+    // the rear bed: tool boxes, sample bags and a coil of cable, and the battery in gold foil
+    bx(2.0, 0.1, 1.6, M.white, 0, 1.85, -2.1, g);
+    bx(1.1, 0.5, 0.7, orange, -0.5, 2.15, -2.2, g);
+    bx(0.7, 0.4, 0.7, orange, 0.55, 2.1, -2.0, g);
+    bx(0.5, 0.3, 0.6, M.dark, 0.55, 2.45, -2.0, g);
+    for (let i = 0; i < 3; i++) cyl(0.14, 0.4, M.white, -0.75 + i * 0.35, 2.55, -2.2, g, 10).rotation.x = Math.PI / 2;
+    bx(2.0, 0.4, 0.9, K.foil, 0, 1.6, -2.75, g);
+    // the solar panel on two posts, tilted to the Sun
+    for (const sx of [-0.8, 0.8]) cyl(0.03, 1.1, tube, sx, 2.7, -2.5, g, 6);
+    const pan = bx(2.0, 0.05, 1.1, K.cells, 0, 3.2, -2.5, g);
+    pan.rotation.x = 0.35;
+    // the mast with a big dish, a camera and a whip antenna
+    cyl(0.05, 2.6, tube, 0.95, 3.2, -1.7, g, 8);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 10, 0, Math.PI * 2, 0, Math.PI / 3), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, metalness: 0.4, roughness: 0.4, side: THREE.DoubleSide }));
+    dish.position.set(0.95, 4.65, -1.7);
+    dish.rotation.x = -1.9;
+    g.add(dish);
+    cyl(0.02, 0.5, tube, 0.95, 4.65, -1.45, g, 6).rotation.x = Math.PI / 2 - 0.3;
+    bx(0.3, 0.2, 0.2, M.dark, -0.95, 3.0, -1.7, g);
+    ball(0.06, lamp, -0.95, 3.0, -1.58, g, 8);
+    cyl(0.015, 1.8, tube, -0.95, 3.9, -1.7, g, 5);
+    sticker("LTV", "#f2f2f2", "#1b2a55", 0.9, 0.34, 1.0, 1.85, 0.0, g, Math.PI / 2);
+    sticker("LTV", "#f2f2f2", "#1b2a55", 0.9, 0.34, -1.0, 1.85, 0.0, g, -Math.PI / 2);
+    for (const sx of [-0.55, 0.55]) {
+      const a = makeAstronaut(sx > 0 ? 5 : 6, true);
       a.scale.setScalar(0.62);
-      a.position.set(sx, 1.78, 0.5);
+      a.position.set(sx, 1.62, 0.5);
       g.add(a);
     }
-    bx(2.4, 0.16, 0.2, M.dark, 0, 2.7, 2.6, g); // the light bar at the front
-    for (const sx of [-0.9, -0.3, 0.3, 0.9]) ball(0.13, new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 4, 3.4), toneMapped: false }), sx, 2.7, 2.72, g, 10);
-    bx(0.12, 1.2, 0.12, M.steel, 0, 2.2, 2.6, g);
-    cyl(0.05, 2.2, M.steel, 1.0, 3.3, -2.3, g, 6);
-    const dish = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.45, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide }));
-    dish.position.set(1.0, 4.5, -2.3);
-    dish.rotation.x = -2.0;
-    g.add(dish);
-    for (const sx of [-1.45, 1.45]) for (const sz of [-2.4, 2.4]) {
-      bx(0.14, 0.7, 0.14, M.steel, sx * 0.9, 1.1, sz, g);
-      wheelOf(g, R, 0.7, sx, sz, K.rubber, 22, 0.34);
-    }
-    sticker("LTV", "#f2f2f2", "#1b2a55", 0.8, 0.3, 1.41, 1.7, 0.0, g, Math.PI / 2);
     return g;
   }
   // the pressurized rover of a Mars base (after NASA's Small Pressurized Rover and the Lunar Cruiser of JAXA and Toyota, a generic design): a
@@ -2347,43 +2439,96 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     g.rotation.y = 0.6;
     return g;
   }
-  function makeAstronaut(k) {
-    // a suit made of rounded parts (capsules and spheres): helmet with a gold visor, a chest unit, a backpack, bent arms and legs, big boots
+  function makeAstronaut(k, sit = false) {
+    // a suit made of rounded parts: a helmet with a gold sun visor over a clear bubble and lamps, a hard torso with a chest unit (buttons, hoses),
+    // a life-support backpack with an antenna, jointed arms and legs with rings at every joint, gloves with fingers, boots with soles, a stripe for
+    // the commander (even k) and a patch on the shoulder. sit: the thighs level, for the seat of a rover (then the soles are on y = 0)
     const g = new THREE.Group();
-    const part = (geo, material, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => {
+    const lift = sit ? 0.46 : 0; // the body is lower when sitting: the hips at the height of the knees
+    const suit = M.white;
+    const grey = suitGrey ?? (suitGrey = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.85, metalness: 0.05 }));
+    const ring = suitRing ?? (suitRing = new THREE.MeshStandardMaterial({ color: 0x3b4660, roughness: 0.4, metalness: 0.6 }));
+    const stripeM = k % 2 === 0 ? suitRed ?? (suitRed = new THREE.MeshStandardMaterial({ color: 0xc23b2a, roughness: 0.6 })) : suitBlue ?? (suitBlue = new THREE.MeshStandardMaterial({ color: 0x2c5fb0, roughness: 0.6 }));
+    const lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.2), toneMapped: false });
+    const part = (geo, material, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0, parent = g) => {
       const m = new THREE.Mesh(geo, material);
       m.position.set(x, y, z);
       m.scale.set(sx, sy, sz);
       m.rotation.set(rx, 0, rz);
       m.castShadow = m.receiveShadow = true;
-      g.add(m);
+      parent.add(m);
       return m;
     };
     const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 14);
     const sph = (r) => new THREE.SphereGeometry(r, 18, 14);
-    // torso, a belt, the chest unit
-    part(cap(0.33, 0.36), M.white, 0, 1.42, 0, 1, 1, 0.78);
-    part(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 20), M.dark, 0, 1.08, 0, 1, 1, 0.78);
-    part(new THREE.BoxGeometry(0.3, 0.2, 0.08), M.dark, 0, 1.45, 0.27);
-    // backpack: rounded, with a cap on top
-    part(sph(0.36), M.white, 0, 1.5, -0.36, 0.95, 1.25, 0.62);
-    part(sph(0.22), M.white, 0, 2.0, -0.34, 1, 0.5, 0.8);
+    const tor = (r, t) => new THREE.TorusGeometry(r, t, 8, 20);
+    const hipY = 1.06 - lift;
+    // torso, a belt, the hard chest unit with its buttons and two hose sockets
+    part(cap(0.33, 0.3), suit, 0, hipY + 0.45, 0, 1, 1, 0.8);
+    part(new THREE.CylinderGeometry(0.35, 0.34, 0.1, 20), ring, 0, hipY + 0.06, 0, 1, 1, 0.8);
+    part(new THREE.BoxGeometry(0.34, 0.24, 0.1), grey, 0, hipY + 0.58, 0.3);
+    for (const [i, c] of [0xff5a3c, 0x58b4ff, 0xf2f2f2].entries()) part(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: c }), -0.09 + i * 0.09, hipY + 0.62, 0.36);
+    for (const s of [-1, 1]) part(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8), ring, s * 0.13, hipY + 0.5, 0.34, 1, 1, 1, Math.PI / 2);
+    // the life-support backpack: a rounded box with a cap, a vent, an antenna and two hoses to the chest
+    part(new THREE.CapsuleGeometry(0.3, 0.28, 6, 14), suit, 0, hipY + 0.58, -0.37, 1, 1, 0.72);
+    part(sph(0.26), suit, 0, hipY + 1.02, -0.36, 1, 0.55, 0.85);
+    part(new THREE.BoxGeometry(0.34, 0.2, 0.05), grey, 0, hipY + 0.5, -0.58);
+    part(new THREE.CylinderGeometry(0.012, 0.012, 0.75, 5), ring, 0.2, hipY + 1.35, -0.36);
+    part(sph(0.03), lampM, 0.2, hipY + 1.74, -0.36);
     for (const s of [-1, 1]) {
-      // legs: thigh, knee, shin, a big boot (both bent a little forward)
-      part(cap(0.16, 0.34), M.white, s * 0.17, 0.78, 0.02, 1, 1, 1, -0.12);
-      part(sph(0.17), M.white, s * 0.17, 0.52, 0.07);
-      part(cap(0.14, 0.3), M.white, s * 0.17, 0.3, 0.04, 1, 1, 1, 0.1);
-      part(sph(0.2), M.dark, s * 0.17, 0.1, 0.08, 1, 0.62, 1.55);
-      // arms: shoulder, upper arm out and down, forearm forward, glove
-      part(sph(0.15), M.white, s * 0.4, 1.68, 0);
-      part(cap(0.11, 0.3), M.white, s * 0.5, 1.46, 0.02, 1, 1, 1, 0.05, s * 0.28);
-      part(cap(0.1, 0.26), M.white, s * 0.56, 1.2, 0.17, 1, 1, 1, -0.9, s * 0.12);
-      part(sph(0.12), M.dark, s * 0.58, 1.08, 0.33);
+      const h = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.2, hipY + 0.78, -0.22), new THREE.Vector3(s * 0.34, hipY + 0.74, 0.02), new THREE.Vector3(s * 0.16, hipY + 0.52, 0.32)]), 12, 0.022, 6), ring);
+      g.add(h);
     }
-    // neck ring, helmet and the gold visor
-    part(new THREE.TorusGeometry(0.2, 0.05, 8, 18), M.dark, 0, 1.78, 0, 1, 1, 1, Math.PI / 2);
-    part(sph(0.32), M.white, 0, 2.02, 0.02);
-    part(sph(0.26), M.visor, 0, 2.0, 0.1, 1, 0.92, 0.82);
+    // a neck ring, the helmet: a bubble, the gold sun visor on top, the visor frame, two lamps and a camera
+    part(tor(0.22, 0.05), ring, 0, hipY + 0.9, 0, 1, 1, 1, Math.PI / 2);
+    part(sph(0.34), suitGlass ?? (suitGlass = new THREE.MeshStandardMaterial({ color: 0xb8c4d2, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.55 })), 0, hipY + 1.17, 0.02);
+    part(sph(0.3), suit, 0, hipY + 1.2, -0.06, 1, 1, 0.92);
+    part(sph(0.285), M.visor, 0, hipY + 1.16, 0.1, 1.02, 0.9, 0.8);
+    part(tor(0.27, 0.025), ring, 0, hipY + 1.16, 0.12, 1, 0.92, 1, 0.12);
+    for (const s of [-1, 1]) part(sph(0.04), lampM, s * 0.26, hipY + 1.4, 0.14);
+    part(new THREE.BoxGeometry(0.1, 0.07, 0.07), grey, 0, hipY + 1.52, 0.1);
+    // the arms: a shoulder ring, the upper arm with a stripe, an elbow ring, the forearm, a wrist ring and a glove with a thumb and four fingers
+    for (const s of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(s * 0.4, hipY + 0.68, 0);
+      arm.rotation.set(sit ? -0.5 : 0.05, 0, s * (sit ? 0.12 : 0.28));
+      g.add(arm);
+      part(sph(0.16), suit, 0, 0, 0, 1, 1, 1, 0, 0, arm);
+      part(tor(0.12, 0.03), ring, 0, -0.04, 0, 1, 1, 1, Math.PI / 2, 0, arm);
+      part(cap(0.105, 0.26), suit, 0, -0.26, 0, 1, 1, 1, 0, 0, arm);
+      part(new THREE.CylinderGeometry(0.112, 0.112, 0.04, 14), stripeM, 0, -0.2, 0, 1, 1, 1, 0, 0, arm);
+      if (s > 0) part(new THREE.PlaneGeometry(0.12, 0.09), M.dark, 0.1, -0.1, 0.0, 1, 1, 1, 0, 0, arm).rotation.y = Math.PI / 2;
+      const fore = new THREE.Group();
+      fore.position.set(0, -0.5, 0);
+      fore.rotation.x = sit ? -1.15 : -0.85;
+      arm.add(fore);
+      part(tor(0.1, 0.03), ring, 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, fore);
+      part(cap(0.095, 0.2), suit, 0, -0.2, 0, 1, 1, 1, 0, 0, fore);
+      part(tor(0.09, 0.03), k % 2 ? ring : stripeM, 0, -0.38, 0, 1, 1, 1, Math.PI / 2, 0, fore);
+      part(sph(0.115), M.dark, 0, -0.5, 0.0, 1, 1.1, 0.9, 0, 0, fore);
+      for (let f = 0; f < 4; f++) part(cap(0.022, 0.07), M.dark, -0.06 + f * 0.04, -0.6, 0.03, 1, 1, 1, 0.2, 0, fore);
+      part(cap(0.025, 0.06), M.dark, s * 0.09, -0.52, 0.05, 1, 1, 1, 0.3, -s * 0.8, fore);
+    }
+    // the legs: a hip ring, a thigh, a knee ring, a shin, an ankle ring and a big boot with a sole (for the seat the thigh lies level)
+    for (const s of [-1, 1]) {
+      const thigh = new THREE.Group();
+      thigh.position.set(s * 0.17, hipY, 0);
+      thigh.rotation.x = sit ? -1.5 : -0.06;
+      g.add(thigh);
+      part(tor(0.15, 0.035), ring, 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, thigh);
+      part(cap(0.155, 0.22), suit, 0, -0.27, 0, 1, 1, 1, 0, 0, thigh);
+      part(new THREE.CylinderGeometry(0.16, 0.16, 0.035, 14), stripeM, 0, -0.1, 0, 1, 1, 1, 0, 0, thigh);
+      const shin = new THREE.Group();
+      shin.position.set(0, -0.56, 0);
+      shin.rotation.x = sit ? 1.5 : 0.12;
+      thigh.add(shin);
+      part(sph(0.17), suit, 0, 0, 0.02, 1, 1, 1, 0, 0, shin);
+      part(tor(0.15, 0.035), ring, 0, 0, 0, 1, 1, 1, Math.PI / 2, 0, shin);
+      part(cap(0.135, 0.18), suit, 0, -0.26, 0, 1, 1, 1, 0, 0, shin);
+      part(tor(0.13, 0.03), ring, 0, -0.44, 0, 1, 1, 1, Math.PI / 2, 0, shin);
+      part(sph(0.19), M.dark, 0, -0.52, 0.06, 1, 0.62, 1.5, 0, 0, shin);
+      part(new THREE.BoxGeometry(0.34, 0.05, 0.58), M.rubber, 0, -0.58, 0.07, 1, 1, 1, 0, 0, shin);
+    }
     g.userData.sway = k;
     return g;
   }
@@ -2473,7 +2618,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         moundGroup.add(m);
       }
       moundGroup.visible = dustOn;
-      add(moundGroup, 3, "grow");
+      add(moundGroup, 3, "grow", { key: "dust" }); // (a key of its own: with a new module the heap grows after the landing, not before it, alone on the ground)
     }
     // 5
     if (lived) {
@@ -2481,7 +2626,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       add(makePlant(), 4, "land", { key: "hub" });
       if (!live || (liveHave().greenhouse ?? 0) > 0) anchors.farm = add(makeGreenhouse(), 4, "land", { key: live ? "farm" : "hub" }); // live: only when the greenhouse mission has landed
     }
-    if (design.mine && SITES[design.site].ice) anchors.mine = add(makeMine(), 4, "land", { key: "mine" });
+    if (design.mine && SITES[design.site].ice) {
+      anchors.mine = add(makeMine(), 4, "land", { key: "mine" });
+      anchors.excavator = add(makeExcavator(), 4, "land", { key: "excavator" }); // (the digger is a machine of its own)
+    }
     // 6
     if (lived) add(makeDish(), 5, "land", { key: "hub" });
     rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land", { key: "rover" }) : null;
@@ -2526,7 +2674,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       // the places the player chose (edit mode, see below): every part with a key can be moved; the rover drives by itself, the lander stays on its pad
       const seen = {};
       for (const p of parts) {
-        if (!p.key || p.key === "ship" || p.key === "crew" || p.key === "rover") continue;
+        if (!p.key || p.key === "ship" || p.key === "crew" || p.key === "rover" || p.key === "dust") continue;
         seen[p.key] = (seen[p.key] ?? 0) + 1;
         p.id = seen[p.key] > 1 ? `${p.key}#${seen[p.key]}` : p.key;
         p.def = { x: p.g.position.x, z: p.g.position.z, ry: p.g.rotation.y, y: p.g.position.y };
@@ -2553,8 +2701,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   let step = 0;
   let queue = [];
   let current = null;
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.4, 14, 1, true), M.flame);
+  // the flame of a landing or a lift-off: the flickering flame of the rocket workshop (fading along its length, whiter inside), a wide outer
+  // part and a bright core, wide at the engines (top) and narrow at the tip (bottom)
+  const flameMat = flameMaterial(0xff9a3c);
+  const flame = new THREE.Group();
+  const flameOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.06, 3.4, 28, 10, true), flameMat);
+  const flameCore = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.03, 2.2, 22, 8, true), flameMat);
+  flameCore.position.y = 0.6;
+  flame.add(flameOuter, flameCore);
   flame.visible = false;
+  // the flame never reaches into the ground: it gets shorter the nearer the engines come to it (room = the height of the engines over the ground)
+  const putFlame = (x, nozzleY, z, room, width, length, t) => {
+    const len = Math.max(0.02, Math.min(length, (room * 0.9) / 3.4)); // (the flame is 3.4 m long at scale 1)
+    flame.position.set(x, nozzleY - 1.7 * len, z);
+    flame.scale.set(width * (1 + Math.sin(t * 60) * 0.06) * (0.7 + 0.3 * Math.min(1, room / 3)), len + Math.sin(t * 47) * 0.12 * len, width * (1 + Math.sin(t * 53) * 0.06) * (0.7 + 0.3 * Math.min(1, room / 3)));
+    flame.rotation.x = 0;
+    flameMat.uniforms.uTime.value = performance.now() / 1000;
+  };
   scene.add(flame);
   const setVisible = (p, on) => {
     p.g.visible = on;
@@ -2681,7 +2844,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   };
   function startStory(id) {
     const data = live.stories[id];
-    const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope, fuel: anchors.plant, oxygen: anchors.oxygen }[id] ?? anchors.lander;
+    const node = { relay: anchors.lander, base: anchors.hub, power: anchors.reactor, ice: anchors.excavator ?? anchors.mine, rover, ltv: anchors.ltv, farm: anchors.farm, scope: anchors.scope, fuel: anchors.plant, oxygen: anchors.oxygen }[id] ?? anchors.lander;
     if (!data || !node) return false;
     // the middle and the size of the part (a greenhouse reaches far from the point where it stands): the camera keeps its distance by that
     const box = new THREE.Box3().setFromObject(node);
@@ -2726,6 +2889,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // the end of the drive of the telescope: the car is back at its place (it comes home later, off the picture), the package is gone
   function endDrive(S) {
     const D = S.drive;
+    D.trail?.dispose();
     D.truck.remove(D.pack);
     D.pack.traverse((o) => o.geometry?.dispose());
     D.truck.position.copy(D.from);
@@ -2742,6 +2906,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       p.y = groundY(p.x, p.z) + (D.from.y - groundY(D.from.x, D.from.z));
       D.truck.position.copy(p);
       D.truck.rotation.y = Math.atan2(D.dir.x, D.dir.z);
+      (D.trail ??= fx.trail(2.4, 1.8)).update(dt, p.x, p.z, D.dir.x, D.dir.z, S.t > 1.2 ? 7 : 0);
       const cam = p.clone().addScaledVector(D.dir, -13);
       cam.y = Math.max(groundY(cam.x, cam.z) + 2.2, p.y + 9); // (high enough to see the package on the back of the car, over its dish)
       camera.position.copy(cam);
@@ -2835,9 +3000,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const ny = q.g.userData.nozzleY;
     const fw = Math.max(1.1, (q.g.userData.radius ?? 0) * 0.55);
     const ys = (q.g.userData.radius ?? 0) > 3 ? 3 : 1.5; // (the flame of the big ship is longer)
-    flame.position.set(q.g.position.x, ny !== undefined ? q.g.position.y + ny - 1.7 * ys : bbox2.min.y - 1.2, q.fin.z);
-    flame.scale.set(fw * (1 + Math.sin(lift.t * 60) * 0.1), ys + Math.sin(lift.t * 47) * 0.3, fw);
-    flame.rotation.x = Math.PI;
+    putFlame(q.g.position.x, ny !== undefined ? q.g.position.y + ny : bbox2.min.y, q.fin.z, (ny !== undefined ? y + ny : y) + 0.2, fw, ys, lift.t);
     if (lift.t < 3) controls.target.lerp(new THREE.Vector3(q.fin.x, q.fin.y + 12 + y * 0.5, q.fin.z), 0.04);
     if (y > 420) {
       flame.visible = false;
@@ -2919,9 +3082,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       const ny = p.g.userData.nozzleY;
       const fw = Math.max(1, (p.g.userData.radius ?? 0) * 0.55); // as wide as the engines
       const ys = c.ship ? ((p.g.userData.radius ?? 0) > 3 ? 3.2 : 1.5) : 0.8;
-      flame.position.set(p.fin.x, ny !== undefined ? p.fin.y + h + ny - 1.7 * ys : p.fin.y + h - c.bottom - 1.7, p.fin.z);
-      flame.scale.set(fw * (1 + Math.sin(c.t * 60) * 0.1), ys + Math.sin(c.t * 47) * 0.2, fw);
-      flame.rotation.x = Math.PI;
+      putFlame(p.fin.x, ny !== undefined ? p.fin.y + h + ny : p.fin.y + h - c.bottom, p.fin.z, ny !== undefined ? h + ny : h, fw, ys * 1.3, c.t * 2.2);
     } else if (p.kind === "grow") p.g.scale.y = 0.02 + ease(t) * 0.98;
     else if (p.kind === "deploy") p.g.userData.deploy?.(t);
     else {
@@ -2953,10 +3114,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const n1 = Math.round(b.modules ?? 0);
     for (let i = n0; i < n1; i++) k.add(`mod${i}`);
     if (n0 === 0 && n1 > 0) k.add("hub");
+    if (n1 > n0) k.add("dust"); // the heap of moon dust over the new module comes after it
     if ((b.solar ?? 0) > (a.solar ?? 0)) k.add("solar");
     if ((b.battery ?? 0) > (a.battery ?? 0)) k.add("bat");
     if ((a.reactor ?? 0) <= 0 && (b.reactor ?? 0) > 0) k.add("reactor");
-    if ((a.mine ?? 0) <= 0 && (b.mine ?? 0) > 0) k.add("mine");
+    if ((a.mine ?? 0) <= 0 && (b.mine ?? 0) > 0) (k.add("mine"), k.add("excavator"));
     if ((a.rover ?? 0) <= 0 && (b.rover ?? 0) > 0) k.add("rover");
     if ((b.crew ?? 0) > (a.crew ?? 0)) k.add("crew");
     if ((a.ltv ?? 0) <= 0 && (b.ltv ?? 0) > 0) k.add("ltv");
@@ -3550,7 +3712,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const act = document.createElement("div");
     act.className = "mb-act";
     act.hidden = true;
-    view.append(act);
+    info.insertBefore(act, note); // (the card is part of the menu of the base, at its top, not a sheet over the picture)
     const closeAct = () => (act.hidden = true);
     let actKind = null;
     // the camera flies to a building
@@ -3731,6 +3893,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         }, !g || !!drive);
       }
       act.hidden = false;
+      act.scrollIntoView?.({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
     }
     // the card follows the days of the base while it is open
     const onActDay = () => {
@@ -3951,6 +4114,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     rover.add(cargo);
     const hud = document.createElement("div");
     hud.className = "moon-hud";
+    if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0 || window.innerWidth < 640) hud.classList.add("compact"); // (a phone: no key hint, one line)
     hud.innerHTML = '<div class="moon-top"><div class="moon-goal"><b class="moon-arrow">▲</b><span></span></div><div class="moon-load" hidden><small></small><i><b></b></i></div></div><div class="moon-keys">W A S D · ← → ↑ ↓</div><div class="moon-ver"></div><div class="moon-stick" hidden><i></i></div>';
     view.append(hud);
     // the version of this scene (the publishing stamps it into the address): to see on a phone whether an old copy runs
@@ -3959,6 +4123,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const knob = stickEl.querySelector("i");
     if (window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) stickEl.hidden = false;
     drive = { x: rover.position.x, z: rover.position.z, yaw: rover.rotation.y, v: 0, turn: 0, dist: 0, keys: new Set(), stick: { x: 0, y: 0 }, orbit: { az: 0, el: 0.3 }, goal, marker, drop, dropMark, cargo, load: 0, trips: 0, hud, phase: "go", drill: 0, told: 0, home: { pos: rover.position.clone(), rot: rover.rotation.clone() }, cam: camera.position.clone() };
+    drive.trail = fx.trail(rover.userData.hl ?? 2, rover.userData.hw ?? 1.6);
     const setStick = (ev) => {
       const r = stickEl.getBoundingClientRect();
       let dx = (ev.clientX - (r.left + r.width / 2)) / (r.width / 2);
@@ -4007,6 +4172,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     window.removeEventListener("keydown", d.onKey, true);
     window.removeEventListener("keyup", d.onKey, true);
     d.hud.remove();
+    d.trail?.dispose();
     scene.remove(d.marker);
     d.marker.traverse((o) => o.geometry?.dispose?.());
     d.cargo.removeFromParent();
@@ -4054,6 +4220,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     rover.position.set(d.x, (hf + hb + hl + hr) / 4, d.z);
     rover.rotation.set(-Math.atan2(hf - hb, 2 * HL), d.yaw, Math.atan2(hl - hr, 2 * HW), "YXZ");
     for (const w of rover.userData.wheels ?? []) w.rotation.x = d.dist / (rover.userData.wheelR ?? 0.62);
+    d.trail?.update(dt, d.x, d.z, fx, fz, d.v);
     // the camera behind and above
     const ca = Math.cos(d.orbit.az);
     const sa = Math.sin(d.orbit.az);
@@ -4120,8 +4287,16 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const ice = hasIce();
     const label =
       d.phase === "go" ? `${ice ? (d.trips ? DT.again : DT.go) : DT.goSurvey} · ${Math.round(dist)} m` : d.phase === "back" ? `${DT.back} · ${Math.round(dist)} m` : d.phase === "unload" ? `${DT.unload} ${Math.round((1 - d.load) * 100)} %` : d.phase === "drill" ? `${DT.drill} ${Math.round(d.drill * 100)} %` : ice ? (d.gained ? `${DT.done} ${DT.gain(live.iceTripDays)}` : DT.done) : DT.doneSurvey;
+    // on a phone one short line: what, how far, and the load ("Ice · 240 m · Load 45 %")
+    const SH = DRIVE_SHORT[lang] ?? DRIVE_SHORT.en;
+    const compactLabel = () => {
+      const m = `${Math.round(dist)} m`;
+      const head = d.phase === "go" ? `${ice ? SH.ice : SH.survey} · ${m}` : d.phase === "back" ? `${SH.base} · ${m}` : d.phase === "unload" ? `${SH.unload} · ${Math.round((1 - d.load) * 100)} %` : d.phase === "drill" ? `${SH.drill} · ${Math.round(d.drill * 100)} %` : `✓ ${SH.done}${ice && d.gained ? ` · +${live.iceTripDays} d` : ""}`;
+      return ice && d.phase !== "done" ? `${head} · ${SH.load} ${Math.round(d.load * 100)} %` : head;
+    };
+    const text = d.hud.classList.contains("compact") ? compactLabel() : label;
     const span = d.hud.querySelector(".moon-goal span");
-    if (span.textContent !== label) span.textContent = label;
+    if (span.textContent !== text) span.textContent = text;
     const arrow = d.hud.querySelector(".moon-arrow");
     arrow.style.visibility = d.phase === "go" || d.phase === "back" ? "visible" : "hidden";
     arrow.style.transform = `rotate(${Math.atan2(dx * -lx + dz * -lz, dx * fx + dz * fz)}rad)`;
@@ -4166,6 +4341,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       pos.fill(-1000);
       return {
         stop: () => (on = false),
+        setRate: (r) => (rate = r),
         update(dt) {
           if (on) acc += rate * dt;
           for (let i = 0; i < n && acc >= 1; i++) {
@@ -4388,10 +4564,50 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
         dispose: () => em.dispose(),
       });
     }
+    // the wake of a vehicle: a light veil of dust from the wheels and a few stones thrown up behind it. s is read at every spawn, so the caller
+    // only says where the vehicle is, which way it points and how fast it goes (no wind on the Moon: the dust flies in arcs and falls at once)
+    function trail(halfLen = 2, halfWidth = 1.6) {
+      const s = { x: 0, z: 0, fx: 0, fz: 1, v: 0 };
+      const at = (P, k, spread) => {
+        const side = R3(halfWidth * spread);
+        P[k] = s.x - s.fx * halfLen + s.fz * side;
+        P[k + 2] = s.z - s.fz * halfLen - s.fx * side;
+        P[k + 1] = groundY(P[k], P[k + 2]) + 0.25;
+      };
+      const dust = emitter({ n: 160, rate: 0, life: mars ? 2.4 : 1.7, size: mars ? 2.6 : 1.7, color: mars ? 0xb87a4e : 0xd8cfc0, opacity: 0.42, gravity: mars ? 1.2 : g0, spawn: (P, V, k) => {
+        at(P, k, 1);
+        const sp = Math.abs(s.v);
+        V[k] = -s.fx * sp * 0.3 + R3(0.5);
+        V[k + 1] = 0.6 + Math.random() * 1.2;
+        V[k + 2] = -s.fz * sp * 0.3 + R3(0.5);
+      } });
+      const stones = emitter({ n: 40, rate: 0, life: 1.6, size: 0.42, color: mars ? 0x8a5a3c : 0x9a9386, opacity: 1, gravity: g0 * 1.5, spawn: (P, V, k) => {
+        at(P, k, 0.9);
+        const sp = Math.abs(s.v);
+        V[k] = -s.fx * sp * 0.25 + R3(1.2);
+        V[k + 1] = 1.5 + Math.random() * 2.5;
+        V[k + 2] = -s.fz * sp * 0.25 + R3(1.2);
+      } });
+      return {
+        update(dt, x, z, fx, fz, v) {
+          Object.assign(s, { x, z, fx, fz, v });
+          const sp = Math.abs(v);
+          dust.setRate(sp > 0.8 ? Math.min(46, sp * 3.2) : 0);
+          stones.setRate(sp > 2.5 ? Math.min(5, sp * 0.3) : 0);
+          dust.update(dt);
+          stones.update(dt);
+        },
+        dispose() {
+          dust.dispose();
+          stones.dispose();
+        },
+      };
+    }
     return {
       set,
       repair,
       touch,
+      trail,
       clear,
       update(dt) {
         t += dt;

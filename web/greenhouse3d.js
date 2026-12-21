@@ -153,8 +153,8 @@ export function openGreenhouseIsland(lang, opts = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0d14);
-  scene.fog = new THREE.Fog(0x0a0d14, 22, 48);
+  scene.background = new THREE.Color(0x121823);
+  scene.fog = new THREE.Fog(0x121823, 26, 56);
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
   camera.position.set(-9, 4.2, 7.5);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -183,13 +183,13 @@ export function openGreenhouseIsland(lang, opts = {}) {
     soilWet: mat({ color: 0x2f2118, roughness: 1 }),
     box: mat({ color: 0xe9edf4, roughness: 0.5, metalness: 0.2 }),
     stem: mat({ color: 0x3f8a3a, roughness: 0.8 }),
-    leaf: mat({ color: 0x4fb04a, roughness: 0.7 }),
+    leaf: mat({ color: 0x5fae52, roughness: 0.75 }),
     fruit: mat({ color: 0xe84a3a, roughness: 0.45, emissive: 0x300800 }),
-    lamp: new THREE.MeshBasicMaterial({ color: 0xff9be8 }),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xfff0d8 }),
     tank: mat({ color: 0x9fd0ff, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.7 }),
   };
-  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2030, 0.55));
-  const key = new THREE.DirectionalLight(0xffffff, 0.5);
+  scene.add(new THREE.HemisphereLight(0xe6eeff, 0x3a3a44, 0.85));
+  const key = new THREE.DirectionalLight(0xffffff, 0.55);
   key.position.set(4, 9, 6);
   scene.add(key);
 
@@ -235,27 +235,33 @@ export function openGreenhouseIsland(lang, opts = {}) {
       const plants = [];
       for (let k = 0; k < 8; k++) {
         const p = new THREE.Group();
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1, 6), M.stem);
-        stem.position.y = 0.5;
+        // a tidy rosette: a short stem and two rings of leaves, evenly spaced (every plant the same, only a little turned)
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.5, 8), M.stem);
+        stem.position.y = 0.25;
         p.add(stem);
-        for (let j = 0; j < 5; j++) {
-          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), M.leaf);
-          leaf.scale.set(1.3, 0.35, 0.8);
-          const a = (j / 5) * Math.PI * 2 + rnd();
-          leaf.position.set(Math.cos(a) * 0.22, 0.25 + j * 0.16, Math.sin(a) * 0.22);
-          leaf.rotation.y = -a;
-          p.add(leaf);
+        const turn = rnd() * 0.6;
+        for (let ring = 0; ring < 2; ring++) {
+          for (let j = 0; j < 6; j++) {
+            const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), M.leaf);
+            leaf.scale.set(1.2, 0.3, 0.7);
+            const a = (j / 6) * Math.PI * 2 + turn + ring * 0.5;
+            const r = ring ? 0.12 : 0.24;
+            leaf.position.set(Math.cos(a) * r, 0.2 + ring * 0.17, Math.sin(a) * r);
+            leaf.rotation.y = -a;
+            leaf.rotation.z = ring ? 0.1 : 0.25;
+            p.add(leaf);
+          }
         }
         const fruits = new THREE.Group();
         for (let j = 0; j < 3; j++) {
           const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), M.fruit);
-          const a = rnd() * 6.28;
-          f.position.set(Math.cos(a) * 0.2, 0.35 + rnd() * 0.45, Math.sin(a) * 0.2);
+          const a = (j / 3) * 6.28 + 0.5;
+          f.position.set(Math.cos(a) * 0.17, 0.42 + (j % 2) * 0.06, Math.sin(a) * 0.17);
           fruits.add(f);
         }
         p.add(fruits);
         p.userData.fruits = fruits;
-        p.position.set(-1.8 + (k % 4) * 1.2 + (rnd() - 0.5) * 0.2, 0.74, (k < 4 ? -0.35 : 0.4) + (rnd() - 0.5) * 0.15);
+        p.position.set(-1.65 + (k % 4) * 1.1, 0.74, k < 4 ? -0.38 : 0.38);
         p.userData.phase = rnd() * 6.28;
         g.add(p);
         plants.push(p);
@@ -275,7 +281,7 @@ export function openGreenhouseIsland(lang, opts = {}) {
     }
   }
   for (const row of [-1, 1]) {
-    const pl = new THREE.PointLight(0xff8fe0, phone ? 18 : 26, 16, 1.6);
+    const pl = new THREE.PointLight(0xffe6c4, phone ? 14 : 20, 16, 1.6);
     pl.position.set(0, 3.4, row * 2.7);
     scene.add(pl);
   }
@@ -370,7 +376,7 @@ export function openGreenhouseIsland(lang, opts = {}) {
     for (const p of plantsAll) {
       const s = shown < 0.01 ? 0.001 : 0.12 + 0.88 * shown;
       p.scale.setScalar(s);
-      p.rotation.z = Math.sin(clock.t * 0.8 + p.userData.phase) * 0.03 * s;
+      p.rotation.z = Math.sin(clock.t * 0.5 + p.userData.phase) * 0.012 * s;
       p.userData.fruits.scale.setScalar(ripeShown);
       p.userData.fruits.visible = ripeShown > 0.02;
     }

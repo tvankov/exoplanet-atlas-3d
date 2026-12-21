@@ -238,7 +238,8 @@ function oceanMaterial() {
         vec2 ad = vec2(${AIR.dir.x.toFixed(4)}, ${AIR.dir.z.toFixed(4)});
         float along = dot(p, ad);
         float airD = length(p - ad * clamp(along, ${AIR.from.toFixed(1)}, ${AIR.to.toFixed(1)}));
-        ground = mix(ground, -20.0, smoothstep(230.0, 520.0, min(length(p), airD + 115.0)));
+        float ring = min(length(p), airD + 115.0);
+        ground = mix(ground, -20.0, smoothstep(200.0, 900.0, ring)); // (a long, soft slope: no ring of lighter water with an edge)
         float depth = max(0.0, -ground);
         vec3 deep = vec3(0.01, 0.09, 0.14);
         vec3 mid = vec3(0.02, 0.30, 0.36);
@@ -267,7 +268,11 @@ function oceanMaterial() {
         c = mix(c, vec3(0.96, 0.97, 0.95), foam * 0.9);
         // haze towards the horizon
         vec3 fog = mix(${HAZE}, vec3(0.05, 0.08, 0.18), uDark);
-        c = mix(c, fog, smoothstep(2500.0, 25000.0, length(vW.xz - uCam.xz)) * 0.8);
+        float away = length(vW.xz - uCam.xz);
+        c = mix(c, fog, smoothstep(2500.0, 25000.0, away) * 0.8);
+        // the lighter water round the island dissolves into a mist with the distance from the island, and the far sea ends in the haze completely
+        c = mix(c, fog, smoothstep(350.0, 2600.0, ring) * smoothstep(600.0, 6000.0, away) * 0.55);
+        c = mix(c, fog, smoothstep(16000.0, 29000.0, away));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
