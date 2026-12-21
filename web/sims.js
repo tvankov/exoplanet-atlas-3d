@@ -1345,6 +1345,14 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
             // dies while it is built, the mission is not lost (before, it was booked only when the base had been built)
             bookOnce();
             if (why !== "orbit") return refresh();
+            // only the relay on board: a satellite does not land. It swings into its orbit behind the Moon (or round Mars), and the rocket does
+            // not come down at the base (before, every mission start ended with a landing, also this one)
+            if (Object.entries(loading).filter(([, v]) => v > 0).every(([k]) => k === "relay")) {
+              const st = (id === "mars" ? MT.stories : STORY[lang] ?? STORY.en).relay;
+              return void import("./surveyscene.js")
+                .then((m) => new Promise((r) => setTimeout(r, 600)).then(() => m.playRelay({ lang, world: id, story: st, next: live.next(), onNext: live.toControl, onDone: refresh })))
+                .catch(refresh);
+            }
             const ready = new Promise((r) => (window.addEventListener("moonbase-ready", r, { once: true }), setTimeout(r, 14000)));
             // The scene of the rocket has closed itself; the scene of the Moon still has to be loaded and built (seconds, longer on a phone). Until it
             // is there the page showed the map: the flight seemed to fall out of the film. A black layer with the caption bridges the gap.

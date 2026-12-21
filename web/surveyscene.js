@@ -348,3 +348,198 @@ export function playSurvey({ lang = "en", onChoose, world = "moon" }) {
   frame();
   return { finish };
 }
+
+// Mission "radio bridge": the relay satellite does not land. The rocket of the mission start leaves it on its way, it brakes and swings into its
+// orbit behind the Moon (as Queqiao, 2018, round the point L2 beyond the far side), turns its dish to the Earth and links the far side to it.
+// (Before, the film of every mission start ended with a landing at the base, also for this one: a rocket that came down for a satellite.)
+// story: { k, t, l: [three lines] } (the texts of the mission in the language of the page); next: the name of the next goal or null;
+// onNext: to Mission Control; onDone: when the film is closed (in any way).
+const RELAY_UI = {
+  en: { close: "Close", next: "Next" },
+  de: { close: "Schließen", next: "Weiter" },
+  ja: { close: "閉じる", next: "次へ" },
+  bg: { close: "Затвори", next: "Напред" },
+};
+export function playRelay({ lang = "en", world = "moon", story, next = null, onNext, onDone }) {
+  const mars = world === "mars";
+  const ui = RELAY_UI[lang] ?? RELAY_UI.en;
+  const lines = story?.l ?? [];
+  const root = document.createElement("div");
+  root.className = "survey-scene relay-scene";
+  root.innerHTML = '<canvas></canvas><div class="survey-head"><small></small><b></b></div><button type="button" class="survey-skip"></button><div class="survey-cap"></div>';
+  document.body.append(root);
+  const canvas = root.querySelector("canvas");
+  root.querySelector(".survey-head small").textContent = story?.k ?? "";
+  root.querySelector(".survey-head b").textContent = story?.t ?? "";
+  const skip = root.querySelector(".survey-skip");
+  skip.textContent = ui.close;
+  const capEl = root.querySelector(".survey-cap");
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#000");
+  const camera = new THREE.PerspectiveCamera(45, 1, 1, 8000);
+  const R = 100;
+  const tex = new THREE.TextureLoader().load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+  globe.rotation.y = Math.PI; // (the near side, the middle of the picture, looks to the Earth on -x; behind the Moon the far side shows, with few dark seas)
+  scene.add(globe);
+  const sun = new THREE.DirectionalLight("#ffffff", 3);
+  sun.position.set(500, 160, 300);
+  scene.add(sun, new THREE.AmbientLight("#334", 0.6));
+  const sp = [];
+  for (let i = 0; i < 1800; i++) sp.push(...new THREE.Vector3().randomDirection().multiplyScalar(4000));
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#fff", size: 5, sizeAttenuation: false })));
+  // the Earth: far off, small and blue (not to scale: at its true distance, 110 Moon radii, it would be a dot in this picture)
+  const earthTex = new THREE.TextureLoader().load("textures/earth.jpg");
+  earthTex.colorSpace = THREE.SRGBColorSpace;
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(mars ? 6 : 26, 48, 32), new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.8, emissive: "#0a1a40", emissiveIntensity: 0.5 }));
+  earth.position.set(-1400, 0, 0); // (the Earth on -x: the far side of the Moon looks to +x)
+  scene.add(earth);
+  // the relay: a gold body, two solar wings and a big dish (the dish of Queqiao is 4.2 m wide, as wide as the body is long)
+  const sat = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: "#d9a441", metalness: 0.8, roughness: 0.35 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#23408a", metalness: 0.6, roughness: 0.4 });
+  sat.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 3), gold));
+  for (const sx of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 2.2), blue);
+    w.position.set(sx * 4.4, 0, 0);
+    sat.add(w);
+  }
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 12, 0, Math.PI * 2, 0, 0.9), new THREE.MeshStandardMaterial({ color: "#eef", metalness: 0.4, roughness: 0.3, side: THREE.DoubleSide }));
+  dish.rotation.x = Math.PI; // (the open side of the bowl points along -y of the group, then the group is turned to the Earth)
+  dish.position.set(0, 2.6, 0);
+  const dishArm = new THREE.Group();
+  dishArm.add(dish);
+  sat.add(dishArm);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#ffb36b", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flame.position.set(0, 0, 4);
+  flame.rotation.x = -Math.PI / 2;
+  sat.add(flame);
+  sat.scale.setScalar(3);
+  scene.add(sat);
+  // the links: dashes that run from the relay to the Earth, and from the far side up to the relay
+  const linkMat = (c) => new THREE.LineDashedMaterial({ color: c, dashSize: 14, gapSize: 10, transparent: true, opacity: 0 });
+  const toEarth = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7fd0ff"));
+  const toFar = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7dffb0"));
+  scene.add(toEarth, toFar);
+  const farSpot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 16, 12), new THREE.MeshBasicMaterial({ color: "#7dffb0", transparent: true, opacity: 0 }));
+  scene.add(farSpot);
+  const setLine = (line, a, b) => {
+    line.geometry.setFromPoints([a, b]);
+    line.computeLineDistances();
+  };
+
+  // the far side looks away from the Earth (+x): the relay circles beyond it, on a wide loop (the halo orbit) that keeps the Earth in sight past
+  // the rim of the Moon (the loop of Queqiao is even wider, several Moon radii)
+  const haloAt = (a) => new THREE.Vector3(R + 160, Math.sin(a) * 135, Math.cos(a) * 170);
+  const start = new THREE.Vector3(-700, 260, 620); // where it comes from: the way from the Earth
+  const farPoint = new THREE.Vector3(0.82, -0.3, 0.48).normalize().multiplyScalar(R + 0.8); // a place on the far side
+  farSpot.position.copy(farPoint);
+
+  const ease = (u) => u * u * (3 - 2 * u);
+  const clock = new THREE.Clock();
+  let t = 0;
+  let closed = false;
+  let beat = -1;
+  const lookAt = new THREE.Vector3();
+  const resize = () => {
+    const w = root.clientWidth, h = root.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener("resize", resize);
+  resize();
+  const caption = (text) => {
+    capEl.textContent = text;
+    capEl.classList.remove("pop");
+    void capEl.offsetWidth;
+    capEl.classList.add("pop");
+  };
+  let nextBtn = null;
+  function showEnd() {
+    if (nextBtn || !next) return;
+    nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "survey-go relay-next";
+    nextBtn.textContent = `${ui.next}: ${next} ›`;
+    nextBtn.addEventListener("click", () => (onNext?.(), finish()));
+    root.append(nextBtn);
+  }
+  function finish() {
+    if (closed) return;
+    closed = true;
+    cancelAnimationFrame(raf);
+    removeEventListener("resize", resize);
+    removeEventListener("keydown", onKey);
+    renderer.dispose();
+    globe.geometry.dispose();
+    tex.dispose();
+    earthTex.dispose();
+    root.remove();
+    onDone?.();
+  }
+  const onKey = (e) => e.key === "Escape" && finish();
+  addEventListener("keydown", onKey);
+  skip.addEventListener("click", finish);
+
+  const ARRIVE = 6; // seconds: from the way to the halo orbit, braking
+  let raf = 0;
+  const pos = new THREE.Vector3();
+  const frame = () => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, clock.getDelta());
+    t += dt;
+    earth.rotation.y += dt * 0.05;
+    const a0 = Math.PI * 0.85;
+    if (t < ARRIVE) {
+      // it comes in on a curve and brakes (the flame points forward, along its way)
+      const u = ease(t / ARRIVE);
+      pos.lerpVectors(start, haloAt(a0), u);
+      pos.z += Math.sin(u * Math.PI) * 120; // (a curve round the Moon, not a straight line)
+      sat.position.copy(pos);
+      sat.lookAt(haloAt(a0 + 0.3));
+      flame.visible = t > 1.2 && t < ARRIVE - 0.4;
+      flame.scale.set(1, 0.8 + Math.sin(t * 50) * 0.2, 1);
+    } else {
+      flame.visible = false;
+      sat.position.copy(haloAt(a0 + (t - ARRIVE) * 0.18));
+      // the dish turns to the Earth
+      const k = ease(Math.min(1, (t - ARRIVE) / 2));
+      const q0 = sat.quaternion.clone();
+      sat.lookAt(earth.position);
+      sat.rotateX(Math.PI / 2); // (the dish is on +y of the relay: it turns to the Earth)
+      const q1 = sat.quaternion.clone();
+      sat.quaternion.copy(q0).slerp(q1, Math.max(0.06, k));
+    }
+    // the links appear with the second and the third line
+    const l2 = Math.min(1, Math.max(0, (t - ARRIVE - 2) / 1.2));
+    const l3 = Math.min(1, Math.max(0, (t - ARRIVE - 5.4) / 1.2));
+    setLine(toEarth, sat.position, earth.position);
+    setLine(toFar, farPoint, sat.position);
+    toEarth.material.opacity = l2 * 0.9;
+    toFar.material.opacity = l3 * 0.9;
+    farSpot.material.opacity = l3 * (0.6 + 0.4 * Math.sin(t * 6));
+    // the captions: one line with every beat
+    const idx = t < ARRIVE + 2 ? 0 : t < ARRIVE + 5.4 ? 1 : 2;
+    if (idx !== beat && lines[idx]) ((beat = idx), caption(lines[idx]));
+    if (t > ARRIVE + 8.5) showEnd();
+    // the camera: wide at first (the Moon, the relay coming in), then behind the relay, with the Moon behind it
+    const cu = ease(Math.min(1, t / (ARRIVE + 2)));
+    const camFar = new THREE.Vector3(-150, 260, 1150);
+    const follow = sat.position.clone().normalize().multiplyScalar(0.75).add(new THREE.Vector3(0.25, 0.3, 0.55)).normalize();
+    const camNear = sat.position.clone().addScaledVector(follow, 420);
+    camera.position.lerpVectors(camFar, camNear, cu);
+    lookAt.lerpVectors(new THREE.Vector3(-60, 0, 0), sat.position.clone().multiplyScalar(0.65), cu);
+    camera.lookAt(lookAt);
+    renderer.render(scene, camera);
+  };
+  frame();
+  return { finish };
+}

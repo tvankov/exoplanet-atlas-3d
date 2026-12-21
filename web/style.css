@@ -9947,3 +9947,14 @@ button.ch-4 { --ch: 110, 240, 165; }
   color: #7cffb2;
   opacity: 1;
 }
+
+/* the film of the radio bridge (surveyscene.js playRelay): the button to the next goal at the end */
+.relay-scene .relay-next {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  animation: mb-next-in 0.6s ease both;
+}
