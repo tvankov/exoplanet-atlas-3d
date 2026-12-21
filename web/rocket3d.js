@@ -828,7 +828,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     message.hidden = false;
     // the start of a mission (mission control): after a moment in orbit the film goes on to the base (opts.mission.onDone)
     // film: a moment in orbit, then the way to the Moon (the Earth shrinks behind, the Moon grows ahead), then the base
-    if (film) setTimeout(() => startTransfer(p), 500);
+    // (at once: the half second in orbit showed the rocket lying on its side above the Earth, which looked like a sideways flight)
+    if (film) startTransfer(p);
   }
   // the way to the Moon. Not to scale (the real distance is 30 Earth diameters): the Moon is 27 Earth radii away and 0.27 of the Earth's size
   let trans = null; // { t, from, to, moon }
@@ -857,12 +858,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     rocket.rotateY(trans.t * 0.4); // slow roll
     const side = new THREE.Vector3().crossVectors(trans.dir, UP).normalize();
     const back = 7 + 25 * u; // the camera drops back a little as the speed grows
-    camera.position.copy(p).addScaledVector(trans.dir, -back).addScaledVector(side, 3.5).addScaledVector(UP, 2.2);
+    // right behind the rocket from the first picture on: it flies away from us, towards the Moon (with the camera 3.5 to the side, the rocket
+    // crossed the picture sideways in the first seconds)
+    camera.position.copy(p).addScaledVector(trans.dir, -back).addScaledVector(side, 0.5).addScaledVector(UP, 1.7);
     controls.target.copy(p).addScaledVector(trans.dir, 6);
     camera.lookAt(controls.target);
     earth.rotation.y += dt * 0.0015;
     clouds.rotation.y += dt * 0.0019;
-    fade.style.opacity = String(Math.max(0, (u - 0.9) / 0.1));
+    fade.style.opacity = String(Math.max(0, (u - 0.9) / 0.1, 1 - trans.t / 0.7)); // (out of the black of the cut, and into it at the end)
     if (u >= 1 && film) {
       film.finish("orbit");
       shut();

@@ -72,7 +72,7 @@ const TEXT = {
 const textOf = (lang) => TEXT[lang] ?? TEXT.en;
 
 const ease = (t) => t * t * (3 - 2 * t);
-const R_EARTH = 6371000;
+export const R_EARTH = 6371000;
 const bx = (w, h, d, material, x = 0, y = 0, z = 0, parent = null) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   m.position.set(x, y, z);
@@ -242,7 +242,7 @@ float n31(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 
              mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm3(vec3 p){ float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * n31(p); p *= 2.03; a *= 0.5; } return s; }
 `;
-function makeEarth(loader, sunUniform, hi) {
+export function makeEarth(loader, sunUniform, hi) {
   const root = new THREE.Group(); // rotates with the orbit
   const surfaceHolder = new THREE.Group(); // spins with the Earth
   root.add(surfaceHolder);
@@ -367,7 +367,7 @@ function makeEarth(loader, sunUniform, hi) {
 }
 
 // the reflections in the metal: black space, the bright Earth below, a very bright Sun
-function spaceEnv(renderer, sunDir) {
+export function spaceEnv(renderer, sunDir) {
   const room = new THREE.Scene();
   room.add(new THREE.Mesh(new THREE.SphereGeometry(100, 24, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide })));
   const earthBelow = new THREE.Mesh(new THREE.CircleGeometry(100, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.4, 0.8) }));

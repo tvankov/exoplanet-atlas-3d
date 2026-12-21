@@ -360,7 +360,9 @@ const RELAY_UI = {
   ja: { close: "閉じる", next: "次へ" },
   bg: { close: "Затвори", next: "Напред" },
 };
-export function playRelay({ lang = "en", world = "moon", story, next = null, onNext, onDone }) {
+export async function playRelay({ lang = "en", world = "moon", story, next = null, onNext, onDone }) {
+  // the textures of the workshops (crumpled foil, solar cells) and the Earth of the space station
+  const [shop, station, { sunBall }] = await Promise.all([import("./workshop3d.js"), import("./station3d.js"), import("./sunball.js")]);
   const mars = world === "mars";
   const ui = RELAY_UI[lang] ?? RELAY_UI.en;
   const lines = story?.l ?? [];
@@ -379,51 +381,163 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#000");
-  const camera = new THREE.PerspectiveCamera(45, 1, 1, 8000);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
   const R = 100;
-  const tex = new THREE.TextureLoader().load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
+  const loader = new THREE.TextureLoader();
+  // the light of the Sun comes from the side: the Earth and the Moon are half lit, the night side of the Earth shows its cities
+  const sunDir = new THREE.Vector3(0.35, 0.28, 0.9).normalize();
+  const tex = loader.load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // the photo is also the relief (bump): the rims of the craters catch the light at the edge of the shadow
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 160, 120), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.6, roughness: 1, metalness: 0 }));
   globe.rotation.y = Math.PI; // (the near side, the middle of the picture, looks to the Earth on -x; behind the Moon the far side shows, with few dark seas)
   scene.add(globe);
-  const sun = new THREE.DirectionalLight("#ffffff", 3);
-  sun.position.set(500, 160, 300);
-  scene.add(sun, new THREE.AmbientLight("#334", 0.6));
-  const sp = [];
-  for (let i = 0; i < 1800; i++) sp.push(...new THREE.Vector3().randomDirection().multiplyScalar(4000));
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#fff", size: 5, sizeAttenuation: false })));
-  // the Earth: far off, small and blue (not to scale: at its true distance, 110 Moon radii, it would be a dot in this picture)
-  const earthTex = new THREE.TextureLoader().load("textures/earth.jpg");
-  earthTex.colorSpace = THREE.SRGBColorSpace;
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(mars ? 6 : 26, 48, 32), new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.8, emissive: "#0a1a40", emissiveIntensity: 0.5 }));
-  earth.position.set(-1400, 0, 0); // (the Earth on -x: the far side of the Moon looks to +x)
-  scene.add(earth);
-  // the relay: a gold body, two solar wings and a big dish (the dish of Queqiao is 4.2 m wide, as wide as the body is long)
-  const sat = new THREE.Group();
-  const gold = new THREE.MeshStandardMaterial({ color: "#d9a441", metalness: 0.8, roughness: 0.35 });
-  const blue = new THREE.MeshStandardMaterial({ color: "#23408a", metalness: 0.6, roughness: 0.4 });
-  sat.add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 3), gold));
-  for (const sx of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 2.2), blue);
-    w.position.set(sx * 4.4, 0, 0);
-    sat.add(w);
+  const sun = new THREE.DirectionalLight("#fff6ea", 3.4);
+  sun.position.copy(sunDir).multiplyScalar(2000);
+  scene.add(sun, new THREE.AmbientLight("#223", 0.35));
+  // the sky: the Milky Way (a photo of the whole sky) and stars of many brightnesses and a little colour
+  const milky = new THREE.Mesh(new THREE.SphereGeometry(9000, 48, 24), new THREE.MeshBasicMaterial({ color: 0x5c5c5c, side: THREE.BackSide, depthWrite: false }));
+  scene.add(milky);
+  loader.load("textures/milkyway.jpg", (m) => {
+    m.colorSpace = THREE.SRGBColorSpace;
+    milky.material.map = m;
+    milky.material.needsUpdate = true;
+  });
+  const N = 3500;
+  const sp = new Float32Array(N * 3);
+  const sc = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(8000);
+    sp.set([v.x, v.y, v.z], i * 3);
+    const b = 0.25 + Math.pow(Math.random(), 2.4) * 1.1;
+    const warm = Math.random();
+    sc.set([b * (0.85 + warm * 0.15), b * 0.92, b * (1 - warm * 0.2)], i * 3);
   }
-  const dish = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 12, 0, Math.PI * 2, 0, 0.9), new THREE.MeshStandardMaterial({ color: "#eef", metalness: 0.4, roughness: 0.3, side: THREE.DoubleSide }));
-  dish.rotation.x = Math.PI; // (the open side of the bowl points along -y of the group, then the group is turned to the Earth)
-  dish.position.set(0, 2.6, 0);
-  const dishArm = new THREE.Group();
-  dishArm.add(dish);
-  sat.add(dishArm);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#ffb36b", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-  flame.position.set(0, 0, 4);
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.9, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })));
+  const sunDisc = sunBall(46);
+  sunDisc.position.copy(sunDir).multiplyScalar(6000);
+  scene.add(sunDisc);
+  // the Earth: the one of the space station (photos of NASA, clouds, the lights of the cities at night, the thin blue air at its edge),
+  // made small. Not to scale: at its true distance, 110 Moon radii, it would be a dot in this picture. (At Mars it is only a bright dot.)
+  const EARTH_AT = new THREE.Vector3(-1400, 0, 0); // (the Earth on -x: the far side of the Moon looks to +x)
+  const sunUniform = { value: sunDir.clone() };
+  let earth = null;
+  if (mars) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.MeshBasicMaterial({ color: "#9cc8ff" }));
+    dot.position.copy(EARTH_AT);
+    scene.add(dot);
+  } else {
+    earth = station.makeEarth(loader, sunUniform, false);
+    earth.root.scale.setScalar(44 / station.R_EARTH);
+    earth.root.position.copy(EARTH_AT);
+    earth.root.rotation.z = 0.41; // (its axis is tilted)
+    earth.surfaceHolder.rotation.y = 2.2; // (Europe and Africa on the day side)
+    scene.add(earth.root);
+  }
+  const earthPos = EARTH_AT;
+  // the relay, after Queqiao (2018): a box in gold foil, two wings of solar cells, a big umbrella dish of gold mesh on a short mast
+  // (4.2 m wide, wider than the box), its feed held by three struts, and the engine for the braking at the back
+  const env = station.spaceEnv(renderer, sunDir);
+  const goldT = shop.foilTexture(224, 168, 64, 11);
+  const blackT = shop.foilTexture(46, 47, 53, 37);
+  const goldR = shop.foilTexture(0, 0, 0, 12, true);
+  const foil = (map, rough) => new THREE.MeshStandardMaterial({ color: 0xffffff, map, bumpMap: map, bumpScale: 1.6, roughnessMap: goldR, metalness: 1, roughness: rough, envMap: env, envMapIntensity: 1.3 });
+  const M = {
+    gold: foil(goldT, 0.32),
+    black: foil(blackT, 0.6),
+    steel: new THREE.MeshStandardMaterial({ color: 0xa4a8ae, metalness: 0.9, roughness: 0.32, envMap: env }),
+    white: new THREE.MeshStandardMaterial({ color: 0xe9e9e4, metalness: 0.15, roughness: 0.45, envMap: env }),
+    solar: new THREE.MeshStandardMaterial({ map: shop.solarTexture(), metalness: 0.75, roughness: 0.18, emissive: 0x030a1c, envMap: env, envMapIntensity: 1.5 }),
+    back: new THREE.MeshStandardMaterial({ color: 0xb98a3e, metalness: 0.4, roughness: 0.5 }),
+    mesh: new THREE.MeshStandardMaterial({ color: 0xe2c27a, metalness: 0.85, roughness: 0.35, envMap: env, side: THREE.DoubleSide, envMapIntensity: 1.2 }),
+  };
+  M.solar.map.repeat.set(2, 2);
+  const sat = new THREE.Group();
+  const box = (w, h, d, m, x, y, z) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    sat.add(b);
+    return b;
+  };
+  const rod = (a, b, r, m) => {
+    const v = new THREE.Vector3().subVectors(b, a);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 8), m);
+    c.position.copy(a).addScaledVector(v, 0.5);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
+    sat.add(c);
+    return c;
+  };
+  box(2.2, 2, 2.2, M.gold, 0, 0, 0);
+  box(2.24, 0.16, 2.24, M.black, 0, 1.06, 0);
+  box(2.24, 0.16, 2.24, M.black, 0, -1.06, 0);
+  box(0.7, 0.5, 0.5, M.white, 0.6, 1.3, -0.6); // a star tracker
+  box(0.5, 0.4, 0.6, M.gold, -0.7, 1.28, 0.6);
+  // the wings: two panels each, on a yoke that turns them to the Sun (as on a real satellite: the cells always face the light)
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    rod(new THREE.Vector3(sx * 1.1, 0, 0), new THREE.Vector3(sx * 1.9, 0, 0), 0.07, M.steel);
+    const wing = new THREE.Group();
+    for (let k = 0; k < 2; k++) {
+      const x = sx * (2.95 + k * 2.05);
+      for (const [h, y, m] of [[0.06, 0.03, M.solar], [0.04, -0.03, M.back]]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(1.95 + (m === M.back ? 0.02 : 0), h, 1.7), m);
+        b.position.set(x, y, 0);
+        wing.add(b);
+      }
+    }
+    sat.add(wing);
+    wings.push(wing);
+  }
+  const sunLocal = new THREE.Vector3();
+  const turnWings = () => {
+    // the Sun in the frame of the relay; the wings turn round x, so only its part in the y-z plane counts
+    sunLocal.copy(sunDir).applyQuaternion(sat.quaternion.clone().invert());
+    const a = Math.atan2(sunLocal.z, sunLocal.y); // (the cells face +y)
+    for (const w of wings) w.rotation.x = a;
+  };
+  // the dish: a shallow bowl (a paraboloid), its ribs, the feed in front of it
+  const F = 1.3; // focal length
+  const DR = 2.6;
+  const prof = [];
+  for (let i = 0; i <= 16; i++) {
+    const r = (DR * i) / 16;
+    prof.push(new THREE.Vector2(r, (r * r) / (4 * F)));
+  }
+  const dishY = 1.7;
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), M.mesh);
+  bowl.position.y = dishY;
+  sat.add(bowl);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const pts = prof.map((q) => new THREE.Vector3(Math.cos(a) * q.x, dishY + q.y + 0.02, Math.sin(a) * q.x));
+    const rib = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.035, 5), M.white);
+    sat.add(rib);
+  }
+  rod(new THREE.Vector3(0, 1.1, 0), new THREE.Vector3(0, dishY, 0), 0.16, M.steel);
+  const feed = new THREE.Vector3(0, dishY + F, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.5;
+    rod(new THREE.Vector3(Math.cos(a) * DR * 0.62, dishY + (DR * 0.62) ** 2 / (4 * F), Math.sin(a) * DR * 0.62), feed, 0.03, M.white);
+  }
+  const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.42, 16), M.white);
+  horn.position.copy(feed);
+  sat.add(horn);
+  // the engine (on the side that points ahead while it brakes: +z of the relay) and its flame
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, 0.6, 16, 1, true), M.steel);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.set(0, 0, 1.4);
+  sat.add(nozzle);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: "#ffc38a", transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flame.position.set(0, 0, 3.3);
   flame.rotation.x = -Math.PI / 2;
   sat.add(flame);
-  sat.scale.setScalar(3);
+  sat.scale.setScalar(3.4);
   scene.add(sat);
-  // the links: dashes that run from the relay to the Earth, and from the far side up to the relay
+  // the links: dashes from the relay to the Earth, and from the far side up to the relay
   const linkMat = (c) => new THREE.LineDashedMaterial({ color: c, dashSize: 14, gapSize: 10, transparent: true, opacity: 0 });
   const toEarth = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7fd0ff"));
   const toFar = new THREE.Line(new THREE.BufferGeometry(), linkMat("#7dffb0"));
@@ -438,7 +552,8 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
   // the far side looks away from the Earth (+x): the relay circles beyond it, on a wide loop (the halo orbit) that keeps the Earth in sight past
   // the rim of the Moon (the loop of Queqiao is even wider, several Moon radii)
   const haloAt = (a) => new THREE.Vector3(R + 160, Math.sin(a) * 135, Math.cos(a) * 170);
-  const start = new THREE.Vector3(-700, 260, 620); // where it comes from: the way from the Earth
+  // where it comes from: at the Moon from close to the Earth (the opening shot looks past the Earth to the Moon), at Mars from far off
+  const start = mars ? new THREE.Vector3(-700, 260, 620) : EARTH_AT.clone().add(new THREE.Vector3(90, 18, 30));
   const farPoint = new THREE.Vector3(0.82, -0.3, 0.48).normalize().multiplyScalar(R + 0.8); // a place on the far side
   farSpot.position.copy(farPoint);
 
@@ -481,7 +596,10 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
     renderer.dispose();
     globe.geometry.dispose();
     tex.dispose();
-    earthTex.dispose();
+    env.dispose();
+    for (const m of Object.values(M)) (m.map?.dispose(), m.dispose());
+    milky.material.map?.dispose();
+    scene.traverse((o) => o.geometry?.dispose());
     root.remove();
     onDone?.();
   }
@@ -489,20 +607,24 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
   addEventListener("keydown", onKey);
   skip.addEventListener("click", finish);
 
-  const ARRIVE = 6; // seconds: from the way to the halo orbit, braking
+  const ARRIVE = mars ? 6 : 8; // seconds: from the way to the halo orbit, braking (at the Moon from the Earth: a little longer)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
   let raf = 0;
   const pos = new THREE.Vector3();
   const frame = () => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, clock.getDelta());
     t += dt;
-    earth.rotation.y += dt * 0.05;
+    if (earth) earth.surfaceHolder.rotation.y += dt * 0.02;
     const a0 = Math.PI * 0.85;
     if (t < ARRIVE) {
       // it comes in on a curve and brakes (the flame points forward, along its way)
       const u = ease(t / ARRIVE);
       pos.lerpVectors(start, haloAt(a0), u);
-      pos.z += Math.sin(u * Math.PI) * 120; // (a curve round the Moon, not a straight line)
+      // (a curve, not a straight line: from the Earth it arcs over the Moon, it must not cut through it)
+      if (mars) pos.z += Math.sin(u * Math.PI) * 120;
+      else pos.add(new THREE.Vector3(0, 240, 140).multiplyScalar(Math.sin(u * Math.PI)));
       sat.position.copy(pos);
       sat.lookAt(haloAt(a0 + 0.3));
       flame.visible = t > 1.2 && t < ARRIVE - 0.4;
@@ -513,15 +635,16 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
       // the dish turns to the Earth
       const k = ease(Math.min(1, (t - ARRIVE) / 2));
       const q0 = sat.quaternion.clone();
-      sat.lookAt(earth.position);
+      sat.lookAt(earthPos);
       sat.rotateX(Math.PI / 2); // (the dish is on +y of the relay: it turns to the Earth)
       const q1 = sat.quaternion.clone();
       sat.quaternion.copy(q0).slerp(q1, Math.max(0.06, k));
     }
+    turnWings();
     // the links appear with the second and the third line
     const l2 = Math.min(1, Math.max(0, (t - ARRIVE - 2) / 1.2));
     const l3 = Math.min(1, Math.max(0, (t - ARRIVE - 5.4) / 1.2));
-    setLine(toEarth, sat.position, earth.position);
+    setLine(toEarth, sat.position, earthPos);
     setLine(toFar, farPoint, sat.position);
     toEarth.material.opacity = l2 * 0.9;
     toFar.material.opacity = l3 * 0.9;
@@ -530,14 +653,18 @@ export function playRelay({ lang = "en", world = "moon", story, next = null, onN
     const idx = t < ARRIVE + 2 ? 0 : t < ARRIVE + 5.4 ? 1 : 2;
     if (idx !== beat && lines[idx]) ((beat = idx), caption(lines[idx]));
     if (t > ARRIVE + 8.5) showEnd();
-    // the camera: wide at first (the Moon, the relay coming in), then behind the relay, with the Moon behind it
+    // the camera. At the Moon it rides with the relay from the start: behind it, past the Earth, towards the Moon; at Mars it is wide at first.
+    // At the end it is behind the relay, with the Moon behind it.
     const cu = ease(Math.min(1, t / (ARRIVE + 2)));
-    const camFar = new THREE.Vector3(-150, 260, 1150);
     const follow = sat.position.clone().normalize().multiplyScalar(0.75).add(new THREE.Vector3(0.25, 0.3, 0.55)).normalize();
-    const camNear = sat.position.clone().addScaledVector(follow, 420);
+    const camNear = sat.position.clone().addScaledVector(follow, mars ? 420 : 240);
+    const camFar = mars ? new THREE.Vector3(-150, 260, 1150) : sat.position.clone().add(new THREE.Vector3(-350, 42, 60));
     camera.position.lerpVectors(camFar, camNear, cu);
-    lookAt.lerpVectors(new THREE.Vector3(-60, 0, 0), sat.position.clone().multiplyScalar(0.65), cu);
+    const lookFar = mars ? new THREE.Vector3(-60, 0, 0) : sat.position.clone().lerp(new THREE.Vector3(0, 0, 0), 0.35);
+    lookAt.lerpVectors(lookFar, sat.position.clone().multiplyScalar(mars ? 0.65 : 0.75), cu);
     camera.lookAt(lookAt);
+    camera.updateMatrixWorld();
+    if (earth) earth.uSunView.value.copy(sunDir).transformDirection(camera.matrixWorldInverse); // (the night lights: where the Sun is not)
     renderer.render(scene, camera);
   };
   frame();
