@@ -152,6 +152,10 @@ const SCENES = [
   { id: "workshop", label: "Rover workshop", tab: 3, card: "Rover-Werkstatt", visits: 2, wait: 9000 },
   { id: "station", label: "Space station", tab: 3, card: "Raumstation", visits: 2, wait: 9000 },
   { id: "moonbase", label: "Moon base workshop", tab: 3, card: "Mondbasis", visits: 2, wait: 15000 },
+  // scenes that the game starts from a flow (the greenhouse from a card of the base, the relay and the landing site from Mission Control): started here directly
+  { id: "greenhouse", label: "Greenhouse inside", tab: 1, run: `import("./greenhouse3d.js").then((m) => m.openGreenhouseIsland("de", { onClose() {} }))`, closeSel: ".island-close", visits: 2, wait: 8000 },
+  { id: "relay", label: "Relay satellite scene", tab: 1, run: `import("./surveyscene.js").then((m) => m.playRelay({ lang: "de", world: "moon", story: { k: "Test", t: "Relay", l: [] }, onDone() {} }))`, closeSel: ".survey-skip", visits: 2, wait: 8000 },
+  { id: "survey", label: "Landing site scene", tab: 1, run: `import("./surveyscene.js").then((m) => m.playSurvey({ lang: "de", world: "moon", onChoose() {} }))`, closeSel: ".survey-skip", visits: 2, wait: 8000 },
 ];
 const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
@@ -249,7 +253,9 @@ async function visitScene(sc, visit) {
     click(/Simulationen/, "[role=tab],button"); await w(2000);
     click(/Überspringen|Skip/);
     ${
-      sc.open === "live"
+      sc.run
+        ? `await ${sc.run}; return "ok";`
+        : sc.open === "live"
         ? `const see = document.querySelector(".sims-see"); if (!see) return "no .sims-see button"; see.click(); return "ok";`
         : `const card = [...document.querySelectorAll(".sims-card")].find((b) => b.textContent.includes(${JSON.stringify(sc.card)})); if (!card) return "no card ${sc.card}"; card.click(); return "ok";`
     }
@@ -266,7 +272,7 @@ async function visitScene(sc, visit) {
   const rows = JSON.parse((await run(`localStorage.getItem("memlog") ?? "[]"`)) || "[]").filter((l) => l.includes(` ${sc.id} `) || l.includes(` ${sc.id}\n`) || new RegExp(` ${sc.id}( |$)`).test(l));
   const opening = await run(`localStorage.getItem("memlog-open")`);
   if (rows.length < 3) console.log("  debug: log =", JSON.stringify((JSON.parse((await run(`localStorage.getItem(\"memlog\") ?? \"[]\"`)) || "[]").slice(-4))), "| island:", await run(`!!document.querySelector(\".island\")`), "| canvases:", await run(`document.querySelectorAll(\"canvas\").length`), "| text:", (await run(`document.body.innerText.slice(0, 160).replace(/\\s+/g, \" \")`)));
-  await run(`document.querySelector(".island-close")?.click(); true`);
+  await run(`document.querySelector(${JSON.stringify(sc.closeSel ?? ".island-close")})?.click(); true`);
   await sleep(6000); // (the small 3D pictures of the workshops end their loop only 4 seconds after they left the page)
   const marker = await run(`localStorage.getItem("memlog-open")`);
   // the JS memory after a forced clean-up (what stays here is held by something: a leak, not a late garbage collector)
