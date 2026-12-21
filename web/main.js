@@ -34,7 +34,7 @@ import {
   boardSeconds, filmSeconds, lorentz, solveIntercept, spectralClass,
 } from "./travel.js";
 import { buildStory, duration, planetType, PLANET_TYPES, slug, solarName, UI } from "./story.js";
-import { memReport } from "./memlog.js";
+import { memReport, memWatch } from "./memlog.js";
 memReport(); // (a note if the last visit of a heavy scene ended with the page closed by the system)
 
 const DEFAULT_RADIUS = 1; // solar radii, display only, used where st_rad is missing
@@ -5184,9 +5184,19 @@ function releaseMap() {
   composer.renderTarget1.dispose();
   composer.renderTarget2.dispose();
 }
+let menuStop = null;
 function animate() {
   stepOrbitsAway();
   requestAnimationFrame(animate);
+  // the menu ("Mein Universum") on a phone: the map behind it is not drawn (it was drawn at full size with bloom and 4x smoothing under the list,
+  // and the page was closed by the system there); the log of the memory runs while the menu is open
+  const menuOpen = PHONE_GPU && !!document.getElementById("profile-panel") && !document.getElementById("profile-panel").hidden;
+  if (menuOpen && !menuStop) menuStop = memWatch("menu", renderer);
+  else if (!menuOpen && menuStop) (menuStop(), (menuStop = null));
+  if (menuOpen) {
+    lastFrame = performance.now() / 1000;
+    return;
+  }
   if (window.__hero?.open) return; // the first screen (hero.js) covers the map: nothing to draw behind it
   if (mapCovered(performance.now() / 1000)) {
     lastFrame = performance.now() / 1000; // (so the first frame after it has a small step)
