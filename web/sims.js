@@ -384,7 +384,7 @@ const withMars = (p, mt) => ({ ...p, mars: { ...p.mars, steps: { ...p.mars.steps
 // the cargo items of a programme: on Mars the car is a pressurised rover, the plant makes methane, and there is the oxygen plant
 const cargoOf = (p, id, mt) => (id === "mars" ? { ...p.cargo, items: { ...p.cargo.items, ...mt.items } } : { ...p.cargo, items: { ...p.cargo.items, oxygen: mt.items.oxygen } });
 const baseOpen = {}; // which cards of bases the visitor closed (outlives the drawing)
-const TABS4 = { en: ["Base", "Launch pad", "Workshop"], de: ["Basis", "Startrampe", "Werkstatt"], ja: ["基地", "発射台", "工房"], bg: ["База", "Стартова площадка", "Работилница"] };
+const TABS4 = { en: ["Base", "Spaceport", "Workshop"], de: ["Basis", "Raumhafen", "Werkstatt"], ja: ["基地", "宇宙港", "工房"], bg: ["База", "Космодрум", "Работилница"] };
 const CHAPTERS = [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "ice"]], ["life", ["ltv", "farm"]], ["research", ["scope"]], ["leap", ["fuel"]]];
 // the Mars programme: the chapters of the Moon, and at the end the way home (on Mars the propellant is for the flight back)
 const CHAPTERS_OF = { moon: CHAPTERS, mars: [["contact", ["rocket", "relay", "survey"]], ["foothold", ["rover", "base"]], ["survive", ["power", "oxygen", "ice"]], ["life", ["ltv", "farm"]], ["home", ["fuel"]]] };
@@ -646,7 +646,7 @@ export function simsArea({ lang, explorer, el, button, rerender, paths = [], ope
   const programmes = el("div", "sims-menu");
   const free = el("div", "sims-menu");
   const base = el("div", "sims-menu sims-base"); // the base: live view, report, warnings
-  const ramp = el("div", "sims-menu sims-ramp"); // the launch pad: cargo and start, the depot, the own missions
+  const ramp = el("div", "sims-menu sims-ramp"); // the spaceport (once "launch pad"): cargo and start, the depot, the own missions
   // to the launch pad, with the card of the cargo in view (the tab is kept, so a drawing anew of the area stays there)
   const toRamp = () => {
     localStorage.setItem(MENU_KEY, "2");
@@ -726,7 +726,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         }
         if (step.stage === "send") {
           // built, now it has to go: the loading list is filled with this mission and opened (the flight itself is started by hand)
-          localStorage.setItem(MENU_KEY, "2"); // (the launch pad stays the open tab when the area is drawn anew)
+          localStorage.setItem(MENU_KEY, "2"); // (the spaceport stays the open tab when the area is drawn anew)
           const big = 1e9; // (the list holds it to what is left to send)
           const want = step.item ? { [step.item]: 1 } : { crew: big, modules: big, solar: big, battery: big, supply: big }; // (with the stock: a crew that lands without food and water loses health from the first day)
           // (the area may be drawn again at once by the change of the log, before the lines below: so the card is marked as open first)
@@ -1196,7 +1196,7 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
         });
         drawLoad();
       });
-      // (with Mars open there are two cargo cards on the launch pad: the title says which programme)
+      // (with Mars open there are two cargo cards in the spaceport: the title says which programme)
       loadHead.replaceChildren(el("strong", "", LOCKED.has("mars") ? ld.head : `${ld.head} · ${plan[id].title}`), fillBtn);
       if (rockets.length) {
         // which rocket: one of the saved ones, with its payload and whether it has the speed for the way
