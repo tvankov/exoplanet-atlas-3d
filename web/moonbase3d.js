@@ -2513,6 +2513,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       current.dur = DEV ? 0.5 : 1.15;
       current.from = ship.fin.clone().add(new THREE.Vector3(0, Math.min(8, Math.max(2.5, (ship.g.userData.nozzleY ?? 1) * 1.6)), 0)); // (the hatch of the ship)
       current.hop = Math.min(9, 2 + current.from.distanceTo(p.fin) * 0.12);
+      // the moon car with its film: only down to the foot of the ship, it drives the rest itself (see startStory)
+      current.to = p.key === "ltv" && live?.stories?.ltv ? ship.fin.clone().add(p.fin.clone().sub(ship.fin).setY(0).setLength(12)).setY(p.fin.y) : p.fin;
       p.g.position.copy(current.from);
       p.g.scale.setScalar(0.3);
     } else if (p.kind === "land") current.dur = DEV ? 1 : 2.6;
@@ -2552,7 +2554,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     if (!story) return;
     scene.remove(story.light);
     story.light.dispose?.();
-    if (story.car) story.car.position.copy(story.carFin);
+    if (story.car) (story.car.position.copy(story.carFin), (story.car.rotation.y = story.carRot));
     storyUi.hidden = true;
     controls.enabled = true;
     story = null;
@@ -2573,7 +2575,11 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     scene.add(light);
     const dx = camera.position.x - target.x;
     const dz = camera.position.z - target.z;
-    story = { id, data, node, t: 0, target, size, dist: 0, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin: node.position.clone() };
+    // the moon car drives off the rocket to its place (it was unloaded at the foot of the ship; before, it jumped 55 m away and came from there)
+    const carPart = id === "ltv" ? parts.find((q) => q.g === node) : null;
+    const carFin = carPart ? carPart.fin.clone() : node.position.clone();
+    const carFrom = node.position.distanceTo(carFin) > 1 ? node.position.clone() : carFin.clone().add(new THREE.Vector3(-46, 0, -30));
+    story = { id, data, node, t: 0, target, size, dist: 0, light, ang0: Math.atan2(dz, dx), beat: -1, car: id === "ltv" ? node : null, carFin, carFrom, carRot: node.rotation.y };
     const [kick, title] = storyUi.querySelectorAll("small, b");
     kick.textContent = data.k;
     title.textContent = data.t;
@@ -2590,7 +2596,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const lines = S.data.l;
     const total = 1.2 + lines.length * 3.4 + 1.6;
     const ang = S.ang0 + S.t * 0.14;
-    const r0 = Math.min(46, Math.max(24, S.size * 1.2 + 12));
+    const r0 = Math.min(80, Math.max(24, S.size * 1.2 + 12)); // (a big part, the greenhouse: the camera stays far enough to see it whole)
     const r = Math.max(r0 * 0.6, r0 - S.t * 1.1);
     const want = new THREE.Vector3(S.target.x + Math.cos(ang) * r, S.target.y + 6 + 2.5 * Math.sin(S.t * 0.6), S.target.z + Math.sin(ang) * r);
     // the camera never goes through the buildings: a ray from the part to the wanted place; where something else stands in the way, the camera
@@ -2632,9 +2638,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     // the moon car drives in from far away during the first seconds
     if (S.car) {
       const u = Math.min(1, S.t / 6);
-      const k = 1 - u * u * (3 - 2 * u);
-      S.car.position.set(S.carFin.x - 46 * k, S.carFin.y, S.carFin.z - 30 * k);
-      S.car.rotation.y = Math.atan2(46, 30) * (u < 1 ? 1 : 0) + (u < 1 ? 0 : 0.7);
+      S.car.position.lerpVectors(S.carFrom, S.carFin, u * u * (3 - 2 * u));
+      S.car.position.y = groundY(S.car.position.x, S.car.position.z) + (S.carFin.y - groundY(S.carFin.x, S.carFin.z));
+      S.car.rotation.y = u < 1 ? Math.atan2(S.carFin.x - S.carFrom.x, S.carFin.z - S.carFrom.z) : S.carRot;
     }
     if (S.t > total) endStory();
   }
@@ -2735,7 +2741,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const p = c.p;
     if (c.unload) {
       const e = ease(t);
-      p.g.position.lerpVectors(c.from, p.fin, e);
+      p.g.position.lerpVectors(c.from, c.to, e);
       p.g.position.y += Math.sin(t * Math.PI) * c.hop;
       p.g.scale.setScalar(0.3 + 0.7 * Math.min(1, t * 1.6));
     } else if (p.kind === "land") {
@@ -2761,7 +2767,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       if (c.ship) landDone();
       if (p.key === "ship" && live?.makeShip) liftWait = { p, t: 0 }; // the rocket of the film: the cargo is unloaded, then it flies home
       p.state = "placed";
-      p.g.position.copy(p.fin);
+      p.g.position.copy(c.unload ? c.to : p.fin);
       p.g.scale.set(1, 1, 1);
       p.g.userData.deploy?.(1);
       flame.visible = false;
