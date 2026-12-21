@@ -2557,13 +2557,18 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     const bank = m && moundGroup?.children[+m[1] + 1]; // (child 0 is the bank of the hub)
     if (bank) bank.visible = false;
   };
-  function buildParts(design) {
+  // The parts are made one section after the other (a generator: buildParts below runs it at once, or one section per frame during the flight
+  // down, so that the scene opens with the ground and the sky and the base grows into it; a phone, which held the rocket scene and this one
+  // at the same time and built everything in one go, ran out of memory and closed the page)
+  function* buildPartsGen(design) {
     stopDrive();
     for (const p of parts) disposeGroup(p.g);
     parts = [];
     anchors = {};
     moundGroup?.removeFromParent();
+    const hideKeys = live?.before && !seen && JSON.stringify(live.before) !== JSON.stringify(liveHave()) ? newKeys(live.before, liveHave()) : null;
     const add = (g, step, kind, extra = {}) => {
+      if (hideKeys && extra.key && hideKeys.has(extra.key)) g.visible = false; // (what this flight brings stays out of the first pictures)
       base.add(g);
       parts.push({ g, step, kind, fin: g.position.clone(), state: "hidden", ...extra });
       return g;
@@ -2593,6 +2598,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       crates.position.set(22, groundY(22, 24), 24);
       add(crates, 0, "land", { key: "supply" });
     }
+    yield;
     // 2
     if (!live || design.areaM2 > 0) anchors.solar = add(makeSolarField(design.areaM2), 1, "deploy", { key: "solar" });
     if (!live || design.batteryKwh > 0) {
@@ -2601,6 +2607,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       add(bat, 1, "land", { key: "bat" });
     }
     if (design.reactor) anchors.reactor = add(makeReactor(), 1, "land", { key: "reactor" });
+    yield;
     // 3
     const lived = !live || design.modules > 0; // live: nobody lives there before the first module has landed
     if (lived) anchors.hub = add(makeHub(), 2, "land", { key: "hub" });
@@ -2611,6 +2618,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       m.position.y = R;
       (anchors.modules ??= []).push(add(m, 2, "land", { key: `mod${i}` }));
     }
+    yield;
     // 4: the dust over the hub and the modules
     if (lived && design.coverM > 0.05) {
       moundGroup = new THREE.Group();
@@ -2626,6 +2634,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       moundGroup.visible = dustOn;
       add(moundGroup, 3, "grow", { key: "dust" }); // (a key of its own: with a new module the heap grows after the landing, not before it, alone on the ground)
     }
+    yield;
     // 5
     if (lived) {
       add(makeAirlock(), 4, "land", { key: "hub" });
@@ -2636,6 +2645,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       anchors.mine = add(makeMine(), 4, "land", { key: "mine" });
       anchors.excavator = add(makeExcavator(), 4, "land", { key: "excavator" }); // (the digger is a machine of its own)
     }
+    yield;
     // 6
     if (lived) add(makeDish(), 5, "land", { key: "hub" });
     rover = !live || (liveHave().rover ?? 0) > 0 ? add(makeRover(), 5, "land", { key: "rover" }) : null;
@@ -2666,6 +2676,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       plant.rotation.y = 0.4;
       anchors.plant = add(plant, 5, "land", { key: "plant" });
     }
+    yield;
     const crew = new THREE.Group();
     for (let i = 0; i < Math.min(design.crew, 8); i++) {
       const a = makeAstronaut(i);
@@ -2703,6 +2714,23 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     }
   }
 
+  let building = null; // the sections of a base that is still being made (see buildPartsGen)
+  function buildParts(design, staged = false) {
+    building = null;
+    const it = buildPartsGen(design);
+    if (staged) {
+      building = it;
+      stepBuild();
+    } else for (const _ of it);
+  }
+  function stepBuild() {
+    if (!building) return;
+    if (building.next().done) building = null;
+    else renderer.compileAsync?.(scene, camera)?.catch?.(() => {}); // (the new shaders are made ready without a stop in the flight)
+  }
+  const flushBuild = () => {
+    while (building) stepBuild();
+  };
   // ---- state of the guide and the animation of the parts
   let step = 0;
   let queue = [];
@@ -3185,6 +3213,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const introStart = START.clone();
   let introAt = (u) => camera.position.lerpVectors(START, HOME, ease(u));
   const finishIntro = () => {
+    flushBuild(); // (the base is complete when the flight ends or is skipped)
     intro.done = true;
     if (onMare) ((camera.fov = introFov), camera.updateProjectionMatrix());
     speakStep(); // the guide reads by itself on arrival (only while the voice switch of the page is on)
@@ -3278,7 +3307,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       design = d;
       analysis = r;
       if (test) endTest(true);
-      buildParts(live ? liveDesign(d) : d);
+      buildParts(live ? liveDesign(d) : d, !!live && !intro.done && !reducedMotion);
     },
     check(ok, text) {
       // the film is over and the mission is judged: a miss is told on red, as the blackout is
@@ -4726,6 +4755,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
   const frameInner = () => {
     if (!running) return;
+    stepBuild(); // (one section of the base per frame, also while the map is still diving)
     if (!intro.began || paused) return void requestAnimationFrame(frame); // from the map: the base waits hidden (or another scene stands on top)
     const dt = Math.min(DEV ? 1 : 0.05, clock.getDelta());
     faceNames(anchors.lander?.userData.rocket, camera); // (the name on the ship turns to the camera)
@@ -4796,8 +4826,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   requestAnimationFrame(frame);
   // from the map the world is made ready first, and the flight of the map hands over to the camera with its own speed
   mapGate(opts, {
-    compile: () => renderer.compileAsync?.(scene, camera),
-    warm: () => renderer.render(scene, camera),
+    // the base is made frame by frame (stepBuild); the gate waits for it (at most the 2.5 s it grants), then the shaders are made ready
+    compile: () => new Promise((done) => { const t = setInterval(() => { if (!building) (clearInterval(t), done(renderer.compileAsync?.(scene, camera))); }, 50); }),
+    warm: () => (flushBuild(), renderer.render(scene, camera)),
     begin: (rate) => {
       if (rate && !intro.done) {
         earthLook = false;
@@ -4811,6 +4842,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   });
 
   const shut = () => {
+    building = null;
     document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     stopReading();
     running = false;
