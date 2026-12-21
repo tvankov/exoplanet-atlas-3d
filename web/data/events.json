@@ -5,6 +5,8 @@
     "imo2026": { "name": "IMO Meteor Shower Calendar 2026, edited by Jürgen Rendtel", "url": "https://www.imo.net/the-2026-meteor-shower-calendar-is-here/" },
     "imo2027": { "name": "IMO Meteor Shower Calendar 2027, edited by Jürgen Rendtel", "url": "https://www.imo.net/meteor-shower-calendar-2027/" },
     "nasa-se": { "name": "Eclipse Predictions by Fred Espenak, NASA's GSFC (Solar Eclipses 2021 to 2030)", "url": "https://eclipse.gsfc.nasa.gov/SEdecade/SEdecade2021.html" },
+    "pointdynamics": { "name": "Planet oppositions 2026 to 2027 (Astronomy Engine ephemerides, dates cross-checked with In-The-Sky.org)", "url": "https://space.pointdynamics.com/oppositions/" },
+    "wiki-future": { "name": "List of future astronomical events (Wikipedia)", "url": "https://en.wikipedia.org/wiki/List_of_future_astronomical_events" },
     "nasa-le": { "name": "Eclipse Predictions by Fred Espenak, NASA's GSFC (Lunar Eclipses 2021 to 2030)", "url": "https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html" }
   },
   "events": [
@@ -142,6 +144,30 @@
       "text": {
         "en": "A small shower of about 10 meteors per hour, expected at its maximum on 23 December at 04:00 UT, with good moon conditions this year.",
         "de": "Ein kleiner Strom von etwa 10 Sternschnuppen pro Stunde, das Maximum wird am 23. Dezember um 04:00 UT erwartet, mit günstigen Mondverhältnissen in diesem Jahr."
+      }
+    },
+    {
+      "id": "jupiter-opposition-2027", "kind": "planet", "date": "2027-02-11", "certainty": "calculated", "source": "pointdynamics", "target": "Jupiter",
+      "title": { "en": "Jupiter at opposition", "de": "Jupiter in Opposition" },
+      "text": {
+        "en": "The Earth passes between the Sun and Jupiter, so the planet stands opposite the Sun: it rises at sunset, is up all night and shines at its brightest of the year, magnitude about -2.6, brighter than any star. It is then 4.36 AU (about 652 million km) from us, in the constellation Leo. Even small binoculars show its four big moons as tiny points in a line.",
+        "de": "Die Erde zieht zwischen Sonne und Jupiter hindurch, der Planet steht der Sonne gegenüber: Er geht bei Sonnenuntergang auf, ist die ganze Nacht zu sehen und leuchtet so hell wie sonst nie im Jahr, etwa Größe -2,6, heller als jeder Stern. Er ist dann 4,36 AE (rund 652 Millionen km) von uns entfernt, im Sternbild Löwe. Schon ein kleines Fernglas zeigt seine vier großen Monde als winzige Punkte in einer Reihe."
+      }
+    },
+    {
+      "id": "mars-opposition-2027", "kind": "planet", "date": "2027-02-19", "certainty": "calculated", "source": "pointdynamics", "target": "Mars",
+      "title": { "en": "Mars at opposition", "de": "Mars in Opposition" },
+      "text": {
+        "en": "Eight days after Jupiter, Mars also stands opposite the Sun, in Leo next to Jupiter's region of the sky. It happens about every 26 months, but this one is far from the best: Mars is still 0.68 AU (about 101 million km) away and reaches magnitude about -1.2. In 2003 it came to 55 million km, the closest in almost 60,000 years. A telescope shows only a small disc, but the orange dot is easy to see.",
+        "de": "Acht Tage nach Jupiter steht auch Mars der Sonne gegenüber, im Löwen, nicht weit von Jupiter am Himmel. Das geschieht etwa alle 26 Monate, doch diese Opposition ist weit von der besten entfernt: Mars ist noch 0,68 AE (rund 101 Millionen km) weit weg und erreicht etwa Größe -1,2. Im Jahr 2003 kam er auf 55 Millionen km heran, so nah wie seit fast 60.000 Jahren nicht. Ein Teleskop zeigt nur eine kleine Scheibe, doch der orangefarbene Punkt ist leicht zu sehen."
+      }
+    },
+    {
+      "id": "asteroid-1999-an10-2027", "kind": "asteroid", "date": "2027-08-07", "certainty": "calculated", "source": "wiki-future", "target": "Earth",
+      "title": { "en": "Asteroid 1999 AN10 passes the Earth", "de": "Asteroid 1999 AN10 fliegt an der Erde vorbei" },
+      "text": {
+        "en": "The asteroid (137108) 1999 AN10 passes at about 389,000 km, roughly the distance of the Moon. Its orbit is known well, so there is no danger: it is a close pass, not a hit. Astronomers track objects like this for years in advance.",
+        "de": "Der Asteroid (137108) 1999 AN10 fliegt in etwa 389.000 km Abstand vorbei, ungefähr so weit wie der Mond. Seine Bahn ist gut bekannt, es besteht also keine Gefahr: Es ist ein naher Vorbeiflug, kein Einschlag. Astronomen verfolgen solche Objekte schon Jahre im Voraus."
       }
     }
   ]

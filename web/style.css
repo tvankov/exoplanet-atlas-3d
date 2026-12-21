@@ -2490,6 +2490,12 @@ body:has(#tour:not([hidden])) #dock {
 .sky-event.meteor {
   border-left-color: #9fd0ff;
 }
+.sky-event.planet {
+  border-left-color: #ff9f6e;
+}
+.sky-event.asteroid {
+  border-left-color: #b9a3ff;
+}
 .sky-head {
   display: flex;
   justify-content: space-between;

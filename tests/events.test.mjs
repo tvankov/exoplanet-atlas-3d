@@ -14,7 +14,7 @@ test("every event of the data has what the panel needs", () => {
     ids.add(e.id);
     assert.ok(e.utc || e.date, `${e.id}: a time or a date`);
     assert.ok(!e.utc || /Z$/.test(e.utc), `${e.id}: the time is in UTC`);
-    assert.ok(["eclipse", "meteor"].includes(e.kind), `${e.id}: kind`);
+    assert.ok(["eclipse", "meteor", "planet", "asteroid"].includes(e.kind), `${e.id}: kind`);
     assert.ok(["calculated", "expected"].includes(e.certainty), `${e.id}: certainty`);
     assert.ok(data.sources[e.source]?.url?.startsWith("https://"), `${e.id}: a source with a link`);
     assert.ok(e.title.en && e.title.de && e.text.en && e.text.de, `${e.id}: texts in en and de`);

@@ -28,7 +28,7 @@ export const EVENTS_TEXT = {
     kicker: "Sky events",
     cardEmpty: "Eclipses and meteors",
     title: "Events in the sky",
-    intro: "The next eclipses and meteor showers. Times are shown in your local time.",
+    intro: "The next eclipses, meteor showers, planets at opposition and close asteroid passes. Times are shown in your local time.",
     empty: "There is nothing to show at the moment.",
     calculated: "Calculated",
     calculatedHint: "Eclipses are calculated for the second.",
@@ -37,6 +37,7 @@ export const EVENTS_TEXT = {
     dayOnly: "Date only",
     source: "Source",
     show3d: "Show the Earth in 3D",
+    showIt: "Show it in 3D",
     enOnly: "This text is only available in English.",
     close: "Close",
     now: "now",
@@ -46,7 +47,7 @@ export const EVENTS_TEXT = {
     kicker: "Ereignisse",
     cardEmpty: "Finsternisse und Meteore",
     title: "Ereignisse am Himmel",
-    intro: "Die nächsten Finsternisse und Meteorströme. Die Zeiten stehen in deiner Ortszeit.",
+    intro: "Die nächsten Finsternisse, Meteorströme, Planeten in Opposition und nahe Asteroiden-Vorbeiflüge. Die Zeiten stehen in deiner Ortszeit.",
     empty: "Im Moment gibt es nichts anzuzeigen.",
     calculated: "Berechnet",
     calculatedHint: "Finsternisse werden auf die Sekunde berechnet.",
@@ -55,6 +56,7 @@ export const EVENTS_TEXT = {
     dayOnly: "Nur das Datum",
     source: "Quelle",
     show3d: "Die Erde in 3D zeigen",
+    showIt: "In 3D zeigen",
     enOnly: "Dieser Text gibt es nur auf Englisch.",
     close: "Schließen",
     now: "jetzt",
@@ -64,7 +66,7 @@ export const EVENTS_TEXT = {
     kicker: "天文イベント",
     cardEmpty: "食と流星群",
     title: "空のできごと",
-    intro: "次の食と流星群です。時刻はお使いの地域の時刻で表示されます。",
+    intro: "次の食、流星群、衝になる惑星、小惑星の接近です。時刻はお使いの地域の時刻で表示されます。",
     empty: "いま表示できるものはありません。",
     calculated: "計算値",
     calculatedHint: "食は秒単位で計算されています。",
@@ -73,6 +75,7 @@ export const EVENTS_TEXT = {
     dayOnly: "日付のみ",
     source: "出典",
     show3d: "地球を3Dで見る",
+    showIt: "3Dで見る",
     enOnly: "このテキストは英語のみです。",
     close: "閉じる",
     now: "いま",
@@ -82,7 +85,7 @@ export const EVENTS_TEXT = {
     kicker: "Събития",
     cardEmpty: "Затъмнения и метеори",
     title: "Събития в небето",
-    intro: "Следващите затъмнения и метеорни потоци. Часовете са във вашето местно време.",
+    intro: "Следващите затъмнения, метеорни потоци, планети в противостоене и близки прелитания на астероиди. Часовете са във вашето местно време.",
     empty: "В момента няма какво да се покаже.",
     calculated: "Изчислено",
     calculatedHint: "Затъмненията се изчисляват до секундата.",
@@ -91,6 +94,7 @@ export const EVENTS_TEXT = {
     dayOnly: "Само датата",
     source: "Източник",
     show3d: "Покажи Земята в 3D",
+    showIt: "Покажи в 3D",
     enOnly: "Този текст е само на английски.",
     close: "Затвори",
     now: "сега",
@@ -172,12 +176,12 @@ export async function initEvents({ getLang, explore }) {
         link.rel = "noopener";
         foot.append(link);
       }
-      const show = el("button", "sky-show", tx.show3d);
+      const show = el("button", "sky-show", e.target && e.target !== "Earth" ? tx.showIt : tx.show3d);
       show.type = "button";
       show.addEventListener("click", () => {
         track("sky-show-3d");
         toggle(false);
-        explore("Earth");
+        explore(e.target ?? "Earth");
       });
       foot.append(show, speakButton(e.text?.[getLang()] ? getLang() : "en", [pick(e.title), pick(e.text)], "sky"));
       item.append(foot);
