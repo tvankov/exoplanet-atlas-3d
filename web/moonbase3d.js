@@ -2906,7 +2906,8 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   }
 
   // ---- the camera: a flight from far above down to the base
-  const HOME = new THREE.Vector3(46, 22, 62);
+  // Malapert: from the crater side, so that the first picture shows the edge of the summit and the valley behind it
+  const HOME = siteId === "malapert" ? new THREE.Vector3(-52, 20, -70) : new THREE.Vector3(46, 22, 62);
   const AIM = new THREE.Vector3(0, 3, 0);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -2918,6 +2919,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   const START = new THREE.Vector3(160, 900, 1200);
   camera.position.copy(START);
   const introFov = camera.fov;
+  let earthLook = onMare; // (from the map the flight comes down from above and goes straight to the base: no look at the Earth first)
   let introLook = null; // the mare: where the camera looks during the flight down (first the Earth high in the sky)
   const intro = { t: reducedMotion ? 99 : 0, dur: onMare ? 7 : 5, began: !opts.go, done: false }; // (the mare: two seconds more for the look at the Earth)
   const introStart = START.clone();
@@ -4416,10 +4418,10 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
       // on the mare the Earth stands high in the sky, where the camera of the base never looks: the flight down starts with a look up at it,
       // then the picture sinks down to the base
       // (set again after controls.update below, which turns the camera back to the target)
-      introLook = onMare ? earthDir.clone().multiplyScalar(10000).lerp(AIM, smooth(0.2, 0.8, iu)) : null; // (the Earth itself: it stands 10 km away in the scene)
+      introLook = earthLook ? earthDir.clone().multiplyScalar(10000).lerp(AIM, smooth(0.2, 0.8, iu)) : null; // (the Earth itself: it stands 10 km away in the scene)
       camera.lookAt(introLook ?? AIM);
       // (and with a long lens at first: the Earth is only 2° wide, as it really is; then the picture widens to the base)
-      if (onMare) ((camera.fov = introFov + (12 - introFov) * (1 - smooth(0.15, 0.6, iu))), camera.updateProjectionMatrix());
+      if (earthLook) ((camera.fov = introFov + (12 - introFov) * (1 - smooth(0.15, 0.6, iu))), camera.updateProjectionMatrix());
       fade.style.opacity = String(Math.max(0, 1 - intro.t * 1.6));
       if (intro.t >= intro.dur) finishIntro();
     }
@@ -4479,6 +4481,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     warm: () => renderer.render(scene, camera),
     begin: (rate) => {
       if (rate && !intro.done) {
+        earthLook = false;
         const path = diveIntro(introStart, HOME, AIM, rate);
         intro.dur = path.dur;
         introAt = (u) => camera.position.copy(path.at(u));
