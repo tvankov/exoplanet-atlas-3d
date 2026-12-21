@@ -4,6 +4,7 @@
 // a real rocket would leave the picture in seconds, so the flight is shortened and its height only stands for the speed reached.
 // Loaded only when it is opened (sims.js). The panel of the workshop is the same as in My Universe, only without its flat picture.
 import { closableMessage } from "./msgclose.js";
+import { memWatch } from "./memlog.js";
 import { openHub, missionButton } from "./hub.js";
 import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
@@ -1412,6 +1413,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   });
   controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
 
+  const stopMem = memWatch(film ? "rocket-film" : "rocket", renderer);
   const shut = () => {
     document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     if (film) film.finish("closed"); // closed before the orbit: the mission is booked all the same
@@ -1437,6 +1439,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     });
     root.remove();
     document.removeEventListener("keydown", onKey);
+    stopMem();
     releaseRocketPictures();
     releaseIslandPictures();
     onClose?.();

@@ -34,6 +34,8 @@ import {
   boardSeconds, filmSeconds, lorentz, solveIntercept, spectralClass,
 } from "./travel.js";
 import { buildStory, duration, planetType, PLANET_TYPES, slug, solarName, UI } from "./story.js";
+import { memReport } from "./memlog.js";
+memReport(); // (a note if the last visit of a heavy scene ended with the page closed by the system)
 
 const DEFAULT_RADIUS = 1; // solar radii, display only, used where st_rad is missing
 

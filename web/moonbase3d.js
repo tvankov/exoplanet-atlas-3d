@@ -3,6 +3,7 @@
 // down from the sky on cargo landers. Over it lies the panel of the simulation (moonbasesim.js), and at the end a test: a stay on the Moon runs fast,
 // with day and night, and the battery shows whether the power lasts. Sizes are real: a module is 9 m long, the Earth is 1.9° wide in the sky.
 import { closableMessage } from "./msgclose.js";
+import { memWatch } from "./memlog.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -4841,7 +4842,9 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     },
   });
 
+  const stopMem = memWatch(live ? "moonbase-live" : "moonbase", renderer);
   const shut = () => {
+    stopMem();
     building = null;
     document.removeEventListener("keydown", onKey); // (also when the scene was closed with the button: the listener holds the whole scene)
     stopReading();
