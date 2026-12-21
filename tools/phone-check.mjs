@@ -1,0 +1,176 @@
+// Phone check: opens the heavy scenes in a phone-sized Chrome (headless, no extra packages) and reads the memory log of the page (memlog.js).
+// It fails when a scene holds more than the limits below, or when closing does not give the memory back, or the scene does not open at all.
+//
+//   node tools/phone-check.mjs            (about 1 minute)
+//   node tools/phone-check.mjs --keep     (keeps the window open at the end of a failure: Chrome is not closed)
+//
+// Needs Chrome or Edge on the computer and Node 22 or newer. Run by hand (it is not part of `node --test`).
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const WEB = fileURLToPath(new URL("../web/", import.meta.url));
+const LIMITS = {
+  // what a scene may hold on a phone (the Moon base had geo 984 / tex 68 / texMB 104 when an iPhone 13 closed the page; since then 37 MB)
+  "moonbase-live": { geo: 1300, tex: 80, prog: 70, texMB: 60 },
+};
+const VISITS = 3; // the same scene one after the other: the numbers of the 3rd opening must not be bigger than the 1st (a leak)
+const CHROME = [
+  process.env.CHROME,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+].find((p) => p && existsSync(p));
+if (!CHROME) (console.error("no Chrome or Edge found (set CHROME=path)"), process.exit(2));
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "");
+  const file = join(WEB, path === "" ? "index.html" : path);
+  if (!file.startsWith(WEB) || !existsSync(file)) return (res.writeHead(404), res.end());
+  try {
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.end(readFileSync(file));
+  } catch {
+    res.writeHead(500), res.end();
+  }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const profile = mkdtempSync(join(tmpdir(), "phonecheck-"));
+const port = 9300 + Math.floor(Math.random() * 500);
+const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--headless=new", "--no-first-run", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio", "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = false;
+const fail = (m) => ((failed = true), console.log(`  FAIL  ${m}`));
+
+async function connect() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch {}
+    await sleep(500);
+  }
+  throw new Error("Chrome did not start");
+}
+const ws = new WebSocket(await connect());
+await new Promise((r) => (ws.onopen = r));
+let id = 0;
+const waiting = new Map();
+ws.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && waiting.has(d.id)) (waiting.get(d.id)(d), waiting.delete(d.id));
+};
+const send = (method, params = {}) => new Promise((r) => (waiting.set(++id, r), ws.send(JSON.stringify({ id, method, params }))));
+const run = async (expr) => {
+  const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? "script error");
+  return r.result?.result?.value;
+};
+const goto = async (url) => {
+  await send("Page.navigate", { url });
+  await sleep(1500);
+  for (let i = 0; i < 60 && (await run("document.readyState")) !== "complete"; i++) await sleep(500);
+};
+
+// a phone: 375 x 812, touch, the user agent of a phone (the scenes read the size of the window)
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 3, mobile: true });
+await send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1" });
+
+// the state of a player who has the Moon base (the same as when testing by hand)
+const SAVE = (() => {
+  const now = Date.now();
+  const rk = { payloadT: 27, stages: [{ engine: "F1", count: 3, propT: 1495 }, { engine: "RL10", count: 1, propT: 120 }] };
+  return JSON.stringify({
+    xp: 0,
+    profile: { name: "T" },
+    sims: {
+      rocket: { projects: [{ id: "r1", name: "R1", mission: "moon", t: now, design: rk }], last: rk, done: { moon: now }, built: { moon: rk }, stars: { moon: 2 } },
+      satellite: { done: { moon: now }, stars: { moon: 3 } },
+      rover: { done: { moon: now }, stars: { moon: 3 } },
+      moonbase: { done: { camp: now }, stars: { camp: 3 } },
+      control: {
+        survey: { moon: "shackleton" },
+        delivered: { moon: { relay: 1, rover: 1, crew: 4, modules: 2, solar: 120, battery: 1000, supply: 30, reactor: 1, mine: 1, ltv: 1, greenhouse: 1 } },
+        base: { moon: { energy: 70, air: 90, health: 95, day: 3, supplyLeft: 27, log: [] } },
+        t: now,
+      },
+    },
+  });
+})();
+
+const parse = (line) => {
+  const n = (k) => Number(new RegExp(`\\b${k} (\\d+)`).exec(line)?.[1] ?? NaN);
+  return { geo: n("geo"), tex: n("tex"), prog: n("prog"), texMB: n("texMB"), heap: n("heap") };
+};
+const peak = (rows) => rows.map(parse).reduce((a, r) => Object.fromEntries(Object.keys(r).map((k) => [k, Math.max(a[k] ?? 0, Number.isNaN(r[k]) ? 0 : r[k])])), {});
+
+const results = [];
+try {
+  console.log(`Phone check on ${CHROME.split(/[/\\]/).pop()}, 375 x 812, ${VISITS} visits of the Moon base`);
+  for (let visit = 1; visit <= VISITS; visit++) {
+    await goto(`${base}?hero=0&neu=${visit}`);
+    await run(`localStorage.clear(); localStorage.setItem("explorer", ${JSON.stringify(SAVE)}); localStorage.setItem("sims-tab", "1"); true`);
+    await goto(`${base}?hero=0&neu=${visit}`);
+    await sleep(6000);
+    const opened = await run(`(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms));
+      const click = (re, sel = "button") => [...document.querySelectorAll(sel)].find((b) => re.test(b.textContent.trim()))?.click();
+      click(/Mein Universum/); await w(1500);
+      click(/Simulationen/, "[role=tab],button"); await w(2000);
+      click(/Überspringen|Skip/);
+      const see = document.querySelector(".sims-see");
+      if (!see) return "no .sims-see button";
+      see.click(); return "ok";
+    })()`);
+    if (opened !== "ok") {
+      fail(`visit ${visit}: could not open the Moon base (${opened})`);
+      break;
+    }
+    await sleep(22000); // the staged build lasts about 15 s on a slow computer
+    const rows = JSON.parse((await run(`localStorage.getItem("memlog") ?? "[]"`)) || "[]").filter((l) => l.includes("moonbase-live"));
+    if (rows.length < 5) {
+      fail(`visit ${visit}: the scene wrote only ${rows.length} log lines (did it open?)`);
+      break;
+    }
+    const p = peak(rows);
+    const last = parse(rows[rows.length - 1]);
+    // close it, and look whether the page remembers the scene as open (a scene that does not close well leaves the marker)
+    await run(`document.querySelector(".island-close")?.click(); true`);
+    await sleep(2500);
+    const marker = await run(`localStorage.getItem("memlog-open")`);
+    results.push({ visit, peak: p, last });
+    console.log(`  visit ${visit}: geo ${p.geo}  tex ${p.tex}  prog ${p.prog}  texMB ${p.texMB}  heap ${p.heap || "?"} MB`);
+    const lim = LIMITS["moonbase-live"];
+    for (const k of Object.keys(lim)) if (p[k] > lim[k]) fail(`visit ${visit}: ${k} ${p[k]} is over the limit ${lim[k]}`);
+    if (marker) fail(`visit ${visit}: the scene is still marked as open after closing (${marker})`);
+  }
+  if (results.length === VISITS) {
+    const [a, c] = [results[0].peak, results[VISITS - 1].peak];
+    if (a.heap && c.heap > a.heap * 1.5) console.log(`  note  the JS memory grew from ${a.heap} to ${c.heap} MB over ${VISITS} visits (no fail: the garbage collector may only be late)`);
+    for (const k of ["geo", "tex", "prog"]) if (c[k] > a[k] * 1.15 + 5) fail(`leak: ${k} grew from ${a[k]} (1st visit) to ${c[k]} (visit ${VISITS})`);
+  }
+} catch (e) {
+  fail(`error: ${e.message}`);
+} finally {
+  if (!(failed && process.argv.includes("--keep"))) {
+    ws.close();
+    chrome.kill();
+    await sleep(500);
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {}
+  }
+  server.close();
+}
+console.log(failed ? "\nPHONE CHECK FAILED" : "\nPHONE CHECK OK");
+process.exit(failed ? 1 : 0);
