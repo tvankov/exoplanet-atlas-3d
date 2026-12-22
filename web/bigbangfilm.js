@@ -278,7 +278,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   glow.renderOrder = 0;
   scene.add(glow);
 
-  const N_INF = phone ? 3200 : 9000;
+  const N_INF = phone ? 1800 : 9000;
   const infGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_INF * 3);
@@ -305,7 +305,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   inf.renderOrder = 1;
   scene.add(inf);
 
-  const N_PLA = phone ? 6000 : 14000;
+  const N_PLA = phone ? 3500 : 14000;
   const PLA_L = 36;
   const plaGeo = new THREE.BufferGeometry();
   {
@@ -332,7 +332,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   pla.renderOrder = 2;
   scene.add(pla);
 
-  const N_LIG = phone ? 2200 : 6000;
+  const N_LIG = phone ? 1200 : 6000;
   const ligGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_LIG * 3);
@@ -356,7 +356,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   scene.add(lig);
 
   // the web: knots (hubs) joined by threads
-  const N_WEB = phone ? 7000 : 16000;
+  const N_WEB = phone ? 4000 : 16000;
   const webGeo = new THREE.BufferGeometry();
   const starTimes = [];
   {

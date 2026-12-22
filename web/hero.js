@@ -336,7 +336,13 @@ function showHero() {
   // until the film is over the first flight of the map waits, as it waits for the first screen
   let release;
   window.__hero = { open: true, closed: new Promise((r) => (release = r)) };
+  const clearRun = () => {
+    try {
+      localStorage.removeItem("bbfilm-run");
+    } catch {}
+  };
   const afterFilm = () => {
+    clearRun();
     try {
       localStorage.setItem("bbfilm", "seen");
     } catch {}
@@ -345,7 +351,27 @@ function showHero() {
   };
   // a phone starts it only when the map has finished loading its pictures (the two together were more than an iPhone held: the page was closed by
   // the system at the first frame of the film, with 137 MB of script memory in use)
-  const start = () => import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang(), onEnd: afterFilm })).catch(afterFilm);
+  // a safety valve: if the page was closed by the system while the film ran (the marker is still there at the next visit), the film is skipped
+  // once and the first screen opens at once
+  let crashed = false;
+  try {
+    crashed = !!localStorage.getItem("bbfilm-run");
+  } catch {}
+  if (crashed) {
+    clearRun();
+    buildHero();
+    window.__hero.closed.then(release);
+    return;
+  }
+  const start = () => (
+    (() => {
+      try {
+        localStorage.setItem("bbfilm-run", String(Date.now()));
+      } catch {}
+      addEventListener("pagehide", clearRun, { once: true }); // leaving by hand is no crash
+    })(),
+    import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang(), onEnd: afterFilm })).catch(afterFilm)
+  );
   if (Math.min(innerWidth, innerHeight) < 700) {
     const later = () => setTimeout(start, 2500);
     if (document.readyState === "complete") later();
