@@ -203,7 +203,7 @@ const LIG_VERT = `
 // 4. the cosmic web: threads and knots of gas; the first stars ignite on them, one after the other
 const WEB_VERT = `
   attribute vec3 aCol; attribute float aSize, aStarAt, aHub;
-  uniform float uT, uPx, uBase, uGal;
+  uniform float uT, uPx, uBase, uGal, uFade;
   varying vec3 vC; varying float vA;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -213,7 +213,7 @@ const WEB_VERT = `
     float flare = 1.0 + 3.0 * exp(-max(age, 0.0) * 1.6);
     vec3 base = mix(aCol, vec3(1.0, 0.82, 0.55), uGal * aHub);
     vC = mix(base, vec3(0.62, 0.8, 1.0), lit);
-    vA = min(1.6, uBase * (0.9 + 1.2 * aHub * uGal) + lit * 0.9 * flare);
+    vA = min(1.6, uBase * (0.9 + 1.2 * aHub * uGal) + lit * 0.9 * flare) * uFade;
     gl_PointSize = clamp(aSize * (1.0 + lit * (2.2 + 3.0 * exp(-max(age, 0.0) * 1.6))) * uPx * (16.0 / max(-mv.z, 0.2)), 1.0, 80.0);
     gl_Position = projectionMatrix * mv;
   }`;
@@ -473,7 +473,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     void main() {
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vC = aCol; vA = uA;
-      gl_PointSize = clamp(aSize * uPx * (10.0 / max(-mv.z, 0.04)), 1.0, 64.0);
+      gl_PointSize = clamp(aSize * uPx * (6.0 / max(-mv.z, 0.04)), 1.0, 15.0);
       gl_Position = projectionMatrix * mv;
     }`;
   const SUN_VERT = `
@@ -487,7 +487,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const galGroup = new THREE.Group();
   const SUN_LOCAL = new THREE.Vector3();
   {
-    const N = phone ? 3000 : 8000;
+    const N = phone ? 6500 : 26000;
     const pos = new Float32Array(N * 3);
     const col = new Float32Array(N * 3);
     const size = new Float32Array(N);
@@ -511,15 +511,18 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
         const th = 0.4 + rnd() * 5.6;
         const r = 0.2 * Math.exp(0.3 * th);
         const a = th + arm * Math.PI;
-        const sc = 0.03 + r * 0.09;
+        const sc = 0.05 + r * 0.12;
         x = Math.cos(a) * r + g() * sc * 2;
         z = Math.sin(a) * r + g() * sc * 2;
         y = g() * sc * 0.4;
         k = 0.35 + 0.65 * (1 - Math.min(1, r / 1.3));
       }
       pos.set([x, y, z], i * 3);
-      col.set([0.62 + 0.38 * k, 0.72 + 0.2 * k, 1 - 0.45 * k], i * 3);
-      size[i] = (0.6 + rnd() * rnd() * 2.2) * (1 + k * 0.5);
+      // many fine, faint points; a few larger and dimmer ones give the glow; the arms are blue-white, the core warm
+      const big = rnd() < 0.12;
+      const br = big ? 0.22 : 0.5 + 0.5 * rnd();
+      col.set([(0.62 + 0.38 * k) * br, (0.72 + 0.2 * k) * br, (1 - 0.45 * k) * br], i * 3);
+      size[i] = big ? 3.2 + rnd() * 2 : 0.7 + rnd() * rnd() * 1.4;
     }
     // the Sun: a point on the first arm, at about 60 per cent of the radius
     const th = 4.1;
@@ -543,7 +546,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   galGroup.add(sunPts);
   galGroup.position.copy(hub0);
   galGroup.rotation.set(0.95, 0.4, 0.15);
-  galGroup.scale.setScalar(1.9);
+  galGroup.scale.setScalar(1.5);
   galGroup.visible = false;
   galGroup.renderOrder = 5;
   galPts.renderOrder = 5;
@@ -554,7 +557,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const NORM_W = new THREE.Vector3(0, 1, 0).transformDirection(galGroup.matrixWorld);
   const Q_W = galGroup.localToWorld(new THREE.Vector3(0.9, 2.4, 2.2)); // the first approach: above the disc, a little aside
   starTimes.sort((a, b) => a - b);
-  const webU = { uT: T, uPx: px, uBase: { value: 0 }, uGal: { value: 0 } };
+  const webU = { uT: T, uPx: px, uBase: { value: 0 }, uGal: { value: 0 }, uFade: { value: 1 } };
   const web = new THREE.Points(webGeo, pointMat(WEB_VERT, webU));
   web.frustumCulled = false;
   web.renderOrder = 4;
@@ -886,12 +889,13 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (webOn) {
       webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t))) * (1 - 0.8 * smooth(37, 39.5, t));
       webU.uGal.value = smooth(34, 37, t);
+      webU.uFade.value = 1 - smooth(35.6, 37.6, t);
     }
     web.visible = webOn;
     const galOn = t > 34.6;
     galGroup.visible = galOn;
     if (galOn) {
-      galU.uA.value = 0.85 * smooth(34.6, 36.6, t);
+      galU.uA.value = 1.3 * smooth(35.4, 37.4, t);
       sunU.uA.value = smooth(39.4, 40.4, t);
       sunU.uSize.value = lerp(14, 170, smooth(39.6, 41.4, t));
       galGroup.rotation.y = 0.4 + 0.02 * (t - 34.6);
