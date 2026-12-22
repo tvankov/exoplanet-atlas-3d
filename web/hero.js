@@ -109,7 +109,7 @@ function wanted() {
   if (q.get("hero") === "0") return false;
   if (q.get("hero") === "1") return true;
   if (location.hash.length > 1) return false;
-  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film"].includes(k));
+  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film", "neu"].includes(k));
 }
 
 const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
