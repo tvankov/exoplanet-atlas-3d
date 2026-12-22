@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { memWatch } from "./memlog.js";
 
-export const FILM_LENGTH = 38;
+export const FILM_LENGTH = 42;
 
 const TEXT = {
   en: {
@@ -21,8 +21,9 @@ const TEXT = {
       "Then it grew dark. Gravity gathered the gas.",
       "Then the first stars ignited.",
       "And from them came everything you see.",
+      "One of them is our Milky Way. And in it: our Sun.",
     ],
-    note: "A picture, not a photo. The times are from NASA and ESA, the colours are artistic, and the dark time is shortened.",
+    note: "A picture, not a photo. The times are from NASA and ESA. The colours, the galaxy and the length of the dark time are artistic.",
     skip: "Skip ›",
     soundOn: "Sound on",
     soundOff: "Sound off",
@@ -42,8 +43,9 @@ const TEXT = {
       "Dann wurde es dunkel. Die Schwerkraft sammelte das Gas.",
       "Dann zündeten die ersten Sterne.",
       "Und aus ihnen wurde alles, was du siehst.",
+      "Eine davon ist unsere Milchstraße. Darin: unsere Sonne.",
     ],
-    note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben sind künstlerisch, die dunkle Zeit ist verkürzt.",
+    note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben, die Galaxie und die Länge der dunklen Zeit sind künstlerisch.",
     skip: "Überspringen ›",
     soundOn: "Ton an",
     soundOff: "Ton aus",
@@ -64,7 +66,8 @@ const SCENES = [
   [16.8, 22.8],
   [23.2, 27.6],
   [28.2, 33.6],
-  [34.2, 37.6],
+  [34.2, 36.8],
+  [37.2, 41.2],
 ];
 // film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
 const CLOCK = [
@@ -77,6 +80,7 @@ const CLOCK = [
   [28, 15.5], // the first stars: 100 to 200 million years
   [34, 15.9],
   [38, 17.64], // today
+  [42, 17.64],
 ];
 // film time -> log10 of the temperature in kelvin (the Planck epoch about 10^32, the end of inflation and the heating after it about 10^27, three
 // minutes about 10^9, the freed light 3000 K, the first stars about 60 K, today 2.7 K)
@@ -91,6 +95,7 @@ const HEAT = [
   [28, 1.8],
   [34, 1.6],
   [38, 0.43],
+  [42, 0.43],
 ];
 export function heatAt(t) {
   let i = 0;
@@ -411,8 +416,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const N_WEB = phone ? 4000 : 16000;
   const webGeo = new THREE.BufferGeometry();
   const starTimes = [];
+  const hub0 = new THREE.Vector3();
   {
     const hubs = Array.from({ length: 15 }, () => sphereDir(new THREE.Vector3()).multiplyScalar(5 + rnd() * 19));
+    hub0.copy(hubs[0]);
     const threads = [];
     for (let i = 0; i < 24; i++) {
       const a = hubs[Math.floor(rnd() * hubs.length)];
@@ -457,6 +464,95 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     webGeo.setAttribute("aStarAt", new THREE.BufferAttribute(at, 1));
     webGeo.setAttribute("aHub", new THREE.BufferAttribute(hubA, 1));
   }
+  // the last flight: the first knot of the web is a spiral galaxy (a free picture, said so in the line under the film); the camera dives into
+  // one of its arms, down to a single warm star, our Sun
+  const GAL_VERT = `
+    attribute vec3 aCol; attribute float aSize;
+    uniform float uPx, uA;
+    varying vec3 vC; varying float vA;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vC = aCol; vA = uA;
+      gl_PointSize = clamp(aSize * uPx * (10.0 / max(-mv.z, 0.04)), 1.0, 64.0);
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const SUN_VERT = `
+    uniform float uPx, uSize, uA;
+    varying vec3 vC; varying float vA;
+    void main() {
+      vC = vec3(1.0, 0.86, 0.55); vA = uA;
+      gl_PointSize = uSize * uPx;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`;
+  const galGroup = new THREE.Group();
+  const SUN_LOCAL = new THREE.Vector3();
+  {
+    const N = phone ? 3000 : 8000;
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const size = new Float32Array(N);
+    const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+    for (let i = 0; i < N; i++) {
+      let x;
+      let y;
+      let z;
+      let k;
+      if (i < N * 0.22) {
+        // the bulge: a round, yellow knot in the middle
+        const r = Math.pow(rnd(), 1.7) * 0.34;
+        sphereDir(V);
+        x = V.x * r;
+        y = V.y * r * 0.6;
+        z = V.z * r;
+        k = 1;
+      } else {
+        // two arms, r = 0.2 exp(0.3 theta), with a scatter that grows outwards
+        const arm = i % 2;
+        const th = 0.4 + rnd() * 5.6;
+        const r = 0.2 * Math.exp(0.3 * th);
+        const a = th + arm * Math.PI;
+        const sc = 0.03 + r * 0.09;
+        x = Math.cos(a) * r + g() * sc * 2;
+        z = Math.sin(a) * r + g() * sc * 2;
+        y = g() * sc * 0.4;
+        k = 0.35 + 0.65 * (1 - Math.min(1, r / 1.3));
+      }
+      pos.set([x, y, z], i * 3);
+      col.set([0.62 + 0.38 * k, 0.72 + 0.2 * k, 1 - 0.45 * k], i * 3);
+      size[i] = (0.6 + rnd() * rnd() * 2.2) * (1 + k * 0.5);
+    }
+    // the Sun: a point on the first arm, at about 60 per cent of the radius
+    const th = 4.1;
+    const r = 0.2 * Math.exp(0.3 * th);
+    SUN_LOCAL.set(Math.cos(th) * r, 0, Math.sin(th) * r);
+    const gal = new THREE.BufferGeometry();
+    gal.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    gal.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    gal.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    galGroup.userData.geo = gal;
+  }
+  const galU = { uPx: px, uA: { value: 0 } };
+  const galPts = new THREE.Points(galGroup.userData.geo, pointMat(GAL_VERT, galU));
+  galPts.frustumCulled = false;
+  galGroup.add(galPts);
+  const sunGeo = new THREE.BufferGeometry();
+  sunGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SUN_LOCAL.toArray()), 3));
+  const sunU = { uPx: px, uSize: { value: 0 }, uA: { value: 0 } };
+  const sunPts = new THREE.Points(sunGeo, pointMat(SUN_VERT, sunU));
+  sunPts.frustumCulled = false;
+  galGroup.add(sunPts);
+  galGroup.position.copy(hub0);
+  galGroup.rotation.set(0.95, 0.4, 0.15);
+  galGroup.scale.setScalar(1.9);
+  galGroup.visible = false;
+  galGroup.renderOrder = 5;
+  galPts.renderOrder = 5;
+  sunPts.renderOrder = 6;
+  scene.add(galGroup);
+  galGroup.updateMatrixWorld(true);
+  const SUN_W = galGroup.localToWorld(SUN_LOCAL.clone());
+  const NORM_W = new THREE.Vector3(0, 1, 0).transformDirection(galGroup.matrixWorld);
+  const Q_W = galGroup.localToWorld(new THREE.Vector3(0.9, 2.4, 2.2)); // the first approach: above the disc, a little aside
   starTimes.sort((a, b) => a - b);
   const webU = { uT: T, uPx: px, uBase: { value: 0 }, uGal: { value: 0 } };
   const web = new THREE.Points(webGeo, pointMat(WEB_VERT, webU));
@@ -604,7 +700,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the sound follows the film time every frame
   function steerSound(t, fade) {
     if (!soundReady) return;
-    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(37.0, 38.2, t));
+    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(41.0, 42.3, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -696,6 +792,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const dispatchCues = (prev, now) => {
     if (crossed(prev, now, 0.25)) rise();
     HEART.forEach((at, k) => crossed(prev, now, at) && beat(k));
+    if (crossed(prev, now, 35.6)) rise();
+    if (crossed(prev, now, 41.0)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
       thump();
       burst(0.5, 2.4);
@@ -753,6 +851,12 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
+    if (t > 40) {
+      gl = 0.9 * smooth(40.2, 41.6, t);
+      rad = lerp(0.03, 0.7, smooth(40.2, 41.8, t));
+      col.setRGB(1, 0.86, 0.55);
+      flash = smooth(41.3, 41.95, t);
+    }
     glowU.uRingT.value = t;
     glowU.uRingA.value = t < 4.2 ? 0.55 * smooth(0.3, 1.4, t) * (1 - smooth(3.0, 4.0, t)) : 0;
     glowU.uGlow.value = gl;
@@ -780,10 +884,22 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }
     lig.visible = ligOn;
     if (webOn) {
-      webU.uBase.value = lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 38, t));
+      webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t))) * (1 - 0.8 * smooth(37, 39.5, t));
       webU.uGal.value = smooth(34, 37, t);
     }
     web.visible = webOn;
+    const galOn = t > 34.6;
+    galGroup.visible = galOn;
+    if (galOn) {
+      galU.uA.value = 0.85 * smooth(34.6, 36.6, t);
+      sunU.uA.value = smooth(39.4, 40.4, t);
+      sunU.uSize.value = lerp(14, 170, smooth(39.6, 41.4, t));
+      galGroup.rotation.y = 0.4 + 0.02 * (t - 34.6);
+      galGroup.updateMatrixWorld(true);
+      SUN_W.copy(SUN_LOCAL).applyMatrix4(galGroup.matrixWorld);
+      NORM_W.set(0, 1, 0).transformDirection(galGroup.matrixWorld);
+      Q_W.set(0.9, 2.4, 2.2).applyMatrix4(galGroup.matrixWorld);
+    }
     // the camera: inside the plasma, still while the light flies, then in among the threads, and at the end far out to see the whole web
     if (t < 16.5) {
       camera.position.set(cx, cy, cz);
@@ -792,10 +908,25 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       camera.position.set(0, 0, 0.0);
       camera.lookAt(0, 0, -10);
     } else {
-      const dist = t < 34 ? lerp(32, 14, smooth(23, 34, t)) : lerp(14, 56, smooth(34, 38, t));
-      const th = 0.03 * (t - 23) + 0.45;
-      camera.position.set(Math.sin(th) * dist, 0.22 * dist * Math.sin(0.1 * (t - 23)), Math.cos(th) * dist);
-      camera.lookAt(0, 0, 0);
+      const orbit = (tt, out) => {
+        const dist = tt < 34 ? lerp(32, 14, smooth(23, 34, tt)) : 14;
+        const th = 0.03 * (tt - 23) + 0.45;
+        return out.set(Math.sin(th) * dist, 0.22 * dist * Math.sin(0.1 * (tt - 23)), Math.cos(th) * dist);
+      };
+      if (t < 35.4) {
+        orbit(t, camera.position);
+        camera.lookAt(0, 0, 0);
+      } else {
+        // the rush: from the web to the galaxy, then down into its arm to the Sun
+        const A = orbit(35.4, new THREE.Vector3());
+        const a = smooth(35.4, 38.6, t);
+        const b = smooth(38.4, 41.3, t);
+        camera.position.copy(A).lerp(Q_W, a);
+        const sunClose = SUN_W.clone().addScaledVector(NORM_W, 0.07);
+        camera.position.lerp(sunClose, b * b);
+        const aim = new THREE.Vector3(0, 0, 0).lerp(galGroup.position, smooth(35.4, 37.4, t)).lerp(SUN_W, b);
+        camera.lookAt(aim);
+      }
     }
     T.value = t;
     renderer.render(scene, camera);
@@ -901,8 +1032,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       window.removeEventListener("resize", resize);
       window.removeEventListener("pagehide", leave);
       stopMem();
-      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo]) o.dispose();
-      for (const m of [inf, pla, lig, web, glow]) m.material.dispose();
+      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo, galGroup.userData.geo, sunGeo]) o.dispose();
+      for (const m of [inf, pla, lig, web, glow, galPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
