@@ -760,14 +760,14 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     let df = 40;
     let dc = 200;
     if (t < 4) {
-      dg = lerp(0, 0.42, smooth(0.2, 3.6, t));
+      dg = lerp(0, 0.16, smooth(0.2, 3.6, t));
       df = lerp(40, 55, t / 4);
     } else if (t < 10) {
-      dg = lerp(0.42, 0.55, (t - 4) / 6);
+      dg = lerp(0.16, 0.2, (t - 4) / 6);
       df = lerp(55, 150, ((t - 4) / 6) ** 1.6);
       dc = lerp(220, 1100, (t - 4) / 6);
     } else if (t < 16.4) {
-      dg = 0.34;
+      dg = 0.14;
       df = 110;
       dc = 700;
     } else if (t < 23) {
@@ -786,12 +786,14 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     target(drone.df.frequency, dc, 0.3);
     // noise
     if (t >= 4 && t < 16.3) {
-      const n = t < 10 ? lerp(0, 0.07, smooth(4, 8, t)) : lerp(0.1, 0.14, smooth(10, 15.5, t));
+      const n = t < 10 ? lerp(0, 0.025, smooth(4, 8, t)) : lerp(0.03, 0.05, smooth(10, 15.5, t));
       target(noise.g.gain, n, 0.25);
       target(noise.nf.frequency, t < 10 ? lerp(120, 700, (t - 4) / 6) : lerp(400, 2600, smooth(10, 16, t)), 0.3);
     } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
     // the chord of the first stars
-    target(pad.g.gain, t > 32.8 ? lerp(0, 0.34, smooth(32.8, 35, t)) : 0, 0.5);
+    // the same chord (Am9) is the music of the beginning and of the end: it swells in with the point, sings under the plasma, and is gone at the flash
+    const chord = t < 17 ? lerp(0, 0.2, smooth(0.8, 4.5, t)) * (1 - smooth(16.2, 17, t)) : t > 32.8 ? lerp(0, 0.34, smooth(32.8, 35, t)) : 0;
+    target(pad.g.gain, chord, 0.5);
   }
 
   // ---- the film
@@ -854,10 +856,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }
     for (const [at, i] of RUN) if (crossed(prev, now, at)) bell(PENTA[Math.min(PENTA.length - 1, Math.floor(i * 0.75))] * (i % 5 === 4 ? 0.5 : 1), 0.07 + 0.012 * Math.min(i, 8));
     for (const [at, f] of LOW) if (crossed(prev, now, at)) (bell(f, 0.16), bell(f * 3, 0.05));
-    if (prev < 16.35 && now >= 16.35) {
-      burst(0.9, 1.6);
-      thump();
-    }
+    if (prev < 16.35 && now >= 16.35) for (const [f, v] of [[523.25, 0.2], [783.99, 0.16], [1046.5, 0.12], [1318.5, 0.08]]) bell(f, v); // the light is free: a soft, bright chime (no second bang)
     while (cueNote < noteTimes.length && noteTimes[cueNote] <= now) {
       if (noteTimes[cueNote] > prev - 0.5) {
         const p = Math.min(1, (noteTimes[cueNote] - 28) / 6);
