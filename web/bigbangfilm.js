@@ -676,6 +676,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     comp.threshold.value = -16;
     comp.ratio.value = 4;
     master.connect(comp).connect(ac.destination);
+    A.comp = comp; // (the bang goes straight to the compressor: the short silence before it, which is made on the master, does not touch it)
     // a little echo for the bells
     const delay = ac.createDelay(1.5);
     delay.delayTime.value = 0.34;
@@ -780,11 +781,71 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     o.start(t0);
     o.stop(t0 + 1.7);
   }
+  // THE bang: a sub boom that falls for three seconds (pushed through a soft clipper for weight and teeth), a hard crack of noise, a body of
+  // a low saw, and a long rumble; it is louder than everything else in the film and comes after a short silence
+  function bang() {
+    if (!soundReady || muted) return;
+    const t0 = ac.currentTime;
+    const out = ac.createGain();
+    out.gain.value = 1.35;
+    out.connect(A.comp);
+    const curve = new Float32Array(512);
+    for (let i = 0; i < 512; i++) curve[i] = Math.tanh(((i / 511) * 2 - 1) * 4.5);
+    const shaper = ac.createWaveShaper();
+    shaper.curve = curve;
+    shaper.oversample = "2x";
+    shaper.connect(out);
+    const sub = ac.createOscillator();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(135, t0);
+    sub.frequency.exponentialRampToValueAtTime(24, t0 + 2.2);
+    const sg = ac.createGain();
+    sg.gain.setValueAtTime(1.0, t0);
+    sg.gain.exponentialRampToValueAtTime(0.5, t0 + 0.6);
+    sg.gain.exponentialRampToValueAtTime(0.001, t0 + 3.4);
+    sub.connect(sg).connect(shaper);
+    sub.start(t0);
+    sub.stop(t0 + 3.5);
+    const body = ac.createOscillator();
+    body.type = "sawtooth";
+    body.frequency.setValueAtTime(88, t0);
+    body.frequency.exponentialRampToValueAtTime(34, t0 + 1.6);
+    const bf = ac.createBiquadFilter();
+    bf.type = "lowpass";
+    bf.frequency.setValueAtTime(900, t0);
+    bf.frequency.exponentialRampToValueAtTime(90, t0 + 1.8);
+    const bg = ac.createGain();
+    bg.gain.setValueAtTime(0.55, t0);
+    bg.gain.exponentialRampToValueAtTime(0.001, t0 + 2.0);
+    body.connect(bf).connect(bg).connect(shaper);
+    body.start(t0);
+    body.stop(t0 + 2.1);
+    // the crack and the roar: noise
+    const len = Math.floor(ac.sampleRate * 3.2);
+    const nb = ac.createBuffer(1, len, ac.sampleRate);
+    const d = nb.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource();
+    ns.buffer = nb;
+    const crack = ac.createBiquadFilter();
+    crack.type = "bandpass";
+    crack.frequency.setValueAtTime(2600, t0);
+    crack.frequency.exponentialRampToValueAtTime(380, t0 + 1.2);
+    crack.Q.value = 0.6;
+    const cg = ac.createGain();
+    cg.gain.setValueAtTime(1.1, t0);
+    cg.gain.exponentialRampToValueAtTime(0.05, t0 + 0.5);
+    cg.gain.exponentialRampToValueAtTime(0.001, t0 + 3.0);
+    ns.connect(crack).connect(cg).connect(out);
+    ns.start(t0);
+    ns.stop(t0 + 3.2);
+  }
   const target = (param, value, tc = 0.18) => param.setTargetAtTime(value, ac.currentTime, tc);
   // the sound follows the film time every frame
   function steerSound(t, fade) {
     if (!soundReady) return;
-    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(GALAXY_END ? 44.0 : 37.2, GALAXY_END ? 45.3 : 38.4, t));
+    // (a short silence just before the bang, so that it hits harder; and the fade at the end)
+    const m = (muted ? 0 : 0.9) * fade * (1 - 0.92 * smooth(3.45, 3.8, t) * (1 - smooth(3.98, 4.08, t))) * (1 - smooth(GALAXY_END ? 44.0 : 37.2, GALAXY_END ? 45.3 : 38.4, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -817,7 +878,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     target(drone.df.frequency, dc, 0.3);
     // noise
     if (t >= 4 && t < 16.3) {
-      const n = (t < 10 ? lerp(0, 0.025, smooth(4, 8, t)) : lerp(0.03, 0.05, smooth(10, 15.5, t))) + (t < 7.5 ? 0.38 * Math.exp(-(t - 4) * 1.5) : 0);
+      const n = (t < 10 ? lerp(0, 0.025, smooth(4, 8, t)) : lerp(0.03, 0.05, smooth(10, 15.5, t))) + (t < 8.5 ? 0.5 * Math.exp(-(t - 4) * 1.1) : 0);
       target(noise.g.gain, n, 0.25);
       target(noise.nf.frequency, t < 10 ? lerp(120, 700, (t - 4) / 6) : lerp(400, 2600, smooth(10, 16, t)), 0.3);
     } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
@@ -881,10 +942,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (GALAXY_END && crossed(prev, now, 35.6)) rise();
     if (GALAXY_END && crossed(prev, now, 43.4)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
-      thump();
-      setTimeout(thump, 160);
-      bell(110, 0.36);
-      bell(55, 0.3);
+      bang();
+      bell(110, 0.3);
     }
     for (const [at, i] of RUN) if (crossed(prev, now, at)) bell(PENTA[Math.min(PENTA.length - 1, Math.floor(i * 0.75))] * (i % 5 === 4 ? 0.5 : 1), 0.07 + 0.012 * Math.min(i, 8));
     for (const [at, f] of LOW) if (crossed(prev, now, at)) (bell(f, 0.16), bell(f * 3, 0.05));
