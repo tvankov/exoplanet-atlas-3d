@@ -9,7 +9,10 @@
 import * as THREE from "three";
 import { memWatch } from "./memlog.js";
 
-export const FILM_LENGTH = 45;
+// The last flight (through a field of galaxies to ours and down to the Sun) is built but switched off: it was judged too artificial. The film
+// ends with the web of gas, then the first screen. GALAXY_END = true brings the flight back (FILM_LENGTH must then be 45).
+const GALAXY_END = false;
+export const FILM_LENGTH = GALAXY_END ? 45 : 38.4;
 
 const TEXT = {
   en: {
@@ -23,7 +26,7 @@ const TEXT = {
       "And from them came everything you see.",
       "One of them is our Milky Way. And in it: our Sun.",
     ],
-    note: "A picture, not a photo. The times are from NASA and ESA. The colours, the galaxy and the length of the dark time are artistic.",
+    note: "A picture, not a photo. The times are from NASA and ESA. The colours and the length of the dark time are artistic.",
     skip: "Skip ›",
     soundOn: "Sound on",
     soundOff: "Sound off",
@@ -47,7 +50,7 @@ const TEXT = {
       "Und aus ihnen wurde alles, was du siehst.",
       "Eine davon ist unsere Milchstraße. Darin: unsere Sonne.",
     ],
-    note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben, die Galaxie und die Länge der dunklen Zeit sind künstlerisch.",
+    note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben und die Länge der dunklen Zeit sind künstlerisch.",
     skip: "Überspringen ›",
     soundOn: "Ton an",
     soundOff: "Ton aus",
@@ -70,8 +73,8 @@ const SCENES = [
   [16.8, 22.8],
   [23.2, 27.6],
   [28.2, 33.6],
-  [34.2, 36.6],
-  [38.4, 43.8],
+  [34.2, GALAXY_END ? 36.6 : 37.6],
+  ...(GALAXY_END ? [[38.4, 43.8]] : []),
 ];
 // film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
 const CLOCK = [
@@ -540,7 +543,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
     return geo;
   };
-  const N_OURS = phone ? 6500 : 26000;
+  const N_OURS = !GALAXY_END ? 0 : phone ? 6500 : 26000;
   const oursGeo = galGeoOf(N_OURS, (put) => galaxyPoints(N_OURS, put));
   {
     // the Sun: a point on the first arm
@@ -555,7 +558,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   galGroup.add(galPts);
   // the other galaxies: a field of them along the way of the flight (the way: from where the camera is at 35.4 s to our galaxy); each in its own
   // size and direction, some seen from the side
-  const N_FIELD_G = phone ? 12 : 24;
+  const N_FIELD_G = !GALAXY_END ? 0 : phone ? 12 : 24;
   const PER_G = phone ? 900 : 2200;
   const fieldPath = { from: new THREE.Vector3(), to: new THREE.Vector3() };
   {
@@ -753,7 +756,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the sound follows the film time every frame
   function steerSound(t, fade) {
     if (!soundReady) return;
-    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(44.0, 45.3, t));
+    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(GALAXY_END ? 44.0 : 37.2, GALAXY_END ? 45.3 : 38.4, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -847,8 +850,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const dispatchCues = (prev, now) => {
     if (crossed(prev, now, 0.25)) rise();
     HEART.forEach((at, k) => crossed(prev, now, at) && beat(k));
-    if (crossed(prev, now, 35.6)) rise();
-    if (crossed(prev, now, 43.4)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
+    if (GALAXY_END && crossed(prev, now, 35.6)) rise();
+    if (GALAXY_END && crossed(prev, now, 43.4)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
       thump();
       burst(0.5, 2.4);
@@ -936,12 +939,12 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }
     lig.visible = ligOn;
     if (webOn) {
-      webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t))) * (1 - 0.8 * smooth(37, 39.5, t));
+      webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t))) * (GALAXY_END ? 1 - 0.8 * smooth(37, 39.5, t) : 1);
       webU.uGal.value = smooth(34, 37, t);
-      webU.uFade.value = 1 - smooth(35.6, 37.6, t);
+      webU.uFade.value = GALAXY_END ? 1 - smooth(35.6, 37.6, t) : 1;
     }
     web.visible = webOn;
-    const galOn = t > 34.6;
+    const galOn = GALAXY_END && t > 34.6;
     galGroup.visible = galOn;
     fieldPts.visible = galOn;
     if (galOn) {
@@ -967,7 +970,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
         const th = 0.03 * (tt - 23) + 0.45;
         return out.set(Math.sin(th) * dist, 0.22 * dist * Math.sin(0.1 * (tt - 23)), Math.cos(th) * dist);
       };
-      if (t < 35.4) {
+      if (!GALAXY_END || t < 35.4) {
         orbit(t, camera.position);
         camera.lookAt(0, 0, 0);
       } else {
