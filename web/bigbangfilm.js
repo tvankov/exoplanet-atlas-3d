@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { memWatch } from "./memlog.js";
 
-export const FILM_LENGTH = 42;
+export const FILM_LENGTH = 44;
 
 const TEXT = {
   en: {
@@ -66,8 +66,8 @@ const SCENES = [
   [16.8, 22.8],
   [23.2, 27.6],
   [28.2, 33.6],
-  [34.2, 36.8],
-  [37.2, 41.2],
+  [34.2, 36.6],
+  [38.4, 43.2],
 ];
 // film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
 const CLOCK = [
@@ -80,7 +80,7 @@ const CLOCK = [
   [28, 15.5], // the first stars: 100 to 200 million years
   [34, 15.9],
   [38, 17.64], // today
-  [42, 17.64],
+  [44, 17.64],
 ];
 // film time -> log10 of the temperature in kelvin (the Planck epoch about 10^32, the end of inflation and the heating after it about 10^27, three
 // minutes about 10^9, the freed light 3000 K, the first stars about 60 K, today 2.7 K)
@@ -95,7 +95,7 @@ const HEAT = [
   [28, 1.8],
   [34, 1.6],
   [38, 0.43],
-  [42, 0.43],
+  [44, 0.43],
 ];
 export function heatAt(t) {
   let i = 0;
@@ -486,11 +486,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }`;
   const galGroup = new THREE.Group();
   const SUN_LOCAL = new THREE.Vector3();
-  {
-    const N = phone ? 6500 : 26000;
-    const pos = new Float32Array(N * 3);
-    const col = new Float32Array(N * 3);
-    const size = new Float32Array(N);
+  // one galaxy as points: a round warm bulge and two arms (r = 0.2 exp(0.3 theta)); put(x, y, z, r, g, b, size) takes each point
+  function galaxyPoints(N, put) {
     const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
     for (let i = 0; i < N; i++) {
       let x;
@@ -498,7 +495,6 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       let z;
       let k;
       if (i < N * 0.22) {
-        // the bulge: a round, yellow knot in the middle
         const r = Math.pow(rnd(), 1.7) * 0.34;
         sphereDir(V);
         x = V.x * r;
@@ -506,7 +502,6 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
         z = V.z * r;
         k = 1;
       } else {
-        // two arms, r = 0.2 exp(0.3 theta), with a scatter that grows outwards
         const arm = i % 2;
         const th = 0.4 + rnd() * 5.6;
         const r = 0.2 * Math.exp(0.3 * th);
@@ -517,27 +512,75 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
         y = g() * sc * 0.4;
         k = 0.35 + 0.65 * (1 - Math.min(1, r / 1.3));
       }
-      pos.set([x, y, z], i * 3);
       // many fine, faint points; a few larger and dimmer ones give the glow; the arms are blue-white, the core warm
       const big = rnd() < 0.12;
       const br = big ? 0.22 : 0.5 + 0.5 * rnd();
-      col.set([(0.62 + 0.38 * k) * br, (0.72 + 0.2 * k) * br, (1 - 0.45 * k) * br], i * 3);
-      size[i] = big ? 3.2 + rnd() * 2 : 0.7 + rnd() * rnd() * 1.4;
+      put(x, y, z, (0.62 + 0.38 * k) * br, (0.72 + 0.2 * k) * br, (1 - 0.45 * k) * br, big ? 3.2 + rnd() * 2 : 0.7 + rnd() * rnd() * 1.4);
     }
-    // the Sun: a point on the first arm, at about 60 per cent of the radius
+  }
+  const galGeoOf = (N, withEach) => {
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const size = new Float32Array(N);
+    let n = 0;
+    withEach((x, y, z, r, g, b, sz) => {
+      if (n >= N) return;
+      pos.set([x, y, z], n * 3);
+      col.set([r, g, b], n * 3);
+      size[n++] = sz;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    return geo;
+  };
+  const N_OURS = phone ? 6500 : 26000;
+  const oursGeo = galGeoOf(N_OURS, (put) => galaxyPoints(N_OURS, put));
+  {
+    // the Sun: a point on the first arm
     const th = 4.1;
     const r = 0.2 * Math.exp(0.3 * th);
     SUN_LOCAL.set(Math.cos(th) * r, 0, Math.sin(th) * r);
-    const gal = new THREE.BufferGeometry();
-    gal.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    gal.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
-    gal.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
-    galGroup.userData.geo = gal;
   }
+  galGroup.userData.geo = oursGeo;
   const galU = { uPx: px, uA: { value: 0 } };
-  const galPts = new THREE.Points(galGroup.userData.geo, pointMat(GAL_VERT, galU));
+  const galPts = new THREE.Points(oursGeo, pointMat(GAL_VERT, galU));
   galPts.frustumCulled = false;
   galGroup.add(galPts);
+  // the other galaxies: a field of them along the way of the flight (the way: from where the camera is at 35.4 s to our galaxy); each in its own
+  // size and direction, some seen from the side
+  const N_FIELD_G = phone ? 48 : 110;
+  const PER_G = phone ? 220 : 600;
+  const fieldPath = { from: new THREE.Vector3(), to: new THREE.Vector3() };
+  {
+    const th = 0.03 * (35.4 - 23) + 0.45;
+    fieldPath.from.set(Math.sin(th) * 14, 0.22 * 14 * Math.sin(0.1 * (35.4 - 23)), Math.cos(th) * 14);
+    fieldPath.to.copy(hub0).add(new THREE.Vector3(0.9, 2.4, 2.2).multiplyScalar(1.5));
+  }
+  const fieldGeo = galGeoOf(N_FIELD_G * PER_G, (put) => {
+    const dirv = fieldPath.to.clone().sub(fieldPath.from);
+    const len = dirv.length();
+    dirv.normalize();
+    const side = new THREE.Vector3(0, 1, 0).cross(dirv).normalize();
+    const up = dirv.clone().cross(side).normalize();
+    for (let gI = 0; gI < N_FIELD_G; gI++) {
+      const along = 0.06 + 0.9 * (gI + rnd()) / N_FIELD_G;
+      const ang = rnd() * Math.PI * 2;
+      const off = 0.7 + rnd() * rnd() * 6;
+      const c = fieldPath.from.clone().addScaledVector(dirv, len * along).addScaledVector(side, Math.cos(ang) * off).addScaledVector(up, Math.sin(ang) * off);
+      const m = new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3.1, rnd() * 6.3, rnd() * 3.1)), new THREE.Vector3().setScalar(0.5 + rnd() * 1.1));
+      const t3 = new THREE.Vector3();
+      galaxyPoints(PER_G, (x, y, z, r, g2, b, sz) => {
+        t3.set(x, y, z).applyMatrix4(m);
+        put(t3.x, t3.y, t3.z, r, g2, b, sz * 1.15);
+      });
+    }
+  });
+  const fieldPts = new THREE.Points(fieldGeo, pointMat(GAL_VERT, galU));
+  fieldPts.frustumCulled = false;
+  fieldPts.renderOrder = 5;
+  scene.add(fieldPts);
   const sunGeo = new THREE.BufferGeometry();
   sunGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SUN_LOCAL.toArray()), 3));
   const sunU = { uPx: px, uSize: { value: 0 }, uA: { value: 0 } };
@@ -703,7 +746,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the sound follows the film time every frame
   function steerSound(t, fade) {
     if (!soundReady) return;
-    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(41.0, 42.3, t));
+    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(43.0, 44.3, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -796,7 +839,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (crossed(prev, now, 0.25)) rise();
     HEART.forEach((at, k) => crossed(prev, now, at) && beat(k));
     if (crossed(prev, now, 35.6)) rise();
-    if (crossed(prev, now, 41.0)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
+    if (crossed(prev, now, 42.8)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
       thump();
       burst(0.5, 2.4);
@@ -854,11 +897,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
-    if (t > 40) {
-      gl = 0.9 * smooth(40.2, 41.6, t);
-      rad = lerp(0.03, 0.7, smooth(40.2, 41.8, t));
+    if (t > 41.8) {
+      gl = 0.9 * smooth(42.0, 43.4, t);
+      rad = lerp(0.03, 0.7, smooth(42.0, 43.6, t));
       col.setRGB(1, 0.86, 0.55);
-      flash = smooth(41.3, 41.95, t);
+      flash = smooth(43.0, 43.95, t);
     }
     glowU.uRingT.value = t;
     glowU.uRingA.value = t < 4.2 ? 0.55 * smooth(0.3, 1.4, t) * (1 - smooth(3.0, 4.0, t)) : 0;
@@ -894,10 +937,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     web.visible = webOn;
     const galOn = t > 34.6;
     galGroup.visible = galOn;
+    fieldPts.visible = galOn;
     if (galOn) {
-      galU.uA.value = 1.3 * smooth(35.4, 37.4, t);
-      sunU.uA.value = smooth(39.4, 40.4, t);
-      sunU.uSize.value = lerp(14, 170, smooth(39.6, 41.4, t));
+      galU.uA.value = 1.3 * smooth(35.0, 36.4, t);
+      sunU.uA.value = smooth(40.6, 41.8, t);
+      sunU.uSize.value = lerp(14, 170, smooth(40.8, 43.0, t));
       galGroup.rotation.y = 0.4 + 0.02 * (t - 34.6);
       galGroup.updateMatrixWorld(true);
       SUN_W.copy(SUN_LOCAL).applyMatrix4(galGroup.matrixWorld);
@@ -923,8 +967,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       } else {
         // the rush: from the web to the galaxy, then down into its arm to the Sun
         const A = orbit(35.4, new THREE.Vector3());
-        const a = smooth(35.4, 38.6, t);
-        const b = smooth(38.4, 41.3, t);
+        const a = smooth(35.4, 39.8, t);
+        const b = smooth(39.6, 43.0, t);
         camera.position.copy(A).lerp(Q_W, a);
         const sunClose = SUN_W.clone().addScaledVector(NORM_W, 0.07);
         camera.position.lerp(sunClose, b * b);
@@ -1036,8 +1080,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       window.removeEventListener("resize", resize);
       window.removeEventListener("pagehide", leave);
       stopMem();
-      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo, galGroup.userData.geo, sunGeo]) o.dispose();
-      for (const m of [inf, pla, lig, web, glow, galPts, sunPts]) m.material.dispose();
+      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
+      for (const m of [inf, pla, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
