@@ -397,6 +397,34 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   pla.renderOrder = 2;
   scene.add(pla);
 
+  // the glowing clouds of the hot plasma between the bright points: big, soft, orange to blue-white, the camera flies through them
+  const N_CLOUD = phone ? 140 : 360;
+  const cloudGeo = new THREE.BufferGeometry();
+  {
+    const pos = new Float32Array(N_CLOUD * 3);
+    const col = new Float32Array(N_CLOUD * 3);
+    const size = new Float32Array(N_CLOUD);
+    const ph = new Float32Array(N_CLOUD);
+    for (let i = 0; i < N_CLOUD; i++) {
+      pos.set([(rnd() - 0.5) * 20, (rnd() - 0.5) * 13, rnd() * PLA_L], i * 3);
+      const k = rnd();
+      // red-orange, some magenta, some blue-white: hot gas of different temperatures
+      const c = k < 0.55 ? [1, 0.35 + 0.3 * rnd(), 0.08] : k < 0.8 ? [0.9, 0.25, 0.55] : [0.55, 0.7, 1];
+      col.set(c.map((x) => x * 0.42), i * 3);
+      size[i] = 45 + rnd() * 90;
+      ph[i] = rnd();
+    }
+    cloudGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_CLOUD * 3), 3));
+    cloudGeo.setAttribute("aPos", new THREE.BufferAttribute(pos, 3));
+    cloudGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    cloudGeo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+  }
+  const cloud = new THREE.Points(cloudGeo, pointMat(PLA_VERT.replace("1.0, 60.0", "1.0, 260.0"), plaU));
+  cloud.frustumCulled = false;
+  cloud.renderOrder = 1;
+  scene.add(cloud);
+
   const N_LIG = phone ? 1200 : 6000;
   const ligGeo = new THREE.BufferGeometry();
   {
@@ -935,6 +963,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       plaU.uAlpha.value = 0.95 * smooth(9.4, 10.6, t) * (1 - smooth(16.0, 17.2, t));
     }
     pla.visible = plaOn;
+    cloud.visible = plaOn;
     if (ligOn) {
       const dt = Math.max(0, t - 16.5);
       ligU.uR.value = 1.0 + dt * 15;
@@ -1097,8 +1126,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       window.removeEventListener("resize", resize);
       window.removeEventListener("pagehide", leave);
       stopMem();
-      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
-      for (const m of [inf, pla, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
+      for (const o of [infGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
+      for (const m of [inf, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
