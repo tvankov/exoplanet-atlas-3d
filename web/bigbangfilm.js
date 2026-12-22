@@ -27,6 +27,9 @@ const TEXT = {
     soundOn: "Sound on",
     soundOff: "Sound off",
     tap: "Tap for sound",
+    time: "Time",
+    temp: "Temperature",
+    grow: "Space grows",
     units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", gyr: "billion years" },
   },
   de: {
@@ -44,6 +47,9 @@ const TEXT = {
     soundOn: "Ton an",
     soundOff: "Ton aus",
     tap: "Tippen für Ton",
+    time: "Zeit",
+    temp: "Temperatur",
+    grow: "Der Raum wächst",
     units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", gyr: "Milliarden Jahre" },
   },
 };
@@ -70,6 +76,34 @@ const CLOCK = [
   [34, 15.9],
   [38, 17.64], // today
 ];
+// film time -> log10 of the temperature in kelvin (the Planck epoch about 10^32, the end of inflation and the heating after it about 10^27, three
+// minutes about 10^9, the freed light 3000 K, the first stars about 60 K, today 2.7 K)
+const HEAT = [
+  [0, 32],
+  [4, 30],
+  [9.8, 27],
+  [10.4, 27],
+  [15.2, 9],
+  [16.4, 3.48],
+  [23, 3.1],
+  [28, 1.8],
+  [34, 1.6],
+  [38, 0.43],
+];
+export function heatAt(t) {
+  let i = 0;
+  while (i < HEAT.length - 2 && t > HEAT[i + 1][0]) i++;
+  const [t0, l0] = HEAT[i];
+  const [t1, l1] = HEAT[i + 1];
+  return l0 + (l1 - l0) * Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+}
+export function heatLabel(L, lang = "de") {
+  if (L >= 5) return `10${sup(Math.round(L))} K`;
+  const k = 10 ** L;
+  const f = k < 10 ? 1 : k < 100 ? 0 : -2;
+  const v = f >= 0 ? k.toLocaleString(lang === "de" ? "de-DE" : "en-US", { minimumFractionDigits: f, maximumFractionDigits: f }) : (Math.round(k / 100) * 100).toLocaleString(lang === "de" ? "de-DE" : "en-US");
+  return `${v} K`;
+}
 const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const sup = (n) => String(n).replace(/\d/g, (d) => SUP[d]);
 export function clockAt(t) {
@@ -211,6 +245,9 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-text{position:absolute;left:0;right:0;bottom:calc(max(112px,env(safe-area-inset-bottom) + 106px));text-align:center;padding:0 7vw;font-size:clamp(19px,3.4vw,32px);line-height:1.35;font-weight:300;letter-spacing:.01em;text-shadow:0 2px 18px #000,0 0 3px #000;opacity:0;transition:opacity .7s ease;pointer-events:none}
     .bb-text.bb-on{opacity:1}
     .bb-time{position:absolute;left:0;right:0;bottom:calc(max(64px,env(safe-area-inset-bottom) + 58px));text-align:center;font-size:clamp(12px,1.8vw,15px);letter-spacing:.12em;text-transform:uppercase;color:rgba(200,215,255,.85);pointer-events:none;font-variant-numeric:tabular-nums}
+    .bb-grow{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:clamp(15px,2.6vw,22px);letter-spacing:.06em;color:#ffe2b8;text-shadow:0 0 16px #000;opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;transition:opacity .4s}
+    .bb-grow b{display:block;font-size:clamp(34px,7vw,64px);font-weight:300;color:#fff;letter-spacing:0}
+    .bb-time b{color:#fff;font-weight:600}
     .bb-bar{position:absolute;left:7vw;right:7vw;bottom:calc(max(54px,env(safe-area-inset-bottom) + 48px));height:2px;background:rgba(255,255,255,.14);pointer-events:none}
     .bb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb36b,#cfe3ff)}
     .bb-note{position:absolute;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom)));text-align:center;font-size:11px;color:rgba(255,255,255,.45);padding:0 6vw;pointer-events:none}
@@ -232,6 +269,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   text.setAttribute("aria-live", "polite");
   const timeEl = document.createElement("div");
   timeEl.className = "bb-time";
+  const grow = document.createElement("div");
+  grow.className = "bb-grow";
   const bar = document.createElement("div");
   bar.className = "bb-bar";
   const barFill = document.createElement("i");
@@ -239,7 +278,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const note = document.createElement("div");
   note.className = "bb-note";
   note.textContent = tx.note;
-  root.append(canvas, skip, soundBtn, text, timeEl, bar, note);
+  root.append(canvas, skip, soundBtn, grow, text, timeEl, bar, note);
   document.head.append(css);
   document.body.append(root);
 
@@ -700,7 +739,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
   const clockEl = () => {
     const L = clockAt(t);
-    timeEl.textContent = clockLabel(L, lang);
+    timeEl.replaceChildren(`${tx.time}: `, Object.assign(document.createElement("b"), { textContent: clockLabel(L, lang) }), `   ·   ${tx.temp}: `, Object.assign(document.createElement("b"), { textContent: heatLabel(heatAt(t), lang) }));
+    // the size of space in the inflation (at least 10^26 times, the usual figure): a big number that rolls up, so that the scene can be read
+    const e = Math.round(26 * smooth(4.4, 9.4, t));
+    grow.style.opacity = t > 4.2 && t < 10 ? "1" : "0";
+    if (t > 4.2 && t < 10) grow.replaceChildren(`${tx.grow}`, Object.assign(document.createElement("b"), { textContent: e ? `× 10${sup(e)}` : "× 1" }));
     barFill.style.width = `${(Math.max(0, Math.min(1, (L + 43) / (17.64 + 43))) * 100).toFixed(1)}%`;
   };
   const showScene = () => {
