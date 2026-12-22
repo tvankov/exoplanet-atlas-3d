@@ -182,6 +182,19 @@ const INF_VERT = `
     gl_Position = projectionMatrix * mv;
   }`;
 // 2. the hot plasma: points streaming past the camera (it flies through them)
+// 1b. the debris of the bang: fast points that shoot out of the origin, some of them past the camera
+const DEB_VERT = `
+  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize;
+  uniform float uS, uPx, uAlpha;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec3 p = aDir * (3.0 + 46.0 * aU * aU) * uS;
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vC = aCol; vA = uAlpha * step(0.0, -mv.z) * smoothstep(0.1, 1.4, -mv.z);
+    gl_PointSize = clamp(aSize * uPx * (22.0 / max(-mv.z, 0.2)), 1.5, 120.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// 2. the hot plasma: points streaming past the camera (it flies through them)
 const PLA_VERT = `
   attribute vec3 aPos; attribute vec3 aCol; attribute float aSize, aPhase;
   uniform float uTravel, uL, uPx, uAlpha, uT;
@@ -369,6 +382,34 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   inf.frustumCulled = false;
   inf.renderOrder = 1;
   scene.add(inf);
+
+  const N_DEB = phone ? 3200 : 11000;
+  const debGeo = new THREE.BufferGeometry();
+  {
+    const dir = new Float32Array(N_DEB * 3);
+    const u = new Float32Array(N_DEB);
+    const col = new Float32Array(N_DEB * 3);
+    const size = new Float32Array(N_DEB);
+    for (let i = 0; i < N_DEB; i++) {
+      sphereDir(V);
+      dir.set([V.x, V.y, V.z], i * 3);
+      u[i] = rnd();
+      const k = rnd();
+      col.set([1, 0.7 + 0.3 * k, 0.35 + 0.65 * k * k], i * 3);
+      size[i] = 1.4 + rnd() * rnd() * 6;
+    }
+    debGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_DEB * 3), 3));
+    debGeo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
+    debGeo.setAttribute("aU", new THREE.BufferAttribute(u, 1));
+    debGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    debGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+  }
+  const debU = { uS: { value: 0 }, uPx: px, uAlpha: { value: 0 } };
+  const deb = new THREE.Points(debGeo, pointMat(DEB_VERT, debU));
+  deb.frustumCulled = false;
+  deb.renderOrder = 2;
+  deb.visible = false;
+  scene.add(deb);
 
   const N_PLA = phone ? 3500 : 14000;
   const PLA_L = 36;
@@ -663,6 +704,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   let drone = null;
   let noise = null;
   let pad = null;
+  let dread = null;
+  let eerie = null;
   let muted = false;
   let soundReady = false;
   const A = {};
@@ -725,6 +768,57 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     noise.g.gain.value = 0;
     src.connect(nf).connect(noise.g).connect(master);
     src.start();
+    // the dread: a dark cluster (minor second and tritone over A1), a slow tremble, a filter that opens and closes like breathing
+    {
+      const dlp = ac.createBiquadFilter();
+      dlp.type = "lowpass";
+      dlp.frequency.value = 160;
+      dlp.Q.value = 3;
+      const trem = ac.createGain();
+      trem.gain.value = 0.72;
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 0.21;
+      const lg = ac.createGain();
+      lg.gain.value = 0.26;
+      lfo.connect(lg).connect(trem.gain);
+      lfo.start();
+      dread = { g: ac.createGain(), lp: dlp };
+      dread.g.gain.value = 0;
+      for (const [f, v, ty] of [[55, 0.5, "sawtooth"], [58.27, 0.4, "sawtooth"], [77.78, 0.3, "sawtooth"], [82.41, 0.18, "triangle"], [110.6, 0.12, "sawtooth"]]) {
+        const o = ac.createOscillator();
+        o.type = ty;
+        o.frequency.value = f;
+        o.detune.value = (rnd() - 0.5) * 14;
+        const og = ac.createGain();
+        og.gain.value = v;
+        o.connect(og).connect(dlp);
+        o.start();
+      }
+      dlp.connect(trem).connect(dread.g).connect(master);
+      // a thin, high, uneasy pair of tones (a tritone) that trembles: the cold of the empty light
+      eerie = { g: ac.createGain() };
+      eerie.g.gain.value = 0;
+      const el = ac.createOscillator();
+      el.frequency.value = 0.37;
+      const elg = ac.createGain();
+      elg.gain.value = 0.5;
+      const em = ac.createGain();
+      em.gain.value = 0.5;
+      el.connect(elg).connect(em.gain);
+      el.start();
+      for (const f of [1244.5, 1760, 1867]) {
+        const o = ac.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f;
+        o.connect(em);
+        o.start();
+      }
+      em.connect(eerie.g).connect(master);
+      const wlen = ac.sampleRate * 2;
+      A.white = ac.createBuffer(1, wlen, ac.sampleRate);
+      const wd = A.white.getChannelData(0);
+      for (let i = 0; i < wlen; i++) wd[i] = Math.random() * 2 - 1;
+    }
     // the chord of the first stars: Am9, five soft sines
     pad = { g: ac.createGain() };
     pad.g.gain.value = 0;
@@ -758,6 +852,47 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       o.start(t0);
       o.stop(t0 + 2.4);
     }
+    g.connect(A.bellBus);
+  }
+  // a ghostly breath: white noise through a narrow band that sweeps
+  function ghost(f0, f1, dur, vol) {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = A.white;
+    src.loop = true;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 11;
+    bp.frequency.setValueAtTime(f0, t0);
+    bp.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + dur * 0.55);
+    g.gain.linearRampToValueAtTime(0, t0 + dur);
+    src.connect(bp).connect(g).connect(master);
+    src.start(t0);
+    src.stop(t0 + dur + 0.1);
+  }
+  // a dark metal strike (inharmonic, low)
+  function toll(freq, vol) {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + 4.2);
+    for (const [m, v] of [[1, 1], [2.76, 0.5], [5.4, 0.22], [8.93, 0.1]]) {
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.value = freq * m;
+      const og = ac.createGain();
+      og.gain.value = v;
+      o.connect(og).connect(g);
+      o.start(t0);
+      o.stop(t0 + 4.3);
+    }
+    g.connect(master);
     g.connect(A.bellBus);
   }
   function burst(vol, dur) {
@@ -884,7 +1019,29 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
     // the chord of the first stars
     // the same chord (Am9) is the music of the beginning and of the end: it swells in with the point, sings under the plasma, and is gone at the flash
-    const chord = t < 17 ? lerp(0, 0.2, smooth(0.8, 4.5, t)) * (1 - smooth(16.2, 17, t)) : t > 32.8 ? lerp(0, 0.34, smooth(32.8, 35, t)) : 0;
+    const chord = t > 32.8 ? lerp(0, 0.34, smooth(32.8, 35, t)) : 0;
+    // the dread, from the first heartbeat to the birth of the stars: it grows before the bang, hits with it, stays under the plasma, thins in the empty light, grows heavy in the dark, and gives way when the first star lights
+    let dd = 0;
+    let dfq = 160;
+    if (t < 4) {
+      dd = lerp(0, 0.34, smooth(0.3, 3.7, t));
+      dfq = lerp(110, 420, smooth(0.3, 3.9, t));
+    } else if (t < 10) {
+      dd = lerp(0.5, 0.26, smooth(4, 8, t));
+      dfq = lerp(900, 260, smooth(4, 9, t));
+    } else if (t < 16.4) {
+      dd = 0.22 + 0.06 * Math.sin(t * 0.9);
+      dfq = 240 + 120 * Math.sin(t * 0.7);
+    } else if (t < 23) {
+      dd = lerp(0.2, 0.09, smooth(16.4, 19, t));
+      dfq = 170;
+    } else if (t < 28.2) {
+      dd = lerp(0.09, 0.34, smooth(23, 26.5, t)) * (1 - smooth(27.6, 28.6, t));
+      dfq = lerp(150, 260, smooth(23, 27.5, t));
+    } else if (t < 30) dd = 0.34 * (1 - smooth(28.2, 29.6, t));
+    target(dread.g.gain, dd, 0.35);
+    target(dread.lp.frequency, dfq, 0.3);
+    target(eerie.g.gain, 0.03 * smooth(16.6, 18.2, t) * (1 - smooth(25.6, 27.8, t)), 0.6);
     target(pad.g.gain, chord, 0.5);
   }
 
@@ -900,17 +1057,18 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // and speeds up while space grows, and slow low bells in the hot plasma
   const HEART = [0.7, 1.57, 2.1, 2.53, 2.89, 3.21, 3.5, 3.77];
   const RUN = [];
-  for (let at = 4.3, dt = 0.46, i = 0; at < 9.7; at += dt, dt *= 0.93, i++) RUN.push([at, i]);
+  for (let at = 4.6, dt = 1.1, i = 0; at < 9.8; at += dt, dt *= 0.9, i++) RUN.push([at, i]);
+const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
   const PENTA = [220, 261.63, 329.63, 392, 440, 523.25, 659.25, 783.99, 880, 1046.5, 1318.5, 1568];
-  const LOW = [[10.6, 110], [12.2, 164.81], [13.7, 130.81], [15.0, 196]];
+  const LOW = [[10.6, 55], [12.2, 58.27], [13.7, 41.2], [15.0, 77.78]];
   function rise() {
     if (!soundReady) return;
     const t0 = ac.currentTime;
     const g = ac.createGain();
     g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(0.1, t0 + 4.4);
+    g.gain.linearRampToValueAtTime(0.085, t0 + 3.7);
     g.gain.linearRampToValueAtTime(0, t0 + 5.2);
-    for (const m of [1, 1.5, 2]) {
+    for (const m of [1, 1.0595, 1.414, 2.12]) {
       const o = ac.createOscillator();
       o.type = "sine";
       o.frequency.setValueAtTime(180 * m, t0);
@@ -945,9 +1103,16 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       bang();
       bell(110, 0.3);
     }
-    for (const [at, i] of RUN) if (crossed(prev, now, at)) bell(PENTA[Math.min(PENTA.length - 1, Math.floor(i * 0.75))] * (i % 5 === 4 ? 0.5 : 1), 0.07 + 0.012 * Math.min(i, 8));
-    for (const [at, f] of LOW) if (crossed(prev, now, at)) (bell(f, 0.16), bell(f * 3, 0.05));
-    if (prev < 16.35 && now >= 16.35) for (const [f, v] of [[523.25, 0.2], [783.99, 0.16], [1046.5, 0.12], [1318.5, 0.08]]) bell(f, v); // the light is free: a soft, bright chime (no second bang)
+    for (const [at, i] of RUN) if (crossed(prev, now, at)) toll(DARK[i % DARK.length], 0.12);
+    for (const [at, f] of LOW) if (crossed(prev, now, at)) toll(f * 2, 0.2);
+    if (crossed(prev, now, 5.0)) ghost(1800, 300, 4.5, 0.12);
+    if (crossed(prev, now, 11.0)) ghost(500, 2400, 5, 0.08);
+    if (crossed(prev, now, 17.2)) ghost(2600, 700, 5, 0.1);
+    if (crossed(prev, now, 20.0)) ghost(400, 1500, 4.5, 0.1);
+    if (crossed(prev, now, 22.4)) (toll(55, 0.26), toll(58.27, 0.2));
+    if (crossed(prev, now, 24.0)) ghost(1200, 220, 5, 0.12);
+    if (crossed(prev, now, 26.0)) ghost(220, 1700, 2.2, 0.12);
+    if (prev < 16.35 && now >= 16.35) for (const [f, v] of [[440, 0.12], [622.25, 0.1], [932.33, 0.06]]) bell(f, v); // the light is free: a cold, uneasy chime (a tritone), no second bang
     while (cueNote < noteTimes.length && noteTimes[cueNote] <= now) {
       if (noteTimes[cueNote] > prev - 0.5) {
         const p = Math.min(1, (noteTimes[cueNote] - 28) / 6);
@@ -1001,7 +1166,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       flash = smooth(43.6, 44.95, t);
     }
     // the bang: a white flash that flares at 4.0 s and a fast shock wave of rings
-    flash = Math.max(flash, 0.9 * smooth(3.85, 4.03, t) * (1 - smooth(4.06, 4.9, t)));
+    flash = Math.max(flash, 1.0 * smooth(3.85, 4.02, t) * (1 - smooth(4.08, 4.95, t)));
     glowU.uRingT.value = t < 4 ? t : 4 * 1 + (t - 4) * 3.2;
     glowU.uRingA.value = t < 4.0 ? 0 : t < 5.6 ? 0.9 * (1 - smooth(4.0, 5.6, t)) : 0; // (no rings before the bang: only the shock wave of the bang itself)
     glowU.uGlow.value = gl;
@@ -1016,6 +1181,18 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       cz = 14;
     }
     inf.visible = infOn;
+    {
+      // the debris: thrown out in a fraction of a second (fast), then it coasts; the camera is hit by the front of it
+      const e = Math.max(0, t - 4.0);
+      deb.visible = t > 3.98 && t < 9.2;
+      debU.uS.value = 1 - Math.exp(-e * 2.1);
+      debU.uAlpha.value = 0.95 * smooth(3.98, 4.12, t) * (1 - smooth(6.2, 9.0, t));
+      const kick = t > 4 && t < 7 ? 30 * Math.exp(-(t - 4) * 2.6) : 0; // a punch of the field of view
+      if (Math.abs(camera.fov - (60 + kick)) > 0.01) {
+        camera.fov = 60 + kick;
+        camera.updateProjectionMatrix();
+      }
+    }
     if (plaOn) {
       cz = t < 10 ? 14 : 0;
       plaU.uTravel.value = (t - 9.4) * (6 + 14 * smooth(9.4, 16, t));
@@ -1050,7 +1227,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }
     // the camera: inside the plasma, still while the light flies, then in among the threads, and at the end far out to see the whole web
     if (t < 16.5) {
-      const shake = t > 3.95 && t < 7 ? 0.45 * Math.exp(-(t - 3.95) * 1.9) : 0;
+      const shake = t > 3.95 && t < 8 ? 0.95 * Math.exp(-(t - 3.95) * 1.5) : 0;
       cx += Math.sin(t * 83) * shake;
       cy += Math.cos(t * 71) * shake;
       camera.position.set(cx, cy, cz);
