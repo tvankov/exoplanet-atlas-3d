@@ -30,8 +30,10 @@ const TEXT = {
     tap: "Tap for sound",
     time: "Time",
     temp: "Temperature",
-    grow: "Space grows",
-    point: "Space, time and all energy: in one point",
+    grow: "Space swells up in a flash",
+    point: "Everything there is, in one point",
+    split: "fractions of a second",
+    start: "the very beginning",
     units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", gyr: "billion years" },
   },
   de: {
@@ -52,8 +54,10 @@ const TEXT = {
     tap: "Tippen für Ton",
     time: "Zeit",
     temp: "Temperatur",
-    grow: "Der Raum wächst",
-    point: "Raum, Zeit und alle Energie: in einem Punkt",
+    grow: "Der Raum bläht sich blitzschnell auf",
+    point: "Alles, was es gibt, in einem Punkt",
+    split: "Bruchteile einer Sekunde",
+    start: "ganz am Anfang",
     units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", gyr: "Milliarden Jahre" },
   },
 };
@@ -123,7 +127,8 @@ export function clockAt(t) {
 export function clockLabel(L, lang = "de") {
   const u = (TEXT[lang] ?? TEXT.en).units;
   const num = (x) => Math.round(x).toLocaleString(lang === "de" ? "de-DE" : "en-US");
-  if (L < 0) return `10⁻${sup(Math.round(-L))} ${u.s}`;
+  if (L < -1) return (TEXT[lang] ?? TEXT.en)[L < -40 ? "start" : "split"];
+  if (L < 0) return `${num(10 ** L * 10) / 10} ${u.s}`;
   const s = 10 ** L;
   if (s < 90) return `${num(s)} ${u.sec}`;
   if (s < 5400) return `${num(s / 60)} ${u.min}`;
@@ -985,12 +990,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
   const clockEl = () => {
     const L = clockAt(t);
-    timeEl.replaceChildren(`${tx.time}: `, Object.assign(document.createElement("b"), { textContent: clockLabel(L, lang) }), `   ·   ${tx.temp}: `, Object.assign(document.createElement("b"), { textContent: heatLabel(heatAt(t), lang) }));
+    timeEl.replaceChildren(`${tx.time}: `, Object.assign(document.createElement("b"), { textContent: clockLabel(L, lang) }));
     // the size of space in the inflation (at least 10^26 times, the usual figure): a big number that rolls up, so that the scene can be read
-    const e = Math.round(26 * smooth(4.4, 9.4, t));
-    pointEl.style.opacity = t > 0.9 && t < 3.7 ? "1" : "0";
-    grow.style.opacity = t > 4.2 && t < 10 ? "1" : "0";
-    if (t > 4.2 && t < 10) grow.replaceChildren(`${tx.grow}`, Object.assign(document.createElement("b"), { textContent: e ? `× 10${sup(e)}` : "× 1" }));
+    pointEl.style.opacity = "0"; // (the sentence under the picture says it already)
+    grow.style.opacity = "0";
+    if (t > 4.2 && t < 10) grow.textContent = tx.grow;
     barFill.style.width = `${(Math.max(0, Math.min(1, (L + 43) / (17.64 + 43))) * 100).toFixed(1)}%`;
   };
   const showScene = () => {
