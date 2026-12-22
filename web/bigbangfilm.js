@@ -1,0 +1,834 @@
+// The Big Bang film: the first thing a new visitor sees. About 38 seconds, seven scenes, always with the real time of the universe running along at
+// the bottom (the times are NASA and ESA/Planck: inflation, 3 minutes, 380,000 years, the first stars after 100 to 200 million years). What is drawn
+// freely (the colours, the sizes, the shortened dark time) is said in the line under the picture. The script is docs/urknall-intro-drehbuch.md.
+//
+// One canvas of its own over the first screen (hero.js shows it before the Earth, once, and keeps "bbfilm" in the storage). Everything is made of
+// glowing points drawn by shaders: a phone gets fewer points, no smoothing, and a lower pixel ratio. The sound is made here with Web Audio
+// (a drone, noise, the flash, bells for the first stars); a browser allows it only after a tap, so the film starts without it and the first tap
+// brings it in (the sound follows the picture: it is steered by the film time, not scheduled).
+import * as THREE from "three";
+import { memWatch } from "./memlog.js";
+
+export const FILM_LENGTH = 38;
+
+const TEXT = {
+  en: {
+    scenes: [
+      "13.8 billion years ago, everything was in a single point.",
+      "In a tiny fraction of a second, space grew.",
+      "It was hotter than the inside of any star.",
+      "After 380,000 years the universe became transparent. We still see that light today.",
+      "Then it grew dark. Gravity gathered the gas.",
+      "Then the first stars ignited.",
+      "And from them came everything you see.",
+    ],
+    note: "A picture, not a photo. The times are from NASA and ESA, the colours are artistic, and the dark time is shortened.",
+    skip: "Skip ›",
+    soundOn: "Sound on",
+    soundOff: "Sound off",
+    tap: "Tap for sound",
+    units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", gyr: "billion years" },
+  },
+  de: {
+    scenes: [
+      "Vor 13,8 Milliarden Jahren war alles in einem Punkt.",
+      "In einem winzigen Bruchteil einer Sekunde wuchs der Raum.",
+      "Es war heißer als im Innern jeder Sonne.",
+      "Nach 380.000 Jahren wurde das Universum durchsichtig. Dieses Licht sehen wir noch heute.",
+      "Dann wurde es dunkel. Die Schwerkraft sammelte das Gas.",
+      "Dann zündeten die ersten Sterne.",
+      "Und aus ihnen wurde alles, was du siehst.",
+    ],
+    note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben sind künstlerisch, die dunkle Zeit ist verkürzt.",
+    skip: "Überspringen ›",
+    soundOn: "Ton an",
+    soundOff: "Ton aus",
+    tap: "Tippen für Ton",
+    units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", gyr: "Milliarden Jahre" },
+  },
+};
+
+// the scenes: [from, to] in film seconds
+const SCENES = [
+  [0.2, 3.8],
+  [4.2, 9.8],
+  [10.2, 15.6],
+  [16.8, 22.8],
+  [23.2, 27.6],
+  [28.2, 33.6],
+  [34.2, 37.6],
+];
+// film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
+const CLOCK = [
+  [0, -43],
+  [4, -36],
+  [10, -32],
+  [15.2, 2.26], // 3 minutes: the first atomic nuclei are made
+  [16.4, 13.079], // 380,000 years
+  [23, 13.08],
+  [28, 15.5], // the first stars: 100 to 200 million years
+  [34, 15.9],
+  [38, 17.64], // today
+];
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const sup = (n) => String(n).replace(/\d/g, (d) => SUP[d]);
+export function clockAt(t) {
+  let i = 0;
+  while (i < CLOCK.length - 2 && t > CLOCK[i + 1][0]) i++;
+  const [t0, l0] = CLOCK[i];
+  const [t1, l1] = CLOCK[i + 1];
+  return l0 + (l1 - l0) * Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+}
+export function clockLabel(L, lang = "de") {
+  const u = (TEXT[lang] ?? TEXT.en).units;
+  const num = (x) => Math.round(x).toLocaleString(lang === "de" ? "de-DE" : "en-US");
+  if (L < 0) return `10⁻${sup(Math.round(-L))} ${u.s}`;
+  const s = 10 ** L;
+  if (s < 90) return `${num(s)} ${u.sec}`;
+  if (s < 5400) return `${num(s / 60)} ${u.min}`;
+  if (s < 172800) return `${num(s / 3600)} ${u.hours}`;
+  const years = s / 3.156e7;
+  if (years < 1) return `${num(s / 86400)} ${u.days}`;
+  if (years < 1e6) return `${num(years >= 1e4 ? Math.round(years / 1e3) * 1e3 : years)} ${u.years}`;
+  if (years < 1e9) return `${num(years / 1e6)} ${u.myr}`;
+  return `${(years / 1e9).toLocaleString(lang === "de" ? "de-DE" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${u.gyr}`;
+}
+
+const mulberry32 = (a) => () => {
+  a |= 0;
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const smooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const POINT_FRAG = `
+  precision highp float;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec2 p = gl_PointCoord - 0.5;
+    float d = dot(p, p) * 4.0;
+    float a = exp(-d * 3.2) * vA;
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vC, a);
+  }`;
+const pointMat = (vertex, uniforms) =>
+  new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: POINT_FRAG, uniforms, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+
+// 1. the inflation: a ball of glowing points that swells until it is round the camera
+const INF_VERT = `
+  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize;
+  uniform float uR, uPx, uAlpha;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec3 p = aDir * uR * (0.2 + 0.8 * aU);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vC = aCol; vA = uAlpha;
+    gl_PointSize = clamp(aSize * uPx * (9.0 / max(-mv.z, 0.2)), 1.0, 70.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// 2. the hot plasma: points streaming past the camera (it flies through them)
+const PLA_VERT = `
+  attribute vec3 aPos; attribute vec3 aCol; attribute float aSize, aPhase;
+  uniform float uTravel, uL, uPx, uAlpha, uT;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec3 p = aPos;
+    p.z = -mod(aPos.z + uTravel, uL);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float tw = 0.75 + 0.25 * sin(uT * 6.0 + aPhase * 40.0);
+    vC = aCol; vA = uAlpha * tw * smoothstep(uL, uL * 0.8, -p.z) * smoothstep(0.0, 1.5, -p.z);
+    gl_PointSize = clamp(aSize * uPx * (7.0 / max(-mv.z, 0.2)), 1.0, 60.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// 3. the freed light: a shell of pale points flying outwards
+const LIG_VERT = `
+  attribute vec3 aDir; attribute float aU; attribute float aSize;
+  uniform float uR, uPx, uAlpha;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec3 p = aDir * uR * (0.45 + 0.55 * aU);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vC = mix(vec3(0.75, 0.88, 1.0), vec3(1.0), aU);
+    vA = uAlpha * smoothstep(60.0, 8.0, length(p)) * step(0.0, -mv.z + 0.5);
+    gl_PointSize = clamp(aSize * uPx * (6.0 / max(-mv.z, 0.2)), 1.0, 40.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// 4. the cosmic web: threads and knots of gas; the first stars ignite on them, one after the other
+const WEB_VERT = `
+  attribute vec3 aCol; attribute float aSize, aStarAt, aHub;
+  uniform float uT, uPx, uBase, uGal;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float age = uT - aStarAt;
+    float isStar = step(aStarAt, 100.0);
+    float lit = step(0.0, age) * smoothstep(0.0, 0.25, age) * isStar;
+    float flare = 1.0 + 3.0 * exp(-max(age, 0.0) * 1.6);
+    vec3 base = mix(aCol, vec3(1.0, 0.82, 0.55), uGal * aHub);
+    vC = mix(base, vec3(0.62, 0.8, 1.0), lit);
+    vA = min(1.6, uBase * (0.9 + 1.2 * aHub * uGal) + lit * 0.9 * flare);
+    gl_PointSize = clamp(aSize * (1.0 + lit * (2.2 + 3.0 * exp(-max(age, 0.0) * 1.6))) * uPx * (16.0 / max(-mv.z, 0.2)), 1.0, 80.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
+const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const GLOW_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uGlow, uRad, uFlash, uAspect;
+  uniform vec3 uCol;
+  void main() {
+    vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+    float d = length(q);
+    float g = uGlow * exp(-(d * d) / max(uRad * uRad, 1e-5));
+    vec3 c = uCol * g + vec3(uFlash);
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+
+export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {}) {
+  const tx = TEXT[lang] ?? TEXT.en;
+  const phone = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const dev = /[?&]dev(&|$)/.test(location.search);
+
+  // ---- the page
+  const css = document.createElement("style");
+  css.textContent = `
+    .bb-film{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;opacity:1;transition:opacity .9s ease}
+    .bb-film.bb-out{opacity:0}
+    .bb-film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    .bb-film button{font:inherit;color:#fff;background:rgba(20,26,40,.55);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.5em 1em;cursor:pointer;backdrop-filter:blur(6px)}
+    .bb-film button:hover{background:rgba(60,76,110,.7)}
+    .bb-skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;font-size:14px}
+    .bb-sound{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;font-size:14px}
+    .bb-sound.bb-pulse{animation:bbpulse 1.6s ease-in-out infinite}
+    @keyframes bbpulse{50%{box-shadow:0 0 0 6px rgba(120,170,255,.25)}}
+    .bb-text{position:absolute;left:0;right:0;bottom:calc(max(112px,env(safe-area-inset-bottom) + 106px));text-align:center;padding:0 7vw;font-size:clamp(19px,3.4vw,32px);line-height:1.35;font-weight:300;letter-spacing:.01em;text-shadow:0 2px 18px #000,0 0 3px #000;opacity:0;transition:opacity .7s ease;pointer-events:none}
+    .bb-text.bb-on{opacity:1}
+    .bb-time{position:absolute;left:0;right:0;bottom:calc(max(64px,env(safe-area-inset-bottom) + 58px));text-align:center;font-size:clamp(12px,1.8vw,15px);letter-spacing:.12em;text-transform:uppercase;color:rgba(200,215,255,.85);pointer-events:none;font-variant-numeric:tabular-nums}
+    .bb-bar{position:absolute;left:7vw;right:7vw;bottom:calc(max(54px,env(safe-area-inset-bottom) + 48px));height:2px;background:rgba(255,255,255,.14);pointer-events:none}
+    .bb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb36b,#cfe3ff)}
+    .bb-note{position:absolute;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom)));text-align:center;font-size:11px;color:rgba(255,255,255,.45);padding:0 6vw;pointer-events:none}
+  `;
+  const root = document.createElement("div");
+  root.className = "bb-film";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", "Big Bang");
+  const canvas = document.createElement("canvas");
+  const skip = document.createElement("button");
+  skip.type = "button";
+  skip.className = "bb-skip";
+  skip.textContent = tx.skip;
+  const soundBtn = document.createElement("button");
+  soundBtn.type = "button";
+  soundBtn.className = "bb-sound";
+  const text = document.createElement("div");
+  text.className = "bb-text";
+  text.setAttribute("aria-live", "polite");
+  const timeEl = document.createElement("div");
+  timeEl.className = "bb-time";
+  const bar = document.createElement("div");
+  bar.className = "bb-bar";
+  const barFill = document.createElement("i");
+  bar.append(barFill);
+  const note = document.createElement("div");
+  note.className = "bb-note";
+  note.textContent = tx.note;
+  root.append(canvas, skip, soundBtn, text, timeEl, bar, note);
+  document.head.append(css);
+  document.body.append(root);
+
+  // ---- the picture
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  } catch {
+    css.remove();
+    root.remove();
+    queueMicrotask(() => onEnd?.("nogl"));
+    return { close() {} };
+  }
+  const pixelRatio = Math.min(phone ? 1.25 : 2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setClearColor(0x000000, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+  const px = { value: 1 };
+  const T = { value: 0 };
+  const rnd = mulberry32(138000000);
+  const sphereDir = (v) => {
+    const z = rnd() * 2 - 1;
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    return v.set(r * Math.cos(a), r * Math.sin(a), z);
+  };
+  const V = new THREE.Vector3();
+
+  // the glow layer (a triangle that covers the picture)
+  const glowGeo = new THREE.BufferGeometry();
+  glowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+  const glowU = { uGlow: { value: 0 }, uRad: { value: 0.1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCol: { value: new THREE.Color(1, 1, 1) } };
+  const glow = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: glowU, depthTest: false, depthWrite: false }));
+  glow.frustumCulled = false;
+  glow.renderOrder = 0;
+  scene.add(glow);
+
+  const N_INF = phone ? 3200 : 9000;
+  const infGeo = new THREE.BufferGeometry();
+  {
+    const dir = new Float32Array(N_INF * 3);
+    const u = new Float32Array(N_INF);
+    const col = new Float32Array(N_INF * 3);
+    const size = new Float32Array(N_INF);
+    for (let i = 0; i < N_INF; i++) {
+      sphereDir(V);
+      dir.set([V.x, V.y, V.z], i * 3);
+      u[i] = rnd();
+      const k = rnd();
+      col.set([1, 0.82 + 0.18 * k, 0.5 + 0.5 * k * k], i * 3);
+      size[i] = 1.2 + rnd() * rnd() * 5;
+    }
+    infGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_INF * 3), 3));
+    infGeo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
+    infGeo.setAttribute("aU", new THREE.BufferAttribute(u, 1));
+    infGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    infGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+  }
+  const infU = { uR: { value: 0.3 }, uPx: px, uAlpha: { value: 0.8 } };
+  const inf = new THREE.Points(infGeo, pointMat(INF_VERT, infU));
+  inf.frustumCulled = false;
+  inf.renderOrder = 1;
+  scene.add(inf);
+
+  const N_PLA = phone ? 6000 : 14000;
+  const PLA_L = 36;
+  const plaGeo = new THREE.BufferGeometry();
+  {
+    const pos = new Float32Array(N_PLA * 3);
+    const col = new Float32Array(N_PLA * 3);
+    const size = new Float32Array(N_PLA);
+    const ph = new Float32Array(N_PLA);
+    for (let i = 0; i < N_PLA; i++) {
+      pos.set([(rnd() - 0.5) * 15, (rnd() - 0.5) * 10, rnd() * PLA_L], i * 3);
+      const k = rnd();
+      col.set([1, 0.45 + 0.5 * k, 0.12 + 0.55 * k * k], i * 3);
+      size[i] = 2 + rnd() * rnd() * 7;
+      ph[i] = rnd();
+    }
+    plaGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_PLA * 3), 3));
+    plaGeo.setAttribute("aPos", new THREE.BufferAttribute(pos, 3));
+    plaGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    plaGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    plaGeo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
+  }
+  const plaU = { uTravel: { value: 0 }, uL: { value: PLA_L }, uPx: px, uAlpha: { value: 0 }, uT: T };
+  const pla = new THREE.Points(plaGeo, pointMat(PLA_VERT, plaU));
+  pla.frustumCulled = false;
+  pla.renderOrder = 2;
+  scene.add(pla);
+
+  const N_LIG = phone ? 2200 : 6000;
+  const ligGeo = new THREE.BufferGeometry();
+  {
+    const dir = new Float32Array(N_LIG * 3);
+    const u = new Float32Array(N_LIG);
+    const size = new Float32Array(N_LIG);
+    for (let i = 0; i < N_LIG; i++) {
+      sphereDir(V);
+      dir.set([V.x, V.y, V.z], i * 3);
+      u[i] = rnd();
+      size[i] = 1 + rnd() * rnd() * 4;
+    }
+    ligGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_LIG * 3), 3));
+    ligGeo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
+    ligGeo.setAttribute("aU", new THREE.BufferAttribute(u, 1));
+    ligGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+  }
+  const ligU = { uR: { value: 0 }, uPx: px, uAlpha: { value: 0 } };
+  const lig = new THREE.Points(ligGeo, pointMat(LIG_VERT, ligU));
+  lig.frustumCulled = false;
+  lig.renderOrder = 3;
+  scene.add(lig);
+
+  // the web: knots (hubs) joined by threads
+  const N_WEB = phone ? 7000 : 16000;
+  const webGeo = new THREE.BufferGeometry();
+  const starTimes = [];
+  {
+    const hubs = Array.from({ length: 15 }, () => sphereDir(new THREE.Vector3()).multiplyScalar(5 + rnd() * 19));
+    const threads = [];
+    for (let i = 0; i < 24; i++) {
+      const a = hubs[Math.floor(rnd() * hubs.length)];
+      let b = hubs[Math.floor(rnd() * hubs.length)];
+      if (b === a) b = hubs[(hubs.indexOf(a) + 1) % hubs.length];
+      const mid = a.clone().lerp(b, 0.5).add(sphereDir(new THREE.Vector3()).multiplyScalar(2 + rnd() * 6));
+      threads.push(new THREE.CatmullRomCurve3([a, a.clone().lerp(mid, 0.5), mid, mid.clone().lerp(b, 0.5), b]));
+    }
+    const pos = new Float32Array(N_WEB * 3);
+    const col = new Float32Array(N_WEB * 3);
+    const size = new Float32Array(N_WEB);
+    const at = new Float32Array(N_WEB).fill(1e9);
+    const hubA = new Float32Array(N_WEB);
+    const g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+    for (let i = 0; i < N_WEB; i++) {
+      let near = 0;
+      if (rnd() < 0.62) {
+        threads[Math.floor(rnd() * threads.length)].getPoint(rnd(), V);
+        V.x += g() * 0.7;
+        V.y += g() * 0.7;
+        V.z += g() * 0.7;
+      } else {
+        V.copy(hubs[Math.floor(rnd() * hubs.length)]);
+        const r = 0.2 + 2.6 * rnd() * rnd();
+        const d = sphereDir(new THREE.Vector3()).multiplyScalar(r);
+        V.add(d);
+        near = 1;
+      }
+      pos.set([V.x, V.y, V.z], i * 3);
+      const k = rnd();
+      col.set([0.95, 0.5 + 0.2 * k, 0.32 + 0.2 * k], i * 3); // dim brown-red gas
+      size[i] = 1.1 + rnd() * rnd() * 2.2 + near * 0.6;
+      hubA[i] = near;
+      if (rnd() < (near ? 0.2 : 0.045)) {
+        at[i] = 28.3 + 5.8 * Math.pow(rnd(), 0.55); // more and more of them, faster and faster
+        starTimes.push(at[i]);
+      }
+    }
+    webGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    webGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
+    webGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    webGeo.setAttribute("aStarAt", new THREE.BufferAttribute(at, 1));
+    webGeo.setAttribute("aHub", new THREE.BufferAttribute(hubA, 1));
+  }
+  starTimes.sort((a, b) => a - b);
+  const webU = { uT: T, uPx: px, uBase: { value: 0 }, uGal: { value: 0 } };
+  const web = new THREE.Points(webGeo, pointMat(WEB_VERT, webU));
+  web.frustumCulled = false;
+  web.renderOrder = 4;
+  scene.add(web);
+  const noteTimes = starTimes.filter((_, i) => i % Math.max(1, Math.floor(starTimes.length / 34)) === 0);
+
+  const resize = () => {
+    const w = root.clientWidth || window.innerWidth;
+    const h = root.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    glowU.uAspect.value = w / h;
+    px.value = pixelRatio * (h / 900) * (phone ? 1.15 : 1);
+  };
+  window.addEventListener("resize", resize);
+  resize();
+
+  // ---- the sound
+  let ac = null;
+  let master = null;
+  let drone = null;
+  let noise = null;
+  let pad = null;
+  let muted = false;
+  let soundReady = false;
+  const A = {};
+  function buildSound() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    ac = new Ctx();
+    master = ac.createGain();
+    master.gain.value = 0;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.ratio.value = 4;
+    master.connect(comp).connect(ac.destination);
+    // a little echo for the bells
+    const delay = ac.createDelay(1.5);
+    delay.delayTime.value = 0.34;
+    const fb = ac.createGain();
+    fb.gain.value = 0.38;
+    const lp = ac.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
+    delay.connect(lp).connect(fb).connect(delay);
+    const wet = ac.createGain();
+    wet.gain.value = 0.5;
+    lp.connect(wet).connect(master);
+    A.bellBus = ac.createGain();
+    A.bellBus.connect(master);
+    A.bellBus.connect(delay);
+    // the drone: a low sine and a saw, through a soft filter
+    const o1 = ac.createOscillator();
+    o1.type = "sine";
+    o1.frequency.value = 40;
+    const o2 = ac.createOscillator();
+    o2.type = "sawtooth";
+    o2.frequency.value = 40.4;
+    const df = ac.createBiquadFilter();
+    df.type = "lowpass";
+    df.frequency.value = 220;
+    drone = { o1, o2, df, g: ac.createGain() };
+    drone.g.gain.value = 0;
+    o1.connect(df);
+    o2.connect(df);
+    df.connect(drone.g).connect(master);
+    o1.start();
+    o2.start();
+    // noise: the whoosh of the swelling space, the roar of the plasma, the burst of the flash
+    const len = ac.sampleRate * 2;
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) d[i] = last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; // brown noise
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const nf = ac.createBiquadFilter();
+    nf.type = "lowpass";
+    nf.frequency.value = 300;
+    noise = { src, nf, g: ac.createGain() };
+    noise.g.gain.value = 0;
+    src.connect(nf).connect(noise.g).connect(master);
+    src.start();
+    // the chord of the first stars: Am9, five soft sines
+    pad = { g: ac.createGain() };
+    pad.g.gain.value = 0;
+    for (const f of [110, 164.81, 220, 246.94, 329.63, 493.88]) {
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      const og = ac.createGain();
+      og.gain.value = f < 200 ? 0.22 : 0.1;
+      o.connect(og).connect(pad.g);
+      o.start();
+    }
+    pad.g.connect(master);
+    return true;
+  }
+  const NOTES = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+  function bell(freq, vol = 0.18) {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + 2.2);
+    for (const [m, v] of [[1, 1], [2.01, 0.3], [3.0, 0.1]]) {
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.value = freq * m;
+      const og = ac.createGain();
+      og.gain.value = v;
+      o.connect(og).connect(g);
+      o.start(t0);
+      o.stop(t0 + 2.4);
+    }
+    g.connect(A.bellBus);
+  }
+  function burst(vol, dur) {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    noise.g.gain.cancelScheduledValues(t0);
+    noise.g.gain.setValueAtTime(vol, t0);
+    noise.g.gain.exponentialRampToValueAtTime(0.01, t0 + dur);
+  }
+  function thump() {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(110, t0);
+    o.frequency.exponentialRampToValueAtTime(28, t0 + 1.1);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.9, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.6);
+    o.connect(g).connect(master);
+    o.start(t0);
+    o.stop(t0 + 1.7);
+  }
+  const target = (param, value, tc = 0.18) => param.setTargetAtTime(value, ac.currentTime, tc);
+  // the sound follows the film time every frame
+  function steerSound(t, fade) {
+    if (!soundReady) return;
+    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(37.0, 38.2, t));
+    target(master.gain, m, 0.1);
+    // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
+    let dg = 0;
+    let df = 40;
+    let dc = 200;
+    if (t < 4) {
+      dg = lerp(0, 0.42, smooth(0.2, 3.6, t));
+      df = lerp(40, 55, t / 4);
+    } else if (t < 10) {
+      dg = lerp(0.42, 0.55, (t - 4) / 6);
+      df = lerp(55, 150, ((t - 4) / 6) ** 1.6);
+      dc = lerp(220, 1100, (t - 4) / 6);
+    } else if (t < 16.4) {
+      dg = 0.34;
+      df = 110;
+      dc = 700;
+    } else if (t < 23) {
+      dg = 0;
+    } else if (t < 33) {
+      dg = lerp(0.0, 0.16, smooth(23, 26, t));
+      df = 41;
+      dc = 180;
+    } else {
+      dg = 0.1;
+      df = 41;
+    }
+    target(drone.g.gain, dg);
+    target(drone.o1.frequency, df, 0.4);
+    target(drone.o2.frequency, df * 1.01, 0.4);
+    target(drone.df.frequency, dc, 0.3);
+    // noise
+    if (t >= 4 && t < 16.3) {
+      const n = t < 10 ? lerp(0, 0.14, smooth(4, 8, t)) : lerp(0.22, 0.3, smooth(10, 15.5, t));
+      target(noise.g.gain, n, 0.25);
+      target(noise.nf.frequency, t < 10 ? lerp(120, 700, (t - 4) / 6) : lerp(400, 2600, smooth(10, 16, t)), 0.3);
+    } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
+    // the chord of the first stars
+    target(pad.g.gain, t > 32.8 ? lerp(0, 0.34, smooth(32.8, 35, t)) : 0, 0.5);
+  }
+
+  // ---- the film
+  let t = 0;
+  let last = performance.now();
+  let raf = 0;
+  let ended = false;
+  let cueFlash = false;
+  let cueNote = 0;
+  let sceneShown = -1;
+  const dispatchCues = (prev, now) => {
+    if (prev < 16.35 && now >= 16.35) {
+      burst(0.9, 1.6);
+      thump();
+    }
+    while (cueNote < noteTimes.length && noteTimes[cueNote] <= now) {
+      if (noteTimes[cueNote] > prev - 0.5) {
+        const p = Math.min(1, (noteTimes[cueNote] - 28) / 6);
+        bell(NOTES[Math.min(NOTES.length - 1, Math.floor(p * 8) + Math.floor(rnd() * 3))], 0.1 + 0.1 * p);
+      }
+      cueNote++;
+    }
+    if (prev < 33.0 && now >= 33.0) for (const f of [220, 329.63, 493.88, 659.25]) bell(f, 0.2);
+  };
+
+  function draw() {
+    // the camera and what is shown, by scene
+    let cx = 0;
+    let cy = 0;
+    let cz = 14;
+    let infOn = t > 3.0 && t < 10.6;
+    const plaOn = t > 9.4 && t < 17.4;
+    const ligOn = t > 16.2 && t < 24;
+    const webOn = t > 22.4;
+    // glow: the first point and its blast, the fog of the plasma, the flash
+    let gl = 0;
+    let rad = 0.05;
+    let flash = 0;
+    const col = glowU.uCol.value;
+    col.setRGB(1, 1, 1);
+    if (t < 4) {
+      // a point that beats faster, then swells into the blast
+      const beat = 0.5 + 0.5 * Math.sin(t * t * 3.2);
+      gl = lerp(0.35, 0.8, smooth(0, 3, t)) * (0.75 + 0.25 * beat) + smooth(3.0, 4.0, t) * 0.5;
+      rad = lerp(0.008, 0.014, smooth(0, 3, t)) + smooth(3.2, 4.0, t) * 0.2;
+    } else if (t < 10) {
+      const f = (t - 4) / 6;
+      gl = lerp(1.0, 0.05, smooth(0, 0.7, f));
+      rad = lerp(0.22, 0.6, smooth(0, 1, f));
+      col.setRGB(1, lerp(0.95, 0.72, f), lerp(0.85, 0.45, f));
+    } else if (t < 16.4) {
+      gl = 0.16 * smooth(10, 11, t) * (1 + smooth(14, 16.3, t));
+      rad = 3.0;
+      col.setRGB(1, lerp(0.62, 0.78, smooth(10, 16, t)), lerp(0.3, 0.55, smooth(10, 16, t)));
+    } else if (t < 23) {
+      // the flash of the freed light, then it fades into the dark
+      flash = smooth(16.2, 16.55, t) * (1 - smooth(16.6, 19.0, t));
+      gl = 0.45 * (1 - smooth(16.4, 20, t));
+      rad = 3.0;
+      col.setRGB(0.8, 0.9, 1);
+    }
+    glowU.uGlow.value = gl;
+    glowU.uRad.value = rad;
+    glowU.uFlash.value = flash;
+    glow.visible = gl > 0.003 || flash > 0.003;
+
+    if (infOn) {
+      const f = Math.max(0, Math.min(1, (t - 4) / 6));
+      infU.uR.value = 0.25 * Math.pow(170, f);
+      infU.uAlpha.value = 0.85 * smooth(3.0, 4.6, t) * (1 - smooth(9.2, 10.4, t));
+      cz = 14;
+    }
+    inf.visible = infOn;
+    if (plaOn) {
+      cz = t < 10 ? 14 : 0;
+      plaU.uTravel.value = (t - 9.4) * (6 + 14 * smooth(9.4, 16, t));
+      plaU.uAlpha.value = 0.95 * smooth(9.4, 10.6, t) * (1 - smooth(16.0, 17.2, t));
+    }
+    pla.visible = plaOn;
+    if (ligOn) {
+      const dt = Math.max(0, t - 16.5);
+      ligU.uR.value = 1.0 + dt * 15;
+      ligU.uAlpha.value = 0.9 * smooth(16.4, 16.9, t) * (1 - smooth(19.5, 23.5, t));
+    }
+    lig.visible = ligOn;
+    if (webOn) {
+      webU.uBase.value = lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 38, t));
+      webU.uGal.value = smooth(34, 37, t);
+    }
+    web.visible = webOn;
+    // the camera: inside the plasma, still while the light flies, then in among the threads, and at the end far out to see the whole web
+    if (t < 16.5) {
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(0, 0, cz - 10);
+    } else if (t < 23) {
+      camera.position.set(0, 0, 0.0);
+      camera.lookAt(0, 0, -10);
+    } else {
+      const dist = t < 34 ? lerp(32, 14, smooth(23, 34, t)) : lerp(14, 56, smooth(34, 38, t));
+      const th = 0.03 * (t - 23) + 0.45;
+      camera.position.set(Math.sin(th) * dist, 0.22 * dist * Math.sin(0.1 * (t - 23)), Math.cos(th) * dist);
+      camera.lookAt(0, 0, 0);
+    }
+    T.value = t;
+    renderer.render(scene, camera);
+  }
+
+  const clockEl = () => {
+    const L = clockAt(t);
+    timeEl.textContent = clockLabel(L, lang);
+    barFill.style.width = `${(Math.max(0, Math.min(1, (L + 43) / (17.64 + 43))) * 100).toFixed(1)}%`;
+  };
+  const showScene = () => {
+    let k = -1;
+    for (let i = 0; i < SCENES.length; i++) if (t >= SCENES[i][0] && t < SCENES[i][1]) k = i;
+    if (k !== sceneShown) {
+      sceneShown = k;
+      if (k >= 0) text.textContent = tx.scenes[k];
+      text.classList.toggle("bb-on", k >= 0);
+    }
+  };
+
+  function frame(now) {
+    if (ended) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (dev && api.hold) return void draw(); // (developing: freeze the film to look at one moment, see seek)
+    const prev = t;
+    t += dt;
+    if (t >= FILM_LENGTH) return end("done");
+    dispatchCues(prev, t);
+    steerSound(t, 1);
+    showScene();
+    clockEl();
+    draw();
+  }
+
+  // ---- the controls
+  const paintSound = () => {
+    soundBtn.textContent = !soundReady ? tx.tap : muted ? `🔇 ${tx.soundOn}` : `🔊 ${tx.soundOff}`;
+    soundBtn.classList.toggle("bb-pulse", !soundReady);
+  };
+  const wake = async () => {
+    try {
+      if (!ac && !buildSound()) return;
+      if (ac.state !== "running") await ac.resume();
+      soundReady = ac.state === "running";
+    } catch {
+      soundReady = false;
+    }
+    paintSound();
+  };
+  soundBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (!soundReady) return wake();
+    muted = !muted;
+    paintSound();
+  });
+  const firstTap = () => {
+    if (!soundReady) wake();
+  };
+  root.addEventListener("pointerdown", firstTap, { once: false });
+  const onKey = (e) => {
+    if (e.key === "Escape") end("skip");
+    else if (!soundReady && e.key.length === 1) wake();
+  };
+  document.addEventListener("keydown", onKey);
+  skip.addEventListener("click", (e) => {
+    e.stopPropagation();
+    end("skip");
+  });
+  // the sound is tried at once (it works if the visitor has already tapped on the page); if not, the first tap brings it in
+  buildSound();
+  ac?.resume?.().then(() => {
+    soundReady = ac.state === "running";
+    paintSound();
+  }).catch(() => {});
+  paintSound();
+
+  const stopMem = memWatch("bigbang", renderer);
+  // a visitor who leaves in the middle of the film is no crash: the marker is taken away when the page goes (a page closed by the system does not get here)
+  const leave = () => {
+    try {
+      if (localStorage.getItem("memlog-open") === "bigbang") localStorage.removeItem("memlog-open");
+    } catch {}
+  };
+  window.addEventListener("pagehide", leave);
+  function end(why) {
+    if (ended) return;
+    ended = true;
+    cancelAnimationFrame(raf);
+    root.classList.add("bb-out");
+    if (soundReady) {
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setTargetAtTime(0, ac.currentTime, 0.12);
+    }
+    setTimeout(() => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pagehide", leave);
+      stopMem();
+      for (const o of [infGeo, plaGeo, ligGeo, webGeo, glowGeo]) o.dispose();
+      for (const m of [inf, pla, lig, web, glow]) m.material.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.width = canvas.height = 1;
+      try {
+        ac?.close();
+      } catch {}
+      root.remove();
+      css.remove();
+      onEnd?.(why);
+    }, 950);
+  }
+
+  if (reduced) {
+    // a visitor who asked for less motion gets no film (hero.js does not even start it); kept for safety
+    queueMicrotask(() => end("reduced"));
+  } else raf = requestAnimationFrame(frame);
+
+  const api = {
+    hold: false,
+    close: () => end("skip"),
+    seek(sec) {
+      const prev = t;
+      t = Math.max(0, Math.min(FILM_LENGTH - 0.01, sec));
+      cueNote = noteTimes.findIndex((x) => x > t);
+      if (cueNote < 0) cueNote = noteTimes.length;
+      if (prev > t) cueFlash = false;
+      showScene();
+      clockEl();
+      draw();
+    },
+    get time() {
+      return t;
+    },
+  };
+  if (dev) window.__bbfilm = api;
+  return api;
+}

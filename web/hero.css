@@ -152,6 +152,9 @@
   font-size: 0.7rem;
   letter-spacing: -0.1em;
 }
+.hero-credits-open.hero-replay {
+  margin-top: 14px;
+}
 .hero-more {
   position: absolute;
   left: 50%;

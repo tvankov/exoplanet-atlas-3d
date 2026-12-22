@@ -15,6 +15,7 @@ const TEXT = {
     learn: "Start a learning journey",
     credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Image credits", "Close"],
+    film: "Watch the intro again",
     more: "More below",
     moreLabel: "Four ways to explore",
     music: ["Music", "Music off"],
@@ -35,6 +36,7 @@ const TEXT = {
     learn: "Lernreise starten",
     credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Bildnachweise", "Schließen"],
+    film: "Intro nochmal ansehen",
     more: "Weiter unten",
     moreLabel: "Vier Wege entdecken",
     music: ["Musik", "Musik aus"],
@@ -55,6 +57,7 @@ const TEXT = {
     learn: "学びの旅を始める",
     credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
     credits: ["画像クレジット", "閉じる"],
+    film: "イントロをもう一度見る",
     more: "下へ続く",
     moreLabel: "4つの楽しみ方",
     music: ["音楽", "音楽を止める"],
@@ -75,6 +78,7 @@ const TEXT = {
     learn: "Започни учебно пътешествие",
     credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Източници на изображенията", "Затвори"],
+    film: "Гледай интрото отново",
     more: "Още по-долу",
     moreLabel: "Четири пътя",
     music: ["Музика", "Спри музиката"],
@@ -105,7 +109,7 @@ function wanted() {
   if (q.get("hero") === "0") return false;
   if (q.get("hero") === "1") return true;
   if (location.hash.length > 1) return false;
-  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero"].includes(k));
+  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film"].includes(k));
 }
 
 const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -318,8 +322,35 @@ const WORLDS = [
   { id: "sims", img: "textures/home/sims.webp" },
   { id: "self", img: "textures/home/self.webp" },
 ];
+// The Big Bang film (bigbangfilm.js) plays once, before the Earth, at the first visit: a visitor who asked for less motion does not get it, ?film=0
+// turns it off, ?film=1 shows it again. A button on the first screen shows it again later.
+function filmWanted() {
+  const q = new URLSearchParams(location.search).get("film");
+  if (q === "0") return false;
+  if (q === "1") return true;
+  if (REDUCED) return false;
+  try {
+    return localStorage.getItem("bbfilm") !== "seen";
+  } catch {
+    return false;
+  }
+}
 function showHero() {
   if (!wanted()) return;
+  if (!filmWanted()) return buildHero();
+  // until the film is over the first flight of the map waits, as it waits for the first screen
+  let release;
+  window.__hero = { open: true, closed: new Promise((r) => (release = r)) };
+  const afterFilm = () => {
+    try {
+      localStorage.setItem("bbfilm", "seen");
+    } catch {}
+    buildHero();
+    window.__hero.closed.then(release);
+  };
+  import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang(), onEnd: afterFilm })).catch(afterFilm);
+}
+function buildHero() {
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = "hero.css";
@@ -354,6 +385,8 @@ function showHero() {
   more.querySelector(".hero-more-label").textContent = tx.moreLabel;
   const tune = el("button", "hero-music");
   tune.type = "button";
+  const replay = el("button", "hero-credits-open hero-replay", tx.film);
+  replay.type = "button";
   screen.append(canvas, shade, brand, tune, box, more);
   // the four worlds under it
   const worlds = el("section", "hero-worlds");
@@ -421,7 +454,7 @@ function showHero() {
   creditsOpen.addEventListener("click", () => credits.showModal());
   creditsClose.addEventListener("click", () => credits.close());
   credits.addEventListener("click", (e) => e.target === credits && credits.close()); // a click beside the box closes it
-  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, dots, creditsOpen);
+  worlds.append(wt, el("p", "hero-worlds-sub", tx.worldsSub), grid, dots, replay, creditsOpen);
   // on a phone: the card turns to the next world every 6 seconds, in a loop. It stops for good as soon as the visitor touches it (or
   // swipes, or uses the dots), and it never moves by itself when the device asks for reduced motion.
   let at = 0;
@@ -485,6 +518,15 @@ function showHero() {
     else await music.start();
     remember(music.playing);
     showTune();
+  });
+  // the film again: the hero music rests while it plays
+  replay.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (music.playing) {
+      music.stop();
+      showTune();
+    }
+    import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang() }));
   });
   showTune();
   if (musicWanted) {

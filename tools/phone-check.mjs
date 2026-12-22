@@ -156,6 +156,8 @@ const SCENES = [
   { id: "greenhouse", label: "Greenhouse inside", tab: 1, run: `import("./greenhouse3d.js").then((m) => m.openGreenhouseIsland("de", { onClose() {} }))`, closeSel: ".island-close", visits: 2, wait: 8000 },
   { id: "relay", label: "Relay satellite scene", tab: 1, run: `import("./surveyscene.js").then((m) => m.playRelay({ lang: "de", world: "moon", story: { k: "Test", t: "Relay", l: [] }, onDone() {} }))`, closeSel: ".survey-skip", visits: 2, wait: 8000 },
   { id: "survey", label: "Landing site scene", tab: 1, run: `import("./surveyscene.js").then((m) => m.playSurvey({ lang: "de", world: "moon", onChoose() {} }))`, closeSel: ".survey-skip", visits: 2, wait: 8000 },
+  // the Big Bang film of the first visit (about 38 s: the plasma, the flash and the web of gas are all in the first 30 s)
+  { id: "bigbang", label: "Big Bang film", tab: 1, run: `import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: "de" }))`, closeSel: ".bb-skip", visits: 2, wait: 30000 },
 ];
 const DEFAULT_LIMITS = { geo: 1500, tex: 90, prog: 80 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
