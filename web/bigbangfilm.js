@@ -253,7 +253,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     queueMicrotask(() => onEnd?.("nogl"));
     return { close() {} };
   }
-  const pixelRatio = Math.min(phone ? 1.25 : 2, window.devicePixelRatio || 1);
+  const pixelRatio = Math.min(phone ? 1 : 2, window.devicePixelRatio || 1);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 1);
   const scene = new THREE.Scene();

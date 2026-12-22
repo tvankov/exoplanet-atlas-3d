@@ -348,7 +348,14 @@ function showHero() {
     buildHero();
     window.__hero.closed.then(release);
   };
-  import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang(), onEnd: afterFilm })).catch(afterFilm);
+  // a phone starts it only when the map has finished loading its pictures (the two together were more than an iPhone held: the page was closed by
+  // the system at the first frame of the film, with 137 MB of script memory in use)
+  const start = () => import("./bigbangfilm.js").then((m) => m.playBigBang({ lang: pageLang(), onEnd: afterFilm })).catch(afterFilm);
+  if (Math.min(innerWidth, innerHeight) < 700) {
+    const later = () => setTimeout(start, 2500);
+    if (document.readyState === "complete") later();
+    else addEventListener("load", later, { once: true });
+  } else start();
 }
 function buildHero() {
   const link = document.createElement("link");
