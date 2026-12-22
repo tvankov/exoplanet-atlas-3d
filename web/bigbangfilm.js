@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { memWatch } from "./memlog.js";
 
-export const FILM_LENGTH = 44;
+export const FILM_LENGTH = 45;
 
 const TEXT = {
   en: {
@@ -67,7 +67,7 @@ const SCENES = [
   [23.2, 27.6],
   [28.2, 33.6],
   [34.2, 36.6],
-  [38.4, 43.2],
+  [38.4, 43.8],
 ];
 // film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
 const CLOCK = [
@@ -80,7 +80,7 @@ const CLOCK = [
   [28, 15.5], // the first stars: 100 to 200 million years
   [34, 15.9],
   [38, 17.64], // today
-  [44, 17.64],
+  [45, 17.64],
 ];
 // film time -> log10 of the temperature in kelvin (the Planck epoch about 10^32, the end of inflation and the heating after it about 10^27, three
 // minutes about 10^9, the freed light 3000 K, the first stars about 60 K, today 2.7 K)
@@ -95,7 +95,7 @@ const HEAT = [
   [28, 1.8],
   [34, 1.6],
   [38, 0.43],
-  [44, 0.43],
+  [45, 0.43],
 ];
 export function heatAt(t) {
   let i = 0;
@@ -550,14 +550,15 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   galGroup.add(galPts);
   // the other galaxies: a field of them along the way of the flight (the way: from where the camera is at 35.4 s to our galaxy); each in its own
   // size and direction, some seen from the side
-  const N_FIELD_G = phone ? 48 : 110;
-  const PER_G = phone ? 220 : 600;
+  const N_FIELD_G = phone ? 12 : 24;
+  const PER_G = phone ? 900 : 2200;
   const fieldPath = { from: new THREE.Vector3(), to: new THREE.Vector3() };
   {
     const th = 0.03 * (35.4 - 23) + 0.45;
     fieldPath.from.set(Math.sin(th) * 14, 0.22 * 14 * Math.sin(0.1 * (35.4 - 23)), Math.cos(th) * 14);
     fieldPath.to.copy(hub0).add(new THREE.Vector3(0.9, 2.4, 2.2).multiplyScalar(1.5));
   }
+  const fieldCenters = [];
   const fieldGeo = galGeoOf(N_FIELD_G * PER_G, (put) => {
     const dirv = fieldPath.to.clone().sub(fieldPath.from);
     const len = dirv.length();
@@ -565,11 +566,12 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     const side = new THREE.Vector3(0, 1, 0).cross(dirv).normalize();
     const up = dirv.clone().cross(side).normalize();
     for (let gI = 0; gI < N_FIELD_G; gI++) {
-      const along = 0.06 + 0.9 * (gI + rnd()) / N_FIELD_G;
+      const along = 0.04 + 0.86 * (gI + 0.3 + 0.4 * rnd()) / N_FIELD_G;
       const ang = rnd() * Math.PI * 2;
-      const off = 0.7 + rnd() * rnd() * 6;
+      const off = rnd() * 0.06;
       const c = fieldPath.from.clone().addScaledVector(dirv, len * along).addScaledVector(side, Math.cos(ang) * off).addScaledVector(up, Math.sin(ang) * off);
-      const m = new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3.1, rnd() * 6.3, rnd() * 3.1)), new THREE.Vector3().setScalar(0.5 + rnd() * 1.1));
+      fieldCenters.push(c.toArray().map((x) => +x.toFixed(1)));
+      const m = new THREE.Matrix4().compose(c, new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3.1, rnd() * 6.3, rnd() * 3.1)), new THREE.Vector3().setScalar(0.45 + rnd() * 0.5));
       const t3 = new THREE.Vector3();
       galaxyPoints(PER_G, (x, y, z, r, g2, b, sz) => {
         t3.set(x, y, z).applyMatrix4(m);
@@ -746,7 +748,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the sound follows the film time every frame
   function steerSound(t, fade) {
     if (!soundReady) return;
-    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(43.0, 44.3, t));
+    const m = (muted ? 0 : 0.9) * fade * (1 - smooth(44.0, 45.3, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -839,7 +841,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (crossed(prev, now, 0.25)) rise();
     HEART.forEach((at, k) => crossed(prev, now, at) && beat(k));
     if (crossed(prev, now, 35.6)) rise();
-    if (crossed(prev, now, 42.8)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
+    if (crossed(prev, now, 43.4)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
       thump();
       burst(0.5, 2.4);
@@ -897,11 +899,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
-    if (t > 41.8) {
-      gl = 0.9 * smooth(42.0, 43.4, t);
-      rad = lerp(0.03, 0.7, smooth(42.0, 43.6, t));
+    if (t > 42.4) {
+      gl = 0.9 * smooth(42.6, 44.0, t);
+      rad = lerp(0.03, 0.7, smooth(42.6, 44.2, t));
       col.setRGB(1, 0.86, 0.55);
-      flash = smooth(43.0, 43.95, t);
+      flash = smooth(43.6, 44.95, t);
     }
     glowU.uRingT.value = t;
     glowU.uRingA.value = t < 4.2 ? 0.55 * smooth(0.3, 1.4, t) * (1 - smooth(3.0, 4.0, t)) : 0;
@@ -940,8 +942,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     fieldPts.visible = galOn;
     if (galOn) {
       galU.uA.value = 1.3 * smooth(35.0, 36.4, t);
-      sunU.uA.value = smooth(40.6, 41.8, t);
-      sunU.uSize.value = lerp(14, 170, smooth(40.8, 43.0, t));
+      sunU.uA.value = smooth(41.2, 42.4, t);
+      sunU.uSize.value = lerp(14, 170, smooth(41.4, 43.6, t));
       galGroup.rotation.y = 0.4 + 0.02 * (t - 34.6);
       galGroup.updateMatrixWorld(true);
       SUN_W.copy(SUN_LOCAL).applyMatrix4(galGroup.matrixWorld);
@@ -967,9 +969,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       } else {
         // the rush: from the web to the galaxy, then down into its arm to the Sun
         const A = orbit(35.4, new THREE.Vector3());
-        const a = smooth(35.4, 39.8, t);
-        const b = smooth(39.6, 43.0, t);
-        camera.position.copy(A).lerp(Q_W, a);
+        const a = smooth(35.4, 40.2, t);
+        const b = smooth(40.0, 43.6, t);
+        // along the line through the field of galaxies (they were placed on it), and at its end over to the first approach of ours
+        camera.position.copy(fieldPath.from).lerp(fieldPath.to, a).lerp(Q_W, smooth(0.8, 1, a));
         const sunClose = SUN_W.clone().addScaledVector(NORM_W, 0.07);
         camera.position.lerp(sunClose, b * b);
         const aim = new THREE.Vector3(0, 0, 0).lerp(galGroup.position, smooth(35.4, 37.4, t)).lerp(SUN_W, b);
@@ -1101,6 +1104,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
   const api = {
     hold: false,
+    debug: () => ({ centers: fieldCenters, cam: camera.position.toArray(), from: fieldPath.from.toArray(), to: fieldPath.to.toArray(), ours: galGroup.position.toArray(), q: Q_W.toArray() }),
     close: () => end("skip"),
     seek(sec) {
       const prev = t;
