@@ -516,11 +516,11 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     o1.type = "sine";
     o1.frequency.value = 40;
     const o2 = ac.createOscillator();
-    o2.type = "sawtooth";
+    o2.type = "triangle";
     o2.frequency.value = 40.4;
     const df = ac.createBiquadFilter();
     df.type = "lowpass";
-    df.frequency.value = 220;
+    df.frequency.value = 160;
     drone = { o1, o2, df, g: ac.createGain() };
     drone.g.gain.value = 0;
     o1.connect(df);
@@ -637,7 +637,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     target(drone.df.frequency, dc, 0.3);
     // noise
     if (t >= 4 && t < 16.3) {
-      const n = t < 10 ? lerp(0, 0.14, smooth(4, 8, t)) : lerp(0.22, 0.3, smooth(10, 15.5, t));
+      const n = t < 10 ? lerp(0, 0.07, smooth(4, 8, t)) : lerp(0.1, 0.14, smooth(10, 15.5, t));
       target(noise.g.gain, n, 0.25);
       target(noise.nf.frequency, t < 10 ? lerp(120, 700, (t - 4) / 6) : lerp(400, 2600, smooth(10, 16, t)), 0.3);
     } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
@@ -653,7 +653,56 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   let cueFlash = false;
   let cueNote = 0;
   let sceneShown = -1;
+  // the opening, made to be listened to: a heart that beats faster (the beat of the point), a glassy rise, the boom, then a run of bells that climbs
+  // and speeds up while space grows, and slow low bells in the hot plasma
+  const HEART = [0.7, 1.57, 2.1, 2.53, 2.89, 3.21, 3.5, 3.77];
+  const RUN = [];
+  for (let at = 4.3, dt = 0.46, i = 0; at < 9.7; at += dt, dt *= 0.93, i++) RUN.push([at, i]);
+  const PENTA = [220, 261.63, 329.63, 392, 440, 523.25, 659.25, 783.99, 880, 1046.5, 1318.5, 1568];
+  const LOW = [[10.6, 110], [12.2, 164.81], [13.7, 130.81], [15.0, 196]];
+  function rise() {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.1, t0 + 2.6);
+    g.gain.linearRampToValueAtTime(0, t0 + 3.9);
+    for (const m of [1, 1.5, 2]) {
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(180 * m, t0);
+      o.frequency.exponentialRampToValueAtTime(1700 * m, t0 + 3.9);
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + 4);
+    }
+    g.connect(A.bellBus);
+  }
+  function beat(k) {
+    if (!soundReady) return;
+    const t0 = ac.currentTime;
+    const o = ac.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(70 + k * 6, t0);
+    o.frequency.exponentialRampToValueAtTime(38, t0 + 0.28);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.28 + k * 0.05, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4);
+    o.connect(g).connect(master);
+    o.start(t0);
+    o.stop(t0 + 0.45);
+  }
+  const crossed = (prev, now, at) => prev < at && now >= at;
   const dispatchCues = (prev, now) => {
+    if (crossed(prev, now, 0.25)) rise();
+    HEART.forEach((at, k) => crossed(prev, now, at) && beat(k));
+    if (crossed(prev, now, 4.0)) {
+      thump();
+      burst(0.5, 2.4);
+      bell(110, 0.3);
+    }
+    for (const [at, i] of RUN) if (crossed(prev, now, at)) bell(PENTA[Math.min(PENTA.length - 1, Math.floor(i * 0.75))] * (i % 5 === 4 ? 0.5 : 1), 0.07 + 0.012 * Math.min(i, 8));
+    for (const [at, f] of LOW) if (crossed(prev, now, at)) (bell(f, 0.16), bell(f * 3, 0.05));
     if (prev < 16.35 && now >= 16.35) {
       burst(0.9, 1.6);
       thump();
