@@ -789,7 +789,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     target(drone.df.frequency, dc, 0.3);
     // noise
     if (t >= 4 && t < 16.3) {
-      const n = t < 10 ? lerp(0, 0.025, smooth(4, 8, t)) : lerp(0.03, 0.05, smooth(10, 15.5, t));
+      const n = (t < 10 ? lerp(0, 0.025, smooth(4, 8, t)) : lerp(0.03, 0.05, smooth(10, 15.5, t))) + (t < 7.5 ? 0.38 * Math.exp(-(t - 4) * 1.5) : 0);
       target(noise.g.gain, n, 0.25);
       target(noise.nf.frequency, t < 10 ? lerp(120, 700, (t - 4) / 6) : lerp(400, 2600, smooth(10, 16, t)), 0.3);
     } else if (t < 16.3 || t > 18.5) target(noise.g.gain, 0, 0.3);
@@ -819,16 +819,16 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     const t0 = ac.currentTime;
     const g = ac.createGain();
     g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(0.1, t0 + 2.6);
-    g.gain.linearRampToValueAtTime(0, t0 + 3.9);
+    g.gain.linearRampToValueAtTime(0.1, t0 + 4.4);
+    g.gain.linearRampToValueAtTime(0, t0 + 5.2);
     for (const m of [1, 1.5, 2]) {
       const o = ac.createOscillator();
       o.type = "sine";
       o.frequency.setValueAtTime(180 * m, t0);
-      o.frequency.exponentialRampToValueAtTime(1700 * m, t0 + 3.9);
+      o.frequency.exponentialRampToValueAtTime(1700 * m, t0 + 5.2);
       o.connect(g);
       o.start(t0);
-      o.stop(t0 + 4);
+      o.stop(t0 + 5.3);
     }
     g.connect(A.bellBus);
   }
@@ -854,8 +854,9 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (GALAXY_END && crossed(prev, now, 43.4)) for (const f of [440, 659.25, 987.77, 1318.5]) bell(f, 0.2);
     if (crossed(prev, now, 4.0)) {
       thump();
-      burst(0.5, 2.4);
-      bell(110, 0.3);
+      setTimeout(thump, 160);
+      bell(110, 0.36);
+      bell(55, 0.3);
     }
     for (const [at, i] of RUN) if (crossed(prev, now, at)) bell(PENTA[Math.min(PENTA.length - 1, Math.floor(i * 0.75))] * (i % 5 === 4 ? 0.5 : 1), 0.07 + 0.012 * Math.min(i, 8));
     for (const [at, f] of LOW) if (crossed(prev, now, at)) (bell(f, 0.16), bell(f * 3, 0.05));
@@ -912,8 +913,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       col.setRGB(1, 0.86, 0.55);
       flash = smooth(43.6, 44.95, t);
     }
-    glowU.uRingT.value = t;
-    glowU.uRingA.value = t < 4.2 ? 0.55 * smooth(0.3, 1.4, t) * (1 - smooth(3.0, 4.0, t)) : 0;
+    // the bang: a white flash that flares at 4.0 s and a fast shock wave of rings
+    flash = Math.max(flash, 0.9 * smooth(3.85, 4.03, t) * (1 - smooth(4.08, 5.6, t)));
+    glowU.uRingT.value = t < 4 ? t : 4 * 1 + (t - 4) * 3.2;
+    glowU.uRingA.value = t < 4.0 ? 0 : t < 5.6 ? 0.9 * (1 - smooth(4.0, 5.6, t)) : 0; // (no rings before the bang: only the shock wave of the bang itself)
     glowU.uGlow.value = gl;
     glowU.uRad.value = rad;
     glowU.uFlash.value = flash;
@@ -921,7 +924,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
     if (infOn) {
       const f = Math.max(0, Math.min(1, (t - 4) / 6));
-      infU.uR.value = 0.25 * Math.pow(170, f);
+      infU.uR.value = 0.25 * Math.pow(170, 1 - Math.pow(1 - f, 2.4)); // thrown out at the start, then slower
       infU.uAlpha.value = 0.85 * smooth(3.0, 4.6, t) * (1 - smooth(9.2, 10.4, t));
       cz = 14;
     }
@@ -959,6 +962,9 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     }
     // the camera: inside the plasma, still while the light flies, then in among the threads, and at the end far out to see the whole web
     if (t < 16.5) {
+      const shake = t > 3.95 && t < 7 ? 0.45 * Math.exp(-(t - 3.95) * 1.9) : 0;
+      cx += Math.sin(t * 83) * shake;
+      cy += Math.cos(t * 71) * shake;
       camera.position.set(cx, cy, cz);
       camera.lookAt(0, 0, cz - 10);
     } else if (t < 23) {
@@ -1015,8 +1021,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (dev && api.hold) return void draw(); // (developing: freeze the film to look at one moment, see seek)
+    // the film time runs slower in the opening (the point and the build-up get more time) and faster through the dark time (the light flying
+    // on in the dark, the gas gathering): the first stars come earlier
     const prev = t;
-    t += dt;
+    t += dt * (t < 4.4 ? 0.7 : t > 18.8 && t < 28.2 ? 1.4 : 1);
     if (t >= FILM_LENGTH) return end("done");
     dispatchCues(prev, t);
     steerSound(t, 1);
