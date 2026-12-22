@@ -171,26 +171,29 @@ const pointMat = (vertex, uniforms) =>
 
 // 1. the inflation: a ball of glowing points that swells until it is round the camera
 const INF_VERT = `
-  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize;
-  uniform float uR, uPx, uAlpha;
+  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize; attribute float aDel;
+  uniform float uE, uPx, uAlpha;
   varying vec3 vC; varying float vA;
   void main() {
-    vec3 p = aDir * uR * (0.2 + 0.8 * aU);
+    float f = clamp((uE - aDel) / 6.0, 0.0, 1.0);
+    float R = 0.25 * pow(70.0, 1.0 - pow(1.0 - f, 2.6));
+    vec3 p = aDir * R * (0.2 + 0.8 * aU);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = aCol; vA = uAlpha;
+    vC = aCol; vA = uAlpha * step(0.0, uE - aDel) * smoothstep(0.0, 0.25, uE - aDel);
     gl_PointSize = clamp(aSize * uPx * (9.0 / max(-mv.z, 0.2)), 1.0, 70.0);
     gl_Position = projectionMatrix * mv;
   }`;
 // 2. the hot plasma: points streaming past the camera (it flies through them)
 // 1b. the debris of the bang: fast points that shoot out of the origin, some of them past the camera
 const DEB_VERT = `
-  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize;
-  uniform float uS, uPx, uAlpha;
+  attribute vec3 aDir; attribute float aU; attribute vec3 aCol; attribute float aSize; attribute float aDel;
+  uniform float uE, uPx, uAlpha;
   varying vec3 vC; varying float vA;
   void main() {
-    vec3 p = aDir * (3.0 + 46.0 * aU * aU) * uS;
+    float e = max(0.0, uE - aDel);
+    vec3 p = aDir * (3.0 + 46.0 * aU * aU) * (1.0 - exp(-e * 2.1));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = aCol; vA = uAlpha * step(0.0, -mv.z) * smoothstep(0.1, 1.4, -mv.z);
+    vC = aCol; vA = uAlpha * step(0.0, uE - aDel) * step(0.0, -mv.z) * smoothstep(0.1, 1.4, -mv.z) * smoothstep(0.0, 0.2, uE - aDel);
     gl_PointSize = clamp(aSize * uPx * (22.0 / max(-mv.z, 0.2)), 1.5, 120.0);
     gl_Position = projectionMatrix * mv;
   }`;
@@ -360,6 +363,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const infGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_INF * 3);
+    const del = new Float32Array(N_INF);
     const u = new Float32Array(N_INF);
     const col = new Float32Array(N_INF * 3);
     const size = new Float32Array(N_INF);
@@ -367,17 +371,19 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       sphereDir(V);
       dir.set([V.x, V.y, V.z], i * 3);
       u[i] = rnd();
+      del[i] = Math.pow(rnd(), 1.6) * 2.4; // not all at once: the points come out over about two seconds
       const k = rnd();
       col.set([1, 0.82 + 0.18 * k, 0.5 + 0.5 * k * k], i * 3);
       size[i] = 1.2 + rnd() * rnd() * 5;
     }
+    infGeo.setAttribute("aDel", new THREE.BufferAttribute(del, 1));
     infGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_INF * 3), 3));
     infGeo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
     infGeo.setAttribute("aU", new THREE.BufferAttribute(u, 1));
     infGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
     infGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   }
-  const infU = { uR: { value: 0.3 }, uPx: px, uAlpha: { value: 0.8 } };
+  const infU = { uE: { value: 0 }, uPx: px, uAlpha: { value: 0.8 } };
   const inf = new THREE.Points(infGeo, pointMat(INF_VERT, infU));
   inf.frustumCulled = false;
   inf.renderOrder = 1;
@@ -387,6 +393,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const debGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_DEB * 3);
+    const del = new Float32Array(N_DEB);
     const u = new Float32Array(N_DEB);
     const col = new Float32Array(N_DEB * 3);
     const size = new Float32Array(N_DEB);
@@ -394,17 +401,19 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       sphereDir(V);
       dir.set([V.x, V.y, V.z], i * 3);
       u[i] = rnd();
+      del[i] = Math.pow(rnd(), 1.4) * 1.6;
       const k = rnd();
       col.set([1, 0.7 + 0.3 * k, 0.35 + 0.65 * k * k], i * 3);
       size[i] = 1.4 + rnd() * rnd() * 6;
     }
+    debGeo.setAttribute("aDel", new THREE.BufferAttribute(del, 1));
     debGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_DEB * 3), 3));
     debGeo.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
     debGeo.setAttribute("aU", new THREE.BufferAttribute(u, 1));
     debGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
     debGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   }
-  const debU = { uS: { value: 0 }, uPx: px, uAlpha: { value: 0 } };
+  const debU = { uE: { value: 0 }, uPx: px, uAlpha: { value: 0 } };
   const deb = new THREE.Points(debGeo, pointMat(DEB_VERT, debU));
   deb.frustumCulled = false;
   deb.renderOrder = 2;
@@ -719,6 +728,26 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     comp.threshold.value = -16;
     comp.ratio.value = 4;
     master.connect(comp).connect(ac.destination);
+    {
+      // a big, dark room for the bang: an echo made of decaying noise
+      const irLen = Math.floor(ac.sampleRate * 3.6);
+      const ir = ac.createBuffer(2, irLen, ac.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = ir.getChannelData(c);
+        let lp = 0;
+        for (let i = 0; i < irLen; i++) {
+          const k = i / irLen;
+          lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.45 * k); // darker with time
+          d[i] = lp * Math.pow(1 - k, 2.4);
+        }
+      }
+      const conv = ac.createConvolver();
+      conv.buffer = ir;
+      const vg = ac.createGain();
+      vg.gain.value = 0.75;
+      conv.connect(vg).connect(comp);
+      A.verb = conv;
+    }
     A.comp = comp; // (the bang goes straight to the compressor: the short silence before it, which is made on the master, does not touch it)
     // a little echo for the bells
     const delay = ac.createDelay(1.5);
@@ -916,64 +945,116 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     o.start(t0);
     o.stop(t0 + 1.7);
   }
-  // THE bang: a sub boom that falls for three seconds (pushed through a soft clipper for weight and teeth), a hard crack of noise, a body of
-  // a low saw, and a long rumble; it is louder than everything else in the film and comes after a short silence
+  // THE bang, made of noise like a real blast and not of tones: a hard crack, a blast of noise that falls from bright to dark, a low rumble that
+  // rolls on for seconds, a short pressure thump, and a spray of falling debris; all of it in a big, dark room (a made-up echo)
   function bang() {
     if (!soundReady || muted) return;
     const t0 = ac.currentTime;
     const out = ac.createGain();
-    out.gain.value = 1.35;
+    out.gain.value = 1.5;
     out.connect(A.comp);
-    const curve = new Float32Array(512);
-    for (let i = 0; i < 512; i++) curve[i] = Math.tanh(((i / 511) * 2 - 1) * 4.5);
-    const shaper = ac.createWaveShaper();
-    shaper.curve = curve;
-    shaper.oversample = "2x";
-    shaper.connect(out);
-    const sub = ac.createOscillator();
-    sub.type = "sine";
-    sub.frequency.setValueAtTime(135, t0);
-    sub.frequency.exponentialRampToValueAtTime(24, t0 + 2.2);
-    const sg = ac.createGain();
-    sg.gain.setValueAtTime(1.0, t0);
-    sg.gain.exponentialRampToValueAtTime(0.5, t0 + 0.6);
-    sg.gain.exponentialRampToValueAtTime(0.001, t0 + 3.4);
-    sub.connect(sg).connect(shaper);
-    sub.start(t0);
-    sub.stop(t0 + 3.5);
-    const body = ac.createOscillator();
-    body.type = "sawtooth";
-    body.frequency.setValueAtTime(88, t0);
-    body.frequency.exponentialRampToValueAtTime(34, t0 + 1.6);
-    const bf = ac.createBiquadFilter();
-    bf.type = "lowpass";
-    bf.frequency.setValueAtTime(900, t0);
-    bf.frequency.exponentialRampToValueAtTime(90, t0 + 1.8);
-    const bg = ac.createGain();
-    bg.gain.setValueAtTime(0.55, t0);
-    bg.gain.exponentialRampToValueAtTime(0.001, t0 + 2.0);
-    body.connect(bf).connect(bg).connect(shaper);
-    body.start(t0);
-    body.stop(t0 + 2.1);
-    // the crack and the roar: noise
-    const len = Math.floor(ac.sampleRate * 3.2);
-    const nb = ac.createBuffer(1, len, ac.sampleRate);
-    const d = nb.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const ns = ac.createBufferSource();
-    ns.buffer = nb;
-    const crack = ac.createBiquadFilter();
-    crack.type = "bandpass";
-    crack.frequency.setValueAtTime(2600, t0);
-    crack.frequency.exponentialRampToValueAtTime(380, t0 + 1.2);
-    crack.Q.value = 0.6;
-    const cg = ac.createGain();
-    cg.gain.setValueAtTime(1.1, t0);
-    cg.gain.exponentialRampToValueAtTime(0.05, t0 + 0.5);
-    cg.gain.exponentialRampToValueAtTime(0.001, t0 + 3.0);
-    ns.connect(crack).connect(cg).connect(out);
-    ns.start(t0);
-    ns.stop(t0 + 3.2);
+    const send = ac.createGain();
+    send.gain.value = 0.5;
+    send.connect(A.verb);
+    const noiseSrc = (dur) => {
+      const n = ac.createBufferSource();
+      n.buffer = A.white;
+      n.loop = true;
+      n.loopStart = rnd() * 0.5;
+      n.start(t0, rnd() * 1.5);
+      n.stop(t0 + dur);
+      return n;
+    };
+    const route = (node) => (node.connect(out), node.connect(send));
+    // the crack: a very short, bright, loud burst
+    {
+      const n = noiseSrc(0.6);
+      const hp = ac.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 500;
+      const lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(12000, t0);
+      lp.frequency.exponentialRampToValueAtTime(700, t0 + 0.4);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(1.3, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+      n.connect(hp).connect(lp).connect(g);
+      route(g);
+    }
+    // the blast: broad noise that sweeps from bright to dark while it fades
+    {
+      const n = noiseSrc(3.6);
+      const lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(5000, t0);
+      lp.frequency.exponentialRampToValueAtTime(130, t0 + 3.2);
+      lp.Q.value = 0.7;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(1.0, t0);
+      g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.7);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 3.5);
+      n.connect(lp).connect(g);
+      route(g);
+    }
+    // the rumble: very low noise that rolls on
+    {
+      const n = noiseSrc(6.5);
+      const lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(190, t0);
+      lp.frequency.exponentialRampToValueAtTime(55, t0 + 6);
+      lp.Q.value = 1.2;
+      const am = ac.createGain(); // the roll: a slow, uneven swell of the level
+      am.gain.value = 1;
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 7.5;
+      const lg = ac.createGain();
+      lg.gain.value = 0.22;
+      lfo.connect(lg).connect(am.gain);
+      lfo.start(t0);
+      lfo.stop(t0 + 6.5);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(2.6, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.9, t0 + 1.4);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 6.4);
+      n.connect(lp).connect(am).connect(g);
+      route(g);
+    }
+    // the thump: a short push of air, not a held tone
+    {
+      const o = ac.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(78, t0);
+      o.frequency.exponentialRampToValueAtTime(30, t0 + 0.9);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(1.1, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.1);
+      o.connect(g);
+      g.connect(out);
+      o.start(t0);
+      o.stop(t0 + 1.2);
+    }
+    // the debris: many small crackles that fall quieter and rarer
+    for (let i = 0; i < 46; i++) {
+      const at = t0 + 0.12 + Math.pow(rnd(), 1.8) * 3.8;
+      const n = ac.createBufferSource();
+      n.buffer = A.white;
+      const bp = ac.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 700 + rnd() * 4200;
+      bp.Q.value = 2 + rnd() * 5;
+      const g = ac.createGain();
+      const v = 0.34 * (1 - (at - t0) / 4.4) * (0.4 + rnd() * 0.6);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(v, at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, at + 0.03 + rnd() * 0.09);
+      n.connect(bp).connect(g);
+      route(g);
+      n.start(at, rnd() * 1.5);
+      n.stop(at + 0.2);
+    }
   }
   const target = (param, value, tc = 0.18) => param.setTargetAtTime(value, ac.currentTime, tc);
   // the sound follows the film time every frame
@@ -1176,8 +1257,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
 
     if (infOn) {
       const f = Math.max(0, Math.min(1, (t - 4) / 6));
-      infU.uR.value = 0.25 * Math.pow(70, 1 - Math.pow(1 - f, 2.6)); // thrown out at the start, then slower
-      infU.uAlpha.value = 0.85 * smooth(3.0, 4.6, t) * (1 - smooth(9.2, 10.4, t));
+      infU.uE.value = t - 4; // (the shader lets every point start at its own moment and slows it down after the throw)
+      infU.uAlpha.value = 0.85 * smooth(3.98, 4.3, t) * (1 - smooth(9.2, 10.4, t));
       cz = 14;
     }
     inf.visible = infOn;
@@ -1185,7 +1266,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       // the debris: thrown out in a fraction of a second (fast), then it coasts; the camera is hit by the front of it
       const e = Math.max(0, t - 4.0);
       deb.visible = t > 3.98 && t < 9.2;
-      debU.uS.value = 1 - Math.exp(-e * 2.1);
+      debU.uE.value = e;
       debU.uAlpha.value = 0.95 * smooth(3.98, 4.12, t) * (1 - smooth(6.2, 9.0, t));
       const kick = t > 4 && t < 7 ? 30 * Math.exp(-(t - 4) * 2.6) : 0; // a punch of the field of view
       if (Math.abs(camera.fov - (60 + kick)) > 0.01) {
