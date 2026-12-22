@@ -343,7 +343,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   glow.renderOrder = 0;
   scene.add(glow);
 
-  const N_INF = phone ? 1800 : 9000;
+  const N_INF = phone ? 7000 : 30000;
   const infGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_INF * 3);
@@ -921,7 +921,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       rad = lerp(0.008, 0.014, smooth(0, 3, t)) + smooth(3.2, 4.0, t) * 0.2;
     } else if (t < 10) {
       const f = (t - 4) / 6;
-      gl = lerp(1.0, 0.05, smooth(0, 0.7, f));
+      gl = lerp(0.6, 0.05, smooth(0, 0.35, f));
       rad = lerp(0.22, 0.6, smooth(0, 1, f));
       col.setRGB(1, lerp(0.95, 0.72, f), lerp(0.85, 0.45, f));
     } else if (t < 16.4) {
@@ -942,7 +942,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       flash = smooth(43.6, 44.95, t);
     }
     // the bang: a white flash that flares at 4.0 s and a fast shock wave of rings
-    flash = Math.max(flash, 0.9 * smooth(3.85, 4.03, t) * (1 - smooth(4.08, 5.6, t)));
+    flash = Math.max(flash, 0.9 * smooth(3.85, 4.03, t) * (1 - smooth(4.06, 4.9, t)));
     glowU.uRingT.value = t < 4 ? t : 4 * 1 + (t - 4) * 3.2;
     glowU.uRingA.value = t < 4.0 ? 0 : t < 5.6 ? 0.9 * (1 - smooth(4.0, 5.6, t)) : 0; // (no rings before the bang: only the shock wave of the bang itself)
     glowU.uGlow.value = gl;
@@ -952,7 +952,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
     if (infOn) {
       const f = Math.max(0, Math.min(1, (t - 4) / 6));
-      infU.uR.value = 0.25 * Math.pow(170, 1 - Math.pow(1 - f, 2.4)); // thrown out at the start, then slower
+      infU.uR.value = 0.25 * Math.pow(70, 1 - Math.pow(1 - f, 2.6)); // thrown out at the start, then slower
       infU.uAlpha.value = 0.85 * smooth(3.0, 4.6, t) * (1 - smooth(9.2, 10.4, t));
       cz = 14;
     }
