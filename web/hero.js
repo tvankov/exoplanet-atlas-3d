@@ -328,12 +328,7 @@ function filmWanted() {
   const q = new URLSearchParams(location.search).get("film");
   if (q === "0") return false;
   if (q === "1") return true;
-  if (REDUCED) return false;
-  try {
-    return localStorage.getItem("bbfilm") !== "seen";
-  } catch {
-    return false;
-  }
+  return !REDUCED; // (for now at every visit, so that it can be tested; the skip button is always there. Later: only while localStorage "bbfilm" is not "seen")
 }
 function showHero() {
   if (!wanted()) return;
