@@ -30,6 +30,7 @@ const TEXT = {
     time: "Time",
     temp: "Temperature",
     grow: "Space grows",
+    point: "Space, time and all energy: in one point",
     units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", gyr: "billion years" },
   },
   de: {
@@ -50,6 +51,7 @@ const TEXT = {
     time: "Zeit",
     temp: "Temperatur",
     grow: "Der Raum wächst",
+    point: "Raum, Zeit und alle Energie: in einem Punkt",
     units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", gyr: "Milliarden Jahre" },
   },
 };
@@ -215,13 +217,20 @@ const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5
 const GLOW_FRAG = `
   precision highp float;
   varying vec2 vUv;
-  uniform float uGlow, uRad, uFlash, uAspect;
+  uniform float uGlow, uRad, uFlash, uAspect, uRingT, uRingA;
   uniform vec3 uCol;
   void main() {
     vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
     float d = length(q);
     float g = uGlow * exp(-(d * d) / max(uRad * uRad, 1e-5));
-    vec3 c = uCol * g + vec3(uFlash);
+    float rings = 0.0;
+    for (int k = 0; k < 3; k++) {
+      float ph = fract(uRingT * 0.32 + float(k) / 3.0);
+      float r = 0.02 + ph * 0.5;
+      float w = 0.0035 + ph * 0.004;
+      rings += exp(-pow((d - r) / w, 2.0)) * (1.0 - ph) * (1.0 - ph);
+    }
+    vec3 c = uCol * g + vec3(uFlash) + vec3(1.0, 0.78, 0.5) * rings * uRingA;
     gl_FragColor = vec4(c, 1.0);
   }`;
 
@@ -245,6 +254,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-text{position:absolute;left:0;right:0;bottom:calc(max(112px,env(safe-area-inset-bottom) + 106px));text-align:center;padding:0 7vw;font-size:clamp(19px,3.4vw,32px);line-height:1.35;font-weight:300;letter-spacing:.01em;text-shadow:0 2px 18px #000,0 0 3px #000;opacity:0;transition:opacity .7s ease;pointer-events:none}
     .bb-text.bb-on{opacity:1}
     .bb-time{position:absolute;left:0;right:0;bottom:calc(max(64px,env(safe-area-inset-bottom) + 58px));text-align:center;font-size:clamp(12px,1.8vw,15px);letter-spacing:.12em;text-transform:uppercase;color:rgba(200,215,255,.85);pointer-events:none;font-variant-numeric:tabular-nums}
+    .bb-point{position:absolute;left:0;right:0;top:calc(50% + 46px);text-align:center;padding:0 8vw;font-size:clamp(13px,2.2vw,18px);letter-spacing:.05em;color:#ffe2b8;text-shadow:0 0 12px #000;opacity:0;pointer-events:none;transition:opacity .6s}
     .bb-grow{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:clamp(15px,2.6vw,22px);letter-spacing:.06em;color:#ffe2b8;text-shadow:0 0 16px #000;opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;transition:opacity .4s}
     .bb-grow b{display:block;font-size:clamp(34px,7vw,64px);font-weight:300;color:#fff;letter-spacing:0}
     .bb-time b{color:#fff;font-weight:600}
@@ -269,6 +279,9 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   text.setAttribute("aria-live", "polite");
   const timeEl = document.createElement("div");
   timeEl.className = "bb-time";
+  const pointEl = document.createElement("div");
+  pointEl.className = "bb-point";
+  pointEl.textContent = tx.point;
   const grow = document.createElement("div");
   grow.className = "bb-grow";
   const bar = document.createElement("div");
@@ -278,7 +291,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const note = document.createElement("div");
   note.className = "bb-note";
   note.textContent = tx.note;
-  root.append(canvas, skip, soundBtn, grow, text, timeEl, bar, note);
+  root.append(canvas, skip, soundBtn, pointEl, grow, text, timeEl, bar, note);
   document.head.append(css);
   document.body.append(root);
 
@@ -311,7 +324,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the glow layer (a triangle that covers the picture)
   const glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const glowU = { uGlow: { value: 0 }, uRad: { value: 0.1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCol: { value: new THREE.Color(1, 1, 1) } };
+  const glowU = { uGlow: { value: 0 }, uRad: { value: 0.1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uRingT: { value: 0 }, uRingA: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) } };
   const glow = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: glowU, depthTest: false, depthWrite: false }));
   glow.frustumCulled = false;
   glow.renderOrder = 0;
@@ -691,10 +704,12 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
+    glowU.uRingT.value = t;
+    glowU.uRingA.value = t < 4.2 ? 0.55 * smooth(0.3, 1.4, t) * (1 - smooth(3.0, 4.0, t)) : 0;
     glowU.uGlow.value = gl;
     glowU.uRad.value = rad;
     glowU.uFlash.value = flash;
-    glow.visible = gl > 0.003 || flash > 0.003;
+    glow.visible = gl > 0.003 || flash > 0.003 || glowU.uRingA.value > 0.003;
 
     if (infOn) {
       const f = Math.max(0, Math.min(1, (t - 4) / 6));
@@ -742,6 +757,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     timeEl.replaceChildren(`${tx.time}: `, Object.assign(document.createElement("b"), { textContent: clockLabel(L, lang) }), `   ·   ${tx.temp}: `, Object.assign(document.createElement("b"), { textContent: heatLabel(heatAt(t), lang) }));
     // the size of space in the inflation (at least 10^26 times, the usual figure): a big number that rolls up, so that the scene can be read
     const e = Math.round(26 * smooth(4.4, 9.4, t));
+    pointEl.style.opacity = t > 0.9 && t < 3.7 ? "1" : "0";
     grow.style.opacity = t > 4.2 && t < 10 ? "1" : "0";
     if (t > 4.2 && t < 10) grow.replaceChildren(`${tx.grow}`, Object.assign(document.createElement("b"), { textContent: e ? `× 10${sup(e)}` : "× 1" }));
     barFill.style.width = `${(Math.max(0, Math.min(1, (L + 43) / (17.64 + 43))) * 100).toFixed(1)}%`;
