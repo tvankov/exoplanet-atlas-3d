@@ -12,7 +12,7 @@ import { memWatch } from "./memlog.js";
 // The last flight (through a field of galaxies to ours and down to the Sun) is built but switched off: it was judged too artificial. The film
 // ends with the web of gas, then the first screen. GALAXY_END = true brings the flight back (FILM_LENGTH must then be 45).
 const GALAXY_END = false;
-export const FILM_LENGTH = GALAXY_END ? 45 : 38.4;
+export const FILM_LENGTH = GALAXY_END ? 45 : 48;
 
 const TEXT = {
   en: {
@@ -73,7 +73,7 @@ const SCENES = [
   [16.8, 22.8],
   [23.2, 27.6],
   [28.2, 33.6],
-  [34.2, GALAXY_END ? 36.6 : 37.6],
+  [34.2, GALAXY_END ? 36.6 : 45],
   ...(GALAXY_END ? [[38.4, 43.8]] : []),
 ];
 // film time -> log10 of the time since the Big Bang in seconds (the clock at the bottom runs along the real times)
@@ -86,8 +86,8 @@ const CLOCK = [
   [23, 13.08],
   [28, 15.5], // the first stars: 100 to 200 million years
   [34, 15.9],
-  [38, 17.64], // today
-  [45, 17.64],
+  [45, 17.64], // today
+  [48, 17.64],
 ];
 // film time -> log10 of the temperature in kelvin (the Planck epoch about 10^32, the end of inflation and the heating after it about 10^27, three
 // minutes about 10^9, the freed light 3000 K, the first stars about 60 K, today 2.7 K)
@@ -101,8 +101,8 @@ const HEAT = [
   [23, 3.1],
   [28, 1.8],
   [34, 1.6],
-  [38, 0.43],
   [45, 0.43],
+  [48, 0.43],
 ];
 export function heatAt(t) {
   let i = 0;
@@ -1061,7 +1061,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   function steerSound(t, fade) {
     if (!soundReady) return;
     // (a short silence just before the bang, so that it hits harder; and the fade at the end)
-    const m = (muted ? 0 : 0.9) * fade * (1 - 0.92 * smooth(3.45, 3.8, t) * (1 - smooth(3.98, 4.08, t))) * (1 - smooth(GALAXY_END ? 44.0 : 37.2, GALAXY_END ? 45.3 : 38.4, t));
+    const m = (muted ? 0 : 0.9) * fade * (1 - 0.92 * smooth(3.45, 3.8, t) * (1 - smooth(3.98, 4.08, t))) * (1 - smooth(GALAXY_END ? 44.0 : 45.6, GALAXY_END ? 45.3 : 48, t));
     target(master.gain, m, 0.1);
     // the drone swells at the start, climbs while space grows, hums under the plasma, stops at the flash, returns very low in the dark
     let dg = 0;
@@ -1240,7 +1240,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
-    if (t > 42.4) {
+    if (GALAXY_END && t > 42.4) {
       gl = 0.9 * smooth(42.6, 44.0, t);
       rad = lerp(0.03, 0.7, smooth(42.6, 44.2, t));
       col.setRGB(1, 0.86, 0.55);
@@ -1288,7 +1288,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     }
     lig.visible = ligOn;
     if (webOn) {
-      webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t))) * (GALAXY_END ? 1 - 0.8 * smooth(37, 39.5, t) : 1);
+      webU.uBase.value = (lerp(0, 0.55, smooth(22.8, 27, t)) + lerp(0, 0.5, smooth(33, 36, t)) + lerp(0, 0.35, smooth(38, 46, t))) * (GALAXY_END ? 1 - 0.8 * smooth(37, 39.5, t) : 1);
       webU.uGal.value = smooth(34, 37, t);
       webU.uFade.value = GALAXY_END ? 1 - smooth(35.6, 37.6, t) : 1;
     }
@@ -1318,7 +1318,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       camera.lookAt(0, 0, -10);
     } else {
       const orbit = (tt, out) => {
-        const dist = tt < 34 ? lerp(32, 14, smooth(23, 34, tt)) : 14;
+        const dist = tt < 34 ? lerp(32, 14, smooth(23, 34, tt)) : lerp(14, 38, smooth(35, 47, tt)); // (after the stars: a slow pull-back, so that the finished web can be seen)
         const th = 0.03 * (tt - 23) + 0.45;
         return out.set(Math.sin(th) * dist, 0.22 * dist * Math.sin(0.1 * (tt - 23)), Math.cos(th) * dist);
       };
