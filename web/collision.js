@@ -173,12 +173,12 @@ void main(){
     vec3 q = vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
     // the whirl: everything near its heart is wound round it
     vec3 c = vec3(cos(-0.3)*sin(0.22), sin(-0.3), cos(-0.3)*cos(0.22));
-    float far = length((q-c)*vec3(0.7,1.45,0.7));
+    float far = length((q-c)*vec3(0.7,1.45,0.7))*2.5; // (the larger this factor, the smaller the whirl)
     float wind = 5.5*exp(-far*far/0.065);
     vec3 s = q*cos(wind) + cross(c,q)*sin(wind) + c*dot(c,q)*(1.0-cos(wind));
     vec3 warp = vec3(fbm(s*2.6), fbm(s*2.6+5.0), fbm(s*2.6+11.0))-0.47;
     vec3 turb = vec3(fbm(s*9.0+2.0), fbm(s*9.0+7.0), fbm(s*9.0+13.0))-0.47;
-    vec3 w = s + warp*vec3(0.55,0.2,0.55) + turb*vec3(0.14,0.06,0.14);
+    vec3 w = s + (warp*vec3(0.55,0.2,0.55) + turb*vec3(0.14,0.06,0.14))*(1.0 - 0.65*exp(-far*far/0.12)); // (calmer round the whirl, or it would be lost)
     float wide = fbm(w*vec3(1.6,9.0,1.6)+3.0);
     float narrow = fbm(w*vec3(3.5,23.0,3.5)+warp*4.0);
     float thread = pow(1.0-abs(fbm(w*vec3(4.0,21.0,4.0)+turb*6.0)*2.0-1.0), 4.0);

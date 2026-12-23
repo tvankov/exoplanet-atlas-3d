@@ -241,6 +241,7 @@ const BALL_FRAG = `
   uniform sampler2D uMap, uClouds, uNight;
   uniform float uCloudy, uForm, uDone, uHeat, uKind, uPhoto, uT, uR, uSoft;
   uniform vec3 uTint;
+  uniform float uLook; // 0 as before; 1 Mercury, 2 Venus, 3 Mars, 4 Neptune: after pictures Todor gave
   uniform vec3 uHit[4];
   uniform float uAge[4];
   ${NOISE}
@@ -287,6 +288,59 @@ const BALL_FRAG = `
   }
   float height(vec3 q) {
     return fbm(q * 2.6) * 1.3 + fbm(q * 11.0 + 3.0) * 0.3 + crater(q * 3.2) * 0.3 + crater(q * 8.0 + 4.0) * 0.13;
+  }
+  // the young worlds after the pictures: round bodies lit from one side, each with a face of its own
+  vec3 look(vec3 n, vec3 N, vec3 V, vec3 L) {
+    vec3 across = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    vec3 S = normalize(across * (dot(L, across) < 0.0 ? -1.0 : 1.0) + up * 0.45 + V * 0.25);
+    float facing = dot(N, S), lit = smoothstep(-0.15, 0.85, facing);
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 warp = vec3(noise(n * 3.0 + 2.0), noise(n * 3.0 + 9.0), noise(n * 3.0 + 17.0)) - 0.5;
+    if (uLook > 3.5) {
+      // Neptune: deep blue, long soft bands, a great whirl and white wisps
+      vec3 c = normalize(vec3(-0.35, -0.3, 0.89));
+      vec3 q = n;
+      float far = length((q - c) * vec3(0.8, 1.5, 0.8));
+      float wind = 4.5 * exp(-far * far / 0.07);
+      q = q * cos(wind) + cross(c, q) * sin(wind) + c * dot(c, q) * (1.0 - cos(wind));
+      vec3 w = q + warp * vec3(0.35, 0.12, 0.35);
+      float band = fbm(w * vec3(1.5, 8.0, 1.5) + vec3(uT * 0.02, 0.0, 0.0));
+      float fine = fbm(w * vec3(3.0, 22.0, 3.0) + warp * 3.0);
+      vec3 col = mix(vec3(0.008, 0.035, 0.2), vec3(0.03, 0.17, 0.62), smoothstep(0.3, 0.62, band));
+      col = mix(col, vec3(0.12, 0.42, 0.85), smoothstep(0.5, 0.7, fine) * 0.7);
+      col += vec3(0.55, 0.75, 0.95) * smoothstep(0.66, 0.8, fbm(w * vec3(4.0, 26.0, 4.0) + 31.0)) * smoothstep(0.45, 0.65, noise(n * 3.0 + 4.0));
+      return col * (0.05 + 1.35 * lit) + vec3(0.2, 0.5, 1.0) * rim * (0.08 + 1.3 * lit);
+    }
+    if (uLook > 1.5 && uLook < 2.5) {
+      // Venus: thick golden clouds, glowing through from below
+      vec3 w = n + warp * vec3(0.8, 0.35, 0.8);
+      float band = fbm(w * vec3(2.0, 6.5, 2.0) + vec3(uT * 0.03, 0.0, 0.0));
+      float fine = fbm(w * vec3(6.0, 16.0, 6.0) + warp * 4.0);
+      vec3 col = mix(vec3(0.3, 0.13, 0.03), vec3(0.8, 0.5, 0.16), smoothstep(0.3, 0.65, band));
+      col = mix(col, vec3(1.0, 0.82, 0.45), smoothstep(0.55, 0.75, fine) * 0.8);
+      return col * (0.07 + 1.15 * lit) + vec3(0.9, 0.22, 0.01) * smoothstep(0.45, 0.85, fbm(w * vec3(2.5, 7.0, 2.5) + 11.0)) * (1.0 - lit) * 0.35 + vec3(1.0, 0.62, 0.2) * rim * (0.15 + lit);
+    }
+    // rock with relief and craters, broken by glowing rifts
+    bool mars = uLook > 2.5;
+    vec3 toS = normalize(S * vM);
+    toS -= n * dot(toS, n);
+    float slope = (height(n) - height(n + toS * 0.02)) / 0.02;
+    float day = clamp(facing + slope * 0.13, 0.0, 1.2) * smoothstep(-0.2, 0.25, facing);
+    float rough = fbm(n * 5.0) * 0.6 + fbm(n * 19.0 + 3.0) * 0.4;
+    vec3 rock = mars ? mix(vec3(0.07, 0.008, 0.008), vec3(0.55, 0.09, 0.05), smoothstep(0.32, 0.66, rough))
+                     : mix(vec3(0.035, 0.035, 0.04), vec3(0.27, 0.25, 0.25), smoothstep(0.32, 0.68, rough));
+    vec3 col = rock * (0.06 + 1.55 * day);
+    vec3 bent = n + warp * 0.3 + (vec3(noise(n * 11.0), noise(n * 11.0 + 7.0), noise(n * 11.0 + 13.0)) - 0.5) * 0.09;
+    float big = joint(bent * (mars ? 2.6 : 2.1) + 3.0), small = joint(bent * 6.0 + 5.0);
+    float where = smoothstep(0.34, 0.56, noise(n * 2.3 + (mars ? 40.0 : 21.0))), pulse = 0.85 + 0.3 * noise(n * 7.0 + uT * 0.25);
+    float core = (1.0 - smoothstep(0.0, mars ? 0.035 : 0.06, big)) * where;
+    float fine = (1.0 - smoothstep(0.0, 0.05, small)) * where * smoothstep(0.4, 0.7, noise(n * 4.0 + 8.0));
+    float halo = exp(-big * 11.0) * where;
+    vec3 fire = mars ? vec3(1.0, 0.09, 0.015) : vec3(1.0, 0.3, 0.02);
+    col += fire * (core * 1.5 + fine * 0.7 + halo * 0.35) * pulse;
+    col += (mars ? vec3(1.0, 0.45, 0.2) : vec3(1.0, 0.82, 0.35)) * pow(core, 3.0) * 1.1 * pulse;
+    if (mars) col = mix(col, vec3(0.75, 0.45, 0.4) * (0.1 + day), smoothstep(0.58, 0.78, fbm((n + warp) * vec3(2.0, 7.0, 2.0) + 60.0)) * 0.45); // (thin clouds)
+    return col + (mars ? vec3(1.0, 0.3, 0.2) : vec3(0.55, 0.6, 0.7)) * pow(1.0 - max(dot(N, V), 0.0), 4.0) * (0.05 + (mars ? 1.8 : 0.7) * lit);
   }
   void main() {
     vec3 n = vO / uR;
@@ -335,6 +389,10 @@ const BALL_FRAG = `
       gas += vec3(1.0, 0.4, 0.1) * rim * 1.2;
       col = mix(vec3(dot(gas, vec3(0.45, 0.45, 0.1))) * uTint * 1.5 * (0.45 + 0.55 * day), col, smoothstep(0.0, 1.0, uDone));
     }
+    if (uLook > 0.5) col = look(n, N, V, L);
+    // the two blue ones quieter, nearer to how they really are: Uranus pale and almost without bands
+    if (uKind > 2.5 && uKind < 3.5) col = mix(col, vec3(0.44, 0.6, 0.63) * (0.1 + 0.95 * day) + vec3(0.25, 0.4, 0.45) * rim * day, 0.72);
+    if (uKind > 3.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.45);
     for (int i = 0; i < 4; i++) {
       if (uAge[i] < 0.0 || uAge[i] > 2.6) continue;
       float d = acos(clamp(dot(N, uHit[i]), -1.0, 1.0)) * (0.7 + 0.6 * noise(n * 7.0 + float(i))); // (ragged, not a drawn circle)
@@ -669,7 +727,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     attr(swirlGeo, "aSeed", seeds, 1);
   }
   const worlds = WORLDS.map((w) => {
-    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.55, 0.85, 0.9], [0.35, 0.52, 0.95]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
+    const uniforms = { uLook: { value: [1, 2, 0, 3, 0, 0, 0, 4][WORLDS.indexOf(w)] }, uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.62, 0.78, 0.82], [0.48, 0.6, 0.78]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = fit(map))));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
@@ -691,7 +749,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       out.ring = ring;
     }
     if (!w.rocky) {
-      const col = [new THREE.Vector3(0.9, 0.66, 0.42), new THREE.Vector3(0.95, 0.82, 0.55), new THREE.Vector3(0.55, 0.85, 0.95), new THREE.Vector3(0.4, 0.55, 1.0)][[0, 2, 3, 4].indexOf(w.kind)];
+      const col = [new THREE.Vector3(0.9, 0.66, 0.42), new THREE.Vector3(0.95, 0.82, 0.55), new THREE.Vector3(0.66, 0.8, 0.85), new THREE.Vector3(0.52, 0.62, 0.82)][[0, 2, 3, 4].indexOf(w.kind)];
       const swirl = new THREE.Points(swirlGeo, keep(new THREE.ShaderMaterial({ vertexShader: SWIRL_VERT, fragmentShader: DOT_FRAG, uniforms: { uT: T, uH: H, uFrom: { value: w.from }, uTo: { value: w.to }, uSize: { value: w.size }, uAt: vec(), uCol: { value: col } }, ...glow })));
       swirl.frustumCulled = false;
       sky.add(swirl);
@@ -959,7 +1017,7 @@ export function playSunScene({ lang, onNext, onMore }) {
         const { w, mesh, uniforms } = x;
         placeOf(w, t, mesh.position);
         const form = 1; // (there, at full size: nothing is blown up)
-        uniforms.uForm.value = w.rocky ? 0.45 : 1; // (the small ones lumpy)
+        uniforms.uForm.value = w.rocky && !uniforms.uLook.value ? 0.45 : 1; // (round; only the Earth is still gathering)
         uniforms.uDone.value = w.rocky ? 1 : 0;
         places[WORLDS.indexOf(w)].copy(mesh.position);
         mesh.scale.setScalar((clumps.radius(w, t) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
