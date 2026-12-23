@@ -1,5 +1,5 @@
-// The scene of the station "Sterne" (Entwurf B): a cold cloud of gas and dust falls together under its own gravity, turns faster and flattens to
-// a disk with two jets, and in its middle a star begins to shine. An artist's picture, much sped up. The times are those of a star like the Sun
+// The scene of the station "Sterne" (Entwurf B), in five steps: a cold cloud of gas and dust, which falls together under its own gravity to a
+// glowing young protostar, flattens to a disk with two jets, grows planets in the disk, and at last shines as a star. An artist's picture, much sped up. The times are those of a star like the Sun
 // (NASA: a cloud collapses, a protostar forms after about 100,000 years, the Sun took about 50 million years to mature).
 import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
@@ -7,8 +7,8 @@ import { NEB_FRAG, GLINT_FRAG, cloudTexture } from "./bigbangfilm.js"; // the bl
 
 const TEXT = {
   de: {
-    words: [["WOLKE"], ["SCHWERKRAFT"], ["STERN"]],
-    times: ["Eine kalte Wolke aus Gas und Staub", "Nach etwa 100.000 Jahren", "Nach etwa 50 Millionen Jahren"],
+    words: [["WOLKE"], ["SCHWERKRAFT"], ["SCHEIBE"], ["PLANETEN"], ["STERN"]],
+    times: ["Eine kalte Wolke aus Gas und Staub", "Nach etwa 100.000 Jahren", "Nach etwa 1 Million Jahren", "Nach einigen Millionen Jahren", "Nach etwa 50 Millionen Jahren"],
     note: "Eine Darstellung, kein Foto. Zeiten für einen Stern wie die Sonne (NASA).",
     skip: "Überspringen ›",
     next: "Weiter ›",
@@ -17,8 +17,8 @@ const TEXT = {
     soundOn: "Ton an",
   },
   en: {
-    words: [["CLOUD"], ["GRAVITY"], ["STAR"]],
-    times: ["A cold cloud of gas and dust", "After about 100,000 years", "After about 50 million years"],
+    words: [["CLOUD"], ["GRAVITY"], ["DISK"], ["PLANETS"], ["STAR"]],
+    times: ["A cold cloud of gas and dust", "After about 100,000 years", "After about 1 million years", "After a few million years", "After about 50 million years"],
     note: "An artist's picture, not a photo. Times for a star like the Sun (NASA).",
     skip: "Skip ›",
     next: "Continue ›",
@@ -28,12 +28,21 @@ const TEXT = {
   },
 };
 const WORD_AT = [
-  [0.6, 5.6],
-  [6.0, 10.9],
-  [11.6, 16.8],
+  [0.6, 5.4],
+  [5.8, 10.2],
+  [10.6, 15.6],
+  [16.0, 20.6],
+  [21.4, 25.2],
 ];
-const IGNITE = 11;
-const END_AT = 15; // the buttons come
+const IGNITE = 21;
+const END_AT = 25; // the buttons come
+// the orbits of the four planets in the picture: radius, size, start angle, colour (the picture is not to scale)
+const PLANETS = [
+  [1.7, 0.11, 0.9, [0.75, 0.66, 0.6]],
+  [2.6, 0.17, 3.4, [0.35, 0.6, 1.0]],
+  [3.9, 0.36, 5.3, [0.92, 0.78, 0.62]],
+  [5.3, 0.27, 2.1, [0.55, 0.85, 0.95]],
+];
 
 const CSS = `
 .st-scene{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;transition:opacity .9s;animation:st-in .8s ease both}
@@ -62,19 +71,20 @@ const MOVE = `
     fall = smoothstep(1.0, 11.0, uT);
     fall = fall * fall * (3.0 - 2.0 * fall);
     float disk = 0.35 + position.x * 0.46;
+    float flat_ = smoothstep(8.5, 13.0, uT);
     float r = mix(position.x, disk, fall);
-    float turn = position.y + uT * 0.02 + fall * fall * 7.0 / (0.8 + disk) + max(0.0, uT - 11.0) * 0.7 / (0.8 + disk);
-    float y = position.z * mix(1.0, 0.14, fall);
-    wind = smoothstep(11.0, 17.0, uT);
+    float turn = position.y + uT * 0.02 + fall * fall * 7.0 / (0.8 + disk) + max(0.0, uT - 11.0) * 0.45 / (0.8 + disk);
+    float y = position.z * mix(1.0, mix(0.42, 0.07, flat_), fall);
+    wind = smoothstep(IGN, IGN + 4.0, uT);
     vec3 p = vec3(cos(turn) * r, y, sin(turn) * r);
-    return p * (1.0 + wind * (0.35 + aSeed * 1.5) * step(0.35, fract(aSeed * 5.0)));
-  }`;
+    return p * (1.0 + wind * (0.8 + aSeed * 1.8));
+  }`.replace(/IGN/g, IGNITE.toFixed(1));
 const CLOUD_VERT = `${MOVE}
   void main() {
     float fall, wind;
     vec4 mv = modelViewMatrix * vec4(moved(fall, wind), 1.0);
     float dist = -mv.z;
-    vA = smoothstep(0.0, 2.0, uT - aAt) * smoothstep(2.0, 7.0, dist) * mix(1.0, 0.42, fall) * (1.0 - wind * 0.35);
+    vA = smoothstep(0.0, 2.0, uT - aAt) * smoothstep(2.0, 7.0, dist) * mix(1.0, 0.36, fall) * (1.0 - 0.6 * smoothstep(10.0, 15.0, uT)) * (1.0 - wind * 0.8);
     vC = mix(aCol, vec3(0.3, 0.75, 1.0) * length(aCol), wind * 0.35);
     vSeed = aSeed;
     gl_PointSize = min(uMax, aSize * mix(1.0, 0.55, fall) * (1.0 + wind * 0.5) * uH * 0.5 * projectionMatrix[1][1] / max(dist, 0.5));
@@ -93,12 +103,67 @@ const STARS_VERT = `${MOVE}
     gl_Position = projectionMatrix * mv;
   }`;
 
-// the dim glowing veils of the cloud behind, the star in the middle, its jets and the flash when it lights up
+// the disk round the young star: rings and swirls that turn faster inside; the planets sweep their paths clear in it
+const DISK_VERT = `varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const DISK_FRAG = `
+  precision highp float;
+  varying vec2 vP;
+  uniform float uT, uLayer;
+  uniform vec4 uGaps;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 4; k++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    float r = length(vP);
+    float grow = smoothstep(8.5, 13.0, uT);
+    float edge = 7.2 * (0.5 + 0.5 * grow);
+    if (r > edge || r < 0.35) discard;
+    // the swirl: the angle runs ahead the closer to the middle
+    float a = atan(vP.y, vP.x) - uT * 1.5 / (0.8 + r) + uLayer * 2.0;
+    vec2 sw = vec2(cos(a), sin(a)) * r;
+    float n = fbm(sw * 1.5 + uLayer * 7.0);
+    float rings = 0.72 + 0.28 * sin(r * 6.5 + n * 4.0);
+    float body = rings * (0.35 + 1.3 * n * n);
+    float fade = smoothstep(edge, edge * 0.55, r + (fbm(sw * 0.8 + 5.0) - 0.5) * 2.4) * smoothstep(0.35, 0.9, r);
+    float clear = smoothstep(16.0, 19.5, uT);
+    float gap = 1.0;
+    for (int i = 0; i < 4; i++) gap *= 1.0 - clear * 0.9 * exp(-pow((r - uGaps[i]) / (0.13 + 0.03 * float(i)), 2.0));
+    vec3 col = mix(vec3(0.92, 0.97, 1.0), vec3(0.2, 0.62, 1.0), smoothstep(0.7, 2.4, r));
+    col = mix(col, vec3(0.1, 0.2, 0.72), smoothstep(2.4, 4.6, r));
+    col = mix(col, vec3(0.36, 0.16, 0.6), smoothstep(4.6, 6.8, r));
+    float bright = 1.5 * exp(-r * 0.42) + 0.22;
+    float gone = 1.0 - 0.93 * smoothstep(IGN, IGN + 3.5, uT);
+    float v = body * fade * gap * bright * grow * gone * (uLayer < 0.5 ? 1.0 : 0.3);
+    gl_FragColor = vec4(col * v, 1.0);
+  }`.replace(/IGN/g, IGNITE.toFixed(1));
+
+// a planet, lit by the star in the middle
+const PLANET_VERT = `varying vec3 vN, vW; void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const PLANET_FRAG = `
+  varying vec3 vN, vW;
+  uniform vec3 uCol;
+  uniform float uA;
+  void main() {
+    float lit = max(0.0, dot(normalize(vN), normalize(-vW)));
+    float rim = pow(1.0 - max(0.0, dot(normalize(vN), normalize(cameraPosition - vW))), 2.5);
+    float band = 0.86 + 0.14 * sin(vN.y * 17.0 + vN.x * 3.0);
+    gl_FragColor = vec4((uCol * (0.14 + 1.05 * lit) * band + vec3(0.35, 0.6, 1.0) * rim * 0.55) * uA, uA);
+  }`;
+
+// the middle of it all: the glow of the protostar and the star, its jets with the clouds they blow, and the flash when it lights up
 const SKY_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const SKY_FRAG = `
   precision highp float;
   varying vec2 vUv;
-  uniform float uT, uAspect;
+  uniform float uT, uAspect, uRoll;
   uniform vec2 uStar;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float noise(vec2 p) {
@@ -113,9 +178,10 @@ const SKY_FRAG = `
   }
   void main() {
     vec2 q = (vUv - uStar) * vec2(uAspect, 1.0);
+    q = vec2(q.x * cos(uRoll) - q.y * sin(uRoll), q.x * sin(uRoll) + q.y * cos(uRoll)); // (the whole system stands a little askew)
     float r = length(q);
     // the young star: faint red, then orange, then white-blue light
-    float born = smoothstep(5.0, 11.0, uT);
+    float born = smoothstep(5.0, 10.0, uT);
     float on = smoothstep(IGN, IGN + 0.35, uT);
     vec3 warm = mix(vec3(0.35, 0.3, 0.9), vec3(0.45, 0.75, 1.0), born);
     vec3 hot = mix(warm, vec3(0.92, 0.97, 1.0), on);
@@ -124,10 +190,15 @@ const SKY_FRAG = `
     vec3 col = vec3(0.0);
     col += hot * born * (exp(-r * r / (size * size)) * 1.3 + exp(-r / (size * 2.6)) * 0.55);
     // the jets along the axis of the disk, while it feeds
-    float jet = smoothstep(7.0, 8.5, uT) * (1.0 - smoothstep(IGN, IGN + 1.2, uT));
+    float jet = smoothstep(9.5, 11.5, uT) * (1.0 - smoothstep(16.0, 18.5, uT));
     float wob = q.x + 0.006 * sin(abs(q.y) * 70.0 - uT * 14.0);
-    float beam = exp(-wob * wob / (0.00004 + q.y * q.y * 0.006)) * exp(-abs(q.y) / 0.2) * smoothstep(0.015, 0.05, abs(q.y));
+    float beam = exp(-wob * wob / (0.00004 + q.y * q.y * 0.006)) * exp(-abs(q.y) / 0.26) * smoothstep(0.015, 0.05, abs(q.y));
     col += vec3(0.55, 0.75, 1.0) * beam * jet * (0.55 + 0.7 * noise(vec2(q.x * 60.0, abs(q.y) * 45.0 - uT * 9.0)));
+    // the two cloudy lobes the jets blow into the gas around
+    vec2 lp = vec2(q.x * 1.5, abs(q.y) - 0.19);
+    float puff = fbm(q * 13.0 + vec2(0.0, -sign(q.y) * uT * 0.5) + fbm(q * 7.0) * 2.0);
+    float lobe = exp(-dot(lp, lp) / 0.012) * pow(puff, 2.0) * 2.2;
+    col += mix(vec3(0.3, 0.1, 0.75), vec3(0.1, 0.6, 0.95), smoothstep(0.35, 0.65, puff)) * lobe * jet;
     // ignition: a flash, a ring of light running outwards, and the rays that stay
     float since = uT - IGN;
     if (since > 0.0) {
@@ -175,7 +246,7 @@ function makeSound() {
   tone(55, 0, IGNITE + 0.2, 0.22, "sine", 110, 3);
   tone(82.4, 1, IGNITE - 0.8, 0.1, "triangle", 196, 4);
   tone(220, 6, IGNITE - 6, 0.05, "sine", 660, 3.5);
-  [2.2, 4.6, 7.0, 8.6, 9.6, 10.3].forEach((at, i) => tone(440 * 2 ** (i / 6), at, 2.2, 0.04, "sine", 440 * 2 ** (i / 6), 0.02));
+  [2.2, 4.6, 7.0, 9.4, 11.8, 14.2, 16.4, 16.9, 17.4, 17.9, 19.4].forEach((at, i) => tone(440 * 2 ** ((i % 8) / 6), at, 2.2, 0.04, "sine", 440 * 2 ** ((i % 8) / 6), 0.02));
   tone(90, IGNITE, 2.6, 0.55, "sine", 28, 0.02);
   [261.6, 392, 523.3, 659.3, 784].forEach((f, i) => tone(f, IGNITE + 0.1 + i * 0.12, 8, 0.07, "sine", f, 0.3));
   [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, IGNITE + 2 + i * 1.3, 2.5, 0.025, "sine", f, 0.02));
@@ -240,11 +311,6 @@ export function playStarScene({ lang, onNext, onMore }) {
     size: 0.03 + rnd() * rnd() * 0.12,
     at: rnd() * 2,
   }));
-  const rayGeo = geometry(phone ? 26 : 46, (i) => ({
-    col: i % 5 === 0 ? [1, 0.82, 0.5] : [0.65, 0.82, 1],
-    size: 0.45 + rnd() * 0.8,
-    at: i % 2 ? IGNITE + 0.5 + rnd() * 5 : 1 + rnd() * 8, // (more of them light up after the first: stars are born in groups)
-  }));
   const tex = cloudTexture();
   const H = { value: 600 };
   const material = (vertexShader, fragmentShader, max) =>
@@ -252,7 +318,6 @@ export function playStarScene({ lang, onNext, onMore }) {
   const layers = [
     [cloudGeo, material(CLOUD_VERT, NEB_FRAG, phone ? 260 : 520)],
     [dustGeo, material(STARS_VERT, GLINT_FRAG, phone ? 14 : 24)],
-    [rayGeo, material(STARS_VERT, GLINT_FRAG, phone ? 60 : 110)],
   ];
   for (const [g, m] of layers) {
     const points = new THREE.Points(g, m);
@@ -260,10 +325,35 @@ export function playStarScene({ lang, onNext, onMore }) {
     scene.add(points);
   }
 
+  // the disk, two thin layers over each other
+  const gaps = new THREE.Vector4(...PLANETS.map((p) => p[0]));
+  const diskGeo = new THREE.PlaneGeometry(16, 16);
+  const disks = [0, 1].map((layer) => {
+    const m = new THREE.ShaderMaterial({ vertexShader: DISK_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uLayer: { value: layer }, uGaps: { value: gaps } }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(diskGeo, m);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = layer * 0.28;
+    scene.add(mesh);
+    return m;
+  });
+  // the planets and their paths
+  const ball = new THREE.SphereGeometry(1, 32, 20);
+  const ringMat = new THREE.LineBasicMaterial({ color: 0x6fa8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false });
+  const planets = PLANETS.map(([r, size, angle, col]) => {
+    const m = new THREE.ShaderMaterial({ vertexShader: PLANET_VERT, fragmentShader: PLANET_FRAG, uniforms: { uCol: { value: new THREE.Vector3(...col) }, uA: { value: 0 } }, transparent: true });
+    const mesh = new THREE.Mesh(ball, m);
+    mesh.renderOrder = 3;
+    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, i) => new THREE.Vector3(Math.cos((i / 128) * 6.2832) * r, 0, Math.sin((i / 128) * 6.2832) * r))), ringMat);
+    ring.renderOrder = 2;
+    scene.add(ring, mesh);
+    return { mesh, m, ring, r, size, angle };
+  });
+
   const skyGeo = new THREE.PlaneGeometry(2, 2);
-  const skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uStar: { value: new THREE.Vector2(0.5, 0.56) } }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uStar: { value: new THREE.Vector2(0.5, 0.56) }, uRoll: { value: 0 } }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.frustumCulled = false;
+  sky.renderOrder = 1; // (the star shines over the disk, the planets stand in front)
   scene.add(sky);
 
   const soundBtn = el("button", "st-top", tx.sound);
@@ -280,7 +370,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const more = el("button", "st-more", tx.more);
   more.type = "button";
   endBox.append(next, more);
-  const title = createTitle(lang, { words: tx.words, styles: [5, 0, 3] });
+  const title = createTitle(lang, { words: tx.words, styles: [5, 0, 3, 0, 3] });
   root.append(canvas, title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
   document.body.append(root);
@@ -316,20 +406,35 @@ export function playStarScene({ lang, onNext, onMore }) {
   const centre = new THREE.Vector3();
   const draw = () => {
     T.value = t;
-    // the camera looks down on the disk and comes closer; on a tall screen it stands further back
-    const near = Math.min(1, t / 14);
-    const far = (camera.aspect < 1 ? 26 : 19) - 9 * near * near * (3 - 2 * near);
-    const tilt = 0.25 + 0.3 * near;
-    const round = 0.3 + t * 0.02;
+    // the camera comes closer while the cloud falls, then looks more and more from above on the disk and the planets
+    const near = THREE.MathUtils.smoothstep(t, 0, 11);
+    const above = THREE.MathUtils.smoothstep(t, 13, 22);
+    const tall = camera.aspect < 1;
+    const far = (tall ? 27 : 19) - (tall ? 6 : 7) * near + (tall ? 3 : 1) * above;
+    const tilt = 0.16 + 0.22 * near + 0.2 * above;
+    const round = 0.3 + t * 0.018;
+    const roll = 0.2 - 0.08 * above;
     camera.position.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
     camera.lookAt(0, -far * 0.04, 0); // (the star a little above the middle: the word stands under it)
+    camera.rotateZ(roll);
+    skyMat.uniforms.uRoll.value = roll;
+    // the planets grow in the disk and circle, the inner ones faster
+    planets.forEach((p, i) => {
+      const born = THREE.MathUtils.smoothstep(t, 15.8 + i * 0.5, 18.4 + i * 0.5);
+      const a = p.angle + (t * 1.1) / p.r ** 1.5;
+      p.mesh.position.set(Math.cos(a) * p.r, 0, -Math.sin(a) * p.r);
+      p.mesh.scale.setScalar(p.size * (0.2 + 0.8 * born));
+      p.m.uniforms.uA.value = born;
+      p.mesh.visible = born > 0.01;
+    });
+    ringMat.opacity = 0.3 * THREE.MathUtils.smoothstep(t, IGNITE + 1, IGNITE + 3.5);
     camera.updateMatrixWorld();
     centre.set(0, 0, 0).project(camera);
     skyMat.uniforms.uStar.value.set(0.5 + centre.x / 2, 0.5 + centre.y / 2);
     renderer.render(scene, camera);
     const k = WORD_AT.findIndex(([a, b]) => t >= a && t < b);
     title.draw(t, k, k >= 0 ? WORD_AT[k][0] : 0, k >= 0 ? WORD_AT[k][1] : 0);
-    const time = tx.times[t < 6 ? 0 : t < IGNITE ? 1 : 2];
+    const time = tx.times[t < 5.6 ? 0 : t < 10.4 ? 1 : t < 15.8 ? 2 : t < IGNITE ? 3 : 4];
     if (timeEl.textContent !== time) timeEl.textContent = time;
     endBox.classList.toggle("st-on", t >= END_AT);
     skip.style.display = t >= END_AT ? "none" : "";
@@ -360,6 +465,14 @@ export function playStarScene({ lang, onNext, onMore }) {
         m.dispose();
       }
       tex.dispose();
+      diskGeo.dispose();
+      ball.dispose();
+      ringMat.dispose();
+      for (const m of disks) m.dispose();
+      for (const p of planets) {
+        p.m.dispose();
+        p.ring.geometry.dispose();
+      }
       skyGeo.dispose();
       skyMat.dispose();
       renderer.dispose();
