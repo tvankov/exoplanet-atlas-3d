@@ -109,7 +109,7 @@ function wanted() {
   if (q.get("hero") === "0") return false;
   if (q.get("hero") === "1") return true;
   if (location.hash.length > 1) return false;
-  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film", "neu"].includes(k));
+  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film", "neu", "entwurf"].includes(k));
 }
 
 const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -583,6 +583,10 @@ function buildHero() {
   const onKey = (e) => e.key === "Escape" && !credits.open && close("explore"); // Escape in the credits closes only them
   document.addEventListener("keydown", onKey);
   go.addEventListener("click", () => close("explore"));
+  // Entwurf B of this screen (draftb.js), only when the address asks for it
+  if (new URLSearchParams(location.search).get("entwurf") === "b") {
+    import("./draftb.js").then((m) => m.applyDraftB({ root, lang: pageLang(), parts: { screen, title: h, replay, tune, credits: creditsOpen }, close }));
+  }
   requestAnimationFrame(() => go.focus({ preventScroll: true }));
 }
 

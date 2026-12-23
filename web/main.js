@@ -18228,6 +18228,10 @@ if (flight) flight.ms = 3200;
           setTimeout(() => document.querySelector(`.uni-tab[data-area="${choice.slice(4)}"]`)?.click(), 300);
           return;
         }
+        // the stations of Entwurf B (draftb.js): a learning path, a view of the map, an entry of the library
+        if (choice?.startsWith("path:")) return universe?.openLearnPath(choice.slice(5));
+        if (choice?.startsWith("view:")) return learnShow(choice);
+        if (choice?.startsWith("find:")) return universe?.openDiscovery(choice.slice(5));
         if (choice) return; // the first screen already said the slogan
         welcome.hidden = false;
         welcome.addEventListener("animationend", closeWelcome);

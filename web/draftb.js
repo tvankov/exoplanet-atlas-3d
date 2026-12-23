@@ -1,0 +1,131 @@
+// Entwurf B of the first screen (only with ?entwurf=b): one story with stations instead of many ways side by side. It is laid over the first
+// screen that hero.js builds (the Earth stays), so that Entwurf A (the git tag "entwurf-a") is not touched.
+
+const TEXT = {
+  de: {
+    title: "Vom Urknall bis zu dir.",
+    free: "Frei erkunden",
+    menu: "Menü",
+    close: "Schließen",
+    stations: {
+      bang: ["Urknall", "Noch einmal: der Urknall"],
+      stars: ["Sterne", "Weiter: wie Sterne entstehen"],
+      galaxies: ["Galaxien", "Weiter: die Galaxien"],
+      sun: ["Sonne", "Weiter: die Sonne"],
+      earth: ["Erde", "Weiter: die Erde"],
+      future: ["Zukunft", "Ausblick: ein Galaxien-Crash?"],
+    },
+    items: { explore: "Entdecken", learn: "Lernen", sims: "Simulationen", self: "Ich im Universum", film: "Intro nochmal ansehen", music: "Musik", credits: "Bildnachweise" },
+  },
+  en: {
+    title: "From the Big Bang to you.",
+    free: "Explore freely",
+    menu: "Menu",
+    close: "Close",
+    stations: {
+      bang: ["Big Bang", "Once more: the Big Bang"],
+      stars: ["Stars", "Next: how stars are born"],
+      galaxies: ["Galaxies", "Next: the galaxies"],
+      sun: ["Sun", "Next: the Sun"],
+      earth: ["Earth", "Next: the Earth"],
+      future: ["Future", "Outlook: a galaxy collision?"],
+    },
+    items: { explore: "Discover", learn: "Learn", sims: "Simulations", self: "Me in the universe", film: "Watch the intro again", music: "Music", credits: "Image credits" },
+  },
+};
+
+// in the order in which they happened; the future stands apart
+const STATIONS = [
+  ["bang", "film"],
+  ["stars", "path:birth"],
+  ["galaxies", "path:galaxies"],
+  ["sun", "view:solar"],
+  ["earth", "explore"],
+  ["future", "find:andromeda-collision"],
+];
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const button = (cls, text) => {
+  const b = el("button", cls, text);
+  b.type = "button";
+  return b;
+};
+
+function visited() {
+  try {
+    return new Set(["bang", ...JSON.parse(localStorage.getItem("journey-b") ?? "[]")]);
+  } catch {
+    return new Set(["bang"]); // (the film has just been shown)
+  }
+}
+
+export function applyDraftB({ root, lang, parts, close }) {
+  const tx = TEXT[lang] ?? TEXT.en;
+  const link = el("link");
+  link.rel = "stylesheet";
+  link.href = "draftb.css";
+  document.head.append(link);
+  root.classList.add("draft-b");
+
+  const seen = visited();
+  const go = (id, where) => {
+    seen.add(id);
+    try {
+      localStorage.setItem("journey-b", JSON.stringify([...seen]));
+    } catch {}
+    if (where === "film") return parts.replay.click();
+    close(where);
+  };
+
+  parts.title.textContent = tx.title;
+
+  const strip = el("nav", "b-strip");
+  for (const [id, where] of STATIONS) {
+    const s = button(`b-station${seen.has(id) ? " b-done" : ""}${id === "future" ? " b-future" : ""}`, tx.stations[id][0]);
+    s.addEventListener("click", () => go(id, where));
+    strip.append(s);
+  }
+  const next = STATIONS.find(([id]) => !seen.has(id));
+  const main = button("b-next", next ? tx.stations[next[0]][1] : tx.free);
+  main.addEventListener("click", () => (next ? go(...next) : close("explore")));
+  const free = button("b-free", tx.free);
+  free.addEventListener("click", () => close("explore"));
+  const foot = el("div", "b-foot");
+  foot.append(strip, main);
+  if (next) foot.append(free);
+
+  const open = button("b-menu-open", "☰");
+  open.setAttribute("aria-label", tx.menu);
+  const menu = el("dialog", "b-menu");
+  menu.setAttribute("aria-label", tx.menu);
+  open.addEventListener("click", () => menu.showModal());
+  const shut = button("b-menu-close", "×");
+  shut.setAttribute("aria-label", tx.close);
+  shut.addEventListener("click", () => menu.close());
+  menu.append(shut);
+  const actions = {
+    explore: () => close("tab:explore"),
+    learn: () => close("tab:learn"),
+    sims: () => close("tab:sims"),
+    self: () => close("tab:self"),
+    film: () => parts.replay.click(),
+    music: () => parts.tune.click(),
+    credits: () => parts.credits.click(),
+  };
+  for (const [id, run] of Object.entries(actions)) {
+    const item = button("b-item", tx.items[id]);
+    item.addEventListener("click", () => {
+      menu.close();
+      run();
+    });
+    menu.append(item);
+  }
+  menu.addEventListener("click", (e) => e.target === menu && menu.close());
+  parts.screen.append(open, foot);
+  root.append(menu);
+}
