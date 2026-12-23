@@ -82,8 +82,8 @@ const VOLUME_FRAG = `
     float k, flatn;
     times(R, k, flatn);
     float all_ = smoothstep(3.0, 10.0, uT); // (the whole cloud shrinks)
-    float wide = mix(mix(1.18, 0.6, all_), 0.94, flatn);
-    float high = mix(mix(0.8, 0.46, all_), 0.03 + 0.14 * R, flatn);
+    float wide = mix(mix(1.46, 0.6, all_), 0.94, flatn); // (at first wide and airy)
+    float high = mix(mix(1.02, 0.46, all_), 0.03 + 0.14 * R, flatn);
     float ragged = 1.0 + (noise(p * 2.1 + 5.0) - 0.5) * 1.5 * (1.0 - flatn);
     float env = smoothstep(1.12, 0.5, length(vec2(R / wide, p.y / mix(1.0, 3.0, flatn))) * ragged) * exp(-pow(p.y / high, 2.0));
     hue = 0.0;
@@ -93,7 +93,7 @@ const VOLUME_FRAG = `
     float turn = k * 1.5 / (R + 0.5) + uT * 0.06 + flatn * max(uT - 11.0, 0.0) * 0.12 / (R + 0.25);
     float c = cos(turn), s = sin(turn);
     vec3 from = vec3(c * p.x + s * p.z, p.y * mix(1.0, 3.2, flatn), c * p.z - s * p.x) * mix(1.0, 1.4, k);
-    vec3 x = from * 2.3 + vec3(3.1, 7.7, 1.9);
+    vec3 x = from * mix(1.9, 2.3, all_) + vec3(3.1, 7.7, 1.9);
     x += (noise(x * 1.3 + uT * 0.05) - 0.5) * 1.1;
     float n = 0.0, a = 0.55;
     for (int i = 0; i < 5; i++) {
@@ -105,7 +105,7 @@ const VOLUME_FRAG = `
     if (octaves < 4) n += 0.06;
     hue = noise(from * 1.6 + 11.0);
     float fray = abs(noise(from * 4.2 + 2.0) - 0.5); // (thin threads and holes)
-    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(0.55, 1.1, k), 2.8, flatn);
+    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(mix(0.34, 0.55, all_), 1.1, k), 2.8, flatn);
     // the light of the star opens a hole and drives the rest away
     float hit = max(uT - IGN - R * 0.7, 0.0);
     float hole = 0.06 + hit * 0.17;
@@ -136,10 +136,10 @@ const VOLUME_FRAG = `
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
 
     // the stretch of the ray that lies in the gas
-    float disc = b * b - (c0 - 1.96);
+    float disc = b * b - (c0 - mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)));
     if (disc > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
-      float top = mix(1.0, 0.34, smoothstep(10.0, 15.0, uT));
+      float top = mix(mix(1.35, 1.0, smoothstep(3.0, 10.0, uT)), 0.34, smoothstep(10.0, 15.0, uT));
       top = mix(top, 1.25, step(0.001, jet));
       if (abs(rd.y) > 1e-3) {
         float a0 = (-top - uEye.y) / rd.y, a1 = (top - uEye.y) / rd.y;
@@ -230,8 +230,8 @@ const FLOW_VERT = `
     float k = smoothstep(0.0, 1.0, (uT - 2.6 - R0 * 2.0) / 6.5);
     float flatn = smoothstep(0.0, 1.0, (uT - 7.5 - R0 * 1.4) / 4.5);
     float all_ = smoothstep(3.0, 10.0, uT);
-    float R = mix(R0 * mix(1.0, 0.55, all_), 0.12 + R0 * 0.72, flatn);
-    y = mix(y * mix(1.0, 0.55, all_), y * 0.07, flatn);
+    float R = mix(R0 * mix(1.25, 0.55, all_), 0.12 + R0 * 0.72, flatn);
+    y = mix(y * mix(1.28, 0.55, all_), y * 0.07, flatn);
     a += k * 1.5 / (R + 0.5) + uT * 0.06 + flatn * max(uT - 11.0, 0.0) * 0.12 / (R + 0.25);
     float alpha = smoothstep(0.0, 1.6, uT + aSeed);
     float since = uT - IGN;
@@ -246,7 +246,7 @@ const FLOW_VERT = `
     }
     vec3 p = vec3(cos(a) * R, y, sin(a) * R);
     // what comes to the middle goes into the star; packed closer, each gives less light (or it burns out to a white patch)
-    if (aKind < 0.5) alpha *= mix(1.0, smoothstep(0.14, 0.55, length(p)), smoothstep(5.5, 9.5, uT)) * mix(1.0, 0.55, all_);
+    if (aKind < 0.5) alpha *= mix(1.0, smoothstep(0.14, 0.55, length(p)), smoothstep(5.5, 9.5, uT)) * mix(aSize > 0.2 ? 0.66 : 1.0, 0.55, all_); // (the puffs lighter, the lights as they were)
     float hit = max(since - R * 0.7, 0.0);
     p *= 1.0 + hit * (0.2 + aSeed * 0.35);
     alpha *= exp(-hit * 0.45);
@@ -425,7 +425,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const flow = (fragmentShader, max, big) =>
     new THREE.ShaderMaterial({ vertexShader: FLOW_VERT, fragmentShader, uniforms: { uT: T, uH: H, uMax: { value: max }, uBig: { value: big }, uMap: { value: puffTex } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const BLUE = [[0.05, 0.2, 0.62], [0.04, 0.36, 0.72], [0.12, 0.14, 0.5], [0.1, 0.5, 0.75], [0.3, 0.1, 0.55]];
-  const puffGeo = lumpsOfStars(phone ? 210 : 420, 0.17, (i, rnd) => ({ col: (i % 13 === 5 ? [0.45, 0.17, 0.3] : BLUE[Math.floor(rnd() * BLUE.length)]).map((x) => x * 0.62), size: 0.24 + rnd() * 0.42 }));
+  const puffGeo = lumpsOfStars(phone ? 210 : 420, 0.17, (i, rnd) => ({ col: (i % 13 === 5 ? [0.45, 0.17, 0.3] : BLUE[Math.floor(rnd() * BLUE.length)]).map((x) => x * 0.62), size: 0.28 + rnd() * 0.48 }));
   const lightGeo = lumpsOfStars(phone ? 16 : 24, 0.12, (i, rnd) => ({ col: i % 6 === 0 ? [1, 0.85, 0.65] : [0.62, 0.82, 1], size: 0.14 + rnd() * rnd() * 0.3 }));
   const layer = (g, m) => {
     const points = new THREE.Points(g, m);
