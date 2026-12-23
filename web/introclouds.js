@@ -29,20 +29,27 @@ const FALL = `
   uniform vec3 uB, uAxis;
   varying vec3 vC; varying float vA, vSeed;
   vec3 around(vec3 v, float a) { return v * cos(a) + cross(uAxis, v) * sin(a) + uAxis * dot(uAxis, v) * (1.0 - cos(a)); }
+  float m;
   float place() {
     float g = smoothstep(2.6 + aDelay * 0.6, 10.0, uT);
     vec3 to = aGal > 0.5 ? uB : vec3(0.0);
-    vec3 p = to + around(aLump - to, g * g * 2.6) * (1.0 - g) + around(position - aLump, g * 2.0) * mix(1.0, 0.2, g);
+    vec3 p = to + around(aLump - to, g * g * 2.6) * (1.0 - g) + around(position - aLump, g * 2.0) * mix(1.0, 0.45, g);
+    // then every knot is drawn out into the arms of its galaxy (the same arms as those of the scene's stars)
+    m = smoothstep(6.4 + fract(aSeed * 31.0) * 1.2, 10.0 + fract(aSeed * 31.0) * 0.6, uT);
+    float r = 0.04 + mix(0.8, 0.42, aGal) * pow(fract(aSeed * 7.0), 0.9);
+    float a = floor(fract(aSeed * 5.0) * 2.0) * 3.14159 - 2.6 * log(r + 0.03) + uT * 0.3 + (fract(aSeed * 11.0) - 0.5) * 1.1;
+    vec3 arm = to + vec3(cos(a) * r, (fract(aSeed * 23.0) - 0.5) * 0.07 + cos(a) * r * mix(0.15, 0.7, aGal), sin(a) * r);
+    p = mix(p, arm, m);
     vC = aCol; vSeed = aSeed;
-    vA = 1.0 - smoothstep(8.8, 10.6, uT);
+    vA = 1.0 - smoothstep(10.2, 11.6, uT);
     gl_Position = vA > 0.004 ? projectionMatrix * modelViewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
-    return aSize * uH * 0.5 * 1.732 / 38.33 * mix(1.0, 0.4, g); // (as large on the screen as in the film)
+    return aSize * uH * 0.5 * 1.732 / 38.33 * mix(1.0, 0.55, g); // (as large on the screen as in the film)
   }`;
-const GAS_VERT = FALL + `void main() { float s = place(); gl_PointSize = min(uMax, s); }`;
+const GAS_VERT = FALL + `void main() { float s = place(); vA *= mix(1.0, 0.3, m); gl_PointSize = min(uMax, s * mix(1.0, 0.6, m)); }`;
 const GLINT_VERT = FALL + `void main() { float s = place(); gl_PointSize = clamp(s, 2.0, uMax); }`;
 
 // home: the film's last view laid onto the scene's first view (right, up, forward, and how far off the scene's camera stands)
-export function buildClouds({ phone, T, H, B, right, up, fwd, far }) {
+export function buildClouds({ phone, T, H, B, small, right, up, fwd, far }) {
   const rr = mulberry32(777001);
   const gauss = () => (rr() + rr() + rr() - 1.5) / 1.1;
   // the film's camera at its end
@@ -63,11 +70,11 @@ export function buildClouds({ phone, T, H, B, right, up, fwd, far }) {
   };
   const bag = () => ({ position: [], aCol: [], aSize: [], aSeed: [], aLump: [], aGal: [], aDelay: [] });
   const puffs = bag(), dust = bag(), glints = bag();
-  const small = new THREE.Vector3(1.0, 0.8, -0.3); // (about where the small galaxy gathers)
   let knot = { at: new THREE.Vector3(), gal: 0, delay: 0 };
   const newKnot = (centre) => {
     const at = home(centre);
-    knot = { at, gal: at.distanceTo(small) < at.length() ? 1 : 0, delay: Math.min(2.2, at.length() * 0.35) };
+    knot = { at, gal: at.distanceTo(small) < at.length() ? 1 : 0, // (the knots near where the small galaxy gathers are its own)
+       delay: Math.min(2.2, at.length() * 0.35) };
   };
   const put = (b, v, col, size) => {
     const p = home(v);

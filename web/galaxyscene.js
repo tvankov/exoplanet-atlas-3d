@@ -46,10 +46,10 @@ const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 
 // the way of the small galaxy: it comes near, dives through, swings out, falls back
 const PATH = [
-  [0, 2.3, 0.75, -0.8],
-  [5, 1.5, 0.75, -0.6],
-  [8, 1.0, 0.85, -0.2],
-  [10.4, 0.62, 0.62, 0.2],
+  [0, -0.53, 1.43, -0.36],
+  [5, -0.59, 1.36, -0.24],
+  [8, -0.5, 1.07, -0.13],
+  [10.4, -0.3, 0.69, -0.08],
   [11.9, 0.26, 0.12, 0.24],
   [13.1, -0.66, -0.34, -0.1],
   [14.2, -0.46, -0.18, -0.34],
@@ -114,7 +114,7 @@ const VOLUME_FRAG = `
         vec3 glow = vec3(0.0);
         float dust = 0.0;
         if (form < 1.0) {
-          float two = smoothstep(7.0, 9.8, uT);
+          float two = smoothstep(8.2, 11.0, uT);
           vec3 da = p, db = p - uB;
           float one = smoothstep(0.02, 0.3, length(uB));
           float calm = 1.0 - 0.4 * smoothstep(10.4, 11.8, uT) - 0.3 * exp(-pow((uT - 11.9) / 0.7, 2.0));
@@ -233,7 +233,7 @@ const STAR_VERT = `
     float A = a0 + da * f - (1.0 - f) * f * 3.0;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     vec3 tint = mix(vec3(1.0), vec3(1.25, 0.65, 1.15), small_ * gathered * (1.0 - f));
-    float born = smoothstep(7.2, 9.6, uT - aSeed * 0.8);
+    float born = smoothstep(8.2, 10.8, uT - aSeed * 0.8);
     float flare = 1.0 + 1.2 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0)) + 0.3 * exp(-pow((uT - 11.9) / 0.5, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vC = aCol * tint * born * uDim * mix(mix(1.7, 0.6, smoothstep(10.8, 12.0, uT)), 1.0, f) * (1.0 - 0.45 * exp(-pow((uT - 11.9) / 0.7, 2.0))) * mix(1.0, 1.7, step(fract(aSeed * 19.0), 0.5) * smoothstep(12.0, 13.0, uT) * (1.0 - f)) * mix(1.0, flare, step(0.8, fract(aSeed * 3.0))) * mix(1.0, 0.75, f);
@@ -470,7 +470,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const roll0 = aspect0 < 1 ? -0.55 : -0.15;
   right0.applyAxisAngle(fwd0, roll0);
   up0.applyAxisAngle(fwd0, roll0);
-  const clouds = buildClouds({ phone, T, H, B: small, right: right0, up: up0, fwd: fwd0, far: far0 });
+  const clouds = buildClouds({ phone, T, H, B: small, small: pathAt(7, new THREE.Vector3()), right: right0, up: up0, fwd: fwd0, far: far0 });
   sky.add(clouds.group);
 
   const sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
@@ -532,7 +532,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     const aspect = innerWidth / innerHeight;
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     const fit = Math.max(3.8, 0.94 / (half * Math.min(1, aspect))); // (the whole disk within the screen, aslant on a phone)
-    const far = fit * (1.2 - 0.42 * smooth(t, 9.4, 11.6) + 0.42 * smooth(t, 12.0, 13.8) - 0.2 * smooth(t, 15.0, 19.5));
+    const far = fit * (1.2 - 0.42 * smooth(t, 7.4, 11.2) + 0.42 * smooth(t, 12.0, 13.8) - 0.2 * smooth(t, 15.0, 19.5));
     const since = t - MERGE;
     const shake = since > 0 ? Math.exp(-since * 2.2) * 0.008 : 0;
     const tilt = 0.34 + 0.5 * smooth(t, 13, 20) + look.pitch + Math.sin(t * 53) * shake;
@@ -554,7 +554,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     renderer.setRenderTarget(target);
     renderer.render(paint, flat);
     H.value = target.height;
-    clouds.group.visible = t < 10.7;
+    clouds.group.visible = t < 11.7;
     renderer.render(sky, camera);
     quad.material = showMat;
     renderer.setRenderTarget(null);
