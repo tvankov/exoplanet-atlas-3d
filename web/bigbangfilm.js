@@ -907,7 +907,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     // a lump: gas around it, a cluster of young stars in it, a few bright stars with rays
     const lump = (centre, radius, born, warm, nPuff, nStar, nGlint, bright = 1) => {
       for (let i = 0; i < nPuff; i++) {
-        P.set(gauss(), gauss() * 0.8, gauss()).multiplyScalar(radius * 1.15).add(centre);
+        P.set(gauss(), gauss() * 0.8, gauss()).multiplyScalar(radius * 1.38).add(centre); // (the gas is spread 20 % wider; the puffs keep their size)
         const col = warm && rr() < 0.7 ? [0.42, 0.17, 0.16] : BLUE[Math.floor(rr() * BLUE.length)];
         put(puffs, P, col.map((x) => x * bright), radius * (0.9 + rr() * 1.5), born + rr() * 3);
       }
@@ -934,7 +934,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     for (let i = 0; i < n(34); i++) {
       // wisps between and around the lumps
       const a = rr() * 6.2831;
-      P.copy(turned(Math.cos(a) * (2 + rr() * 2.4) + 0.3, Math.sin(a) * (2 + rr() * 2.2) + 0.4, gauss() * 1.5));
+      P.copy(turned(Math.cos(a) * (2.4 + rr() * 2.9) + 0.3, Math.sin(a) * (2.4 + rr() * 2.6) + 0.4, gauss() * 1.8));
       put(puffs, P, BLUE[Math.floor(rr() * BLUE.length)].map((x) => x * 0.5), 1.8 + rr() * 2.6, 30 + rr() * 5);
     }
     // one in every knot of the web
@@ -942,7 +942,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     // thin gas along the threads, so that the knots are joined
     for (let i = 0; i < n(420); i++) {
       webThreads[Math.floor(rr() * webThreads.length)].getPoint(rr(), Q);
-      P.set(gauss(), gauss(), gauss()).multiplyScalar(0.6).add(Q);
+      P.set(gauss(), gauss(), gauss()).multiplyScalar(0.72).add(Q);
       put(puffs, P, BLUE[Math.floor(rr() * BLUE.length)].map((x) => x * 0.34), 1.3 + rr() * 2.2, 33 + rr() * 7);
     }
     const geo = (b) => {
