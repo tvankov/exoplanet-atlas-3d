@@ -537,6 +537,7 @@ export function makeSound(context) {
   wave.frequency.exponentialRampToValueAtTime(3200, when(IGNITE_AT + 1.6));
   blow(17.2, 1.15, 3.8); // (the body goes into Jupiter)
   blow(18.1, 0.35, 1.8);
+  blow(25.5, 0.6, 2.4); // (the great burst in Saturn's ring, see giants.js)
   // the end: quiet and warm
   chord([146.8, 220, 293.7, 370, 440], [[31, 0], [34, 0.09], [40, 0.06], [47, 0]]);
   return { ac, master };

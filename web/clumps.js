@@ -142,8 +142,8 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   });
   const sunGas = gas(many(1800), 3.5, 9.5, [1.0, 0.55, 0.16], [0.7, 0.16, 0.03]);
   // Saturn's ring is still rubble
-  const ring = heap(many(2600), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
-  for (const b of ring.bits) Object.assign(b, { r: 1.45 + rnd() * 1.15, a: rnd() * 6.2832, size: 0.003 + rnd() ** 5 * 0.021 });
+  const ring = heap(many(5200), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
+  ring.bits.forEach((b, i) => Object.assign(b, { r: 1.45 + rnd() * 1.15, a: rnd() * 6.2832, size: (0.003 + rnd() ** 5 * 0.021) * (i % 2 ? 0.5 : 1) })); // (every other one half as large)
   const halo = (() => {
     const n = phone ? 3000 : 5000, seed = [], pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -219,7 +219,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
           m.gas.uR.value = R;
           m.gas.uSeen.value = i === 4 ? seen * (1 - 0.7 * goneJ) : i === 5 ? seen * (1 - 0.6 * goneS) : seen;
         }
-        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : seen, eye); // (the gathering Earth: gone once it is a globe, see collision.js; the stones round the giants stay)
+        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : i === 4 ? seen * (1 - 0.65 * goneJ) : seen, eye); // (round the young Jupiter only small ones) // (the gathering Earth: gone once it is a globe, see collision.js; the stones round the giants stay)
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;

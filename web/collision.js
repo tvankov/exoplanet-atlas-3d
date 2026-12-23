@@ -168,19 +168,17 @@ void main(){
     vec2 m = gl_FragCoord.xy/uRes;
     float lon = (m.x-0.5)*6.2831853, lat = (m.y-0.5)*3.1415927;
     vec3 q = vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
-    vec3 warp = vec3(fbm(q*4.0), fbm(q*4.0+5.0), fbm(q*4.0+11.0))-0.5;
-    vec3 w = q + warp*vec3(0.55,0.14,0.55);
-    float y = w.y + (fbm(w*vec3(3.0,14.0,3.0))-0.5)*0.18 + (fbm(w*vec3(9.0,30.0,9.0)+warp*3.0)-0.5)*0.06;
-    float band = sin(y*19.0)*0.55 + sin(y*41.0+1.7)*0.3 + sin(y*7.0+0.6)*0.35;
-    vec3 col = mix(vec3(0.17,0.055,0.028), vec3(0.60,0.31,0.14), smoothstep(-0.7,0.1,band));
-    col = mix(col, vec3(0.90,0.72,0.50), smoothstep(0.2,0.9,band));
-    col = mix(col, vec3(0.33,0.09,0.04), smoothstep(0.45,0.8,fbm(w*vec3(5.0,17.0,5.0)+3.0))*0.6);
-    col *= 0.68 + 0.64*fbm(w*vec3(13.0,44.0,13.0));
-    col = mix(col, vec3(0.19,0.11,0.10), smoothstep(0.7,0.95,abs(q.y)));
-    // glow breaking out along the flow, in the dark belts most
-    float thread = 1.0-abs(fbm(w*vec3(6.0,20.0,6.0)+warp*4.0)*2.0-1.0);
-    float glow = pow(thread,9.0)*smoothstep(0.35,-0.6,band) + pow(thread,22.0)*0.6;
-    o = vec4(col, clamp(glow*smoothstep(0.35,0.6,fbm(q*5.0+17.0)),0.0,1.0));
+    vec3 warp = vec3(fbm(q*3.0), fbm(q*3.0+5.0), fbm(q*3.0+11.0))-0.5;
+    vec3 w = q + warp*0.55;
+    // billows upon billows, like smoke that has turned to rock
+    vec3 p = w + (vec3(fbm(q*11.0), fbm(q*11.0+3.0), fbm(q*11.0+8.0))-0.5)*0.16;
+    float b1 = 1.0-cells(p*3.4).x, b2 = 1.0-cells(p*8.0).x, b3 = 1.0-cells(p*19.0).x, b4 = 1.0-cells(p*43.0).x;
+    float billow = clamp(b1*b1*0.68 + b2*b2*0.3 + b3*b3*0.12 + b4*b4*0.05 - 0.04, 0.0, 1.0);
+    // molten streams, drawn out along the turning
+    vec3 v = q + warp*vec3(0.9,0.35,0.9);
+    float flow = fbm(v*vec3(2.5,11.0,2.5))*0.6 + fbm(v*vec3(7.0,34.0,7.0)+warp*5.0)*0.4;
+    float vein = pow(1.0-abs(fbm(v*vec3(4.0,15.0,4.0)+warp*7.0)*2.0-1.0), 9.0) + 0.6*pow(1.0-abs(noise(v*vec3(16.0,55.0,16.0))*2.0-1.0), 7.0)*noise(q*9.0);
+    o = vec4(billow, smoothstep(0.28,0.72,flow), clamp(vein,0.0,1.0), fbm(w*4.5+21.0)*0.7 + fbm(q*17.0)*0.3);
   } else if(uPart<2){
     // a map of the globe: round it from left to right, from pole to pole upwards
     vec2 m = gl_FragCoord.xy/uRes;
@@ -236,6 +234,7 @@ const BALL_FRAG = `
   uniform vec3 uSun, uFill, uHit;
   uniform float uTime, uCool, uWound, uShow, uBand, uRim;
   uniform sampler2D uBandMap;
+  uniform vec3 uCrustA, uCrustB, uCrustC, uUpW; // (where the dark mass lies on the globe, and where "up" is)
   void main(){
     vec3 n = normalize(vObj);
     vec2 m = vec2(atan(n.x,n.z)/6.2831853+0.5, asin(clamp(n.y,-1.0,1.0))/3.1415927+0.5);
@@ -251,20 +250,46 @@ const BALL_FRAG = `
     float flick = 0.85 + 0.3*sin(uTime*0.9 + rock.a*40.0);
     col += lava.rgb*flick*(1.0-0.35*uCool)*(1.0-uBand);
     if(uBand>0.5){
-      // Jupiter: half cloud, half glowing rock: its bands, with the lava breaking through them
-      vec4 b = texture2D(uBandMap, m + vec2(uTime*0.0035*sin(n.y*11.0), 0.0));
-      col = b.rgb*(vec3(1.0,0.86,0.7)*smoothstep(-0.12,0.75,side)*1.08 + vec3(0.09,0.045,0.04))*(0.45+0.55*sqrt(max(dot(N,V),0.0)));
-      col *= 0.82 + 0.36*smoothstep(0.3,1.1,rock.a);
-      col += (vec3(2.6,0.75,0.08)*b.a + lava.rgb*0.34*(1.2-b.r))*flick;
+      // the young Jupiter as a world of fire with a great dark mass of billows over it (after a picture Todor gave)
+      // (no shearing by latitude: it drew the billows out into streaks; only the fire stirs a little)
+      vec2 mm = m;
+      vec2 stir = 0.0035*vec2(sin(uTime*0.5 + n.y*17.0), cos(uTime*0.4 + n.x*13.0));
+      vec4 b = texture2D(uBandMap, mm);
+      b.gb = texture2D(uBandMap, mm + stir).gb;
+      float bx = texture2D(uBandMap, mm+vec2(uTexel.x*3.0,0.0)).r, by = texture2D(uBandMap, mm+vec2(0.0,uTexel.y*3.0)).r;
+      vec3 E = normalize(vEast), Nn = normalize(vNorth);
+      vec3 P = normalize(N - (E*(bx-b.r)/(uTexel.x*3.0*6.2831853*ce) + Nn*(by-b.r)/(uTexel.y*3.0*3.1415927))*0.42);
+      float u = dot(n,uCrustA), v = dot(n,uCrustB);
+      float ell = length(vec2(u/1.04, (v + 0.14)/0.7)) + (b.a-0.5)*0.75 + (0.4-b.r)*0.45 + step(dot(n,uCrustC),0.0);
+      float cover = 1.0 - smoothstep(0.93, 1.03, ell);
+      // fire: deep red, orange, and yellow where it is hottest; hottest along the upper shore of the dark mass
+      float shore = exp(-pow((ell-1.1)/0.26,2.0)) * smoothstep(-0.35,0.4,v);
+      float heat = b.g*0.55 + b.b*0.4 + shore*0.66 - 0.3 - 0.22*smoothstep(0.55,1.0,v);
+      vec3 fire = mix(vec3(0.02,0.002,0.001), vec3(0.2,0.012,0.002), smoothstep(-0.05,0.3,heat));
+      fire = mix(fire, vec3(0.95,0.13,0.003), smoothstep(0.3,0.65,heat));
+      fire = mix(fire, vec3(2.2,0.55,0.025), smoothstep(0.65,1.05,heat));
+      fire = mix(fire, vec3(2.8,1.25,0.16), smoothstep(1.0,1.3,heat));   // (yellow only in the very hottest threads)
+      fire *= 0.75 + 0.5*b.r;
+      // the dark mass: nearly black, its billows touched red by the fire above and by the Sun
+      vec3 up_ = normalize(uUpW);
+      float fromFire = max(dot(P,up_) - dot(N,up_)*0.35 + 0.12, 0.0);
+      float hollow = smoothstep(0.12,0.75,b.r);
+      float high = smoothstep(-0.55,0.6,v+0.14);   // (the upper flank catches the fire, the underside stays black)
+      vec3 crust = vec3(0.006,0.0015,0.0015)*(0.3+hollow) + vec3(0.5,0.04,0.004)*fromFire*fromFire*2.2*hollow*(0.12+0.88*high) + vec3(0.05,0.012,0.008)*max(dot(P,L),0.0)*hollow*hollow;
+      crust += vec3(1.3,0.16,0.004)*pow(1.0-b.r,7.0)*smoothstep(0.68,1.0,ell)*1.4;   // (fire in the cracks near the shore)
+      crust += vec3(2.4,0.6,0.02)*b.b*smoothstep(0.86,1.0,ell)*0.7;
+      col = mix(fire*(0.55+0.45*sqrt(max(dot(N,V),0.0))), crust, cover);
+      col += vec3(1.0,0.11,0.004)*pow(1.0-max(dot(N,V),0.0), 4.0)*1.9 + vec3(1.4,0.34,0.02)*pow(1.0-max(dot(N,V),0.0), 10.0)*1.8;  // (the burning rim)
+      col *= 0.8 + 0.3*smoothstep(-0.3,0.8,side);
     }
     float toHit = length(N-uHit)*1.05, ragged = toHit*(0.55+0.45*rock.a);
-    col += uWound*(vec3(2.8,1.5,0.6)*exp(-ragged*ragged*30.0) + vec3(1.5,0.45,0.06)*exp(-ragged*ragged*4.5)*(0.3+rock.a*0.8));
+    col += uWound*(1.0-0.45*uBand)*(vec3(2.8,1.5,0.6)*exp(-ragged*ragged*30.0) + vec3(1.5,0.45,0.06)*exp(-ragged*ragged*4.5)*(0.3+rock.a*0.8));
     col += uWound*vec3(1.4,0.55,0.12)*exp(-pow((ragged-0.62-0.03*sin(uTime*0.4))/0.035,2.0))*0.8;
     // where the body stands in the planet: a seam of white-hot rock, and glow running out of it
     float seam = length(N-uHit) + (rock.a-0.6)*0.16 + 0.015*sin(uTime*2.0+rock.a*30.0);
     col += step(0.01,uRim)*uWound*(vec3(3.2,1.7,0.6)*exp(-pow((seam-uRim)/0.06,2.0)) + vec3(1.5,0.42,0.05)*exp(-pow((seam-uRim)/0.22,2.0))*(0.4+rock.a*0.9));
     float edge = 1.0-max(dot(N,V),0.0);
-    col += vec3(1.0,0.5,0.2)*pow(edge,4.0)*smoothstep(-0.35,0.45,side)*2.6;
+    col += vec3(1.0,0.5,0.2)*pow(edge,4.0)*smoothstep(-0.35,0.45,side)*2.6*(1.0-0.9*uBand);
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
     gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;
@@ -298,36 +323,43 @@ const CHUNK_VERT = `
 const CHUNK_FRAG = `
   precision highp float;
   varying vec3 vPos, vObj; varying float vKind;
-  uniform vec3 uSun;
+  uniform vec3 uSun, uAt;
   uniform float uHot;
   float hash(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
     return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
                mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float grain(vec3 x){ return noise(x)*0.55 + noise(x*2.7)*0.3 + noise(x*7.1)*0.15; }
   void main(){
     vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
-    float lit = max(dot(N, normalize(uSun - vPos)), 0.0);
-    float n = noise(vObj*3.0 + vKind*9.0)*0.65 + noise(vObj*9.0)*0.35;
-    vec3 rock = mix(vec3(0.07,0.045,0.035), vec3(0.34,0.2,0.12), n) * mix(1.0, 0.6, step(0.5, fract(vKind*7.0)));
-    vec3 col = rock*(0.3 + 1.7*lit);
-    float crack = pow(1.0 - abs(noise(vObj*2.6 + vKind*31.0)*2.0 - 1.0), 6.0);
-    col += vec3(1.0,0.36,0.04)*(crack*1.5 + smoothstep(0.62,0.9,n)*0.5)*uHot;
-    gl_FragColor = vec4(col, 1.0);
+    vec3 q = vObj*3.2 + vKind*47.0;
+    float g = grain(q);
+    // a rough, pitted skin
+    N = normalize(N + (vec3(grain(q+vec3(0.35,0,0)), grain(q+vec3(0,0.35,0)), grain(q+vec3(0,0,0.35))) - g)*1.6);
+    float sun = max(dot(N, normalize(uSun - vPos)), 0.0);
+    vec3 toP = normalize(uAt - vPos);
+    float fire = max(dot(N, toP), 0.0);          // (the planet below lights them orange)
+    vec3 rock = mix(vec3(0.018,0.013,0.012), vec3(0.13,0.085,0.065), g*g);
+    vec3 col = rock*(0.25 + 2.6*sun) + vec3(1.0,0.28,0.035)*pow(fire,1.6)*(0.16+g*0.3);
+    float crack = pow(1.0 - abs(noise(q*1.3+9.0)*2.0 - 1.0), 14.0)*smoothstep(0.45,0.75,noise(q*0.6));
+    col += vec3(1.9,0.55,0.05)*crack*uHot*(0.35+fire);
+    col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+    gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;
 
 function makeDebris(phone, keep) {
-  const N = phone ? 110 : 170;
-  const geo = keep(new THREE.IcosahedronGeometry(1, 1)), p = geo.attributes.position;
+  const N = phone ? 280 : 420;
+  const geo = keep(new THREE.IcosahedronGeometry(1, 2)), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 1 + 0.42 * Math.sin(x * 4.1 + y * 2.3) * Math.sin(y * 3.7 + z * 5.3) + 0.2 * Math.sin(z * 9.1 + x * 6.7);
+    const k = 1 + 0.45 * Math.sin(x * 4.1 + y * 2.3) * Math.sin(y * 3.7 + z * 5.3) + 0.24 * Math.sin(z * 9.1 + x * 6.7) + 0.16 * Math.sin(x * 13.3 - y * 11.7) * Math.sin(z * 12.1);
     p.setXYZ(i, x * k, y * k * 0.72, z * k * 0.88);
   }
   let s = 29;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const bits = Array.from({ length: N }, () => ({ around: rnd() * 6.2832, out: rnd(), push: 0.12 + 0.55 * rnd() ** 1.5, drift: 0.008 + 0.03 * rnd(), size: 0.012 + rnd() ** 4 * 0.1, lag: rnd() ** 2 * 1.1, spin: rnd() * 6.2832, turn: (rnd() - 0.5) * 0.9 }));
+  const bits = Array.from({ length: N }, () => ({ around: rnd() * 6.2832, out: rnd(), push: 0.12 + 0.55 * rnd() ** 1.5, drift: 0.008 + 0.03 * rnd(), size: 0.004 + rnd() ** 5 * 0.026, lag: rnd() ** 2 * 1.1, spin: rnd() * 6.2832, turn: (rnd() - 0.5) * 0.9 }));
   geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(Float32Array.from(bits, () => rnd()), 1));
-  const uniforms = { uSun: { value: new THREE.Vector3() }, uHot: { value: 1 } };
+  const uniforms = { uSun: { value: new THREE.Vector3() }, uHot: { value: 1 }, uAt: { value: new THREE.Vector3() } };
   const mesh = new THREE.InstancedMesh(geo, keep(new THREE.ShaderMaterial({ vertexShader: CHUNK_VERT, fragmentShader: CHUNK_FRAG, uniforms })), N);
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -339,6 +371,7 @@ function makeDebris(phone, keep) {
       mesh.visible = there && since > 0;
       if (!mesh.visible) return;
       uniforms.uSun.value.copy(sun);
+      uniforms.uAt.value.copy(at);
       uniforms.uHot.value = 0.35 + 0.9 * Math.exp(-since * 0.28);
       a.set(0, 0, 1).cross(axis).normalize();
       b.crossVectors(axis, a);
@@ -401,7 +434,7 @@ export function makeCollision(renderer, phone) {
   const shell = keep(new THREE.SphereGeometry(1.26, 48, 32));
   const sunAt = new THREE.Vector3(), fill = new THREE.Vector3();
   const world = () => {
-    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture } };
+    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture }, uCrustA: { value: new THREE.Vector3(1, 0, 0) }, uCrustB: { value: new THREE.Vector3(0, 1, 0) }, uCrustC: { value: new THREE.Vector3(0, 0, 1) }, uUpW: { value: new THREE.Vector3(0, 1, 0) } };
     const mesh = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms: u })));
     const air = new THREE.Mesh(shell, keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: u.uSun, uShow: u.uShow }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     mesh.add(air);
@@ -410,7 +443,7 @@ export function makeCollision(renderer, phone) {
     return { mesh, u };
   };
   const big = world(), small = world(), young = world();
-  let held = false;
+  let held = false, held2 = false;
   const bent = new THREE.Vector3(), side = new THREE.Vector3();
   big.u.uBand.value = 1;
   const debris = makeDebris(phone, keep);
@@ -455,9 +488,9 @@ export function makeCollision(renderer, phone) {
   points(phone ? 200 : 300, () => [rnd() * 6.2832, 1.18 + 0.75 * rnd() ** 1.4, 0.003 + 0.014 * rnd() ** 4, rnd()], ORBIT_VERT, orbitU);
   const stoneAt = { value: new THREE.Vector2() };
   const stoneU = { uAge: age, uAspect: aspect, uPix: { value: 800 }, uZoom: { value: 1 }, uPivot: stoneAt, uShow: { value: 0 }, uLit: { value: 0 } };
-  points(30, () => [(rnd() - 0.5) * 0.62, (rnd() - 0.5) * 0.95, 0.006 + 0.03 * rnd() ** 3, rnd()], STONE_VERT, stoneU);
+  points(30, () => [(rnd() - 0.5) * 0.62, (rnd() - 0.5) * 0.95, 0.003 + 0.012 * rnd() ** 3, rnd()], STONE_VERT, stoneU);
   const thrownU = { uAge: age, uAspect: aspect, uPix: stoneU.uPix, uZoom: zoom, uPivot: pivot, uShow: { value: 0 }, uLit: stoneU.uLit };
-  points(phone ? 120 : 190, () => [1.0 + (rnd() - 0.5) * 4.6, 0.07 + 0.6 * rnd() ** 1.6, 0.004 + 0.024 * rnd() ** 3, rnd() ** 2 * 2.6], THROWN_VERT, thrownU);
+  points(phone ? 120 : 190, () => [1.0 + (rnd() - 0.5) * 4.6, 0.07 + 0.6 * rnd() ** 1.6, 0.002 + 0.01 * rnd() ** 3, rnd() ** 2 * 2.6], THROWN_VERT, thrownU);
 
   const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3(), axis = new THREE.Vector3(), v = new THREE.Vector3(), local = new THREE.Vector3(), turn = new THREE.Quaternion();
   const hitAt = new THREE.Vector3(), mid = new THREE.Vector2(), at = new THREE.Vector2();
@@ -528,6 +561,16 @@ export function makeCollision(renderer, phone) {
       small.mesh.scale.setScalar(R * BODY * shown);
       small.mesh.rotation.set(0.6 + Math.min(t, BLOW) * 0.21, 4.1 + Math.min(t, BLOW) * 0.33, 0.3); // (it tumbles until it strikes)
       big.mesh.rotation.set(0.25, 1.9 + (Math.min(t, BLOW) + Math.max(since, 0) * 0.15) * 0.045, 0.1);
+      // the dark mass faces us, lying a little askew under the place of the blow
+      if (t < 15 || !held2) {
+        held2 = true;
+        const inv = turn.copy(big.mesh.quaternion).invert();
+        const lay = (out, x, y, z) => out.set(0, 0, 0).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(back, z).normalize().applyQuaternion(inv);
+        lay(big.u.uCrustC.value, -0.1, -0.25, 0.96);
+        lay(big.u.uCrustA.value, 0.85, 0.5, 0.22);
+        lay(big.u.uCrustB.value, -0.51, 0.83, 0.21);
+      }
+      big.u.uUpW.value.copy(up).addScaledVector(right, -0.35).normalize();
       // where the two surfaces cross, seen from each middle (as a chord on a ball of radius one)
       const chord = (a2, b2) => (since > 0 && gap < touch ? Math.sqrt(Math.max(0, 2 - (2 * (a2 * a2 + gap * gap - b2 * b2)) / (2 * a2 * gap))) : 0);
       big.u.uRim.value = chord(1, BODY);

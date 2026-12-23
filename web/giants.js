@@ -64,24 +64,28 @@ const CRASH_VERT = `
   varying float vSoft;
   float chance(float n){ return fract(sin(n*91.7)*43758.5453); }
   void main(){
-    float every = 3.4 + 0.7*aSeed.x;
-    float run = (uTime + aSeed.x*0.61)/every, turn = floor(run), since = fract(run)*every - 0.5;
+    float big = step(9.5, aSeed.x);   // (the great one: every ten seconds, the first while we stand at Saturn)
+    float every = mix(3.4 + 0.7*aSeed.x, 10.0, big);
+    float run = mix((uTime + aSeed.x*0.61)/every, (uTime - 25.0)/10.0 + 3.0, big), turn = floor(run), since = fract(run)*every - 0.5;
     float key = aSeed.x*17.0 + turn;
     float a = chance(key)*6.2832, r = 1.5 + chance(key+3.0)*0.95;
     a += uTime*0.2/pow(r, 1.5);
+    vec3 c = cameraPosition - uAt;
+    a = mix(a, atan(0.42*c.y + 0.9*c.z, c.x) + (chance(key+5.0)-0.5)*1.4, big); // (the great one on the near side, not behind the planet)
+    r = mix(r, 1.85 + chance(key+3.0)*0.4, big);
     vec3 p = vec3(cos(a)*r, sin(a)*r*0.42, sin(a)*r*0.9);
     vec3 way = normalize(vec3(chance(key+7.0)-0.5, (chance(key+11.0)-0.5)*0.5, chance(key+13.0)-0.5));
     float size = 0.0, age = max(since, 0.0);
     vSoft = 0.0; vC = vec3(0.0);
     if(aSeed.y < 0.5){        // the flash
-      if(since > 0.0){ size = 0.26*(0.4+age*2.2); vSoft = 1.0; vC = mix(vec3(1.0,0.96,0.85), vec3(1.0,0.45,0.1), clamp(age*3.0,0.0,1.0))*exp(-age*6.0)*0.9; }
+      if(since > 0.0){ size = mix(0.26, 3.6, big)*(0.4+age*mix(2.2, 1.1, big)); vSoft = 1.0; vC = mix(vec3(1.0,0.96,0.85), vec3(1.0,0.45,0.1), clamp(age*mix(3.0, 1.4, big),0.0,1.0))*exp(-age*mix(6.0, 2.4, big))*mix(0.9, 2.4, big); }
     } else if(aSeed.y < 2.5){ // the two stones, before they meet
-      if(since < 0.0){ p += way*(aSeed.y < 1.5 ? 1.0 : -1.0)*(-since)*0.55; size = 0.045; vC = vec3(0.75,0.62,0.48)*smoothstep(-0.5,-0.3,since); }
+      if(since < 0.0){ p += way*(aSeed.y < 1.5 ? 1.0 : -1.0)*(-since)*0.55; size = mix(0.045, 0.11, big); vC = vec3(0.75,0.62,0.48)*smoothstep(-0.5,-0.3,since); }
     } else if(since > 0.0){   // splinters
       vec3 d = normalize(vec3(chance(key+aSeed.z*31.0)-0.5, (chance(key+aSeed.w*57.0)-0.5)*0.7, chance(key+aSeed.z*77.0+aSeed.w)-0.5));
-      p += d*(0.12+0.5*aSeed.w)*(1.0-exp(-age*3.0))*0.75;
-      size = 0.015+0.018*aSeed.z;
-      vC = mix(vec3(1.0,0.82,0.45), vec3(0.75,0.16,0.02), clamp(age*1.6,0.0,1.0))*(1.0-smoothstep(0.45,1.0,age))*1.3;
+      p += d*(0.12+0.5*aSeed.w)*(mix(1.0-exp(-age*3.0), (1.0-exp(-age*2.0))*3.2 + age*0.18, big))*0.75;
+      size = mix(0.015+0.018*aSeed.z, 0.022+0.085*aSeed.z*aSeed.z, big);
+      vC = mix(vec3(1.0,0.82,0.45), vec3(0.75,0.16,0.02), clamp(age*mix(1.6, 0.6, big),0.0,1.0))*(1.0-smoothstep(mix(0.45, 1.4, big), mix(1.0, 3.2, big), age))*1.3;
     }
     vec4 mv = viewMatrix*vec4(uAt + p*uR, 1.0);
     vC *= uShow;
@@ -119,6 +123,7 @@ export function makeGiants(phone) {
     let n = 7;
     const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < PLACES; i++) for (let k = 0; k < PIECES + 3; k++) seed.push(i, Math.min(k, 3), rnd(), rnd());
+    for (let k = 0; k < (phone ? 180 : 300) + 3; k++) seed.push(10, Math.min(k, 3), rnd(), rnd()); // (the great one)
     const geo = keep(new THREE.BufferGeometry());
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((seed.length / 4) * 3), 3));
     geo.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 4));
