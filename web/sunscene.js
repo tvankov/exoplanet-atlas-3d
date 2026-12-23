@@ -152,7 +152,7 @@ const DISK_FRAG = `
     gl_FragColor = vec4(col, (1.0 - T) * there); // (the cloud hides what lies behind it)
   }`;
 // the disk is drawn smaller than the screen and then laid onto it
-const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; uniform float uDim; void main() { gl_FragColor = texture2D(uMap, vUv) * uDim; }`;
+const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = texture2D(uMap, vUv); }`;
 
 // the grains: they go with the disk; the wind takes the inner ones, two belts of rubble stay
 const GRAIN_VERT = `
@@ -579,7 +579,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const volMat = keep(new THREE.ShaderMaterial({ defines: { STEPS: phone ? 46 : 76 }, vertexShader: QUAD_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: noise }, depthTest: false, depthWrite: false }));
   const target = keep(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
   // (laid over the galaxy by adding: it comes out of the dark there)
-  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture }, uDim: { value: 1 } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
+  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), volMat);
   quad.frustumCulled = false;
   const paint = new THREE.Scene();
@@ -635,6 +635,18 @@ export function playSunScene({ lang, onNext, onMore }) {
 
   // the planets
   const loader = new THREE.TextureLoader();
+  // the worlds are small in this picture: on a phone their maps go to the card at 1024 wide, which takes a quarter of the time and room
+  const fit = (map) => {
+    if (phone && map.image.width > 1024) {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 512;
+      c.getContext("2d").drawImage(map.image, 0, 0, 1024, 512);
+      map.image = c;
+    }
+    renderer.initTexture(map);
+    return map;
+  };
   const blank = keep(new THREE.DataTexture(new Uint8Array([140, 130, 120, 255]), 1, 1));
   blank.needsUpdate = true;
   const swirlGeo = keep(new THREE.BufferGeometry());
@@ -651,18 +663,16 @@ export function playSunScene({ lang, onNext, onMore }) {
   }
   const worlds = WORLDS.map((w) => {
     const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.55, 0.85, 0.9], [0.35, 0.52, 0.95]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
-    if (w.map) keep(loader.load(w.map, (map) => (renderer.initTexture(map), (uniforms.uMap.value = map))));
+    if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = fit(map))));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
-      renderer.initTexture(map);
-      uniforms.uClouds.value = map;
+      uniforms.uClouds.value = fit(map);
       uniforms.uCloudy.value = 1;
     }));
     const mesh = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: WORLD_VERT, fragmentShader: BALL_FRAG, uniforms, transparent: !w.rocky })));
     sky.add(mesh);
     const out = { w, mesh, uniforms };
     if (w.map?.includes("earth")) {
-      keep(loader.load("textures/earth_lights.jpg", (map) => (renderer.initTexture(map), (uniforms.uNight.value = map))));
       const air = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size * 1.06, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: AIR_FRAG, uniforms: { uShow: { value: 0 } }, side: THREE.BackSide, ...glow })));
       mesh.add(air);
       out.air = air;
@@ -892,7 +902,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
   };
   const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [28, 0.2], [32, -0.2], [45, -0.5]]);
-  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.3], [21, 0.32], [25.5, 0.4], [32, 0.42], [45, 0.42]]);
+  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.26], [25.5, 0.66], [32, 0.42], [45, 0.42]]);
   const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
   const ease = (a, b, x) => {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -1055,13 +1065,12 @@ export function playSunScene({ lang, onNext, onMore }) {
       quad.material = volMat;
       renderer.setRenderTarget(target);
       renderer.render(paint, flat);
-      layMat.uniforms.uDim.value = 1 - 0.8 * smooth(t, 10.6, 14) * (1 - smooth(t, 27.5, 31));
       quad.material = layMat;
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
       hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(t, places[4], RJ, places[5], WORLDS[5].size * 1.25);
+      giants.update(t, places[5], WORLDS[5].size * 1.25);
       renderer.render(sky, camera);
       hero.draw(t, camera);
     }
@@ -1102,6 +1111,8 @@ export function playSunScene({ lang, onNext, onMore }) {
   sky.add(hero.group, giants.group);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
   hero.work(0);
+  // (every program of the scene is made ready now, beside the picture: made at its first use it stops the picture for a moment)
+  renderer.compileAsync(sky, camera).catch(() => {});
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
   renderer.compile(dive_.scene, dive_.camera);

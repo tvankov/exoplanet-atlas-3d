@@ -142,8 +142,8 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   });
   const sunGas = gas(many(1800), 3.5, 9.5, [1.0, 0.55, 0.16], [0.7, 0.16, 0.03]);
   // Saturn's ring is still rubble
-  const ring = heap(many(700), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
-  for (const b of ring.bits) Object.assign(b, { r: 1.35 + rnd() * 1.1, a: rnd() * 6.2832, size: 0.015 + rnd() ** 4 * 0.09 });
+  const ring = heap(many(1100), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
+  for (const b of ring.bits) Object.assign(b, { r: 1.45 + rnd() * 1.15, a: rnd() * 6.2832, size: 0.009 + rnd() ** 5 * 0.075 });
   const halo = (() => {
     const n = phone ? 3000 : 5000, seed = [], pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -217,16 +217,17 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
         if (m.gas) {
           m.gas.uAt.value.copy(places[i]);
           m.gas.uR.value = R;
-          m.gas.uSeen.value = i === 4 ? seen * (1 - goneJ) : i === 5 ? seen * (1 - goneS) : seen;
+          m.gas.uSeen.value = i === 4 ? seen * (1 - 0.7 * goneJ) : i === 5 ? seen * (1 - 0.6 * goneS) : seen;
         }
-        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : i === 4 ? seen * (1 - goneJ) : i === 5 ? seen * (1 - goneS) : seen, eye); // (Earth and Jupiter: gone once they are globes, see collision.js)
+        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : seen, eye); // (the gathering Earth: gone once it is a globe, see collision.js; the stones round the giants stay)
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;
       sunGas.uSeen.value = smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8));
 
-      const saturn = places[5], R = radius(worlds[5], t);
-      ring.mesh.visible = seen > 0.004 && goneS < 0.5;
+      // (round the globe the ring takes the globe's radius: the gathering body it came from was of another size)
+      const saturn = places[5], R = THREE.MathUtils.lerp(radius(worlds[5], t), worlds[5].size * 1.25, goneS);
+      ring.mesh.visible = seen > 0.004;
       ring.bits.forEach((b, i) => {
         const a = b.a + (t * 0.2) / Math.pow(b.r, 1.5), x = Math.cos(a) * b.r * R, z = Math.sin(a) * b.r * R;
         dummy.position.set(saturn.x + x, saturn.y + z * 0.42 + b.dir[1] * R * 0.1, saturn.z + z * 0.9);
@@ -237,7 +238,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
 
       halo.uAt.value.copy(saturn);
       halo.uR.value = R;
-      halo.uSeen.value = seen * (1 - goneS);
+      halo.uSeen.value = seen * (1 - 0.65 * goneS);
       const pa = 2.6 + t * 0.006;
       plutoAt.set(Math.cos(pa) * 4.3, 0.12, Math.sin(pa) * 4.3);
       lay(pluto, plutoAt, 0.075, t, seen, eye);

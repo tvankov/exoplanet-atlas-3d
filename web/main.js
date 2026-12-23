@@ -790,6 +790,8 @@ function lateTexture(file, ready, colour = 0x000000) {
 }
 function pumpLate() {
   if (latePumping) return;
+  // (not while a scene of the film covers the map: a large picture put on the card then stops the film for a moment)
+  if (document.querySelector(".st-scene")) return void setTimeout(pumpLate, 1500);
   const item = lateQueue.shift();
   if (!item) return;
   latePumping = true;

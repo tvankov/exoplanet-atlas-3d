@@ -9,7 +9,7 @@ const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 export const BLOW = 17.2;
 // Jupiter is there from FROM, the body comes from COMES, and at MERGE it has gone into the planet; the Earth is a globe from EARTH
 const FROM = 12.0, MERGE = 999, EARTH = 27.0; // (the two never become one here: the body stays stuck)
-const BODY = 0.7; // (its size against Jupiter's: a huge one)
+const BODY = 0.3; // (its size against Jupiter's)
 const BAKE_VERT = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_FRAG = `
@@ -339,6 +339,7 @@ export function makeCollision(renderer, phone) {
   };
   const big = world(), small = world(), young = world();
   let held = false;
+  const bent = new THREE.Vector3(), side = new THREE.Vector3();
   big.u.uBand.value = 1;
 
   // what is laid over the picture
@@ -407,6 +408,7 @@ export function makeCollision(renderer, phone) {
     work(many) {
       if (!asked) {
         asked = true;
+        renderer.compileAsync(scene, flat).catch(() => {}); // (and the glow and rubble laid over the picture)
         // (where the driver can, this runs beside the scene; a freeze of many seconds otherwise)
         renderer.setRenderTarget(maps[0]);
         renderer.compileAsync(bakeScene, flat).then(() => (compiled = true));
@@ -437,17 +439,20 @@ export function makeCollision(renderer, phone) {
       fill.set(0, 0, 0).addScaledVector(right, -0.7).addScaledVector(up, 0.25).addScaledVector(back, 0.6).normalize();
       big.mesh.position.copy(earth);
       big.mesh.scale.setScalar(R * (0.82 + 0.18 * shown));
-      // the huge body is there already, just off the planet: it creeps up, strikes, pushes slowly in, and there it stays stuck
+      // the body falls in as under the planet's pull: on a bent path, ever faster; in the planet it is braked and stays stuck
       if (t < 15 || !held) {
         // (its direction is set while we arrive, and then holds: it must not swing round with the camera)
         axis.set(0, 0, 0).addScaledVector(right, 0.54).addScaledVector(up, 0.81).addScaledVector(back, 0.05).normalize();
         held = true;
       }
       const come = Math.min(1, Math.max(0, (t - FROM) / (BLOW - FROM)));
-      const touch = 1 + BODY, gap = since < 0 ? touch + 0.07 * (1 - come ** 1.5) : touch - 0.52 * (1 - Math.exp(-since * 0.75));
-      small.mesh.position.copy(earth).addScaledVector(axis, R * gap);
+      // (how fast it comes in at the end, 2.2 * FAR / (BLOW - FROM), is also the speed it goes on with into the planet)
+      const touch = 1 + BODY, FAR = 0.85, DEEP = BODY * 1.05, speed = (2.2 * FAR) / (BLOW - FROM);
+      const gap = since < 0 ? touch + FAR * (1 - come ** 2.2) : touch - DEEP * (1 - Math.exp((-since * speed) / DEEP));
+      bent.copy(axis).addScaledVector(side.crossVectors(axis, back).normalize(), -0.55 * (1 - come) ** 1.6).normalize();
+      small.mesh.position.copy(earth).addScaledVector(bent, R * gap);
       small.mesh.scale.setScalar(R * BODY * shown);
-      small.mesh.rotation.set(0.6, 4.1 + Math.min(t, BLOW) * 0.09, 0.3);
+      small.mesh.rotation.set(0.6 + Math.min(t, BLOW) * 0.21, 4.1 + Math.min(t, BLOW) * 0.33, 0.3); // (it tumbles until it strikes)
       big.mesh.rotation.set(0.25, 1.9 + (Math.min(t, BLOW) + Math.max(since, 0) * 0.15) * 0.045, 0.1);
       // where the two surfaces cross, seen from each middle (as a chord on a ball of radius one)
       const chord = (a2, b2) => (since > 0 && gap < touch ? Math.sqrt(Math.max(0, 2 - (2 * (a2 * a2 + gap * gap - b2 * b2)) / (2 * a2 * gap))) : 0);
@@ -480,7 +485,7 @@ export function makeCollision(renderer, phone) {
       pivot.value.copy(at);
       const grow = since > 0 ? 0.18 + 0.82 * (1 - Math.exp(-since * 1.7)) + 0.07 * since : 0.01;
       sheetU.uPivot.value.copy(HIT_THEN);
-      sheetU.uScale.value = grow * z;
+      sheetU.uScale.value = grow * z * 0.66;
       sheetU.uOff.value.copy(at).sub(HIT_THEN);
       sheetU.uShow.value = near * shown * smooth(since, 0, 0.12) * (1 - 0.82 * smooth(since, 1.1, 3.0)) * (1 - smooth(t, MERGE, MERGE + 1.8));
       sheetU.uBright.value = 1 + 0.6 * Math.exp(-Math.max(since, 0) * 2);
