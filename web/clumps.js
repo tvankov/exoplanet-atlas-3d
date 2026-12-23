@@ -208,7 +208,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     group,
     radius,
     // places: where each world is now; sun: where the Sun is
-    update(t, height, places, sun, eye, gone = 0, goneJ = 0) {
+    update(t, height, places, sun, eye, gone = 0, goneJ = 0, goneS = 0) {
       T.value = t;
       H.value = height;
       const seen = smooth(t, 6.2, 9.0);
@@ -217,16 +217,16 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
         if (m.gas) {
           m.gas.uAt.value.copy(places[i]);
           m.gas.uR.value = R;
-          m.gas.uSeen.value = i === 4 ? seen * (1 - 0.92 * goneJ) : seen;
+          m.gas.uSeen.value = i === 4 ? seen * (1 - goneJ) : i === 5 ? seen * (1 - goneS) : seen;
         }
-        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : i === 4 ? seen * (1 - goneJ) : seen, eye); // (Earth and Jupiter: gone once they are globes, see collision.js)
+        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : i === 4 ? seen * (1 - goneJ) : i === 5 ? seen * (1 - goneS) : seen, eye); // (Earth and Jupiter: gone once they are globes, see collision.js)
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;
       sunGas.uSeen.value = smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8));
 
       const saturn = places[5], R = radius(worlds[5], t);
-      ring.mesh.visible = seen > 0.004;
+      ring.mesh.visible = seen > 0.004 && goneS < 0.5;
       ring.bits.forEach((b, i) => {
         const a = b.a + (t * 0.2) / Math.pow(b.r, 1.5), x = Math.cos(a) * b.r * R, z = Math.sin(a) * b.r * R;
         dummy.position.set(saturn.x + x, saturn.y + z * 0.42 + b.dir[1] * R * 0.1, saturn.z + z * 0.9);
@@ -237,7 +237,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
 
       halo.uAt.value.copy(saturn);
       halo.uR.value = R;
-      halo.uSeen.value = seen;
+      halo.uSeen.value = seen * (1 - goneS);
       const pa = 2.6 + t * 0.006;
       plutoAt.set(Math.cos(pa) * 4.3, 0.12, Math.sin(pa) * 4.3);
       lay(pluto, plutoAt, 0.075, t, seen, eye);

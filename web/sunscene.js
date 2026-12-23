@@ -12,13 +12,14 @@ import { makeImpacts } from "./impacts.js";
 import { makeClumps } from "./clumps.js";
 import { makeSun } from "./sunball.js";
 import { makeCollision } from "./collision.js";
-import { makeEarth } from "./earth.js";
+import { makeGiants } from "./giants.js";
 
 const TEXT = {
   de: {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    jupiter: "Künstlerische Freiheit: Jupiter ist ein Gasplanet ohne feste Oberfläche. Wie er glühte und aussah, ist erdacht.",
     ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
     earth: "Erde",
     way: "Hier sind wir",
@@ -33,6 +34,7 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    jupiter: "Artistic freedom: Jupiter is a gas giant with no solid ground. How it glowed and looked is imagined.",
     ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
     earth: "Earth",
     way: "We are here",
@@ -150,7 +152,7 @@ const DISK_FRAG = `
     gl_FragColor = vec4(col, (1.0 - T) * there); // (the cloud hides what lies behind it)
   }`;
 // the disk is drawn smaller than the screen and then laid onto it
-const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = texture2D(uMap, vUv); }`;
+const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; uniform float uDim; void main() { gl_FragColor = texture2D(uMap, vUv) * uDim; }`;
 
 // the grains: they go with the disk; the wind takes the inner ones, two belts of rubble stay
 const GRAIN_VERT = `
@@ -577,7 +579,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const volMat = keep(new THREE.ShaderMaterial({ defines: { STEPS: phone ? 46 : 76 }, vertexShader: QUAD_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: noise }, depthTest: false, depthWrite: false }));
   const target = keep(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
   // (laid over the galaxy by adding: it comes out of the dark there)
-  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
+  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture }, uDim: { value: 1 } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), volMat);
   quad.frustumCulled = false;
   const paint = new THREE.Scene();
@@ -890,7 +892,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
   };
   const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [28, 0.2], [32, -0.2], [45, -0.5]]);
-  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.26], [25.5, 0.66], [32, 0.42], [45, 0.42]]);
+  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.3], [21, 0.32], [25.5, 0.4], [32, 0.42], [45, 0.42]]);
   const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
   const ease = (a, b, x) => {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -960,10 +962,12 @@ export function playSunScene({ lang, onNext, onMore }) {
       sun.visible = grown > 0.001;
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
-      const gone = hero.there(t); // (how far the young globe has taken the gathering Earth's place)
-      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone);
-      worlds[2].mesh.visible = worlds[2].mesh.visible && gone < 0.5;
-      if (worlds[2].air) worlds[2].air.visible = gone < 0.5;
+      const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t), goneS = giants.there(t); // (how far the globes have taken the gathering worlds' place)
+      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS);
+      for (const [i, g] of [[2, gone], [4, goneJ], [5, goneS]]) {
+        worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
+        if (worlds[i].air) worlds[i].air.visible = g < 0.5;
+      }
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
         const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
@@ -1051,22 +1055,17 @@ export function playSunScene({ lang, onNext, onMore }) {
       quad.material = volMat;
       renderer.setRenderTarget(target);
       renderer.render(paint, flat);
+      layMat.uniforms.uDim.value = 1 - 0.8 * smooth(t, 10.6, 14) * (1 - smooth(t, 27.5, 31));
       quad.material = layMat;
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
-      hero.place(t, places[2], globe, camera, sun.position);
+      hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
+      giants.update(t, places[4], RJ, places[5], WORLDS[5].size * 1.25);
       renderer.render(sky, camera);
       hero.draw(t, camera);
     }
 
-    // the great blow, seen close: it lies over everything else
-    if (blow.alpha(t) > 0) {
-      const auto = renderer.autoClear;
-      renderer.autoClear = false;
-      blow.draw(t, innerWidth / innerHeight);
-      renderer.autoClear = auto;
-    }
 
     mark.copy(earthAt).project(camera);
     here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
@@ -1074,16 +1073,17 @@ export function playSunScene({ lang, onNext, onMore }) {
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
-    const seeing = t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
+    const seeing = t >= 13.4 && t < 15.8 ? 4 : t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
     if (seeing >= 0 && t > 3.3) {
       const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
       if (here.textContent !== name) here.textContent = name;
-      mark.copy(places[seeing]).addScaledVector(up, seeing === 5 ? clumps.radius(WORLDS[5], t) * 2.3 : WORLDS[seeing].size * 1.7).project(camera);
+      mark.copy(places[seeing]).addScaledVector(up, WORLDS[seeing].size * (seeing === 5 ? 2.6 : 1.9)).project(camera);
       here.style.transform = `translate(-50%, -50%) translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight}px)`;
     }
     here.classList.toggle("st-on", seeing >= 0);
     // (at Saturn the line below says what is not true to nature, a little brighter)
-    const free = t >= 24.2 && t < 28, line = free ? tx.ring : tx.note;
+    const jup = t >= 14.4 && t < 21.6, ring = t >= 24.2 && t < 28;
+    const free = jup || ring, line = jup ? tx.jupiter : ring ? tx.ring : tx.note;
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
@@ -1097,11 +1097,10 @@ export function playSunScene({ lang, onNext, onMore }) {
     skip.style.display = t >= END_AT ? "none" : "";
   };
   // the great blow is worked out piece by piece while the scene begins
-  const blow = makeCollision(renderer, phone);
-  const hero = makeEarth(renderer, phone);
-  sky.add(hero.group);
+  const hero = makeCollision(renderer, phone);
+  const giants = makeGiants(phone);
+  sky.add(hero.group, giants.group);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
-  blow.work(0);
   hero.work(0);
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
@@ -1123,9 +1122,8 @@ export function playSunScene({ lang, onNext, onMore }) {
     last = now;
     if (!api.hold) t = sceneTime((clock += dt));
     // (on a slow device more pieces a frame, so that the blow is ready when its moment comes)
-    // (the blow first, then the Earth; on a slow device more pieces a frame, so that each is ready when its moment comes)
-    if (blow.left) blow.work(Math.max(t < 6 ? 1 : 2, Math.ceil(blow.left / Math.max(12, (14.5 - t) * 18))));
-    else hero.work(Math.max(2, Math.ceil(hero.left / Math.max(12, (26 - t) * 18))));
+    // (on a slow device more pieces a frame, so that the globes are ready when their moment comes)
+    hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (10.5 - t) * 18))));
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);
@@ -1161,7 +1159,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       clumps.dispose();
       young.dispose();
       hero.dispose();
-      blow.dispose();
+      giants.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
