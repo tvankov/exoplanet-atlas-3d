@@ -28,6 +28,8 @@ const TEXT = {
     ],
     note: "A picture, not a photo. The times are from NASA and ESA. The colours and the length of the dark time are artistic.",
     skip: "Skip ›",
+    next: "Continue ›",
+    drag: "Drag to turn",
     soundOn: "Sound on",
     soundOff: "Sound off",
     tap: "Tap for sound",
@@ -52,6 +54,8 @@ const TEXT = {
     ],
     note: "Eine Darstellung, kein Foto. Die Zeiten stammen von NASA und ESA, die Farben und die Länge der dunklen Zeit sind künstlerisch.",
     skip: "Überspringen ›",
+    next: "Weiter ›",
+    drag: "Ziehen zum Drehen",
     soundOn: "Ton an",
     soundOff: "Ton aus",
     tap: "Tippen für Ton",
@@ -200,16 +204,27 @@ const DEB_VERT = `
 // 2. the hot plasma: points streaming past the camera (it flies through them)
 const PLA_VERT = `
   attribute vec3 aPos; attribute vec3 aCol; attribute float aSize, aPhase;
-  uniform float uTravel, uL, uPx, uAlpha, uT;
+  uniform float uTravel, uL, uPx, uAlpha, uT, uCool, uHaze;
   varying vec3 vC; varying float vA;
+  // the colour of the heat: almost white, then yellow, orange, dark red (artistic, but in the order in which hot gas cools)
+  vec3 heatCol(float c) {
+    vec3 h = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.78, 0.25), smoothstep(0.0, 0.32, c));
+    h = mix(h, vec3(1.0, 0.4, 0.06), smoothstep(0.3, 0.65, c));
+    return mix(h, vec3(0.78, 0.12, 0.03), smoothstep(0.65, 1.0, c));
+  }
   void main() {
     vec3 p = aPos;
     p.z = -mod(aPos.z + uTravel, uL);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     float tw = 0.75 + 0.25 * sin(uT * 6.0 + aPhase * 40.0);
-    vC = aCol; vA = uAlpha * tw * smoothstep(uL, uL * 0.8, -p.z) * smoothstep(0.0, 1.5, -p.z);
+    float lum = max(aCol.r, max(aCol.g, aCol.b));
+    vC = mix(aCol, heatCol(clamp(uCool + (aPhase - 0.5) * 0.3, 0.0, 1.0)) * lum, 0.85); vA = uAlpha * tw * smoothstep(uL, uL * 0.8, -p.z) * smoothstep(0.0, 1.5, -p.z);
     gl_PointSize = clamp(aSize * uPx * (7.0 / max(-mv.z, 0.2)), 1.0, 60.0);
     gl_Position = projectionMatrix * mv;
+    // the shimmer: the picture wavers like the air over a hot road
+    vec2 n = gl_Position.xy / max(gl_Position.w, 0.001);
+    gl_Position.x += (sin(n.y * 17.0 - uT * 8.0) + 0.5 * sin(n.y * 41.0 - uT * 13.0)) * 0.022 * uHaze * gl_Position.w;
+    gl_Position.y += sin(n.x * 13.0 + uT * 6.3) * 0.012 * uHaze * gl_Position.w;
   }`;
 // 3. the freed light: a shell of pale points flying outwards
 const LIG_VERT = `
@@ -277,6 +292,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     .bb-film button{font:inherit;color:#fff;background:rgba(20,26,40,.55);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.5em 1em;cursor:pointer;backdrop-filter:blur(6px)}
     .bb-film button:hover{background:rgba(60,76,110,.7)}
+    .bb-film{touch-action:none}
+    .bb-drag{position:absolute;left:0;right:0;top:max(70px,calc(env(safe-area-inset-top) + 56px));text-align:center;font-size:14px;letter-spacing:.06em;color:#cfe3ff;text-shadow:0 0 12px #000;opacity:0;transition:opacity .8s;pointer-events:none}
+    .bb-drag.bb-on{opacity:.9}
+    .bb-skip.bb-next{border-color:#cfe3ff;background:rgba(120,160,220,.35)}
     .bb-skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;font-size:14px}
     .bb-sound{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;font-size:14px}
     .bb-sound.bb-pulse{animation:bbpulse 1.6s ease-in-out infinite}
@@ -321,7 +340,10 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const note = document.createElement("div");
   note.className = "bb-note";
   note.textContent = tx.note;
-  root.append(canvas, skip, soundBtn, pointEl, grow, text, timeEl, bar, note);
+  const dragEl = document.createElement("div");
+  dragEl.className = "bb-drag";
+  dragEl.textContent = tx.drag;
+  root.append(canvas, skip, soundBtn, pointEl, grow, text, timeEl, bar, note, dragEl);
   document.head.append(css);
   document.body.append(root);
 
@@ -442,7 +464,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     plaGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
     plaGeo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
   }
-  const plaU = { uTravel: { value: 0 }, uL: { value: PLA_L }, uPx: px, uAlpha: { value: 0 }, uT: T };
+  const plaU = { uTravel: { value: 0 }, uL: { value: PLA_L }, uPx: px, uAlpha: { value: 0 }, uT: T, uCool: { value: 0 }, uHaze: { value: 0 } };
   const pla = new THREE.Points(plaGeo, pointMat(PLA_VERT, plaU));
   pla.frustumCulled = false;
   pla.renderOrder = 2;
@@ -471,7 +493,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     cloudGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
     cloudGeo.setAttribute("aPhase", new THREE.BufferAttribute(ph, 1));
   }
-  const cloud = new THREE.Points(cloudGeo, pointMat(PLA_VERT.replace("1.0, 60.0", "1.0, 260.0"), plaU));
+  const cloud = new THREE.Points(cloudGeo, pointMat(PLA_VERT.replace("aSize * uPx * (7.0", "aSize * 1.4 * uPx * (7.0").replace("1.0, 60.0", "1.0, 340.0"), plaU));
   cloud.frustumCulled = false;
   cloud.renderOrder = 1;
   scene.add(cloud);
@@ -1132,6 +1154,13 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
 
   // ---- the film
   let t = 0;
+  // turning the web with the finger or the mouse, only while the camera pulls back; who has turned it stays in the picture until "Continue"
+  const DRAG_FROM = 35;
+  const HOLD_AT = 45.5;
+  let yaw = 0;
+  let pitch = 0;
+  let grabbed = false;
+  let drag = null;
   let last = performance.now();
   let raf = 0;
   let ended = false;
@@ -1237,9 +1266,10 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       rad = lerp(0.22, 0.6, smooth(0, 1, f));
       col.setRGB(1, lerp(0.95, 0.72, f), lerp(0.85, 0.45, f));
     } else if (t < 16.4) {
-      gl = 0.16 * smooth(10, 11, t) * (1 + smooth(14, 16.3, t));
+      gl = 0.24 * smooth(10, 11, t) * (1 + 0.5 * smooth(14, 16.3, t)) * (1 + 0.14 * Math.sin(t * 11) * Math.sin(t * 6.7)); // (flickering, like embers)
       rad = 3.0;
-      col.setRGB(1, lerp(0.62, 0.78, smooth(10, 16, t)), lerp(0.3, 0.55, smooth(10, 16, t)));
+      const c = smooth(10, 16, t);
+      col.setRGB(1, lerp(0.85, 0.22, c), lerp(0.55, 0.05, c));
     } else if (t < 23) {
       // the flash of the freed light, then it fades into the dark
       flash = smooth(16.2, 16.55, t) * (1 - smooth(16.6, 19.0, t));
@@ -1285,6 +1315,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       cz = t < 10 ? 14 : 0;
       plaU.uTravel.value = (t - 9.4) * (6 + 14 * smooth(9.4, 16, t));
       plaU.uAlpha.value = 0.95 * smooth(9.4, 10.6, t) * (1 - smooth(16.0, 17.2, t));
+      plaU.uCool.value = smooth(10, 15.8, t);
+      plaU.uHaze.value = smooth(9.8, 10.8, t) * (1 - smooth(15.6, 16.5, t));
     }
     pla.visible = plaOn;
     cloud.visible = plaOn;
@@ -1331,6 +1363,12 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       };
       if (!GALAXY_END || t < 35.4) {
         orbit(t, camera.position);
+        if (yaw || pitch) {
+          const sph = new THREE.Spherical().setFromVector3(camera.position);
+          sph.theta += yaw;
+          sph.phi = Math.max(0.15, Math.min(Math.PI - 0.15, sph.phi + pitch));
+          camera.position.setFromSpherical(sph);
+        }
         camera.lookAt(0, 0, 0);
       } else {
         // the rush: from the web to the galaxy, then down into its arm to the Sun
@@ -1378,7 +1416,9 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     // on in the dark, the gas gathering): the first stars come earlier
     const prev = t;
     t += dt * (t < 4.4 ? 0.7 : t > 18.8 && t < 28.2 ? 1.4 : 1);
+    if (grabbed && t > HOLD_AT) t = HOLD_AT;
     if (t >= FILM_LENGTH) return end("done");
+    dragEl.classList.toggle("bb-on", !GALAXY_END && !grabbed && t >= DRAG_FROM);
     dispatchCues(prev, t);
     steerSound(t, 1);
     showScene();
@@ -1411,6 +1451,27 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     if (!soundReady) wake();
   };
   root.addEventListener("pointerdown", firstTap, { once: false });
+  root.addEventListener("pointerdown", (e) => {
+    if (GALAXY_END || t < DRAG_FROM || e.target.closest("button")) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    root.setPointerCapture?.(e.pointerId);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!grabbed && Math.hypot(dx, dy) < 6) return;
+    if (!grabbed) {
+      grabbed = true;
+      skip.textContent = tx.next;
+      skip.classList.add("bb-next");
+    }
+    yaw -= dx * 0.006;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch - dy * 0.005));
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  for (const type of ["pointerup", "pointercancel"]) root.addEventListener(type, () => (drag = null));
   const onKey = (e) => {
     if (e.key === "Escape") end("skip");
     else if (!soundReady && e.key.length === 1) wake();
