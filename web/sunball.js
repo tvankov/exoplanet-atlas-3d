@@ -34,8 +34,8 @@ const BALL_FRAG = `
     vec3 col = mix(vec3(0.62, 0.12, 0.0), vec3(1.0, 0.48, 0.03), smoothstep(0.28, 0.5, heat));
     col = mix(col, vec3(1.0, 0.86, 0.38), smoothstep(0.5, 0.68, heat));
     // dark spots and bright patches round them
-    float field = noise(q * 2.7 + 21.0);
-    col *= 1.0 - 0.82 * smoothstep(0.7, 0.8, field);
+    float field = noise(q * 5.5 + 21.0);
+    col *= 1.0 - 0.5 * smoothstep(0.73, 0.85, field);
     col += vec3(1.0, 0.8, 0.45) * smoothstep(0.62, 0.7, field) * (1.0 - smoothstep(0.7, 0.73, field)) * grain;
     col *= 0.55 + 0.55 * pow(facing, 0.45); // (darker towards the edge)
     col += vec3(1.0, 0.34, 0.03) * pow(1.0 - facing, 3.0) * 1.3;

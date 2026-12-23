@@ -13,12 +13,14 @@ import { makeClumps } from "./clumps.js";
 import { makeSun } from "./sunball.js";
 import { makeCollision } from "./collision.js";
 import { makeGiants } from "./giants.js";
+import { makeIgnition, IGNITE_AT } from "./ignition.js";
 
 const TEXT = {
   de: {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    ignite: "Künstlerische Freiheit: Die Sonne zündete nicht mit einem Knall. Ihr Wind räumte das Gas erst über Millionen Jahre weg.",
     jupiter: "Künstlerische Freiheit: Jupiter ist ein Gasplanet ohne feste Oberfläche. Wie er glühte und aussah, ist erdacht.",
     ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
     earth: "Erde",
@@ -34,6 +36,7 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    ignite: "Artistic freedom: the Sun did not light with a bang. Its wind took millions of years to clear the gas.",
     jupiter: "Artistic freedom: Jupiter is a gas giant with no solid ground. How it glowed and looked is imagined.",
     ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
     earth: "Earth",
@@ -528,7 +531,10 @@ export function makeSound(context) {
     o.start(from);
     o.stop(from + long + 0.1);
   };
-  blow(9.3, 1.2, 3.5);
+  blow(IGNITE_AT, 1.3, 4.6); // (the Sun catches)
+  const wave = noise("bandpass", 200, swellOf([[IGNITE_AT - 0.05, 0], [IGNITE_AT + 0.25, 0.5], [IGNITE_AT + 1.2, 0.22], [IGNITE_AT + 2.8, 0]]), when(IGNITE_AT - 0.1), when(IGNITE_AT + 2.8), 0.9);
+  wave.frequency.setValueAtTime(200, when(IGNITE_AT));
+  wave.frequency.exponentialRampToValueAtTime(3200, when(IGNITE_AT + 1.6));
   blow(17.2, 1.15, 3.8); // (the body goes into Jupiter)
   blow(18.1, 0.35, 1.8);
   // the end: quiet and warm
@@ -1019,7 +1025,11 @@ export function playSunScene({ lang, onNext, onMore }) {
         eye.add(stop);
         at.add(stop);
       }
-      // the great blow on Jupiter shakes the picture a little
+      // the Sun catching shakes the picture, and so does, less, the great blow on Jupiter
+      {
+        const age = t - IGNITE_AT;
+        if (age > 0 && age < 1.6) eye.addScaledVector(up, Math.sin(age * 31) * Math.exp(-age * 2.6) * far * 0.014);
+      }
       {
         const age = t - 17.2;
         if (age > 0 && age < 0.9) eye.addScaledVector(up, Math.sin(age * 26) * Math.exp(-age * 4) * far * 0.006);
@@ -1071,8 +1081,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       H.value = renderer.domElement.height;
       hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
       giants.update(t, places[5], WORLDS[5].size * 1.25, renderer.domElement.height);
+      ignition.update(t, places, camera, renderer.domElement.height);
       renderer.render(sky, camera);
       hero.draw(t, camera);
+      ignition.draw(renderer);
     }
 
 
@@ -1092,7 +1104,8 @@ export function playSunScene({ lang, onNext, onMore }) {
     here.classList.toggle("st-on", seeing >= 0);
     // (at Saturn the line below says what is not true to nature, a little brighter)
     const jup = t >= 14.4 && t < 21.6, ring = t >= 24.2 && t < 28;
-    const free = jup || ring, line = jup ? tx.jupiter : ring ? tx.ring : tx.note;
+    const lit = t >= IGNITE_AT && t < 12.8;
+    const free = jup || ring || lit, line = jup ? tx.jupiter : ring ? tx.ring : lit ? tx.ignite : tx.note;
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
@@ -1108,7 +1121,9 @@ export function playSunScene({ lang, onNext, onMore }) {
   // the great blow is worked out piece by piece while the scene begins
   const hero = makeCollision(renderer, phone);
   const giants = makeGiants(phone);
-  sky.add(hero.group, giants.group);
+  const ignition = makeIgnition(phone);
+  sky.add(hero.group, giants.group, ignition.group);
+  ignition.warm(renderer);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
   hero.work(0);
   // (every program of the scene is made ready now, beside the picture: made at its first use it stops the picture for a moment)
@@ -1171,6 +1186,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       young.dispose();
       hero.dispose();
       giants.dispose();
+      ignition.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
