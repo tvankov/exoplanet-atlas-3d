@@ -8,11 +8,12 @@ import { createTitle } from "./bigbangtitle.js";
 import { CSS } from "./starscene.js";
 import { galaxyEnd } from "./galaxyscene.js";
 import { makeDive, DIVE_LENGTH } from "./divefield.js";
+import { makeImpacts } from "./impacts.js";
 
 const TEXT = {
   de: {
-    words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ZUHAUSE"]],
-    times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Heute"],
+    words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
+    times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
     earth: "Erde",
     way: "Hier sind wir",
@@ -24,8 +25,8 @@ const TEXT = {
     soundOn: "Ton an",
   },
   en: {
-    words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["HOME"]],
-    times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Today"],
+    words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
+    times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
     earth: "Earth",
     way: "We are here",
@@ -88,7 +89,7 @@ const DISK_FRAG = `
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
     float disc = b * b - (c0 - 19.0);
     float there = smoothstep(3.3, 4.4, uT);
-    if (disc > 0.0 && wind < 4.95 && there > 0.0) {
+    if (disc > 0.0 && there > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
       float top = mix(2.2, 0.34, flat_);
       if (abs(rd.y) > 1e-3) {
@@ -105,20 +106,21 @@ const DISK_FRAG = `
         float high = mix(1.25, 0.035 + 0.05 * r, flat_);
         float wide = mix(2.7, 3.9, flat_);
         float d = exp(-pow(p.y / high, 2.0)) * smoothstep(wide, wide - 1.3, mix(length(p), r, flat_)) * smoothstep(0.2, 0.45, length(p));
-        d *= smoothstep(wind - 0.15, wind + 0.35, r);
+        d *= 1.0 - 0.8 * (1.0 - smoothstep(wind - 0.15, wind + 0.35, r)); // (the gas goes, dust from all the blows stays)
         if (d > 0.008) {
           // turning: the inside runs ahead of the outside, which draws the clumps into long streaks
           float a = uT * 0.75 / (r + 0.45), c = cos(a), s = sin(a);
           vec3 q = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
           float clumps = noise(q * 3.1) * 0.6 + noise(q * 8.0) * 0.4;
-          float rings = 0.62 + 0.75 * noise(vec3(r * 7.5, 3.0, uT * 0.05));
+          float rings = 0.2 + 1.45 * smoothstep(0.28, 0.72, noise(vec3(r * 6.0, 3.0, uT * 0.03)) * 0.65 + noise(vec3(r * 17.0, 9.0, 1.0)) * 0.35);
           d *= smoothstep(0.22, 0.82, clumps) * mix(1.0, rings, flat_);
           // gaps, swept clean by the growing giants
           float gap = exp(-pow((r - 2.05) / 0.17, 2.0)) * smoothstep(10.2, 13.0, uT) + exp(-pow((r - 2.65) / 0.14, 2.0)) * smoothstep(10.9, 13.7, uT)
                     + exp(-pow((r - 3.18) / 0.11, 2.0)) * smoothstep(11.6, 14.3, uT) + exp(-pow((r - 3.66) / 0.1, 2.0)) * smoothstep(12.2, 14.8, uT);
           d *= 1.0 - 0.85 * min(gap, 1.0);
-          vec3 own = mix(vec3(1.0, 0.72, 0.36), vec3(0.62, 0.27, 0.12), smoothstep(0.35, 1.5, r));
-          own = mix(own, vec3(0.26, 0.34, 0.55), smoothstep(1.7, 3.3, r));
+          vec3 own = mix(vec3(1.0, 0.82, 0.42), vec3(0.85, 0.42, 0.13), smoothstep(0.35, 1.7, r));
+          own = mix(own, vec3(0.34, 0.36, 0.46), smoothstep(2.3, 3.7, r));
+          own = mix(own, vec3(0.55, 0.2, 0.22), smoothstep(0.55, 0.8, noise(q * 1.7 + 11.0)) * 0.5); // (wisps of dusky red)
           float lit = 0.22 + 0.95 / (0.35 + r * r);
           // the edge where the wind pushes glows
           float front = exp(-pow((r - wind - 0.25) / 0.16, 2.0)) * step(0.02, wind);
@@ -224,6 +226,8 @@ const BALL_FRAG = `
   varying vec3 vN, vW, vO; varying vec2 vUv;
   uniform sampler2D uMap, uClouds, uNight;
   uniform float uCloudy, uForm, uHeat, uKind, uPhoto, uT, uR;
+  uniform vec3 uHit[4];
+  uniform float uAge[4];
   ${NOISE}
   vec3 painted() {
     vec3 n = vO / uR;
@@ -255,6 +259,13 @@ const BALL_FRAG = `
       vec3 lava = vec3(0.1, 0.035, 0.02) + vec3(1.0, 0.36, 0.06) * pow(crack, 5.0) * 1.8 + vec3(1.0, 0.7, 0.3) * pow(noise(n * 13.0 - uT * 0.3), 6.0) * 1.6;
       col = mix(col, lava, uHeat);
     }
+    for (int i = 0; i < 4; i++) {
+      if (uAge[i] < 0.0 || uAge[i] > 2.6) continue;
+      float d = acos(clamp(dot(N, uHit[i]), -1.0, 1.0));
+      float ring = exp(-pow((d - uAge[i] * 1.5) / 0.08, 2.0)) * exp(-uAge[i] * 1.5);
+      float hot = exp(-pow(d / (0.18 + uAge[i] * 0.25), 2.0)) * exp(-uAge[i] * 1.6);
+      col += vec3(1.0, 0.72, 0.34) * ring * 1.8 + vec3(1.0, 0.86, 0.6) * hot * 2.2;
+    }
     gl_FragColor = vec4(col, 1.0);
   }`;
 // the thin air round the Earth: it shines where the Sun stands on it
@@ -266,7 +277,7 @@ const AIR_FRAG = `
     vec3 N = normalize(vN), V = normalize(cameraPosition - vW), L = normalize(-vW);
     float rim = smoothstep(0.0, 0.36, -dot(N, V)); // (the far side of a shell a little larger than the globe)
     float day = smoothstep(-0.35, 0.6, dot(N, L));
-    gl_FragColor = vec4(vec3(0.3, 0.58, 1.0) * pow(rim, 2.2) * (0.08 + 1.1 * day) * uShow, 1.0);
+    gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * pow(rim, 2.2) * (0.35 + 0.65 * day) * uShow, 1.0); // (hot, thick air of the young planet)
   }`;
 const SUN_FRAG = `
   precision highp float;
@@ -311,7 +322,8 @@ const sceneTime = (clock) => clock - DIVE * smooth(clock, 0, 8);
 
 // sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
 // and a quiet bright chord at home
-const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8];
+const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8, 24.2];
+const GREAT = [16.7, 17.85, 18.8, 24.2]; // (the great ones)
 function makeSound() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -525,7 +537,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     attr(swirlGeo, "aSeed", seeds, 1);
   }
   const worlds = WORLDS.map((w) => {
-    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
+    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (renderer.initTexture(map), (uniforms.uMap.value = map))));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
@@ -579,6 +591,8 @@ export function playSunScene({ lang, onNext, onMore }) {
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, PER * rocky.length);
   rocks.frustumCulled = false;
   sky.add(rocks);
+  const impacts = makeImpacts(rnd, rockGeo, phone, GREAT);
+  sky.add(impacts.group);
   const sunLight = new THREE.PointLight(0xfff0dd, 3.2, 0, 0);
   sky.add(sunLight, new THREE.AmbientLight(0x4a5570, 0.5));
   const bits = [];
@@ -586,7 +600,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     for (let i = 0; i < PER; i++) {
       const w = rocky[n].w;
       const earth = w === WORLDS[2]; // (seen from near: more of them, smaller, from further off)
-      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: (earth ? 0.3 : 0.18) + rnd() * (earth ? 0.6 : 0.36), high: (rnd() - 0.5) * (earth ? 0.4 : 0.16), size: w.size * (earth ? 0.04 + rnd() ** 3 * 0.17 : 0.14 + rnd() ** 2 * 0.3), spin: rnd() * 6 });
+      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: (earth ? 0.3 : 0.18) + rnd() * (earth ? 0.6 : 0.36), high: (rnd() - 0.5) * (earth ? 0.4 : 0.16), size: w.size * (earth ? 0.025 + rnd() ** 3 * 0.1 : 0.08 + rnd() ** 2 * 0.18), spin: rnd() * 6 });
     }
   }
   // flashes at the blows
@@ -761,10 +775,10 @@ export function playSunScene({ lang, onNext, onMore }) {
         placeOf(w, t, mesh.position);
         const form = smooth(t, w.from, w.to);
         uniforms.uForm.value = form;
-        uniforms.uHeat.value = w.rocky ? 1 - smooth(t, w.to - 0.2, w.to + 2.6) : 0;
+        uniforms.uHeat.value = !w.rocky ? 0 : x.air ? 1 - 0.12 * smooth(t, 20, 27) : 1 - smooth(t, w.to - 0.2, w.to + 2.6);
         mesh.visible = form > 0.001;
         mesh.rotation.y = t * (x.air ? 0.12 : 0.35) + w.at;
-        if (x.air) x.air.material.uniforms.uShow.value = smooth(t, w.to, w.to + 2);
+        if (x.air) x.air.material.uniforms.uShow.value = smooth(t, w.from + 1, w.to);
         if (x.ring) {
           x.ring.position.copy(mesh.position);
           x.ring.material.uniforms.uForm.value = smooth(t, w.to - 0.6, w.to + 1.2);
@@ -790,7 +804,8 @@ export function playSunScene({ lang, onNext, onMore }) {
         rocks.setMatrixAt(i, dummy.matrix);
       });
       rocks.instanceMatrix.needsUpdate = true;
-      lineMat.opacity = 0.3 * smooth(t, 19.8, 22) * (1 - smooth(t, 23.0, 24.8));
+      lineMat.opacity = 0; // (no tidy orbits yet)
+      impacts.update(t, renderer.domElement.height, smooth(t, 8.5, 12) * (1 - 0.55 * smooth(t, 20, 24)), placeOf(WORLDS[2], t, mark), WORLDS[2].size);
 
       // the camera: near the young disk, back for the giants, close to the inner worlds for the blows, back to see all, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
@@ -810,12 +825,31 @@ export function playSunScene({ lang, onNext, onMore }) {
       const turnTo = (want, k) => (round += k * Math.atan2(Math.sin(want - round), Math.cos(want - round)));
       turnTo(sunSide + 1.85 + (t - 16) * 0.07, dive);
       turnTo(sunSide + 1.35 + (t - 26) * 0.012, go);
-      const tilt = 0.5 + 0.18 * smooth(t, 9, 13) - 0.3 * dive - 0.4 * go + look.pitch;
-      view(at, round + look.yaw, tilt, far, (tall ? -1.05 : -0.12) * (1 - Math.max(dive, go)));
+      const tilt = 0.34 + 0.12 * smooth(t, 9, 13) - 0.16 * dive - 0.24 * go + look.pitch;
+      view(at, round + look.yaw, tilt, far, (tall ? -0.72 : -0.1) * (1 - 0.6 * Math.max(dive, go)));
+      // the great blows shake the picture a little
+      for (const when of GREAT) {
+        const age = t - when;
+        if (age > 0 && age < 0.9) eye.addScaledVector(up, Math.sin(age * 46) * Math.exp(-age * 5) * far * 0.012);
+      }
       camera.position.copy(eye);
       camera.up.copy(up);
       camera.lookAt(at);
       camera.updateMatrixWorld();
+      {
+        const earth = worlds[2], R = earth.w.size * (0.3 + 0.7 * Math.sqrt(earth.uniforms.uForm.value));
+        impacts.great.forEach((g, i) => {
+          const out = earth.uniforms.uHit.value[i];
+          out.copy(eye).sub(earth.mesh.position).normalize();
+          out.x += Math.sin(i * 2.9) * 0.55;
+          out.y += Math.cos(i * 1.9) * 0.45;
+          out.z += Math.sin(i * 4.3) * 0.35;
+          out.normalize();
+          mark.copy(earth.mesh.position).addScaledVector(out, R);
+          impacts.place(g, t, mark, out, R);
+          earth.uniforms.uAge.value[i] = t - g.when;
+        });
+      }
       for (const f of flashes) {
         placeOf(rocky[f.which].w, t, mark);
         dir.copy(eye).sub(mark).normalize().add(f.spot).normalize();
@@ -904,6 +938,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       rocks.dispose();
       galaxy.dispose();
       dive_.dispose();
+      impacts.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
