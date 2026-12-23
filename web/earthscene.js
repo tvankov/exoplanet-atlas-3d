@@ -13,12 +13,12 @@ const TEXT = {
     start: "Staub, Steine und Hitze verschwinden über viele Millionen Jahre",
     early: "Künstlerische Freiheit: Alles im Zeitraffer. Die anderen Planeten werden so gezeigt, wie sie heute aussehen.",
     words: [["MOND"], ["REGEN"], ["OZEAN"], ["LEBEN"], ["DU"]],
-    times: ["Noch glühend, vor etwa 4,5 Milliarden Jahren", "Vor etwa 4,4 Milliarden Jahren", "Bald darauf", "Vor mindestens 3,5 Milliarden Jahren", "Über Milliarden Jahre wandern die Kontinente", "Heute"],
+    times: ["Noch glühend, vor etwa 4,5 Milliarden Jahren", "Vor etwa 4,4 Milliarden Jahren", "Bald darauf", "Vor mindestens 3,5 Milliarden Jahren", "Milliarden Jahre später", "Heute"],
     notes: [
       "Der Einschlag von Theia ist die führende Erklärung für den Mond, aber nicht bewiesen (NASA).",
       "Künstlerische Freiheit: Wie die junge Erde aussah, weiß niemand.",
       "Wo und wie das Leben begann, ist offen. Gezeigt sind einfache Zellen, stark vergrößert.",
-      "Künstlerische Freiheit: Die Wege der Kontinente sind nicht nachgezeichnet. Größen nicht maßstabsgetreu.",
+      "Künstlerische Freiheit: Die Kontinente sind in dieser Zeit weit gewandert, ihre Wege zeigen wir nicht. Größen nicht maßstabsgetreu.",
     ],
     next: "Weiter ›",
     more: "Frei erkunden",
@@ -31,12 +31,12 @@ const TEXT = {
     start: "Over many millions of years dust, stones and heat go",
     early: "Artistic freedom: all of this in fast motion. The other planets are shown as they look today.",
     words: [["MOON"], ["RAIN"], ["OCEAN"], ["LIFE"], ["YOU"]],
-    times: ["Still glowing, about 4.5 billion years ago", "About 4.4 billion years ago", "Soon after", "At least 3.5 billion years ago", "Over billions of years the continents wander", "Today"],
+    times: ["Still glowing, about 4.5 billion years ago", "About 4.4 billion years ago", "Soon after", "At least 3.5 billion years ago", "Billions of years later", "Today"],
     notes: [
       "A collision with Theia is the leading explanation of the Moon, not a proven one (NASA).",
       "Artistic freedom: nobody knows what the young Earth looked like.",
       "Where and how life began is open. Simple cells, shown hugely enlarged.",
-      "Artistic freedom: the paths of the continents are not traced. Sizes are not to scale.",
+      "Artistic freedom: the continents travelled far in this time, their paths are not shown. Sizes are not to scale.",
     ],
     next: "Next ›",
     more: "Explore freely",
@@ -120,7 +120,7 @@ const SHELL_VERT = `
 const CLOUD_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos, vSun, vRel, vUp;
-  uniform float uT, uCover, uShow, uStorm, uGlow, uHigh;
+  uniform float uT, uCover, uShow, uStorm, uGlow, uHigh, uFull;
   uniform vec3 uL;
   ${NOISE}
   ${UV}
@@ -135,7 +135,7 @@ const CLOUD_FRAG = `
       return;
     }
     float d = cloudAt_(m, uCover);
-    if (d < 0.004) discard;
+    if (d < 0.004 && uFull <= 0.0) discard;
     float near_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.022), uCover);
     float far_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.06), uCover);
     float fold = texture2D(uC, uvOf(m)*vec2(9.0,6.0)).g;
@@ -148,6 +148,9 @@ const CLOUD_FRAG = `
     float flash = floor(uT*7.0);
     col += uStorm*vec3(0.35,0.42,0.6)*smoothstep(0.82,0.98,noise(m*4.0 + flash*3.7))*step(0.58, noise(vec3(flash,1.0,2.0)))*d*1.6;
     float a = smoothstep(0.0, 0.9, d)*0.93*uShow*smoothstep(0.02, 0.32, facing);
+    // the clouds close all round, and tear open again in patches
+    float thr = clamp(texture2D(uC, uvOf(m)).r*1.5 - 0.25, 0.0, 1.0)*0.72;
+    a = max(a, smoothstep(thr, thr + 0.28, uFull)*0.99*smoothstep(0.0, 0.14, facing));
     gl_FragColor = vec4(col, a);
   }`;
 // curtains of rain that hang from the clouds, slanted, falling
@@ -244,9 +247,7 @@ const GLOBE_FRAG = `
     float wet = water;
     // the Earth of today: its lands come in warped and drift to where they are
     if (uMap > 0.001) {
-      float off = 1.0 - smoothstep(0.0, 1.0, uMap);
-      vec3 w = vec3(noise(n*1.7+4.0), noise(n*1.7+9.0), noise(n*1.7+15.0)) - 0.5;
-      vec3 m = normalize(n + w*off*1.3);
+      vec3 m = n; // (no warping: the change happens under closed clouds)
       vec3 photo = texture2D(uDay, uvOf(m)).rgb;
       float sea = smoothstep(0.0, 0.08, photo.b - max(photo.r, photo.g*0.9));
       float lum = dot(photo, vec3(0.3,0.55,0.15));
@@ -847,7 +848,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   halo.scale.setScalar(1.1);
   halo.renderOrder = 4;
   frame.add(halo);
-  const sky_ = { uT: { value: 0 }, uCover: { value: 0 }, uShow: { value: 0 }, uStorm: { value: 0 }, uGlow: { value: 0 }, uL, uC: { value: cloudMap.texture } };
+  const sky_ = { uT: { value: 0 }, uCover: { value: 0 }, uShow: { value: 0 }, uStorm: { value: 0 }, uGlow: { value: 0 }, uFull: { value: 0 }, uL, uC: { value: cloudMap.texture } };
   const shell = (fragmentShader, uniforms, size, order, extra) => {
     const m = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: SHELL_VERT, fragmentShader, uniforms, transparent: true, depthWrite: false, ...extra })));
     m.scale.setScalar(size);
@@ -980,6 +981,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   return {
     words: tx.words,
     texts: tx,
+    handover: true, // (at its end the scene gives way to the map, with the true Sun, sizes and distances)
     borrow(hero) {
       ({ young, small: body } = hero);
       core = hero.lend(); // (the growing Moon and its pieces are of the same glowing rock)
@@ -1034,7 +1036,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       earthU.uSea.value = seaAt(s);
       earthU.uCloud.value = cloudAt(s);
       earthU.uStorm.value = stormAt(s);
-      earthU.uMap.value = smooth(t, DIVE_OUT - 0.4, 40.5);
+      earthU.uMap.value = smooth(t, 35.2, 35.6);
       earthU.uGreen.value = smooth(t, 35.5, 40);
       earthU.uLights.value = smooth(t, 40, 43.5);
       earth.rotation.y = 3.21 + t * 0.027; // (so that at the end Europe lies before us, in the evening)
@@ -1044,10 +1046,12 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       haloU.uShow.value = earthU.uAlpha.value;
       // the weather of the young world
       sky_.uT.value = e;
-      sky_.uCover.value = cloudAt(s);
+      const veil = smooth(t, 33.4, 35.1) * (1 - smooth(t, 35.9, 39)); // (behind it the young world becomes today's)
+      sky_.uFull.value = veil;
+      sky_.uCover.value = THREE.MathUtils.lerp(cloudAt(s), 1, veil);
       sky_.uStorm.value = stormAt(s);
       sky_.uGlow.value = moltenAt(s);
-      sky_.uShow.value = smooth(t, 11.4, 13.4) * (1 - smooth(earthU.uMap.value, 0, 0.45));
+      sky_.uShow.value = Math.max(smooth(t, 11.4, 13.4) * (1 - smooth(t, 35.2, 35.8)), veil);
       const under = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
       clouds.visible = veils.visible = sky_.uShow.value > 0.001 && !under;
 

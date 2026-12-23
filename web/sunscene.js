@@ -1290,7 +1290,8 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
     }
     if (story) {
       story.words_(sec, title, timeEl, note);
-      endBox.classList.toggle("st-on", sec >= story.END);
+      if (story.handover && sec >= story.END && !api.hold) return end(onMore, 3200); // (slowly over into the map)
+      endBox.classList.toggle("st-on", !story.handover && sec >= story.END);
       skip.style.display = sec >= story.END ? "none" : "";
       return;
     }
@@ -1356,8 +1357,9 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
   };
   raf = requestAnimationFrame(frame);
 
-  const end = (then) => {
+  const end = (then, ms = 950) => {
     if (ended) return;
+    if (ms > 950) root.style.transitionDuration = ms / 1000 + "s";
     ended = true;
     playing = false;
     cancelAnimationFrame(raf);
@@ -1384,7 +1386,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       sound?.ac.close().catch(() => {});
       root.remove();
       style.remove();
-    }, 950);
+    }, ms);
   };
   const onKey = (e) => e.key === "Escape" && end();
   document.addEventListener("keydown", onKey);
