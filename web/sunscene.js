@@ -203,6 +203,7 @@ const FLASH_FRAG = `precision highp float; varying float vA; void main() { float
 const WORLD_VERT = `
   uniform float uForm, uRocky;
   varying vec3 vN, vW, vO; varying vec2 vUv;
+  varying mat3 vM;
   void main() {
     vUv = uv; vO = position;
     vec3 n = normalize(position);
@@ -210,20 +211,22 @@ const WORLD_VERT = `
     float young = (1.0 - uForm) * uRocky;
     vec3 p = position * mix(0.3, 1.0, sqrt(uForm)) * (1.0 + lump * 0.22 * young);
     vec4 w = modelMatrix * vec4(p, 1.0);
-    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+    vW = w.xyz; vM = mat3(modelMatrix); vN = normalize(vM * normal);
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 const BALL_VERT = `
   varying vec3 vN, vW, vO; varying vec2 vUv;
+  varying mat3 vM;
   void main() {
     vUv = uv; vO = position;
     vec4 w = modelMatrix * vec4(position, 1.0);
-    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+    vW = w.xyz; vM = mat3(modelMatrix); vN = normalize(vM * normal);
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 const BALL_FRAG = `
   precision highp float;
   varying vec3 vN, vW, vO; varying vec2 vUv;
+  varying mat3 vM;
   uniform sampler2D uMap, uClouds, uNight;
   uniform float uCloudy, uForm, uHeat, uKind, uPhoto, uT, uR;
   uniform vec3 uHit[4];
@@ -241,6 +244,38 @@ const BALL_FRAG = `
     if (uKind < 3.5) return mix(vec3(0.52, 0.78, 0.82), vec3(0.72, 0.9, 0.92), band); // Uranus
     return mix(mix(vec3(0.13, 0.25, 0.7), vec3(0.3, 0.5, 0.92), band), vec3(0.85, 0.9, 1.0), smoothstep(0.78, 0.88, noise(n * vec3(4.0, 11.0, 4.0) + 9.0))); // Neptune
   }
+  float fbm(vec3 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.13 + 5.2; a *= 0.5; }
+    return v;
+  }
+  // bowls with raised rims, in cells: the scars of the blows
+  float crater(vec3 x) {
+    vec3 i = floor(x - 0.5);
+    float h = 0.0;
+    for (int k = 0; k < 8; k++) {
+      vec3 g = i + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+      vec3 o = fract(sin(vec3(dot(g, vec3(127.1, 311.7, 74.7)), dot(g, vec3(269.5, 183.3, 246.1)), dot(g, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+      float d = length(x - g - 0.2 - o * 0.6) / (0.16 + 0.34 * o.x * o.y);
+      if (d < 1.6) h += min(d * d - 1.0, 0.0) * 0.6 + exp(-pow((d - 1.05) / 0.16, 2.0)) * 0.45;
+    }
+    return h;
+  }
+  // plates of crust: how near a point lies to the joint between two of them
+  float joint(vec3 x) {
+    vec3 i = floor(x - 0.5);
+    float a = 9.0, b = 9.0;
+    for (int k = 0; k < 8; k++) {
+      vec3 g = i + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+      vec3 o = fract(sin(vec3(dot(g, vec3(127.1, 311.7, 74.7)), dot(g, vec3(269.5, 183.3, 246.1)), dot(g, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+      float d = length(x - g - 0.1 - o * 0.8);
+      if (d < a) { b = a; a = d; } else if (d < b) b = d;
+    }
+    return b - a;
+  }
+  float height(vec3 q) {
+    return fbm(q * 2.6) * 1.3 + fbm(q * 11.0 + 3.0) * 0.3 + crater(q * 3.2) * 0.3 + crater(q * 8.0 + 4.0) * 0.13;
+  }
   void main() {
     vec3 n = vO / uR;
     vec3 base = uPhoto > 0.5 ? texture2D(uMap, vUv).rgb : painted();
@@ -252,19 +287,40 @@ const BALL_FRAG = `
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     vec3 air = uKind < 0.5 ? vec3(0.45, 0.65, 1.0) : base;
     col += air * rim * day * 0.7;
-    // molten: a dark crust with glowing cracks
+    // molten: dark broken rock with relief and craters, lit from one side; lava only in seas and narrow cracks
     if (uHeat > 0.0) {
-      vec3 bent = n + (vec3(noise(n * 4.0), noise(n * 4.0 + 7.0), noise(n * 4.0 + 13.0)) - 0.5) * 0.7;
-      float crack = (1.0 - abs(noise(bent * 6.0 + uT * 0.15) * 2.0 - 1.0)) * (0.35 + noise(bent * 2.5 + 3.0));
-      vec3 lava = vec3(0.1, 0.035, 0.02) + vec3(1.0, 0.36, 0.06) * pow(crack, 5.0) * 1.8 + vec3(1.0, 0.7, 0.3) * pow(noise(n * 13.0 - uT * 0.3), 6.0) * 1.6;
-      col = mix(col, lava, uHeat);
+      vec3 bent = n + (vec3(noise(n * 5.0), noise(n * 5.0 + 7.0), noise(n * 5.0 + 13.0)) - 0.5) * 0.22;
+      float land = fbm(n * 2.6);
+      float rough = fbm(n * 11.0 + 3.0);
+      float sea = smoothstep(0.39, 0.31, land);
+      // the light comes from the side on which the Sun stands, so that one half lies in shadow
+      vec3 across = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 S = normalize(across * (dot(L, across) < 0.0 ? -1.0 : 1.0) + up * 0.35 + V * 0.3);
+      // the relief: ground that rises towards the light lies in its own shadow
+      vec3 toS = normalize(S * vM);
+      toS -= n * dot(toS, n);
+      float slope = (height(n) - height(n + toS * 0.025)) / 0.025;
+      float day = dot(N, S);
+      float lit = clamp(day + slope * 0.11 * (1.0 - sea), 0.0, 1.2) * smoothstep(-0.2, 0.2, day);
+      vec3 rock = mix(vec3(0.06, 0.047, 0.042), vec3(0.36, 0.26, 0.2), smoothstep(0.32, 0.68, rough * 0.6 + land * 0.4));
+      vec3 molten = rock * (0.05 + 1.6 * lit * vec3(1.0, 0.86, 0.7));
+      float where = smoothstep(0.55, 0.4, land);
+      float glow = smoothstep(0.3, 0.68, noise(n * 6.0 + vec3(uT * 0.12)));
+      float crack = (1.0 - smoothstep(0.0, 0.09, joint(bent * 4.5))) * where * (0.25 + 0.75 * glow) + (1.0 - smoothstep(0.0, 0.06, joint(bent * 12.0 + 5.0))) * where * glow * 0.45;
+      float skin = fbm(bent * 10.0 + vec3(uT * 0.07));
+      float raft = joint(bent * 9.0 + vec3(uT * 0.03)); // (rafts of dark skin drift on the lava seas)
+      vec3 pool = mix(vec3(1.0, 0.42, 0.05), vec3(0.13, 0.02, 0.006), smoothstep(0.03, 0.2, raft) * smoothstep(0.3, 0.55, skin)) + vec3(1.0, 0.7, 0.28) * smoothstep(0.62, 0.74, skin) * 0.6;
+      pool *= 0.4 + 0.75 * fbm(bent * 17.0 - vec3(uT * 0.1)) + 0.35 * noise(bent * 47.0);
+      molten = mix(molten, pool, sea);
+      molten += (vec3(1.0, 0.27, 0.03) * crack * 1.2 + vec3(1.0, 0.72, 0.3) * pow(crack, 4.0) * 0.8) * (1.0 - sea);
+      col = mix(col, molten + vec3(0.55, 0.16, 0.05) * rim * (0.2 + lit), uHeat);
     }
     for (int i = 0; i < 4; i++) {
       if (uAge[i] < 0.0 || uAge[i] > 2.6) continue;
-      float d = acos(clamp(dot(N, uHit[i]), -1.0, 1.0));
+      float d = acos(clamp(dot(N, uHit[i]), -1.0, 1.0)) * (0.7 + 0.6 * noise(n * 7.0 + float(i))); // (ragged, not a drawn circle)
       float ring = exp(-pow((d - uAge[i] * 1.5) / 0.08, 2.0)) * exp(-uAge[i] * 1.5);
       float hot = exp(-pow(d / (0.18 + uAge[i] * 0.25), 2.0)) * exp(-uAge[i] * 1.6);
-      col += vec3(1.0, 0.72, 0.34) * ring * 1.8 + vec3(1.0, 0.86, 0.6) * hot * 2.2;
+      col += vec3(1.0, 0.55, 0.18) * ring * 1.3 + vec3(1.0, 0.86, 0.6) * hot * 2.2;
     }
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -277,7 +333,7 @@ const AIR_FRAG = `
     vec3 N = normalize(vN), V = normalize(cameraPosition - vW), L = normalize(-vW);
     float rim = smoothstep(0.0, 0.36, -dot(N, V)); // (the far side of a shell a little larger than the globe)
     float day = smoothstep(-0.35, 0.6, dot(N, L));
-    gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * pow(rim, 2.2) * (0.35 + 0.65 * day) * uShow, 1.0); // (hot, thick air of the young planet)
+    gl_FragColor = vec4(vec3(1.0, 0.42, 0.12) * pow(rim, 3.2) * (0.15 + 0.4 * day) * uShow, 1.0); // (hot, thick air of the young planet)
   }`;
 const SUN_FRAG = `
   precision highp float;
@@ -577,24 +633,32 @@ export function playSunScene({ lang, onNext, onMore }) {
   // the rocks that become the rocky planets: each flies to where its planet will be and strikes at its moment
   const rocky = worlds.filter((x) => x.w.rocky);
   const PER = 70;
-  const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
+  const rockGeo = keep(new THREE.IcosahedronGeometry(1, 3));
   {
     const p = rockGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const k = 1 + Math.sin(x * 5.1 + y * 3.3) * 0.22 + Math.sin(z * 4.7 - x * 2.2) * 0.2; // (the same for the same corner, so it stays closed)
+      // broken stone: flat breaks, lumps and pits (the same for the same corner, so it stays closed)
+      const cut = Math.min(1, 0.72 / Math.max(0.72, x * 0.8 + y * 0.6), 0.78 / Math.max(0.78, -y * 0.3 - z * 0.95));
+      const k = cut * (1 + Math.sin(x * 3.1 + y * 2.3) * 0.24 + Math.sin(z * 2.7 - x * 2.2) * 0.18 + Math.sin(x * 9.0 + z * 7.0) * Math.sin(y * 8.0 - x * 5.0) * 0.14 + Math.sin(x * 17 + y * 13) * Math.sin(z * 19 - y * 11) * 0.06);
       p.setXYZ(i, x * k, y * k, z * k);
     }
     rockGeo.computeVertexNormals();
+    const tint = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const s = Math.sin(p.getX(i) * 23.0 + p.getY(i) * 41.0 + p.getZ(i) * 31.0) * 0.5 + Math.sin(p.getY(i) * 6.0 - p.getZ(i) * 4.0) * 0.5;
+      tint.fill(0.75 + 0.3 * s, i * 3, i * 3 + 3);
+    }
+    rockGeo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
   }
-  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x2a1408 }));
+  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x0e0704, vertexColors: true }));
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, PER * rocky.length);
   rocks.frustumCulled = false;
   sky.add(rocks);
   const impacts = makeImpacts(rnd, rockGeo, phone, GREAT);
   sky.add(impacts.group);
   const sunLight = new THREE.PointLight(0xfff0dd, 3.2, 0, 0);
-  sky.add(sunLight, new THREE.AmbientLight(0x4a5570, 0.5));
+  sky.add(sunLight, new THREE.AmbientLight(0x4a5570, 0.3));
   const bits = [];
   for (let n = 0; n < rocky.length; n++) {
     for (let i = 0; i < PER; i++) {

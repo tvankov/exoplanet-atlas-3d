@@ -29,7 +29,7 @@ const THROWN_VERT = `
   varying vec3 vC;
   void main() {
     float age = uT - uWhen;
-    vec3 way = normalize(uOut * 0.9 + aDir);
+    vec3 way = normalize(uOut * 1.8 + aDir); // (a fountain out of the wound, not a ball)
     vec3 p = uAt + way * aSpeed * uR * (1.0 - exp(-age * 1.3)) * 2.4 - uOut * uR * 0.18 * age * age;
     float fade = step(0.0, age) * (1.0 - smoothstep(1.2, 2.6, age));
     vec3 col = mix(vec3(1.0, 0.9, 0.6), vec3(0.85, 0.22, 0.04), clamp(age * 0.8, 0.0, 1.0));
@@ -91,14 +91,14 @@ export function makeImpacts(rnd, rockGeo, phone, big) {
 
   // the rubble that circles with them
   const count = phone ? 520 : 800;
-  const rubbleMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x1c0e06 }));
+  const rubbleMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x0c0603, vertexColors: true }));
   const rubble = new THREE.InstancedMesh(rockGeo, rubbleMat, count);
   rubble.frustumCulled = false;
   group.add(rubble);
   const bits = Array.from({ length: count }, () => ({ r: 0.4 + rnd() * 1.4, a: rnd() * 6.2832, y: (rnd() + rnd() - 1) * 0.07, size: 0.0025 + rnd() ** 5 * 0.012, spin: rnd() * 6 }));
 
   // the great ones at the Earth
-  const bodyMat = keep(new THREE.MeshLambertMaterial({ color: 0x9a7d68, emissive: 0x6a2808 }));
+  const bodyMat = keep(new THREE.MeshLambertMaterial({ color: 0x9a7d68, emissive: 0x3a1404, vertexColors: true }));
   const thrown = (() => {
     const dir = [], speed = [], size = [], pos = [];
     for (let i = 0; i < (phone ? 260 : 420); i++) {
@@ -135,7 +135,8 @@ export function makeImpacts(rnd, rockGeo, phone, big) {
         const a = b.a + (t * 0.16) / Math.pow(b.r, 1.5);
         dummy.position.set(Math.cos(a) * b.r, b.y, Math.sin(a) * b.r);
         dummy.rotation.set(t * 1.7 + b.spin, t * 1.1 + b.spin, 0);
-        dummy.scale.setScalar(b.size * swarm * THREE.MathUtils.smoothstep(dummy.position.distanceTo(clear), R * 1.8, R * 3.2));
+        const s = b.size * swarm * THREE.MathUtils.smoothstep(dummy.position.distanceTo(clear), R * 1.8, R * 3.2);
+        dummy.scale.set(s * 1.5, s * 0.75, s);
         dummy.updateMatrix();
         rubble.setMatrixAt(i, dummy.matrix);
       });
