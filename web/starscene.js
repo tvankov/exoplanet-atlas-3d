@@ -33,10 +33,10 @@ const WORD_AT = [
   [0.6, 5.2],
   [5.6, 10.4],
   [10.8, 15.8],
-  [17.0, 21.0],
+  [20.2, 23.8], // STERN comes only when it has grown quiet
 ];
 const IGNITE = 16;
-const END_AT = 21.5; // the buttons come
+const END_AT = 23.4; // the buttons come
 
 const CSS = `
 .st-scene{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;transition:opacity .9s;animation:st-in .8s ease both}
@@ -131,6 +131,7 @@ const VOLUME_FRAG = `
     float born = smoothstep(3.5, 12.0, uT);
     float since = uT - IGN;
     float on = smoothstep(0.0, 0.5, since);
+    float clear_ = smoothstep(2.2, 4.2, since);
     float jet = smoothstep(10.2, 12.0, uT) * (1.0 - smoothstep(0.0, 1.2, since));
     vec3 starlight = mix(vec3(0.45, 0.4, 1.0), vec3(0.62, 0.85, 1.0), born) * born * (0.55 + 1.5 * on);
     float beat = 1.0 + 0.09 * sin(uT * (2.5 + born * 4.0)) * (1.0 - on);
@@ -161,13 +162,13 @@ const VOLUME_FRAG = `
         vec3 p = uEye + rd * t;
         float r = length(p);
         float st = dt * mix(0.4, 1.0, smoothstep(Rs * 1.15, Rs * 1.7, r)); // (finer steps where the star is, and only there, or they run out)
-        if (gather > 0.0 && r < Rs * (1.0 + ragged)) {
+        if (gather > 0.0 && clear_ < 1.0 && r < Rs * (1.0 + ragged)) {
           float turn = uT * 0.9 + 0.35 / (r + 0.08) * (1.0 - calm);
           float c = cos(turn), s = sin(turn);
           vec3 w = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
           float churn = noise(w * mix(9.0, 17.0, calm) + vec3(0.0, uT * 0.7, 0.0)) * 0.65 + noise(w * mix(21.0, 41.0, calm) - uT * 1.1) * 0.35;
           float edge = r - Rs * (1.0 + (churn - 0.5) * ragged * 2.4);
-          float body = (1.0 - smoothstep(-0.015, mix(0.11, 0.012, calm), edge)) * gather;
+          float body = (1.0 - smoothstep(-0.015, mix(0.11, 0.012, calm), edge)) * gather * (1.0 - clear_);
           if (body > 0.003) {
             float limb = max(0.0, dot(p / max(r, 1e-3), -rd));
             vec3 heat = mix(vec3(0.25, 0.22, 0.95), vec3(0.45, 0.72, 1.0), smoothstep(7.0, 13.0, uT));
@@ -185,12 +186,12 @@ const VOLUME_FRAG = `
           float long_ = 0.35 + 2.4 * smoothstep(0.32, 0.72, noise(p / r * 2.4 + 31.0)); // (short on one side, long on another)
           float tongue = noise(p / r * 5.5 + vec3(0.0, uT * 0.25, r * 5.0 - uT * 1.4));
           float fine_ = noise(p / r * 13.0 + vec3(r * 9.0 - uT * 2.2));
-          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / (0.075 * long_)) * (1.0 - smoothstep(0.62, 0.8, r)) * st * 34.0 * on;
+          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / (0.075 * long_)) * (1.0 - smoothstep(0.62, 0.8, r)) * st * 34.0 * on * (1.0 - clear_);
         }
         // the heart that begins to glow where the gas gathers
         col += T * mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)) * exp(-r / 0.085) * st * 5.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
         // the glow round the star shines through thin gas and is hidden by thick
-        col += T * starlight * exp(-r / size) * st * 5.0 * born;
+        col += T * starlight * exp(-r / size) * st * 5.0 * born * (1.0 - clear_);
         if (jet > 0.001) {
           float h = abs(p.y);
           vec2 axis = p.xz - 0.05 * h * vec2(sin(h * 13.0 - uT * 5.0), cos(h * 13.0 - uT * 5.0));
@@ -222,6 +223,48 @@ const VOLUME_FRAG = `
           T *= 1.0 - a;
         }
         t += st;
+      }
+    }
+    // the finished star: a sharp round ball with a seething surface, a thin bright rim, loops of gas and an uneven wreath
+    if (clear_ > 0.0) {
+      col *= mix(1.0, 0.3, clear_);
+      float RS = 0.215;
+      float away = sqrt(max(c0 - b * b, 0.0)); // (how far the ray passes from the middle)
+      vec3 nearest = normalize(uEye - rd * b);
+      float swirl = uT * 0.09;
+      float cs = cos(swirl), sn = sin(swirl);
+      // the wreath round it
+      if (away > RS * 0.96) {
+        vec3 d3 = vec3(cs * nearest.x + sn * nearest.z, nearest.y, cs * nearest.z - sn * nearest.x);
+        float out_ = away - RS;
+        float long_ = 0.3 + 2.2 * smoothstep(0.32, 0.72, noise(d3 * 2.6 + 31.0));
+        float tongue = noise(d3 * 7.0 + vec3(0.0, out_ * 4.0 - uT * 0.5, 0.0));
+        float fine_ = noise(d3 * 19.0 + vec3(out_ * 7.0 - uT * 0.8));
+        vec3 wreath = vec3(0.3, 0.58, 1.0) * (pow(tongue, 3.0) * 1.5 + pow(fine_, 4.0)) * exp(-out_ / (0.05 * long_))
+                    + vec3(0.55, 0.8, 1.0) * (exp(-out_ / 0.012) * 1.3 + exp(-out_ / 0.07) * 0.35);
+        // loops of glowing gas standing on the rim
+        float place = smoothstep(0.52, 0.74, noise(d3 * 4.0 + 61.0));
+        float thread = 1.0 - abs(2.0 * noise(d3 * 11.0 + vec3(out_ * 38.0, uT * 0.35, 0.0)) - 1.0);
+        wreath += vec3(0.7, 0.88, 1.0) * pow(thread, 7.0) * place * smoothstep(0.085, 0.0, out_) * 2.6;
+        col += wreath * clear_ * smoothstep(RS * 0.96, RS * 1.01, away);
+      }
+      if (away < RS * 1.01) {
+        vec3 n = normalize(uEye + rd * (-b - sqrt(max(RS * RS - away * away, 0.0))));
+        float facing = clamp(dot(n, -rd), 0.0, 1.0);
+        vec3 m = vec3(cs * n.x + sn * n.z, n.y, cs * n.z - sn * n.x);
+        m += (vec3(noise(m * 9.0 + uT * 0.12), noise(m * 9.0 + 9.0 - uT * 0.1), noise(m * 9.0 + 17.0)) - 0.5) * 0.07; // (the surface seethes)
+        // thousands of small bright cells with dark seams between them, as on the Sun
+        float cells = abs(2.0 * noise(m * 38.0 + vec3(0.0, uT * 0.5, 0.0)) - 1.0);
+        float grains = noise(m * 80.0 - uT * 0.7);
+        float spot = smoothstep(0.74, 0.84, noise(m * 6.5 + 77.0));
+        float hot = smoothstep(0.62, 0.86, noise(m * 9.0 + 23.0 + uT * 0.1)) * (0.4 + noise(m * 30.0));
+        float tone = 0.62 + (cells - 0.35) * 0.7 + (grains - 0.5) * 0.5 + (noise(m * 5.0 + 5.0) - 0.5) * 0.3;
+        tone = max(0.0, tone * (1.0 - spot * 0.7) + hot * 0.55) * (0.55 + 0.6 * pow(facing, 0.5));
+        vec3 surf = mix(vec3(0.05, 0.2, 0.75), vec3(0.34, 0.66, 1.0), smoothstep(0.15, 0.75, tone));
+        surf = mix(surf, vec3(0.92, 0.97, 1.0), smoothstep(0.7, 1.25, tone));
+        surf *= 0.55 + tone * 1.35;
+        surf += vec3(0.45, 0.75, 1.0) * pow(1.0 - facing, 2.5) * 1.3;
+        col = mix(col, surf, clear_ * (1.0 - smoothstep(RS * 0.985, RS * 1.008, away)));
       }
     }
     // the shock front: it races outward and out of the picture. A sharp bright rim ahead, knots and fingers of gas behind it, then darkness
@@ -307,7 +350,7 @@ const FLOW_VERT = `
     if (aKind < 0.5 && aSize > 0.2) alpha *= mix(1.0 - smoothstep(0.3, 1.15, length(p)), 1.0, all_); // (and fading away outward)
     float hit = max(since - R * 0.7, 0.0);
     p *= 1.0 + hit * (0.2 + aSeed * 0.35);
-    alpha *= exp(-hit * 0.45);
+    alpha *= exp(-hit * 0.45) * (1.0 - smoothstep(IGN + 1.0, IGN + 3.2, uT));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vA = alpha * smoothstep(0.7, 2.2, -mv.z) * uBig;
     vC = aCol;
@@ -374,7 +417,7 @@ const SHOW_FRAG = `
     float r = length(q);
     vec2 dir = q / max(r, 1e-4);
     float since = uT - IGN;
-    float on = smoothstep(0.0, 0.5, since);
+    float on = smoothstep(0.0, 0.5, since) * (1.0 - smoothstep(1.8, 3.6, since));
     vec4 vol = texture2D(uVol, vUv);
     vec3 col = vec3(0.0);
     col = col * vol.a + vol.rgb;
@@ -615,7 +658,7 @@ export function playStarScene({ lang, onNext, onMore }) {
     // one slow, steady approach, round and a little above the disk
     const go = THREE.MathUtils.smoothstep(t, 0, 20);
     const tall = innerWidth < innerHeight;
-    const far = (8.4 - 3.5 * go) * (tall ? 1 : 0.7);
+    const far = (8.4 - 3.5 * go) * (tall ? 1 : 0.7) * (1 - 0.48 * THREE.MathUtils.smoothstep(t, IGNITE + 1.6, IGNITE + 4.8));
     const hit = t - IGNITE;
     const shake = hit > 0 ? Math.exp(-hit * 2.2) * 0.012 : 0;
     const tilt = 0.52 - 0.17 * go + Math.sin(t * 53) * shake + look.pitch;
