@@ -289,6 +289,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   css.textContent = `
     .bb-film{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;opacity:1;transition:opacity .9s ease}
     .bb-film.bb-out{opacity:0}
+    .bb-film.bb-calm>*{opacity:0!important;animation:none!important;transition:opacity 1.6s ease!important}
+    .bb-film.bb-calm.bb-out{transition:opacity 2.8s ease;pointer-events:none}
     .bb-film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     .bb-film button{font:inherit;color:#fff;background:rgba(20,26,40,.55);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.5em 1em;cursor:pointer;backdrop-filter:blur(6px)}
     .bb-film button:hover{background:rgba(60,76,110,.7)}
@@ -977,8 +979,14 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     if (!soundReady || muted) return;
     const t0 = ac.currentTime;
     const out = ac.createGain();
-    out.gain.value = 1.5;
-    out.connect(A.comp);
+    out.gain.value = 1.8;
+    const limit = ac.createDynamicsCompressor(); // (the bang has its own limiter: it may be far louder than the rest without distorting at the output)
+    limit.threshold.value = -4;
+    limit.knee.value = 3;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.35;
+    out.connect(limit).connect(ac.destination);
     const send = ac.createGain();
     send.gain.value = 0.5;
     send.connect(A.verb);
@@ -992,12 +1000,61 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       return n;
     };
     const route = (node) => (node.connect(out), node.connect(send));
+    // the weight: the middle-low range pressed hard into a soft clipper. This is what small speakers (phone, laptop) can play; the very low
+    // tones below it they cannot, and without it the bang sounds like an air gun
+    {
+      const curve = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) curve[i] = Math.tanh(((i / 1023) * 2 - 1) * 3.5);
+      const boom = (at, level, len) => {
+        const n = ac.createBufferSource();
+        n.buffer = A.white;
+        n.loop = true;
+        const lp = ac.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(900, at);
+        lp.frequency.exponentialRampToValueAtTime(120, at + len);
+        lp.Q.value = 0.9;
+        const drive = ac.createGain();
+        drive.gain.value = 3.2;
+        const sh = ac.createWaveShaper();
+        sh.curve = curve;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(level, at + 0.012);
+        g.gain.setValueAtTime(level, at + 0.16);
+        g.gain.exponentialRampToValueAtTime(level * 0.3, at + len * 0.4);
+        g.gain.exponentialRampToValueAtTime(0.001, at + len);
+        n.connect(lp).connect(drive).connect(sh).connect(g);
+        route(g);
+        n.start(at, rnd() * 1.5);
+        n.stop(at + len + 0.1);
+        // the chest hit under it: a falling tone, clipped, so that its overtones are heard on small speakers too
+        const o = ac.createOscillator();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(165, at);
+        o.frequency.exponentialRampToValueAtTime(38, at + len * 0.6);
+        const od = ac.createGain();
+        od.gain.value = 2.4;
+        const osh = ac.createWaveShaper();
+        osh.curve = curve;
+        const og = ac.createGain();
+        og.gain.setValueAtTime(level * 0.8, at);
+        og.gain.exponentialRampToValueAtTime(0.001, at + len * 0.75);
+        o.connect(od).connect(osh).connect(og);
+        route(og);
+        o.start(at);
+        o.stop(at + len);
+      };
+      boom(t0, 1.0, 3.4);
+      boom(t0 + 0.24, 0.6, 2.4); // and the answers: the blast rolls back
+      boom(t0 + 0.62, 0.42, 2.6);
+    }
     // the crack: a very short, bright, loud burst
     {
       const n = noiseSrc(0.6);
       const hp = ac.createBiquadFilter();
       hp.type = "highpass";
-      hp.frequency.value = 500;
+      hp.frequency.value = 180;
       const lp = ac.createBiquadFilter();
       lp.type = "lowpass";
       lp.frequency.setValueAtTime(12000, t0);
@@ -1161,6 +1218,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   let pitch = 0;
   let grabbed = false;
   let drag = null;
+  let velYaw = 0; // (turns per second after letting go; it dies down in one to three seconds)
+  let velPitch = 0;
   let last = performance.now();
   let raf = 0;
   let ended = false;
@@ -1417,6 +1476,14 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     const prev = t;
     t += dt * (t < 4.4 ? 0.7 : t > 18.8 && t < 28.2 ? 1.4 : 1);
     if (grabbed && t > HOLD_AT) t = HOLD_AT;
+    if (!drag && (velYaw || velPitch)) {
+      yaw += velYaw * dt;
+      pitch = Math.max(-1.4, Math.min(1.4, pitch + velPitch * dt));
+      const k = Math.exp(-dt * 1.5);
+      velYaw *= k;
+      velPitch *= k;
+      if (Math.hypot(velYaw, velPitch) < 0.03) velYaw = velPitch = 0;
+    }
     if (t >= FILM_LENGTH) return end("done");
     dragEl.classList.toggle("bb-on", !GALAXY_END && !grabbed && t >= DRAG_FROM);
     dispatchCues(prev, t);
@@ -1453,7 +1520,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
   root.addEventListener("pointerdown", firstTap, { once: false });
   root.addEventListener("pointerdown", (e) => {
     if (GALAXY_END || t < DRAG_FROM || e.target.closest("button")) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vx: 0, vy: 0 };
+    velYaw = velPitch = 0; // (a finger on the picture stops it)
     root.setPointerCapture?.(e.pointerId);
   });
   root.addEventListener("pointermove", (e) => {
@@ -1468,10 +1536,23 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     }
     yaw -= dx * 0.006;
     pitch = Math.max(-1.4, Math.min(1.4, pitch - dy * 0.005));
+    const sec = Math.max(0.008, (e.timeStamp - drag.at) / 1000);
+    drag.vx = 0.6 * ((-dx * 0.006) / sec) + 0.4 * drag.vx;
+    drag.vy = 0.6 * ((-dy * 0.005) / sec) + 0.4 * drag.vy;
+    drag.at = e.timeStamp;
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
-  for (const type of ["pointerup", "pointercancel"]) root.addEventListener(type, () => (drag = null));
+  for (const type of ["pointerup", "pointercancel"]) {
+    root.addEventListener(type, (e) => {
+      if (drag && e.timeStamp - drag.at < 120) {
+        // let go while moving: the web keeps turning on its own
+        velYaw = Math.max(-3.5, Math.min(3.5, drag.vx));
+        velPitch = Math.max(-2, Math.min(2, drag.vy));
+      }
+      drag = null;
+    });
+  }
   const onKey = (e) => {
     if (e.key === "Escape") end("skip");
     else if (!soundReady && e.key.length === 1) wake();
@@ -1497,32 +1578,49 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     } catch {}
   };
   window.addEventListener("pagehide", leave);
+  // the end: at the natural end (or "Continue") calmly, first to black, then the first screen comes up slowly behind it; a skip stays quick
   function end(why) {
     if (ended) return;
     ended = true;
     cancelAnimationFrame(raf);
-    root.classList.add("bb-out");
+    const calm = why === "done" || (why === "skip" && grabbed);
+    root.classList.add(calm ? "bb-calm" : "bb-out");
     if (soundReady) {
       master.gain.cancelScheduledValues(ac.currentTime);
-      master.gain.setTargetAtTime(0, ac.currentTime, 0.12);
+      master.gain.setTargetAtTime(0, ac.currentTime, calm ? 0.45 : 0.12);
     }
-    setTimeout(() => {
+    const free = () => {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pagehide", leave);
       stopMem();
-      for (const o of [infGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
-      for (const m of [inf, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
+      for (const o of [infGeo, debGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
+      for (const m of [inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
+    };
+    const gone = () => {
       try {
         ac?.close();
       } catch {}
       root.remove();
       css.remove();
-      onEnd?.(why);
-    }, 950);
+    };
+    setTimeout(
+      () => {
+        free(); // (the film's graphics memory is given back before the first screen is built)
+        if (!calm) gone();
+        else canvas.remove();
+        onEnd?.(why);
+        if (!calm) return;
+        setTimeout(() => {
+          root.classList.add("bb-out");
+          setTimeout(gone, 2900);
+        }, 900);
+      },
+      calm ? 1700 : 950
+    );
   }
 
   if (reduced) {
