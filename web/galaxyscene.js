@@ -165,6 +165,7 @@ const VOLUME_FRAG = `
 // the stars: each has its place in a first cluster and its place in the finished spiral, and finds its way from the one to the other
 const STAR_VERT = `
   uniform float uT, uRot, uH, uDim, uGas;
+  uniform float uNear; // (0 but in the flight of the next scene: coming close, the stars stay small and sharp)
   attribute float aSize, aSeed, aGold;
   attribute vec3 aCol, aOwn, aEnd;
   varying vec3 vC;
@@ -189,7 +190,8 @@ const STAR_VERT = `
     vec3 last_ = mix(aCol * 1.35, vec3(1.0, 0.7, 0.36) * dot(aOwn, vec3(0.333)) * 0.6, aGold);
     vC = mix(aOwn, last_, f) * born * uDim * mix(1.0, flare, step(0.8, fract(aSeed * 3.0)));
     float big_ = uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5);
-    gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, 12.0);
+    gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, mix(12.0, 5.0, uNear));
+    vC *= 1.0 + uNear * 3.0;
     if (uGas > 0.5) {
       // a few of them carry a soft cloud of gas with them
       vC *= 0.07 * (1.0 - smoothstep(12.4, 14.6, uT));
@@ -199,7 +201,7 @@ const STAR_VERT = `
   }`;
 // fine stars far out along the arms, where the gas reaches further than the stars of the two galaxies; they come when the arms have formed
 const OUTER_VERT = `
-  uniform float uT, uRot, uH;
+  uniform float uT, uRot, uH, uNear;
   attribute float aSize, aSeed;
   attribute vec3 aCol;
   varying vec3 vC;
@@ -209,7 +211,8 @@ const OUTER_VERT = `
     float R = position.x * mix(0.82, 1.0, born), A = position.y + uRot - (1.0 - born) * 0.5;
     vec4 mv = modelViewMatrix * vec4(cos(A) * R, position.z, sin(A) * R, 1.0);
     vC = aCol * born;
-    gl_PointSize = clamp(aSize * 1.1 * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.0, 9.0);
+    gl_PointSize = clamp(aSize * 1.1 * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.0, mix(9.0, 4.0, uNear));
+    vC *= 1.0 + uNear * 2.0;
     gl_Position = projectionMatrix * mv;
   }`;
 const STAR_FRAG = `
@@ -394,6 +397,7 @@ function makeOuter(rnd, gauss, phone) {
 // The last picture of this scene, still alive, for the scene that follows (sunscene.js): the same gas, the same places of the stars.
 export const END_T = 22.6;
 export function galaxyEnd(renderer, phone) {
+  const near_ = { value: 0 };
   let seed = 11;
   const data = new Uint8Array(256 * 256 * 4);
   for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;
@@ -417,8 +421,8 @@ export function galaxyEnd(renderer, phone) {
   const starGeo = geoOf(bag, count), outerGeo = geoOf(far_, many);
   const T = { value: END_T }, rot = { value: 0 }, H = { value: 800 };
   const add = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, ...add });
-  const outerMat = new THREE.ShaderMaterial({ vertexShader: OUTER_VERT, fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H }, ...add });
+  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 }, uNear: near_ }, ...add });
+  const outerMat = new THREE.ShaderMaterial({ vertexShader: OUTER_VERT, fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uNear: near_ }, ...add });
   const sky = new THREE.Scene();
   for (const [g, m] of [[starGeo, starMat], [outerGeo, outerMat]]) {
     const points = new THREE.Points(g, m);
@@ -429,7 +433,7 @@ export function galaxyEnd(renderer, phone) {
   const uStar = { value: new THREE.Vector2(0.5, 0.57) };
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
-  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: fix(SHOW_FRAG).replace("uniform float uT, uAspect;", "uniform float uT, uAspect, uDim;").replace("gl_FragColor = vec4(col, 1.0);", "gl_FragColor = vec4(col * uDim, 1.0);"), uniforms: { uT: T, uAspect: { value: 1 }, uDim: { value: 1 }, uStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: fix(SHOW_FRAG).replace("uniform float uT, uAspect;", "uniform float uT, uAspect, uDim, uNear;").replace("gl_FragColor = vec4(col, 1.0);", "gl_FragColor = vec4(col * uDim * (1.0 - 0.55 * uNear), 1.0);") /* (near by, the soft gas would be nothing but smears) */, uniforms: { uT: T, uAspect: { value: 1 }, uDim: { value: 1 }, uNear: near_, uStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
   const quad = new THREE.Mesh(geo, volMat);
   quad.frustumCulled = false;
@@ -443,7 +447,8 @@ export function galaxyEnd(renderer, phone) {
     return out.set(Math.cos(A) * R, 0, Math.sin(A) * R);
   };
   // eye: where the viewer is; look: what is in the middle of the picture; dim: how bright all of it is
-  const draw = ({ age, eye, look, up, fine, dim }) => {
+  const draw = ({ age, eye, look, up, fine, dim, near = 0 }) => {
+    near_.value = near;
     const w = Math.round(innerWidth * fine), h = Math.round(innerHeight * fine);
     if (target.width !== w || target.height !== h) target.setSize(w, h);
     rot.value = (END_T + age - 16) * 0.09;

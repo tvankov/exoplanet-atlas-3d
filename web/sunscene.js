@@ -731,7 +731,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       at.set(0, 0, 0).lerp(home, smooth(u, 0.0, 0.45)); // (our place goes to the middle first, then we fly at it)
       const near = Math.pow(u, 1.5);
       view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.12 / fit, near), tall ? -0.55 : -0.15);
-      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 1.7, 2.7) });
+      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 2.0, 2.8), near: smooth(t, 0.6, 1.7) });
       mark.copy(home).project(galaxy.camera);
       wayX = (mark.x + 1) * 50;
       wayY = (1 - mark.y) * 50;
@@ -743,9 +743,9 @@ export function playSunScene({ lang, onNext, onMore }) {
     }
 
     // --- the dive into our arm, between the stars and past the dust, slowing as our cloud comes up
-    if (t > 1.3 && t < 5.6) {
+    if (t > 1.1 && t < 5.6) {
       const out = 1 - smooth(t, 4.3, 5.5);
-      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), stars: smooth(t, 1.6, 2.6) * out, clouds: smooth(t, 2.3, 3.3) * out, angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
+      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), stars: smooth(t, 1.1, 2.0) * out, clouds: smooth(t, 1.6, 2.6) * out, blue: 1 - smooth(t, 1.9, 3.7), angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
       renderer.render(dive_.scene, dive_.camera);
       renderer.clearDepth();
     }
@@ -837,7 +837,7 @@ export function playSunScene({ lang, onNext, onMore }) {
 
     mark.copy(earthAt).project(camera);
     here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
-    const dark = smooth(t, 0.5, 1.3) * (1 - smooth(t, 1.9, 2.7));
+    const dark = 0.7 * smooth(t, 0.5, 1.2) * (1 - smooth(t, 1.3, 2.0));
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
