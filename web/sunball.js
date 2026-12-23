@@ -127,8 +127,8 @@ const BURST_VERT = `
     float out_ = 1.0 + aSeed.y * 2.8 * (1.0 - exp(-max(age, 0.0) * 0.42));
     vec4 mv = modelViewMatrix * vec4(way * out_ * uR, 1.0);
     float fade = smoothstep(0.0, 0.5, age) * (1.0 - smoothstep(2.6, 5.6, age));
-    vC = mix(vec3(1.0, 0.86, 0.45), vec3(0.9, 0.18, 0.02), smoothstep(0.3, 3.2, age)) * fade * uForm * 0.9;
-    gl_PointSize = fade * uForm > 0.004 ? clamp(aSeed.z * uR * (1.0 + age * 0.35) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 40.0) : 0.0;
+    vC = mix(vec3(1.0, 0.55, 0.12), vec3(0.5, 0.06, 0.005), smoothstep(0.2, 2.6, age)) * fade * uForm * 0.55;
+    gl_PointSize = fade * uForm > 0.004 ? clamp(aSeed.z * 0.45 * uR * (1.0 + age * 0.35) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 16.0) : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
 const DOT_FRAG = `precision highp float; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * pow(max(0.0, 1.0 - d), 1.7), 1.0); }`;

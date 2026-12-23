@@ -133,6 +133,15 @@ const DISK_FRAG = `
           own = mix(own, vec3(0.34, 0.36, 0.46), smoothstep(2.3, 3.7, r));
           own = mix(own, vec3(0.55, 0.2, 0.22), smoothstep(0.55, 0.8, noise(q * 1.7 + 11.0)) * 0.5); // (wisps of dusky red)
           float lit = 0.22 + 0.95 / (0.35 + r * r);
+          // once the Sun is alight, the smoke round it is dark, thin and red-brown, so that the Sun stands out of it
+          float near = smoothstep(9.6, 11.2, uT) * (1.0 - smoothstep(1.0, 2.7, r));
+          float veil = 1.0;
+          if (near > 0.001) {
+            veil = pow(1.0 - abs(noise(q * vec3(3.5, 9.0, 3.5) + noise(q * 2.0 + 5.0) * 3.0) * 2.0 - 1.0), 4.0);
+            d *= mix(1.0, 0.12 + 1.1 * veil, near);
+            lit = mix(lit, 0.2 + 0.35 * veil, near);
+            own = mix(own, vec3(0.62, 0.15, 0.03), near);
+          }
           // the edge where the wind pushes glows
           float front = exp(-pow((r - wind - 0.25) / 0.16, 2.0)) * step(0.02, wind);
           vec3 glow = own * lit * (0.35 + 1.3 * clumps) * mix(0.55, 1.0, flat_) + vec3(1.0, 0.72, 0.4) * front * 1.6;
@@ -146,7 +155,8 @@ const DISK_FRAG = `
     // the young Sun's light round the middle
     float away = sqrt(max(c0 - b * b, 0.0));
     float lit = 0.15 * smoothstep(5.2, 7.0, uT) + 0.85 * smoothstep(8.4, 9.8, uT);
-    col += vec3(1.0, 0.7, 0.36) * (exp(-away / 0.13) * 0.75 + exp(-away / 0.55) * 0.16) * lit * (1.0 + 1.4 * exp(-pow((uT - 9.3) / 0.4, 2.0)) + 0.6 * exp(-pow((uT - 15.4) / 0.7, 2.0)));
+    float clear_ = smoothstep(9.8, 11.4, uT); // (the wide glow draws in once the flash is over)
+    col += vec3(1.0, 0.7, 0.36) * (exp(-away / 0.13) * mix(0.75, 0.5, clear_) + exp(-away / 0.55) * mix(0.16, 0.035, clear_)) * lit * (1.0 + 1.4 * exp(-pow((uT - 9.3) / 0.4, 2.0)) + 0.6 * exp(-pow((uT - 15.4) / 0.7, 2.0)));
     float m = max(max(col.r, col.g), col.b);
     float to = 1.0 - exp(-m * 1.25);
     col *= to / max(m, 1e-4);
@@ -173,6 +183,7 @@ const GRAIN_VERT = `
     float wind = smoothstep(15.0, 18.6, uT) * 5.0;
     float keep = mix(1.0 - smoothstep(r0 - 0.1, r0 + 0.2, wind), 1.0, aStay);
     float quiet = 1.0 - 0.45 * smoothstep(19.0, 22.0, uT);
+    quiet *= 1.0 - 0.7 * smoothstep(9.6, 11.2, uT) * (1.0 - smoothstep(0.9, 2.4, r));
     vC = aCol * keep * quiet * smoothstep(4.2, 6.0, uT);
     gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.3), 1.0, 7.0);
     gl_Position = projectionMatrix * mv;

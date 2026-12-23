@@ -50,7 +50,8 @@ const FOG_VERT = `
     float a = aSeed.y + uT * 0.035 / (aSeed.x + 0.4);
     vec4 mv = modelViewMatrix * vec4(cos(a) * aSeed.x, aSeed.z, sin(a) * aSeed.x, 1.0);
     vOff = vec2(fract(aSeed.y * 7.13), fract(aSeed.y * 3.71));
-    vC = vec4(aCol, uOn * smoothstep(0.15, 0.9, -mv.z));
+    float near = smoothstep(9.6, 11.2, uT) * (1.0 - smoothstep(0.9, 2.3, aSeed.x)); // (dark near the lit Sun)
+    vC = vec4(aCol * (1.0 - 0.6 * near), uOn * smoothstep(0.15, 0.9, -mv.z));
     gl_PointSize = uOn > 0.004 ? clamp(aSeed.w * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 420.0) : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
