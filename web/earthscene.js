@@ -286,7 +286,7 @@ const curve = (points) => (x) => {
 };
 // how far off the eye is (1: the Earth fills most of the width)
 const farAt = curve([[0, 1.05], [2.5, 1.55], [5.5, 1.45], [8.5, 2.15], [11, 2.15], [14.5, 1.12], [22, 1.05], [23.5, 1.02], [DIVE_IN + 0.6, 0.5], [DIVE_OUT - 0.8, 0.62], [36, 1.08], [45, 1.04], [60, 1.0]]);
-const moltenAt = curve([[0, 1], [5, 0.92], [6.5, 1], [11, 0.85], [14, 0.3], [17.5, 0.04], [20, 0]]);
+const moltenAt = curve([[0, 0.3], [13, 0.3], [15, 0.2], [17.5, 0.04], [20, 0]]); // (of our own globe: the glowing one is that of the scene "Sonne")
 const seaAt = curve([[16.5, 0], [19, 0.35], [23, 0.92], [26, 1]]);
 const cloudAt = curve([[11, 0], [13.5, 1], [18, 1], [22, 0.55], [26, 0.45], [33, 0.5], [39, 0.75], [45, 0.8]]);
 const stormAt = curve([[11.5, 0], [13.5, 1], [17.5, 0.9], [20, 0]]);
@@ -514,9 +514,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   halo.renderOrder = 4;
   frame.add(halo);
 
-  const theiaU = globe({ uSeed: { value: 9.3 } });
-  const theia = new THREE.Mesh(ball, globeMat(theiaU, 4));
-  frame.add(theia);
+  // the glowing Earth and the body that strikes it are those of the scene "Sonne" (collision.js), with their own rock and lava
+  let young = null, body = null;
 
   const moonU = { uForm: { value: 0 }, uHot: { value: 1 }, uL, uMoon: moonMap };
   const moon = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: GLOBE_VERT, fragmentShader: MOON_FRAG, uniforms: moonU })));
@@ -620,6 +619,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   return {
     words: tx.words,
     texts: tx,
+    borrow: (hero) => ({ young, small: body } = hero),
     END: END_AT + LEAD,
     sound: makeSound,
     // e: seconds since the scene began. The camera of the Sun's last picture (eye, at, up) is taken and led on to our planet
@@ -660,7 +660,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       frame.rotation.y = yawBase;
       frame.updateMatrixWorld();
 
-      earthU.uAlpha.value = smooth(e, 0.4, 2.8); // (it takes the place of the young globe without a jump)
+      earthU.uAlpha.value = smooth(t, 13, 16.5); // (only when the lava has gone does it take the place of the young globe)
+      earth.visible = earthU.uAlpha.value > 0.001;
       earthU.uT.value = e;
       earthU.uMolten.value = moltenAt(s);
       earthU.uSea.value = seaAt(s);
@@ -675,18 +676,28 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       earthU.uHit.value.copy(hitDir).applyQuaternion(back.copy(earth.quaternion).invert());
       haloU.uShow.value = earthU.uAlpha.value * (1 - 0.5 * earthU.uStorm.value);
 
-      // Theia: seen from far off, on a bent path, ever faster, and into the Earth
-      theia.visible = age < 0.9 && e > 1.5;
-      if (theia.visible) {
+      // the wound and the ring of the blow on the glowing Earth; our cooled globe takes its place only when the lava has gone
+      const hot = earthU.uHot.value;
+      young.u.uHit.value.copy(hitDir).applyQuaternion(frame.quaternion);
+      young.u.uWound.value = 0.45 * hot; // (so that its rock is still seen)
+      young.u.uWave.value = earthU.uWave.value;
+      young.u.uCool.value = 0.6 + 0.4 * smooth(t, 10, 15);
+      young.mesh.visible = earthU.uAlpha.value < 0.999;
+      // Theia: the body that struck Jupiter, seen from far off, on a bent path, ever faster, and into the Earth
+      body.mesh.visible = age < 0.9 && e > 1.5;
+      if (body.mesh.visible) {
         const come = Math.min(1, Math.max(0, (t + 3.5) / (HIT + 3.5)));
         const gap = age < 0 ? 1.53 + 3.4 * (1 - come ** 2) : 1.53 - 1.25 * (1 - Math.exp(-age * 3.2));
         from.copy(hitDir).addScaledVector(aside, -0.55 * (1 - come) ** 1.5).normalize();
-        theia.position.copy(from).multiplyScalar(gap);
-        theia.scale.setScalar(0.53 * smooth(e, 1.5, 3) * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (about as large as Mars: 0.53; it goes under in the Earth)
-        theia.rotation.set(0.6 + e * 0.2, 4 + e * 0.3, 0.3);
-        theiaU.uT.value = e;
-        theiaU.uHot.value = 0.9 * smooth(t, HIT - 1.2, HIT); // (torn and heated by the pull before it strikes)
-        theiaU.uHit.value.set(0, -1, 0);
+        frame.localToWorld(body.mesh.position.copy(from).multiplyScalar(gap));
+        body.mesh.scale.setScalar(R * 0.53 * smooth(e, 1.5, 3) * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (about as large as Mars: 0.53; it goes under in the Earth)
+        body.mesh.rotation.set(0.6 + e * 0.2, 4 + e * 0.3, 0.3);
+        body.u.uTime.value = e;
+        body.u.uShow.value = 1;
+        body.u.uCool.value = 0;
+        body.u.uRim.value = 0;
+        body.u.uWound.value = 0.8 * smooth(t, HIT - 1.2, HIT); // (torn and heated by the pull before it strikes)
+        body.u.uHit.value.copy(hitDir).applyQuaternion(frame.quaternion).negate();
       }
       hitAt.copy(hitDir).multiplyScalar(1.06);
       frame.localToWorld(q.copy(hitAt));

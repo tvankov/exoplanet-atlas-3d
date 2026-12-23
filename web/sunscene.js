@@ -1255,7 +1255,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
         j.uniforms.uAlpha.value = done;
         j.uniforms.uDone.value = j.uniforms.uFinish.value = 1;
         j.uniforms.uSoft.value = 0;
-        hero.settle(done, smooth(sec, 0.4, 2.8), calm, j.clear ?? 1);
+        hero.settle(done, 0, calm, j.clear ?? 1); // (the young globe is the story's now)
         story.update(sec);
       }
       renderer.render(sky, camera);
@@ -1305,6 +1305,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
   // the great blow is worked out piece by piece while the scene begins
   const hero = makeCollision(renderer, phone);
   const giants = makeGiants(phone);
+  story?.borrow(hero);
   const ignition = makeIgnition(phone);
   sky.add(hero.group, giants.group, ignition.group);
   ignition.warm(renderer);

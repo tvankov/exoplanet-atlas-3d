@@ -225,7 +225,7 @@ const BALL_FRAG = `
   uniform sampler2D uRock, uLava;
   uniform vec2 uTexel;
   uniform vec3 uSun, uFill, uHit;
-  uniform float uTime, uCool, uWound, uShow, uBand, uRim;
+  uniform float uTime, uCool, uWound, uShow, uBand, uRim, uWave; // (uWave: seconds since a ring of the blow set out, see earthscene.js)
   uniform sampler2D uBandMap;
   uniform vec3 uKey; // (the side the light comes from)
   void main(){
@@ -267,6 +267,7 @@ const BALL_FRAG = `
     // where the body stands in the planet: a seam of white-hot rock, and glow running out of it
     float seam = length(N-uHit) + (rock.a-0.6)*0.16 + 0.015*sin(uTime*2.0+rock.a*30.0);
     col += step(0.01,uRim)*uWound*(vec3(3.2,1.7,0.6)*exp(-pow((seam-uRim)/0.06,2.0)) + vec3(1.5,0.42,0.05)*exp(-pow((seam-uRim)/0.22,2.0))*(0.4+rock.a*0.9));
+    if(uWave>0.0){ float a = acos(clamp(dot(N,uHit),-1.0,1.0))*(0.85+0.3*rock.a); col += vec3(2.4,1.1,0.3)*exp(-pow((a-uWave*1.5)/0.11,2.0))*exp(-uWave*0.9); }
     float edge = 1.0-max(dot(N,V),0.0);
     col += vec3(1.0,0.5,0.2)*pow(edge,4.0)*smoothstep(-0.35,0.45,side)*2.6*(1.0-0.9*uBand);
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
@@ -416,7 +417,7 @@ export function makeCollision(renderer, phone) {
   const shell = keep(new THREE.SphereGeometry(1.26, 48, 32));
   const sunAt = new THREE.Vector3(), fill = new THREE.Vector3();
   const world = () => {
-    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture }, uKey: { value: new THREE.Vector3(-1, 0, 0) } };
+    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uWave: { value: 0 }, uBandMap: { value: maps[3].texture }, uKey: { value: new THREE.Vector3(-1, 0, 0) } };
     const mesh = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms: u })));
     const air = new THREE.Mesh(shell, keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: u.uSun, uShow: u.uShow }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     mesh.add(air);
@@ -494,6 +495,9 @@ export function makeCollision(renderer, phone) {
 
   return {
     group,
+    // (the scene "Erde" takes these two on: the young Earth and the body that struck Jupiter)
+    young,
+    small,
     get ready() {
       return part >= maps.length;
     },
