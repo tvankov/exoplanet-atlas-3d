@@ -21,7 +21,7 @@ const TEXT = {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
-    young: "Künstlerische Freiheit: Wie diese Planeten jung aussahen, weiß niemand.",
+    young: "Künstlerische Freiheit: Wie sie jung aussahen, weiß niemand. Riesenplaneten verkleinert.",
     worlds: ["Merkur", "Venus", "Erde", "Mars", "Jupiter", "Saturn", "Uranus", "Neptun"],
     ignite: "Künstlerische Freiheit: Die Sonne zündete nicht mit einem Knall. Ihr Wind räumte das Gas erst über Millionen Jahre weg.",
     jupiter: "Künstlerische Freiheit: Jupiter ist ein Gasplanet ohne feste Oberfläche. Wie er glühte und aussah, ist erdacht.",
@@ -39,7 +39,7 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
-    young: "Artistic freedom: nobody knows what these worlds looked like when young.",
+    young: "Artistic freedom: nobody knows how they looked when young. Giant planets shown smaller.",
     worlds: ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
     ignite: "Artistic freedom: the Sun did not light with a bang. Its wind took millions of years to clear the gas.",
     jupiter: "Artistic freedom: Jupiter is a gas giant with no solid ground. How it glowed and looked is imagined.",
@@ -1109,7 +1109,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       passing = -1;
       const flown = beforeFlight(clock) - FLY_AT;
       if (flown > 0) {
-        const nearBy = (i) => (i === 5 ? atS * 0.94 : i === 2 ? atE : (WORLDS[i].size * 1.25) / (narrow * 0.55));
+        // the small worlds as large to each other as they truly are (by diameter, the Earth 1): Mercury 0.38, Venus 0.95, Mars 0.53.
+        // Neptune (truly 3.9) only twice the Earth, or the others would be dots
+        const TRUE = [0.38, 0.95, 1, 0.53, 0, 0, 0, 2];
+        const nearBy = (i) => (i === 5 ? atS * 0.94 : i === 2 ? atE : (atE * 1.25 * WORLDS[i].size) / (WORLDS[2].size * TRUE[i]));
         let leg = 0, before = 0;
         while (leg < FLY.length - 1 && flown > before + FLY[leg]) before += FLY[leg++];
         const u = Math.min(1, (flown - before) / FLY[leg]);
