@@ -3,6 +3,7 @@
 // while the scene begins; so is the sheet of thrown-out rock. Glow, drops, stones and the ring of rubble are laid over the picture
 // where the worlds stand in it. An artist's picture, and Jupiter least of all looked so: it has no solid ground.
 import * as THREE from "three";
+import { makeBurst } from "./burst.js";
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 // the moment of the blow; when the worlds come into the picture; when the two have become one
@@ -448,6 +449,11 @@ export function makeCollision(renderer, phone) {
   big.u.uBand.value = 1;
   const debris = makeDebris(phone, keep);
   group.add(debris.mesh);
+  // the fire and the smoke of the blow
+  const burst = makeBurst(phone ? { fire: 60, smoke: 90, sparks: 80, long: 7.5 } : { fire: 90, smoke: 130, sparks: 130, long: 7.5 }, 17);
+  group.add(burst.points);
+  const blowAt = new THREE.Vector3();
+  trash.push(burst);
 
   // what is laid over the picture
   const scene = new THREE.Scene();
@@ -585,6 +591,9 @@ export function makeCollision(renderer, phone) {
       }
       hitAt.copy(earth).addScaledVector(axis, R * 1.02);
       debris.update(t, since, earth, R, axis, sunAt, big.mesh.visible);
+      // (a little towards the watcher: at the very place of the blow it would be hidden inside the body)
+      blowAt.copy(camera.position).sub(hitAt).normalize().multiplyScalar(R * 0.48).add(hitAt);
+      burst.update(big.mesh.visible ? since : -1, blowAt, R * 0.62, axis, renderer.domElement.height);
     },
     // and lay the glow, the drops and the rubble over the picture
     draw(t, camera) {
