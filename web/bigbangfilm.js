@@ -6,6 +6,7 @@
 // glowing points drawn by shaders: a phone gets fewer points, no smoothing, and a lower pixel ratio. The sound is made here with Web Audio
 // (a drone, noise, the flash, bells for the first stars); a browser allows it only after a tap, so the film starts without it and the first tap
 // brings it in (the sound follows the picture: it is steered by the film time, not scheduled).
+import { createTitle, WORDS } from "./bigbangtitle.js";
 import * as THREE from "three";
 import { memWatch } from "./memlog.js";
 
@@ -489,6 +490,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-film button{font:inherit;color:#fff;background:rgba(20,26,40,.55);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.5em 1em;cursor:pointer;backdrop-filter:blur(6px)}
     .bb-film button:hover{background:rgba(60,76,110,.7)}
     .bb-film{touch-action:none}
+    .bb-film canvas.bb-title{position:absolute;inset:auto 0 calc(max(88px,env(safe-area-inset-bottom) + 82px)) 0;width:100%;height:260px;pointer-events:none}
+    .bb-film .bb-text{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .bb-drag{position:absolute;left:0;right:0;top:max(70px,calc(env(safe-area-inset-top) + 56px));text-align:center;font-size:14px;letter-spacing:.06em;color:#cfe3ff;text-shadow:0 0 12px #000;opacity:0;transition:opacity .8s;pointer-events:none}
     .bb-drag.bb-on{opacity:.9}
     .bb-skip.bb-next{border-color:#cfe3ff;background:rgba(120,160,220,.35)}
@@ -539,7 +542,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const dragEl = document.createElement("div");
   dragEl.className = "bb-drag";
   dragEl.textContent = tx.drag;
-  root.append(canvas, skip, soundBtn, pointEl, grow, text, timeEl, bar, note, dragEl);
+  const title = createTitle(lang); // (the big words; the sentence element stays for screen readers only)
+  root.append(canvas, title.canvas, skip, soundBtn, pointEl, grow, text, timeEl, bar, note, dragEl);
   document.head.append(css);
   document.body.append(root);
 
@@ -1021,6 +1025,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     px.value = pixelRatio * (h / 900) * (phone ? 1.15 : 1);
   };
   window.addEventListener("resize", resize);
+  window.addEventListener("resize", title.resize);
   resize();
 
   // ---- the sound
@@ -1762,9 +1767,11 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     for (let i = 0; i < SCENES.length; i++) if (t >= SCENES[i][0] && t < SCENES[i][1]) k = i;
     if (k !== sceneShown) {
       sceneShown = k;
-      if (k >= 0) text.textContent = tx.scenes[k];
+      const words = (WORDS[lang] ?? WORDS.en)[k];
+      if (k >= 0) text.textContent = words ? words.join(": ") : tx.scenes[k];
       text.classList.toggle("bb-on", k >= 0);
     }
+    title.draw(t, k, k >= 0 ? SCENES[k][0] : 0, k >= 0 ? SCENES[k][1] : 0);
   };
 
   function frame(now) {
@@ -1894,6 +1901,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     const free = () => {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", title.resize);
+      title.canvas.width = title.canvas.height = 1;
       window.removeEventListener("pagehide", leave);
       stopMem();
       for (const o of [infGeo, debGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
