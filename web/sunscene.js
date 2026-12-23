@@ -65,7 +65,7 @@ const WORLDS = [
   { r: 1.1, size: 0.108, at: 0.9, map: "textures/earth_day_4k.jpg", from: 15.0, to: 18.9, kind: 0, rocky: true },
   { r: 1.42, size: 0.078, at: 4.0, map: "textures/mars.jpg", from: 17.0, to: 18.8, kind: 0, rocky: true },
   { r: 2.05, size: 0.215, at: 1.9, map: "textures/jupiter.jpg", from: 10.4, to: 13.0, kind: 0 },
-  { r: 2.65, size: 0.175, at: 5.0, map: null, from: 11.1, to: 13.7, kind: 2 },
+  { r: 2.65, size: 0.175, at: 5.85, map: null, from: 11.1, to: 13.7, kind: 2 },
   { r: 3.18, size: 0.118, at: 3.3, map: null, from: 11.8, to: 14.3, kind: 3 },
   { r: 3.66, size: 0.114, at: 0.3, map: null, from: 12.4, to: 14.8, kind: 4 },
 ];
@@ -458,7 +458,7 @@ const SLOW = 0;
 // From Jupiter on the eye goes once round the whole system in one calm turn: past Saturn, out until all of it is seen, round to the far
 // side and on, and down to the Earth. While it is out there the scene's own time runs very slowly, so that everything timed after it
 // comes as before.
-const FLY_AT = 27.6, FLY = 16, TURN_AT = 20.4; // (the flight out and back; and the moment the turning starts)
+const FLY_AT = 27.6, FLY = 18, TURN_AT = 28.0; // (the flight out and back; and the moment the turning starts)
 const FLY_ALL = FLY, RAMP = 1.5, HOLD = 0.92;
 const ramped = (x) => (x <= 0 ? 0 : x >= RAMP ? x - RAMP / 2 : RAMP * ((x / RAMP) ** 3 - (x / RAMP) ** 4 / 2));
 const beforeFlight = (clock) => {
@@ -994,7 +994,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
   };
   const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [28, 0.2], [32, -0.2], [45, -0.5]]);
-  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.26], [25.5, 0.66], [32, 0.42], [45, 0.42]]);
+  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.24], [25.5, 0.3], [32, 0.36], [45, 0.42]]);
   const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
   const ease = (a, b, x) => {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -1110,17 +1110,15 @@ export function playSunScene({ lang, onNext, onMore }) {
         const u = Math.min(1, flown / FLY);
         const out = ease(0.14, 0.55, u), outFar = ease(0, 0.38, u), back = ease(0.48, 0.9, u), backFar = ease(0.56, 1, u);
         at.lerp(mark2.set(0, 0, 0), out).lerp(earthAt, back);
-        const wide = Math.log(all * 0.92);
+        const wide = Math.log(all * 0.66);
         far = Math.exp(Math.log(far) + (wide - Math.log(far)) * outFar);
         far = Math.exp(Math.log(far) + (Math.log(atE) - Math.log(far)) * backFar) * (1 - 0.07 * smooth(t, 30.5, 45));
         toE = back;
       }
       // one whole turn about it all, without a halt, so that at the end the Earth lies as before
       const turned = Math.min(1, Math.max(0, (beforeFlight(clock) - TURN_AT) / (FLY_AT + FLY - TURN_AT)));
-      const spin = -2 * Math.PI * (turned - (0.7 * Math.sin(2 * Math.PI * turned)) / (2 * Math.PI));
-      // (from higher up in the middle of the way, so that the rings of the orbits open)
-      const high = flown > 0 ? 0.38 * Math.sin(Math.PI * ease(0, 1, flown / FLY)) : 0;
-      view(at, roundAt(t) + spin + look.yaw, tiltAt(t) + high + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
+      const spin = -2 * Math.PI * (turned - (0.45 * Math.sin(2 * Math.PI * turned)) / (2 * Math.PI));
+      view(at, roundAt(t) + spin + look.yaw, tiltAt(t) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
       // at the end the Earth stands above the buttons
       if (toE > 0) {
         stop.set(0, 0, 0).addScaledVector(up, -0.16 * far * narrow * toE);
@@ -1182,7 +1180,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
       hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(t, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye);
+      giants.update(t, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, beforeFlight(clock));
       ignition.update(t, places, camera, renderer.domElement.height);
       renderer.render(sky, camera);
       hero.draw(t, camera);

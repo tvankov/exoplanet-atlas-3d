@@ -141,8 +141,8 @@ export function makeGiants(phone) {
     // how far the globe has taken the place of the gathering Saturn
     there: (t) => (t >= 9.5 ? 1 : 0), // (it takes over inside the flash of the Sun catching)
     // satAt: where it is; its radius
-    update(t, satAt, RS, pix, eye) {
-      const run = (t - 25.5) / 10, turn = Math.floor(run), age = (run - turn) * 10;
+    update(t, satAt, RS, pix, eye, real = t) { // (real: the time that does not slow, for the burst)
+      const run = (real - 25.5) / 10, turn = Math.floor(run), age = (run - turn) * 10;
       if (turn !== turnOf && eye) {
         turnOf = turn;
         // (in the plane of the ring, towards the watcher, a little to one side; then it stays where it went off)
