@@ -1108,7 +1108,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       const grown = smooth(t, 4.4, 9.4);
       sunForm.value = smooth(t, 8.4, 9.8); // (alight)
       sun.visible = grown > 0.001;
-      young.update(renderer.domElement.height, 0.25 + 0.75 * grown, calm, story ? 1 : smooth(clock, FLY_AT, FLY_AT + 8)); // (on the flight the wild young Sun becomes today's yellow one, and stays so)
+      young.update(renderer.domElement.height, 0.25 + 0.75 * grown, calm, story ? smooth(sec, 1, 3.8) : 0); // (in the story of our planet the wild red Sun turns into today's yellow one, before our eyes)
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
       const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t), goneS = giants.there(t); // (how far the globes have taken the gathering worlds' place)
       clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS, left, !story);

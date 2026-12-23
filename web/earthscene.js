@@ -1007,9 +1007,9 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       const d0 = off0.length(), yaw0 = Math.atan2(off0.x, off0.z), pitch0 = Math.asin(off0.y / d0);
       const sunYaw = Math.atan2(sunDir.x, sunDir.z);
       const delta0 = Math.atan2(Math.sin(yaw0 - sunYaw), Math.cos(yaw0 - sunYaw)), sign = delta0 < 0 ? -1 : 1;
-      const w = smooth(e, 0.6, 7);
+      const w = smooth(e, 3.2, 8.5); // (first we stay with the Sun, to see it turn from red to the yellow one we know)
       // (the eye goes round one way only: to have the light from the side, and at the end the night before it)
-      const delta = THREE.MathUtils.lerp(delta0, sign * 0.95, smooth(e, 1, 10)) + sign * (0.008 * Math.max(0, s) + 1.3 * smooth(s, 36, 45));
+      const delta = THREE.MathUtils.lerp(delta0, sign * 0.95, smooth(e, 3.6, 11)) + sign * (0.008 * Math.max(0, s) + 1.3 * smooth(s, 36, 45));
       yawBase = sunYaw + delta;
       const yaw = yawBase + look.yaw;
       const myPitch = 0.1 + 0.06 * smooth(s, 6, 12) + 0.3 * smooth(s, 35, 44);
