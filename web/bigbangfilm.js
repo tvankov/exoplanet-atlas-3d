@@ -406,6 +406,49 @@ function cloudTexture() {
   tex.flipY = false;
   return tex;
 }
+// 3b. the light breaks free (artistic): a blaze with fine rays that bursts into a coloured shell, between the fire and the dark
+const BURST_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uT, uAspect;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 4; k++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+    float r = length(q);
+    vec2 dir = q / max(r, 1e-4);
+    float born = smoothstep(15.6, 16.2, uT);
+    float gone = 1.0 - smoothstep(18.2, 19.8, uT);
+    float boom = max(0.0, uT - 16.2) * 1.15;
+    // the blaze: a hot core, a soft halo and fine rays
+    float core = exp(-r * r / (0.00035 * (0.4 + born))) * 1.4 + exp(-r / 0.035) * 0.55;
+    float ray = pow(noise(dir * 23.0 + uT * 0.5), 3.0) * 1.6 + pow(noise(dir * 61.0 - uT * 0.3), 4.0);
+    float cross = exp(-abs(q.y) / 0.0022) * exp(-abs(q.x) / 0.16) + exp(-abs(q.x) / 0.0022) * exp(-abs(q.y) / 0.12);
+    vec3 col = vec3(0.82, 0.88, 1.0) * born * (core + cross * 0.8 + ray * exp(-r / 0.09) * 0.45) * (1.0 - smoothstep(16.8, 18.4, uT));
+    if (boom > 0.0) {
+      // the shell: violet inside, gold on the edge, red streamers outside
+      float rad = 0.04 + 0.2 * pow(boom, 0.72);
+      float n = fbm(dir * 3.2 + r * 12.0 - boom * 0.9);
+      float d = (r - rad * (1.0 + (fbm(dir * 2.1 + 4.0) - 0.47) * 0.35)) / (0.018 + boom * 0.012);
+      float grow = smoothstep(0.0, 0.2, boom) * gone;
+      vec3 shell = mix(vec3(0.75, 0.6, 1.0), vec3(1.0, 0.86, 0.45), smoothstep(-1.0, 0.8, d + (n - 0.5) * 3.0));
+      col += shell * exp(-d * d) * (0.35 + 1.5 * n) * grow;
+      col += vec3(0.32, 0.36, 0.85) * (1.0 - smoothstep(-1.5, 0.3, d)) * (0.12 + 0.3 * n) * grow * (1.0 - smoothstep(0.3, 2.0, boom));
+      float out1 = exp(-max(d, 0.0) * 0.35) * smoothstep(0.0, 1.2, d);
+      col += vec3(0.75, 0.1, 0.22) * out1 * (0.25 + pow(noise(dir * 34.0), 3.0) * 1.8) * grow * 0.8;
+    }
+    col *= mix(0.4, 1.0, smoothstep(0.1, 0.3, vUv.y)); // (darker behind the text)
+    gl_FragColor = vec4(col, 1.0);
+  }`;
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
 const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const GLOW_FRAG = `
@@ -630,6 +673,12 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   fire.renderOrder = 0.5;
   fire.visible = false;
   scene.add(fire);
+
+  const burstFx = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: BURST_FRAG, uniforms: { uT: T, uAspect: glowU.uAspect }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  burstFx.frustumCulled = false;
+  burstFx.renderOrder = 5;
+  burstFx.visible = false;
+  scene.add(burstFx);
 
   const N_CLOUD = phone ? 140 : 360;
   const cloudGeo = new THREE.BufferGeometry();
@@ -1637,6 +1686,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       webU.uFade.value = GALAXY_END ? 1 - smooth(35.6, 37.6, t) : 1;
     }
     web.visible = webOn;
+    burstFx.visible = t > 15.6 && t < 19.8;
     const nebOn = !GALAXY_END && t > 29;
     for (const o of nebula) o.visible = nebOn;
     if (nebOn) {
@@ -1852,6 +1902,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
         o.material.dispose();
       }
       galaxyTex.dispose();
+      burstFx.material.dispose();
       for (const m of [fire, inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
