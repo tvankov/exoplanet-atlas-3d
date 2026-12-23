@@ -1,6 +1,6 @@
 // The words of the Big Bang film: one big word for each step. The word gathers out of dust, stands for a moment,
-// and leaves in the way of its step: it is sucked into a point, bursts, burns, dissolves in light, fades in silence, turns into stars, or flies
-// into the picture and becomes part of it. Drawn on its own canvas over the whole film; everything follows the film time.
+// and leaves in the way of its step: it is sucked into a point, bursts, burns, dissolves in light, fades in silence, or turns into stars. The last scene has no
+// word: the galaxies stand alone. Drawn on its own canvas over the whole film; everything follows the film time.
 
 export const WORDS = {
   de: [
@@ -10,7 +10,6 @@ export const WORDS = {
     ["LICHT", "wir sehen es noch heute"],
     ["STILLE", "noch keine Sterne"],
     ["STERNE", "die ersten zünden"],
-    ["ALLES", "was du siehst"],
   ],
   en: [
     ["ONE POINT", "13.8 billion years ago"],
@@ -19,7 +18,6 @@ export const WORDS = {
     ["LIGHT", "we still see it today"],
     ["SILENCE", "no stars yet"],
     ["STARS", "the first ones ignite"],
-    ["EVERYTHING", "that you see"],
   ],
 };
 
@@ -31,7 +29,6 @@ const COLOURS = [
   ["#ffffff", "#8fc4ff"],
   ["#dfe6f5", "#6f7fa8"],
   ["#ffffff", "#6fb0ff"],
-  ["#ffffff", "#7fbcff"],
 ];
 
 const IN = 0.8; // seconds to gather
@@ -166,7 +163,7 @@ export function createTitle(lang) {
         alpha *= 1 - leave * leave * (3 - 2 * leave);
       } else if (k === 5) alpha *= 1 - clamp(leave / 0.3);
       else {
-        const eaten = w.left - 12 + (w.total + 24) * clamp(leave / 0.6);
+        const eaten = w.left - 12 + (w.total + 24) * clamp(leave / 0.6); // (LICHT: the beam eats the letters)
         clip = [eaten, 0, width, HEIGHT];
         alpha *= 1 - clamp((leave - 0.6) / 0.05);
       }
@@ -293,21 +290,6 @@ export function createTitle(lang) {
           g.fillRect(x - 5, y + d.size / 2 - 0.5, 10 + d.size, 1);
           g.fillRect(x + d.size / 2 - 0.5, y - 5, 1, 10 + d.size);
         }
-      }
-    },
-    // ALLES: the dust rises into the picture and becomes a part of the web of galaxies
-    (w, leave, cx, cy, t) => {
-      for (const d of w.dust) {
-        const q = clamp((leave - d.late * 0.9) / (1 - d.late * 0.9));
-        if (q <= 0) continue;
-        const e = q * q * (3 - 2 * q);
-        const tx = width * (0.5 + 0.52 * Math.cos(d.angle) * Math.sqrt(d.rnd));
-        const ty = -bandTop + height * (0.42 + 0.34 * Math.sin(d.angle) * Math.sqrt(d.rnd)); // (above the band: the middle of the picture)
-        const bend = Math.sin(Math.PI * e) * (d.phase - 3.14) * 22;
-        const x = d.x + (tx - d.x) * e + bend;
-        const y = d.y + (ty - d.y) * e;
-        const a = (q < 0.7 ? 1 : (1 - q) / 0.3) * (0.7 + 0.3 * Math.sin(t * 9 + d.phase * 7));
-        grain(x, y, d.size * (1 - 0.5 * q), a, d.rnd < 0.5 ? "#ffffff" : "#8fc0ff");
       }
     },
   ];
