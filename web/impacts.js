@@ -221,14 +221,14 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
     group,
     great,
     // height: of the drawing surface; swarm: how much of the rubble is there; clear: none of it lies right round this place
-    update(t, height, swarm, clear, R) {
+    update(t, height, swarm, clear, R, eye) {
       T.value = t;
       H.value = height;
       bits.forEach((b, i) => {
         const a = b.a + (t * 0.05) / Math.pow(b.r, 1.5);
         dummy.position.set(Math.cos(a) * b.r, b.y, Math.sin(a) * b.r);
         dummy.rotation.set(t * 0.3 + b.spin, t * 0.2 + b.spin, 0);
-        const s = b.size * swarm * THREE.MathUtils.smoothstep(dummy.position.distanceTo(clear), R * 1.8, R * 3.2);
+        const s = b.size * swarm * THREE.MathUtils.smoothstep(dummy.position.distanceTo(clear), R * 1.8, R * 3.2) * THREE.MathUtils.smoothstep(dummy.position.distanceTo(eye), 0.3, 1.1); // (none looms up before the camera)
         dummy.scale.set(s * 1.5, s * 0.75, s);
         dummy.updateMatrix();
         rubble.setMatrixAt(i, dummy.matrix);

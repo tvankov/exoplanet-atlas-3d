@@ -20,8 +20,22 @@ const GAS_VERT = `
     float band = sin(aDir.y * 13.0 + sin(aDir.x * 4.0 + aDir.z * 3.0) * 1.3) * 0.5 + 0.5;
     float day = 0.35 + 0.65 * smoothstep(-0.5, 0.8, dot(d, -normalize(uAt + 1e-4)));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = vec4(mix(uA, uB, band) * day, mix(0.62, 0.3, loose) * uSeen * smoothstep(0.03, 0.2, -mv.z));
+    vC = vec4(mix(uA, uB, band) * day, mix(0.42, 0.22, loose) * uSeen * smoothstep(0.03, 0.2, -mv.z));
     gl_PointSize = uSeen > 0.004 ? clamp(aSeed.z * uR * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 90.0) : 0.0;
+    gl_Position = projectionMatrix * mv;
+  }`;
+// the young ring of Saturn, in the same tilt as its stones
+const RING_VERT = `
+  uniform float uT, uH, uR, uSeen;
+  uniform vec3 uAt;
+  attribute vec4 aSeed; // radius, angle, depth, size
+  varying vec4 vC;
+  void main() {
+    float a = aSeed.y + uT * 0.2 / pow(aSeed.x, 1.5), x = cos(a) * aSeed.x * uR, z = sin(a) * aSeed.x * uR;
+    vec4 mv = modelViewMatrix * vec4(uAt + vec3(x, z * 0.42 + aSeed.z * uR * 0.06, z * 0.9), 1.0);
+    float band = sin(aSeed.x * 23.0) * 0.5 + 0.5;
+    vC = vec4(mix(vec3(0.55, 0.42, 0.26), vec3(1.0, 0.9, 0.68), band), 0.6 * uSeen * smoothstep(0.03, 0.2, -mv.z));
+    gl_PointSize = uSeen > 0.004 ? clamp(aSeed.w * uR * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 30.0) : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
 const GAS_FRAG = `precision highp float; varying vec4 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d * d), 1.5) * vC.a; gl_FragColor = vec4(vC.rgb * a, a); }`;
@@ -91,7 +105,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       const bits = [];
       for (let i = 0; i < count; i++) {
         const loose = rnd() < 0.36, dir = any();
-        bits.push({ dir, loose, when: from + rnd() ** 0.8 * (to - from), deep: loose ? 1.5 + rnd() ** 2 * 2.6 : 0.9 + rnd() * 0.16, far: 1.5 + rnd() * 4, size: loose ? 0.012 + rnd() ** 4 * 0.055 : 0.02 + rnd() ** 3 * 0.065, spin: rnd() * 6, lie: (rnd() - 0.5) * 0.7 });
+        bits.push({ dir, loose, when: from + rnd() ** 0.8 * (to - from), deep: loose ? 1.5 + rnd() ** 2 * 2.6 : 0.9 + rnd() * 0.16, far: 1.5 + rnd() * 4, size: loose ? 0.01 + rnd() ** 4 * 0.03 : 0.016 + rnd() ** 3 * 0.045, spin: rnd() * 6, lie: (rnd() - 0.5) * 0.7 });
         mesh.setColorAt(i, paint.setRGB(...base[Math.floor(rnd() * base.length)]).multiplyScalar(0.7 + rnd() * 0.6));
       }
       group.add(mesh);
@@ -122,7 +136,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   const ROCKY = [[[0.3, 0.27, 0.25], [0.42, 0.38, 0.34]], [[0.55, 0.38, 0.2], [0.4, 0.27, 0.16]], [[0.2, 0.15, 0.13], [0.34, 0.24, 0.18], [0.14, 0.11, 0.1]], [[0.5, 0.19, 0.09], [0.36, 0.14, 0.08]]];
   const GASES = [[[0.86, 0.7, 0.5], [0.5, 0.27, 0.15]], [[0.9, 0.76, 0.48], [0.62, 0.48, 0.28]], [[0.52, 0.8, 0.84], [0.26, 0.5, 0.6]], [[0.34, 0.52, 0.92], [0.12, 0.2, 0.55]]];
   const made = worlds.map((w, i) => {
-    if (w.rocky) return { w, rocks: heap(many(i === 2 ? 900 : 260), 7, i === 2 ? 30 : 24, ROCKY[i], 0.2) };
+    if (w.rocky) return { w, rocks: heap(many(i === 2 ? 650 : 240), 7, i === 2 ? 30 : 24, ROCKY[i], 0.2) };
     const [a, b] = GASES[i - 4];
     return { w, gas: gas(many(i < 6 ? 2600 : 1500), 7, 19, a, b), rocks: heap(many(90), 8, 20, [[0.45, 0.38, 0.3], [0.55, 0.55, 0.58]], 0) };
   });
@@ -130,6 +144,20 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   // Saturn's ring is still rubble
   const ring = heap(many(700), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
   for (const b of ring.bits) Object.assign(b, { r: 1.35 + rnd() * 1.1, a: rnd() * 6.2832, size: 0.015 + rnd() ** 4 * 0.09 });
+  const halo = (() => {
+    const n = phone ? 3000 : 5000, seed = [], pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      let r = 1.3 + rnd() * 1.2;
+      if (r > 1.9 && r < 2.02) r += 0.14; // (a gap)
+      seed.push(r, rnd() * 6.2832, rnd() - 0.5, 0.04 + rnd() ** 3 * 0.12);
+    }
+    const g = new THREE.BufferGeometry();
+    attr(g, "position", pos, 3);
+    attr(g, "aSeed", seed, 4);
+    const u = { uT: T, uH: H, uR: { value: 0.1 }, uSeen: { value: 0 }, uAt: { value: new THREE.Vector3() } };
+    points(g, new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: GAS_FRAG, uniforms: u, ...over }));
+    return u;
+  })();
   // and Pluto, far out, a small heap of ice
   const pluto = heap(many(130), 8, 24, [[0.8, 0.82, 0.86], [0.62, 0.6, 0.6], [0.72, 0.62, 0.52]], 0);
   const plutoAt = new THREE.Vector3();
@@ -157,7 +185,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   };
-  const lay = (heaps, at, R, t, seen) => {
+  const lay = (heaps, at, R, t, seen, eye) => {
     for (const { mesh, bits } of heaps) {
       mesh.visible = seen > 0.004;
       if (!mesh.visible) continue;
@@ -168,7 +196,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
         const y = b.loose ? b.dir[1] * 0.25 : b.dir[1] * (0.35 + 0.65 * a);
         dummy.position.set(at.x + (c * b.dir[0] + s * b.dir[2]) * r, at.y + (y + b.lie * (1 - a)) * r, at.z + (c * b.dir[2] - s * b.dir[0]) * r);
         dummy.rotation.set(b.spin + t * 0.2 * (1 - a), b.spin * 2 + turn, b.spin * 3);
-        set(mesh, i, b.size * R * seen);
+        set(mesh, i, b.size * R * seen * (b.loose ? smooth(dummy.position.distanceTo(eye), R * 2.0, R * 4.5) : 1));
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
@@ -180,7 +208,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     group,
     radius,
     // places: where each world is now; sun: where the Sun is
-    update(t, height, places, sun) {
+    update(t, height, places, sun, eye) {
       T.value = t;
       H.value = height;
       const seen = smooth(t, 6.2, 9.0);
@@ -191,7 +219,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
           m.gas.uR.value = R;
           m.gas.uSeen.value = seen;
         }
-        lay(m.rocks, places[i], R, t, seen);
+        lay(m.rocks, places[i], R, t, seen, eye);
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;
@@ -207,9 +235,12 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       });
       ring.mesh.instanceMatrix.needsUpdate = true;
 
+      halo.uAt.value.copy(saturn);
+      halo.uR.value = R;
+      halo.uSeen.value = seen;
       const pa = 2.6 + t * 0.006;
       plutoAt.set(Math.cos(pa) * 4.3, 0.12, Math.sin(pa) * 4.3);
-      lay(pluto, plutoAt, 0.075, t, seen);
+      lay(pluto, plutoAt, 0.075, t, seen, eye);
       fogU.uOn.value = smooth(t, 6.0, 10.0) * (1 - 0.45 * smooth(t, 21, 26));
     },
     dispose: () => trash.forEach((x) => x.dispose()),
