@@ -45,9 +45,9 @@ const GATHER_VERT = `
   attribute vec4 aSeed; // start, stream and angle, height, size
   varying vec3 vC;
   void main() {
-    float p = fract(aSeed.x + uT * 0.11 * (0.7 + 0.6 * fract(aSeed.y * 7.31)));
+    float p = fract(aSeed.x + uT * 0.035 * (0.7 + 0.6 * fract(aSeed.y * 7.31)));
     float r = mix(uR * (5.0 + 3.0 * fract(aSeed.x * 13.7)), uCore, pow(p, 1.5));
-    float a = floor(aSeed.y * 2.0) * 3.14159265 + (fract(aSeed.y * 2.0) - 0.5) * 2.6 + 5.0 * p * p + uT * 0.2;
+    float a = floor(aSeed.y * 2.0) * 3.14159265 + (fract(aSeed.y * 2.0) - 0.5) * 2.6 + 3.5 * p * p + uT * 0.04;
     float h = (aSeed.z - 0.5) * uR * 2.6 * (1.0 - p) * (1.0 - p);
     vec4 mv = modelViewMatrix * vec4(uAt + vec3(cos(a) * r, h, -sin(a) * r), 1.0);
     vec3 col = mix(vec3(0.75, 0.3, 0.12), vec3(1.0, 0.62, 0.26), smoothstep(0.1, 0.7, p));
@@ -67,7 +67,7 @@ const ERUPT_VERT = `
   void main() {
     float c = cos(uRot), s = sin(uRot);
     vec3 n = vec3(c * aSite.x + s * aSite.z, aSite.y, c * aSite.z - s * aSite.x); // (turning with the globe)
-    float beat = uT * 0.55 + aPhase;
+    float beat = uT * 0.4 + aPhase;
     float age = fract(beat) * 1.8 - aDir.z * 0.12;
     vec3 side = normalize(cross(n, vec3(0.3, 1.0, 0.2))), over = cross(n, side);
     float rise = age * (0.34 + 0.2 * aDir.y) - age * age * 0.21;
@@ -165,7 +165,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
 
   // the streams of grains, one for every planet (the most for the Earth)
   const gathers = worlds.map((w, i) => {
-    const n = i === main ? (phone ? 3200 : 5500) : phone ? 450 : 800;
+    const n = i === main ? (phone ? 3200 : 5500) : w.sun ? (phone ? 1600 : 2800) : w.rocky ? (phone ? 450 : 800) : phone ? 1000 : 1800;
     const seed = [], pos = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) {
       const puff = k % 14 === 0;
@@ -182,7 +182,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
   const erupt = { uT: T, uH: H, uR: { value: 0.1 }, uRot: { value: 0 }, uOn: { value: 0 }, uAt: { value: new THREE.Vector3() } };
   {
     const site = [], dir = [], phase = [], size = [], pos = [];
-    for (let i = 0; i < (phone ? 34 : 46); i++) {
+    for (let i = 0; i < (phone ? 9 : 12); i++) {
       const s = any(), at = rnd();
       for (let k = 0; k < 36; k++) {
         const d = any();
