@@ -737,8 +737,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       wayX = (mark.x + 1) * 50;
       wayY = (1 - mark.y) * 50;
       // the band of stars that we meet inside lies as the arm lies here
-      galaxy.home(t, mark2, 0.74).project(galaxy.camera);
-      armAngle = Math.atan2((mark2.y - mark.y) * innerHeight, (mark2.x - mark.x) * innerWidth);
+      if (t < 2.15) { // (only until those stars are seen: a turning that stopped later would be felt as a jolt)
+        galaxy.home(t, mark2, 0.74).project(galaxy.camera);
+        armAngle = Math.atan2((mark2.y - mark.y) * innerHeight, (mark2.x - mark.x) * innerWidth);
+      }
       way.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
       renderer.clearDepth();
     }
@@ -793,7 +795,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       // the camera: near the young disk, back for the giants, close to the inner worlds for the blows, back to see all, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
       let far = all * (0.95 + 0.05 * smooth(t, 6.0, 11.0)) * Math.pow(10, 1 - smooth(t, 3.0, 6.8));
-      passMat.opacity = smooth(t, 3.4, 4.4) * (1 - smooth(t, 6.0, 7.6));
+      passMat.opacity = smooth(t, 4.3, 5.5) * (1 - smooth(t, 6.0, 7.6)); // (only as the stars of the dive go: two that move differently would jar)
       placeOf(WORLDS[2], t, earthAt);
       const half_ = half * aspect;
       const dive = smooth(t, 14.7, 16.2) * (1 - smooth(t, 19.3, 20.8)); // close to the young Earth
