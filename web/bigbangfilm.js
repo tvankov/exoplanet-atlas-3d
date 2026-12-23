@@ -257,6 +257,44 @@ const WEB_VERT = `
     gl_PointSize = clamp(aSize * (1.0 + lit * (2.2 + (3.0 + 5.0 * born) * exp(-max(age, 0.0) * 1.6))) * uPx * (16.0 / max(-mv.z, 0.2)), 1.0, 80.0);
     gl_Position = projectionMatrix * mv;
   }`;
+// 2b. the fire fog of the hot plasma: clouds and wisps made of noise on the whole picture, glowing red and orange with dark dust between them,
+// in two layers that come towards the viewer (artistic, like the photos of glowing nebulae)
+const FIRE_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uT, uAspect, uAmt, uCool;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 5; k++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+    q.x += sin(q.y * 26.0 - uT * 8.0) * 0.004; // the hot air wavers
+    vec3 col = vec3(0.0);
+    for (int l = 0; l < 2; l++) {
+      float ph = fract(uT * 0.11 + float(l) * 0.5); // each layer grows from far to near, fades, and starts again elsewhere
+      float w = sin(ph * 3.14159);
+      vec2 p = q * mix(5.2, 1.7, ph) + vec2(float(l) * 7.3 + floor(uT * 0.11 + float(l) * 0.5) * 3.1, 2.0);
+      vec2 warp = vec2(fbm(p + uT * 0.10), fbm(p + 5.2 - uT * 0.08));
+      float n = fbm(p + warp * 2.2);
+      float dust = smoothstep(0.42, 0.7, fbm(p * 1.7 + warp.yx * 1.5 + 9.1));
+      float cloud = smoothstep(0.34, 0.82, n);
+      float wisp = pow(1.0 - abs(fbm(p * 2.3 + warp * 2.6) * 2.0 - 1.0), 7.0) * smoothstep(0.4, 0.75, n);
+      vec3 c = mix(vec3(0.32, 0.02, 0.01), vec3(0.95, 0.22, 0.02), smoothstep(0.42, 0.68, n));
+      c = mix(c, vec3(1.0, 0.55, 0.08), smoothstep(0.62, 0.86, n) * (1.0 - 0.6 * uCool));
+      vec3 hot = mix(vec3(1.0, 0.86, 0.6), vec3(1.0, 0.42, 0.1), uCool);
+      col += w * (c * cloud * (1.0 - 0.75 * dust) + hot * wisp * 0.75);
+    }
+    col *= mix(0.45, 1.0, smoothstep(0.1, 0.34, vUv.y)); // (darker behind the text)
+    gl_FragColor = vec4(col * uAmt, 1.0);
+  }`;
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
 const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const GLOW_FRAG = `
@@ -473,6 +511,13 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   scene.add(pla);
 
   // the glowing clouds of the hot plasma between the bright points: big, soft, orange to blue-white, the camera flies through them
+  const fireU = { uT: T, uAspect: glowU.uAspect, uAmt: { value: 0 }, uCool: { value: 0 } };
+  const fire = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: FIRE_FRAG, uniforms: fireU, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  fire.frustumCulled = false;
+  fire.renderOrder = 0.5;
+  fire.visible = false;
+  scene.add(fire);
+
   const N_CLOUD = phone ? 140 : 360;
   const cloudGeo = new THREE.BufferGeometry();
   {
@@ -1325,7 +1370,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       rad = lerp(0.22, 0.6, smooth(0, 1, f));
       col.setRGB(1, lerp(0.95, 0.72, f), lerp(0.85, 0.45, f));
     } else if (t < 16.4) {
-      gl = 0.24 * smooth(10, 11, t) * (1 + 0.5 * smooth(14, 16.3, t)) * (1 + 0.14 * Math.sin(t * 11) * Math.sin(t * 6.7)); // (flickering, like embers)
+      gl = 0.13 * smooth(10, 11, t) * (1 + 0.5 * smooth(14, 16.3, t)) * (1 + 0.14 * Math.sin(t * 11) * Math.sin(t * 6.7)); // (flickering, like embers)
       rad = 3.0;
       const c = smooth(10, 16, t);
       col.setRGB(1, lerp(0.85, 0.22, c), lerp(0.55, 0.05, c));
@@ -1379,6 +1424,9 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     }
     pla.visible = plaOn;
     cloud.visible = plaOn;
+    fireU.uAmt.value = 0.9 * smooth(9.6, 11.2, t) * (1 - smooth(15.9, 16.5, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.sin(t * 5.3));
+    fireU.uCool.value = smooth(10, 15.8, t);
+    fire.visible = fireU.uAmt.value > 0.003;
     if (ligOn) {
       const dt = Math.max(0, t - 16.5);
       ligU.uR.value = 1.0 + dt * 15;
@@ -1595,7 +1643,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       window.removeEventListener("pagehide", leave);
       stopMem();
       for (const o of [infGeo, debGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
-      for (const m of [inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
+      for (const m of [fire, inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
