@@ -1117,7 +1117,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       }
       // one whole turn about it all, without a halt, so that at the end the Earth lies as before
       const turned = Math.min(1, Math.max(0, (beforeFlight(clock) - TURN_AT) / (FLY_AT + FLY - TURN_AT)));
-      const spin = -2 * Math.PI * (turned - (0.45 * Math.sin(2 * Math.PI * turned)) / (2 * Math.PI));
+      const spin = 2 * Math.PI * (turned - (0.45 * Math.sin(2 * Math.PI * turned)) / (2 * Math.PI));
       view(at, roundAt(t) + spin + look.yaw, tiltAt(t) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
       // at the end the Earth stands above the buttons
       if (toE > 0) {
