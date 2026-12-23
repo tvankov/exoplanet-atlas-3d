@@ -1,4 +1,4 @@
-// The words of the Big Bang film: one big word for each step, with a short line under it. The word gathers out of dust, stands for a moment,
+// The words of the Big Bang film: one big word for each step. The word gathers out of dust, stands for a moment,
 // and leaves in the way of its step: it is sucked into a point, bursts, burns, dissolves in light, fades in silence, turns into stars, or flies
 // into the picture and becomes part of it. Drawn on its own canvas over the whole film; everything follows the film time.
 
@@ -36,9 +36,8 @@ const COLOURS = [
 
 const IN = 0.8; // seconds to gather
 const OUT = 1.7; // seconds to crumble
-const HEIGHT = 260;
+const HEIGHT = 230;
 const WORD_Y = 176;
-const SUB_Y = 232;
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - x) ** 3;
@@ -349,17 +348,6 @@ export function createTitle(lang) {
     if (leave > 0) LEAVE[k](w, leave, cx, cy, t);
     g.setTransform(ratio, 0, 0, ratio, 0, bandTop * ratio);
     g.globalAlpha = 1;
-    // the short line under the word
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = clamp((t - from - 0.45) / 0.6) * (1 - clamp(leave / 0.45));
-    g.fillStyle = "#e6ecfa";
-    g.font = `500 ${Math.min(19, Math.max(14, width * 0.036))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    g.textAlign = "center";
-    g.shadowColor = "#000";
-    g.shadowBlur = 8 * ratio;
-    g.fillText(words[k][1], width / 2, SUB_Y);
-    g.shadowBlur = 0;
-    g.textAlign = "start";
   }
 
   resize();
