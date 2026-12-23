@@ -526,9 +526,10 @@ export function playSunScene({ lang, onNext, onMore }) {
   }
   const worlds = WORLDS.map((w) => {
     const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
-    if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = map)));
+    if (w.map) keep(loader.load(w.map, (map) => (renderer.initTexture(map), (uniforms.uMap.value = map))));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
+      renderer.initTexture(map);
       uniforms.uClouds.value = map;
       uniforms.uCloudy.value = 1;
     }));
@@ -536,7 +537,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     sky.add(mesh);
     const out = { w, mesh, uniforms };
     if (w.map?.includes("earth")) {
-      keep(loader.load("textures/earth_lights.jpg", (map) => (uniforms.uNight.value = map)));
+      keep(loader.load("textures/earth_lights.jpg", (map) => (renderer.initTexture(map), (uniforms.uNight.value = map))));
       const air = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size * 1.06, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: AIR_FRAG, uniforms: { uShow: { value: 0 } }, side: THREE.BackSide, ...glow })));
       mesh.add(air);
       out.air = air;
@@ -745,7 +746,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     // --- the dive into our arm, between the stars and past the dust, slowing as our cloud comes up
     if (t > 2.1 && t < 5.6) {
       const out = 1 - smooth(t, 4.3, 5.5);
-      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), stars: smooth(t, 2.2, 2.85) * out, clouds: smooth(t, 2.55, 3.3) * out, blue: 1 - smooth(t, 2.6, 4.1), angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
+      dive_.update({ travel: DIVE_LENGTH * (1 - (1 - Math.min(1, Math.max(0, (clock - 3.6) / 5.4))) ** 2.2), stars: smooth(t, 2.2, 2.85) * out, clouds: smooth(t, 2.55, 3.3) * out, blue: 1 - smooth(t, 2.6, 4.1), angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
       renderer.render(dive_.scene, dive_.camera);
       renderer.clearDepth();
     }
@@ -854,6 +855,16 @@ export function playSunScene({ lang, onNext, onMore }) {
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
   renderer.compile(dive_.scene, dive_.camera);
+  // (into the same surfaces as later: the driver makes a shader anew for another kind of surface)
+  renderer.setRenderTarget(target);
+  renderer.render(paint, flat);
+  renderer.setRenderTarget(null);
+  quad.material = layMat;
+  renderer.render(paint, flat);
+  quad.material = volMat;
+  renderer.render(dive_.scene, dive_.camera);
+  renderer.render(sky, camera);
+  renderer.clear();
   const frame = (now) => {
     if (ended) return;
     raf = requestAnimationFrame(frame);
