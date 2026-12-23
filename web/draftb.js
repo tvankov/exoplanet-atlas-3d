@@ -39,7 +39,7 @@ const TEXT = {
 // in the order in which they happened; the future stands apart
 const STATIONS = [
   ["bang", "film"],
-  ["stars", "path:birth"],
+  ["stars", "scene:stars"],
   ["galaxies", "path:galaxies"],
   ["sun", "view:solar"],
   ["earth", "explore"],
@@ -95,31 +95,45 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
   };
 
   const seen = visited();
+  let refresh = () => {};
   const go = (id, where) => {
     seen.add(id);
     try {
       localStorage.setItem("journey-b", JSON.stringify([...seen]));
     } catch {}
     if (where === "film") return parts.replay.click();
+    if (where === "scene:stars") {
+      // a moving scene over the first screen; the lesson only for who asks for it
+      return import("./starscene.js").then((m) => m.playStarScene({ lang, onNext: refresh, onMore: () => close("path:birth") }));
+    }
     close(where);
   };
 
   parts.title.textContent = tx.title;
 
   const strip = el("nav", "b-strip");
+  const marks = new Map();
   for (const [id, where] of STATIONS) {
-    const s = button(`b-station${seen.has(id) ? " b-done" : ""}${id === "future" ? " b-future" : ""}`, tx.stations[id][0]);
+    const s = button(`b-station${id === "future" ? " b-future" : ""}`, tx.stations[id][0]);
     s.addEventListener("click", () => go(id, where));
+    marks.set(id, s);
     strip.append(s);
   }
-  const next = STATIONS.find(([id]) => !seen.has(id));
-  const main = button("b-next", next ? tx.stations[next[0]][1] : tx.free);
+  let next = null;
+  const main = button("b-next", "");
   main.addEventListener("click", () => (next ? go(...next) : close("explore")));
   const free = button("b-free", tx.free);
   free.addEventListener("click", () => close("explore"));
   const foot = el("div", "b-foot");
-  foot.append(strip, main);
-  if (next) foot.append(free);
+  foot.append(strip, main, free);
+  // which stations have been seen, and where the big button leads
+  refresh = () => {
+    for (const [id, s] of marks) s.classList.toggle("b-done", seen.has(id));
+    next = STATIONS.find(([id]) => !seen.has(id)) ?? null;
+    main.textContent = next ? tx.stations[next[0]][1] : tx.free;
+    free.hidden = !next;
+  };
+  refresh();
 
   const open = button("b-menu-open", "☰");
   open.setAttribute("aria-label", tx.menu);

@@ -39,8 +39,10 @@ const WORD_Y = 176;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - (1 - x) ** 3;
 
-export function createTitle(lang) {
-  const words = WORDS[lang] ?? WORDS.en;
+// custom (another scene with the same word art): { words: [[word]], styles: [which look and way of leaving each word takes] }
+export function createTitle(lang, custom = null) {
+  const words = custom?.words ?? WORDS[lang] ?? WORDS.en;
+  const style = (k) => custom?.styles?.[k] ?? k;
   const canvas = document.createElement("canvas");
   canvas.className = "bb-title";
   canvas.setAttribute("aria-hidden", "true");
@@ -84,8 +86,8 @@ export function createTitle(lang) {
       total = measure();
     }
     const fill = p.createLinearGradient(0, WORD_Y - size * 0.75, 0, WORD_Y);
-    fill.addColorStop(0, COLOURS[k][0]);
-    fill.addColorStop(1, COLOURS[k][1]);
+    fill.addColorStop(0, COLOURS[style(k)][0]);
+    fill.addColorStop(1, COLOURS[style(k)][1]);
     p.fillStyle = fill;
     let x = (width - total) / 2;
     const left = x;
@@ -180,7 +182,7 @@ export function createTitle(lang) {
     g.scale(scale, scale);
     g.translate(-cx, -cy);
     g.globalAlpha = alpha;
-    g.shadowColor = COLOURS[k][1];
+    g.shadowColor = COLOURS[style(k)][1];
     g.shadowBlur = 22 * ratio;
     g.drawImage(w.picture, 0, 0, width, HEIGHT);
     g.shadowBlur = 0;
@@ -314,7 +316,7 @@ export function createTitle(lang) {
     const solid = clamp((gather - 0.55) / 0.45);
     const cx = width / 2;
     const cy = WORD_Y - w.size * 0.36; // the middle of the letters
-    drawLetters(k, w, solid, leave, cx, cy);
+    drawLetters(style(k), w, solid, leave, cx, cy);
     // the dust
     g.setTransform(ratio, 0, 0, ratio, 0, bandTop * ratio);
     g.globalCompositeOperation = "lighter";
@@ -327,7 +329,7 @@ export function createTitle(lang) {
         if (a > 0.01) grain(d.x + Math.cos(turn) * d.far * (1 - q), d.y + Math.sin(turn) * d.far * 0.55 * (1 - q), d.size, a, d.colour);
       }
     }
-    if (leave > 0) LEAVE[k](w, leave, cx, cy, t);
+    if (leave > 0) LEAVE[style(k)](w, leave, cx, cy, t);
     g.setTransform(ratio, 0, 0, ratio, 0, bandTop * ratio);
     g.globalAlpha = 1;
   }
