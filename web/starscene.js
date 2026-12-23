@@ -144,11 +144,13 @@ const VOLUME_FRAG = `
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
 
     // the stretch of the ray that lies in the gas
-    float disc = b * b - (c0 - mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)));
+    float blast = step(0.0, since) * (1.0 - step(4.2, since));
+    float disc = b * b - (c0 - mix(mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)), 3.6, blast));
     if (disc > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
       float top = mix(mix(1.35, 1.0, smoothstep(3.0, 10.0, uT)), 0.34, smoothstep(10.0, 15.0, uT));
       top = mix(top, 1.25, step(0.001, jet));
+      top = mix(top, 1.8, blast);
       if (abs(rd.y) > 1e-3) {
         float a0 = (-top - uEye.y) / rd.y, a1 = (top - uEye.y) / rd.y;
         t0 = max(t0, min(a0, a1));
@@ -199,6 +201,21 @@ const VOLUME_FRAG = `
           if (near > 0.01 && h < reach) {
             float knot = noise(vec3(p.x * 16.0, h * 13.0 - uT * 6.5, p.z * 16.0));
             col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
+          }
+        }
+        // the shock front: a torn shell of glowing threads that races out from the new star
+        if (blast > 0.0) {
+          float front = 0.14 + since * 0.68 - since * since * 0.05;
+          float thick = 0.04 + since * 0.05;
+          float x = (r - front * (1.0 + (noise(p / (0.4 + since * 0.5) * 2.2 + 7.0) - 0.5) * 0.7)) / thick;
+          if (abs(x) < 2.2) {
+            vec3 grown = p / (0.45 + since * 0.5); // (the threads grow with the shell)
+            float thread = 1.0 - abs(2.0 * noise(grown * 7.0 + 3.0) - 1.0);
+            float fine_ = noise(grown * 19.0 - 5.0);
+            float e = exp(-x * x) * (pow(thread, 11.0) * 2.0 + pow(fine_, 6.0) * 1.1) * exp(-since * 0.9) * (1.0 - smoothstep(2.2, 3.6, since));
+            vec3 hot = mix(vec3(0.1, 0.35, 1.0), vec3(0.85, 0.95, 1.0), clamp(x * 0.5 * exp(-since * 0.6) + exp(-since * 2.2), 0.0, 1.0));
+            hot = mix(hot, vec3(0.6, 0.16, 0.9), 0.5 * smoothstep(0.8, 2.6, since) * smoothstep(0.4, 0.7, noise(grown * 3.0)));
+            col += T * hot * e * st * 4.2;
           }
         }
         float hue;
@@ -337,9 +354,19 @@ const SHOW_FRAG = `
       float fine = fbm(dir * 15.0 - r * 21.0 + uT * 1.6);
       float R = 0.036;
       col += vec3(0.4, 0.66, 1.0) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / (0.02 + 0.04 * grow)) * smoothstep(R * 0.7, R * 1.2, r) * on;
-      col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 2.2 * exp(-max(r - R, 0.0) / (0.01 + 0.018 * grow)) * smoothstep(R * 0.7, R * 1.1, r) * on;
+      col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 0.9 * exp(-max(r - R, 0.0) / (0.01 + 0.018 * grow)) * smoothstep(R * 0.7, R * 1.1, r) * on;
       col += vec3(1.0, 0.99, 0.97) * exp(-pow(r / (R * 0.8), 2.0)) * 0.3 * on;
       col += vec3(0.86, 0.93, 1.0) * exp(-since * 3.0) * on * (0.2 + 1.2 * exp(-r / 0.11));
+    }
+    if (since > 0.0) {
+      vec3 spill = vec3(0.0);
+      for (int i = 0; i < 24; i++) {
+        float a = float(i) * 2.39996;
+        float far_ = 0.008 + 0.0055 * float(i);
+        spill += max(texture2D(uVol, vUv + vec2(cos(a) / uAspect, sin(a)) * far_).rgb - 0.3, 0.0);
+      }
+      col += spill / 24.0 * 0.8 * on * exp(-since * 0.6);
+      col += vec3(0.75, 0.86, 1.0) * smoothstep(0.0, 0.07, since) * exp(-since * 3.2) * (0.06 + 1.6 * exp(-r * r / 0.018));
     }
     // bright places keep their colour instead of burning out
     float m = max(max(col.r, col.g), col.b);
@@ -380,11 +407,33 @@ function makeSound() {
     o.start(t0);
     o.stop(t0 + dur + 0.05);
   };
-  tone(55, 0, IGNITE + 0.2, 0.22, "sine", 110, 3);
-  tone(82.4, 1, IGNITE - 0.8, 0.1, "triangle", 196, 4);
-  tone(220, 6, IGNITE - 6, 0.05, "sine", 660, 3.5);
-  [2.2, 4.6, 7.0, 9.4, 11.8, 14.2].forEach((at, i) => tone(440 * 2 ** ((i % 8) / 6), at, 2.2, 0.04, "sine", 440 * 2 ** ((i % 8) / 6), 0.02));
-  tone(90, IGNITE, 2.6, 0.55, "sine", 28, 0.02);
+  tone(55, 0, IGNITE - 0.6, 0.22, "sine", 110, 3);
+  tone(82.4, 1, IGNITE - 1.6, 0.1, "triangle", 196, 4);
+  tone(220, 6, IGNITE - 6.6, 0.05, "sine", 660, 3.5);
+  [2.2, 4.6, 7.0, 9.4, 11.8].forEach((at, i) => tone(440 * 2 ** ((i % 8) / 6), at, 2.2, 0.04, "sine", 440 * 2 ** ((i % 8) / 6), 0.02));
+  tone(70, IGNITE, 4.5, 0.65, "sine", 24, 0.03);
+  // the rumble: brown noise, like thunder far down, whose highs die away first
+  const length = ac.sampleRate * 7;
+  const buffer = ac.createBuffer(1, length, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0, last = 0; i < length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 3.5;
+  }
+  const rumble = ac.createBufferSource();
+  rumble.buffer = buffer;
+  const low = ac.createBiquadFilter();
+  low.type = "lowpass";
+  const swell = ac.createGain();
+  const t0 = ac.currentTime + IGNITE;
+  low.frequency.setValueAtTime(2400, t0);
+  low.frequency.exponentialRampToValueAtTime(90, t0 + 4);
+  swell.gain.setValueAtTime(0.0001, ac.currentTime);
+  swell.gain.setValueAtTime(0.0001, t0);
+  swell.gain.exponentialRampToValueAtTime(1.1, t0 + 0.04);
+  swell.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.5);
+  rumble.connect(low).connect(swell).connect(master);
+  rumble.start(t0);
   [261.6, 392, 523.3, 659.3, 784].forEach((f, i) => tone(f, IGNITE + 0.1 + i * 0.12, 8, 0.07, "sine", f, 0.3));
   [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, IGNITE + 2 + i * 1.3, 2.5, 0.025, "sine", f, 0.02));
   return { ac, master };
@@ -506,8 +555,10 @@ export function playStarScene({ lang, onNext, onMore }) {
     const go = THREE.MathUtils.smoothstep(t, 0, 20);
     const tall = innerWidth < innerHeight;
     const far = (8.4 - 3.5 * go) * (tall ? 1 : 0.7);
-    const tilt = 0.52 - 0.17 * go;
-    const round = 0.2 + t * 0.07;
+    const hit = t - IGNITE;
+    const shake = hit > 0 ? Math.exp(-hit * 2.2) * 0.012 : 0;
+    const tilt = 0.52 - 0.17 * go + Math.sin(t * 53) * shake;
+    const round = 0.2 + t * 0.07 + (t > IGNITE ? Math.sin(t * 41) * Math.exp(-(t - IGNITE) * 2.2) * 0.012 : 0);
     const u = volMat.uniforms;
     u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
     u.uFwd.value.copy(u.uEye.value).negate().normalize();
