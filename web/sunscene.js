@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
 import { CSS } from "./starscene.js";
 import { galaxyEnd } from "./galaxyscene.js";
+import { makeDive, DIVE_LENGTH } from "./divefield.js";
 
 const TEXT = {
   de: {
@@ -303,6 +304,11 @@ const el = (tag, cls, text) => {
   return e;
 };
 
+// The dive into our arm takes longer than the rest of the scene counts: by the clock the scene's time runs slower at first,
+// three seconds in all, without any jump in speed
+const DIVE = 3;
+const sceneTime = (clock) => clock - DIVE * smooth(clock, 0, 8);
+
 // sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
 // and a quiet bright chord at home
 const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8];
@@ -352,10 +358,10 @@ function makeSound() {
       }
     });
   };
-  chord([146.8, 220, 293.7, 370], [[0.3, 0], [3, 0.1], [5, 0.08], [9, 0]]); // the flight
-  chord([73.4, 110, 146.8, 174.6], [[4, 0], [8, 0.16], [13, 0.12], [17, 0]], "triangle"); // the disk
-  chord([98, 146.8, 196, 246.9, 293.7], [[10, 0], [13, 0.12], [18, 0.07], [22, 0]]); // the giants
-  chord([146.8, 220, 293.7, 370, 440, 587.3], [[19.5, 0], [23, 0.12], [32, 0.08], [44, 0]]); // home
+  chord([146.8, 220, 293.7, 370], [[0.3, 0], [3, 0.1], [8, 0.09], [12, 0]]); // the flight
+  chord([73.4, 110, 146.8, 174.6], [[7, 0], [11, 0.16], [16, 0.12], [20, 0]], "triangle"); // the disk
+  chord([98, 146.8, 196, 246.9, 293.7], [[13, 0], [16, 0.12], [21, 0.07], [25, 0]]); // the giants
+  chord([146.8, 220, 293.7, 370, 440, 587.3], [[22.5, 0], [26, 0.12], [35, 0.08], [47, 0]]); // home
   // noise: brown, for the turning and the blows
   const buffer = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate);
   const data = buffer.getChannelData(0);
@@ -375,7 +381,9 @@ function makeSound() {
     src.start(start);
     return { src, low };
   };
-  const turning = swellOf([[4.5, 0], [8, 0.5], [15, 0.45], [19, 0]]);
+  const rush = swellOf([[1.5, 0], [4.5, 0.4], [6, 0.34], [8.6, 0]]);
+  noise(520, rush);
+  const turning = swellOf([[7.5, 0], [11, 0.5], [18, 0.45], [22, 0]]);
   const { low } = noise(280, turning);
   const sway = ac.createOscillator();
   sway.frequency.value = 0.45;
@@ -383,7 +391,8 @@ function makeSound() {
   depth.gain.value = 140;
   sway.connect(depth).connect(low.frequency);
   sway.start(start);
-  HITS.forEach((at, i) => {
+  HITS.forEach((seen, i) => {
+    const at = seen + DIVE; // (by the clock)
     const hit = ac.createGain();
     hit.gain.value = 0;
     hit.gain.setValueAtTime(0, start);
@@ -434,6 +443,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   noiseTex.needsUpdate = true;
 
   const galaxy = galaxyEnd(renderer, phone);
+  const dive_ = makeDive(rnd, noiseTex, phone);
   const trash = [noiseTex]; // all that has to be let go at the end
   const keep = (x) => (trash.push(x), x);
   const T = { value: 0 }, H = { value: 800 }, noise = { value: noiseTex };
@@ -631,6 +641,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, h * 0.07, w, h); // (the middle where the volume has it)
     camera.updateProjectionMatrix();
+    dive_.resize(w, h);
     title.resize();
   };
   resize();
@@ -673,13 +684,21 @@ export function playSunScene({ lang, onNext, onMore }) {
   root.addEventListener("pointerup", letGo);
   root.addEventListener("pointercancel", letGo);
 
-  let t = 0;
+  let t = 0, clock = 0;
   let last = performance.now();
   let raf = 0;
   let slow = 1 / 60, changed = performance.now() + 1500;
   let ended = false;
   const dev = new URLSearchParams(location.search).has("dev");
-  const api = { hold: false, seek: (x) => (t = x) };
+  const api = {
+    hold: false,
+    seek: (x) => { // (to a moment of the scene's own time)
+      t = x;
+      let lo = 0, hi = x + DIVE;
+      for (let i = 0; i < 30; i++) sceneTime((lo + hi) / 2) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+      clock = lo;
+    },
+  };
   if (dev) window.__sun = api;
 
   const Y = new THREE.Vector3(0, 1, 0);
@@ -708,9 +727,16 @@ export function playSunScene({ lang, onNext, onMore }) {
       at.set(0, 0, 0).lerp(home, smooth(u, 0.05, 0.55));
       const near = Math.pow(u, 2.3);
       view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.035 / fit, near), tall ? -0.55 : -0.15);
-      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 3.5, 5.3) });
+      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 1.9, 3.2) });
       mark.copy(home).project(galaxy.camera);
       way.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
+      renderer.clearDepth();
+    }
+
+    // --- the dive into our arm, between the stars and past the dust, slowing as our cloud comes up
+    if (t > 1.3 && t < 5.6) {
+      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), opacity: smooth(t, 1.5, 2.9) * (1 - smooth(t, 4.3, 5.5)), yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
+      renderer.render(dive_.scene, dive_.camera);
       renderer.clearDepth();
     }
 
@@ -814,12 +840,13 @@ export function playSunScene({ lang, onNext, onMore }) {
   // (the shaders are made ready now, so that there is no halt when the flight ends)
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
+  renderer.compile(dive_.scene, dive_.camera);
   const frame = (now) => {
     if (ended) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!api.hold) t += dt;
+    if (!api.hold) t = sceneTime((clock += dt));
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);
@@ -850,6 +877,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       for (const x of trash) x.dispose();
       rocks.dispose();
       galaxy.dispose();
+      dive_.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
@@ -861,7 +889,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const onKey = (e) => e.key === "Escape" && end();
   document.addEventListener("keydown", onKey);
   again.addEventListener("click", () => {
-    t = 0;
+    t = clock = 0;
     Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
     sound?.ac.close().catch(() => {});
     sound = makeSound();
