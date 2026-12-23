@@ -120,3 +120,19 @@
   outline: 2px solid #9cc8ff;
   outline-offset: 2px;
 }
+/* the way back from a station to the first screen, under the buttons at the top right of the map */
+.b-back {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 62px);
+  right: 12px;
+  z-index: 250;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 200, 255, 0.6);
+  background: rgba(8, 16, 32, 0.85);
+  color: #e6f0ff;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}

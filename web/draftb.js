@@ -5,6 +5,7 @@ const TEXT = {
   de: {
     title: "Vom Urknall bis zu dir.",
     free: "Frei erkunden",
+    back: "‹ Zur Reise",
     menu: "Menü",
     close: "Schließen",
     stations: {
@@ -20,6 +21,7 @@ const TEXT = {
   en: {
     title: "From the Big Bang to you.",
     free: "Explore freely",
+    back: "‹ To the journey",
     menu: "Menu",
     close: "Close",
     stations: {
@@ -64,13 +66,33 @@ function visited() {
   }
 }
 
-export function applyDraftB({ root, lang, parts, close }) {
+// the way back from a station: the page again, at the first screen and without the film (a fresh start also gives a phone its memory back)
+function addWayBack(text) {
+  if (document.querySelector(".b-back")) return;
+  const back = button("b-back", text);
+  back.addEventListener("click", () => {
+    try {
+      localStorage.removeItem("memlog-open"); // leaving by hand is no crash (see memlog.js)
+    } catch {}
+    const q = new URLSearchParams(location.search);
+    const keep = new URLSearchParams({ entwurf: "b", film: "0" });
+    for (const k of ["lang", "dev"]) if (q.has(k)) keep.set(k, q.get(k));
+    location.assign(`${location.pathname}?${keep}`);
+  });
+  document.body.append(back);
+}
+
+export function applyDraftB({ root, lang, parts, close: closeHero }) {
   const tx = TEXT[lang] ?? TEXT.en;
   const link = el("link");
   link.rel = "stylesheet";
   link.href = "draftb.css";
   document.head.append(link);
   root.classList.add("draft-b");
+  const close = (where) => {
+    addWayBack(tx.back);
+    closeHero(where);
+  };
 
   const seen = visited();
   const go = (id, where) => {
