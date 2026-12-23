@@ -1,6 +1,7 @@
 // the young inner system, where rocks meet all the time: a swarm of rubble, many small collisions with their sparks, and at the young Earth
 // a few great ones - a body comes in, a fireball, rocks thrown out. Sizes and numbers are drawn freely, not to scale.
 import * as THREE from "three";
+import { rockLight } from "./rocklight.js";
 
 // every small collision happens again after this many seconds, at its place further round
 const AGAIN = 9;
@@ -17,8 +18,8 @@ const SPARK_VERT = `
     float size = aKind < 0.5 ? aSize * (0.5 + since * 0.9) : aSize * 0.18;
     vec3 col = aKind < 0.5 ? mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.45, 0.12), clamp(since * 1.4, 0.0, 1.0)) : vec3(1.0, 0.55, 0.2);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = col * fade * on * smoothstep(0.04, 0.25, -mv.z);
-    gl_PointSize = fade * on > 0.01 ? clamp(size * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 90.0) : 0.0;
+    vC = col * fade * on * smoothstep(0.3, 1.2, -mv.z);
+    gl_PointSize = fade * on > 0.01 ? clamp(size * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 22.0) : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
 const THROWN_VERT = `
@@ -132,6 +133,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
   // the rubble that circles with them
   const count = phone ? 900 : 1500;
   const rubbleMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x0c0603, vertexColors: true }));
+  rockLight(rubbleMat, "rubble");
   const rubble = new THREE.InstancedMesh(rockGeo, rubbleMat, count);
   rubble.frustumCulled = false;
   group.add(rubble);
@@ -139,6 +141,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
 
   // the great ones at the Earth
   const bodyMat = keep(new THREE.MeshLambertMaterial({ color: 0x9a7d68, emissive: 0x3a1404, vertexColors: true }));
+  rockLight(bodyMat, "body");
   const thrown = (() => {
     const dir = [], speed = [], size = [], pos = [];
     for (let i = 0; i < (phone ? 260 : 420); i++) {

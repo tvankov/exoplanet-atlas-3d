@@ -1,6 +1,7 @@
 // worlds under construction: none is a finished globe. A rocky one gathers out of hundreds of stones round a glowing heart, a giant out of
 // whirls of gas, Saturn with a raw ring of rubble, far out an icy Pluto - and fog lies everywhere. Colours hint at what each will be.
 import * as THREE from "three";
+import { rockLight } from "./rocklight.js";
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 
@@ -97,6 +98,8 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       "float seam = 1.0 - abs(sin(vSeam.x * 4.0 + sin(vSeam.y * 5.0) * 1.7) * sin(vSeam.z * 4.0 + sin(vSeam.x * 6.0))); totalEmissiveRadiance += vec3(1.0, 0.3, 0.03) * (pow(1.0 - seam, 6.0) * 1.1);"
     );
   };
+  rockLight(cold, "cold");
+  rockLight(hot, "hot");
   const paint = new THREE.Color();
   // a heap of stones that become a world: most settle on it, some stay circling round it
   const heap = (n, from, to, colours, glowing) => {

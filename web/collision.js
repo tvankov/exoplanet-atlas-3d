@@ -338,6 +338,9 @@ const CHUNK_FRAG = `
     vec3 col = rock*(0.25 + 2.6*sun) + vec3(1.0,0.28,0.035)*pow(fire,1.6)*(0.16+g*0.3);
     float crack = pow(1.0 - abs(noise(q*1.3+9.0)*2.0 - 1.0), 14.0)*smoothstep(0.45,0.75,noise(q*0.6));
     col += vec3(1.9,0.55,0.05)*crack*uHot*(0.35+fire);
+    // a warm light on the side we see and a glowing edge, or they are flat black shapes against the bright behind
+    vec3 V = normalize(cameraPosition - vPos);
+    col += rock*vec3(0.9,0.5,0.3) + vec3(1.0,0.36,0.07)*pow(1.0-abs(dot(N,V)), 2.0)*0.28;
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
     gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;

@@ -9,6 +9,7 @@ import { CSS } from "./starscene.js";
 import { galaxyEnd } from "./galaxyscene.js";
 import { makeDive, DIVE_LENGTH } from "./divefield.js";
 import { makeImpacts } from "./impacts.js";
+import { rockLight } from "./rocklight.js";
 import { makeClumps } from "./clumps.js";
 import { makeSun } from "./sunball.js";
 import { makeCollision } from "./collision.js";
@@ -796,6 +797,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     rockGeo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
   }
   const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x0e0704, vertexColors: true }));
+  rockLight(rockMat, "falling");
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, PER * rocky.length);
   rocks.frustumCulled = false;
   sky.add(rocks);
