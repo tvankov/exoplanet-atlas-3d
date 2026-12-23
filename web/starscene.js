@@ -535,7 +535,7 @@ function noiseTexture() {
 }
 
 // The last picture of this scene, still alive, for the scene that follows (galaxyscene.js): the same shaders, the same noise, the same view.
-// age: seconds since it was taken over; away: 0 where it stood, 1 far off (a point among many); fade: how strongly it lies over the picture.
+// age: seconds since it was taken over; away: 0 where it stood, 1 and more far off (24 times smaller for every 1); fade: how strongly it lies over the picture.
 export function endStar(renderer, phone) {
   const noiseTex = noiseTexture();
   const vec = () => ({ value: new THREE.Vector3() });
@@ -556,7 +556,7 @@ export function endStar(renderer, phone) {
     if (target.width !== w || target.height !== h) target.setSize(w, h);
     const t = END_AT + 0.6 + age;
     T.value = t;
-    const far = 4.9 * (innerWidth < innerHeight ? 1 : 0.7) * 0.52 * Math.pow(24, away);
+    const far = 4.9 * (innerWidth < innerHeight ? 1 : 0.7) * 0.52;
     const tilt = 0.35 + pitch, round = 0.2 + t * 0.07 + yaw;
     const u = volMat.uniforms;
     u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
@@ -566,7 +566,8 @@ export function endStar(renderer, phone) {
     u.uRight.value.applyAxisAngle(u.uFwd.value, -0.2);
     u.uUp.value.applyAxisAngle(u.uFwd.value, -0.2);
     const half = Math.tan(THREE.MathUtils.degToRad(20));
-    u.uLens.value.set(half * (innerWidth / innerHeight), half);
+    // (far off is a wider lens here, not a farther eye: from very far the small ball could no longer be worked out exactly)
+    u.uLens.value.set(half * (innerWidth / innerHeight), half).multiplyScalar(Math.pow(24, away));
     showMat.uniforms.uAspect.value = innerWidth / innerHeight;
     showMat.uniforms.uRound.value = round;
     showMat.uniforms.uFade.value = fade;

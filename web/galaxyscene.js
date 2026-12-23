@@ -648,7 +648,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     camera.up.copy(u.uUp.value);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const fade = 1 - smooth(t, 0.8, 2.4); // (of the star at the start: while it is whole, nothing of the galaxy is drawn under it)
+    const fade = 1 - smooth(t, 1.1, 2.6); // (of the star at the start: while it is whole, nothing of the galaxy is drawn under it)
     if (fade < 1) {
       quad.material = volMat;
       renderer.setRenderTarget(target);
@@ -667,7 +667,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     }
     renderer.setRenderTarget(null);
     // over it, at the start, the very star that "Sterne" ends with; the view draws back from it and it fades away
-    if (fade > 0) lastStar.draw({ age, away: smooth(age, STAND, LEAD + 2), fade, fine, yaw: look.yaw, pitch: look.pitch });
+    if (fade > 0) lastStar.draw({ age, away: 1.6 * Math.min(1, Math.max(0, (age - STAND) / 4)) ** 2, fade, fine, yaw: look.yaw, pitch: look.pitch });
     // our place: on an arm, a little more than halfway out
     const R = 0.66, A = -K * Math.log(R) + rot.value;
     mine.set(Math.cos(A) * R, 0, Math.sin(A) * R).project(camera);
