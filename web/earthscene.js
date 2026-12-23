@@ -307,7 +307,7 @@ const GLOBE_FRAG = `
       float x = side + (noise(n*5.0) - 0.5)*0.12;
       float night = 1.0 - smoothstep(-0.3, 0.3, x - (uDusk*2.8 - 1.4));
       float morning = 1.0 - smoothstep(-0.3, 0.3, x - (uDawn*2.8 - 1.4));
-      lit = mix(lit, lit*0.035, night*(1.0 - morning));
+      lit = mix(lit, lit*0.09, night*(1.0 - morning));
       float edge = exp(-pow((x - (uDawn*2.8 - 1.4))/0.13, 2.0))*smoothstep(0.0, 0.12, uDawn)*(1.0 - smoothstep(0.85, 1.0, uDawn));
       lit += vec3(1.3,0.62,0.2)*edge*(0.22 + 0.9*pow(1.0 - facing, 2.0));
     }
@@ -1054,7 +1054,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       sky_.uT.value = e;
       sky_.uCover.value = cloudAt(s);
       // night falls over the young world, and with the next sunrise it is today's
-      const dusk = smooth(t, 33.5, 35.3), dawn = smooth(t, 35.7, 38.4);
+      const dusk = smooth(t, 33.8, 35.2), dawn = smooth(t, 34.9, 37.6); // (the morning follows close, so the dark is only a breath)
       earthU.uDusk.value = dusk;
       earthU.uDawn.value = dawn;
       haloU.uShow.value *= 1 - 0.85 * dusk * (1 - dawn);

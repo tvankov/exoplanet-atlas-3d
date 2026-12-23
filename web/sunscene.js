@@ -1195,6 +1195,11 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
           const clear = far > near * 1.1 ? 1 : smooth(off, 0.1, 0.32);
           x.clear = THREE.MathUtils.lerp(1, clear, smooth(sec, 1, 4));
           x.mesh.scale.multiplyScalar(x.clear);
+          // (the pale blue ice giant shone like a lamp at the rim of our planet: it fades as the Moon is born)
+          if (x.w.kind === 3) {
+            x.uniforms.uAlpha.value = 1 - smooth(sec, 9, 13);
+            x.mesh.visible = sec < 13;
+          }
         });
       }
       camera.position.copy(eye);
