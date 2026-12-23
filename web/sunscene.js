@@ -40,7 +40,7 @@ const TEXT = {
     soundOn: "Sound on",
   },
 };
-const WORD_AT = [[5.6, 9.6], [10.4, 14.6], [15.3, 19.6], [21.2, 25.6]];
+const WORD_AT = [[5.6, 9.6], [10.4, 15.1], [15.3, 19.6], [21.2, 25.6]];
 const END_AT = 26;
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 
@@ -370,7 +370,18 @@ const el = (tag, cls, text) => {
 // The dive into our arm takes longer than the rest of the scene counts: by the clock the scene's time runs slower at first,
 // three seconds in all, without any jump in speed
 const DIVE = 3;
-const sceneTime = (clock) => clock - DIVE * smooth(clock, 0, 8);
+// and again over the visit to the giants: there it runs at little more than half speed, three and a half seconds more in all
+const SLOW = 3.5;
+const sceneTime = (clock) => {
+  const s = clock - DIVE * smooth(clock, 0, 8);
+  return s - SLOW * smooth(s, 10.5, 19.5);
+};
+// by the clock, when the scene's time reaches x
+const clockAt = (x) => {
+  let lo = 0, hi = x + DIVE + SLOW;
+  for (let i = 0; i < 30; i++) sceneTime((lo + hi) / 2) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+  return lo;
+};
 
 // sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
 // and a quiet bright chord at home
@@ -423,9 +434,9 @@ function makeSound() {
     });
   };
   chord([146.8, 220, 293.7, 370], [[0.3, 0], [3, 0.1], [8, 0.09], [12, 0]]); // the flight
-  chord([73.4, 110, 146.8, 174.6], [[7, 0], [11, 0.16], [16, 0.12], [20, 0]], "triangle"); // the disk
-  chord([98, 146.8, 196, 246.9, 293.7], [[13, 0], [16, 0.12], [21, 0.07], [25, 0]]); // the giants
-  chord([146.8, 220, 293.7, 370, 440, 587.3], [[22.5, 0], [26, 0.12], [35, 0.08], [47, 0]]); // home
+  chord([73.4, 110, 146.8, 174.6], [[7, 0], [11, 0.16], [19, 0.12], [23.5, 0]], "triangle"); // the disk
+  chord([98, 146.8, 196, 246.9, 293.7], [[13, 0], [16, 0.12], [24.5, 0.07], [28.5, 0]]); // the giants
+  chord([146.8, 220, 293.7, 370, 440, 587.3], [[26, 0], [29.5, 0.12], [38.5, 0.08], [50.5, 0]]); // home
   // noise: brown, for the turning and the blows
   const buffer = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate);
   const data = buffer.getChannelData(0);
@@ -447,7 +458,7 @@ function makeSound() {
   };
   const rush = swellOf([[1.5, 0], [4.5, 0.4], [6, 0.34], [8.6, 0]]);
   noise(520, rush);
-  const turning = swellOf([[7.5, 0], [11, 0.5], [18, 0.45], [22, 0]]);
+  const turning = swellOf([[7.5, 0], [11, 0.5], [21.5, 0.45], [25.5, 0]]);
   const { low } = noise(280, turning);
   const sway = ac.createOscillator();
   sway.frequency.value = 0.45;
@@ -456,7 +467,7 @@ function makeSound() {
   sway.connect(depth).connect(low.frequency);
   sway.start(start);
   HITS.forEach((seen, i) => {
-    const at = seen + DIVE; // (by the clock)
+    const at = clockAt(seen);
     const hit = ac.createGain();
     hit.gain.value = 0;
     hit.gain.setValueAtTime(0, start);
@@ -798,9 +809,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     hold: false,
     seek: (x) => { // (to a moment of the scene's own time)
       t = x;
-      let lo = 0, hi = x + DIVE;
-      for (let i = 0; i < 30; i++) sceneTime((lo + hi) / 2) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
-      clock = lo;
+      clock = clockAt(x);
     },
   };
   if (dev) window.__sun = api;
