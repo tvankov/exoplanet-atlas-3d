@@ -12,13 +12,13 @@ import { makeImpacts } from "./impacts.js";
 import { makeClumps } from "./clumps.js";
 import { makeSun } from "./sunball.js";
 import { makeCollision } from "./collision.js";
+import { makeEarth } from "./earth.js";
 
 const TEXT = {
   de: {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
-    jupiter: "Künstlerische Freiheit: Dass Jupiter früh so getroffen wurde, ist eine Hypothese (Nature, 2019), nicht gesichert.",
     ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
     earth: "Erde",
     way: "Hier sind wir",
@@ -33,7 +33,6 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
-    jupiter: "Artistic freedom: that Jupiter was struck like this early on is a hypothesis (Nature, 2019), not settled.",
     ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
     earth: "Earth",
     way: "We are here",
@@ -961,12 +960,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       sun.visible = grown > 0.001;
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
-      const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t); // (how far the globes have taken the gathering worlds' place)
-      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone, goneJ);
-      for (const [i, g] of [[2, gone], [4, goneJ]]) {
-        worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
-        if (worlds[i].air) worlds[i].air.visible = g < 0.5;
-      }
+      const gone = hero.there(t); // (how far the young globe has taken the gathering Earth's place)
+      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone);
+      worlds[2].mesh.visible = worlds[2].mesh.visible && gone < 0.5;
+      if (worlds[2].air) worlds[2].air.visible = gone < 0.5;
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
         const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
@@ -1058,9 +1055,17 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
-      hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
+      hero.place(t, places[2], globe, camera, sun.position);
       renderer.render(sky, camera);
       hero.draw(t, camera);
+    }
+
+    // the great blow, seen close: it lies over everything else
+    if (blow.alpha(t) > 0) {
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      blow.draw(t, innerWidth / innerHeight);
+      renderer.autoClear = auto;
     }
 
     mark.copy(earthAt).project(camera);
@@ -1069,7 +1074,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
-    const seeing = t >= 13.4 && t < 16.6 ? 4 : t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
+    const seeing = t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
     if (seeing >= 0 && t > 3.3) {
       const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
       if (here.textContent !== name) here.textContent = name;
@@ -1078,8 +1083,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     }
     here.classList.toggle("st-on", seeing >= 0);
     // (at Saturn the line below says what is not true to nature, a little brighter)
-    const jup = t >= 15.6 && t < 21.4, ring = t >= 24.2 && t < 28;
-    const free = jup || ring, line = jup ? tx.jupiter : ring ? tx.ring : tx.note;
+    const free = t >= 24.2 && t < 28, line = free ? tx.ring : tx.note;
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
@@ -1093,9 +1097,11 @@ export function playSunScene({ lang, onNext, onMore }) {
     skip.style.display = t >= END_AT ? "none" : "";
   };
   // the great blow is worked out piece by piece while the scene begins
-  const hero = makeCollision(renderer, phone);
+  const blow = makeCollision(renderer, phone);
+  const hero = makeEarth(renderer, phone);
   sky.add(hero.group);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
+  blow.work(0);
   hero.work(0);
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
@@ -1117,7 +1123,9 @@ export function playSunScene({ lang, onNext, onMore }) {
     last = now;
     if (!api.hold) t = sceneTime((clock += dt));
     // (on a slow device more pieces a frame, so that the blow is ready when its moment comes)
-    hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (14.5 - t) * 18))));
+    // (the blow first, then the Earth; on a slow device more pieces a frame, so that each is ready when its moment comes)
+    if (blow.left) blow.work(Math.max(t < 6 ? 1 : 2, Math.ceil(blow.left / Math.max(12, (14.5 - t) * 18))));
+    else hero.work(Math.max(2, Math.ceil(hero.left / Math.max(12, (26 - t) * 18))));
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);
@@ -1153,6 +1161,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       clumps.dispose();
       young.dispose();
       hero.dispose();
+      blow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
