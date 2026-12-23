@@ -153,7 +153,7 @@ export function makeGiants(phone) {
       out.copy(burstAt).sub(satAt).normalize();
       out.y += 0.7;
       burstAt.y += RS * 0.12;
-      burst.update(t >= 13 ? age : -1, burstAt, RS * 0.38, out.normalize(), pix);
+      burst.update(t >= 13 ? age : -1, burstAt, RS * 0.304, out.normalize(), pix);
       crashU.uTime.value = t;
       crashU.uPix.value = pix;
       const there = this.there(t);

@@ -166,20 +166,28 @@ vec4 splash(vec3 ro, vec3 rd, float tMax, vec3 hit, vec3 axis){
 
 void main(){
   if(uPart==3){
+    // the young Jupiter after a concept Todor gave: flowing cloud bands, one great whirl, glow breaking out along the flow.
+    // r: height of the clouds, g: which colour, b: fine threads, a: the glow
     vec2 m = gl_FragCoord.xy/uRes;
     float lon = (m.x-0.5)*6.2831853, lat = (m.y-0.5)*3.1415927;
     vec3 q = vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
-    vec3 warp = vec3(fbm(q*3.0), fbm(q*3.0+5.0), fbm(q*3.0+11.0))-0.5;
-    vec3 w = q + warp*0.55;
-    // billows upon billows, like smoke that has turned to rock
-    vec3 p = w + (vec3(fbm(q*11.0), fbm(q*11.0+3.0), fbm(q*11.0+8.0))-0.5)*0.16;
-    float b1 = 1.0-cells(p*3.4).x, b2 = 1.0-cells(p*8.0).x, b3 = 1.0-cells(p*19.0).x, b4 = 1.0-cells(p*43.0).x;
-    float billow = clamp(b1*b1*0.68 + b2*b2*0.3 + b3*b3*0.12 + b4*b4*0.05 - 0.04, 0.0, 1.0);
-    // molten streams, drawn out along the turning
-    vec3 v = q + warp*vec3(0.9,0.35,0.9);
-    float flow = fbm(v*vec3(2.5,11.0,2.5))*0.6 + fbm(v*vec3(7.0,34.0,7.0)+warp*5.0)*0.4;
-    float vein = pow(1.0-abs(fbm(v*vec3(4.0,15.0,4.0)+warp*7.0)*2.0-1.0), 9.0) + 0.6*pow(1.0-abs(noise(v*vec3(16.0,55.0,16.0))*2.0-1.0), 7.0)*noise(q*9.0);
-    o = vec4(billow, smoothstep(0.28,0.72,flow), clamp(vein,0.0,1.0), fbm(w*4.5+21.0)*0.7 + fbm(q*17.0)*0.3);
+    // the whirl: everything near its heart is wound round it
+    vec3 c = vec3(cos(-0.3)*sin(0.22), sin(-0.3), cos(-0.3)*cos(0.22));
+    float far = length((q-c)*vec3(0.7,1.45,0.7));
+    float wind = 5.5*exp(-far*far/0.065);
+    vec3 s = q*cos(wind) + cross(c,q)*sin(wind) + c*dot(c,q)*(1.0-cos(wind));
+    vec3 warp = vec3(fbm(s*2.6), fbm(s*2.6+5.0), fbm(s*2.6+11.0))-0.47;
+    vec3 turb = vec3(fbm(s*9.0+2.0), fbm(s*9.0+7.0), fbm(s*9.0+13.0))-0.47;
+    vec3 w = s + warp*vec3(0.55,0.2,0.55) + turb*vec3(0.14,0.06,0.14);
+    float wide = fbm(w*vec3(1.6,9.0,1.6)+3.0);
+    float narrow = fbm(w*vec3(3.5,23.0,3.5)+warp*4.0);
+    float thread = pow(1.0-abs(fbm(w*vec3(4.0,21.0,4.0)+turb*6.0)*2.0-1.0), 4.0);
+    float tone = clamp((wide-0.47)*2.2 + (narrow-0.47)*1.5 + 0.5, 0.0, 1.0);
+    float high = clamp(wide*0.45 + narrow*0.45 + thread*0.22 + fbm(w*vec3(14.0,36.0,14.0))*0.06 - 0.04, 0.0, 1.0);
+    float where = smoothstep(0.47,0.66, fbm(w*vec3(2.0,7.5,2.0)+31.0));
+    float ring = exp(-pow((far-0.25)/0.065,2.0))*smoothstep(0.35,0.65,fbm(s*7.0+3.0));
+    float glow = where*(0.25 + 0.9*thread + 1.2*max(narrow-0.45,0.0)) + ring*(0.45+thread);
+    o = vec4(high, tone*(1.0-0.55*exp(-far*far/0.004)), thread, clamp(glow,0.0,1.0));
   } else if(uPart<2){
     // a map of the globe: round it from left to right, from pole to pole upwards
     vec2 m = gl_FragCoord.xy/uRes;
@@ -235,7 +243,7 @@ const BALL_FRAG = `
   uniform vec3 uSun, uFill, uHit;
   uniform float uTime, uCool, uWound, uShow, uBand, uRim;
   uniform sampler2D uBandMap;
-  uniform vec3 uCrustA, uCrustB, uCrustC, uUpW; // (where the dark mass lies on the globe, and where "up" is)
+  uniform vec3 uKey; // (the side the light comes from)
   void main(){
     vec3 n = normalize(vObj);
     vec2 m = vec2(atan(n.x,n.z)/6.2831853+0.5, asin(clamp(n.y,-1.0,1.0))/3.1415927+0.5);
@@ -251,37 +259,23 @@ const BALL_FRAG = `
     float flick = 0.85 + 0.3*sin(uTime*0.9 + rock.a*40.0);
     col += lava.rgb*flick*(1.0-0.35*uCool)*(1.0-uBand);
     if(uBand>0.5){
-      // the young Jupiter as a world of fire with a great dark mass of billows over it (after a picture Todor gave)
-      // (no shearing by latitude: it drew the billows out into streaks; only the fire stirs a little)
-      vec2 mm = m;
-      vec2 stir = 0.0035*vec2(sin(uTime*0.5 + n.y*17.0), cos(uTime*0.4 + n.x*13.0));
-      vec4 b = texture2D(uBandMap, mm);
-      b.gb = texture2D(uBandMap, mm + stir).gb;
-      float bx = texture2D(uBandMap, mm+vec2(uTexel.x*3.0,0.0)).r, by = texture2D(uBandMap, mm+vec2(0.0,uTexel.y*3.0)).r;
-      vec3 E = normalize(vEast), Nn = normalize(vNorth);
-      vec3 P = normalize(N - (E*(bx-b.r)/(uTexel.x*3.0*6.2831853*ce) + Nn*(by-b.r)/(uTexel.y*3.0*3.1415927))*0.42);
-      float u = dot(n,uCrustA), v = dot(n,uCrustB);
-      float ell = length(vec2(u/1.04, (v + 0.14)/0.7)) + (b.a-0.5)*0.75 + (0.4-b.r)*0.45 + step(dot(n,uCrustC),0.0);
-      float cover = 1.0 - smoothstep(0.93, 1.03, ell);
-      // fire: deep red, orange, and yellow where it is hottest; hottest along the upper shore of the dark mass
-      float shore = exp(-pow((ell-1.1)/0.26,2.0)) * smoothstep(-0.35,0.4,v);
-      float heat = b.g*0.55 + b.b*0.4 + shore*0.66 - 0.3 - 0.22*smoothstep(0.55,1.0,v);
-      vec3 fire = mix(vec3(0.02,0.002,0.001), vec3(0.2,0.012,0.002), smoothstep(-0.05,0.3,heat));
-      fire = mix(fire, vec3(0.95,0.13,0.003), smoothstep(0.3,0.65,heat));
-      fire = mix(fire, vec3(2.2,0.55,0.025), smoothstep(0.65,1.05,heat));
-      fire = mix(fire, vec3(2.8,1.25,0.16), smoothstep(1.0,1.3,heat));   // (yellow only in the very hottest threads)
-      fire *= 0.75 + 0.5*b.r;
-      // the dark mass: nearly black, its billows touched red by the fire above and by the Sun
-      vec3 up_ = normalize(uUpW);
-      float fromFire = max(dot(P,up_) - dot(N,up_)*0.35 + 0.12, 0.0);
-      float hollow = smoothstep(0.12,0.75,b.r);
-      float high = smoothstep(-0.55,0.6,v+0.14);   // (the upper flank catches the fire, the underside stays black)
-      vec3 crust = vec3(0.006,0.0015,0.0015)*(0.3+hollow) + vec3(0.5,0.04,0.004)*fromFire*fromFire*2.2*hollow*(0.12+0.88*high) + vec3(0.05,0.012,0.008)*max(dot(P,L),0.0)*hollow*hollow;
-      crust += vec3(1.3,0.16,0.004)*pow(1.0-b.r,7.0)*smoothstep(0.68,1.0,ell)*1.4;   // (fire in the cracks near the shore)
-      crust += vec3(2.4,0.6,0.02)*b.b*smoothstep(0.86,1.0,ell)*0.7;
-      col = mix(fire*(0.55+0.45*sqrt(max(dot(N,V),0.0))), crust, cover);
-      col += vec3(1.0,0.11,0.004)*pow(1.0-max(dot(N,V),0.0), 4.0)*1.9 + vec3(1.4,0.34,0.02)*pow(1.0-max(dot(N,V),0.0), 10.0)*1.8;  // (the burning rim)
-      col *= 0.8 + 0.3*smoothstep(-0.3,0.8,side);
+      // the young Jupiter: clouds lit from the side, the far side in shadow, glow running along the flow
+      vec4 b = texture2D(uBandMap, m);
+      float bx = texture2D(uBandMap, m+vec2(uTexel.x*4.0,0.0)).r, by = texture2D(uBandMap, m+vec2(0.0,uTexel.y*4.0)).r;
+      vec2 stir = 0.003*vec2(sin(uTime*0.5 + n.y*19.0), cos(uTime*0.4 + n.x*15.0));
+      float glow = texture2D(uBandMap, m+stir).a;
+      vec3 P = normalize(N - (normalize(vEast)*(bx-b.r)/(uTexel.x*4.0*6.2831853*ce) + normalize(vNorth)*(by-b.r)/(uTexel.y*4.0*3.1415927))*0.085);
+      vec3 cloud = mix(vec3(0.018,0.007,0.004), vec3(0.11,0.032,0.008), smoothstep(0.15,0.4,b.g));
+      cloud = mix(cloud, vec3(0.34,0.11,0.022), smoothstep(0.42,0.68,b.g));
+      cloud = mix(cloud, vec3(0.62,0.3,0.085), smoothstep(0.72,1.0,b.g));
+      cloud *= (0.65 + 0.65*b.r) * (1.0 + 0.25*b.b);
+      float facing = dot(N,uKey);
+      float day = max(dot(P,uKey), 0.0)*smoothstep(-0.05,0.55,facing);
+      col = cloud*(vec3(1.05,0.8,0.52)*day*1.75 + vec3(0.085,0.042,0.028));
+      vec3 fire = vec3(0.3,0.03,0.001)*smoothstep(0.12,0.42,glow) + vec3(1.15,0.3,0.008)*smoothstep(0.38,0.75,glow) + vec3(1.6,0.95,0.25)*smoothstep(0.78,1.0,glow);
+      col += fire*(0.5 + 0.55*b.r)*(0.22 + 0.78*smoothstep(-0.35,0.45,facing));
+      float rim = pow(1.0-max(dot(N,V),0.0), 3.0);
+      col += vec3(1.0,0.36,0.07)*rim*(0.03 + 1.5*smoothstep(0.1,0.9,facing));
     }
     float toHit = length(N-uHit)*1.05, ragged = toHit*(0.55+0.45*rock.a);
     col += uWound*(1.0-0.45*uBand)*(vec3(2.8,1.5,0.6)*exp(-ragged*ragged*30.0) + vec3(1.5,0.45,0.06)*exp(-ragged*ragged*4.5)*(0.3+rock.a*0.8));
@@ -435,7 +429,7 @@ export function makeCollision(renderer, phone) {
   const shell = keep(new THREE.SphereGeometry(1.26, 48, 32));
   const sunAt = new THREE.Vector3(), fill = new THREE.Vector3();
   const world = () => {
-    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture }, uCrustA: { value: new THREE.Vector3(1, 0, 0) }, uCrustB: { value: new THREE.Vector3(0, 1, 0) }, uCrustC: { value: new THREE.Vector3(0, 0, 1) }, uUpW: { value: new THREE.Vector3(0, 1, 0) } };
+    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture }, uKey: { value: new THREE.Vector3(-1, 0, 0) } };
     const mesh = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms: u })));
     const air = new THREE.Mesh(shell, keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: u.uSun, uShow: u.uShow }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     mesh.add(air);
@@ -445,6 +439,19 @@ export function makeCollision(renderer, phone) {
   };
   const big = world(), small = world(), young = world();
   let held = false, held2 = false;
+  const basis = new THREE.Matrix4(), facing = new THREE.Quaternion(), spin = new THREE.Quaternion(), limb = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const tilted = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, 0, 0.17));
+  // the light breaking over the edge of the planet, with the streak a lens draws
+  const flare = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.ShaderMaterial({
+    vertexShader: LAY_VERT.replace("gl_Position = vec4(position.xy, 0.0, 1.0)", "gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0)"),
+    fragmentShader: `precision highp float; varying vec2 vUv;
+      void main(){ vec2 d = vUv - 0.5; float r = length(d);
+        vec3 col = vec3(1.0,0.86,0.6)*exp(-r*r*900.0)*1.3 + vec3(1.0,0.5,0.14)*exp(-r*11.0)*0.45 + vec3(1.0,0.55,0.18)*exp(-d.y*d.y*9000.0)*exp(-abs(d.x)*6.0)*0.8;
+        gl_FragColor = vec4(col*(1.0-smoothstep(0.35,0.5,r)), 1.0); }`,
+    transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })));
+  flare.visible = false;
+  flare.renderOrder = 8;
+  group.add(flare);
   const bent = new THREE.Vector3(), side = new THREE.Vector3();
   big.u.uBand.value = 1;
   const debris = makeDebris(phone, keep);
@@ -566,17 +573,18 @@ export function makeCollision(renderer, phone) {
       small.mesh.position.copy(earth).addScaledVector(bent, R * gap);
       small.mesh.scale.setScalar(R * BODY * shown);
       small.mesh.rotation.set(0.6 + Math.min(t, BLOW) * 0.21, 4.1 + Math.min(t, BLOW) * 0.33, 0.3); // (it tumbles until it strikes)
-      big.mesh.rotation.set(0.25, 1.9 + (Math.min(t, BLOW) + Math.max(since, 0) * 0.15) * 0.045, 0.1);
-      // the dark mass faces us, lying a little askew under the place of the blow
-      if (t < 15 || !held2) {
+      // while we arrive, the planet turns its whirl to us and the light stands at its left; then both stay, only the planet turns on
+      if (t < BLOW || !held2) {
         held2 = true;
-        const inv = turn.copy(big.mesh.quaternion).invert();
-        const lay = (out, x, y, z) => out.set(0, 0, 0).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(back, z).normalize().applyQuaternion(inv);
-        lay(big.u.uCrustC.value, -0.1, -0.25, 0.96);
-        lay(big.u.uCrustA.value, 0.85, 0.5, 0.22);
-        lay(big.u.uCrustB.value, -0.51, 0.83, 0.21);
+        facing.setFromRotationMatrix(basis.makeBasis(right, up, back));
       }
-      big.u.uUpW.value.copy(up).addScaledVector(right, -0.35).normalize();
+      big.u.uKey.value.set(0, 0, 0).addScaledVector(right, -0.93).addScaledVector(up, 0.2).addScaledVector(back, -0.12).normalize();
+      limb.set(0, 0, 0).addScaledVector(right, -0.975).addScaledVector(up, 0.22);
+      big.mesh.quaternion.copy(facing).multiply(tilted).multiply(spin.setFromAxisAngle(Y, (t - BLOW) * 0.022));
+      flare.visible = big.mesh.visible;
+      flare.position.copy(big.mesh.position).addScaledVector(limb, R * 1.0).addScaledVector(back, R * 0.2);
+      flare.quaternion.copy(camera.quaternion);
+      flare.scale.setScalar(R * 3.2);
       // where the two surfaces cross, seen from each middle (as a chord on a ball of radius one)
       const chord = (a2, b2) => (since > 0 && gap < touch ? Math.sqrt(Math.max(0, 2 - (2 * (a2 * a2 + gap * gap - b2 * b2)) / (2 * a2 * gap))) : 0);
       big.u.uRim.value = chord(1, BODY);
