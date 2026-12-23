@@ -438,8 +438,8 @@ export function galaxyEnd(renderer, phone) {
   const flat = new THREE.Camera();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 80);
   // where "we" are, when the spiral has turned by so much
-  const home = (age, out) => {
-    const R = 0.66, A = -K * Math.log(R) + (END_T + age - 16) * 0.09;
+  const home = (age, out, R = 0.66) => { // (another R: a point further along the same arm)
+    const A = -K * Math.log(R) + (END_T + age - 16) * 0.09;
     return out.set(Math.cos(A) * R, 0, Math.sin(A) * R);
   };
   // eye: where the viewer is; look: what is in the middle of the picture; dim: how bright all of it is

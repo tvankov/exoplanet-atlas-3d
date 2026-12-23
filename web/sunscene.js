@@ -628,9 +628,11 @@ export function playSunScene({ lang, onNext, onMore }) {
   row.append(again, more);
   endBox.append(next, row);
   const here = el("div", "st-here", tx.earth);
+  const shade = el("div");
+  shade.style.cssText = "position:absolute;inset:0;pointer-events:none;opacity:0";
   const way = el("div", "st-here", tx.way); // (the place in the Milky Way that we fly to)
   const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
-  root.append(canvas, here, way, title.canvas, timeEl, note, endBox, soundBtn, skip);
+  root.append(canvas, shade, here, way, title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
   document.body.append(root);
 
@@ -703,6 +705,8 @@ export function playSunScene({ lang, onNext, onMore }) {
 
   const Y = new THREE.Vector3(0, 1, 0);
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3();
+  let armAngle = 1.15, wayX = 50, wayY = 43; // (how the arm lies, and where our place is on the screen, in percent)
+  const mark2 = new THREE.Vector3();
   const home = new THREE.Vector3(), earthAt = new THREE.Vector3(), dummy = new THREE.Object3D(), mark = new THREE.Vector3();
   // a view from the side given (round, tilt), far off, rolled so that the long side of a disk lies along a phone's screen
   const view = (target_, round, tilt, far, roll) => {
@@ -720,22 +724,28 @@ export function playSunScene({ lang, onNext, onMore }) {
     renderer.clear();
 
     // --- the flight through the Milky Way to "here": slowly off, then faster and faster
-    if (t < 5.4) {
+    if (t < 2.8) {
       const fit = Math.max(3.8, 0.94 / (half * Math.min(1, aspect)));
       galaxy.home(t, home);
-      const u = Math.min(1, t / 5);
-      at.set(0, 0, 0).lerp(home, smooth(u, 0.05, 0.55));
-      const near = Math.pow(u, 2.3);
-      view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.035 / fit, near), tall ? -0.55 : -0.15);
-      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 1.9, 3.2) });
+      const u = Math.min(1, t / 2.8);
+      at.set(0, 0, 0).lerp(home, smooth(u, 0.0, 0.45)); // (our place goes to the middle first, then we fly at it)
+      const near = Math.pow(u, 1.5);
+      view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.12 / fit, near), tall ? -0.55 : -0.15);
+      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 1.7, 2.7) });
       mark.copy(home).project(galaxy.camera);
+      wayX = (mark.x + 1) * 50;
+      wayY = (1 - mark.y) * 50;
+      // the band of stars that we meet inside lies as the arm lies here
+      galaxy.home(t, mark2, 0.74).project(galaxy.camera);
+      armAngle = Math.atan2((mark2.y - mark.y) * innerHeight, (mark2.x - mark.x) * innerWidth);
       way.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
       renderer.clearDepth();
     }
 
     // --- the dive into our arm, between the stars and past the dust, slowing as our cloud comes up
     if (t > 1.3 && t < 5.6) {
-      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), opacity: smooth(t, 1.5, 2.9) * (1 - smooth(t, 4.3, 5.5)), yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
+      const out = 1 - smooth(t, 4.3, 5.5);
+      dive_.update({ travel: DIVE_LENGTH * smooth(clock, 2.0, 9.0), stars: smooth(t, 1.6, 2.6) * out, clouds: smooth(t, 2.3, 3.3) * out, angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
       renderer.render(dive_.scene, dive_.camera);
       renderer.clearDepth();
     }
@@ -827,6 +837,9 @@ export function playSunScene({ lang, onNext, onMore }) {
 
     mark.copy(earthAt).project(camera);
     here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
+    const dark = smooth(t, 0.5, 1.3) * (1 - smooth(t, 1.9, 2.7));
+    shade.style.opacity = dark;
+    if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
     here.classList.toggle("st-on", t >= 21.0 && t < 23.2);
     const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);

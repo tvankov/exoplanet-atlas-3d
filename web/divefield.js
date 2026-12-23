@@ -73,7 +73,7 @@ export function makeDive(rnd, noiseTex, phone) {
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 200);
   const trash = [];
   const keep = (x) => (trash.push(x), x);
-  const H = { value: 800 }, show = { value: 0 };
+  const H = { value: 800 }, show = { value: 0 }, haze = { value: 0 }; // (the stars come first, dust and gas after)
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
   // the band of the Milky Way runs slantwise along the long side of the screen
   const tilt = 1.15, cos = Math.cos(tilt), sin = Math.sin(tilt);
@@ -110,7 +110,7 @@ export function makeDive(rnd, noiseTex, phone) {
 
   const plane = keep(new THREE.PlaneGeometry(1, 1));
   const cloud = (kind, colour, strength, x, y, z, w, h, turn) => {
-    const mat = keep(new THREE.ShaderMaterial({ vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, uniforms: { uNoise: { value: noiseTex }, uShow: show, uSeed: { value: rnd() * 200 }, uKind: { value: kind }, uStrength: { value: strength }, uCol: { value: new THREE.Vector3(...colour) } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+    const mat = keep(new THREE.ShaderMaterial({ vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, uniforms: { uNoise: { value: noiseTex }, uShow: haze, uSeed: { value: rnd() * 200 }, uKind: { value: kind }, uStrength: { value: strength }, uCol: { value: new THREE.Vector3(...colour) } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     const m = new THREE.Mesh(plane, mat);
     m.position.set(x, y, z);
     m.scale.set(w, h, 1);
@@ -140,9 +140,11 @@ export function makeDive(rnd, noiseTex, phone) {
   return {
     scene,
     camera,
-    // travel: how far we are; opacity: how much of all this is seen; yaw and pitch: a finger turns the view a little
-    update({ travel, opacity, yaw, pitch, height }) {
-      show.value = opacity;
+    // travel: how far we are; stars, clouds: how much of them is seen; angle: how the band lies on the screen; yaw, pitch: a finger
+    update({ travel, stars, clouds, angle, yaw, pitch, height }) {
+      show.value = stars;
+      haze.value = clouds;
+      scene.rotation.z = angle - tilt;
       H.value = height;
       camera.position.set(0, 0, -travel);
       camera.rotation.set(Math.max(-0.5, Math.min(0.5, pitch * 0.5)), Math.max(-0.6, Math.min(0.6, yaw * 0.5)), travel * 0.0022);
