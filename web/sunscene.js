@@ -1070,7 +1070,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
       hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(t, places[5], WORLDS[5].size * 1.25);
+      giants.update(t, places[5], WORLDS[5].size * 1.25, renderer.domElement.height);
       renderer.render(sky, camera);
       hero.draw(t, camera);
     }

@@ -54,6 +54,49 @@ const RING_FRAG = `
     gl_FragColor = vec4(col*shade*1.15*a, a);
   }`;
 
+// now and then two stones of the ring run into each other: they come together, a flash, and glowing splinters fly. All reckoned from the
+// time alone, in the plane of the stones of clumps.js.
+const CRASH_VERT = `
+  uniform float uTime, uR, uPix, uShow;
+  uniform vec3 uAt;
+  attribute vec4 aSeed; // which place of crashing, which part (0 the flash, 1 and 2 the two stones, 3 a splinter), two chances
+  varying vec3 vC;
+  varying float vSoft;
+  float chance(float n){ return fract(sin(n*91.7)*43758.5453); }
+  void main(){
+    float every = 1.5 + 0.23*aSeed.x;
+    float run = (uTime + aSeed.x*0.61)/every, turn = floor(run), since = fract(run)*every - 0.5;
+    float key = aSeed.x*17.0 + turn;
+    float a = chance(key)*6.2832, r = 1.5 + chance(key+3.0)*0.95;
+    a += uTime*0.2/pow(r, 1.5);
+    vec3 p = vec3(cos(a)*r, sin(a)*r*0.42, sin(a)*r*0.9);
+    vec3 way = normalize(vec3(chance(key+7.0)-0.5, (chance(key+11.0)-0.5)*0.5, chance(key+13.0)-0.5));
+    float size = 0.0, age = max(since, 0.0);
+    vSoft = 0.0; vC = vec3(0.0);
+    if(aSeed.y < 0.5){        // the flash
+      if(since > 0.0){ size = 0.62*(0.4+age*2.2); vSoft = 1.0; vC = mix(vec3(1.0,0.96,0.85), vec3(1.0,0.45,0.1), clamp(age*3.0,0.0,1.0))*exp(-age*5.0)*1.6; }
+    } else if(aSeed.y < 2.5){ // the two stones, before they meet
+      if(since < 0.0){ p += way*(aSeed.y < 1.5 ? 1.0 : -1.0)*(-since)*0.55; size = 0.075; vC = vec3(0.75,0.62,0.48)*smoothstep(-0.5,-0.3,since); }
+    } else if(since > 0.0){   // splinters
+      vec3 d = normalize(vec3(chance(key+aSeed.z*31.0)-0.5, (chance(key+aSeed.w*57.0)-0.5)*0.7, chance(key+aSeed.z*77.0+aSeed.w)-0.5));
+      p += d*(0.12+0.5*aSeed.w)*(1.0-exp(-age*3.0))*0.75;
+      size = 0.028+0.03*aSeed.z;
+      vC = mix(vec3(1.0,0.82,0.45), vec3(0.75,0.16,0.02), clamp(age*1.6,0.0,1.0))*(1.0-smoothstep(0.45,1.0,age))*1.3;
+    }
+    vec4 mv = viewMatrix*vec4(uAt + p*uR, 1.0);
+    vC *= uShow;
+    gl_PointSize = size*uR*uPix*1.37/max(-mv.z, 0.01);
+    gl_Position = projectionMatrix*mv;
+  }`;
+const CRASH_FRAG = `
+  precision highp float;
+  varying vec3 vC; varying float vSoft;
+  void main(){
+    float d = length(gl_PointCoord - 0.5)*2.0;
+    float f = vSoft > 0.5 ? exp(-d*d*10.0) + pow(max(0.0,1.0-d),2.0)*0.4 : 1.0 - smoothstep(0.55, 1.0, d);
+    gl_FragColor = vec4(vC*f, 1.0);
+  }`;
+
 export function makeGiants(phone) {
   const trash = [];
   const keep = (x) => (trash.push(x), x);
@@ -70,12 +113,29 @@ export function makeGiants(phone) {
   group.add(ring);
   group.add(saturn);
 
+  const crashU = { uTime: { value: 0 }, uR: ringU.uR, uPix: { value: 800 }, uShow: ringU.uShow, uAt: ringU.uAt };
+  {
+    const PLACES = 7, PIECES = phone ? 22 : 34, seed = [];
+    let n = 7;
+    const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < PLACES; i++) for (let k = 0; k < PIECES + 3; k++) seed.push(i, Math.min(k, 3), rnd(), rnd());
+    const geo = keep(new THREE.BufferGeometry());
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((seed.length / 4) * 3), 3));
+    geo.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 4));
+    const crashes = new THREE.Points(geo, keep(new THREE.ShaderMaterial({ vertexShader: CRASH_VERT, fragmentShader: CRASH_FRAG, uniforms: crashU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    crashes.frustumCulled = false;
+    crashes.renderOrder = 7;
+    group.add(crashes);
+  }
+
   return {
     group,
     // how far the globe has taken the place of the gathering Saturn
     there: (t) => smooth(t, 12.0, 13.6),
     // satAt: where it is; its radius
-    update(t, satAt, RS) {
+    update(t, satAt, RS, pix) {
+      crashU.uTime.value = t;
+      crashU.uPix.value = pix;
       const there = this.there(t);
       saturn.visible = there > 0.001;
       saturn.position.copy(satAt);
