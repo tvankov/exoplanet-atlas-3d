@@ -1949,7 +1949,18 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
   if (reduced) {
     // a visitor who asked for less motion gets no film (hero.js does not even start it); kept for safety
     queueMicrotask(() => end("reduced"));
-  } else raf = requestAnimationFrame(frame);
+  } else {
+    // every effect is drawn once before the film, on a single dot: made at its first use, its program stops the picture for a moment
+    const hidden = [];
+    scene.traverse((o) => !o.visible && (hidden.push(o), (o.visible = true)));
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    renderer.setScissorTest(false);
+    for (const o of hidden) o.visible = false;
+    renderer.clear();
+    raf = requestAnimationFrame(frame);
+  }
 
   const api = {
     hold: false,

@@ -632,7 +632,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const puffs = layer(puffGeo, puffMat), lights = layer(lightGeo, lightMat);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
   renderer.autoClear = false;
-  let fine = phone ? 0.95 : 1; // how many points of the volume for one of the screen's (CSS) points; lowered if the device is slow
+  let fine = phone ? 0.85 : 1; // how many points of the volume for one of the screen's (CSS) points; lowered if the device is slow
 
   const soundBtn = el("button", "st-top", tx.sound);
   soundBtn.type = "button";
@@ -772,14 +772,25 @@ export function playStarScene({ lang, onNext, onMore }) {
     }
     // too slow for this device: a smaller volume
     slow = slow * 0.95 + dt * 0.05;
-    if (slow > 1 / 36 && fine > 0.45 && now - changed > 1200) {
+    if (slow > 1 / 45 && fine > 0.45 && now - changed > 1200) {
       fine *= 0.82;
       changed = now;
       resize();
     }
     draw();
   };
-  raf = requestAnimationFrame(frame);
+  // the two large programs are made beside the picture first: made at the first draw they freeze the page for seconds
+  const ready = () => {
+    if (ended) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+  quad.material = volMat;
+  renderer.setRenderTarget(target);
+  const made = renderer.compileAsync(paint, flat);
+  quad.material = showMat;
+  renderer.setRenderTarget(null);
+  Promise.all([made, renderer.compileAsync(paint, flat)]).then(ready, ready);
 
   const end = (then) => {
     if (ended) return;

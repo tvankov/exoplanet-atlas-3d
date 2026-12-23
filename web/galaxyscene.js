@@ -857,7 +857,18 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     }
     draw();
   };
-  raf = requestAnimationFrame(frame);
+  // the two large programs are made beside the picture first: made at the first draw they freeze the page for seconds
+  const ready = () => {
+    if (ended) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+  quad.material = volMat;
+  renderer.setRenderTarget(target);
+  const made = renderer.compileAsync(paint, flat);
+  quad.material = showMat;
+  renderer.setRenderTarget(null);
+  Promise.all([made, renderer.compileAsync(paint, flat)]).then(ready, ready);
 
   const end = (then) => {
     if (ended) return;
