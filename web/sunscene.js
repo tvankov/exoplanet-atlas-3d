@@ -1101,7 +1101,8 @@ export function playSunScene({ lang, onNext, onMore }) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (!api.hold) t = sceneTime((clock += dt));
-    hero.work(t < 6 ? 1 : 2);
+    // (on a slow device more pieces a frame, so that the blow is ready when its moment comes)
+    hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (14.5 - t) * 18))));
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);

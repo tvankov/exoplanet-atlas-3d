@@ -267,7 +267,7 @@ export function makeCollision(renderer, phone) {
   const PARTS = [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [3, 1], [4, 0]];
   const size = new THREE.Vector2();
   renderer.getSize(size);
-  const k = Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.4);
+  const k = Math.min(window.devicePixelRatio || 1, phone ? 1.1 : 1.4);
   const W = Math.max(2, Math.round(size.x * k)), Hh = Math.max(2, Math.round(size.y * k));
   const layers = PARTS.map(() => keep(new THREE.WebGLRenderTarget(W, Hh, { depthBuffer: false })));
   const COLS = 4, ROWS = 24;
@@ -348,6 +348,9 @@ export function makeCollision(renderer, phone) {
     scene,
     get ready() {
       return part >= PARTS.length;
+    },
+    get left() {
+      return part >= PARTS.length ? 0 : (PARTS.length - part) * COLS * ROWS - tile;
     },
     // a few pieces of the finished picture each frame (more when nothing else is heavy)
     work(many) {
