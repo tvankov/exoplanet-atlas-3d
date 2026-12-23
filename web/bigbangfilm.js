@@ -321,7 +321,7 @@ const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5
 const GLOW_FRAG = `
   precision highp float;
   varying vec2 vUv;
-  uniform float uGlow, uRad, uFlash, uAspect, uRingT, uRingA;
+  uniform float uGlow, uRad, uFlash, uAspect, uRingT, uRingA, uCore, uCoreA;
   uniform vec3 uCol;
   void main() {
     vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
@@ -336,6 +336,8 @@ const GLOW_FRAG = `
     }
     vec3 c = uCol * g + vec3(uFlash) + vec3(1.0, 0.78, 0.5) * rings * uRingA;
     gl_FragColor = vec4(c, 1.0);
+    // the first point: a small core with a sharp edge, very bright, and a soft shine close round it
+    gl_FragColor.rgb += vec3(1.0, 0.98, 0.94) * uCoreA * (smoothstep(uCore + 0.0016, uCore - 0.0016, d) * 1.2 + exp(-max(d - uCore, 0.0) / 0.012) * 0.45);
   }`;
 
 export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {}) {
@@ -437,7 +439,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // the glow layer (a triangle that covers the picture)
   const glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const glowU = { uGlow: { value: 0 }, uRad: { value: 0.1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uRingT: { value: 0 }, uRingA: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) } };
+  const glowU = { uGlow: { value: 0 }, uRad: { value: 0.1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uRingT: { value: 0 }, uRingA: { value: 0 }, uCore: { value: 0 }, uCoreA: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) } };
   const glow = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: glowU, depthTest: false, depthWrite: false }));
   glow.frustumCulled = false;
   glow.renderOrder = 0;
@@ -1383,7 +1385,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     if (t < 4) {
       // a point that beats faster, then swells into the blast
       const beat = 0.5 + 0.5 * Math.sin(t * t * 3.2);
-      gl = lerp(0.35, 0.8, smooth(0, 3, t)) * (0.75 + 0.25 * beat) + smooth(3.0, 4.0, t) * 0.5;
+      gl = lerp(0.2, 0.55, smooth(0, 3, t)) * (0.75 + 0.25 * beat) + smooth(3.0, 4.0, t) * 0.6;
       rad = lerp(0.008, 0.014, smooth(0, 3, t)) + smooth(3.2, 4.0, t) * 0.2;
     } else if (t < 10) {
       const f = (t - 4) / 6;
@@ -1413,9 +1415,11 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     glowU.uRingT.value = t < 4 ? t : 4 * 1 + (t - 4) * 3.2;
     glowU.uRingA.value = t < 4.0 ? 0 : t < 5.6 ? 0.9 * (1 - smooth(4.0, 5.6, t)) : 0; // (no rings before the bang: only the shock wave of the bang itself)
     glowU.uGlow.value = gl;
+    glowU.uCore.value = lerp(0.007, 0.013, smooth(0, 3.2, t)) * (1 + 0.08 * Math.sin(t * t * 3.2)) + 0.03 * smooth(3.4, 4.0, t);
+    glowU.uCoreA.value = t < 4.1 ? smooth(0.15, 0.7, t) * (1 - smooth(3.98, 4.1, t)) : 0;
     glowU.uRad.value = rad;
     glowU.uFlash.value = flash;
-    glow.visible = gl > 0.003 || flash > 0.003 || glowU.uRingA.value > 0.003;
+    glow.visible = glowU.uCoreA.value > 0.003 || gl > 0.003 || flash > 0.003 || glowU.uRingA.value > 0.003;
 
     if (infOn) {
       const f = Math.max(0, Math.min(1, (t - 4) / 6));
