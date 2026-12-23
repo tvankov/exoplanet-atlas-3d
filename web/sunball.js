@@ -23,22 +23,43 @@ const BALL_FRAG = `
   varying vec3 vO, vN, vW;
   uniform float uT, uForm;
   ${NOISE}
+  // thin bright threads, where a noise crosses its middle
+  float thread(vec3 x, float sharp) { return pow(1.0 - abs(noise(x) * 2.0 - 1.0), sharp); }
   void main() {
     vec3 n = normalize(vO), V = normalize(cameraPosition - vW);
     float facing = max(dot(normalize(vN), V), 0.0);
     vec3 warp = vec3(noise(n * 4.0 + uT * 0.07), noise(n * 4.0 + 7.0), noise(n * 4.0 + 13.0 - uT * 0.07)) - 0.5;
-    vec3 q = n + warp * 0.35;
-    float flow = noise(q * 6.0 + uT * 0.08) * 0.6 + noise(q * 13.0 - uT * 0.12) * 0.4;
-    float grain = noise(n * 38.0 + warp * 6.0 + uT * 0.3) * 0.65 + noise(n * 85.0 - uT * 0.45) * 0.35;
-    float heat = flow * 0.6 + grain * 0.4;
-    vec3 col = mix(vec3(0.62, 0.12, 0.0), vec3(1.0, 0.48, 0.03), smoothstep(0.28, 0.5, heat));
-    col = mix(col, vec3(1.0, 0.86, 0.38), smoothstep(0.5, 0.68, heat));
-    // dark spots and bright patches round them
-    float field = noise(q * 5.5 + 21.0);
-    col *= 1.0 - 0.5 * smoothstep(0.73, 0.85, field);
-    col += vec3(1.0, 0.8, 0.45) * smoothstep(0.62, 0.7, field) * (1.0 - smoothstep(0.7, 0.73, field)) * grain;
-    col *= 0.55 + 0.55 * pow(facing, 0.45); // (darker towards the edge)
-    col += vec3(1.0, 0.34, 0.03) * pow(1.0 - facing, 3.0) * 1.3;
+    // after a picture Todor gave: active regions, round which the surface is wound up and fans of bright loops stand
+    vec3 q = n;
+    float hot = 0.0, fans = 0.0, shade = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float k = float(i);
+      float h = 0.8 - 0.23 * k, a = k * 2.4 + 0.7;
+      vec3 c = normalize(vec3(cos(a) * sqrt(1.0 - h * h), h, sin(a) * sqrt(1.0 - h * h)));
+      vec3 off = q - c + warp * 0.06;
+      float far = length(off);
+      if (far > 0.62) continue;
+      float wind = (mod(k, 2.0) < 1.0 ? 2.6 : -2.6) * exp(-far * far / 0.045);
+      q = q * cos(wind) + cross(c, q) * sin(wind) + c * dot(c, q) * (1.0 - cos(wind));
+      vec3 side = normalize(off - c * dot(off, c) + 1e-4);
+      float ray = thread(vec3(side.xy * 5.0 + side.z * 3.0, far * 5.0 - uT * 0.35 + k * 7.0), 3.0);
+      float beat = 0.75 + 0.25 * sin(uT * 0.9 + k * 2.1);
+      fans += ray * exp(-far * far / 0.035) * beat;
+      hot += exp(-far * far / 0.0022) * beat + exp(-far * far / 0.012) * 0.35;
+      shade += exp(-pow((far - 0.2) / 0.07, 2.0)) * 0.5;
+    }
+    vec3 w = q + warp * 0.45;
+    float flow = noise(w * 5.0 + uT * 0.08) * 0.6 + noise(w * 11.0 - uT * 0.12) * 0.4;
+    float grain = noise(n * 46.0 + warp * 8.0 + uT * 0.3) * 0.65 + noise(n * 105.0 - uT * 0.45) * 0.35;
+    float fibre = thread(w * 9.0 + vec3(uT * 0.1), 4.0) * 0.65 + thread(w * 21.0 - vec3(uT * 0.14), 4.0) * 0.35;
+    float heat = flow * 0.5 + grain * 0.38 + fibre * 0.22 - min(shade, 1.0) * 0.1;
+    vec3 col = mix(vec3(0.5, 0.065, 0.0), vec3(1.0, 0.36, 0.015), smoothstep(0.28, 0.52, heat));
+    col = mix(col, vec3(1.0, 0.74, 0.2), smoothstep(0.52, 0.74, heat));
+    col += vec3(1.0, 0.62, 0.18) * pow(fibre, 2.0) * 0.45;
+    col += vec3(1.0, 0.8, 0.4) * fans * 0.95;
+    col += vec3(1.0, 0.95, 0.75) * hot * 0.9;
+    col *= 0.62 + 0.48 * pow(facing, 0.45); // (darker towards the edge)
+    col += vec3(1.0, 0.45, 0.05) * pow(1.0 - facing, 2.5) * 1.6;
     // before it lights: a dim red knot
     vec3 young = mix(vec3(0.14, 0.015, 0.004), vec3(0.75, 0.18, 0.025), smoothstep(0.3, 0.7, flow)) + vec3(0.45, 0.1, 0.02) * pow(1.0 - facing, 2.0);
     gl_FragColor = vec4(mix(young, col, uForm), 1.0);
@@ -63,9 +84,18 @@ const CORONA_FRAG = `
     if (r > 3.2 || r < 0.9) discard;
     vec2 d = vP / r;
     float rays = noise(vec3(d * 4.0, r * 1.3 - uT * 0.35)) * 0.6 + noise(vec3(d * 11.0 + 9.0, r * 2.6 - uT * 0.55)) * 0.4;
-    float near = exp(-max(r - 1.0, 0.0) * 6.0);
-    float far = exp(-max(r - 1.0, 0.0) * 1.7) * smoothstep(0.38, 0.75, rays);
-    vec3 col = vec3(1.0, 0.55, 0.12) * near * 0.9 + vec3(1.0, 0.36, 0.05) * far * 1.1;
+    float out_ = max(r - 1.0, 0.0);
+    float near = exp(-out_ * 9.0);
+    float far = exp(-out_ * 2.1) * smoothstep(0.45, 0.8, rays);
+    // thin veils of flame that curl away from the edge
+    float bend = (noise(vec3(d * 3.0 + 5.0, r * 1.7 - uT * 0.12)) - 0.5) * 2.2 * out_;
+    vec2 e = vec2(d.x * cos(bend) - d.y * sin(bend), d.x * sin(bend) + d.y * cos(bend));
+    float veil = pow(1.0 - abs(noise(vec3(e * 9.0, r * 3.2 - uT * 0.3)) * 2.0 - 1.0), 5.0) * 0.7
+               + pow(1.0 - abs(noise(vec3(e * 22.0 + 4.0, r * 6.0 - uT * 0.5)) * 2.0 - 1.0), 6.0) * 0.5;
+    float where = smoothstep(0.42, 0.72, noise(vec3(d * 2.3 + 11.0, uT * 0.08)));
+    float flame = veil * (0.25 + 1.6 * where) * exp(-out_ * (4.2 - 2.4 * where));
+    float streak = exp(-vP.y * vP.y * 900.0) * exp(-abs(vP.x) * 1.1) * 0.35;
+    vec3 col = vec3(1.0, 0.6, 0.14) * near * 1.15 + vec3(1.0, 0.3, 0.035) * far * 0.6 + mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.55, 0.1), exp(-out_ * 5.0)) * flame * 1.5 + vec3(1.0, 0.6, 0.25) * streak;
     gl_FragColor = vec4(col * uForm * smoothstep(0.9, 1.0, r) * (1.0 - smoothstep(2.4, 3.2, r)), 1.0);
   }`;
 // arches of glowing gas that rise from the surface and sink again, the gas streaming along them
@@ -126,14 +156,14 @@ export function makeSun(rnd, noise, phone, R, T, form) {
   add(THREE.Mesh, new THREE.PlaneGeometry(6.4, 6.4), CORONA_VERT, CORONA_FRAG);
   {
     const pos = [], a = [], b = [], seed = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 24; i++) {
       const from = any(), to = from.clone().addScaledVector(any(), 0.45 + rnd() * 0.4).normalize();
-      const beat = rnd(), high = 0.35 + rnd() ** 2 * 1.0;
-      for (let k = 0; k < (phone ? 220 : 360); k++) {
+      const beat = rnd(), high = 0.18 + rnd() ** 2 * 0.85;
+      for (let k = 0; k < (phone ? 170 : 300); k++) {
         pos.push(0, 0, 0);
         a.push(from.x, from.y, from.z);
         b.push(to.x, to.y, to.z);
-        seed.push(rnd(), beat, high, 0.07 + rnd() ** 3 * 0.17);
+        seed.push(rnd(), beat, high, 0.045 + rnd() ** 3 * 0.12);
       }
     }
     const g = new THREE.BufferGeometry();
