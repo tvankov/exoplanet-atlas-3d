@@ -208,7 +208,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     group,
     radius,
     // places: where each world is now; sun: where the Sun is
-    update(t, height, places, sun, eye) {
+    update(t, height, places, sun, eye, gone = 0) {
       T.value = t;
       H.value = height;
       const seen = smooth(t, 6.2, 9.0);
@@ -219,7 +219,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
           m.gas.uR.value = R;
           m.gas.uSeen.value = seen;
         }
-        lay(m.rocks, places[i], R, t, seen, eye);
+        lay(m.rocks, places[i], R, t, i === 2 ? seen * (1 - gone) : seen, eye); // (the Earth: gone once it is a globe, see collision.js)
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;

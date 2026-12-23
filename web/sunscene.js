@@ -936,7 +936,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       sun.visible = grown > 0.001;
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
-      clumps.update(t, renderer.domElement.height, places, sun.position, eye);
+      const gone = hero.there(t); // (how far the young globe has taken the gathering Earth's place)
+      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone);
+      worlds[2].mesh.visible = worlds[2].mesh.visible && gone < 0.5;
+      if (worlds[2].air) worlds[2].air.visible = gone < 0.5;
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
         const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
@@ -947,7 +950,7 @@ export function playSunScene({ lang, onNext, onMore }) {
         dummy.position.z += Math.sin(swing) * b.far * come;
         dummy.position.y += b.high * come;
         dummy.rotation.set(t * 0.4 + b.spin, t * 0.3 + b.spin, 0);
-        dummy.scale.setScalar(show ? b.size * smooth(t, 10.0, 12.5) * Math.min(1, left * 5) : 0);
+        dummy.scale.setScalar(show ? b.size * smooth(t, 10.0, 12.5) * Math.min(1, left * 5) * (b.n === 2 ? 1 - gone : 1) : 0);
         dummy.updateMatrix();
         rocks.setMatrixAt(i, dummy.matrix);
       });
@@ -961,9 +964,9 @@ export function playSunScene({ lang, onNext, onMore }) {
       passMat.opacity = smooth(t, 4.3, 5.5) * (1 - smooth(t, 6.0, 7.6)); // (only as the stars of the dive go: two that move differently would jar)
       placeOf(WORLDS[2], t, earthAt);
       const half_ = half * aspect;
-      const dive = smooth(t, 14.7, 16.2) * (1 - smooth(t, 19.3, 20.8)); // close to the young Earth
-      const go = smooth(t, 22.2, 25.6); // and at the end home to it
-      at.set(0, 0, 0).lerp(earthAt, Math.max(dive, smooth(t, 21.9, 24.2)));
+      const dive = smooth(t, 14.4, 16.0); // to the young Earth, and there it stays
+      const go = smooth(t, 19.8, 23.6); // the two are one: it goes to the middle
+      at.set(0, 0, 0).lerp(earthAt, dive);
       const size = WORLDS[2].size;
       // near the Sun as it lights, to see it boil and throw out gas
       const lights = smooth(t, 7.2, 8.8) * (1 - smooth(t, 10.4, 11.6));
@@ -976,19 +979,28 @@ export function playSunScene({ lang, onNext, onMore }) {
         const wide = (clumps.radius(WORLDS[4], t) * jup * 2.8 + clumps.radius(WORLDS[5], t) * sat * 4.4) / Math.max(1e-4, jup + sat);
         far *= Math.pow(wide / (tall ? 1 : 0.55) / half_ / far, near);
       }
-      if (dive > 0) far *= Math.pow(size / (half_ * (tall ? 0.34 : 0.19)) / far, dive);
-      if (go > 0) far *= Math.pow(size / (half_ * (tall ? 0.54 : 0.27)) / far, go);
-      if (dive > 0 || go > 0) at.lerp(earthAt, Math.max(dive, go));
+      const narrow = Math.min(half_, half * 0.6); // (on a wide screen it is the height that counts)
+      const globe = size * 1.25;
+      if (dive > 0) {
+        far *= Math.pow(globe / (narrow * (0.9 - 0.22 * go) * (1 - 0.06 * smooth(t, 23, 40))) / far, dive);
+        at.lerp(earthAt, dive);
+      }
       // near the Earth it is seen from the side of the day, a little from the side
       const sunSide = Math.atan2(-earthAt.x, -earthAt.z);
       let round = 0.5 + t * 0.028;
       const turnTo = (want, k) => (round += k * Math.atan2(Math.sin(want - round), Math.cos(want - round)));
       turnTo(Math.atan2(-places[4].x, -places[4].z) + 1.25, jup);
       turnTo(Math.atan2(-places[5].x, -places[5].z) + 1.25, sat);
-      turnTo(sunSide + 1.85 + (t - 16) * 0.035, dive);
-      turnTo(sunSide + 1.35 + (t - 26) * 0.012, go);
-      const tilt = 0.34 + 0.12 * smooth(t, 9, 13) - 0.16 * dive - 0.24 * go + look.pitch;
-      view(at, round + look.yaw, tilt, far, (tall ? -0.72 : -0.1) * (1 - 0.6 * Math.max(dive, go, jup, sat)));
+      turnTo(sunSide + Math.PI + 0.62 - 0.12 * go + (t - 20) * 0.006, dive); // (against the light: the Sun stands behind, up and to the right)
+      const tilt = 0.34 + 0.12 * smooth(t, 9, 13) - 0.02 * dive + look.pitch;
+      view(at, round + look.yaw, tilt, far, (tall ? -0.72 : -0.1) * (1 - Math.max(dive, 0.6 * jup, 0.6 * sat)));
+      // in the picture the Earth lies low and to the left while the other comes; then in the middle, above the buttons
+      if (dive > 0) {
+        const span = far * narrow * dive;
+        mark.set(0, 0, 0).addScaledVector(right, 0.3 * (1 - go) * span).addScaledVector(up, (0.26 * (1 - go) - 0.16 * go) * span);
+        eye.add(mark);
+        at.add(mark);
+      }
       // the great blows shake the picture a little
       for (const when of GREAT) {
         const age = t - when;
@@ -1008,21 +1020,22 @@ export function playSunScene({ lang, onNext, onMore }) {
           out.z += Math.sin(i * 4.3) * 0.35;
           out.normalize();
           mark.copy(earth.mesh.position).addScaledVector(out, R);
-          impacts.place(g, t, mark, out, R);
+          impacts.place(g, gone < 0.5 ? t : -100, mark, out, R);
           earth.uniforms.uAge.value[i] = t - g.when;
         });
         // the grains stream in while a planet grows; round the Earth some stay to the end
         worlds.forEach((x, i) => {
           const core = clumps.radius(x.w, t);
           const on = smooth(t, x.w.from - 1.6, x.w.from) * (x.air ? 1 - 0.55 * smooth(t, 21, 26) : 1 - (x.w.rocky ? 1 : 0.85) * smooth(t, x.w.to + 0.5, x.w.to + 3.5));
-          impacts.gather(i, x.mesh.position, core, on);
+          impacts.gather(i, x.mesh.position, core, i === 2 ? on * (1 - 0.85 * gone) : on);
         });
-        impacts.erupt(earth.mesh.position, R, earth.mesh.rotation.y, smooth(t, 15.6, 17));
+        impacts.erupt(earth.mesh.position, R, earth.mesh.rotation.y, smooth(t, 15.6, 17) * (1 - gone));
       }
       for (const f of flashes) {
         placeOf(rocky[f.which].w, t, mark);
         dir.copy(eye).sub(mark).normalize().add(f.spot).normalize();
         f.uniforms.uAt.value.copy(mark).addScaledVector(dir, rocky[f.which].w.size * 1.04);
+        if (gone >= 0.5) f.uniforms.uAt.value.set(0, -999, 0);
       }
 
       const u = volMat.uniforms, e = camera.matrixWorld.elements;
@@ -1038,15 +1051,9 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
+      hero.place(t, places[2], globe, camera, sun.position);
       renderer.render(sky, camera);
-    }
-
-    // the great blow, seen close: it lies over everything else
-    if (hero.alpha(t) > 0) {
-      const auto = renderer.autoClear;
-      renderer.autoClear = false;
-      hero.draw(t, innerWidth / innerHeight);
-      renderer.autoClear = auto;
+      hero.draw(t, camera);
     }
 
     mark.copy(earthAt).project(camera);
@@ -1056,11 +1063,11 @@ export function playSunScene({ lang, onNext, onMore }) {
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
     let seeing = t >= 11.5 && t < 13.0 ? 4 : t >= 13.6 && t < 15.1 ? 5 : t >= 16.0 && t < 19.4 ? 2 : t >= 23.6 && t < END_AT ? 2 : -1;
-    if (hero.alpha(t) > 0.3) seeing = -1;
+    if (hero.there(t) > 0.3 && t < 23.6) seeing = -1;
     if (seeing >= 0 && t > 3.3) {
       const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
       if (here.textContent !== name) here.textContent = name;
-      mark.copy(places[seeing]).addScaledVector(up, clumps.radius(WORLDS[seeing], t) * (seeing === 5 ? 2.3 : 1.7)).project(camera);
+      mark.copy(places[seeing]).addScaledVector(up, seeing === 2 && hero.there(t) > 0.5 ? WORLDS[2].size * 1.6 : clumps.radius(WORLDS[seeing], t) * (seeing === 5 ? 2.3 : 1.7)).project(camera);
       here.style.transform = `translate(-50%, -50%) translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight}px)`;
     }
     here.classList.toggle("st-on", seeing >= 0);
@@ -1080,6 +1087,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   };
   // the great blow is worked out piece by piece while the scene begins
   const hero = makeCollision(renderer, phone);
+  sky.add(hero.group);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
   hero.work(0);
   renderer.compile(sky, camera);
