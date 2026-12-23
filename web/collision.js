@@ -1,24 +1,27 @@
 // the great blow, seen close and against the Sun: two molten bodies collide. It is far too heavy to reckon anew every frame, so it is
-// worked out once, in small pieces while the scene begins (sky, both bodies with and without the wound, the thrown-out sheet, the dust in
+// worked out once (and the young Earth that is left at the end), in small pieces while the scene begins (sky, both bodies with and without the wound, the thrown-out sheet, the dust in
 // front); at the blow only these finished layers move, with the flash, the drops and the stones. An artist's picture.
 import * as THREE from "three";
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 // the moment of the blow, and when the picture comes and goes (scene time)
 export const BLOW = 16.7;
-const FROM = 15.4, TO = 21.2;
+const FROM = 15.4;
+// from here the two are one, and the young Earth moves to the middle and stays to the end
+const MERGE = 19.4;
 const BAKE_VERT = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const BAKE_FRAG = `precision highp float;
 out vec4 o;
-uniform vec2 uRes; uniform int uPart; uniform float uWound;
+uniform vec2 uRes; uniform int uPart; uniform float uWound, uCool;
+uniform int uOct, uCorners, uSteps; // (given at run time, so that the compiler does not unroll the loops)
 const float uT = 8.0;
 float hash(vec3 p){ p = fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ float v=0.0,a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.07+4.3; a*=0.5; } return v; }
+float fbm(vec3 p){ float v=0.0,a=0.5; for(int i=0;i<uOct;i++){ v+=a*noise(p); p=p*2.07+4.3; a*=0.5; } return v; }
 vec2 cells(vec3 x){ vec3 i=floor(x-0.5); float a=8.0,b=8.0;
-  for(int k=0;k<8;k++){
+  for(int k=0;k<uCorners;k++){
     vec3 g=i+vec3(float(k&1),float((k>>1)&1),float((k>>2)&1)); vec3 r=g+0.1+0.8*vec3(hash(g),hash(g+7.1),hash(g+13.7))-x; float d=dot(r,r);
     if(d<a){b=a;a=d;} else if(d<b) b=d; }
   return sqrt(vec2(a,b)); }
@@ -74,13 +77,14 @@ vec3 world(vec3 p, vec3 rd, vec3 c, float r, vec3 hit, float seed){
   float near = exp(-toHit*toHit*3.0)*uWound;
   float glow = smoothstep(0.35,0.7,noise(q*5.0+uT*0.06));
   float heat = seam*(where*(0.3+glow)) + fine*where*glow*0.35 + near*(seam*1.4+fine*0.6) + seam*0.04;
+  heat *= 1.0-0.4*uCool;
   col += vec3(0.9,0.12,0.008)*heat*1.5 + vec3(1.0,0.45,0.08)*pow(heat,3.0)*1.1;
   // open seas of lava with dark rafts
   float lake = smoothstep(0.38,0.27,land + 0.07*(noise(q*19.0)-0.5));
   vec3 sq = wq*8.0 + uT*0.02;
   float raft = smoothstep(0.42,0.58,fbm(sq));
   vec3 sea = mix(vec3(1.3,0.28,0.02), vec3(0.09,0.012,0.004), raft) + vec3(1.2,0.7,0.2)*pow(1.0-abs(noise(sq*2.5)*2.0-1.0),8.0)*(1.0-raft);
-  col = mix(col, sea, lake*0.95);
+  col = mix(col, sea, lake*(0.95-0.3*uCool));
   // the wound: white hot where they meet, and the wave running out from it
   float ragged = toHit*(0.75+0.55*noise(q*9.0));
   if(uWound>0.5){ col += vec3(2.8,1.5,0.6)*exp(-ragged*ragged*30.0) + vec3(1.5,0.45,0.06)*exp(-ragged*ragged*4.5)*(0.4+fbm(q*13.0)); }
@@ -104,10 +108,10 @@ vec3 halo(vec3 ro, vec3 rd, vec3 c, float r, float tHit){
 vec4 splash(vec3 ro, vec3 rd, float tMax, vec3 hit, vec3 axis){
   vec3 oc = ro-hit; float b=dot(oc,rd), h=b*b-dot(oc,oc)+1.9*1.9; if(h<0.0) return vec4(0,0,0,1);
   float t0=max(-b-sqrt(h),0.0), t1=-b+sqrt(h); if(tMax>0.0) t1=min(t1,tMax);
-  vec3 col=vec3(0.0); float T=1.0; float dt=(t1-t0)/48.0; if(dt<=0.0) return vec4(0,0,0,1);
+  vec3 col=vec3(0.0); float T=1.0; float dt=(t1-t0)/float(uSteps); if(dt<=0.0) return vec4(0,0,0,1);
   float t=t0+dt*hash(vec3(gl_FragCoord.xy,1.0));
   vec3 e1=normalize(cross(axis,vec3(0,0,1))), e2=cross(axis,e1);
-  for(int i=0;i<48;i++){
+  for(int i=0;i<uSteps;i++){
     vec3 p=ro+rd*t-hit; float up=dot(p,axis); vec3 rp=p-axis*up; float r=length(rp);
     float ang = atan(dot(rp,e2),dot(rp,e1));
     vec3 ring = vec3(cos(ang),sin(ang),0.0);
@@ -134,7 +138,7 @@ float cover(vec3 rd, vec3 c, float r){ float d = length(c - rd*dot(c,rd)) - r; f
 vec3 film(vec3 col){ col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14); return pow(clamp(col,0.0,1.0), vec3(1.0/2.2)); }
 // one layer at a time, with its cover in alpha (colour already multiplied by it)
 void main(){
-  vec2 uv = (gl_FragCoord.xy - 0.5*uRes)/uRes.y * (uPart==3 ? 1.7 : 1.0);
+  vec2 uv = (gl_FragCoord.xy - 0.5*uRes)/uRes.y * (uPart==3 ? 1.7 : uPart==5 ? 1.6 : 1.0);
   vec3 ro = vec3(0.0), rd = normalize(vec3(uv*0.86, 1.0));
   vec3 B = Bpos(); vec3 axis = normalize(B-A); vec3 hit = A + axis*(RA+0.02);
   float grain = (hash(vec3(gl_FragCoord.xy, 3.0))-0.5)*0.022;
@@ -145,18 +149,20 @@ void main(){
     vec2 sp = SUN.xy/SUN.z/0.86, dv = uv-sp;
     col += vec3(1.0,0.62,0.32)*(pow(s,120.0)*0.3 + exp(-abs(dv.y)*130.0)*exp(-abs(dv.x)*5.0)*0.35);
     o = vec4(film(col)*(1.0-0.35*dot(uv,uv)) + grain, 1.0);
-  } else if(uPart<=2){
-    bool big = uPart==1;
-    vec3 c = big ? A : B; float r = big ? RA : RB;
+  } else if(uPart<=2 || uPart==5){
+    // one call for all three bodies: each further call would make the program far slower to compile
+    bool big = uPart==1, young = uPart==5;
+    vec3 c = young ? vec3(0.0,0.0,A.z) : (big ? A : B); float r = (big || young) ? RA : RB;
     float a = cover(rd,c,r);
     float b = dot(c,rd), h = b*b - dot(c,c) + r*r;
     float t = b - sqrt(max(h,0.0));
     vec3 col = vec3(0.0);
     if(a>0.0){
       vec3 p = h>0.0 ? rd*t : c + normalize(rd*b - c)*r;
-      col = film(world(p, rd, c, r, hit, big?0.0:5.7))*(1.0-0.3*dot(uv,uv)) + grain;
+      col = film(world(p, rd, c, r, young ? vec3(0.0,0.0,-50.0) : hit, (big || young) ? 0.0 : 5.7))*(young ? 1.0 : 1.0-0.3*dot(uv,uv)) + grain;
     }
-    vec3 air = film(halo(ro,rd,c,r,h>0.0?t:-1.0));
+    float out_ = length(c - rd*dot(c,rd)) - r;
+    vec3 air = film(halo(ro,rd,c,r,h>0.0?t:-1.0)*(young ? 0.75*(1.0-smoothstep(0.12,0.34,out_)) : 1.0));
     o = vec4(col*a + air*(1.0-a), a);
   } else if(uPart==3){
     float ta = sphere(ro,rd,A,RA), tb = sphere(ro,rd,B,RB), t = -1.0;
@@ -250,6 +256,22 @@ const STONE_FRAG = `
     gl_FragColor = vec4(col*cover, cover);
   }`;
 
+const ORBIT_VERT = `
+  uniform float uTime, uAspect, uPix, uRad;
+  uniform vec2 uPivot;
+  attribute vec4 aSeed; // angle, distance, size, turn
+  varying vec3 vS;
+  void main(){
+    float a = aSeed.x + uTime * 0.11 / pow(aSeed.y, 1.5);
+    vec2 d = vec2(cos(a)*aSeed.y, sin(a)*aSeed.y*0.24 + (aSeed.w-0.5)*0.12) * uRad;
+    d = mat2(0.95,0.31,-0.31,0.95) * d;
+    vec2 p = uPivot + d;
+    float hidden = step(0.0, sin(a)) * step(length(d), uRad*1.01);
+    vS = vec3(normalize(vec2(0.6,0.8)), aSeed.w);
+    gl_PointSize = aSeed.z * uPix * (1.0 - 0.3*sin(a)) * (1.0 - hidden);
+    gl_Position = hidden > 0.5 ? vec4(2.0,2.0,0.0,1.0) : vec4(p.x*2.0/uAspect, p.y*2.0, 0.0, 1.0);
+  }`;
+
 export function makeCollision(renderer, phone) {
   const trash = [];
   const keep = (x) => (trash.push(x), x);
@@ -257,26 +279,27 @@ export function makeCollision(renderer, phone) {
   const quadGeo = keep(new THREE.PlaneGeometry(2, 2));
   const over = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-  const bake = keep(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uPart: { value: 0 }, uWound: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }));
+  const bake = keep(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uPart: { value: 0 }, uWound: { value: 0 }, uCool: { value: 0 }, uOct: { value: 5 }, uCorners: { value: 8 }, uSteps: { value: 48 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }));
   const bakeScene = new THREE.Scene();
   const bakeQuad = new THREE.Mesh(quadGeo, bake);
   bakeQuad.frustumCulled = false;
   bakeScene.add(bakeQuad);
 
   // the layers: which part, with the wound or without
-  const PARTS = [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [3, 1], [4, 0]];
+  const PARTS = [[0, 0], [1, 0], [1, 1], [2, 0], [2, 1], [3, 1], [4, 0], [5, 0]];
   const size = new THREE.Vector2();
   renderer.getSize(size);
   const k = Math.min(window.devicePixelRatio || 1, phone ? 1.1 : 1.4);
   const W = Math.max(2, Math.round(size.x * k)), Hh = Math.max(2, Math.round(size.y * k));
   const layers = PARTS.map(() => keep(new THREE.WebGLRenderTarget(W, Hh, { depthBuffer: false })));
   const COLS = 4, ROWS = 24;
-  let part = 0, tile = 0, compiled = false;
+  let part = 0, tile = 0, asked = false, compiled = false;
   const step = () => {
     if (part >= PARTS.length) return;
     const t = layers[part];
     bake.uniforms.uPart.value = PARTS[part][0];
     bake.uniforms.uWound.value = PARTS[part][1];
+    bake.uniforms.uCool.value = PARTS[part][0] === 5 ? 1 : 0;
     bake.uniforms.uRes.value.set(W, Hh);
     const x = tile % COLS, y = Math.floor(tile / COLS);
     t.scissorTest = true;
@@ -304,6 +327,8 @@ export function makeCollision(renderer, phone) {
   };
   const skyU = lay(0), bigU = lay(1), bigHurtU = lay(2), smallU = lay(3), smallHurtU = lay(4), sheetU = lay(5);
   sheetU.uWide.value = 1.7;
+  const earthU = lay(7);
+  earthU.uWide.value = 1.6;
   const flashU = { uPivot: { value: new THREE.Vector2() }, uShow: { value: 0 }, uAspect: aspect, uWhite: { value: 0 } };
   add(new THREE.Mesh(quadGeo, keep(new THREE.ShaderMaterial({ vertexShader: LAY_VERT, fragmentShader: FLASH_FRAG, uniforms: flashU, ...over }))));
   let seed = 7;
@@ -319,6 +344,14 @@ export function makeCollision(renderer, phone) {
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3));
     geo.setAttribute("aSeed", new THREE.BufferAttribute(s, 4));
     add(new THREE.LineSegments(geo, keep(new THREE.ShaderMaterial({ vertexShader: DROP_VERT, fragmentShader: DROP_FRAG, uniforms: dropU, ...over }))));
+  }
+  const orbitU = { uTime: { value: 0 }, uAspect: aspect, uPix: { value: 800 }, uRad: { value: 0.2 }, uPivot: { value: new THREE.Vector2() }, uShow: { value: 0 }, uLit: { value: 0.5 } };
+  {
+    const n = phone ? 200 : 300, s = new Float32Array(n * 4), geo = keep(new THREE.BufferGeometry());
+    for (let i = 0; i < n; i++) s.set([rnd() * 6.2832, 1.18 + 0.75 * rnd() ** 1.4, 0.003 + 0.014 * rnd() ** 4, rnd()], i * 4);
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    geo.setAttribute("aSeed", new THREE.BufferAttribute(s, 4));
+    add(new THREE.Points(geo, keep(new THREE.ShaderMaterial({ vertexShader: ORBIT_VERT, fragmentShader: STONE_FRAG, uniforms: orbitU, ...over }))));
   }
   const dustU = lay(6);
   const stoneU = { uAge: age, uAspect: aspect, uPix: { value: 800 }, uZoom: zoom, uPivot: pivot, uShow: { value: 0 }, uLit: { value: 0 } };
@@ -342,6 +375,7 @@ export function makeCollision(renderer, phone) {
     u.uOff.value.copy(off);
     u.uShow.value = show;
   };
+  const RA_SEEN = 1.05 / 5.2 / 0.86; // the big body's radius in the picture
   const none = new THREE.Vector2(), off = new THREE.Vector2(), v = new THREE.Vector2();
 
   return {
@@ -354,27 +388,31 @@ export function makeCollision(renderer, phone) {
     },
     // a few pieces of the finished picture each frame (more when nothing else is heavy)
     work(many) {
-      if (!compiled) {
-        compiled = true;
-        renderer.compile(bakeScene, flat);
+      if (!asked) {
+        asked = true;
+        // (where the driver can, this runs beside the scene; a freeze of many seconds otherwise)
+        renderer.setRenderTarget(layers[0]);
+        renderer.compileAsync(bakeScene, flat).then(() => (compiled = true));
+        renderer.setRenderTarget(null);
       }
+      if (!compiled) return;
       for (let i = 0; i < many; i++) step();
     },
     // how much of the screen the blow takes at the second t
-    alpha: (t) => (part >= PARTS.length ? smooth(t, FROM, FROM + 0.8) * (1 - smooth(t, TO - 1.0, TO)) : 0),
+    alpha: (t) => (part >= PARTS.length ? smooth(t, FROM, FROM + 0.8) : 0),
     draw(t, screenAspect) {
       const show = this.alpha(t);
       if (show <= 0) return;
       aspect.value = screenAspect;
       const since = t - BLOW;
       // the camera creeps closer; the blow shakes it
-      const creep = 1.0 + 0.1 * smooth(t, FROM, TO);
+      const creep = 1.0 + 0.1 * smooth(t, FROM, 26);
       const shake = since > 0 && since < 1.2 ? Math.sin(since * 30) * Math.exp(-since * 4) * 0.012 : 0;
       const wide = Math.min(1, screenAspect / 0.52); // (on a narrower picture everything a little smaller)
       const z = creep * (0.9 + 0.1 * wide);
       zoom.value = z;
       v.set(shake, shake * 0.6);
-      place(skyU, none, 1.0 + 0.04 * smooth(t, FROM, TO), v, show);
+      place(skyU, none, 1.0 + 0.04 * smooth(t, FROM, 26), v, show);
       // the small one comes in fast, ever faster, and sinks a little into the other
       const come = Math.min(1, Math.max(0, (t - FROM) / (BLOW - FROM)));
       const far = 0.42 * (1 - come ** 1.7) - 0.02 * smooth(since, 0, 2.5);
@@ -397,10 +435,35 @@ export function makeCollision(renderer, phone) {
       flashU.uWhite.value = since > 0 && since < 0.9 ? show * 0.85 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
       age.value = since;
       dropU.uShow.value = show;
-      place(dustU, none, 1.0 + 0.16 * smooth(t, FROM, TO), v, show);
+      place(dustU, none, 1.0 + 0.16 * smooth(t, FROM, 26), v, show);
       stoneU.uShow.value = show;
       stoneU.uLit.value = since > 0 ? Math.exp(-since * 0.5) : 0;
       stoneU.uPix.value = renderer.domElement.height;
+      // the two have become one: the sheet and the small one fade into the glow, the Earth takes over and moves to the middle
+      const one = smooth(t, MERGE, MERGE + 1.1);
+      const move = smooth(t, MERGE + 0.4, MERGE + 4.0);
+      const centre = v.clone().add(atA.clone().multiplyScalar(z));
+      const end = new THREE.Vector2(0, 0.07);
+      centre.lerp(end, move);
+      const grown = z + (Math.min(0.76, 1.5 * screenAspect) - 0.05 * smooth(t, 23, 40) - z) * move;
+      place(earthU, none, grown, centre, show * one);
+      for (const u of [smallU, smallHurtU]) u.uShow.value *= 1 - one;
+      for (const u of [bigU, bigHurtU]) {
+        u.uScale.value = grown;
+        u.uOff.value.copy(centre).addScaledVector(atA, -grown);
+        u.uShow.value *= 1 - smooth(t, MERGE + 0.6, MERGE + 1.3);
+      }
+      sheetU.uShow.value *= 1 - smooth(t, MERGE, MERGE + 1.8);
+      flashU.uPivot.value.lerp(centre, one);
+      flashU.uShow.value *= 1 - 0.85 * smooth(t, MERGE, MERGE + 2.5);
+      flashU.uShow.value += show * 0.5 * Math.exp(-Math.pow((t - MERGE - 0.6) / 0.6, 2));
+      dropU.uShow.value *= 1 - one;
+      stoneU.uShow.value *= 1 - 0.6 * move;
+      orbitU.uShow.value = show * smooth(t, MERGE + 0.8, MERGE + 3);
+      orbitU.uTime.value = t;
+      orbitU.uPivot.value.copy(centre);
+      orbitU.uRad.value = (grown * RA_SEEN);
+      orbitU.uPix.value = renderer.domElement.height;
       renderer.render(scene, flat);
     },
     dispose: () => trash.forEach((x) => x.dispose()),
