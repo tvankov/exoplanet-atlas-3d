@@ -18,6 +18,7 @@ const TEXT = {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    jupiter: "Künstlerische Freiheit: Dass Jupiter früh so getroffen wurde, ist eine Hypothese (Nature, 2019), nicht gesichert.",
     ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
     earth: "Erde",
     way: "Hier sind wir",
@@ -32,6 +33,7 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    jupiter: "Artistic freedom: that Jupiter was struck like this early on is a hypothesis (Nature, 2019), not settled.",
     ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
     earth: "Earth",
     way: "We are here",
@@ -43,8 +45,8 @@ const TEXT = {
     soundOn: "Sound on",
   },
 };
-const WORD_AT = [[5.6, 9.6], [10.4, 15.1], [15.3, 19.6], [21.2, 25.6]];
-const END_AT = 26;
+const WORD_AT = [[5.6, 9.8], [12.6, 16.6], [17.4, 21.4], [29.4, 32.8]];
+const END_AT = 32.5;
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 
 // name, how far out, how large, where on its orbit, the map, when it forms (from, to), kind: 0 photo, 1 Venus, 2 Saturn, 3 Uranus, 4 Neptune
@@ -374,7 +376,7 @@ const el = (tag, cls, text) => {
 // three seconds in all, without any jump in speed
 const DIVE = 3;
 // and again over the visit to the giants: there it runs at little more than half speed, three and a half seconds more in all
-const SLOW = 3.5;
+const SLOW = 0;
 const sceneTime = (clock) => {
   const s = clock - DIVE * smooth(clock, 0, 8);
   return s - SLOW * smooth(s, 10.5, 19.5);
@@ -386,7 +388,7 @@ const clockAt = (x) => {
   return lo;
 };
 
-const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8, 24.2];
+const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8, 24.2]; // (on the gathering Earth, seen from afar)
 const GREAT = [16.7, 17.85, 18.8, 24.2]; // (the great ones)
 // sound, made here and as calm as the pictures: a deep bed, the Sun swelling up and catching, a voice of its own for Jupiter, Saturn and
 // the young Earth, and a few heavy, muffled blows. All times are the scene's own (turned into the clock's by clockAt).
@@ -475,7 +477,7 @@ export function makeSound(context) {
   };
 
   // the bed: one deep note all the way through
-  chord([55, 82.4, 110], [[0, 0], [3, 0.09], [9, 0.07], [16, 0.1], [26, 0.08], [38, 0]]);
+  chord([55, 82.4, 110], [[0, 0], [3, 0.09], [9, 0.07], [17, 0.1], [32, 0.08], [46, 0]]);
   // the flight: wind rushing by
   sway(noise("lowpass", 420, swellOf([[0.5, 0], [3, 0.5], [4.5, 0.3], [6.5, 0]]), when(0.5), when(6.5)).frequency, 0.3, 120, 0.5, 6.5);
   // the Sun gathers: a rumble that grows until it catches
@@ -486,19 +488,19 @@ export function makeSound(context) {
   sway(noise("bandpass", 300, swellOf([[9.3, 0], [9.6, 0.6], [11.2, 0.35], [12.4, 0]]), when(9.3), when(12.4)).frequency, 2.3, 90, 9.3, 12.4);
   chord([146.8, 220, 293.7, 370], [[9.2, 0], [9.8, 0.13], [11.4, 0.07], [12.8, 0]]);
   // Jupiter: wide and low, gas turning
-  chord([61.7, 92.5, 123.5, 185], [[11, 0], [12.2, 0.17], [13.2, 0.12], [14.2, 0]], "triangle");
-  sway(noise("bandpass", 180, swellOf([[11.2, 0], [12.4, 0.45], [13.8, 0]]), when(11.2), when(13.8), 1.4).frequency, 0.5, 70, 11.2, 13.8);
+  chord([61.7, 92.5, 123.5, 185], [[11.4, 0], [13.6, 0.17], [19, 0.11], [23, 0]], "triangle");
+  sway(noise("bandpass", 180, swellOf([[12, 0], [14.5, 0.3], [17.2, 0.55], [21, 0.15], [22.5, 0]]), when(12), when(22.5), 1.4).frequency, 0.5, 70, 12, 22.5);
   // Saturn: thin and clear, its grains ringing here and there
-  chord([293.7, 440, 554.4], [[13.2, 0], [14.2, 0.05], [15.2, 0.03], [16.2, 0]]);
+  chord([293.7, 440, 554.4], [[22.6, 0], [24.6, 0.05], [27, 0.03], [29, 0]]);
   [1175, 1760, 1480, 2217, 1318, 1976, 1568].forEach((f, i) => {
-    const at = 13.6 + i * 0.27;
+    const at = 24.2 + i * 0.45;
     const g = swellOf([[at, 0], [at + 0.02, 0.035], [at + 0.6, 0.008], [at + 1.4, 0]]);
     tone(f, g, at, at + 1.4);
   });
   // the young Earth: fire under the crust, and stones knocking
-  sway(noise("lowpass", 160, swellOf([[15.4, 0], [16.8, 0.6], [24, 0.5], [28, 0.25], [34, 0]]), when(15.4), when(34)).frequency, 0.35, 60, 15.4, 34);
-  for (let i = 0; i < 70; i++) {
-    const at = 15.6 + Math.random() * 12;
+  sway(noise("lowpass", 160, swellOf([[28.4, 0], [30.6, 0.55], [36, 0.45], [42, 0.2], [46, 0]]), when(28.4), when(46)).frequency, 0.35, 60, 28.4, 46);
+  for (let i = 0; i < 45; i++) {
+    const at = 30 + Math.random() * 10;
     const from = when(at), g = ac.createGain();
     g.gain.value = 0;
     g.gain.setValueAtTime(0, start);
@@ -526,9 +528,10 @@ export function makeSound(context) {
     o.stop(from + long + 0.1);
   };
   blow(9.3, 1.2, 3.5);
-  HITS.forEach((x) => blow(x, GREAT.includes(x) ? 0.95 : 0.28, GREAT.includes(x) ? 2.6 : 0.9));
+  blow(17.2, 1.15, 3.8); // (the body goes into Jupiter)
+  blow(18.1, 0.35, 1.8);
   // the end: quiet and warm
-  chord([146.8, 220, 293.7, 370, 440], [[24, 0], [27, 0.09], [33, 0.06], [40, 0]]);
+  chord([146.8, 220, 293.7, 370, 440], [[31, 0], [34, 0.09], [40, 0.06], [47, 0]]);
   return { ac, master };
 }
 
@@ -873,6 +876,28 @@ export function playSunScene({ lang, onNext, onMore }) {
     right.crossVectors(fwd, Y).normalize();
     up.crossVectors(right, fwd).applyAxisAngle(fwd, roll);
   };
+  // one journey without a halt: Sun, Jupiter, Saturn, Earth. The distance, the turning round and the height of the eye run through
+  // given points as one smooth curve; the eye turns one way only
+  const curve = (points) => (x) => {
+    const n = points.length;
+    if (x <= points[0][0]) return points[0][1];
+    if (x >= points[n - 1][0]) return points[n - 1][1];
+    let i = 0;
+    while (x > points[i + 1][0]) i++;
+    const slope = (k) => (points[Math.min(n - 1, k + 1)][1] - points[Math.max(0, k - 1)][1]) / (points[Math.min(n - 1, k + 1)][0] - points[Math.max(0, k - 1)][0]);
+    const secant = (points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]);
+    const tame = (m) => (m * secant <= 0 ? 0 : Math.sign(m) * Math.min(Math.abs(m), 3 * Math.abs(secant)));
+    const h = points[i + 1][0] - points[i][0], u = (x - points[i][0]) / h, u2 = u * u, u3 = u2 * u;
+    return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
+  };
+  const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [28, 0.2], [32, -0.2], [45, -0.5]]);
+  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.26], [25.5, 0.66], [32, 0.42], [45, 0.42]]);
+  const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
+  const ease = (a, b, x) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * u * (u * (u * 6 - 15) + 10);
+  };
+  const stop = new THREE.Vector3();
   const draw = () => {
     T.value = t;
     const aspect = innerWidth / innerHeight, tall = aspect < 1;
@@ -936,10 +961,12 @@ export function playSunScene({ lang, onNext, onMore }) {
       sun.visible = grown > 0.001;
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
-      const gone = hero.there(t); // (how far the young globe has taken the gathering Earth's place)
-      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone);
-      worlds[2].mesh.visible = worlds[2].mesh.visible && gone < 0.5;
-      if (worlds[2].air) worlds[2].air.visible = gone < 0.5;
+      const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t); // (how far the globes have taken the gathering worlds' place)
+      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone, goneJ);
+      for (const [i, g] of [[2, gone], [4, goneJ]]) {
+        worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
+        if (worlds[i].air) worlds[i].air.visible = g < 0.5;
+      }
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
         const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
@@ -958,53 +985,33 @@ export function playSunScene({ lang, onNext, onMore }) {
       lineMat.opacity = 0; // (no tidy orbits yet)
       impacts.update(t, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
 
-      // the camera: near the young disk, back for the giants, close to the inner worlds for the blows, back to see all, and home to the Earth
+      // the camera: one calm journey from the young disk to the Sun, on to Jupiter and Saturn, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
-      let far = all * (0.95 + 0.05 * smooth(t, 6.0, 11.0)) * Math.pow(10, 1 - smooth(t, 3.0, 6.8));
       passMat.opacity = smooth(t, 4.3, 5.5) * (1 - smooth(t, 6.0, 7.6)); // (only as the stars of the dive go: two that move differently would jar)
       placeOf(WORLDS[2], t, earthAt);
       const half_ = half * aspect;
-      const dive = smooth(t, 14.4, 16.0); // to the young Earth, and there it stays
-      const go = smooth(t, 19.8, 23.6); // the two are one: it goes to the middle
-      at.set(0, 0, 0).lerp(earthAt, dive);
-      const size = WORLDS[2].size;
-      // near the Sun as it lights, to see it boil and throw out gas
-      const lights = smooth(t, 7.2, 8.8) * (1 - smooth(t, 10.4, 11.6));
-      if (lights > 0) far *= Math.pow(0.3 / (half_ * (tall ? 0.46 : 0.24)) / far, lights);
-      // the tour: Jupiter, then Saturn, each seen from some way off
-      const jup = smooth(t, 10.5, 11.9) * (1 - smooth(t, 12.7, 13.9)), sat = smooth(t, 12.7, 13.9) * (1 - smooth(t, 14.9, 16.0));
-      if (jup + sat > 0) {
-        const near = Math.min(1, jup + sat);
-        at.copy(places[4]).lerp(places[5], sat / Math.max(1e-4, jup + sat)).multiplyScalar(near);
-        const wide = (clumps.radius(WORLDS[4], t) * jup * 2.8 + clumps.radius(WORLDS[5], t) * sat * 4.4) / Math.max(1e-4, jup + sat);
-        far *= Math.pow(wide / (tall ? 1 : 0.55) / half_ / far, near);
-      }
       const narrow = Math.min(half_, half * 0.6); // (on a wide screen it is the height that counts)
-      const globe = size * 1.25;
-      if (dive > 0) {
-        far *= Math.pow(globe / (narrow * (0.9 - 0.22 * go) * (1 - 0.06 * smooth(t, 23, 40))) / far, dive);
-        at.lerp(earthAt, dive);
+      const size = WORLDS[2].size, globe = size * 1.25, RJ = WORLDS[4].size * 1.25;
+      // how far off each thing is seen
+      const atSun = 0.3 / (narrow * 0.56), atJ = RJ / (narrow * 0.7), atS = (WORLDS[5].size * 2.5) / narrow, atE = globe / (narrow * 0.66);
+      const farAt = curve([[3, Math.log(all * 9)], [4.6, Math.log(all * 3.4)], [6.4, Math.log(all * 1.25)], [9.6, Math.log(atSun * 1.08)], [11.4, Math.log(atSun * 0.96)], [15, Math.log(atJ * 1.12)], [18.5, Math.log(atJ)], [21.5, Math.log(atJ * 0.93)], [25.5, Math.log(atS)], [27.5, Math.log(atS * 0.94)], [31.5, Math.log(atE * 1.04)], [45, Math.log(atE * 0.93)]]);
+      // where it looks: from one station on to the next
+      const toJ = ease(10.6, 14.8, t), toS = ease(21.2, 25.4, t), toE = ease(27.2, 31.4, t);
+      at.set(0, 0, 0).lerp(places[4], toJ).lerp(places[5], toS).lerp(earthAt, toE);
+      // (on a long way it draws back a little, so that the way is seen)
+      const long = 1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS) + 0.9 * Math.sin(Math.PI * toE);
+      const far = Math.exp(farAt(t)) * long;
+      view(at, roundAt(t) + look.yaw, tiltAt(t) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
+      // at the end the Earth stands above the buttons
+      if (toE > 0) {
+        stop.set(0, 0, 0).addScaledVector(up, -0.16 * far * narrow * toE);
+        eye.add(stop);
+        at.add(stop);
       }
-      // near the Earth it is seen from the side of the day, a little from the side
-      const sunSide = Math.atan2(-earthAt.x, -earthAt.z);
-      let round = 0.5 + t * 0.028;
-      const turnTo = (want, k) => (round += k * Math.atan2(Math.sin(want - round), Math.cos(want - round)));
-      turnTo(Math.atan2(-places[4].x, -places[4].z) + 1.25, jup);
-      turnTo(Math.atan2(-places[5].x, -places[5].z) + 1.25, sat);
-      turnTo(sunSide + Math.PI + 0.62 - 0.12 * go + (t - 20) * 0.006, dive); // (against the light: the Sun stands behind, up and to the right)
-      const tilt = 0.34 + 0.12 * smooth(t, 9, 13) - 0.02 * dive + look.pitch;
-      view(at, round + look.yaw, tilt, far, (tall ? -0.72 : -0.1) * (1 - Math.max(dive, 0.6 * jup, 0.6 * sat)));
-      // in the picture the Earth lies low and to the left while the other comes; then in the middle, above the buttons
-      if (dive > 0) {
-        const span = far * narrow * dive;
-        mark.set(0, 0, 0).addScaledVector(right, 0.3 * (1 - go) * span).addScaledVector(up, (0.26 * (1 - go) - 0.16 * go) * span);
-        eye.add(mark);
-        at.add(mark);
-      }
-      // the great blows shake the picture a little
-      for (const when of GREAT) {
-        const age = t - when;
-        if (age > 0 && age < 0.9) eye.addScaledVector(up, Math.sin(age * 26) * Math.exp(-age * 4) * far * 0.004);
+      // the great blow on Jupiter shakes the picture a little
+      {
+        const age = t - 17.2;
+        if (age > 0 && age < 0.9) eye.addScaledVector(up, Math.sin(age * 26) * Math.exp(-age * 4) * far * 0.006);
       }
       camera.position.copy(eye);
       camera.up.copy(up);
@@ -1051,7 +1058,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
-      hero.place(t, places[2], globe, camera, sun.position);
+      hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
       renderer.render(sky, camera);
       hero.draw(t, camera);
     }
@@ -1062,17 +1069,17 @@ export function playSunScene({ lang, onNext, onMore }) {
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
-    let seeing = t >= 11.5 && t < 13.0 ? 4 : t >= 13.6 && t < 15.1 ? 5 : t >= 16.0 && t < 19.4 ? 2 : t >= 23.6 && t < END_AT ? 2 : -1;
-    if (hero.there(t) > 0.3 && t < 23.6) seeing = -1;
+    const seeing = t >= 13.4 && t < 16.6 ? 4 : t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
     if (seeing >= 0 && t > 3.3) {
       const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
       if (here.textContent !== name) here.textContent = name;
-      mark.copy(places[seeing]).addScaledVector(up, seeing === 2 && hero.there(t) > 0.5 ? WORLDS[2].size * 1.6 : clumps.radius(WORLDS[seeing], t) * (seeing === 5 ? 2.3 : 1.7)).project(camera);
+      mark.copy(places[seeing]).addScaledVector(up, seeing === 5 ? clumps.radius(WORLDS[5], t) * 2.3 : WORLDS[seeing].size * 1.7).project(camera);
       here.style.transform = `translate(-50%, -50%) translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight}px)`;
     }
     here.classList.toggle("st-on", seeing >= 0);
     // (at Saturn the line below says what is not true to nature, a little brighter)
-    const free = t >= 13.4 && t < 15.6, line = free ? tx.ring : tx.note;
+    const jup = t >= 15.6 && t < 21.4, ring = t >= 24.2 && t < 28;
+    const free = jup || ring, line = jup ? tx.jupiter : ring ? tx.ring : tx.note;
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
@@ -1080,7 +1087,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
     title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
     title.draw(t, k, k >= 0 ? WORD_AT[k][0] - 100 : 0, k >= 0 ? WORD_AT[k][1] + 1000 : 0);
-    const time = tx.times[t < 5.2 ? 0 : t < 10.2 ? 1 : t < 15.1 ? 2 : t < 20.6 ? 3 : 4];
+    const time = tx.times[t < 5.2 ? 0 : t < 10.2 ? 1 : t < 17 ? 2 : t < 28.6 ? 3 : 4];
     if (timeEl.textContent !== time) timeEl.textContent = time;
     endBox.classList.toggle("st-on", t >= END_AT);
     skip.style.display = t >= END_AT ? "none" : "";

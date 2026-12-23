@@ -1,13 +1,16 @@
-// the great blow and the young Earth it leaves: two molten worlds that are really in the scene, lit by its Sun and seen from wherever
-// its camera stands. Their surface (rock, height, lava) is far too rich to reckon anew every frame, so it is worked out once, as maps
-// of the whole globe, in small pieces while the scene begins; so is the sheet of thrown-out rock. Glow, drops, stones and the ring of
-// rubble are laid over the picture where the worlds stand in it. An artist's picture.
+// two worlds of the scene seen close, as real globes lit by its Sun: the young Jupiter, struck by a great body, and at the end the young
+// molten Earth. Their surfaces are far too rich to reckon anew every frame, so they are worked out once, as maps of the whole globe, in
+// small pieces while the scene begins; so is the ragged sheet that the blow throws out. Glow, drops, stones and the ring of rubble are
+// laid over the picture where the worlds stand in it. An artist's picture: that Jupiter was once struck so is a hypothesis
+// (Liu et al., Nature 2019), and others doubt it.
 import * as THREE from "three";
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
-// the moment of the blow; when the worlds come into the picture; when the two have become one
-export const BLOW = 16.7;
-const FROM = 15.0, MERGE = 19.4;
+// Jupiter: its globe takes the place of the gathering gas; the body comes, and strikes
+export const BLOW = 17.2;
+const JUP = 12.0, COMES = 14.6;
+// the Earth becomes a globe while the camera is still at Saturn
+const EARTH = 27.0;
 const BAKE_VERT = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_FRAG = `
@@ -147,7 +150,35 @@ vec4 splash(vec3 ro, vec3 rd, float tMax, vec3 hit, vec3 axis){
 
 
 void main(){
-  if(uPart<2){
+  if(uPart==3){
+    // the young Jupiter: bands of cloud drawn into each other, storms turning in them; warm, and still glowing from within
+    vec2 m = gl_FragCoord.xy/uRes;
+    float lon = (m.x-0.5)*6.2831853, lat = (m.y-0.5)*3.1415927;
+    vec3 q = vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
+    float swirl = 0.0;
+    for(int i=0;i<uCorners;i++){
+      float fi = float(i);
+      vec3 c = normalize(vec3(hash(vec3(fi,2,5))-0.5, (hash(vec3(fi,7,1))-0.5)*0.75, hash(vec3(fi,4,9))-0.5));
+      float size = 0.07 + 0.2*pow(hash(vec3(fi,8,3)),3.0);
+      float d = length(q-c)/size;
+      if(d<2.0){
+        float a = 3.6*exp(-d*d*1.3)*(hash(vec3(fi,1,1))<0.5?-1.0:1.0), cs = cos(a), sn = sin(a);
+        q = normalize(q*cs + cross(c,q)*sn + c*dot(c,q)*(1.0-cs));
+        swirl += exp(-d*d*2.2);
+      }
+    }
+    vec3 warp = vec3(fbm(q*4.0), fbm(q*4.0+5.0), fbm(q*4.0+11.0))-0.5;
+    vec3 w = q + warp*vec3(0.5,0.12,0.5);
+    float y = w.y + (fbm(w*vec3(3.0,14.0,3.0))-0.5)*0.16 + (fbm(w*vec3(9.0,30.0,9.0)+warp*3.0)-0.5)*0.05;
+    float band = sin(y*19.0)*0.55 + sin(y*41.0+1.7)*0.3 + sin(y*7.0+0.6)*0.35;
+    vec3 col = mix(vec3(0.20,0.075,0.035), vec3(0.62,0.36,0.18), smoothstep(-0.7,0.1,band));
+    col = mix(col, vec3(0.93,0.78,0.55), smoothstep(0.15,0.85,band));
+    col = mix(col, vec3(0.36,0.11,0.05), smoothstep(0.45,0.8,fbm(w*vec3(5.0,17.0,5.0)+3.0))*0.6);
+    col *= 0.72 + 0.56*fbm(w*vec3(13.0,44.0,13.0));
+    col = mix(col, vec3(0.88,0.62,0.40), min(swirl,1.0)*smoothstep(0.42,0.7,fbm(q*22.0)));
+    col = mix(col, vec3(0.20,0.12,0.11), smoothstep(0.7,0.95,abs(q.y)));
+    o = vec4(col, smoothstep(0.1,-0.8,band)*smoothstep(0.45,0.75,fbm(w*11.0)));
+  } else if(uPart<2){
     // a map of the globe: round it from left to right, from pole to pole upwards
     vec2 m = gl_FragCoord.xy/uRes;
     float lon = (m.x-0.5)*6.2831853, lat = (m.y-0.5)*3.1415927;
@@ -223,6 +254,38 @@ const BALL_FRAG = `
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
     gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;
+const JUP_FRAG = `
+  precision highp float;
+  varying vec3 vObj, vPos, vN, vEast, vNorth;
+  uniform sampler2D uMap;
+  uniform vec3 uSun, uHit;
+  uniform float uTime, uSince, uShow;
+  void main(){
+    vec3 n = normalize(vObj);
+    vec2 m = vec2(atan(n.x,n.z)/6.2831853+0.5, asin(clamp(n.y,-1.0,1.0))/3.1415927+0.5);
+    // (the bands go round at their own speeds)
+    m.x += uTime*0.0035*sin(n.y*11.0);
+    vec4 c = texture2D(uMap, m);
+    vec3 N = normalize(vN), L = normalize(uSun - vPos), V = normalize(cameraPosition - vPos);
+    float side = dot(N,L), ndv = max(dot(N,V),0.0);
+    float lit = smoothstep(-0.12,0.75,side);
+    vec3 col = c.rgb*(vec3(1.0,0.9,0.76)*lit*1.5 + vec3(0.10,0.055,0.05))*(0.45+0.55*sqrt(ndv));
+    col += vec3(0.55,0.10,0.02)*c.a*(1.0-0.7*lit)*0.55;
+    // the blow: a dark torn scar, rings running out from it, fire where it went in
+    if(uSince>0.0){
+      float d = length(n-uHit);
+      float torn = d*(0.75 + 0.5*texture2D(uMap, m*3.0).r + 0.12*sin(atan(n.y-uHit.y, n.x-uHit.x)*7.0));
+      float scar = (1.0-smoothstep(0.10,0.34,torn))*smoothstep(0.1,1.4,uSince);
+      col = mix(col, vec3(0.07,0.035,0.028)*(0.4+lit), scar*0.9);
+      float r = 1.25*(1.0-exp(-uSince*0.42));
+      col += vec3(1.5,0.75,0.3)*(exp(-pow((d-r)/0.028,2.0)) + 0.5*exp(-pow((d-r*0.62)/0.02,2.0)))*exp(-uSince*0.38);
+      float hot = exp(-torn*torn*26.0)*exp(-uSince*0.55) + exp(-torn*torn*130.0)*0.35;
+      col += vec3(4.0,2.3,0.9)*hot + vec3(1.6,0.35,0.03)*exp(-torn*torn*7.0)*exp(-uSince*0.7);
+    }
+    col += vec3(0.9,0.55,0.35)*pow(1.0-ndv,3.0)*smoothstep(-0.2,0.6,side)*0.9;
+    col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+    gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), uShow);
+  }`;
 // the thin hot air round a world: brightest where the Sun stands behind it
 const AIR_VERT = `varying vec3 vPos, vC; varying float vR; void main(){ vC = modelMatrix[3].xyz; vR = length(modelMatrix[0].xyz); vec4 p = modelMatrix*vec4(position,1.0); vPos = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }`;
 const AIR_FRAG = `
@@ -261,7 +324,7 @@ export function makeCollision(renderer, phone) {
   const k = Math.min(window.devicePixelRatio || 1, phone ? 1.1 : 1.4);
   const sheetW = Math.max(2, Math.round(size.x * k)), sheetH = Math.max(2, Math.round(size.y * k));
   const target = (w, h) => keep(new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping }));
-  const maps = [target(wide, wide / 2), target(wide, wide / 2), target(sheetW, sheetH)];
+  const maps = [target(wide, wide / 2), target(wide, wide / 2), target(sheetW, sheetH), target(wide, wide / 2)];
   const COLS = 6, ROWS = 24;
   let part = 0, tile = 0, asked = false, compiled = false;
   const step = () => {
@@ -293,7 +356,12 @@ export function makeCollision(renderer, phone) {
     return { mesh, u };
   };
   const big = world(), small = world();
-
+  const jupU = { uMap: { value: maps[3].texture }, uSun: { value: sunAt }, uHit: { value: new THREE.Vector3(0, 0, 1) }, uTime: { value: 0 }, uSince: { value: -1 }, uShow: { value: 0 } };
+  const jupiter = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: JUP_FRAG, uniforms: jupU, transparent: true })));
+  const jupAir = new THREE.Mesh(keep(new THREE.SphereGeometry(1.26, 48, 32)), keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: jupU.uSun, uShow: { value: 0 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  jupiter.add(jupAir);
+  jupiter.visible = false;
+  group.add(jupiter);
   // what is laid over the picture
   const scene = new THREE.Scene();
   let order = 0;
@@ -344,7 +412,8 @@ export function makeCollision(renderer, phone) {
   };
   const HIT_THEN = new THREE.Vector2((-0.34 + 0.66 * 1.07) / (5.2 - 0.22 * 1.07) / 0.86, (-0.3 + 0.72 * 1.07) / (5.2 - 0.22 * 1.07) / 0.86); // (the wound in the sheet's own picture)
   const RA_SEEN = 1.05 / 5.2 / 0.86; // (and the big world's radius there)
-  let shown = 0;
+  let struck = 0, earthly = 0, hitSet = false;
+  const hitObj = new THREE.Vector3();
 
   return {
     group,
@@ -366,70 +435,89 @@ export function makeCollision(renderer, phone) {
       if (!compiled) return;
       for (let i = 0; i < many; i++) step();
     },
-    // how far the worlds here have taken the place of the Earth that was gathering
-    there: (t) => (part >= maps.length ? smooth(t, FROM, FROM + 0.7) : 0),
-    // put the worlds where they belong: the big one at the Earth's place, with its radius; the camera already set
-    place(t, earth, R, camera, sun) {
-      shown = this.there(t);
-      big.mesh.visible = shown > 0.001;
-      const since = t - BLOW, one = smooth(t, MERGE, MERGE + 1.1);
-      small.mesh.visible = big.mesh.visible && one < 0.75;
-      if (!big.mesh.visible) return;
+    // how far the globes have taken the place of the gathering Jupiter and Earth
+    jupiterThere: (t) => (part >= maps.length ? smooth(t, JUP, JUP + 1.6) : 0),
+    earthThere: (t) => (part >= maps.length ? smooth(t, EARTH, EARTH + 0.8) : 0),
+    // put the worlds where they belong, the camera already set
+    place(t, jupAt, RJ, earthAt, RE, camera, sun) {
       camera.matrixWorld.extractBasis(right, up, back);
       sunAt.copy(sun);
       fill.set(0, 0, 0).addScaledVector(right, -0.7).addScaledVector(up, 0.25).addScaledVector(back, 0.6).normalize();
-      big.mesh.position.copy(earth);
-      big.mesh.scale.setScalar(R * (0.8 + 0.2 * shown));
-      big.mesh.rotation.set(0.25, 1.9 + t * 0.045, 0.1);
-      // the small one comes from up and to the right, ever faster, and sinks into the other
-      axis.set(0, 0, 0).addScaledVector(right, 0.66).addScaledVector(up, 0.72).addScaledVector(back, 0.22).normalize();
-      const come = Math.min(1, Math.max(0, (t - FROM) / (BLOW - FROM)));
-      const gap = 1.38 + 1.9 * (1 - come ** 1.7) - 0.09 * smooth(since, 0, 2.5) - 0.7 * one;
-      small.mesh.position.copy(earth).addScaledVector(axis, R * gap);
-      small.mesh.scale.setScalar(R * 0.476 * shown);
-      small.mesh.rotation.set(0.6, 4.1 + t * 0.12, 0.3);
-      const hurt = smooth(since, -0.05, 0.25);
-      for (const [w, dirTo] of [[big, 1], [small, -1]]) {
-        w.u.uTime.value = t;
-        w.u.uShow.value = shown;
-        w.u.uCool.value = w === big ? smooth(t, MERGE + 0.5, MERGE + 4.5) : 0;
-        w.u.uWound.value = hurt * (1 - smooth(t, MERGE, MERGE + 2.5));
-        w.u.uHit.value.copy(axis).multiplyScalar(dirTo);
+      // --- Jupiter
+      struck = this.jupiterThere(t);
+      const since = t - BLOW;
+      jupiter.visible = struck > 0.001;
+      jupiter.position.copy(jupAt);
+      jupiter.scale.setScalar(RJ * (0.82 + 0.18 * struck));
+      jupiter.rotation.set(0.05, t * 0.05, 0.06);
+      jupiter.updateMatrixWorld();
+      jupU.uShow.value = struck;
+      jupU.uTime.value = t;
+      jupU.uSince.value = since;
+      jupAir.material.uniforms.uShow.value = 0.55 * struck;
+      // where it strikes: on the side toward us, up and to the right; after the blow the place stays on the planet
+      axis.set(0, 0, 0).addScaledVector(back, 0.72).addScaledVector(right, 0.42).addScaledVector(up, 0.34).normalize();
+      if (since <= 0 || !hitSet) {
+        jupiter.getWorldQuaternion(turn).invert();
+        hitObj.copy(axis).applyQuaternion(turn);
+        hitSet = since > 0;
       }
-      hitAt.copy(earth).addScaledVector(axis, R * 1.02);
+      jupU.uHit.value.copy(hitObj);
+      local.copy(hitObj).applyQuaternion(jupiter.quaternion);
+      hitAt.copy(jupAt).addScaledVector(local, RJ * 1.02);
+      // the body: from far up on the right, ever faster, and gone into the clouds
+      const come = Math.min(1, Math.max(0, (t - COMES) / (BLOW - COMES)));
+      small.mesh.visible = jupiter.visible && t > COMES && since < 0.55;
+      axis.addScaledVector(right, 0.5).addScaledVector(up, 0.35).normalize();
+      small.mesh.position.copy(hitAt).addScaledVector(axis, RJ * 2.6 * (1 - come ** 1.6));
+      // (into the clouds and on, deeper, until the planet has closed over it)
+      small.mesh.position.addScaledVector(local, -RJ * 0.45 * smooth(since, 0, 0.5));
+      small.mesh.scale.setScalar(RJ * 0.15 * smooth(t, COMES, COMES + 0.6) * (1 - 0.5 * smooth(since, 0.1, 0.5)));
+      small.mesh.rotation.set(0.6, 4.1 + t * 0.4, 0.3);
+      small.u.uTime.value = t;
+      small.u.uShow.value = 0.8;
+      // --- the Earth
+      earthly = this.earthThere(t);
+      big.mesh.visible = earthly > 0.001;
+      big.mesh.position.copy(earthAt);
+      big.mesh.scale.setScalar(RE);
+      big.mesh.rotation.set(0.25, 1.9 + t * 0.045, 0.1);
+      big.u.uTime.value = t;
+      big.u.uShow.value = earthly;
+      big.u.uCool.value = 0.6;
     },
     // and lay the glow, the drops and the rubble over the picture
     draw(t, camera) {
-      if (shown <= 0) return;
+      const since = t - BLOW;
+      // (the blow is over when the camera has gone on to Saturn)
+      const atBlow = struck * (1 - smooth(since, 3.6, 5.4));
+      if (atBlow <= 0 && earthly <= 0) return;
       aspect.value = camera.aspect;
-      const since = t - BLOW, one = smooth(t, MERGE, MERGE + 1.1), move = smooth(t, MERGE + 0.4, MERGE + 4.0);
       camera.updateMatrixWorld();
-      onScreen(big.mesh.position, camera, mid);
-      // how large the world stands in the picture, against how large it stood when the sheet was made
-      const rad = big.mesh.scale.x / camera.position.distanceTo(big.mesh.position) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-      const z = rad / RA_SEEN;
+      const radiusSeen = (mesh) => mesh.scale.x / camera.position.distanceTo(mesh.position) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
       onScreen(hitAt, camera, at);
+      const z = (radiusSeen(jupiter) / RA_SEEN) * 0.6;
       zoom.value = z;
       pivot.value.copy(at);
-      const grow = since > 0 ? 0.18 + 0.82 * (1 - Math.exp(-since * 1.7)) + 0.07 * since : 0.01;
+      const grow = since > 0 ? 0.16 + 0.84 * (1 - Math.exp(-since * 1.5)) + 0.09 * since : 0.01;
       sheetU.uPivot.value.copy(HIT_THEN);
       sheetU.uScale.value = grow * z;
       sheetU.uOff.value.copy(at).sub(HIT_THEN);
-      sheetU.uShow.value = shown * smooth(since, 0, 0.12) * (1 - smooth(t, MERGE, MERGE + 1.8));
+      sheetU.uShow.value = atBlow * smooth(since, 0, 0.12) * (1 - smooth(since, 1.2, 4.0));
       sheetU.uBright.value = 1 + 0.6 * Math.exp(-Math.max(since, 0) * 2);
-      flashU.uPivot.value.copy(at).lerp(mid, one);
-      flashU.uShow.value = shown * ((since > 0 ? 0.3 + 1.2 * Math.exp(-since * 2.2) : 0) * (1 - 0.95 * smooth(t, MERGE, MERGE + 2.5)) + 0.45 * Math.exp(-Math.pow((t - MERGE - 0.6) / 0.6, 2)));
-      flashU.uWhite.value = since > 0 && since < 0.9 ? shown * 0.85 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
+      flashU.uPivot.value.copy(at);
+      flashU.uShow.value = since > 0 ? atBlow * (0.12 + 1.1 * Math.exp(-since * 1.7)) : 0;
+      flashU.uWhite.value = since > 0 && since < 0.9 ? atBlow * 0.7 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
       age.value = since;
-      dropU.uShow.value = shown * (1 - one);
+      dropU.uShow.value = atBlow;
       stoneAt.value.copy(at);
-      stoneU.uShow.value = shown * (1 - 0.6 * move);
+      stoneU.uShow.value = atBlow * smooth(since, 0, 0.3);
       stoneU.uLit.value = since > 0 ? Math.exp(-since * 0.5) : 0;
       stoneU.uPix.value = orbitU.uPix.value = renderer.domElement.height;
-      orbitU.uShow.value = shown * smooth(t, MERGE + 0.8, MERGE + 3);
+      orbitU.uShow.value = earthly * smooth(t, EARTH + 1, EARTH + 4);
       orbitU.uTime.value = t;
-      orbitU.uPivot.value.copy(mid);
-      orbitU.uRad.value = rad;
+      onScreen(big.mesh.position, camera, orbitU.uPivot.value);
+      orbitU.uRad.value = radiusSeen(big.mesh);
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       renderer.render(scene, flat);
