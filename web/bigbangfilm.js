@@ -406,6 +406,106 @@ function cloudTexture() {
   tex.flipY = false;
   return tex;
 }
+// 3b. the freed light: thin streaks that fly in all directions, many of them right past the camera
+const RAY_VERT = `
+  attribute vec4 aRay; attribute float aEnd;
+  uniform float uE, uA;
+  varying vec3 vC; varying float vA;
+  void main() {
+    // aRay: angle, distance from the line of sight, start, speed
+    float z = -46.0 + mod(aRay.z * 47.0 + uE * aRay.w, 47.0);
+    float len = 1.0 + aRay.w * 0.16;
+    vec3 p = vec3(cos(aRay.x) * aRay.y, sin(aRay.x) * aRay.y, z - aEnd * len);
+    vec3 col = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.82, 0.45), smoothstep(0.8, 3.6, uE));
+    vC = mix(col, vec3(1.0, 0.45, 0.25), smoothstep(3.4, 5.8, uE) * fract(aRay.z * 9.0)); // (the light gets redder as space stretches)
+    vA = uA * (1.0 - aEnd) * smoothstep(-46.0, -30.0, z);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }`;
+const RAY_FRAG = `
+  precision mediump float;
+  varying vec3 vC; varying float vA;
+  void main() { gl_FragColor = vec4(vC * vA, 1.0); }`;
+// 3c and 4b. light on the whole picture (artistic): rings of light running outwards, then the "baby picture" of the universe (the speckled
+// pattern that satellites such as Planck still measure in this light, in the usual false colours), and later the first great star, which
+// lights up and bursts into a coloured shell
+const FX_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uT, uAspect;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 4; k++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+    float r = length(q);
+    vec2 dir = q / max(r, 1e-4);
+    vec3 col = vec3(0.0);
+    if (uT > 16.4 && uT < 21.5) {
+      // three rings, blue-white, then yellow, then reddish
+      for (int k = 0; k < 3; k++) {
+        float e = uT - 16.7 - float(k) * 0.75;
+        if (e <= 0.0) continue;
+        float rad = 0.05 + e * 0.27;
+        float w = 0.014 + e * 0.018;
+        float n = fbm(dir * 4.0 + float(k) * 7.0 + r * 9.0 - uT * 0.6);
+        float d = (r - rad + (n - 0.47) * 0.09) / w;
+        vec3 c = k == 0 ? vec3(0.65, 0.78, 1.0) : k == 1 ? vec3(1.0, 0.82, 0.38) : vec3(0.95, 0.32, 0.36);
+        float fade = smoothstep(0.0, 0.25, e) * (1.0 - smoothstep(1.4, 2.9, e));
+        col += c * (exp(-d * d) * (0.45 + 1.1 * n) + exp(-d * d * 0.12) * 0.16) * fade;
+      }
+    }
+    if (uT > 19.3 && uT < 23.4) {
+      float amt = smoothstep(19.4, 20.4, uT) * (1.0 - smoothstep(22.4, 23.3, uT));
+      float a = min(0.47 * uAspect, 0.66) * (0.9 + 0.1 * smoothstep(19.4, 22.8, uT));
+      vec2 el = (q - vec2(0.0, 0.06)) / vec2(a, a * 0.52);
+      float m = dot(el, el);
+      if (m < 1.15) {
+        // the sphere of the sky unrolled into an oval: finer towards the rim
+        vec2 u = vec2(el.x / sqrt(max(1.0 - el.y * el.y * 0.8, 0.2)), el.y) * vec2(2.0, 1.04);
+        float n = fbm(u * 7.0 + 3.0) * 0.55 + noise(u * 24.0) * 0.27 + noise(u * 51.0 + 9.0) * 0.18;
+        float v = clamp((n - 0.5) * 3.4 + 0.5, 0.0, 1.0);
+        vec3 c = mix(vec3(0.02, 0.08, 0.5), vec3(0.1, 0.55, 0.85), smoothstep(0.05, 0.35, v));
+        c = mix(c, vec3(0.55, 0.85, 0.55), smoothstep(0.35, 0.52, v));
+        c = mix(c, vec3(1.0, 0.75, 0.2), smoothstep(0.52, 0.68, v));
+        c = mix(c, vec3(0.8, 0.12, 0.04), smoothstep(0.72, 0.95, v));
+        col += c * amt * (1.0 - smoothstep(0.96, 1.04, m)) * 0.92;
+      }
+      col += vec3(0.5, 0.65, 1.0) * exp(-pow((sqrt(m) - 1.02) / 0.05, 2.0)) * 0.35 * amt;
+    }
+    if (uT > 28.0 && uT < 33.0) {
+      float born = smoothstep(28.1, 28.9, uT);
+      float gone = 1.0 - smoothstep(31.0, 32.8, uT);
+      float boom = max(0.0, uT - 29.7);
+      float ang = atan(q.y, q.x);
+      // the star: a hot core, a soft halo and fine rays
+      float core = exp(-r * r / (0.00035 * (0.4 + born))) * 1.4 + exp(-r / 0.035) * 0.55;
+      float ray = pow(noise(dir * 23.0 + uT * 0.5), 3.0) * 1.6 + pow(noise(dir * 61.0 - uT * 0.3), 4.0);
+      float cross = exp(-abs(q.y) / 0.0022) * exp(-abs(q.x) / 0.16) + exp(-abs(q.x) / 0.0022) * exp(-abs(q.y) / 0.12);
+      col += vec3(0.82, 0.88, 1.0) * born * (core + cross * 0.8 + ray * exp(-r / 0.09) * 0.45) * (1.0 - smoothstep(29.8, 31.6, uT));
+      if (boom > 0.0) {
+        // the shell of the burst: violet inside, gold on the edge, red streamers outside
+        float rad = 0.04 + 0.2 * pow(boom, 0.72);
+        float n = fbm(dir * 3.2 + r * 12.0 - boom * 0.9);
+        float d = (r - rad * (1.0 + (fbm(dir * 2.1 + 4.0) - 0.47) * 0.35)) / (0.018 + boom * 0.012);
+        float grow = smoothstep(0.0, 0.2, boom) * gone;
+        vec3 shell = mix(vec3(0.75, 0.6, 1.0), vec3(1.0, 0.86, 0.45), smoothstep(-1.0, 0.8, d + (n - 0.5) * 3.0));
+        col += shell * exp(-d * d) * (0.35 + 1.5 * n) * grow;
+        col += vec3(0.32, 0.36, 0.85) * (1.0 - smoothstep(-1.5, 0.3, d)) * (0.12 + 0.3 * n) * grow * (1.0 - smoothstep(0.3, 2.0, boom));
+        float out1 = exp(-max(d, 0.0) * 0.35) * smoothstep(0.0, 1.2, d);
+        col += vec3(0.75, 0.1, 0.22) * out1 * (0.25 + pow(noise(dir * 34.0), 3.0) * 1.8) * grow * 0.8;
+      }
+    }
+    col *= mix(0.4, 1.0, smoothstep(0.1, 0.3, vUv.y)); // (darker behind the text)
+    gl_FragColor = vec4(col, 1.0);
+  }`;
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
 const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const GLOW_FRAG = `
@@ -630,6 +730,34 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   fire.renderOrder = 0.5;
   fire.visible = false;
   scene.add(fire);
+
+  const fx = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: FX_FRAG, uniforms: { uT: T, uAspect: glowU.uAspect }, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  fx.frustumCulled = false;
+  fx.renderOrder = 5;
+  fx.visible = false;
+  scene.add(fx);
+  const N_RAY = phone ? 650 : 1600;
+  const rayGeo = new THREE.BufferGeometry();
+  {
+    const rr = mulberry32(380000);
+    const ray = new Float32Array(N_RAY * 8);
+    const end = new Float32Array(N_RAY * 2);
+    for (let i = 0; i < N_RAY; i++) {
+      const v = [rr() * 6.2831, 0.35 + Math.pow(rr(), 0.8) * 13, rr(), 9 + rr() * 26];
+      ray.set(v, i * 8);
+      ray.set(v, i * 8 + 4);
+      end[i * 2 + 1] = 1;
+    }
+    rayGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_RAY * 6), 3));
+    rayGeo.setAttribute("aRay", new THREE.BufferAttribute(ray, 4));
+    rayGeo.setAttribute("aEnd", new THREE.BufferAttribute(end, 1));
+  }
+  const rayU = { uE: { value: 0 }, uA: { value: 0 } };
+  const rays = new THREE.LineSegments(rayGeo, new THREE.ShaderMaterial({ vertexShader: RAY_VERT, fragmentShader: RAY_FRAG, uniforms: rayU, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  rays.frustumCulled = false;
+  rays.renderOrder = 3;
+  rays.visible = false;
+  scene.add(rays);
 
   const N_CLOUD = phone ? 140 : 360;
   const cloudGeo = new THREE.BufferGeometry();
@@ -1571,7 +1699,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     } else if (t < 23) {
       // the flash of the freed light, then it fades into the dark
       flash = 0.14 * smooth(16.0, 16.15, t) * (1 - smooth(16.2, 16.8, t)); // (short and soft: the tearing fog is to be seen, not hidden by white)
-      gl = 0.3 * smooth(16.6, 17.8, t) * (1 - smooth(17.8, 20, t));
+      gl = 0.07 * smooth(16.6, 17.8, t) * (1 - smooth(17.8, 20, t));
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
@@ -1637,6 +1765,12 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       webU.uFade.value = GALAXY_END ? 1 - smooth(35.6, 37.6, t) : 1;
     }
     web.visible = webOn;
+    fx.visible = (t > 16.4 && t < 23.4) || (!GALAXY_END && t > 28.0 && t < 33.0);
+    rays.visible = t > 16.3 && t < 22.4;
+    if (rays.visible) {
+      rayU.uE.value = t - 16.3;
+      rayU.uA.value = 0.95 * smooth(16.3, 16.9, t) * (1 - 0.75 * smooth(19.2, 20.4, t)) * (1 - smooth(21.2, 22.4, t));
+    }
     const nebOn = !GALAXY_END && t > 29;
     for (const o of nebula) o.visible = nebOn;
     if (nebOn) {
@@ -1852,6 +1986,9 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
         o.material.dispose();
       }
       galaxyTex.dispose();
+      rayGeo.dispose();
+      rays.material.dispose();
+      fx.material.dispose();
       for (const m of [fire, inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
