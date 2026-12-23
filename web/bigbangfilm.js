@@ -331,7 +331,7 @@ const NEB_VERT = `
     gl_PointSize = vA > 0.004 ? min(uMax, aSize * uH * 0.5 * projectionMatrix[1][1] / max(dist, 0.5)) : 0.0;
     gl_Position = vA > 0.004 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
   }`;
-const NEB_FRAG = `
+export const NEB_FRAG = `
   precision mediump float;
   uniform sampler2D uMap; uniform highp float uT;
   varying vec3 vC; varying float vA, vSeed;
@@ -355,7 +355,7 @@ const GLINT_VERT = `
     gl_PointSize = clamp(aSize * (1.0 + 1.4 * exp(-max(age, 0.0) * 1.5)) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 3.0, uMax);
     gl_Position = projectionMatrix * mv;
   }`;
-const GLINT_FRAG = `
+export const GLINT_FRAG = `
   precision mediump float;
   varying vec3 vC; varying float vA;
   void main() {
@@ -367,7 +367,7 @@ const GLINT_FRAG = `
     gl_FragColor = vec4(mix(vC, vec3(1.0), core * 0.6) * v * vA, 1.0);
   }`;
 // four soft, ragged puffs of gas in one picture (2 x 2), made from noise
-function cloudTexture() {
+export function cloudTexture() {
   const S = 256;
   const c = document.createElement("canvas");
   c.width = c.height = S * 2;
