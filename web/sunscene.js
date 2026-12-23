@@ -42,7 +42,7 @@ const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 const WORLDS = [
   { r: 0.56, size: 0.06, at: 2.4, map: "textures/mercury.jpg", from: 17.2, to: 19.0, kind: 0, rocky: true },
   { r: 0.8, size: 0.095, at: 5.3, map: null, from: 16.6, to: 18.6, kind: 1, rocky: true },
-  { r: 1.1, size: 0.108, at: 0.9, map: "textures/earth_day_4k.jpg", from: 16.2, to: 18.4, kind: 0, rocky: true },
+  { r: 1.1, size: 0.108, at: 0.9, map: "textures/earth_day_4k.jpg", from: 15.0, to: 18.9, kind: 0, rocky: true },
   { r: 1.42, size: 0.078, at: 4.0, map: "textures/mars.jpg", from: 17.0, to: 18.8, kind: 0, rocky: true },
   { r: 2.05, size: 0.215, at: 1.9, map: "textures/jupiter.jpg", from: 10.4, to: 13.0, kind: 0 },
   { r: 2.65, size: 0.175, at: 5.0, map: null, from: 11.1, to: 13.7, kind: 2 },
@@ -84,7 +84,7 @@ const DISK_FRAG = `
     float wind = smoothstep(15.0, 18.6, uT) * 5.0; // how far the wind has cleared
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
     float disc = b * b - (c0 - 19.0);
-    float there = smoothstep(4.0, 6.0, uT);
+    float there = smoothstep(3.3, 4.4, uT);
     if (disc > 0.0 && wind < 4.95 && there > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
       float top = mix(2.2, 0.34, flat_);
@@ -136,10 +136,10 @@ const DISK_FRAG = `
     col *= to / max(m, 1e-4);
     col = mix(col, vec3(to), smoothstep(0.86, 1.0, to) * 0.6);
     col *= mix(0.45, 1.0, smoothstep(0.08, 0.28, vUv.y)); // (darker behind the text)
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, (1.0 - T) * there); // (the cloud hides what lies behind it)
   }`;
 // the disk is drawn smaller than the screen and then laid onto it
-const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0); }`;
+const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = texture2D(uMap, vUv); }`;
 
 // the grains: they go with the disk; the wind takes the inner ones, two belts of rubble stay
 const GRAIN_VERT = `
@@ -206,7 +206,7 @@ const BALL_VERT = `
 const BALL_FRAG = `
   precision highp float;
   varying vec3 vN, vW, vO; varying vec2 vUv;
-  uniform sampler2D uMap, uClouds;
+  uniform sampler2D uMap, uClouds, uNight;
   uniform float uCloudy, uForm, uHeat, uKind, uPhoto, uT, uR;
   ${NOISE}
   vec3 painted() {
@@ -231,17 +231,30 @@ const BALL_FRAG = `
     vec3 N = normalize(vN), L = normalize(-vW), V = normalize(cameraPosition - vW);
     float day = smoothstep(-0.12, 0.5, dot(N, L));
     vec3 col = base * (0.06 + 1.18 * day);
+    if (uCloudy > 0.5) col += texture2D(uNight, vUv).rgb * vec3(1.0, 0.8, 0.5) * (1.0 - smoothstep(-0.2, 0.1, dot(N, L))) * (1.0 - uHeat) * 0.9;
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     vec3 air = uKind < 0.5 ? vec3(0.45, 0.65, 1.0) : base;
     col += air * rim * day * 0.7;
     // molten: a dark crust with glowing cracks
     if (uHeat > 0.0) {
-      float crack = 1.0 - abs(noise(n * 6.0 + uT * 0.15) * 2.0 - 1.0);
+      vec3 bent = n + (vec3(noise(n * 4.0), noise(n * 4.0 + 7.0), noise(n * 4.0 + 13.0)) - 0.5) * 0.7;
+      float crack = (1.0 - abs(noise(bent * 6.0 + uT * 0.15) * 2.0 - 1.0)) * (0.35 + noise(bent * 2.5 + 3.0));
       vec3 lava = vec3(0.1, 0.035, 0.02) + vec3(1.0, 0.36, 0.06) * pow(crack, 5.0) * 1.8 + vec3(1.0, 0.7, 0.3) * pow(noise(n * 13.0 - uT * 0.3), 6.0) * 1.6;
       col = mix(col, lava, uHeat);
     }
     col += vec3(1.0, 0.75, 0.45) * (1.0 - smoothstep(0.0, 0.09, edge)) * (1.0 - smoothstep(0.85, 1.0, uForm)) * 0.9; // (the edges where clumps join)
     gl_FragColor = vec4(col, 1.0);
+  }`;
+// the thin air round the Earth: it shines where the Sun stands on it
+const AIR_FRAG = `
+  precision highp float;
+  varying vec3 vN, vW, vO; varying vec2 vUv;
+  uniform float uShow;
+  void main() {
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vW), L = normalize(-vW);
+    float rim = smoothstep(0.0, 0.36, -dot(N, V)); // (the far side of a shell a little larger than the globe)
+    float day = smoothstep(-0.35, 0.6, dot(N, L));
+    gl_FragColor = vec4(vec3(0.3, 0.58, 1.0) * pow(rim, 2.2) * (0.08 + 1.1 * day) * uShow, 1.0);
   }`;
 const SUN_FRAG = `
   precision highp float;
@@ -283,7 +296,7 @@ const el = (tag, cls, text) => {
 
 // sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
 // and a quiet bright chord at home
-const HITS = [15.9, 16.3, 16.75, 17.15, 17.5, 17.9, 18.35];
+const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8];
 function makeSound() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -422,7 +435,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const volMat = keep(new THREE.ShaderMaterial({ defines: { STEPS: phone ? 46 : 76 }, vertexShader: QUAD_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: noise }, depthTest: false, depthWrite: false }));
   const target = keep(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
   // (laid over the galaxy by adding: it comes out of the dark there)
-  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false }));
+  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), volMat);
   quad.frustumCulled = false;
   const paint = new THREE.Scene();
@@ -439,6 +452,20 @@ export function playSunScene({ lang, onNext, onMore }) {
   };
   const attr = (geo, name, arr, n) => geo.setAttribute(name, new THREE.Float32BufferAttribute(arr, n));
 
+  // stars that stream past while we come in; they are gone when the disk is there
+  const passMat = new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  {
+    const pos = [], col = [];
+    for (let i = 0; i < (phone ? 2200 : 4000); i++) {
+      const r = 7 + rnd() ** 1.6 * 110, a = rnd() * 6.2832, h = rnd() * 2 - 1, q = Math.sqrt(1 - h * h), l = 0.25 + rnd() ** 3 * 0.75;
+      pos.push(Math.cos(a) * q * r, h * r, Math.sin(a) * q * r);
+      col.push(l * (0.7 + rnd() * 0.3), l * 0.8, l);
+    }
+    const g = new THREE.BufferGeometry();
+    attr(g, "position", pos, 3);
+    attr(g, "color", col, 3);
+    points(g, passMat);
+  }
   // the grains
   {
     const count = phone ? 14000 : 30000;
@@ -479,12 +506,18 @@ export function playSunScene({ lang, onNext, onMore }) {
     attr(swirlGeo, "aSeed", seeds, 1);
   }
   const worlds = WORLDS.map((w) => {
-    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
+    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = map)));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => ((uniforms.uClouds.value = map), (uniforms.uCloudy.value = 1))));
     const mesh = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms })));
     sky.add(mesh);
     const out = { w, mesh, uniforms };
+    if (w.map?.includes("earth")) {
+      keep(loader.load("textures/earth_lights.jpg", (map) => (uniforms.uNight.value = map)));
+      const air = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size * 1.06, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: AIR_FRAG, uniforms: { uShow: { value: 0 } }, side: THREE.BackSide, ...glow })));
+      mesh.add(air);
+      out.air = air;
+    }
     if (w.kind === 2) {
       const ring = new THREE.Mesh(keep(new THREE.RingGeometry(w.size * 1.2, w.size * 2.32, 96, 1)), keep(new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uForm: { value: 0 }, uR: { value: w.size }, uNoise: noise }, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
       ring.rotation.x = -Math.PI / 2 + 0.45;
@@ -507,7 +540,7 @@ export function playSunScene({ lang, onNext, onMore }) {
 
   // the rocks that become the rocky planets: each flies to where its planet will be and strikes at its moment
   const rocky = worlds.filter((x) => x.w.rocky);
-  const PER = 30;
+  const PER = 70;
   const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
   {
     const p = rockGeo.attributes.position;
@@ -528,15 +561,17 @@ export function playSunScene({ lang, onNext, onMore }) {
   for (let n = 0; n < rocky.length; n++) {
     for (let i = 0; i < PER; i++) {
       const w = rocky[n].w;
-      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: 0.18 + rnd() * 0.36, high: (rnd() - 0.5) * 0.16, size: w.size * (0.14 + rnd() ** 2 * 0.3), spin: rnd() * 6 });
+      const earth = w === WORLDS[2]; // (seen from near: more of them, smaller, from further off)
+      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: (earth ? 0.3 : 0.18) + rnd() * (earth ? 0.6 : 0.36), high: (rnd() - 0.5) * (earth ? 0.4 : 0.16), size: w.size * (earth ? 0.05 + rnd() ** 3 * 0.22 : 0.14 + rnd() ** 2 * 0.3), spin: rnd() * 6 });
     }
   }
   // flashes at the blows
   const flashes = HITS.map((t0, i) => {
-    const which = [2, 1, 2, 3, 0, 1, 2][i];
-    const uniforms = { uT: T, uH: H, uT0: { value: t0 }, uAt: vec(), uSize: { value: rocky[which].w.size * 2.2 } };
+    const which = 2; // (the Earth)
+    const uniforms = { uT: T, uH: H, uT0: { value: t0 }, uAt: vec(), uSize: { value: rocky[which].w.size * (i % 3 === 0 ? 1.5 : 0.95) } };
     points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.ShaderMaterial({ vertexShader: FLASH_VERT, fragmentShader: FLASH_FRAG, uniforms, ...glow }));
-    return { which, uniforms };
+    const spot = new THREE.Vector3(Math.sin(i * 2.4) * 0.65, Math.cos(i * 1.7) * 0.6, Math.sin(i * 4.1) * 0.4); // (where on the side we see)
+    return { which, uniforms, spot };
   });
   // the orbits, faintly, when all is done
   const lineMat = keep(new THREE.LineBasicMaterial({ color: 0x7f9ccc, transparent: true, opacity: 0, depthWrite: false }));
@@ -546,7 +581,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     sky.add(new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(ring)), lineMat));
   }
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 90);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 300);
   let fine = phone ? 0.85 : 0.9; // how many points of the volumes for one of the screen's (CSS) points; lowered if the device is slow
 
   const soundBtn = el("button", "st-top", tx.sound);
@@ -659,12 +694,12 @@ export function playSunScene({ lang, onNext, onMore }) {
       at.set(0, 0, 0).lerp(home, smooth(u, 0.05, 0.55));
       const near = Math.pow(u, 2.3);
       view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.035 / fit, near), tall ? -0.55 : -0.15);
-      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 4.3, 5.3) });
+      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 3.5, 5.3) });
       renderer.clearDepth();
     }
 
     // --- the Sun's own place
-    if (t > 4) {
+    if (t > 3.3) {
       // where the planets are
       for (const x of worlds) {
         const { w, mesh, uniforms } = x;
@@ -673,7 +708,8 @@ export function playSunScene({ lang, onNext, onMore }) {
         uniforms.uForm.value = form;
         uniforms.uHeat.value = w.rocky ? 1 - smooth(t, w.to - 0.2, w.to + 2.6) : 0;
         mesh.visible = form > 0.001;
-        mesh.rotation.y = t * 0.35 + w.at;
+        mesh.rotation.y = t * (x.air ? 0.12 : 0.35) + w.at;
+        if (x.air) x.air.material.uniforms.uShow.value = smooth(t, w.to, w.to + 2);
         if (x.ring) {
           x.ring.position.copy(mesh.position);
           x.ring.material.uniforms.uForm.value = smooth(t, w.to - 0.6, w.to + 1.2);
@@ -685,7 +721,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       sun.visible = sunForm.value > 0.001;
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
-        const show = left > 0 && t > 13.8 + (i % 7) * 0.12;
+        const show = left > 0 && t > 13.8 + (i % 7) * 0.12 && (left < 3 || b.n !== 2);
         const come = Math.min(1, left / 2.2);
         placeOf(w, t, dummy.position);
         const swing = b.a + left * 1.5;
@@ -698,28 +734,37 @@ export function playSunScene({ lang, onNext, onMore }) {
         rocks.setMatrixAt(i, dummy.matrix);
       });
       rocks.instanceMatrix.needsUpdate = true;
-      for (const f of flashes) placeOf(rocky[f.which].w, f.uniforms.uT0.value, f.uniforms.uAt.value);
       lineMat.opacity = 0.3 * smooth(t, 19.8, 22) * (1 - smooth(t, 23.0, 24.8));
 
       // the camera: near the young disk, back for the giants, close to the inner worlds for the blows, back to see all, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
-      let far = all * (0.95 + 0.05 * smooth(t, 6.0, 11.0));
-      far *= 1 - 0.47 * smooth(t, 14.4, 16.4) + 0.47 * smooth(t, 19.2, 21.4);
-      const go = smooth(t, 22.4, 25.6); // to the Earth
+      let far = all * (0.95 + 0.05 * smooth(t, 6.0, 11.0)) * Math.pow(10, 1 - smooth(t, 3.0, 6.8));
+      passMat.opacity = smooth(t, 3.4, 4.4) * (1 - smooth(t, 6.0, 7.6));
       placeOf(WORLDS[2], t, earthAt);
-      at.set(0, 0, 0).lerp(earthAt, smooth(t, 22.0, 24.4));
-      const near = WORLDS[2].size / (half * aspect * (tall ? 0.42 : 0.2));
-      far = far * Math.pow(near / far, go);
-      // the last view of the Earth from the day side, a little from the side
-      const sunSide = Math.atan2(-earthAt.x, -earthAt.z) + 1.25;
+      const half_ = half * aspect;
+      const dive = smooth(t, 14.7, 16.2) * (1 - smooth(t, 19.3, 20.8)); // close to the young Earth
+      const go = smooth(t, 22.2, 25.6); // and at the end home to it
+      at.set(0, 0, 0).lerp(earthAt, Math.max(dive, smooth(t, 21.9, 24.2)));
+      const size = WORLDS[2].size;
+      if (dive > 0) far *= Math.pow(size / (half_ * (tall ? 0.5 : 0.24)) / far, dive);
+      if (go > 0) far *= Math.pow(size / (half_ * (tall ? 0.84 : 0.36)) / far, go);
+      // near the Earth it is seen from the side of the day, a little from the side
+      const sunSide = Math.atan2(-earthAt.x, -earthAt.z);
       let round = 0.5 + t * 0.028;
-      round += go * Math.atan2(Math.sin(sunSide - round), Math.cos(sunSide - round));
-      const tilt = 0.5 + 0.18 * smooth(t, 9, 13) - 0.14 * smooth(t, 14.4, 16.4) + 0.12 * smooth(t, 19.2, 21.4) - 0.42 * go + look.pitch;
-      view(at, round + look.yaw, tilt, far, (tall ? -1.05 : -0.12) * (1 - go));
+      const turnTo = (want, k) => (round += k * Math.atan2(Math.sin(want - round), Math.cos(want - round)));
+      turnTo(sunSide + 1.85 + (t - 16) * 0.07, dive);
+      turnTo(sunSide + 1.35 + (t - 26) * 0.012, go);
+      const tilt = 0.5 + 0.18 * smooth(t, 9, 13) - 0.3 * dive - 0.4 * go + look.pitch;
+      view(at, round + look.yaw, tilt, far, (tall ? -1.05 : -0.12) * (1 - Math.max(dive, go)));
       camera.position.copy(eye);
       camera.up.copy(up);
       camera.lookAt(at);
       camera.updateMatrixWorld();
+      for (const f of flashes) {
+        placeOf(rocky[f.which].w, t, mark);
+        dir.copy(eye).sub(mark).normalize().add(f.spot).normalize();
+        f.uniforms.uAt.value.copy(mark).addScaledVector(dir, rocky[f.which].w.size * 1.04);
+      }
 
       const u = volMat.uniforms, e = camera.matrixWorld.elements;
       u.uEye.value.copy(eye);
