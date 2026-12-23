@@ -1508,6 +1508,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   // turning the web with the finger or the mouse, only while the camera pulls back; who has turned it stays in the picture until "Continue"
   const DRAG_FROM = 35;
   const HOLD_AT = 45.5;
+  const GO_ON_AFTER = 8; // seconds without a touch at the held end: the film goes on by itself
+  let idle = 0;
   let yaw = 0;
   let pitch = 0;
   let grabbed = false;
@@ -1795,6 +1797,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       if (Math.hypot(velYaw, velPitch) < 0.03) velYaw = velPitch = 0;
     }
     if (t >= FILM_LENGTH) return end("done");
+    idle = grabbed && !drag && !velYaw && !velPitch && t >= HOLD_AT ? idle + dt : 0;
+    if (idle >= GO_ON_AFTER) return end("done");
     dragEl.classList.toggle("bb-on", !GALAXY_END && !grabbed && t >= DRAG_FROM);
     dispatchCues(prev, t);
     steerSound(t, 1);
@@ -1832,6 +1836,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     if (GALAXY_END || t < DRAG_FROM || e.target.closest("button")) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vx: 0, vy: 0 };
     velYaw = velPitch = 0; // (a finger on the picture stops it)
+    idle = 0;
     root.setPointerCapture?.(e.pointerId);
   });
   root.addEventListener("pointermove", (e) => {
