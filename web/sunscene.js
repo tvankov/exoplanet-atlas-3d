@@ -1,0 +1,810 @@
+// The scene of the station "Sonne" (Entwurf B), in the manner of "Sterne" and "Galaxien". It starts with the last picture of "Galaxien", flies to
+// "we are here" in the Milky Way and shows how the Sun and its planets came out of one disk of gas and dust.
+// An artist's picture: sizes and distances are not to scale. Times (NASA): the Sun formed about 4.6 billion years ago; the giant planets within a
+// few million years, while there was still gas; the rocky planets from collisions over tens of millions of years.
+// Venus, Saturn, Uranus and Neptune are painted by the program (no usable photo maps), the others use the maps of the page.
+import * as THREE from "three";
+import { createTitle } from "./bigbangtitle.js";
+import { CSS } from "./starscene.js";
+import { galaxyEnd } from "./galaxyscene.js";
+
+const TEXT = {
+  de: {
+    words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ZUHAUSE"]],
+    times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Heute"],
+    note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    earth: "Erde",
+    skip: "Überspringen ›",
+    next: "Weiter ›",
+    more: "Mehr erfahren",
+    again: "Noch einmal",
+    sound: "Ton aus",
+    soundOn: "Ton an",
+  },
+  en: {
+    words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["HOME"]],
+    times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Today"],
+    note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    earth: "Earth",
+    skip: "Skip ›",
+    next: "Continue ›",
+    more: "Learn more",
+    again: "Play again",
+    sound: "Sound off",
+    soundOn: "Sound on",
+  },
+};
+const WORD_AT = [[5.6, 9.6], [10.4, 14.6], [15.3, 19.6], [21.2, 25.6]];
+const END_AT = 26;
+const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
+
+// name, how far out, how large, where on its orbit, the map, when it forms (from, to), kind: 0 photo, 1 Venus, 2 Saturn, 3 Uranus, 4 Neptune
+const WORLDS = [
+  { r: 0.56, size: 0.06, at: 2.4, map: "textures/mercury.jpg", from: 17.2, to: 19.0, kind: 0, rocky: true },
+  { r: 0.8, size: 0.095, at: 5.3, map: null, from: 16.6, to: 18.6, kind: 1, rocky: true },
+  { r: 1.1, size: 0.108, at: 0.9, map: "textures/earth_day_4k.jpg", from: 16.2, to: 18.4, kind: 0, rocky: true },
+  { r: 1.42, size: 0.078, at: 4.0, map: "textures/mars.jpg", from: 17.0, to: 18.8, kind: 0, rocky: true },
+  { r: 2.05, size: 0.215, at: 1.9, map: "textures/jupiter.jpg", from: 10.4, to: 13.0, kind: 0 },
+  { r: 2.65, size: 0.175, at: 5.0, map: null, from: 11.1, to: 13.7, kind: 2 },
+  { r: 3.18, size: 0.118, at: 3.3, map: null, from: 11.8, to: 14.3, kind: 3 },
+  { r: 3.66, size: 0.114, at: 0.3, map: null, from: 12.4, to: 14.8, kind: 4 },
+];
+// where a planet is on its orbit at the second t
+const angle = (w, t) => w.at + (t * 0.16) / Math.pow(w.r, 1.5);
+const placeOf = (w, t, out) => {
+  const a = angle(w, t);
+  return out.set(Math.cos(a) * w.r, 0, Math.sin(a) * w.r);
+};
+
+const NOISE = `
+  uniform sampler2D uNoise;
+  float noise(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    vec2 uv = i.xy + vec2(37.0, 17.0) * i.z + f.xy;
+    vec2 v = texture2D(uNoise, (uv + 0.5) / 256.0).rg;
+    return mix(v.g, v.r, f.z);
+  }`;
+const QUAD_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+// the gas and dust: first a wide round cloud, then a spinning disk with gaps where the giants grow; at last the wind of the Sun drives it away
+const DISK_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uT;
+  uniform vec3 uEye, uRight, uUp, uFwd;
+  uniform vec2 uStar, uLens;
+  ${NOISE}
+  void main() {
+    vec2 ndc = (vUv - uStar) * 2.0;
+    vec3 rd = normalize(uFwd + uRight * ndc.x * uLens.x + uUp * ndc.y * uLens.y);
+    vec3 col = vec3(0.0);
+    float T = 1.0;
+    float flat_ = smoothstep(4.8, 8.8, uT);
+    float wind = smoothstep(15.0, 18.6, uT) * 5.0; // how far the wind has cleared
+    float b = dot(uEye, rd), c0 = dot(uEye, uEye);
+    float disc = b * b - (c0 - 19.0);
+    float there = smoothstep(4.0, 6.0, uT);
+    if (disc > 0.0 && wind < 4.95 && there > 0.0) {
+      float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
+      float top = mix(2.2, 0.34, flat_);
+      if (abs(rd.y) > 1e-3) {
+        float a0 = (-top - uEye.y) / rd.y, a1 = (top - uEye.y) / rd.y;
+        t0 = max(t0, min(a0, a1));
+        t1 = min(t1, max(a0, a1));
+      }
+      float dt = max(t1 - t0, 0.0) / float(STEPS);
+      float t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      for (int i = 0; i < STEPS; i++) {
+        if (t > t1 || T < 0.03) break;
+        vec3 p = uEye + rd * t;
+        float r = length(p.xz);
+        float high = mix(1.25, 0.035 + 0.05 * r, flat_);
+        float wide = mix(2.7, 3.9, flat_);
+        float d = exp(-pow(p.y / high, 2.0)) * smoothstep(wide, wide - 1.3, mix(length(p), r, flat_)) * smoothstep(0.2, 0.45, length(p));
+        d *= smoothstep(wind - 0.15, wind + 0.35, r);
+        if (d > 0.008) {
+          // turning: the inside runs ahead of the outside, which draws the clumps into long streaks
+          float a = uT * 0.75 / (r + 0.45), c = cos(a), s = sin(a);
+          vec3 q = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+          float clumps = noise(q * 3.1) * 0.6 + noise(q * 8.0) * 0.4;
+          float rings = 0.62 + 0.75 * noise(vec3(r * 7.5, 3.0, uT * 0.05));
+          d *= smoothstep(0.22, 0.82, clumps) * mix(1.0, rings, flat_);
+          // gaps, swept clean by the growing giants
+          float gap = exp(-pow((r - 2.05) / 0.17, 2.0)) * smoothstep(10.2, 13.0, uT) + exp(-pow((r - 2.65) / 0.14, 2.0)) * smoothstep(10.9, 13.7, uT)
+                    + exp(-pow((r - 3.18) / 0.11, 2.0)) * smoothstep(11.6, 14.3, uT) + exp(-pow((r - 3.66) / 0.1, 2.0)) * smoothstep(12.2, 14.8, uT);
+          d *= 1.0 - 0.85 * min(gap, 1.0);
+          vec3 own = mix(vec3(1.0, 0.72, 0.36), vec3(0.62, 0.27, 0.12), smoothstep(0.35, 1.5, r));
+          own = mix(own, vec3(0.26, 0.34, 0.55), smoothstep(1.7, 3.3, r));
+          float lit = 0.22 + 0.95 / (0.35 + r * r);
+          // the edge where the wind pushes glows
+          float front = exp(-pow((r - wind - 0.25) / 0.16, 2.0)) * step(0.02, wind);
+          vec3 glow = own * lit * (0.35 + 1.3 * clumps) * mix(0.55, 1.0, flat_) + vec3(1.0, 0.72, 0.4) * front * 1.6;
+          float k = d * there * dt * mix(1.3, 7.0, flat_);
+          col += T * glow * (1.0 - exp(-k));
+          T *= exp(-k * 0.75);
+        }
+        t += dt;
+      }
+    }
+    // the young Sun's light round the middle
+    float away = sqrt(max(c0 - b * b, 0.0));
+    float lit = smoothstep(5.2, 8.0, uT);
+    col += vec3(1.0, 0.7, 0.36) * (exp(-away / 0.13) * 0.75 + exp(-away / 0.55) * 0.16) * lit * (1.0 + 0.6 * exp(-pow((uT - 15.4) / 0.7, 2.0)));
+    float m = max(max(col.r, col.g), col.b);
+    float to = 1.0 - exp(-m * 1.25);
+    col *= to / max(m, 1e-4);
+    col = mix(col, vec3(to), smoothstep(0.86, 1.0, to) * 0.6);
+    col *= mix(0.45, 1.0, smoothstep(0.08, 0.28, vUv.y)); // (darker behind the text)
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+// the disk is drawn smaller than the screen and then laid onto it
+const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb, 1.0); }`;
+
+// the grains: they go with the disk; the wind takes the inner ones, two belts of rubble stay
+const GRAIN_VERT = `
+  uniform float uT, uH;
+  attribute float aSize, aSeed, aStay;
+  attribute vec3 aCol;
+  varying vec3 vC;
+  void main() {
+    // position: radius, angle, height in the cloud
+    float r0 = position.x, flat_ = smoothstep(4.8 + aSeed, 8.4 + aSeed, uT);
+    float r = r0 * mix(0.75 + aSeed * 0.3, 1.0, flat_);
+    float a = position.y + uT * 0.55 / (pow(r0, 1.5) + 0.35);
+    float y = position.z * mix(1.0, 0.04, flat_);
+    vec4 mv = modelViewMatrix * vec4(cos(a) * r, y, sin(a) * r, 1.0);
+    float wind = smoothstep(15.0, 18.6, uT) * 5.0;
+    float keep = mix(1.0 - smoothstep(r0 - 0.1, r0 + 0.2, wind), 1.0, aStay);
+    float quiet = 1.0 - 0.45 * smoothstep(19.0, 22.0, uT);
+    vC = aCol * keep * quiet * smoothstep(4.2, 6.0, uT);
+    gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.3), 1.0, 7.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+// the gas that a giant draws in: it comes spiralling from round about
+const SWIRL_VERT = `
+  uniform float uT, uH, uFrom, uTo, uSize;
+  uniform vec3 uAt, uCol;
+  attribute float aSize, aSeed;
+  varying vec3 vC;
+  void main() {
+    float life = fract(uT * 0.55 + aSeed * 13.0);
+    float far = mix(uSize * 3.6, uSize * 0.75, life * life);
+    float a = position.x + life * 5.0 + uT * 1.4;
+    vec3 p = uAt + vec3(cos(a) * far, position.y * far * 0.16, sin(a) * far);
+    float on = smoothstep(uFrom - 0.6, uFrom + 0.4, uT) * (1.0 - smoothstep(uTo - 0.3, uTo + 0.8, uT));
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vC = uCol * on * smoothstep(0.0, 0.15, life) * (1.0 - smoothstep(0.85, 1.0, life)) * 0.75;
+    gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.3), 1.0, 8.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const DOT_FRAG = `precision highp float; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * pow(max(0.0, 1.0 - d), 1.5), 1.0); }`;
+// a flash where two rocks meet
+const FLASH_VERT = `
+  uniform float uT, uH, uT0;
+  uniform vec3 uAt;
+  uniform float uSize;
+  varying float vA;
+  void main() {
+    float since = uT - uT0;
+    vA = since > 0.0 ? exp(-since * 4.5) * smoothstep(0.0, 0.06, since) : 0.0;
+    vec4 mv = modelViewMatrix * vec4(uAt, 1.0);
+    gl_PointSize = vA > 0.004 ? min(uSize * (0.45 + since * 1.4) * uH * projectionMatrix[1][1] / max(-mv.z, 0.3), 200.0) : 0.0;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const FLASH_FRAG = `precision highp float; varying float vA; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; vec3 c = mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.96, 0.85), exp(-d * 5.0)); gl_FragColor = vec4(c * (exp(-d * d * 14.0) + pow(max(0.0, 1.0 - d), 2.5) * 0.45) * vA, 1.0); }`;
+
+// a planet: it comes out of clumps that join (holes that close), a young rocky one glows from its cracks and cools
+const BALL_VERT = `
+  varying vec3 vN, vW, vO; varying vec2 vUv;
+  void main() {
+    vUv = uv; vO = position;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const BALL_FRAG = `
+  precision highp float;
+  varying vec3 vN, vW, vO; varying vec2 vUv;
+  uniform sampler2D uMap, uClouds;
+  uniform float uCloudy, uForm, uHeat, uKind, uPhoto, uT, uR;
+  ${NOISE}
+  vec3 painted() {
+    vec3 n = vO / uR;
+    float warp = noise(n * 3.0 + 4.0) - 0.5;
+    if (uKind < 1.5) return mix(vec3(0.78, 0.6, 0.36), vec3(0.97, 0.89, 0.66), noise(vec3(n.x * 2.0 + warp * 2.0, n.y * 7.0, n.z * 2.0))); // Venus: thick clouds
+    if (uKind < 2.5) {
+      float band = noise(vec3((n.y + warp * 0.05) * 11.0, 2.0, 1.0)) * 0.7 + noise(vec3((n.y + warp * 0.03) * 29.0, 5.0, 3.0)) * 0.3;
+      return mix(vec3(0.62, 0.48, 0.3), vec3(0.97, 0.88, 0.66), smoothstep(0.25, 0.75, band));
+    }
+    float band = noise(vec3((n.y + warp * 0.08) * 6.0, 7.0, 2.0));
+    if (uKind < 3.5) return mix(vec3(0.52, 0.78, 0.82), vec3(0.72, 0.9, 0.92), band); // Uranus
+    return mix(mix(vec3(0.13, 0.25, 0.7), vec3(0.3, 0.5, 0.92), band), vec3(0.85, 0.9, 1.0), smoothstep(0.78, 0.88, noise(n * vec3(4.0, 11.0, 4.0) + 9.0))); // Neptune
+  }
+  void main() {
+    vec3 n = vO / uR;
+    float grain = noise(n * 3.2 + 11.0) * 0.65 + noise(n * 9.0) * 0.35;
+    float edge = uForm * 1.45 - 0.2 - grain;
+    if (edge < 0.0) discard;
+    vec3 base = uPhoto > 0.5 ? texture2D(uMap, vUv).rgb : painted();
+    if (uCloudy > 0.5) base = mix(base, vec3(0.95, 0.97, 1.0), texture2D(uClouds, vUv + vec2(uT * 0.002, 0.0)).r * 0.85);
+    vec3 N = normalize(vN), L = normalize(-vW), V = normalize(cameraPosition - vW);
+    float day = smoothstep(-0.12, 0.5, dot(N, L));
+    vec3 col = base * (0.06 + 1.18 * day);
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 air = uKind < 0.5 ? vec3(0.45, 0.65, 1.0) : base;
+    col += air * rim * day * 0.7;
+    // molten: a dark crust with glowing cracks
+    if (uHeat > 0.0) {
+      float crack = 1.0 - abs(noise(n * 6.0 + uT * 0.15) * 2.0 - 1.0);
+      vec3 lava = vec3(0.1, 0.035, 0.02) + vec3(1.0, 0.36, 0.06) * pow(crack, 5.0) * 1.8 + vec3(1.0, 0.7, 0.3) * pow(noise(n * 13.0 - uT * 0.3), 6.0) * 1.6;
+      col = mix(col, lava, uHeat);
+    }
+    col += vec3(1.0, 0.75, 0.45) * (1.0 - smoothstep(0.0, 0.09, edge)) * (1.0 - smoothstep(0.85, 1.0, uForm)) * 0.9; // (the edges where clumps join)
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+const SUN_FRAG = `
+  precision highp float;
+  varying vec3 vN, vW, vO; varying vec2 vUv;
+  uniform float uT, uForm;
+  ${NOISE}
+  void main() {
+    vec3 n = normalize(vO);
+    float grain = noise(n * 3.2 + 11.0) * 0.65 + noise(n * 9.0) * 0.35;
+    if (uForm * 1.45 - 0.2 - grain < 0.0) discard;
+    vec3 V = normalize(cameraPosition - vW);
+    float facing = max(dot(normalize(vN), V), 0.0);
+    float cells = noise(n * 17.0 + uT * 0.25) * 0.6 + noise(n * 41.0 - uT * 0.4) * 0.4;
+    vec3 col = mix(vec3(0.95, 0.38, 0.05), vec3(1.0, 0.82, 0.4), smoothstep(0.3, 0.7, cells));
+    col = mix(col, vec3(1.0, 0.97, 0.86), pow(facing, 2.5) * 0.65);
+    col += vec3(1.0, 0.55, 0.15) * pow(1.0 - facing, 2.0);
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+const RING_VERT = `varying vec3 vO; void main() { vO = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const RING_FRAG = `
+  precision highp float;
+  varying vec3 vO;
+  uniform float uForm, uR;
+  ${NOISE}
+  void main() {
+    float r = length(vO.xy) / uR;
+    float bands = noise(vec3(r * 26.0, 1.0, 1.0)) * 0.65 + noise(vec3(r * 71.0, 4.0, 2.0)) * 0.35;
+    float gap = smoothstep(0.02, 0.05, abs(r - 1.95));
+    float a = smoothstep(1.24, 1.34, r) * (1.0 - smoothstep(2.18, 2.3, r)) * (0.25 + 0.75 * bands) * gap * uForm;
+    gl_FragColor = vec4(mix(vec3(0.66, 0.55, 0.4), vec3(0.95, 0.88, 0.72), bands), a * 0.85);
+  }`;
+
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+// sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
+// and a quiet bright chord at home
+const HITS = [15.9, 16.3, 16.75, 17.15, 17.5, 17.9, 18.35];
+function makeSound() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  const ac = new AC();
+  const master = ac.createGain();
+  master.gain.value = 0.8;
+  master.connect(ac.destination);
+  const start = ac.currentTime;
+  const echo = ac.createBuffer(2, Math.floor(ac.sampleRate * 3), ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = echo.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+  }
+  const room = ac.createConvolver();
+  room.buffer = echo;
+  const wet = ac.createGain();
+  wet.gain.value = 0.45;
+  room.connect(wet).connect(master);
+  const soft = ac.createGain();
+  soft.connect(master);
+  soft.connect(room);
+  const swellOf = (curve) => {
+    const g = ac.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, start);
+    for (const [at, level] of curve) g.gain.linearRampToValueAtTime(level, start + at);
+    g.connect(soft);
+    return g;
+  };
+  const chord = (notes, curve, type = "sine") => {
+    const swell = swellOf(curve);
+    const end = curve[curve.length - 1][0];
+    notes.forEach((f, i) => {
+      for (const apart of [-4, 4]) {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = apart + i;
+        const g = ac.createGain();
+        g.gain.value = 0.5 / (1 + i * 0.35);
+        o.connect(g).connect(swell);
+        o.start(start);
+        o.stop(start + end + 0.1);
+      }
+    });
+  };
+  chord([146.8, 220, 293.7, 370], [[0.3, 0], [3, 0.1], [5, 0.08], [9, 0]]); // the flight
+  chord([73.4, 110, 146.8, 174.6], [[4, 0], [8, 0.16], [13, 0.12], [17, 0]], "triangle"); // the disk
+  chord([98, 146.8, 196, 246.9, 293.7], [[10, 0], [13, 0.12], [18, 0.07], [22, 0]]); // the giants
+  chord([146.8, 220, 293.7, 370, 440, 587.3], [[19.5, 0], [23, 0.12], [32, 0.08], [44, 0]]); // home
+  // noise: brown, for the turning and the blows
+  const buffer = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0, last = 0; i < data.length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data[i] = last * 3.5;
+  }
+  for (let i = 0; i < 4000; i++) data[data.length - 4000 + i] *= 1 - i / 4000;
+  const noise = (cut, into) => {
+    const src = ac.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const low = ac.createBiquadFilter();
+    low.type = "lowpass";
+    low.frequency.value = cut;
+    src.connect(low).connect(into);
+    src.start(start);
+    return { src, low };
+  };
+  const turning = swellOf([[4.5, 0], [8, 0.5], [15, 0.45], [19, 0]]);
+  const { low } = noise(280, turning);
+  const sway = ac.createOscillator();
+  sway.frequency.value = 0.45;
+  const depth = ac.createGain();
+  depth.gain.value = 140;
+  sway.connect(depth).connect(low.frequency);
+  sway.start(start);
+  HITS.forEach((at, i) => {
+    const hit = ac.createGain();
+    hit.gain.value = 0;
+    hit.gain.setValueAtTime(0, start);
+    hit.gain.setValueAtTime(0, start + at);
+    hit.gain.linearRampToValueAtTime(1.1 - (i % 3) * 0.25, start + at + 0.02);
+    hit.gain.exponentialRampToValueAtTime(0.001, start + at + 1.1);
+    hit.connect(soft);
+    noise(150 + (i % 3) * 60, hit).src.stop(start + at + 1.2);
+    const o = ac.createOscillator();
+    o.frequency.setValueAtTime(92 - (i % 3) * 12, start + at);
+    o.frequency.exponentialRampToValueAtTime(34, start + at + 0.6);
+    o.connect(hit);
+    o.start(start + at);
+    o.stop(start + at + 1.2);
+  });
+  return { ac, master };
+}
+
+let playing = false;
+// onNext: the visitor goes on; onMore: to the lesson; a skip closes the scene and nothing else happens
+export function playSunScene({ lang, onNext, onMore }) {
+  if (playing) return;
+  playing = true;
+  const tx = TEXT[lang] ?? TEXT.en;
+  const style = el("style");
+  style.textContent = CSS + `.st-scene .st-here{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;margin-left:-6px;color:#fff;font-size:13px;text-shadow:0 0 8px #000,0 0 3px #000;opacity:0;transition:opacity 1s;pointer-events:none;white-space:nowrap}.st-scene .st-here::before{content:"";width:8px;height:8px;border:2px solid #fff;border-radius:50%}.st-scene .st-here.st-on{opacity:1}`;
+  const root = el("div", "st-scene");
+  const canvas = el("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  let renderer = null;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch {
+    playing = false;
+    return onMore?.(); // no WebGL: the lesson instead
+  }
+  const phone = Math.min(innerWidth, innerHeight) < 700;
+  renderer.setPixelRatio(Math.min(phone ? 1.5 : 1.7, devicePixelRatio || 1));
+  renderer.autoClear = false;
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const data = new Uint8Array(256 * 256 * 4);
+  for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) data[(y * 256 + x) * 4 + 1] = data[(((y - 17) & 255) * 256 + ((x - 37) & 255)) * 4];
+  const noiseTex = new THREE.DataTexture(data, 256, 256);
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  noiseTex.magFilter = noiseTex.minFilter = THREE.LinearFilter;
+  noiseTex.needsUpdate = true;
+
+  const galaxy = galaxyEnd(renderer, phone);
+  const trash = [noiseTex]; // all that has to be let go at the end
+  const keep = (x) => (trash.push(x), x);
+  const T = { value: 0 }, H = { value: 800 }, noise = { value: noiseTex };
+  const vec = () => ({ value: new THREE.Vector3() });
+  const uStar = { value: new THREE.Vector2(0.5, 0.57) };
+
+  // the disk
+  const volMat = keep(new THREE.ShaderMaterial({ defines: { STEPS: phone ? 46 : 76 }, vertexShader: QUAD_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: noise }, depthTest: false, depthWrite: false }));
+  const target = keep(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
+  // (laid over the galaxy by adding: it comes out of the dark there)
+  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false }));
+  const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), volMat);
+  quad.frustumCulled = false;
+  const paint = new THREE.Scene();
+  paint.add(quad);
+  const flat = new THREE.Camera();
+
+  const sky = new THREE.Scene();
+  const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const points = (geo, mat) => {
+    const p = new THREE.Points(keep(geo), keep(mat));
+    p.frustumCulled = false;
+    sky.add(p);
+    return p;
+  };
+  const attr = (geo, name, arr, n) => geo.setAttribute(name, new THREE.Float32BufferAttribute(arr, n));
+
+  // the grains
+  {
+    const count = phone ? 14000 : 30000;
+    const pos = [], col = [], size = [], seeds = [], stay = [];
+    for (let i = 0; i < count; i++) {
+      const belt = i % 11 === 0, outer = i % 13 === 0;
+      const r = belt ? 1.62 + rnd() * 0.2 : outer ? 3.98 + rnd() * 0.35 : 0.35 + rnd() ** 0.85 * 3.55;
+      pos.push(r, rnd() * 6.2832, (rnd() + rnd() + rnd() - 1.5) * 1.3);
+      const warm = Math.min(1, Math.max(0, (r - 0.6) / 2.4)), l = 0.16 + rnd() ** 3 * 0.7;
+      col.push((1 - warm * 0.45) * l, (0.72 - warm * 0.12) * l, (0.42 + warm * 0.5) * l);
+      size.push(0.008 + rnd() ** 3 * 0.022);
+      seeds.push(rnd());
+      stay.push(belt || outer ? 1 : 0);
+    }
+    const g = new THREE.BufferGeometry();
+    attr(g, "position", pos, 3);
+    attr(g, "aCol", col, 3);
+    attr(g, "aSize", size, 1);
+    attr(g, "aSeed", seeds, 1);
+    attr(g, "aStay", stay, 1);
+    points(g, new THREE.ShaderMaterial({ vertexShader: GRAIN_VERT, fragmentShader: DOT_FRAG, uniforms: { uT: T, uH: H }, ...glow }));
+  }
+
+  // the planets
+  const loader = new THREE.TextureLoader();
+  const blank = keep(new THREE.DataTexture(new Uint8Array([140, 130, 120, 255]), 1, 1));
+  blank.needsUpdate = true;
+  const swirlGeo = keep(new THREE.BufferGeometry());
+  {
+    const pos = [], size = [], seeds = [];
+    for (let i = 0; i < (phone ? 420 : 900); i++) {
+      pos.push(rnd() * 6.2832, rnd() - 0.5, 0);
+      size.push(0.008 + rnd() * 0.02);
+      seeds.push(rnd());
+    }
+    attr(swirlGeo, "position", pos, 3);
+    attr(swirlGeo, "aSize", size, 1);
+    attr(swirlGeo, "aSeed", seeds, 1);
+  }
+  const worlds = WORLDS.map((w) => {
+    const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
+    if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = map)));
+    if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => ((uniforms.uClouds.value = map), (uniforms.uCloudy.value = 1))));
+    const mesh = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms })));
+    sky.add(mesh);
+    const out = { w, mesh, uniforms };
+    if (w.kind === 2) {
+      const ring = new THREE.Mesh(keep(new THREE.RingGeometry(w.size * 1.2, w.size * 2.32, 96, 1)), keep(new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: { uForm: { value: 0 }, uR: { value: w.size }, uNoise: noise }, transparent: true, side: THREE.DoubleSide, depthWrite: false })));
+      ring.rotation.x = -Math.PI / 2 + 0.45;
+      sky.add(ring);
+      out.ring = ring;
+    }
+    if (!w.rocky) {
+      const col = [new THREE.Vector3(0.9, 0.66, 0.42), new THREE.Vector3(0.95, 0.82, 0.55), new THREE.Vector3(0.55, 0.85, 0.95), new THREE.Vector3(0.4, 0.55, 1.0)][[0, 2, 3, 4].indexOf(w.kind)];
+      const swirl = new THREE.Points(swirlGeo, keep(new THREE.ShaderMaterial({ vertexShader: SWIRL_VERT, fragmentShader: DOT_FRAG, uniforms: { uT: T, uH: H, uFrom: { value: w.from }, uTo: { value: w.to }, uSize: { value: w.size }, uAt: vec(), uCol: { value: col } }, ...glow })));
+      swirl.frustumCulled = false;
+      sky.add(swirl);
+      out.swirl = swirl;
+    }
+    return out;
+  });
+  // the Sun
+  const sunForm = { value: 0 };
+  const sun = new THREE.Mesh(keep(new THREE.SphereGeometry(0.26, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: SUN_FRAG, uniforms: { uT: T, uForm: sunForm, uNoise: noise } })));
+  sky.add(sun);
+
+  // the rocks that become the rocky planets: each flies to where its planet will be and strikes at its moment
+  const rocky = worlds.filter((x) => x.w.rocky);
+  const PER = 30;
+  const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
+  {
+    const p = rockGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const k = 1 + Math.sin(x * 5.1 + y * 3.3) * 0.22 + Math.sin(z * 4.7 - x * 2.2) * 0.2; // (the same for the same corner, so it stays closed)
+      p.setXYZ(i, x * k, y * k, z * k);
+    }
+    rockGeo.computeVertexNormals();
+  }
+  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x2a1408 }));
+  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, PER * rocky.length);
+  rocks.frustumCulled = false;
+  sky.add(rocks);
+  const sunLight = new THREE.PointLight(0xfff0dd, 3.2, 0, 0);
+  sky.add(sunLight, new THREE.AmbientLight(0x4a5570, 0.5));
+  const bits = [];
+  for (let n = 0; n < rocky.length; n++) {
+    for (let i = 0; i < PER; i++) {
+      const w = rocky[n].w;
+      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: 0.18 + rnd() * 0.36, high: (rnd() - 0.5) * 0.16, size: w.size * (0.14 + rnd() ** 2 * 0.3), spin: rnd() * 6 });
+    }
+  }
+  // flashes at the blows
+  const flashes = HITS.map((t0, i) => {
+    const which = [2, 1, 2, 3, 0, 1, 2][i];
+    const uniforms = { uT: T, uH: H, uT0: { value: t0 }, uAt: vec(), uSize: { value: rocky[which].w.size * 2.2 } };
+    points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.ShaderMaterial({ vertexShader: FLASH_VERT, fragmentShader: FLASH_FRAG, uniforms, ...glow }));
+    return { which, uniforms };
+  });
+  // the orbits, faintly, when all is done
+  const lineMat = keep(new THREE.LineBasicMaterial({ color: 0x7f9ccc, transparent: true, opacity: 0, depthWrite: false }));
+  for (const w of WORLDS) {
+    const ring = [];
+    for (let i = 0; i <= 160; i++) ring.push(new THREE.Vector3(Math.cos((i / 160) * 6.2832) * w.r, 0, Math.sin((i / 160) * 6.2832) * w.r));
+    sky.add(new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(ring)), lineMat));
+  }
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 90);
+  let fine = phone ? 0.85 : 0.9; // how many points of the volumes for one of the screen's (CSS) points; lowered if the device is slow
+
+  const soundBtn = el("button", "st-top", tx.sound);
+  soundBtn.type = "button";
+  soundBtn.style.left = "12px";
+  const skip = el("button", "st-top", tx.skip);
+  skip.type = "button";
+  skip.style.right = "12px";
+  const timeEl = el("div", "bb-time", tx.times[0]);
+  const note = el("div", "st-note", tx.note);
+  const endBox = el("div", "st-end");
+  const next = el("button", "st-next", tx.next);
+  next.type = "button";
+  const more = el("button", "st-more", tx.more);
+  more.type = "button";
+  const again = el("button", "st-again", "↻");
+  again.type = "button";
+  again.title = tx.again;
+  again.setAttribute("aria-label", tx.again);
+  const row = el("div", "st-row");
+  row.append(again, more);
+  endBox.append(next, row);
+  const here = el("div", "st-here", tx.earth);
+  const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
+  root.append(canvas, here, title.canvas, timeEl, note, endBox, soundBtn, skip);
+  document.head.append(style);
+  document.body.append(root);
+
+  const resize = () => {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    target.setSize(Math.round(w * fine), Math.round(h * fine));
+    camera.aspect = w / h;
+    camera.setViewOffset(w, h, 0, h * 0.07, w, h); // (the middle where the volume has it)
+    camera.updateProjectionMatrix();
+    title.resize();
+  };
+  resize();
+  addEventListener("resize", resize);
+
+  let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
+  sound?.ac.resume?.().catch(() => {});
+  let muted = false;
+  soundBtn.addEventListener("click", () => {
+    muted = !muted;
+    if (sound) sound.master.gain.value = muted ? 0 : 0.8;
+    soundBtn.textContent = muted ? tx.soundOn : tx.sound;
+  });
+
+  // a finger (or the mouse) turns the scene at any moment; let go, and it swings on a little
+  const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, id: null, x: 0, y: 0, at: 0 };
+  const turn = (dy, dp) => {
+    look.yaw += dy;
+    look.pitch = Math.max(-1.0, Math.min(0.75, look.pitch + dp));
+  };
+  root.style.touchAction = "none";
+  root.style.cursor = "grab";
+  root.addEventListener("pointerdown", (e) => {
+    if (look.id !== null || e.target.closest("button")) return;
+    Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vy: 0, vp: 0 });
+    root.setPointerCapture?.(e.pointerId);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== look.id) return;
+    const dy = (e.clientX - look.x) * 0.006, dp = (e.clientY - look.y) * 0.005;
+    const span = Math.max(0.008, (e.timeStamp - look.at) / 1000);
+    turn(dy, dp);
+    Object.assign(look, { x: e.clientX, y: e.clientY, at: e.timeStamp, vy: Math.max(-5, Math.min(5, dy / span)), vp: Math.max(-4, Math.min(4, dp / span)) });
+  });
+  const letGo = (e) => {
+    if (e.pointerId !== look.id) return;
+    look.id = null;
+    if (e.timeStamp - look.at > 90) look.vy = look.vp = 0; // (held still before letting go)
+  };
+  root.addEventListener("pointerup", letGo);
+  root.addEventListener("pointercancel", letGo);
+
+  let t = 0;
+  let last = performance.now();
+  let raf = 0;
+  let slow = 1 / 60, changed = performance.now() + 1500;
+  let ended = false;
+  const dev = new URLSearchParams(location.search).has("dev");
+  const api = { hold: false, seek: (x) => (t = x) };
+  if (dev) window.__sun = api;
+
+  const Y = new THREE.Vector3(0, 1, 0);
+  const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const home = new THREE.Vector3(), earthAt = new THREE.Vector3(), dummy = new THREE.Object3D(), mark = new THREE.Vector3();
+  // a view from the side given (round, tilt), far off, rolled so that the long side of a disk lies along a phone's screen
+  const view = (target_, round, tilt, far, roll) => {
+    dir.set(Math.sin(round) * Math.cos(tilt), Math.sin(tilt), Math.cos(round) * Math.cos(tilt));
+    eye.copy(target_).addScaledVector(dir, far);
+    fwd.copy(dir).negate();
+    right.crossVectors(fwd, Y).normalize();
+    up.crossVectors(right, fwd).applyAxisAngle(fwd, roll);
+  };
+  const draw = () => {
+    T.value = t;
+    const aspect = innerWidth / innerHeight, tall = aspect < 1;
+    const half = Math.tan(THREE.MathUtils.degToRad(20));
+    renderer.setRenderTarget(null);
+    renderer.clear();
+
+    // --- the flight through the Milky Way to "here": slowly off, then faster and faster
+    if (t < 5.4) {
+      const fit = Math.max(3.8, 0.94 / (half * Math.min(1, aspect)));
+      galaxy.home(t, home);
+      const u = Math.min(1, t / 5);
+      at.set(0, 0, 0).lerp(home, smooth(u, 0.05, 0.55));
+      const near = Math.pow(u, 2.3);
+      view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.035 / fit, near), tall ? -0.55 : -0.15);
+      galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 4.3, 5.3) });
+      renderer.clearDepth();
+    }
+
+    // --- the Sun's own place
+    if (t > 4) {
+      // where the planets are
+      for (const x of worlds) {
+        const { w, mesh, uniforms } = x;
+        placeOf(w, t, mesh.position);
+        const form = smooth(t, w.from, w.to);
+        uniforms.uForm.value = form;
+        uniforms.uHeat.value = w.rocky ? 1 - smooth(t, w.to - 0.2, w.to + 2.6) : 0;
+        mesh.visible = form > 0.001;
+        mesh.rotation.y = t * 0.35 + w.at;
+        if (x.ring) {
+          x.ring.position.copy(mesh.position);
+          x.ring.material.uniforms.uForm.value = smooth(t, w.to - 0.6, w.to + 1.2);
+          x.ring.visible = t > w.to - 0.6;
+        }
+        if (x.swirl) x.swirl.material.uniforms.uAt.value.copy(mesh.position);
+      }
+      sunForm.value = smooth(t, 6.0, 8.2);
+      sun.visible = sunForm.value > 0.001;
+      bits.forEach((b, i) => {
+        const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
+        const show = left > 0 && t > 13.8 + (i % 7) * 0.12;
+        const come = Math.min(1, left / 2.2);
+        placeOf(w, t, dummy.position);
+        const swing = b.a + left * 1.5;
+        dummy.position.x += Math.cos(swing) * b.far * come;
+        dummy.position.z += Math.sin(swing) * b.far * come;
+        dummy.position.y += b.high * come;
+        dummy.rotation.set(t * 2 + b.spin, t * 1.3 + b.spin, 0);
+        dummy.scale.setScalar(show ? b.size * smooth(t, 13.8, 15.2) * Math.min(1, left * 5) : 0);
+        dummy.updateMatrix();
+        rocks.setMatrixAt(i, dummy.matrix);
+      });
+      rocks.instanceMatrix.needsUpdate = true;
+      for (const f of flashes) placeOf(rocky[f.which].w, f.uniforms.uT0.value, f.uniforms.uAt.value);
+      lineMat.opacity = 0.3 * smooth(t, 19.8, 22) * (1 - smooth(t, 23.0, 24.8));
+
+      // the camera: near the young disk, back for the giants, close to the inner worlds for the blows, back to see all, and home to the Earth
+      const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
+      let far = all * (0.95 + 0.05 * smooth(t, 6.0, 11.0));
+      far *= 1 - 0.47 * smooth(t, 14.4, 16.4) + 0.47 * smooth(t, 19.2, 21.4);
+      const go = smooth(t, 22.4, 25.6); // to the Earth
+      placeOf(WORLDS[2], t, earthAt);
+      at.set(0, 0, 0).lerp(earthAt, smooth(t, 22.0, 24.4));
+      const near = WORLDS[2].size / (half * aspect * (tall ? 0.42 : 0.2));
+      far = far * Math.pow(near / far, go);
+      // the last view of the Earth from the day side, a little from the side
+      const sunSide = Math.atan2(-earthAt.x, -earthAt.z) + 1.25;
+      let round = 0.5 + t * 0.028;
+      round += go * Math.atan2(Math.sin(sunSide - round), Math.cos(sunSide - round));
+      const tilt = 0.5 + 0.18 * smooth(t, 9, 13) - 0.14 * smooth(t, 14.4, 16.4) + 0.12 * smooth(t, 19.2, 21.4) - 0.42 * go + look.pitch;
+      view(at, round + look.yaw, tilt, far, (tall ? -1.05 : -0.12) * (1 - go));
+      camera.position.copy(eye);
+      camera.up.copy(up);
+      camera.lookAt(at);
+      camera.updateMatrixWorld();
+
+      const u = volMat.uniforms, e = camera.matrixWorld.elements;
+      u.uEye.value.copy(eye);
+      u.uRight.value.set(e[0], e[1], e[2]);
+      u.uUp.value.set(e[4], e[5], e[6]);
+      u.uFwd.value.set(-e[8], -e[9], -e[10]);
+      u.uLens.value.set(half * aspect, half);
+      quad.material = volMat;
+      renderer.setRenderTarget(target);
+      renderer.render(paint, flat);
+      quad.material = layMat;
+      renderer.setRenderTarget(null);
+      renderer.render(paint, flat);
+      H.value = renderer.domElement.height;
+      renderer.render(sky, camera);
+    }
+
+    mark.copy(earthAt).project(camera);
+    here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
+    here.classList.toggle("st-on", t >= 21.0 && t < 23.2);
+    const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
+    title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
+    title.draw(t, k, k >= 0 ? WORD_AT[k][0] - 100 : 0, k >= 0 ? WORD_AT[k][1] + 1000 : 0);
+    const time = tx.times[t < 5.2 ? 0 : t < 10.2 ? 1 : t < 15.1 ? 2 : t < 20.6 ? 3 : 4];
+    if (timeEl.textContent !== time) timeEl.textContent = time;
+    endBox.classList.toggle("st-on", t >= END_AT);
+    skip.style.display = t >= END_AT ? "none" : "";
+  };
+  // (the shaders are made ready now, so that there is no halt when the flight ends)
+  renderer.compile(sky, camera);
+  renderer.compile(paint, flat);
+  const frame = (now) => {
+    if (ended) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (!api.hold) t += dt;
+    if (look.id === null) {
+      turn(look.vy * dt, look.vp * dt);
+      const fade = Math.exp(-dt * 1.8);
+      look.vy *= fade;
+      look.vp *= fade;
+    }
+    slow = slow * 0.95 + dt * 0.05;
+    if (slow > 1 / 36 && fine > 0.45 && now - changed > 1200) {
+      fine *= 0.82;
+      changed = now;
+      resize();
+    }
+    draw();
+  };
+  raf = requestAnimationFrame(frame);
+
+  const end = (then) => {
+    if (ended) return;
+    ended = true;
+    playing = false;
+    cancelAnimationFrame(raf);
+    removeEventListener("resize", resize);
+    document.removeEventListener("keydown", onKey);
+    root.classList.add("st-out");
+    if (sound) sound.master.gain.setTargetAtTime(0, sound.ac.currentTime, 0.25);
+    then?.();
+    setTimeout(() => {
+      for (const x of trash) x.dispose();
+      rocks.dispose();
+      galaxy.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      title.canvas.width = title.canvas.height = 1;
+      sound?.ac.close().catch(() => {});
+      root.remove();
+      style.remove();
+    }, 950);
+  };
+  const onKey = (e) => e.key === "Escape" && end();
+  document.addEventListener("keydown", onKey);
+  again.addEventListener("click", () => {
+    t = 0;
+    Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
+    sound?.ac.close().catch(() => {});
+    sound = makeSound();
+    if (sound && muted) sound.master.gain.value = 0;
+  });
+  skip.addEventListener("click", () => end());
+  next.addEventListener("click", () => end(onNext));
+  more.addEventListener("click", () => end(onMore));
+}

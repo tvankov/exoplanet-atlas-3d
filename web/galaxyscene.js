@@ -336,6 +336,146 @@ function makeSound() {
   return { ac, master, follow };
 }
 
+// every star of the scene: its place on its first disk and its place in the finished spiral
+function makeStars(rnd, gauss, count, phone) {
+  const bag = { position: new Float32Array(count * 3), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aOwn: new Float32Array(count * 3), aEnd: new Float32Array(count * 3), aGold: new Float32Array(count) };
+  const own = new Uint8Array(count);
+  const start = new Float32Array(count * 3); // place on its own disk: how far out, at what angle, how high
+  for (let i = 0; i < count; i++) {
+    const o = i % 4 === 3 ? 1 : 0; // a quarter belong to the small one
+    const bulge = rnd() < 0.2;
+    let R, th, y, col;
+    if (bulge) {
+      R = Math.abs(gauss()) * 0.11 + 0.005;
+      th = rnd() * 6.2832;
+      y = gauss() * 0.06 * Math.exp(-R * 6);
+      col = [1, 0.93, 0.9];
+    } else {
+      R = Math.min(1.35, 0.08 - Math.log(1 - rnd() * 0.97) * 0.36);
+      const inArm = rnd() < 0.72;
+      th = -K * Math.log(R) + (rnd() < 0.5 ? 0 : Math.PI) + (inArm ? gauss() * 0.24 : rnd() * 6.2832);
+      y = gauss() * 0.018;
+      const pick = rnd();
+      col = !inArm ? [0.55, 0.62, 0.9] : pick < 0.06 ? [1, 0.45, 0.85] : pick < 0.3 ? [0.92, 0.96, 1] : [0.35, 0.62, 1];
+    }
+    const big = rnd() < 0.012;
+    const light = (big ? 1.0 : 0.16 + rnd() * rnd() * 0.45) * (phone ? 1.25 : 0.85);
+    // on its first disk: more inside, two arms; blue-white the large one, warm white the small one, golden in the middle
+    const r = rnd() < 0.2 ? rnd() * 0.2 + 0.01 : 0.12 + rnd() ** 0.8 * 0.88;
+    const arm = (rnd() < 0.5 ? 0 : Math.PI) - 2.6 * Math.log(r + 0.03) + SIM_FROM * 0.3 + (rnd() - 0.5) * 0.8;
+    const inner = Math.exp(-r / 0.22);
+    const tone = o ? [1, 0.8, 0.6] : [0.5, 0.68, 1];
+    own[i] = bag.aGold[i] = o;
+    start.set([r * (o ? 0.46 : 0.9), rnd() < 0.72 ? arm : rnd() * 6.2832, gauss() * 0.02 * (o ? 0.5 : 1)], i * 3);
+    bag.aOwn.set(tone.map((c, n) => (c * (1 - inner) + [1, 0.9, 0.75][n] * inner) * light * 1.35), i * 3);
+    bag.aSize[i] = big ? 0.022 : 0.006 + rnd() * 0.008;
+    bag.aSeed[i] = rnd();
+    bag.aCol.set(col.map((c) => c * light), i * 3);
+    bag.aEnd.set([R, th, y], i * 3);
+  }
+  return { bag, own, start };
+}
+// the fine stars far out
+function makeOuter(rnd, gauss, phone) {
+  const many = phone ? 5000 : 10000;
+  const far_ = { position: new Float32Array(many * 3), aSize: new Float32Array(many), aSeed: new Float32Array(many), aCol: new Float32Array(many * 3) };
+  for (let i = 0; i < many; i++) {
+    const R = 0.62 + rnd() ** 1.3 * 0.82, th = -K * Math.log(R) + (i % 2 ? Math.PI : 0) + gauss() * 0.3;
+    const pick = rnd(), col = pick < 0.5 ? [0.45, 0.62, 1] : pick < 0.82 ? [0.68, 0.45, 1] : [0.92, 0.95, 1];
+    const light = (rnd() < 0.012 ? 0.9 : 0.14 + rnd() * rnd() * 0.42) * (phone ? 1.2 : 0.85) * (1 - 0.6 * smooth(R, 1.05, 1.45));
+    far_.position.set([R, th, gauss() * 0.022], i * 3);
+    far_.aSize[i] = 0.006 + rnd() * 0.008;
+    far_.aSeed[i] = rnd();
+    far_.aCol.set(col.map((c) => c * light), i * 3);
+  }
+  return { many, far_ };
+}
+
+// The last picture of this scene, still alive, for the scene that follows (sunscene.js): the same gas, the same places of the stars.
+export const END_T = 22.6;
+export function galaxyEnd(renderer, phone) {
+  let seed = 11;
+  const data = new Uint8Array(256 * 256 * 4);
+  for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) data[(y * 256 + x) * 4 + 1] = data[(((y - 17) & 255) * 256 + ((x - 37) & 255)) * 4];
+  const noiseTex = new THREE.DataTexture(data, 256, 256);
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  noiseTex.magFilter = noiseTex.minFilter = THREE.LinearFilter;
+  noiseTex.needsUpdate = true;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 0.75;
+  const fix = (x) => x.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/SLOW_AT/g, SLOW.toFixed(2)).replace(/FOLD_ROT/g, ((FOLD - 16) * 0.09).toFixed(4)).replace(/K_ARMS/g, K.toFixed(2));
+  const count = phone ? 26000 : 55000;
+  const { bag } = makeStars(rnd, gauss, count, phone);
+  for (let i = 0; i < count; i++) bag.position[i * 3] = 0.01; // (where it came from no longer matters; only never exactly the middle)
+  const { many, far_ } = makeOuter(rnd, gauss, phone);
+  const geoOf = (from, n) => {
+    const g = new THREE.BufferGeometry();
+    for (const [name, arr] of Object.entries(from)) g.setAttribute(name, new THREE.BufferAttribute(arr, arr.length / n));
+    return g;
+  };
+  const starGeo = geoOf(bag, count), outerGeo = geoOf(far_, many);
+  const T = { value: END_T }, rot = { value: 0 }, H = { value: 800 };
+  const add = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
+  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, ...add });
+  const outerMat = new THREE.ShaderMaterial({ vertexShader: OUTER_VERT, fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H }, ...add });
+  const sky = new THREE.Scene();
+  for (const [g, m] of [[starGeo, starMat], [outerGeo, outerMat]]) {
+    const points = new THREE.Points(g, m);
+    points.frustumCulled = false;
+    sky.add(points);
+  }
+  const vec = () => ({ value: new THREE.Vector3() });
+  const uStar = { value: new THREE.Vector2(0.5, 0.57) };
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
+  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: fix(SHOW_FRAG).replace("uniform float uT, uAspect;", "uniform float uT, uAspect, uDim;").replace("gl_FragColor = vec4(col, 1.0);", "gl_FragColor = vec4(col * uDim, 1.0);"), uniforms: { uT: T, uAspect: { value: 1 }, uDim: { value: 1 }, uStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const geo = new THREE.PlaneGeometry(2, 2);
+  const quad = new THREE.Mesh(geo, volMat);
+  quad.frustumCulled = false;
+  const paint = new THREE.Scene();
+  paint.add(quad);
+  const flat = new THREE.Camera();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 80);
+  // where "we" are, when the spiral has turned by so much
+  const home = (age, out) => {
+    const R = 0.66, A = -K * Math.log(R) + (END_T + age - 16) * 0.09;
+    return out.set(Math.cos(A) * R, 0, Math.sin(A) * R);
+  };
+  // eye: where the viewer is; look: what is in the middle of the picture; dim: how bright all of it is
+  const draw = ({ age, eye, look, up, fine, dim }) => {
+    const w = Math.round(innerWidth * fine), h = Math.round(innerHeight * fine);
+    if (target.width !== w || target.height !== h) target.setSize(w, h);
+    rot.value = (END_T + age - 16) * 0.09;
+    T.value = END_T + age * 0.3;
+    camera.aspect = innerWidth / innerHeight;
+    camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.07, innerWidth, innerHeight);
+    camera.position.copy(eye);
+    camera.up.copy(up);
+    camera.lookAt(look);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    const u = volMat.uniforms, e = camera.matrixWorld.elements;
+    u.uEye.value.copy(eye);
+    u.uRight.value.set(e[0], e[1], e[2]);
+    u.uUp.value.set(e[4], e[5], e[6]);
+    u.uFwd.value.set(-e[8], -e[9], -e[10]);
+    const half = Math.tan(THREE.MathUtils.degToRad(20));
+    u.uLens.value.set(half * camera.aspect, half);
+    showMat.uniforms.uAspect.value = camera.aspect;
+    showMat.uniforms.uDim.value = dim;
+    quad.material = volMat;
+    renderer.setRenderTarget(target);
+    renderer.render(paint, flat);
+    H.value = target.height;
+    renderer.render(sky, camera);
+    quad.material = showMat;
+    renderer.setRenderTarget(null);
+    renderer.render(paint, flat);
+  };
+  return { draw, home, camera, dispose: () => [geo, volMat, showMat, noiseTex, target, starGeo, starMat, outerGeo, outerMat].forEach((x) => x.dispose()) };
+}
+
 let playing = false;
 // onNext: the visitor goes on; onMore: to the lesson; a skip closes the scene and nothing else happens
 export function playGalaxyScene({ lang, onNext, onMore }) {
@@ -372,41 +512,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   // the stars
   const count = phone ? 26000 : 55000;
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 0.75;
-  const bag = { position: new Float32Array(count * 3), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aOwn: new Float32Array(count * 3), aEnd: new Float32Array(count * 3), aGold: new Float32Array(count) };
-  const own = new Uint8Array(count);
-  const start = new Float32Array(count * 3); // place on its own disk: how far out, at what angle, how high
-  for (let i = 0; i < count; i++) {
-    const o = i % 4 === 3 ? 1 : 0; // a quarter belong to the small one
-    const bulge = rnd() < 0.2;
-    let R, th, y, col;
-    if (bulge) {
-      R = Math.abs(gauss()) * 0.11 + 0.005;
-      th = rnd() * 6.2832;
-      y = gauss() * 0.06 * Math.exp(-R * 6);
-      col = [1, 0.93, 0.9];
-    } else {
-      R = Math.min(1.35, 0.08 - Math.log(1 - rnd() * 0.97) * 0.36);
-      const inArm = rnd() < 0.72;
-      th = -K * Math.log(R) + (rnd() < 0.5 ? 0 : Math.PI) + (inArm ? gauss() * 0.24 : rnd() * 6.2832);
-      y = gauss() * 0.018;
-      const pick = rnd();
-      col = !inArm ? [0.55, 0.62, 0.9] : pick < 0.06 ? [1, 0.45, 0.85] : pick < 0.3 ? [0.92, 0.96, 1] : [0.35, 0.62, 1];
-    }
-    const big = rnd() < 0.012;
-    const light = (big ? 1.0 : 0.16 + rnd() * rnd() * 0.45) * (phone ? 1.25 : 0.85);
-    // on its first disk: more inside, two arms; blue-white the large one, warm white the small one, golden in the middle
-    const r = rnd() < 0.2 ? rnd() * 0.2 + 0.01 : 0.12 + rnd() ** 0.8 * 0.88;
-    const arm = (rnd() < 0.5 ? 0 : Math.PI) - 2.6 * Math.log(r + 0.03) + SIM_FROM * 0.3 + (rnd() - 0.5) * 0.8;
-    const inner = Math.exp(-r / 0.22);
-    const tone = o ? [1, 0.8, 0.6] : [0.5, 0.68, 1];
-    own[i] = bag.aGold[i] = o;
-    start.set([r * (o ? 0.46 : 0.9), rnd() < 0.72 ? arm : rnd() * 6.2832, gauss() * 0.02 * (o ? 0.5 : 1)], i * 3);
-    bag.aOwn.set(tone.map((c, n) => (c * (1 - inner) + [1, 0.9, 0.75][n] * inner) * light * 1.35), i * 3);
-    bag.aSize[i] = big ? 0.022 : 0.006 + rnd() * 0.008;
-    bag.aSeed[i] = rnd();
-    bag.aCol.set(col.map((c) => c * light), i * 3);
-    bag.aEnd.set([R, th, y], i * 3);
-  }
+  const { bag, own, start } = makeStars(rnd, gauss, count, phone);
 
   // gravity, as in the film of the Milky Way and Andromeda: every star is pulled round the middle of its own galaxy and stretched by the other
   // one (the difference between its pull on the star and on the middle). Test particles and drawn paths of the middles, not a simulation.
@@ -533,17 +639,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   // the fine outer stars
-  const many = phone ? 5000 : 10000;
-  const far_ = { position: new Float32Array(many * 3), aSize: new Float32Array(many), aSeed: new Float32Array(many), aCol: new Float32Array(many * 3) };
-  for (let i = 0; i < many; i++) {
-    const R = 0.62 + rnd() ** 1.3 * 0.82, th = -K * Math.log(R) + (i % 2 ? Math.PI : 0) + gauss() * 0.3;
-    const pick = rnd(), col = pick < 0.5 ? [0.45, 0.62, 1] : pick < 0.82 ? [0.68, 0.45, 1] : [0.92, 0.95, 1];
-    const light = (rnd() < 0.012 ? 0.9 : 0.14 + rnd() * rnd() * 0.42) * (phone ? 1.2 : 0.85) * (1 - 0.6 * smooth(R, 1.05, 1.45));
-    far_.position.set([R, th, gauss() * 0.022], i * 3);
-    far_.aSize[i] = 0.006 + rnd() * 0.008;
-    far_.aSeed[i] = rnd();
-    far_.aCol.set(col.map((c) => c * light), i * 3);
-  }
+  const { many, far_ } = makeOuter(rnd, gauss, phone);
   const outerGeo = new THREE.BufferGeometry();
   for (const [name, arr] of Object.entries(far_)) outerGeo.setAttribute(name, new THREE.BufferAttribute(arr, arr.length / many));
   const outerMat = new THREE.ShaderMaterial({ vertexShader: OUTER_VERT, fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
