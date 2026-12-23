@@ -1,17 +1,17 @@
-// The scene of the station "Erde" (Entwurf B). It begins with the glowing young Earth, where the scene "Sonne" ends, and stays by this one
-// planet: Theia strikes and the Moon gathers; the lava cools, it rains; the sea rises; life in the water; and the Earth of today.
+// The scene of the station "Erde" (Entwurf B). It goes on in the world of the scene "Sonne", from its very last picture: while dust, stones
+// and heat slowly go and the other worlds become what they are, we stay by our planet: Theia strikes and the Moon gathers; the lava cools, it rains; the sea rises; life in the water; and the Earth of today.
 // An artist's picture: nobody has seen the young Earth, sizes and distances are not to scale. What is known (NASA): the Earth formed about
 // 4.5 billion years ago; a collision with a body about as large as Mars is the leading explanation of the Moon, not a proven one; zircon
 // crystals speak for liquid water by about 4.4 billion years ago; the oldest traces of life are at least 3.5 billion years old, and where
 // and how life began is open.
 import * as THREE from "three";
-import { createTitle } from "./bigbangtitle.js";
-import { CSS } from "./starscene.js";
+import { playSunScene } from "./sunscene.js";
 import { makeBurst } from "./burst.js";
-import { rockLight } from "./rocklight.js";
 
 const TEXT = {
   de: {
+    start: "Staub, Steine und Hitze verschwinden über viele Millionen Jahre",
+    early: "Künstlerische Freiheit: Alles im Zeitraffer. Die anderen Planeten werden so gezeigt, wie sie heute aussehen.",
     words: [["MOND"], ["REGEN"], ["OZEAN"], ["LEBEN"], ["DU"]],
     times: ["Noch glühend, vor etwa 4,5 Milliarden Jahren", "Vor etwa 4,4 Milliarden Jahren", "Bald darauf", "Vor mindestens 3,5 Milliarden Jahren", "Über Milliarden Jahre wandern die Kontinente", "Heute"],
     notes: [
@@ -28,6 +28,8 @@ const TEXT = {
     soundOn: "Ton an",
   },
   en: {
+    start: "Over many millions of years dust, stones and heat go",
+    early: "Artistic freedom: all of this in fast motion. The other planets are shown as they look today.",
     words: [["MOON"], ["RAIN"], ["OCEAN"], ["LIFE"], ["YOU"]],
     times: ["Still glowing, about 4.5 billion years ago", "About 4.4 billion years ago", "Soon after", "At least 3.5 billion years ago", "Over billions of years the continents wander", "Today"],
     notes: [
@@ -49,6 +51,7 @@ const TEXT = {
 const HIT = 5.0; // Theia strikes
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
 const END_AT = 45.0;
+const LEAD = 5.0; // (so long the young system clears before the story of the Moon begins)
 const WORD_AT = [[6.4, 10.8], [13.2, 17.6], [20.2, 24.6], [27.2, 31.8], [40.4, 44.9]];
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
@@ -67,7 +70,7 @@ const GLOBE_VERT = `
 const GLOBE_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos;
-  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot;
+  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha;
   uniform vec3 uL, uHit;
   uniform sampler2D uDay, uNight, uSky;
   ${NOISE}
@@ -120,6 +123,11 @@ const GLOBE_FRAG = `
     // the wound where Theia went in
     float near = max(dot(n, uHit), 0.0);
     lit += uHot*vec3(1.4,0.62,0.14)*pow(near, 7.0)*(0.7+0.8*fbm(n*9.0+uT*0.3));
+    // the ring of the blow runs round the whole planet
+    if (uWave > 0.0) {
+      float a = acos(clamp(dot(n, uHit), -1.0, 1.0)) * (0.85 + 0.3*noise(n*6.0));
+      lit += vec3(1.6,0.85,0.3)*exp(-pow((a - uWave*1.5)/0.11, 2.0))*exp(-uWave*0.9);
+    }
     // clouds: of the early world thick and wild, of today from the picture
     if (uCloud > 0.001) {
       float c = cos(uT*0.035), s = sin(uT*0.035);
@@ -142,7 +150,7 @@ const GLOBE_FRAG = `
     // the air at the edge
     vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten);
     lit += air*pow(1.0-facing, 3.0)*(0.15 + 0.85*max(smoothstep(-0.3,0.4,sun), uMolten*0.7));
-    gl_FragColor = vec4(lit, 1.0);
+    gl_FragColor = vec4(lit, uAlpha);
   }`;
 
 const HALO_FRAG = `
@@ -294,7 +302,21 @@ function makeSound() {
   even.threshold.value = -16;
   even.ratio.value = 4;
   master.connect(even).connect(ac.destination);
-  const start = ac.currentTime;
+  const start = ac.currentTime + LEAD;
+  { // (while the system clears: a deep, calm note that hands over to the story)
+    const g = ac.createGain(), now = ac.currentTime;
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(0.1, now + 2);
+    g.gain.linearRampToValueAtTime(0, now + LEAD + 5);
+    g.connect(master);
+    for (const f of [55, 82.4, 110.3]) {
+      const o = ac.createOscillator();
+      o.frequency.value = f;
+      o.connect(g);
+      o.start(now);
+      o.stop(now + LEAD + 5.2);
+    }
+  }
   const echo = ac.createBuffer(2, Math.floor(ac.sampleRate * 4), ac.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = echo.getChannelData(c);
@@ -413,44 +435,52 @@ function makeSound() {
   return { ac, master };
 }
 
-const el = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
+// the molten rock splashed out by the blow: an arm that winds round the Earth, then gathers where the Moon grows
+const SPLASH_VERT = `
+  uniform float uAge, uH;
+  uniform vec3 uHit, uSide, uUp, uMoon;
+  uniform mat3 uTilt;
+  attribute vec4 aSeed;
+  varying vec3 vC;
+  void main(){
+    float born = aSeed.x*aSeed.x*1.1, age = uAge - born;
+    float out_ = smoothstep(0.0, 1.5 + aSeed.y, age);
+    float r = 1.3 + 1.15*aSeed.y*aSeed.y + 0.12*sin(aSeed.w*31.0);
+    float a = aSeed.x*3.6 + age*0.85/pow(r, 1.5) + (aSeed.w - 0.5)*0.35;
+    vec3 ring = uTilt*vec3(cos(a)*r, (aSeed.z - 0.5)*0.12, sin(a)*r);
+    vec3 spray = vec3(sin(aSeed.w*91.0), sin(aSeed.z*47.0), sin(aSeed.y*73.0));
+    vec3 from = uHit*1.04 + spray*0.12;
+    vec3 p = mix(from, ring, out_);
+    p += normalize(uHit + spray*0.8 + uSide*0.5)*sin(out_*3.14159)*(0.35 + 0.9*aSeed.z*aSeed.z);
+    if (length(p) < 1.08) p = normalize(p)*1.08;
+    float go = smoothstep(3.0 + aSeed.z*2.4, 4.6 + aSeed.z*2.4, uAge);
+    p = mix(p, uMoon + spray*0.17, go);
+    vec4 mv = modelViewMatrix*vec4(p, 1.0);
+    float heat = exp(-max(age,0.0)*0.42);
+    vec3 col = mix(vec3(0.5,0.07,0.01), vec3(1.0,0.38,0.04), smoothstep(0.1,0.55,heat));
+    col = mix(col, vec3(1.3,1.05,0.65), smoothstep(0.6,0.95,heat));
+    vC = col*step(0.0, age)*(1.0 - smoothstep(0.75, 1.0, go))*(0.7 + 0.8*heat);
+    float size = (0.024 + 0.075*aSeed.w*aSeed.w*aSeed.w)*(1.0 + 1.2*heat);
+    float scale = length(modelMatrix[0].xyz);
+    gl_PointSize = clamp(size*scale*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 26.0);
+    gl_Position = projectionMatrix*mv;
+  }`;
+const SPLASH_FRAG = `precision highp float; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; gl_FragColor = vec4(vC*pow(max(0.0, 1.0 - d), 1.3), 1.0); }`;
+const GLOW_VERT = `uniform float uSize; varying vec2 vUv; void main(){ vUv = uv - 0.5; vec4 mv = modelViewMatrix*vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy*uSize*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*mv; }`;
+const GLOW_FRAG = `precision highp float; uniform float uShow; uniform vec3 uCol; varying vec2 vUv; void main(){ float r = length(vUv)*2.0; gl_FragColor = vec4(uCol*(exp(-r*r*7.0) + 0.35*pow(max(0.0, 1.0 - r), 2.0))*uShow, 1.0); }`;
 
-let playing = false;
-// onNext: the visitor goes on; onMore: to the map; a skip closes the scene and nothing else happens
-export function playEarthScene({ lang, onNext, onMore }) {
-  if (playing) return;
-  playing = true;
+// The story, laid into the world of the scene "Sonne": everything of it hangs in one frame at the Earth's place, a globe's radius being 1
+function makeStory({ renderer, phone, lang, sky, root }) {
   const tx = TEXT[lang] ?? TEXT.en;
-  const style = el("style");
-  style.textContent = CSS;
-  const root = el("div", "st-scene");
-  const canvas = el("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  let renderer = null;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  } catch {
-    playing = false;
-    return onMore?.(); // no WebGL: the map instead
-  }
-  const phone = Math.min(innerWidth, innerHeight) < 700;
-  let fine = Math.min(phone ? 1.6 : 1.8, devicePixelRatio || 1); // (lowered if the device is slow)
-  renderer.autoClear = false;
-
   const trash = [];
   const keep = (x) => (trash.push(x), x);
   let seed = 23;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let ended = false;
 
   const blank = keep(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
   blank.needsUpdate = true;
   const loader = new THREE.TextureLoader();
-  let ended = false;
   const picture = (path, uniform) => {
     uniform.value = blank;
     loader.load(path, (tex) => {
@@ -465,48 +495,61 @@ export function playEarthScene({ lang, onNext, onMore }) {
   const maps = { uDay: picture("textures/earth_day_4k.jpg", {}), uNight: picture("textures/earth_lights_4k.jpg", {}), uSky: picture("textures/earth_clouds.jpg", {}) };
   const moonMap = picture("textures/moon.jpg", {});
 
-  const world = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
-  const sunDir = new THREE.Vector3();
+  const frame = new THREE.Group();
+  frame.visible = false;
+  sky.add(frame);
+  const sunDir = new THREE.Vector3(1, 0, 0);
   const uL = { value: sunDir };
-  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
-  const globeMat = (uniforms, octaves) => keep(new THREE.ShaderMaterial({ defines: { OCT: octaves }, vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms }));
+  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
+  const globeMat = (uniforms, octaves, extra) => keep(new THREE.ShaderMaterial({ defines: { OCT: octaves }, vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms, ...extra }));
   const ball = keep(new THREE.SphereGeometry(1, phone ? 96 : 144, phone ? 64 : 96));
 
   const earthU = globe();
-  const earth = new THREE.Mesh(ball, globeMat(earthU, phone ? 4 : 5));
-  world.add(earth);
-  const haloU = { uMolten: earthU.uMolten, uShow: { value: 1 }, uL };
+  const earth = new THREE.Mesh(ball, globeMat(earthU, phone ? 4 : 5, { transparent: true }));
+  earth.renderOrder = 3;
+  frame.add(earth);
+  const haloU = { uMolten: earthU.uMolten, uShow: { value: 0 }, uL };
   const halo = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: GLOBE_VERT, fragmentShader: HALO_FRAG, uniforms: haloU, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   halo.scale.setScalar(1.14);
-  world.add(halo);
+  halo.renderOrder = 4;
+  frame.add(halo);
 
   const theiaU = globe({ uSeed: { value: 9.3 } });
   const theia = new THREE.Mesh(ball, globeMat(theiaU, 4));
-  world.add(theia);
+  frame.add(theia);
 
   const moonU = { uForm: { value: 0 }, uHot: { value: 1 }, uL, uMoon: moonMap };
   const moon = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: GLOBE_VERT, fragmentShader: MOON_FRAG, uniforms: moonU })));
   moon.scale.setScalar(0.27); // (truly 0.27 of the Earth across)
-  world.add(moon);
+  frame.add(moon);
+  const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const quadGeo = keep(new THREE.PlaneGeometry(1, 1));
+  const glowAt = (size, color) => {
+    const u = { uSize: { value: size }, uShow: { value: 0 }, uCol: { value: new THREE.Color(color) } };
+    const m = new THREE.Mesh(quadGeo, keep(new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, uniforms: u, ...add })));
+    m.frustumCulled = false;
+    m.renderOrder = 8;
+    frame.add(m);
+    return { mesh: m, u };
+  };
+  const moonGlow = glowAt(1.7, 0xff7a22), blowGlow = glowAt(5.5, 0xffc27a);
 
-  // stars behind
+  // the splash of molten rock
+  const splashU = { uAge: { value: -1 }, uH: { value: 800 }, uHit: { value: new THREE.Vector3() }, uSide: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uMoon: { value: new THREE.Vector3() }, uTilt: { value: new THREE.Matrix3() } };
+  let splash = null;
   {
-    const n = phone ? 1400 : 2600, pos = [], col = [];
-    for (let i = 0; i < n; i++) {
-      const h = rnd() * 2 - 1, a = rnd() * 6.2832, q = Math.sqrt(1 - h * h), l = 0.15 + rnd() ** 4 * 0.85;
-      pos.push(Math.cos(a) * q * 60, h * 60, Math.sin(a) * q * 60);
-      col.push(l, l * 0.95, l * (0.85 + rnd() * 0.3));
-    }
+    const n = phone ? 3200 : 5600, s = new Float32Array(n * 4);
+    for (let i = 0; i < n * 4; i++) s[i] = rnd();
     const g = keep(new THREE.BufferGeometry());
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    world.add(new THREE.Points(g, keep(new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false }))));
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(s, 4));
+    splash = new THREE.Points(g, keep(new THREE.ShaderMaterial({ vertexShader: SPLASH_VERT, fragmentShader: SPLASH_FRAG, uniforms: splashU, ...add })));
+    splash.frustumCulled = false;
+    splash.renderOrder = 7;
+    frame.add(splash);
   }
 
-  // the rocks thrown out: round the Earth for a while, then they gather where the Moon grows
-  const lamp = new THREE.PointLight(0xfff1dd, 2.6, 0, 0);
-  world.add(lamp, new THREE.AmbientLight(0x2a1c16, 1.4));
+  // the rocks thrown out with it
   const COUNT = phone ? 260 : 460;
   const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
   {
@@ -517,18 +560,19 @@ export function playEarthScene({ lang, onNext, onMore }) {
     }
     rockGeo.computeVertexNormals();
   }
-  const rockMat = keep(rockLight(new THREE.MeshLambertMaterial({ color: 0x7a5646, emissive: 0x3a1004, flatShading: true }), "earth"));
+  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x7a5646, emissive: 0x3a1004, flatShading: true }));
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, COUNT);
   rocks.frustumCulled = false;
-  world.add(rocks);
-  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.008 + rnd() ** 4 * 0.05, spin: rnd() * 6, lag: rnd() * 0.5, join: 7.6 + rnd() * 3.0 }));
+  frame.add(rocks);
+  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.008 + rnd() ** 4 * 0.06, spin: rnd() * 6, lag: rnd() * 0.5, join: 7.6 + rnd() * 3.0 }));
 
-  const burst = makeBurst(phone ? { fire: 55, smoke: 85, sparks: 0, long: 6 } : { fire: 85, smoke: 130, sparks: 0, long: 6 }, 29);
-  world.add(burst.points);
+  const burst = makeBurst(phone ? { fire: 70, smoke: 80, sparks: 0, long: 5 } : { fire: 110, smoke: 120, sparks: 0, long: 5 }, 29);
+  sky.add(burst.points);
   trash.push(burst);
 
   // the rain
   const rainU = { uT: { value: 0 }, uShow: { value: 0 } };
+  let rain = null;
   {
     const n = phone ? 1500 : 2800, pos = new Float32Array(n * 6), s = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) {
@@ -539,12 +583,11 @@ export function playEarthScene({ lang, onNext, onMore }) {
     const g = keep(new THREE.BufferGeometry());
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("aSeed", new THREE.BufferAttribute(s, 3));
-    const rain = new THREE.LineSegments(g, keep(new THREE.ShaderMaterial({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: rainU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    rain = new THREE.LineSegments(g, keep(new THREE.ShaderMaterial({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: rainU, ...add })));
     rain.frustumCulled = false;
-    rain.name = "rain";
-    world.add(rain);
+    rain.renderOrder = 5;
+    frame.add(rain);
   }
-  const rain = world.getObjectByName("rain");
 
   // under water
   const seaU = { uT: { value: 0 }, uShow: { value: 0 }, uAspect: { value: 1 } };
@@ -554,254 +597,180 @@ export function playEarthScene({ lang, onNext, onMore }) {
   under.add(quad);
   const flat = new THREE.Camera();
 
-  const soundBtn = el("button", "st-top", tx.sound);
-  soundBtn.type = "button";
-  soundBtn.style.left = "12px";
-  const skip = el("button", "st-top", tx.skip);
-  skip.type = "button";
-  skip.style.right = "12px";
-  const timeEl = el("div", "bb-time", tx.times[0]);
-  const note = el("div", "st-note", tx.notes[1]);
-  note.style.color = "rgba(255,255,255,.6)";
-  const endBox = el("div", "st-end");
-  const next = el("button", "st-next", tx.next);
-  next.type = "button";
-  const more = el("button", "st-more", tx.more);
-  more.type = "button";
-  const again = el("button", "st-again", "↻");
-  again.type = "button";
-  again.title = tx.again;
-  again.setAttribute("aria-label", tx.again);
-  const row = el("div", "st-row");
-  row.append(again, more);
-  endBox.append(next, row);
-  const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3, 3] });
-  root.append(canvas, title.canvas, timeEl, note, endBox, soundBtn, skip);
-  document.head.append(style);
-  document.body.append(root);
-
-  const resize = () => {
-    const w = innerWidth, h = innerHeight;
-    renderer.setPixelRatio(fine);
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.setViewOffset(w, h, 0, h * 0.07, w, h); // (a little above the middle, the words stand below)
-    camera.updateProjectionMatrix();
-    seaU.uAspect.value = w / h;
-    title.resize();
-  };
-  resize();
-  addEventListener("resize", resize);
-
-  let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
-  sound?.ac.resume?.().catch(() => {});
-  let muted = false;
-  soundBtn.addEventListener("click", () => {
-    muted = !muted;
-    if (sound) sound.master.gain.value = muted ? 0 : 0.68;
-    soundBtn.textContent = muted ? tx.soundOn : tx.sound;
-  });
-
-  // a finger (or the mouse) turns the planet at any moment; let go, and it swings on a little
-  const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, id: null, x: 0, y: 0, at: 0 };
-  const turn = (dy, dp) => {
-    look.yaw -= dy;
-    look.pitch = Math.max(-1.0, Math.min(1.0, look.pitch + dp));
-  };
-  root.style.touchAction = "none";
-  root.style.cursor = "grab";
-  root.addEventListener("pointerdown", (e) => {
-    if (look.id !== null || e.target.closest("button")) return;
-    Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vy: 0, vp: 0 });
-    root.setPointerCapture?.(e.pointerId);
-  });
-  root.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== look.id) return;
-    const dy = (e.clientX - look.x) * 0.006, dp = (e.clientY - look.y) * 0.005;
-    const span = Math.max(0.008, (e.timeStamp - look.at) / 1000);
-    turn(dy, dp);
-    Object.assign(look, { x: e.clientX, y: e.clientY, at: e.timeStamp, vy: Math.max(-5, Math.min(5, dy / span)), vp: Math.max(-4, Math.min(4, dp / span)) });
-  });
-  const letGo = (e) => {
-    if (e.pointerId !== look.id) return;
-    look.id = null;
-    if (e.timeStamp - look.at > 90) look.vy = look.vp = 0;
-  };
-  root.addEventListener("pointerup", letGo);
-  root.addEventListener("pointercancel", letGo);
-
-  let t = 0, last = performance.now(), raf = 0, slow = 1 / 60, changed = performance.now() + 1500;
-  const api = { hold: false, seek: (x) => (t = x) };
-  if (new URLSearchParams(location.search).has("dev")) window.__earth = api;
+  // the flash of the blow, over everything
+  const flash = document.createElement("div");
+  flash.style.cssText = "position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 60% 36%,#fff 0,#ffd9a0 22%,#ff7a20 55%,rgba(120,30,0,.6) 100%)";
+  root.querySelector("canvas").after(flash);
 
   const dummy = new THREE.Object3D();
   const Y = new THREE.Vector3(0, 1, 0);
   const hitDir = new THREE.Vector3(0.48, 0.68, 0.55).normalize(); // (where Theia strikes: upper right, towards us)
-  const hitAt = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), moonAt = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3();
+  const aside = new THREE.Vector3().crossVectors(hitDir, Y).normalize();
+  const hitAt = new THREE.Vector3(), from = new THREE.Vector3(), side = new THREE.Vector3(), moonAt = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(), axisW = new THREE.Vector3();
   const back = new THREE.Quaternion();
   const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.05, 0, -0.42)); // (the ring of rubble, seen open)
-
-  const draw = () => {
-    const aspect = innerWidth / innerHeight;
-    const half = Math.tan(THREE.MathUtils.degToRad(18));
-    // (far enough that the globe takes this much of the narrower side)
-    const fit = 1 / (half * Math.min(aspect * 0.74, 0.5));
-    // the eye goes slowly round one way only
-    const yaw = 0.018 * t + look.yaw, pitch = 0.08 + 0.05 * smooth(t, 6, 12) + 0.34 * smooth(t, 35, 44) + look.pitch;
-    const far = fit * farAt(t);
-    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far, Math.cos(yaw) * Math.cos(pitch) * far);
-    camera.lookAt(0, 0, 0);
-    const age = t - HIT;
-    if (age > 0 && age < 1.3) camera.position.y += Math.sin(age * 30) * Math.exp(-age * 3) * far * 0.012;
-    camera.updateMatrixWorld();
-    // the Sun stands to the left; at the end it goes behind, so that the night and its lights come into view
-    const sunYaw = -0.95 + 0.018 * t - 1.35 * smooth(t, 37.5, 45);
-    sunDir.set(Math.sin(sunYaw), 0.34, Math.cos(sunYaw)).normalize();
-    lamp.position.copy(sunDir).multiplyScalar(40);
-
-    // the Earth
-    earthU.uT.value = t;
-    earthU.uMolten.value = moltenAt(t);
-    earthU.uSea.value = seaAt(t);
-    earthU.uCloud.value = cloudAt(t);
-    earthU.uStorm.value = stormAt(t);
-    earthU.uMap.value = smooth(t, DIVE_OUT - 0.4, 40.5);
-    earthU.uGreen.value = smooth(t, 35.5, 40);
-    earthU.uLights.value = smooth(t, 40, 43.5);
-    earth.rotation.y = 3.21 + t * 0.045; // (so that at the end Europe lies before us, in the evening)
-    earthU.uHot.value = age > 0 ? smooth(age, 0, 0.25) * Math.exp(-Math.max(0, age - 0.5) * 0.45) : 0;
-    earth.updateMatrixWorld();
-    earthU.uHit.value.copy(hitDir).applyQuaternion(back.copy(earth.quaternion).invert());
-    haloU.uShow.value = 1 - 0.5 * earthU.uStorm.value;
-
-    // Theia: on a bent path, ever faster, and into the Earth
-    theia.visible = age < 0.9;
-    if (theia.visible) {
-      const come = Math.min(1, Math.max(0, t / HIT));
-      side.crossVectors(hitDir, Y).normalize();
-      const gap = age < 0 ? 1.53 + 1.45 * (1 - come ** 1.7) : 1.53 - 1.25 * (1 - Math.exp(-age * 3.2));
-      from.copy(hitDir).addScaledVector(side, -0.55 * (1 - come) ** 1.5).normalize();
-      theia.position.copy(from).multiplyScalar(gap);
-      theia.scale.setScalar(0.53 * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (about as large as Mars: 0.53; it goes under in the Earth)
-      theia.rotation.set(0.6 + t * 0.2, 4 + t * 0.3, 0.3);
-      theiaU.uT.value = t;
-    }
-    hitAt.copy(hitDir).multiplyScalar(1.06);
-    burst.update(age < 9 ? age : -1, hitAt, 0.62, hitDir, renderer.domElement.height);
-
-    // the Moon, and the rubble that makes it
-    moonAt.set(aspect > 1 ? -1.75 : -0.8, aspect > 1 ? 1.0 : 1.52, -0.35) // (on a wide screen it stands to the side)
-      .applyAxisAngle(Y, (t - 9) * 0.018); // (it stays in the picture as the eye goes round)
-    const form = smooth(t, 7.8, 11.4);
-    moon.visible = form > 0.001 && t < DIVE_IN + 1;
-    if (t >= DIVE_OUT - 1) moon.visible = true;
-    moon.position.copy(moonAt).multiplyScalar(1 + 0.12 * smooth(t, 12, 40)); // (it has moved away ever since)
-    moon.rotation.y = 1.2 + t * 0.02;
-    moonU.uForm.value = form;
-    moonU.uHot.value = 1 - smooth(t, 10.5, 16);
-    rocks.visible = age > 0 && t < 11.6;
-    if (rocks.visible) {
-      for (let i = 0; i < COUNT; i++) {
-        const b = bits[i];
-        const out = smooth(age, b.lag * 0.4, 1.1 + b.lag); // (from the wound into the ring)
-        const a = b.a + age * 0.75 / b.r ** 1.5;
-        p.set(Math.cos(a) * b.r, b.high, Math.sin(a) * b.r).applyQuaternion(tilt);
-        p.lerpVectors(q.copy(hitAt), p, out);
-        if (out < 1) p.setLength(Math.max(p.length(), 1.12)); // (round the Earth, not through it)
-        const go = smooth(t, b.join - 1.1, b.join);
-        if (go > 0) p.lerp(q.copy(moonAt).addScaledVector(side.set(Math.sin(b.spin * 5), Math.cos(b.spin * 7), Math.sin(b.spin * 3)), 0.19), go);
-        dummy.position.copy(p);
-        dummy.rotation.set(t * 0.7 + b.spin, t * 0.5 + b.spin, 0);
-        dummy.scale.setScalar(go >= 0.999 ? 0 : b.size * smooth(age, 0, 0.3) * (1 - 0.6 * go));
-        dummy.updateMatrix();
-        rocks.setMatrixAt(i, dummy.matrix);
-      }
-      rocks.instanceMatrix.needsUpdate = true;
-      rockMat.emissiveIntensity = 0.4 + 2.2 * Math.exp(-age * 0.55);
-    }
-
-    rainU.uT.value = t;
-    rainU.uShow.value = smooth(t, 12.6, 14.2) * (1 - smooth(t, 18.2, 20.2));
-    rain.visible = rainU.uShow.value > 0.001;
-    rain.rotation.y = t * 0.03;
-
-    const dive = smooth(t, DIVE_IN, DIVE_IN + 1.1) * (1 - smooth(t, DIVE_OUT - 1.1, DIVE_OUT));
-    renderer.setRenderTarget(null);
-    renderer.clear();
-    if (dive < 0.999) renderer.render(world, camera);
-    if (dive > 0.001) {
-      seaU.uT.value = t;
-      seaU.uShow.value = dive;
-      renderer.render(under, flat);
-    }
-
-    const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
-    title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
-    title.draw(t, k, k >= 0 ? WORD_AT[k][0] - 100 : 0, k >= 0 ? WORD_AT[k][1] + 1000 : 0);
-    const time = tx.times[t < 12 ? 0 : t < 19 ? 1 : t < 26 ? 2 : t < 33 ? 3 : t < 40.5 ? 4 : 5];
-    if (timeEl.textContent !== time) timeEl.textContent = time;
-    const line = tx.notes[t >= HIT - 1.5 && t < 12 ? 0 : t < 26 ? 1 : t < 33 ? 2 : 3];
-    if (note.textContent !== line) note.textContent = line;
-    endBox.classList.toggle("st-on", t >= END_AT);
-    skip.style.display = t >= END_AT ? "none" : "";
-  };
-
-  // (every program is made ready now: made at its first use it stops the picture for a moment)
-  renderer.compile(world, camera);
+  splashU.uHit.value.copy(hitDir);
+  splashU.uSide.value.copy(aside);
+  splashU.uTilt.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(tilt));
   renderer.compile(under, flat);
-  const frame = (now) => {
-    if (ended) return;
-    raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
-    if (!api.hold) t += dt;
-    if (look.id === null) {
-      turn(look.vy * dt, look.vp * dt);
-      const fade = Math.exp(-dt * 1.8);
-      look.vy *= fade;
-      look.vp *= fade;
-    }
-    slow = slow * 0.95 + dt * 0.05;
-    if (slow > 1 / 36 && fine > 0.8 && now - changed > 1200) {
-      fine *= 0.85;
-      changed = now;
-      resize();
-    }
-    draw();
-  };
-  raf = requestAnimationFrame(frame);
 
-  const end = (then) => {
-    if (ended) return;
-    ended = true;
-    playing = false;
-    cancelAnimationFrame(raf);
-    removeEventListener("resize", resize);
-    document.removeEventListener("keydown", onKey);
-    root.classList.add("st-out");
-    if (sound) sound.master.gain.setTargetAtTime(0, sound.ac.currentTime, 0.25);
-    then?.();
-    setTimeout(() => {
-      for (const x of trash) x.dispose();
+  const centre = new THREE.Vector3(), off = new THREE.Vector3(), off0 = new THREE.Vector3();
+  let yawBase = 0, R = 0.135;
+
+  return {
+    words: tx.words,
+    texts: tx,
+    END: END_AT + LEAD,
+    sound: makeSound,
+    // e: seconds since the scene began. The camera of the Sun's last picture (eye, at, up) is taken and led on to our planet
+    aim(e, eye, at, up, earthAt, globeR, look) {
+      const s = e - LEAD;
+      R = globeR;
+      centre.copy(earthAt);
+      sunDir.copy(earthAt).negate().normalize(); // (the Sun stands at the middle of the whole)
+      const aspect = innerWidth / innerHeight, half = Math.tan(THREE.MathUtils.degToRad(20));
+      const fit = 1 / (half * Math.min(aspect * 0.74, 0.5));
+      off0.copy(eye).sub(at);
+      const d0 = off0.length(), yaw0 = Math.atan2(off0.x, off0.z), pitch0 = Math.asin(off0.y / d0);
+      const sunYaw = Math.atan2(sunDir.x, sunDir.z);
+      const delta0 = Math.atan2(Math.sin(yaw0 - sunYaw), Math.cos(yaw0 - sunYaw)), sign = delta0 < 0 ? -1 : 1;
+      const w = smooth(e, 0.6, 7);
+      // (the eye goes round one way only: to have the light from the side, and at the end the night before it)
+      const delta = THREE.MathUtils.lerp(delta0, sign * 0.95, smooth(e, 1, 10)) + sign * (0.008 * Math.max(0, s) + 1.3 * smooth(s, 36, 45));
+      yawBase = sunYaw + delta;
+      const yaw = yawBase + look.yaw;
+      const myPitch = 0.1 + 0.06 * smooth(s, 6, 12) + 0.3 * smooth(s, 35, 44);
+      const pitch = THREE.MathUtils.clamp(THREE.MathUtils.lerp(pitch0, myPitch, w) + look.pitch, -1.3, 1.3);
+      const dist = Math.exp(THREE.MathUtils.lerp(Math.log(d0), Math.log(R * fit * farAt(s)), w));
+      at.lerp(earthAt, w);
+      eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(at);
+      up.lerp(Y, w).normalize();
+      const age = s - HIT;
+      if (age > 0 && age < 1.8) {
+        const k = Math.exp(-age * 2.4) * dist * 0.03;
+        eye.addScaledVector(up, Math.sin(age * 33) * k);
+        eye.x += Math.sin(age * 47) * k * 0.7;
+      }
+    },
+    update(e) {
+      const t = e - LEAD, s = Math.max(0, t), age = t - HIT;
+      frame.visible = true;
+      frame.position.copy(centre);
+      frame.scale.setScalar(R * 1.012);
+      frame.rotation.y = yawBase;
+      frame.updateMatrixWorld();
+
+      earthU.uAlpha.value = smooth(e, 0.4, 2.8); // (it takes the place of the young globe without a jump)
+      earthU.uT.value = e;
+      earthU.uMolten.value = moltenAt(s);
+      earthU.uSea.value = seaAt(s);
+      earthU.uCloud.value = cloudAt(s);
+      earthU.uStorm.value = stormAt(s);
+      earthU.uMap.value = smooth(t, DIVE_OUT - 0.4, 40.5);
+      earthU.uGreen.value = smooth(t, 35.5, 40);
+      earthU.uLights.value = smooth(t, 40, 43.5);
+      earth.rotation.y = 3.21 + t * 0.027; // (so that at the end Europe lies before us, in the evening)
+      earthU.uHot.value = age > 0 ? smooth(age, 0, 0.25) * Math.exp(-Math.max(0, age - 0.5) * 0.45) : 0;
+      earthU.uWave.value = age > 0 && age < 5 ? age : 0;
+      earthU.uHit.value.copy(hitDir).applyQuaternion(back.copy(earth.quaternion).invert());
+      haloU.uShow.value = earthU.uAlpha.value * (1 - 0.5 * earthU.uStorm.value);
+
+      // Theia: seen from far off, on a bent path, ever faster, and into the Earth
+      theia.visible = age < 0.9 && e > 1.5;
+      if (theia.visible) {
+        const come = Math.min(1, Math.max(0, (t + 3.5) / (HIT + 3.5)));
+        const gap = age < 0 ? 1.53 + 3.4 * (1 - come ** 2) : 1.53 - 1.25 * (1 - Math.exp(-age * 3.2));
+        from.copy(hitDir).addScaledVector(aside, -0.55 * (1 - come) ** 1.5).normalize();
+        theia.position.copy(from).multiplyScalar(gap);
+        theia.scale.setScalar(0.53 * smooth(e, 1.5, 3) * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (about as large as Mars: 0.53; it goes under in the Earth)
+        theia.rotation.set(0.6 + e * 0.2, 4 + e * 0.3, 0.3);
+        theiaU.uT.value = e;
+        theiaU.uHot.value = 0.9 * smooth(t, HIT - 1.2, HIT); // (torn and heated by the pull before it strikes)
+        theiaU.uHit.value.set(0, -1, 0);
+      }
+      hitAt.copy(hitDir).multiplyScalar(1.06);
+      frame.localToWorld(q.copy(hitAt));
+      axisW.copy(hitDir).applyQuaternion(frame.quaternion);
+      burst.update(age < 7 ? age : -1, q, 0.66 * R, axisW, renderer.domElement.height);
+      blowGlow.mesh.position.copy(hitAt);
+      blowGlow.u.uShow.value = age > 0 ? 1.5 * Math.exp(-age * 1.5) * smooth(age, 0, 0.08) : 0.5 * smooth(t, HIT - 1, HIT);
+      flash.style.opacity = age > 0 && age < 2 ? 0.95 * Math.exp(-age * 4.5) * smooth(age, 0, 0.05) : 0;
+
+      // the Moon, and what makes it
+      const aspect = innerWidth / innerHeight;
+      moonAt.set(aspect > 1 ? -1.75 : -0.8, aspect > 1 ? 1.0 : 1.52, -0.35).applyAxisAngle(Y, Math.max(-0.3, (t - 9) * 0.004));
+      const form = smooth(t, 8.2, 11.6);
+      moon.visible = form > 0.001 && (t < DIVE_IN + 1 || t >= DIVE_OUT - 1);
+      moon.position.copy(moonAt).multiplyScalar(1 + 0.12 * smooth(t, 12, 40)); // (it has moved away ever since)
+      moon.rotation.y = 1.2 + e * 0.02;
+      moonU.uForm.value = form;
+      moonU.uHot.value = 1 - smooth(t, 11, 17);
+      moonGlow.mesh.position.copy(moon.position);
+      moonGlow.u.uShow.value = 0.9 * smooth(t, 7.6, 9.5) * (1 - smooth(t, 11.5, 15));
+      splash.visible = age > 0 && age < 8.2;
+      splashU.uAge.value = age;
+      splashU.uH.value = renderer.domElement.height;
+      splashU.uMoon.value.copy(moonAt);
+      rocks.visible = age > 0 && t < 11.6;
+      if (rocks.visible) {
+        for (let i = 0; i < COUNT; i++) {
+          const b = bits[i];
+          const out = smooth(age, b.lag * 0.4, 1.1 + b.lag); // (from the wound into the ring)
+          const a = b.a + age * 0.75 / b.r ** 1.5;
+          p.set(Math.cos(a) * b.r, b.high, Math.sin(a) * b.r).applyQuaternion(tilt);
+          p.lerpVectors(q.copy(hitAt), p, out);
+          if (out < 1) p.setLength(Math.max(p.length(), 1.12)); // (round the Earth, not through it)
+          const go = smooth(t, b.join - 1.1, b.join);
+          if (go > 0) p.lerp(q.copy(moonAt).addScaledVector(side.set(Math.sin(b.spin * 5), Math.cos(b.spin * 7), Math.sin(b.spin * 3)), 0.19), go);
+          dummy.position.copy(p);
+          dummy.rotation.set(e * 0.7 + b.spin, e * 0.5 + b.spin, 0);
+          dummy.scale.setScalar(go >= 0.999 ? 0 : b.size * smooth(age, 0, 0.3) * (1 - 0.6 * go));
+          dummy.updateMatrix();
+          rocks.setMatrixAt(i, dummy.matrix);
+        }
+        rocks.instanceMatrix.needsUpdate = true;
+        rockMat.emissiveIntensity = 0.4 + 2.2 * Math.exp(-age * 0.55);
+      }
+
+      rainU.uT.value = e;
+      rainU.uShow.value = smooth(t, 12.6, 14.2) * (1 - smooth(t, 18.2, 20.2));
+      rain.visible = rainU.uShow.value > 0.001;
+      rain.rotation.y = e * 0.03;
+    },
+    // under water, over the picture
+    over(e) {
+      const t = e - LEAD;
+      const dive = smooth(t, DIVE_IN, DIVE_IN + 1.1) * (1 - smooth(t, DIVE_OUT - 1.1, DIVE_OUT));
+      if (dive <= 0.001) return;
+      seaU.uT.value = e;
+      seaU.uShow.value = dive;
+      seaU.uAspect.value = innerWidth / innerHeight;
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.render(under, flat);
+      renderer.autoClear = auto;
+    },
+    // the word, the line of time and the note below
+    words_(e, title, timeEl, note) {
+      const t = e - LEAD;
+      const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
+      title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
+      title.draw(e, k, k >= 0 ? WORD_AT[k][0] + LEAD - 100 : 0, k >= 0 ? WORD_AT[k][1] + LEAD + 1000 : 0);
+      const time = t < 0 ? tx.start : tx.times[t < 12 ? 0 : t < 19 ? 1 : t < 26 ? 2 : t < 33 ? 3 : t < 40.5 ? 4 : 5];
+      if (timeEl.textContent !== time) timeEl.textContent = time;
+      const line = t < HIT - 1.5 ? tx.early : tx.notes[t < 12 ? 0 : t < 26 ? 1 : t < 33 ? 2 : 3];
+      if (note.textContent !== line) note.textContent = line;
+      note.style.color = "rgba(255,255,255,.6)";
+    },
+    dispose() {
+      ended = true;
       rocks.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      title.canvas.width = title.canvas.height = 1;
-      sound?.ac.close().catch(() => {});
-      root.remove();
-      style.remove();
-    }, 950);
+      for (const x of trash) x.dispose();
+      flash.remove();
+    },
   };
-  const onKey = (e) => e.key === "Escape" && end();
-  document.addEventListener("keydown", onKey);
-  again.addEventListener("click", () => {
-    t = 0;
-    Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
-    sound?.ac.close().catch(() => {});
-    sound = makeSound();
-    if (sound && muted) sound.master.gain.value = 0;
-  });
-  skip.addEventListener("click", () => end());
-  next.addEventListener("click", () => end(onNext));
-  more.addEventListener("click", () => end(onMore));
+}
+
+export function playEarthScene(options) {
+  playSunScene({ ...options, after: makeStory });
 }

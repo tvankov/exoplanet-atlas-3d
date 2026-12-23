@@ -170,11 +170,11 @@ const DISK_FRAG = `
     gl_FragColor = vec4(col, (1.0 - T) * there); // (the cloud hides what lies behind it)
   }`;
 // the disk is drawn smaller than the screen and then laid onto it
-const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = texture2D(uMap, vUv); }`;
+const LAY_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D uMap; uniform float uFade; void main() { gl_FragColor = texture2D(uMap, vUv) * uFade; }`;
 
 // the grains: they go with the disk; the wind takes the inner ones, two belts of rubble stay
 const GRAIN_VERT = `
-  uniform float uT, uH;
+  uniform float uT, uH, uGone;
   attribute float aSize, aSeed, aStay;
   attribute vec3 aCol;
   varying vec3 vC;
@@ -189,7 +189,7 @@ const GRAIN_VERT = `
     float keep = mix(1.0 - smoothstep(r0 - 0.1, r0 + 0.2, wind), 1.0, aStay);
     float quiet = 1.0 - 0.45 * smoothstep(19.0, 22.0, uT);
     quiet *= 1.0 - 0.7 * smoothstep(9.6, 11.2, uT) * (1.0 - smoothstep(0.9, 2.4, r));
-    vC = aCol * keep * quiet * smoothstep(4.2, 6.0, uT);
+    vC = aCol * keep * quiet * smoothstep(4.2, 6.0, uT) * (1.0 - uGone);
     gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.3), 1.0, 7.0);
     gl_Position = projectionMatrix * mv;
   }`;
@@ -255,7 +255,7 @@ const BALL_FRAG = `
   varying vec3 vN, vW, vO; varying vec2 vUv;
   varying mat3 vM;
   uniform sampler2D uMap, uClouds, uNight;
-  uniform float uCloudy, uForm, uDone, uHeat, uKind, uPhoto, uT, uR, uSoft;
+  uniform float uCloudy, uForm, uDone, uHeat, uKind, uPhoto, uT, uR, uSoft, uFinish, uAlpha;
   uniform vec3 uTint;
   uniform float uLook; // 0 as before; 1 Mercury, 2 Venus, 3 Mars, 4 Neptune: after pictures Todor gave
   uniform vec3 uHit[4];
@@ -416,7 +416,9 @@ const BALL_FRAG = `
       float hot = exp(-pow(d / (0.11 + uAge[i] * 0.16), 2.0)) * exp(-uAge[i] * 1.6);
       col += vec3(1.0, 0.55, 0.18) * ring * 1.3 + vec3(1.0, 0.86, 0.6) * hot * 2.2;
     }
-    gl_FragColor = vec4(col, mix(1.0, smoothstep(0.0, 0.5, dot(N, V)) * 0.95, uSoft));
+    // (the scene "Erde": the young worlds become what they are)
+    if (uFinish > 0.0) col = mix(col, base * (0.05 + 1.15 * day) + air * rim * day * 0.5, uFinish);
+    gl_FragColor = vec4(col, mix(1.0, smoothstep(0.0, 0.5, dot(N, V)) * 0.95, uSoft) * uAlpha);
   }`;
 // the thin air round the Earth: it shines where the Sun stands on it
 const AIR_FRAG = `
@@ -632,7 +634,8 @@ export function makeSound(context) {
 
 let playing = false;
 // onNext: the visitor goes on; onMore: to the lesson; a skip closes the scene and nothing else happens
-export function playSunScene({ lang, onNext, onMore }) {
+// after: the scene "Erde" (earthscene.js) goes on in this world, from its last picture
+export function playSunScene({ lang, onNext, onMore, after = null }) {
   if (playing) return;
   playing = true;
   const tx = TEXT[lang] ?? TEXT.en;
@@ -673,7 +676,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const volMat = keep(new THREE.ShaderMaterial({ defines: { STEPS: phone ? 46 : 76 }, vertexShader: QUAD_VERT, fragmentShader: DISK_FRAG, uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: noise }, depthTest: false, depthWrite: false }));
   const target = keep(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }));
   // (laid over the galaxy by adding: it comes out of the dark there)
-  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
+  const layMat = keep(new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: LAY_FRAG, uniforms: { uMap: { value: target.texture }, uFade: { value: 1 } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthTest: false, depthWrite: false }));
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), volMat);
   quad.frustumCulled = false;
   const paint = new THREE.Scene();
@@ -705,6 +708,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     points(g, passMat);
   }
   // the grains
+  const gone_ = { value: 0 };
   {
     const count = phone ? 14000 : 30000;
     const pos = [], col = [], size = [], seeds = [], stay = [];
@@ -724,7 +728,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     attr(g, "aSize", size, 1);
     attr(g, "aSeed", seeds, 1);
     attr(g, "aStay", stay, 1);
-    points(g, new THREE.ShaderMaterial({ vertexShader: GRAIN_VERT, fragmentShader: DOT_FRAG, uniforms: { uT: T, uH: H }, ...glow }));
+    points(g, new THREE.ShaderMaterial({ vertexShader: GRAIN_VERT, fragmentShader: DOT_FRAG, uniforms: { uT: T, uH: H, uGone: gone_ }, ...glow }));
   }
 
   // the planets
@@ -756,7 +760,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     attr(swirlGeo, "aSeed", seeds, 1);
   }
   const worlds = WORLDS.map((w) => {
-    const uniforms = { uLook: { value: [1, 2, 0, 3, 0, 0, 0, 4][WORLDS.indexOf(w)] }, uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.62, 0.78, 0.82], [0.48, 0.6, 0.78]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
+    const uniforms = { uFinish: { value: 0 }, uAlpha: { value: 1 }, uLook: { value: [1, 2, 0, 3, 0, 0, 0, 4][WORLDS.indexOf(w)] }, uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.62, 0.78, 0.82], [0.48, 0.6, 0.78]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = fit(map))));
     if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
@@ -899,8 +903,18 @@ export function playSunScene({ lang, onNext, onMore }) {
   const shade = el("div");
   shade.style.cssText = "position:absolute;inset:0;pointer-events:none;opacity:0";
   const way = el("div", "st-here", tx.way); // (the place in the Milky Way that we fly to)
-  const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
-  root.append(canvas, shade, here, way, title.canvas, timeEl, note, endBox, soundBtn, skip);
+  root.append(canvas, shade, here, way);
+  const story = after?.({ renderer, phone, lang, sky, root });
+  if (story) {
+    const s = story.texts;
+    next.textContent = s.next;
+    more.textContent = s.more;
+    skip.textContent = s.skip;
+    soundBtn.textContent = s.sound;
+    again.title = s.again;
+  }
+  const title = createTitle(lang, story ? { words: story.words, styles: [3, 3, 3, 3, 3] } : { words: tx.words, styles: [3, 3, 3, 3] });
+  root.append(title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
   document.body.append(root);
 
@@ -917,13 +931,15 @@ export function playSunScene({ lang, onNext, onMore }) {
   resize();
   addEventListener("resize", resize);
 
-  let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
+  const newSound = story ? story.sound : makeSound;
+  let sound = newSound(); // (the scene is opened by a tap, so the sound may start)
   sound?.ac.resume?.().catch(() => {});
   let muted = false;
   soundBtn.addEventListener("click", () => {
     muted = !muted;
     if (sound) sound.master.gain.value = muted ? 0 : 0.68;
-    soundBtn.textContent = muted ? tx.soundOn : tx.sound;
+    const s = story?.texts ?? tx;
+    soundBtn.textContent = muted ? s.soundOn : s.sound;
   });
 
   // a finger (or the mouse) turns the scene at any moment; let go, and it swings on a little
@@ -967,7 +983,16 @@ export function playSunScene({ lang, onNext, onMore }) {
       clock = clockAt(x);
     },
   };
-  if (dev) window.__sun = api;
+  // the scene "Erde": the world stands at the last moment of this one, only what moves moves on; its own seconds count in sec
+  const END_CLOCK = clockAt(46);
+  let sec = 0;
+  if (story) {
+    clock = END_CLOCK;
+    t = sceneTime(clock);
+    canvas.style.cssText += ";opacity:0;transition:opacity .8s";
+    api.seek = (x) => (sec = x);
+  }
+  if (dev) window[story ? "__earth" : "__sun"] = api;
 
   const Y = new THREE.Vector3(0, 1, 0);
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -1008,8 +1033,11 @@ export function playSunScene({ lang, onNext, onMore }) {
   const draw = () => {
     // all that turns, streams and flickers goes by this clock. The story's own time (t), which says when things happen and where on
     // their ways the planets stand (so that the last picture stays as composed), nearly stands while we fly round
-    const live = beforeFlight(clock);
+    const live = beforeFlight(clock) + sec;
     T.value = live;
+    const calm = story ? smooth(sec, 1.5, 20) : 0, left = 1 - calm; // (how much of the young, hot system is left)
+    gone_.value = calm;
+    layMat.uniforms.uFade.value = left;
     const aspect = innerWidth / innerHeight, tall = aspect < 1;
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     renderer.setRenderTarget(null);
@@ -1058,6 +1086,17 @@ export function playSunScene({ lang, onNext, onMore }) {
         uniforms.uHeat.value = w.rocky ? 1 : 0;
         mesh.visible = form > 0.001;
         mesh.rotation.y = live * (x.air ? 0.12 : 0.35) + w.at;
+        if (story) {
+          const done = smooth(sec, 2 + w.r, 12 + w.r * 2.5); // (from the inside outwards, one after the other)
+          uniforms.uFinish.value = done;
+          if (w.rocky) {
+            uniforms.uHeat.value = 1 - done;
+            uniforms.uForm.value = THREE.MathUtils.lerp(uniforms.uForm.value, 1, done);
+          } else {
+            uniforms.uDone.value = done;
+            uniforms.uSoft.value = 1 - done;
+          }
+        }
         if (x.air) x.air.material.uniforms.uShow.value = 0.7 * form; // (a hot glow round it)
         if (x.ring) {
           x.ring.position.copy(mesh.position);
@@ -1069,10 +1108,10 @@ export function playSunScene({ lang, onNext, onMore }) {
       const grown = smooth(t, 4.4, 9.4);
       sunForm.value = smooth(t, 8.4, 9.8); // (alight)
       sun.visible = grown > 0.001;
-      young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
+      young.update(renderer.domElement.height, 0.25 + 0.75 * grown, calm);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
       const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t), goneS = giants.there(t); // (how far the globes have taken the gathering worlds' place)
-      clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS);
+      clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS, left);
       for (const [i, g] of [[2, gone], [4, goneJ], [5, goneS]]) {
         worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
         if (worlds[i].air) worlds[i].air.visible = g < 0.5;
@@ -1092,8 +1131,8 @@ export function playSunScene({ lang, onNext, onMore }) {
         rocks.setMatrixAt(i, dummy.matrix);
       });
       rocks.instanceMatrix.needsUpdate = true;
-      lineMat.opacity = 0; // (no tidy orbits yet)
-      impacts.update(live, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
+      lineMat.opacity = 0.2 * smooth(calm, 0.6, 1); // (no tidy orbits yet, only when all has cleared)
+      impacts.update(live, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)) * left, placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
 
       // the camera: one calm journey from the young disk to the Sun, on to Jupiter and Saturn, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
@@ -1143,6 +1182,21 @@ export function playSunScene({ lang, onNext, onMore }) {
         const age = t - 17.2;
         if (age > 0 && age < 0.9) eye.addScaledVector(up, Math.sin(age * 26) * Math.exp(-age * 4) * far * 0.006);
       }
+      if (story) {
+        story.aim(sec, eye, at, up, earthAt, globe, look);
+        // (no other world may stand before our planet: one that comes between draws back out of sight)
+        const near = eye.distanceTo(earthAt);
+        mark2.copy(earthAt).sub(eye).normalize();
+        worlds.forEach((x, i) => {
+          if (i === 2) return;
+          dir.copy(x.mesh.position).sub(eye);
+          const far = dir.length();
+          const off = Math.acos(THREE.MathUtils.clamp(dir.normalize().dot(mark2), -1, 1)) - Math.atan((x.w.size * 1.6) / Math.max(far, 0.01));
+          const clear = far > near * 1.1 ? 1 : smooth(off, 0.1, 0.32);
+          x.clear = THREE.MathUtils.lerp(1, clear, smooth(sec, 1, 4));
+          x.mesh.scale.multiplyScalar(x.clear);
+        });
+      }
       camera.position.copy(eye);
       camera.up.copy(up);
       camera.lookAt(at);
@@ -1164,9 +1218,9 @@ export function playSunScene({ lang, onNext, onMore }) {
         worlds.forEach((x, i) => {
           const core = clumps.radius(x.w, live);
           const on = smooth(t, x.w.from - 1.6, x.w.from) * (x.air ? 1 - 0.55 * smooth(t, 21, 26) : 1 - (x.w.rocky ? 1 : 0.85) * smooth(t, x.w.to + 0.5, x.w.to + 3.5));
-          impacts.gather(i, x.mesh.position, core, i === 2 ? on * (1 - 0.85 * gone) : on);
+          impacts.gather(i, x.mesh.position, core, (i === 2 ? on * (1 - 0.85 * gone) : on) * left);
         });
-        impacts.erupt(earth.mesh.position, R, earth.mesh.rotation.y, smooth(t, 15.6, 17) * (1 - gone));
+        impacts.erupt(earth.mesh.position, R, earth.mesh.rotation.y, smooth(t, 15.6, 17) * (1 - gone) * left);
       }
       for (const f of flashes) {
         placeOf(rocky[f.which].w, t, mark);
@@ -1182,18 +1236,32 @@ export function playSunScene({ lang, onNext, onMore }) {
       u.uFwd.value.set(-e[8], -e[9], -e[10]);
       u.uLens.value.set(half * aspect, half);
       quad.material = volMat;
-      renderer.setRenderTarget(target);
-      renderer.render(paint, flat);
-      quad.material = layMat;
-      renderer.setRenderTarget(null);
-      renderer.render(paint, flat);
+      if (left > 0.001) {
+        renderer.setRenderTarget(target);
+        renderer.render(paint, flat);
+        quad.material = layMat;
+        renderer.setRenderTarget(null);
+        renderer.render(paint, flat);
+      }
       H.value = renderer.domElement.height;
       hero.place(live, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(live, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, live);
+      giants.update(live, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, live, left);
       ignition.update(t, places, camera, renderer.domElement.height);
+      if (story) {
+        // Jupiter comes to rest: today's planet lays itself over the hot globe; our own globe over the young Earth
+        const j = worlds[4], done = smooth(sec, 6, 16);
+        j.mesh.visible = done > 0.001;
+        j.mesh.scale.setScalar((RJ / WORLDS[4].size) * 1.012 * (j.clear ?? 1));
+        j.uniforms.uAlpha.value = done;
+        j.uniforms.uDone.value = j.uniforms.uFinish.value = 1;
+        j.uniforms.uSoft.value = 0;
+        hero.settle(done, smooth(sec, 0.4, 2.8), calm, j.clear ?? 1);
+        story.update(sec);
+      }
       renderer.render(sky, camera);
-      hero.draw(live, camera);
+      if (!story) hero.draw(live, camera);
       ignition.draw(renderer);
+      story?.over(sec);
     }
 
 
@@ -1219,6 +1287,12 @@ export function playSunScene({ lang, onNext, onMore }) {
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
+    }
+    if (story) {
+      story.words_(sec, title, timeEl, note);
+      endBox.classList.toggle("st-on", sec >= story.END);
+      skip.style.display = sec >= story.END ? "none" : "";
+      return;
     }
     const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
     title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
@@ -1256,7 +1330,12 @@ export function playSunScene({ lang, onNext, onMore }) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!api.hold) t = sceneTime((clock += dt));
+    if (story) {
+      if (hero.ready) {
+        canvas.style.opacity = 1;
+        if (!api.hold) sec += dt;
+      }
+    } else if (!api.hold) t = sceneTime((clock += dt));
     // (on a slow device more pieces a frame, so that the blow is ready when its moment comes)
     // (on a slow device more pieces a frame, so that the globes are ready when their moment comes)
     hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (9.0 - t) * 18))));
@@ -1297,6 +1376,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       hero.dispose();
       giants.dispose();
       ignition.dispose();
+      story?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
@@ -1309,9 +1389,14 @@ export function playSunScene({ lang, onNext, onMore }) {
   document.addEventListener("keydown", onKey);
   again.addEventListener("click", () => {
     t = clock = 0;
+    if (story) {
+      sec = 0;
+      clock = END_CLOCK;
+      t = sceneTime(clock);
+    }
     Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
     sound?.ac.close().catch(() => {});
-    sound = makeSound();
+    sound = newSound();
     if (sound && muted) sound.master.gain.value = 0;
   });
   skip.addEventListener("click", () => end());

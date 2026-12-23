@@ -212,10 +212,10 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     group,
     radius,
     // places: where each world is now; sun: where the Sun is
-    update(t, height, places, sun, eye, gone = 0, goneJ = 0, goneS = 0) {
+    update(t, height, places, sun, eye, gone = 0, goneJ = 0, goneS = 0, left = 1) { // (left: how much is still there, see earthscene.js)
       T.value = t;
       H.value = height;
-      const seen = smooth(t, 3.4, 4.4);
+      const seen = smooth(t, 3.4, 4.4) * left;
       made.forEach((m, i) => {
         const R = radius(m.w, t);
         if (m.gas) {
@@ -227,7 +227,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       });
       sunGas.uAt.value.copy(sun);
       sunGas.uR.value = 0.3;
-      sunGas.uSeen.value = smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8));
+      sunGas.uSeen.value = smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)) * left;
 
       // (round the globe the ring takes the globe's radius: the gathering body it came from was of another size)
       const saturn = places[5], R = THREE.MathUtils.lerp(radius(worlds[5], t), worlds[5].size * 1.25, goneS);
@@ -246,7 +246,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       const pa = 2.6 + t * 0.006;
       plutoAt.set(Math.cos(pa) * 4.3, 0.12, Math.sin(pa) * 4.3);
       lay(pluto, plutoAt, 0.075, t, seen, eye);
-      fogU.uOn.value = smooth(t, 6.0, 10.0) * (1 - 0.45 * smooth(t, 21, 26));
+      fogU.uOn.value = smooth(t, 6.0, 10.0) * (1 - 0.45 * smooth(t, 21, 26)) * left;
     },
     dispose: () => trash.forEach((x) => x.dispose()),
   };

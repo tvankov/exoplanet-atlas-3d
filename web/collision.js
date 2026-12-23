@@ -579,6 +579,14 @@ export function makeCollision(renderer, phone) {
       blowAt.copy(camera.position).sub(hitAt).normalize().multiplyScalar(R * 0.48).add(hitAt);
       burst.update(big.mesh.visible ? since : -1, blowAt, R * 0.62, axis, renderer.domElement.height);
     },
+    // the scene "Erde": the hot globes give way (done: Jupiter; mine: our own Earth is there) and the thrown rock goes (calm)
+    settle(done, mine, calm, clear = 1) {
+      if (done >= 0.999 || clear < 0.999) big.mesh.visible = false; // (before our planet only the world itself, which draws back)
+      if (mine >= 0.999) young.mesh.visible = false;
+      small.mesh.visible = false;
+      flare.visible = flare.visible && calm < 0.3;
+      debris.mesh.visible = debris.mesh.visible && calm < 0.55;
+    },
     // and lay the glow and the rubble over the picture
     draw(t, camera) {
       if (t < 12) return; // (nothing to lay over the picture yet)

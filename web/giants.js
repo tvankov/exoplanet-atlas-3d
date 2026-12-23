@@ -114,7 +114,7 @@ export function makeGiants(phone) {
   group.add(ring);
   group.add(saturn);
 
-  const crashU = { uTime: { value: 0 }, uR: ringU.uR, uPix: { value: 800 }, uShow: ringU.uShow, uAt: ringU.uAt };
+  const crashU = { uTime: { value: 0 }, uR: ringU.uR, uPix: { value: 800 }, uShow: { value: 0 }, uAt: ringU.uAt };
   {
     const PLACES = 4, PIECES = phone ? 22 : 34, seed = [];
     let n = 7;
@@ -141,7 +141,7 @@ export function makeGiants(phone) {
     // how far the globe has taken the place of the gathering Saturn
     there: (t) => (t >= 9.5 ? 1 : 0), // (it takes over inside the flash of the Sun catching)
     // satAt: where it is; its radius
-    update(t, satAt, RS, pix, eye, real = t) { // (real: the time that does not slow, for the burst)
+    update(t, satAt, RS, pix, eye, real = t, left = 1) { // (real: the time that does not slow, for the burst; left: how wild it still is)
       const run = (real - 25.5) / 10, turn = Math.floor(run), age = (run - turn) * 10;
       if (turn !== turnOf && eye) {
         turnOf = turn;
@@ -153,7 +153,7 @@ export function makeGiants(phone) {
       out.copy(burstAt).sub(satAt).normalize();
       out.y += 0.7;
       burstAt.y += RS * 0.12;
-      burst.update(t >= 13 ? age : -1, burstAt, RS * 0.304, out.normalize(), pix);
+      burst.update(t >= 13 && left > 0.75 ? age : -1, burstAt, RS * 0.304, out.normalize(), pix);
       crashU.uTime.value = t;
       crashU.uPix.value = pix;
       const there = this.there(t);
@@ -170,6 +170,7 @@ export function makeGiants(phone) {
       ringU.uAt.value.copy(satAt);
       ringU.uR.value = RS;
       ringU.uShow.value = there;
+      crashU.uShow.value = there * left;
     },
     dispose: () => trash.forEach((x) => x.dispose()),
   };
