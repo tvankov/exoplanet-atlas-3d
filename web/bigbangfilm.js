@@ -234,11 +234,12 @@ const WEB_VERT = `
     float age = uT - aStarAt;
     float isStar = step(aStarAt, 100.0);
     float lit = step(0.0, age) * smoothstep(0.0, 0.25, age) * isStar;
-    float flare = 1.0 + 3.0 * exp(-max(age, 0.0) * 1.6);
+    float born = step(34.9, aStarAt) * isStar; // (a late star: a brighter, bigger birth, so that it is seen from far away)
+    float flare = 1.0 + (3.0 + 3.0 * born) * exp(-max(age, 0.0) * 1.6);
     vec3 base = mix(aCol, vec3(1.0, 0.82, 0.55), uGal * aHub);
     vC = mix(base, vec3(0.62, 0.8, 1.0), lit);
     vA = min(1.6, uBase * (0.9 + 1.2 * aHub * uGal) + lit * 0.9 * flare) * uFade;
-    gl_PointSize = clamp(aSize * (1.0 + lit * (2.2 + 3.0 * exp(-max(age, 0.0) * 1.6))) * uPx * (16.0 / max(-mv.z, 0.2)), 1.0, 80.0);
+    gl_PointSize = clamp(aSize * (1.0 + lit * (2.2 + (3.0 + 5.0 * born) * exp(-max(age, 0.0) * 1.6))) * uPx * (16.0 / max(-mv.z, 0.2)), 1.0, 80.0);
     gl_Position = projectionMatrix * mv;
   }`;
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
@@ -544,6 +545,9 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
         starTimes.push(at[i]);
       }
     }
+    // while the camera pulls back, a few more stars are born, more and more rarely (an own random sequence, so that the web keeps its shape)
+    const late = mulberry32(4600000);
+    for (let i = 0; i < N_WEB; i++) if (at[i] > 1e8 && late() < (hubA[i] ? 0.05 : 0.018)) at[i] = 35 + 11 * Math.pow(late(), 1.9);
     webGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     webGeo.setAttribute("aCol", new THREE.BufferAttribute(col, 3));
     webGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
@@ -1139,6 +1143,8 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const HEART = [0.7, 1.57, 2.1, 2.53, 2.89, 3.21, 3.5, 3.77];
   const RUN = [];
   for (let at = 4.6, dt = 1.1, i = 0; at < 9.8; at += dt, dt *= 0.9, i++) RUN.push([at, i]);
+const LATE = []; // the notes of the late stars: further and further apart, softer and softer
+for (let at = 35, gap = 0.32; at < 46.2; at += gap, gap *= 1.16) LATE.push(at);
 const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
   const PENTA = [220, 261.63, 329.63, 392, 440, 523.25, 659.25, 783.99, 880, 1046.5, 1318.5, 1568];
   const LOW = [[10.6, 55], [12.2, 58.27], [13.7, 41.2], [15.0, 77.78]];
@@ -1201,6 +1207,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       }
       cueNote++;
     }
+    LATE.forEach((at, k) => crossed(prev, now, at) && bell(NOTES[5 + Math.floor(rnd() * 6)], 0.15 * (1 - (k / LATE.length) * 0.65)));
     if (prev < 33.0 && now >= 33.0) for (const f of [220, 329.63, 493.88, 659.25]) bell(f, 0.2);
   };
 
