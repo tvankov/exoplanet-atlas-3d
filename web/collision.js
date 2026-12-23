@@ -8,7 +8,8 @@ const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 // the moment of the blow; when the worlds come into the picture; when the two have become one
 export const BLOW = 17.2;
 // Jupiter is there from FROM, the body comes from COMES, and at MERGE it has gone into the planet; the Earth is a globe from EARTH
-const FROM = 12.0, COMES = 14.8, MERGE = 19.6, EARTH = 27.0;
+const FROM = 12.0, MERGE = 999, EARTH = 27.0; // (the two never become one here: the body stays stuck)
+const BODY = 0.7; // (its size against Jupiter's: a huge one)
 const BAKE_VERT = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_FRAG = `
@@ -64,6 +65,21 @@ const STONE_VERT = `
     p += normalize(away) * (0.05 * max(uAge,0.0) * (0.4 + aSeed.w)) / (1.0 + length(away)*2.0);
     vS = vec3(normalize(uPivot - p), aSeed.w);
     gl_PointSize = aSeed.z * uPix * uZoom;
+    gl_Position = vec4(p.x*2.0/uAspect, p.y*2.0, 0.0, 1.0);
+  }`;
+// the rocks the blow throws out: from the place of the blow, mostly away from the planet, tumbling and slowing
+const THROWN_VERT = `
+  uniform float uAge, uAspect, uPix, uZoom;
+  uniform vec2 uPivot;
+  attribute vec4 aSeed; // angle, speed, size, lag
+  varying vec3 vS;
+  void main(){
+    float age = max(uAge - aSeed.w, 0.0);
+    float a = aSeed.x;
+    vec2 d = vec2(cos(a), sin(a));
+    vec2 p = uPivot + (d*aSeed.y*(1.0-exp(-age*0.55)) + vec2(0.0,-0.004*age*age)) * uZoom;
+    vS = vec3(-d, fract(a*3.7 + age*(0.05+0.1*fract(aSeed.y*31.0))));
+    gl_PointSize = aSeed.z * uPix * uZoom * step(0.001, uAge - aSeed.w) * (0.6 + 0.4*min(age,1.0));
     gl_Position = vec4(p.x*2.0/uAspect, p.y*2.0, 0.0, 1.0);
   }`;
 const STONE_FRAG = `
@@ -218,7 +234,7 @@ const BALL_FRAG = `
   uniform sampler2D uRock, uLava;
   uniform vec2 uTexel;
   uniform vec3 uSun, uFill, uHit;
-  uniform float uTime, uCool, uWound, uShow, uBand;
+  uniform float uTime, uCool, uWound, uShow, uBand, uRim;
   uniform sampler2D uBandMap;
   void main(){
     vec3 n = normalize(vObj);
@@ -244,6 +260,9 @@ const BALL_FRAG = `
     float toHit = length(N-uHit)*1.05, ragged = toHit*(0.55+0.45*rock.a);
     col += uWound*(vec3(2.8,1.5,0.6)*exp(-ragged*ragged*30.0) + vec3(1.5,0.45,0.06)*exp(-ragged*ragged*4.5)*(0.3+rock.a*0.8));
     col += uWound*vec3(1.4,0.55,0.12)*exp(-pow((ragged-0.62-0.03*sin(uTime*0.4))/0.035,2.0))*0.8;
+    // where the body stands in the planet: a seam of white-hot rock, and glow running out of it
+    float seam = length(N-uHit) + (rock.a-0.6)*0.16 + 0.015*sin(uTime*2.0+rock.a*30.0);
+    col += step(0.01,uRim)*uWound*(vec3(3.2,1.7,0.6)*exp(-pow((seam-uRim)/0.06,2.0)) + vec3(1.5,0.42,0.05)*exp(-pow((seam-uRim)/0.22,2.0))*(0.4+rock.a*0.9));
     float edge = 1.0-max(dot(N,V),0.0);
     col += vec3(1.0,0.5,0.2)*pow(edge,4.0)*smoothstep(-0.35,0.45,side)*2.6;
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
@@ -310,7 +329,7 @@ export function makeCollision(renderer, phone) {
   const shell = keep(new THREE.SphereGeometry(1.26, 48, 32));
   const sunAt = new THREE.Vector3(), fill = new THREE.Vector3();
   const world = () => {
-    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uBandMap: { value: maps[3].texture } };
+    const u = { uRock: { value: maps[0].texture }, uLava: { value: maps[1].texture }, uTexel: { value: new THREE.Vector2(1 / wide, 2 / wide) }, uSun: { value: sunAt }, uFill: { value: fill }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCool: { value: 0 }, uWound: { value: 0 }, uShow: { value: 0 }, uBand: { value: 0 }, uRim: { value: 0 }, uBandMap: { value: maps[3].texture } };
     const mesh = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: BALL_FRAG, uniforms: u })));
     const air = new THREE.Mesh(shell, keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: u.uSun, uShow: u.uShow }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     mesh.add(air);
@@ -319,6 +338,7 @@ export function makeCollision(renderer, phone) {
     return { mesh, u };
   };
   const big = world(), small = world(), young = world();
+  let held = false;
   big.u.uBand.value = 1;
 
   // what is laid over the picture
@@ -361,6 +381,8 @@ export function makeCollision(renderer, phone) {
   const stoneAt = { value: new THREE.Vector2() };
   const stoneU = { uAge: age, uAspect: aspect, uPix: { value: 800 }, uZoom: { value: 1 }, uPivot: stoneAt, uShow: { value: 0 }, uLit: { value: 0 } };
   points(30, () => [(rnd() - 0.5) * 0.62, (rnd() - 0.5) * 0.95, 0.006 + 0.03 * rnd() ** 3, rnd()], STONE_VERT, stoneU);
+  const thrownU = { uAge: age, uAspect: aspect, uPix: stoneU.uPix, uZoom: zoom, uPivot: pivot, uShow: { value: 0 }, uLit: stoneU.uLit };
+  points(phone ? 120 : 190, () => [1.0 + (rnd() - 0.5) * 4.6, 0.07 + 0.6 * rnd() ** 1.6, 0.004 + 0.024 * rnd() ** 3, rnd() ** 2 * 2.6], THROWN_VERT, thrownU);
 
   const right = new THREE.Vector3(), up = new THREE.Vector3(), back = new THREE.Vector3(), axis = new THREE.Vector3(), v = new THREE.Vector3(), local = new THREE.Vector3(), turn = new THREE.Quaternion();
   const hitAt = new THREE.Vector3(), mid = new THREE.Vector2(), at = new THREE.Vector2();
@@ -415,15 +437,22 @@ export function makeCollision(renderer, phone) {
       fill.set(0, 0, 0).addScaledVector(right, -0.7).addScaledVector(up, 0.25).addScaledVector(back, 0.6).normalize();
       big.mesh.position.copy(earth);
       big.mesh.scale.setScalar(R * (0.82 + 0.18 * shown));
-      big.mesh.rotation.set(0.25, 1.9 + t * 0.045, 0.1);
-      // the small one comes from up and to the right, ever faster, and sinks into the other
-      axis.set(0, 0, 0).addScaledVector(right, 0.66).addScaledVector(up, 0.72).addScaledVector(back, 0.22).normalize();
-      const come = Math.min(1, Math.max(0, (t - COMES) / (BLOW - COMES)));
-      small.mesh.visible = small.mesh.visible && t > COMES;
-      const gap = 1.38 + 1.9 * (1 - come ** 1.7) - 0.09 * smooth(since, 0, 2.5) - 0.7 * one;
+      // the huge body is there already, just off the planet: it creeps up, strikes, pushes slowly in, and there it stays stuck
+      if (t < 15 || !held) {
+        // (its direction is set while we arrive, and then holds: it must not swing round with the camera)
+        axis.set(0, 0, 0).addScaledVector(right, 0.54).addScaledVector(up, 0.81).addScaledVector(back, 0.05).normalize();
+        held = true;
+      }
+      const come = Math.min(1, Math.max(0, (t - FROM) / (BLOW - FROM)));
+      const touch = 1 + BODY, gap = since < 0 ? touch + 0.07 * (1 - come ** 1.5) : touch - 0.52 * (1 - Math.exp(-since * 0.75));
       small.mesh.position.copy(earth).addScaledVector(axis, R * gap);
-      small.mesh.scale.setScalar(R * 0.42 * smooth(t, COMES, COMES + 0.6));
-      small.mesh.rotation.set(0.6, 4.1 + t * 0.12, 0.3);
+      small.mesh.scale.setScalar(R * BODY * shown);
+      small.mesh.rotation.set(0.6, 4.1 + Math.min(t, BLOW) * 0.09, 0.3);
+      big.mesh.rotation.set(0.25, 1.9 + (Math.min(t, BLOW) + Math.max(since, 0) * 0.15) * 0.045, 0.1);
+      // where the two surfaces cross, seen from each middle (as a chord on a ball of radius one)
+      const chord = (a2, b2) => (since > 0 && gap < touch ? Math.sqrt(Math.max(0, 2 - (2 * (a2 * a2 + gap * gap - b2 * b2)) / (2 * a2 * gap))) : 0);
+      big.u.uRim.value = chord(1, BODY);
+      small.u.uRim.value = chord(BODY, 1);
       const hurt = smooth(since, -0.05, 0.25);
       for (const [w, dirTo] of [[big, 1], [small, -1]]) {
         w.u.uTime.value = t;
@@ -437,7 +466,7 @@ export function makeCollision(renderer, phone) {
     // and lay the glow, the drops and the rubble over the picture
     draw(t, camera) {
       // (the glow and the rubble of the blow are over when the camera has gone on; the ring belongs to the Earth)
-      const near = 1 - smooth(t, BLOW + 3.6, BLOW + 5.4), ripe = this.earthThere(t);
+      const near = 1 - smooth(t, BLOW + 4.4, BLOW + 6.2), ripe = this.earthThere(t);
       if (shown * near <= 0 && ripe <= 0) return;
       aspect.value = camera.aspect;
       const since = t - BLOW, one = smooth(t, MERGE, MERGE + 1.1), move = smooth(t, MERGE + 0.4, MERGE + 4.0);
@@ -453,15 +482,17 @@ export function makeCollision(renderer, phone) {
       sheetU.uPivot.value.copy(HIT_THEN);
       sheetU.uScale.value = grow * z;
       sheetU.uOff.value.copy(at).sub(HIT_THEN);
-      sheetU.uShow.value = near * shown * smooth(since, 0, 0.12) * (1 - smooth(t, MERGE, MERGE + 1.8));
+      sheetU.uShow.value = near * shown * smooth(since, 0, 0.12) * (1 - 0.82 * smooth(since, 1.1, 3.0)) * (1 - smooth(t, MERGE, MERGE + 1.8));
       sheetU.uBright.value = 1 + 0.6 * Math.exp(-Math.max(since, 0) * 2);
       flashU.uPivot.value.copy(at).lerp(mid, one);
-      flashU.uShow.value = near * shown * ((since > 0 ? 0.3 + 1.2 * Math.exp(-since * 2.2) : 0) * (1 - 0.95 * smooth(t, MERGE, MERGE + 2.5)) + 0.45 * Math.exp(-Math.pow((t - MERGE - 0.6) / 0.6, 2)));
+      const burst = (when, much) => (since > when ? much * Math.exp(-(since - when) * 3.5) * Math.min(1, (since - when) * 14) : 0);
+      flashU.uShow.value = near * shown * (burst(0.8, 0.7) + burst(1.75, 0.55) + burst(2.8, 0.4) + (since > 0 ? 0.12 + 1.35 * Math.exp(-since * 2.2) : 0) * (1 - 0.95 * smooth(t, MERGE, MERGE + 2.5)) + 0.45 * Math.exp(-Math.pow((t - MERGE - 0.6) / 0.6, 2)));
       flashU.uWhite.value = since > 0 && since < 0.9 ? near * shown * 0.85 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
       age.value = since;
       dropU.uShow.value = near * shown * (1 - one);
       stoneAt.value.copy(at);
-      stoneU.uShow.value = near * shown * (1 - 0.6 * move) * smooth(t, COMES, COMES + 1);
+      stoneU.uShow.value = near * shown * (1 - 0.6 * move) * smooth(t, FROM, FROM + 1.5);
+      thrownU.uShow.value = near * shown;
       stoneU.uLit.value = since > 0 ? Math.exp(-since * 0.5) : 0;
       stoneU.uPix.value = orbitU.uPix.value = renderer.domElement.height;
       orbitU.uShow.value = ripe * smooth(t, EARTH + 1, EARTH + 4);
