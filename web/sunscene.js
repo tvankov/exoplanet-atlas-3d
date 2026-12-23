@@ -730,8 +730,8 @@ export function playSunScene({ lang, onNext, onMore }) {
       galaxy.home(t, home);
       const u = Math.min(1, t / 3.0);
       at.set(0, 0, 0).lerp(home, smooth(u, 0.0, 0.45)); // (our place goes to the middle first, then we fly at it)
-      const near = Math.pow(u, 1.5);
-      view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.12 / fit, near), tall ? -0.55 : -0.15);
+      const near = Math.pow(u, 2.4); // (ever faster, so that it has the speed of the dive when the picture changes)
+      view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.03 / fit, near), tall ? -0.55 : -0.15); // (deep into the arm)
       galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 2.45, 3.0), near: smooth(t, 1.5, 2.6) });
       mark.copy(home).project(galaxy.camera);
       wayX = (mark.x + 1) * 50;
@@ -748,7 +748,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     // --- the dive into our arm, between the stars and past the dust, slowing as our cloud comes up
     if (t > 2.1 && t < 5.6) {
       const out = 1 - smooth(t, 4.3, 5.5);
-      dive_.update({ travel: DIVE_LENGTH * (1 - (1 - Math.min(1, Math.max(0, (clock - 3.6) / 5.4))) ** 2.2), stars: smooth(t, 2.2, 2.85) * out, clouds: smooth(t, 2.55, 3.3) * out, blue: 1 - smooth(t, 2.6, 4.1), angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
+      dive_.update({ travel: DIVE_LENGTH * (1 - (1 - Math.min(1, Math.max(0, (clock - 3.6) / 5.4))) ** 2.6), stars: smooth(t, 2.2, 2.85) * out, clouds: smooth(t, 2.55, 3.3) * out, blue: 1 - smooth(t, 2.6, 4.1), angle: armAngle, yaw: look.yaw, pitch: look.pitch, height: renderer.domElement.height });
       renderer.render(dive_.scene, dive_.camera);
       renderer.clearDepth();
     }
