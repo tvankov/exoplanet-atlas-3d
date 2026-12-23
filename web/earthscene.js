@@ -120,7 +120,7 @@ const SHELL_VERT = `
 const CLOUD_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos, vSun, vRel, vUp;
-  uniform float uT, uCover, uShow, uStorm, uGlow, uHigh, uFull;
+  uniform float uT, uCover, uShow, uStorm, uGlow, uHigh;
   uniform vec3 uL;
   ${NOISE}
   ${UV}
@@ -135,7 +135,7 @@ const CLOUD_FRAG = `
       return;
     }
     float d = cloudAt_(m, uCover);
-    if (d < 0.004 && uFull <= 0.0) discard;
+    if (d < 0.004) discard;
     float near_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.022), uCover);
     float far_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.06), uCover);
     float fold = texture2D(uC, uvOf(m)*vec2(9.0,6.0)).g;
@@ -148,9 +148,6 @@ const CLOUD_FRAG = `
     float flash = floor(uT*7.0);
     col += uStorm*vec3(0.35,0.42,0.6)*smoothstep(0.82,0.98,noise(m*4.0 + flash*3.7))*step(0.58, noise(vec3(flash,1.0,2.0)))*d*1.6;
     float a = smoothstep(0.0, 0.9, d)*0.93*uShow*smoothstep(0.02, 0.32, facing);
-    // the clouds close all round, and tear open again in patches
-    float thr = clamp(texture2D(uC, uvOf(m)).r*1.5 - 0.25, 0.0, 1.0)*0.72;
-    a = max(a, smoothstep(thr, thr + 0.28, uFull)*0.99*smoothstep(0.0, 0.14, facing));
     gl_FragColor = vec4(col, a);
   }`;
 // curtains of rain that hang from the clouds, slanted, falling
@@ -217,7 +214,7 @@ const GLOBE_VERT = `
 const GLOBE_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos;
-  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha;
+  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha, uDusk, uDawn;
   varying vec3 vSunO;
   uniform vec3 uL, uHit;
   uniform sampler2D uDay, uNight, uSky;
@@ -305,6 +302,15 @@ const GLOBE_FRAG = `
     // the air at the edge
     vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten*0.5);
     lit += air*pow(1.0-facing, 3.0)*(1.0 + 0.5*early_*smoothstep(-0.2,0.5,sun))*(0.15 + 0.85*max(smoothstep(-0.3,0.4,sun), uMolten*0.7));
+    // the shadow of the night runs over the whole face, and the morning follows it with a golden edge
+    if (uDusk > 0.001) {
+      float x = side + (noise(n*5.0) - 0.5)*0.12;
+      float night = 1.0 - smoothstep(-0.3, 0.3, x - (uDusk*2.8 - 1.4));
+      float morning = 1.0 - smoothstep(-0.3, 0.3, x - (uDawn*2.8 - 1.4));
+      lit = mix(lit, lit*0.035, night*(1.0 - morning));
+      float edge = exp(-pow((x - (uDawn*2.8 - 1.4))/0.13, 2.0))*smoothstep(0.0, 0.12, uDawn)*(1.0 - smoothstep(0.85, 1.0, uDawn));
+      lit += vec3(1.3,0.62,0.2)*edge*(0.22 + 0.9*pow(1.0 - facing, 2.0));
+    }
     gl_FragColor = vec4(lit, uAlpha);
   }`;
 
@@ -835,7 +841,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     renderer.render(sheet, new THREE.Camera());
     renderer.setRenderTarget(before);
   }
-  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uC: { value: cloudMap.texture }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
+  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uDusk: { value: 0 }, uDawn: { value: 0 }, uC: { value: cloudMap.texture }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
   const globeMat = (uniforms, octaves, extra) => keep(new THREE.ShaderMaterial({ defines: { OCT: octaves }, vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms, ...extra }));
   const ball = keep(new THREE.SphereGeometry(1, phone ? 96 : 144, phone ? 64 : 96));
 
@@ -848,7 +854,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   halo.scale.setScalar(1.1);
   halo.renderOrder = 4;
   frame.add(halo);
-  const sky_ = { uT: { value: 0 }, uCover: { value: 0 }, uShow: { value: 0 }, uStorm: { value: 0 }, uGlow: { value: 0 }, uFull: { value: 0 }, uL, uC: { value: cloudMap.texture } };
+  const sky_ = { uT: { value: 0 }, uCover: { value: 0 }, uShow: { value: 0 }, uStorm: { value: 0 }, uGlow: { value: 0 }, uL, uC: { value: cloudMap.texture } };
   const shell = (fragmentShader, uniforms, size, order, extra) => {
     const m = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: SHELL_VERT, fragmentShader, uniforms, transparent: true, depthWrite: false, ...extra })));
     m.scale.setScalar(size);
@@ -1046,12 +1052,15 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       haloU.uShow.value = earthU.uAlpha.value;
       // the weather of the young world
       sky_.uT.value = e;
-      const veil = smooth(t, 33.4, 35.1) * (1 - smooth(t, 35.9, 39)); // (behind it the young world becomes today's)
-      sky_.uFull.value = veil;
-      sky_.uCover.value = THREE.MathUtils.lerp(cloudAt(s), 1, veil);
+      sky_.uCover.value = cloudAt(s);
+      // night falls over the young world, and with the next sunrise it is today's
+      const dusk = smooth(t, 33.5, 35.3), dawn = smooth(t, 35.7, 38.4);
+      earthU.uDusk.value = dusk;
+      earthU.uDawn.value = dawn;
+      haloU.uShow.value *= 1 - 0.85 * dusk * (1 - dawn);
       sky_.uStorm.value = stormAt(s);
       sky_.uGlow.value = moltenAt(s);
-      sky_.uShow.value = Math.max(smooth(t, 11.4, 13.4) * (1 - smooth(t, 35.2, 35.8)), veil);
+      sky_.uShow.value = smooth(t, 11.4, 13.4) * (1 - smooth(t, 33.0, 34.2));
       const under = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
       clouds.visible = veils.visible = sky_.uShow.value > 0.001 && !under;
 
