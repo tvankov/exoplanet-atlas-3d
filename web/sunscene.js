@@ -460,7 +460,9 @@ const SLOW = 0;
 // comes as before.
 const FLY_AT = 27.6, FLY = 18, TURN_AT = 28.0; // (the flight out and back; and the moment the turning starts)
 const FLY_ALL = FLY, RAMP = 1.5, HOLD = 0.92;
-const ramped = (x) => (x <= 0 ? 0 : x >= RAMP ? x - RAMP / 2 : RAMP * ((x / RAMP) ** 3 - (x / RAMP) ** 4 / 2));
+const soft = (x, over) => (x <= 0 ? 0 : x >= over ? x - over / 2 : over * ((x / over) ** 3 - (x / over) ** 4 / 2));
+const ramped = (x) => soft(x, RAMP);
+const SOFT = 4.5; // (so long the turning takes to get going, and to stop)
 const beforeFlight = (clock) => {
   const s = clock - DIVE * smooth(clock, 0, 8);
   return s - SLOW * smooth(s, 10.5, 19.5);
@@ -993,8 +995,9 @@ export function playSunScene({ lang, onNext, onMore }) {
     const h = points[i + 1][0] - points[i][0], u = (x - points[i][0]) / h, u2 = u * u, u3 = u2 * u;
     return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
   };
-  const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [28, 0.2], [32, -0.2], [45, -0.5]]);
-  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.24], [25.5, 0.3], [32, 0.36], [45, 0.42]]);
+  // (by the eye's own time, which does not slow during the flight: else its pace would break twice)
+  const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [30, 0.1], [36, -0.2], [62, -0.3]]);
+  const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.24], [25.5, 0.3], [36, 0.33], [46, 0.36], [62, 0.42]]);
   const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
   const ease = (a, b, x) => {
     const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -1050,7 +1053,7 @@ export function playSunScene({ lang, onNext, onMore }) {
         mesh.scale.setScalar((clumps.radius(w, t) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
         uniforms.uHeat.value = w.rocky ? 1 : 0;
         mesh.visible = form > 0.001;
-        mesh.rotation.y = t * (x.air ? 0.12 : 0.35) + w.at;
+        mesh.rotation.y = beforeFlight(clock) * (x.air ? 0.12 : 0.35) + w.at;
         if (x.air) x.air.material.uniforms.uShow.value = 0.7 * form; // (a hot glow round it)
         if (x.ring) {
           x.ring.position.copy(mesh.position);
@@ -1097,28 +1100,30 @@ export function playSunScene({ lang, onNext, onMore }) {
       const size = WORLDS[2].size, globe = size * 1.25, RJ = WORLDS[4].size * 1.25;
       // how far off each thing is seen
       const atSun = 0.3 / (narrow * 0.56), atJ = RJ / (narrow * 0.7), atS = (WORLDS[5].size * 2.5) / narrow, atE = globe / (narrow * 0.66);
-      const farAt = curve([[3, Math.log(all * 9)], [4.6, Math.log(all * 3.4)], [6.4, Math.log(all * 1.25)], [9.6, Math.log(atSun * 1.08)], [11.4, Math.log(atSun * 0.96)], [15, Math.log(atJ * 1.12)], [18.5, Math.log(atJ)], [21.5, Math.log(atJ * 0.93)], [25.5, Math.log(atS)], [27.5, Math.log(atS * 0.94)], [31.5, Math.log(atE * 1.04)], [45, Math.log(atE * 0.93)]]);
+      const farAt = curve([[3, Math.log(all * 9)], [4.6, Math.log(all * 3.4)], [6.4, Math.log(all * 1.25)], [9.6, Math.log(atSun * 1.08)], [11.4, Math.log(atSun * 0.96)], [15, Math.log(atJ * 1.12)], [18.5, Math.log(atJ)], [21.5, Math.log(atJ * 0.93)], [25.5, Math.log(atS)], [27.6, Math.log(atS * 0.95)], [30, Math.log(atS * 0.95)]]); // (from there on the flight has it)
       // where it looks: from one station on to the next
       const toJ = ease(10.6, 14.8, t), toS = ease(20.6, 26.4, t);
       let toE = 0;
       at.set(0, 0, 0).lerp(places[4], toJ).lerp(places[5], toS);
       // (on a long way it draws back a little, so that the way is seen)
-      let far = Math.exp(farAt(t)) * (1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS));
+      const own = beforeFlight(clock); // (the eye's own time)
+      let far = Math.exp(farAt(own)) * (1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS));
       // round the system: out from Saturn until the whole of it lies there, and down again to the Earth
-      const flown = beforeFlight(clock) - FLY_AT;
+      const flown = own - FLY_AT;
       if (flown > 0) {
         const u = Math.min(1, flown / FLY);
         const out = ease(0.14, 0.55, u), outFar = ease(0, 0.38, u), back = ease(0.48, 0.9, u), backFar = ease(0.56, 1, u);
         at.lerp(mark2.set(0, 0, 0), out).lerp(earthAt, back);
         const wide = Math.log(all * 0.66);
         far = Math.exp(Math.log(far) + (wide - Math.log(far)) * outFar);
-        far = Math.exp(Math.log(far) + (Math.log(atE) - Math.log(far)) * backFar) * (1 - 0.07 * smooth(t, 30.5, 45));
+        far = Math.exp(Math.log(far) + (Math.log(atE) - Math.log(far)) * backFar) * (1 - 0.07 * smooth(own, 45, 62));
         toE = back;
       }
       // one whole turn about it all, without a halt, so that at the end the Earth lies as before
-      const turned = Math.min(1, Math.max(0, (beforeFlight(clock) - TURN_AT) / (FLY_AT + FLY - TURN_AT)));
-      const spin = 2 * Math.PI * (turned - (0.45 * Math.sin(2 * Math.PI * turned)) / (2 * Math.PI));
-      view(at, roundAt(t) + spin + look.yaw, tiltAt(t) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
+      // (it gathers pace softly and comes to rest softly)
+      const whole = FLY_AT + FLY - TURN_AT - SOFT;
+      const spin = 2 * Math.PI * (soft(own - TURN_AT, SOFT) - soft(own - TURN_AT - whole, SOFT)) / whole;
+      view(at, roundAt(own) + spin + look.yaw, tiltAt(own) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
       // at the end the Earth stands above the buttons
       if (toE > 0) {
         stop.set(0, 0, 0).addScaledVector(up, -0.16 * far * narrow * toE);
