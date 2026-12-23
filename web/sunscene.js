@@ -11,6 +11,7 @@ import { makeDive, DIVE_LENGTH } from "./divefield.js";
 import { makeImpacts } from "./impacts.js";
 import { makeClumps } from "./clumps.js";
 import { makeSun } from "./sunball.js";
+import { makeCollision } from "./collision.js";
 
 const TEXT = {
   de: {
@@ -1040,13 +1041,22 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.render(sky, camera);
     }
 
+    // the great blow, seen close: it lies over everything else
+    if (hero.alpha(t) > 0) {
+      const auto = renderer.autoClear;
+      renderer.autoClear = false;
+      hero.draw(t, innerWidth / innerHeight);
+      renderer.autoClear = auto;
+    }
+
     mark.copy(earthAt).project(camera);
     here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
     const dark = 0.7 * smooth(t, 0.7, 1.5) * (1 - smooth(t, 1.8, 2.5));
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
-    const seeing = t >= 11.5 && t < 13.0 ? 4 : t >= 13.6 && t < 15.1 ? 5 : t >= 16.0 && t < 19.4 ? 2 : t >= 23.6 && t < END_AT ? 2 : -1;
+    let seeing = t >= 11.5 && t < 13.0 ? 4 : t >= 13.6 && t < 15.1 ? 5 : t >= 16.0 && t < 19.4 ? 2 : t >= 23.6 && t < END_AT ? 2 : -1;
+    if (hero.alpha(t) > 0.3) seeing = -1;
     if (seeing >= 0 && t > 3.3) {
       const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
       if (here.textContent !== name) here.textContent = name;
@@ -1068,7 +1078,10 @@ export function playSunScene({ lang, onNext, onMore }) {
     endBox.classList.toggle("st-on", t >= END_AT);
     skip.style.display = t >= END_AT ? "none" : "";
   };
+  // the great blow is worked out piece by piece while the scene begins
+  const hero = makeCollision(renderer, phone);
   // (the shaders are made ready now, so that there is no halt when the flight ends)
+  hero.work(0);
   renderer.compile(sky, camera);
   renderer.compile(paint, flat);
   renderer.compile(dive_.scene, dive_.camera);
@@ -1088,6 +1101,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (!api.hold) t = sceneTime((clock += dt));
+    hero.work(t < 6 ? 1 : 2);
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);
@@ -1122,6 +1136,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       impacts.dispose();
       clumps.dispose();
       young.dispose();
+      hero.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
