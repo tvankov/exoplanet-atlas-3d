@@ -148,7 +148,7 @@ const VOLUME_FRAG = `
           float bend = (noise(w * 4.0 + 7.0) - 0.5) * 2.4;
           float arm = pow(0.5 + 0.5 * cos(phase + bend), 2.5);
           float flat_ = exp(-abs(p.y) / (0.022 + 0.05 * exp(-r * r * 12.0)));
-          float fall = smoothstep(1.45, 0.45, r);
+          float fall = smoothstep(1.45, 0.45, r) * (1.0 - 0.3 * smoothstep(0.7, 1.1, r));
           float gas = flat_ * fall * (0.1 + arm * 1.5) * smoothstep(0.3, 0.8, clouds);
           glow += mix(vec3(0.06, 0.18, 0.75), vec3(0.35, 0.65, 1.0), smoothstep(0.5, 0.8, clouds)) * gas * 7.0 * veil;
           glow += vec3(0.75, 0.25, 0.85) * flat_ * fall * arm * pow(noise(w * 17.0 + 31.0), 7.0) * 55.0 * veil; // (nurseries of new stars)
@@ -195,6 +195,21 @@ const STAR_VERT = `
       vC *= 0.07 * (1.0 - smoothstep(12.4, 14.6, uT));
       gl_PointSize = min(0.17 * big_, 90.0);
     }
+    gl_Position = projectionMatrix * mv;
+  }`;
+// fine stars far out along the arms, where the gas reaches further than the stars of the two galaxies; they come when the arms have formed
+const OUTER_VERT = `
+  uniform float uT, uRot, uH;
+  attribute float aSize, aSeed;
+  attribute vec3 aCol;
+  varying vec3 vC;
+  void main() {
+    // position: radius, angle, height; each drifts out into its place
+    float born = smoothstep(17.4, 20.4, uT - aSeed * 1.2);
+    float R = position.x * mix(0.82, 1.0, born), A = position.y + uRot - (1.0 - born) * 0.5;
+    vec4 mv = modelViewMatrix * vec4(cos(A) * R, position.z, sin(A) * R, 1.0);
+    vC = aCol * born;
+    gl_PointSize = clamp(aSize * 1.1 * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.0, 9.0);
     gl_Position = projectionMatrix * mv;
   }`;
 const STAR_FRAG = `
@@ -517,6 +532,23 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2)).replace(/SLOW_AT/g, SLOW.toFixed(2)).replace(/FOLD_ROT/g, ((FOLD - 16) * 0.09).toFixed(3));
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  // the fine outer stars
+  const many = phone ? 5000 : 10000;
+  const far_ = { position: new Float32Array(many * 3), aSize: new Float32Array(many), aSeed: new Float32Array(many), aCol: new Float32Array(many * 3) };
+  for (let i = 0; i < many; i++) {
+    const R = 0.62 + rnd() ** 1.3 * 0.82, th = -K * Math.log(R) + (i % 2 ? Math.PI : 0) + gauss() * 0.3;
+    const pick = rnd(), col = pick < 0.5 ? [0.45, 0.62, 1] : pick < 0.82 ? [0.68, 0.45, 1] : [0.92, 0.95, 1];
+    const light = (rnd() < 0.012 ? 0.9 : 0.14 + rnd() * rnd() * 0.42) * (phone ? 1.2 : 0.85) * (1 - 0.6 * smooth(R, 1.05, 1.45));
+    far_.position.set([R, th, gauss() * 0.022], i * 3);
+    far_.aSize[i] = 0.006 + rnd() * 0.008;
+    far_.aSeed[i] = rnd();
+    far_.aCol.set(col.map((c) => c * light), i * 3);
+  }
+  const outerGeo = new THREE.BufferGeometry();
+  for (const [name, arr] of Object.entries(far_)) outerGeo.setAttribute(name, new THREE.BufferAttribute(arr, arr.length / many));
+  const outerMat = new THREE.ShaderMaterial({ vertexShader: OUTER_VERT, fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const outer = new THREE.Points(outerGeo, outerMat);
+  outer.frustumCulled = false;
   const gasMat = starMat.clone();
   Object.assign(gasMat.uniforms, { uT: T, uRot: rot, uH: H });
   gasMat.uniforms.uGas.value = 1;
@@ -532,6 +564,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   points.frustumCulled = false;
   const sky = new THREE.Scene();
   sky.add(points);
+  sky.add(outer);
   const gas = new THREE.Points(gasGeo, gasMat);
   gas.frustumCulled = false;
   sky.add(gas);
@@ -736,7 +769,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     if (sound) sound.master.gain.setTargetAtTime(0, sound.ac.currentTime, 0.25);
     then?.();
     setTimeout(() => {
-      for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat, gasGeo, gasMat]) x.dispose();
+      for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat, gasGeo, gasMat, outerGeo, outerMat]) x.dispose();
       clouds.dispose();
       lastStar.dispose();
       renderer.dispose();
