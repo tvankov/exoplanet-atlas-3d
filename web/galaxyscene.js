@@ -39,8 +39,14 @@ const WORD_AT = [
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
 const SIM_FROM = 8; // from then on gravity moves the stars
-const FOLD = 13.8; // the tails are widest: from here on they are wound into the spiral
-const MERGE = 15.1; // the small one goes into the middle of the large one
+const SLOW = 12.8; // from here gravity is slowly put to rest (over two seconds)
+const FOLD = 13.8; // where its clock stops: the tails are widest, and they are wound into the spiral
+const gravityClock = (t) => {
+  if (t <= SLOW) return t;
+  const u = Math.min(1, (t - SLOW) / 2);
+  return SLOW + 2 * (u - u * u * u + 0.5 * u * u * u * u);
+};
+const MERGE = 15.6; // the small one goes into the middle of the large one
 const END_AT = 22.6;
 const K = 2.6; // how tightly the arms are wound
 
@@ -51,10 +57,10 @@ const PATH = [
   [0, -0.53, 1.43, -0.36],
   [5, -0.59, 1.36, -0.24],
   [8, -0.5, 1.07, -0.13],
-  [10.4, -0.3, 0.69, -0.08],
-  [11.9, 0.26, 0.12, 0.24],
-  [13.1, -0.66, -0.34, -0.1],
-  [14.2, -0.46, -0.18, -0.34],
+  [10.2, -0.3, 0.69, -0.08],
+  [12.0, 0.26, 0.12, 0.24],
+  [13.6, -0.62, -0.32, -0.1],
+  [14.6, -0.38, -0.16, -0.26],
   [MERGE, 0.04, 0, 0],
   [30, 0, 0, 0],
 ];
@@ -158,13 +164,15 @@ const STAR_VERT = `
     vec3 pos = position;
     // winding into the spiral, from the inside out: from where the star is when the tails are widest (there gravity is left to rest), turning on,
     // the short way to its place
-    float f = smoothstep(FOLD_AT + aEnd.x * 1.3, FOLD_AT + 3.4 + aEnd.x * 2.0, uT);
+    float f = smoothstep(14.8 + aEnd.x * 1.2, 17.8 + aEnd.x * 1.7, uT);
     float r0 = length(pos.xz), a0 = atan(pos.z, pos.x);
-    float rest = max(uT - FOLD_AT, 0.0);
+    // as gravity is slowly put to rest, the turning is taken over here, and it dies down gently
+    float w = 1.0 / (r0 + 0.45), x = max(uT - SLOW_AT, 0.0), v = min(x * 0.5, 1.0);
+    float spun = w * (2.0 * (v * v * v - 0.5 * v * v * v * v) + 2.2 * (1.0 - exp(-max(x - 2.0, 0.0) / 2.2)));
     float a1 = aEnd.y + FOLD_ROT;
-    float da = mod(a1 - a0 + 3.14159, 6.28318) - 3.14159;
+    float da = mod(a1 - a0 - w * 3.2 + 3.14159, 6.28318) - 3.14159;
     float R = mix(r0, aEnd.x, f);
-    float A = a0 + da * f + rest * 0.3 / (r0 + 0.5) * (1.0 - f) + (uRot - FOLD_ROT) * f;
+    float A = a0 + spun + da * f + (w * 3.2 - spun) * f + (uRot - FOLD_ROT) * f;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     float born = smoothstep(8.2, 10.8, uT - aSeed * 0.8);
     float flare = 1.0 + 0.25 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0));
@@ -174,7 +182,7 @@ const STAR_VERT = `
     gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, 12.0);
     if (uGas > 0.5) {
       // a few of them carry a soft cloud of gas with them
-      vC *= 0.07 * (1.0 - smoothstep(12.6, FOLD_AT + 0.4, uT));
+      vC *= 0.07 * (1.0 - smoothstep(12.4, 14.6, uT));
       gl_PointSize = min(0.17 * big_, 90.0);
     }
     gl_Position = projectionMatrix * mv;
@@ -222,7 +230,8 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-// sound, made here: a wide drone that rises while they gather, a soft blow at the first pass, a long rumble and a chord when they become one
+// sound, made here: one soft sheet of sound that goes with the picture. A warm chord for the first stars, a deeper one that swells as they are
+// drawn together, a broad low rush that grows as the two galaxies come close, and a bright quiet chord once it has become one. No bells, no bang.
 function makeSound() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -230,51 +239,76 @@ function makeSound() {
   const master = ac.createGain();
   master.gain.value = 0.8;
   master.connect(ac.destination);
-  const tone = (freq, at, dur, level, type = "sine", to = freq, attack = 0.4) => {
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    const t0 = ac.currentTime + at;
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t0);
-    o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(level, t0 + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(master);
-    o.start(t0);
-    o.stop(t0 + dur + 0.05);
+  const start = ac.currentTime;
+  // a large room: the sound rings on in it
+  const echo = ac.createBuffer(2, Math.floor(ac.sampleRate * 3.2), ac.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = echo.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+  }
+  const room = ac.createConvolver();
+  room.buffer = echo;
+  const wet = ac.createGain();
+  wet.gain.value = 0.5;
+  room.connect(wet).connect(master);
+  const soft = ac.createGain();
+  soft.connect(master);
+  soft.connect(room);
+  // a chord whose loudness goes through the given moments [second, loudness]; every note twice, a little apart, so that it lives
+  const chord = (notes, curve, type = "sine") => {
+    const swell = ac.createGain();
+    swell.gain.setValueAtTime(0, start);
+    for (const [at, level] of curve) swell.gain.linearRampToValueAtTime(level, start + at);
+    swell.connect(soft);
+    const end = curve[curve.length - 1][0];
+    notes.forEach((f, i) => {
+      for (const apart of [-4, 4]) {
+        const o = ac.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = apart + i;
+        const g = ac.createGain();
+        g.gain.value = 0.5 / (1 + i * 0.35);
+        o.connect(g).connect(swell);
+        o.start(start);
+        o.stop(start + end + 0.1);
+      }
+    });
   };
-  const buffer = ac.createBuffer(1, ac.sampleRate * 7, ac.sampleRate);
+  chord([130.8, 196, 261.6, 329.6], [[0.3, 0], [3.5, 0.11], [6, 0.09], [11, 0]]); // the first stars
+  chord([65.4, 98, 146.8, 220], [[3.5, 0], [10, 0.2], [14, 0.14], [18, 0]], "triangle"); // drawn together
+  chord([130.8, 196, 261.6, 329.6, 392, 587.3], [[14, 0], [19.5, 0.12], [28, 0.09], [40, 0]]); // one galaxy
+  // the rush of the meeting: deep noise, led by how near the two are (see follow)
+  const buffer = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0, last = 0; i < data.length; i++) {
     last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
     data[i] = last * 3.5;
   }
-  const rumble = (at, level, high, dur) => {
-    const src = ac.createBufferSource();
-    src.buffer = buffer;
-    const low = ac.createBiquadFilter();
-    low.type = "lowpass";
-    const swell = ac.createGain();
-    const t0 = ac.currentTime + at;
-    low.frequency.setValueAtTime(high, t0);
-    low.frequency.exponentialRampToValueAtTime(80, t0 + dur * 0.7);
-    swell.gain.setValueAtTime(0.0001, ac.currentTime);
-    swell.gain.setValueAtTime(0.0001, t0);
-    swell.gain.exponentialRampToValueAtTime(level, t0 + 0.05);
-    swell.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(low).connect(swell).connect(master);
-    src.start(t0);
-    src.stop(t0 + dur + 0.1);
+  for (let i = 0; i < 4000; i++) data[data.length - 4000 + i] *= 1 - i / 4000; // (the loop without a click)
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const low = ac.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 90;
+  const rush = ac.createGain();
+  rush.gain.value = 0;
+  src.connect(low).connect(rush).connect(soft);
+  src.start();
+  const deep = ac.createOscillator();
+  deep.frequency.value = 43;
+  const depth = ac.createGain();
+  depth.gain.value = 0;
+  deep.connect(depth).connect(soft);
+  deep.start();
+  const follow = (near) => {
+    const now = ac.currentTime;
+    rush.gain.setTargetAtTime(0.9 * near * near, now, 0.35);
+    low.frequency.setTargetAtTime(90 + 620 * near, now, 0.35);
+    depth.gain.setTargetAtTime(0.22 * near, now, 0.35);
   };
-  tone(49, 0, MERGE - 0.4, 0.22, "sine", 98, 3);
-  tone(73.4, 2, MERGE - 2.6, 0.1, "triangle", 147, 4);
-  [1.0, 1.9, 2.7, 3.6, 4.4].forEach((at, i) => tone(523 * 2 ** (i / 6), at, 2.0, 0.035, "sine", 523 * 2 ** (i / 6), 0.02));
-  rumble(11.8, 0.5, 700, 2.6);
-  tone(70, MERGE, 4.5, 0.6, "sine", 24, 0.03);
-  rumble(MERGE, 1.1, 2400, 6);
-  [196, 293.7, 392, 493.9, 587.3].forEach((f, i) => tone(f, MERGE + 2.4 + i * 0.25, 9, 0.06, "sine", f, 1.2));
-  return { ac, master };
+  return { ac, master, follow };
 }
 
 let playing = false;
@@ -421,7 +455,8 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
       const i = stars[n], from = places[n];
       const R = end[from * 3];
       let th = end[from * 3 + 1];
-      const now = Math.atan2(bag.position[i * 3 + 2], bag.position[i * 3]);
+      const x = bag.position[i * 3], z = bag.position[i * 3 + 2];
+      const now = Math.atan2(z, x) + 3.2 / (Math.hypot(x, z) + 0.45); // (where its turning will have carried it)
       if (Math.cos(th + turned - now) < 0) th += Math.PI; // (the other arm is nearer)
       bag.aEnd.set([R, th, end[from * 3 + 2]], i * 3);
       bag.aCol.set(col.subarray(from * 3, from * 3 + 3), i * 3);
@@ -431,13 +466,14 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     folded = true;
   };
   const gravity = (t) => {
-    if (!folded && t >= FOLD) {
+    const clock = gravityClock(t);
+    if (!folded && clock >= FOLD - 0.001) {
       if (sim > FOLD) reset();
       advance(FOLD);
       place();
       fold();
     }
-    const to = Math.min(FOLD, Math.max(SIM_FROM, t));
+    const to = Math.min(FOLD, Math.max(SIM_FROM, clock));
     if (to < sim - DT) reset();
     const before = sim;
     advance(to);
@@ -455,7 +491,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const small = vec();
   const T = { value: 0 }, rot = { value: 0 }, H = { value: 800 };
   const centreOfStar = { value: new THREE.Vector2(0.5, 0.57) };
-  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2)).replace(/FOLD_AT/g, FOLD.toFixed(2)).replace(/FOLD_ROT/g, ((FOLD - 16) * 0.09).toFixed(3));
+  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2)).replace(/SLOW_AT/g, SLOW.toFixed(2)).replace(/FOLD_ROT/g, ((FOLD - 16) * 0.09).toFixed(3));
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   const gasMat = starMat.clone();
@@ -578,15 +614,15 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     T.value = t;
     move();
     gravity(t);
+    // how near the two are: it leads the rush of the sound
+    sound?.follow(smooth(t, 8.5, 12) * (1 - smooth(t, 13, 17)) * Math.max(0.25, 1 - small.value.length() / 1.6));
     rot.value = (t - 16) * 0.09;
     const tall = innerWidth < innerHeight;
     const aspect = innerWidth / innerHeight;
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     const fit = Math.max(3.8, 0.94 / (half * Math.min(1, aspect))); // (the whole disk within the screen, aslant on a phone)
-    const far = fit * (1.2 - 0.42 * smooth(t, 7.4, 11.2) + 0.42 * smooth(t, 12.0, 13.8) - 0.2 * smooth(t, 15.0, 19.5));
-    const since = t - MERGE;
-    const shake = since > 0 ? Math.exp(-since * 2.2) * 0.008 : 0;
-    const tilt = 0.34 + 0.5 * smooth(t, 13, 20) + look.pitch + Math.sin(t * 53) * shake;
+    const far = fit * (1.2 - 0.36 * smooth(t, 6.0, 11.8) + 0.36 * smooth(t, 10.8, 16.4) - 0.2 * smooth(t, 14.5, 21.5));
+    const tilt = 0.34 + 0.5 * smooth(t, 11.5, 21) + look.pitch;
     const round = 0.3 + t * 0.035 + look.yaw;
     const u = volMat.uniforms;
     u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
