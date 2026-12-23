@@ -490,7 +490,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-film button{font:inherit;color:#fff;background:rgba(20,26,40,.55);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.5em 1em;cursor:pointer;backdrop-filter:blur(6px)}
     .bb-film button:hover{background:rgba(60,76,110,.7)}
     .bb-film{touch-action:none}
-    .bb-film canvas.bb-title{position:absolute;inset:auto 0 calc(max(88px,env(safe-area-inset-bottom) + 82px)) 0;width:100%;height:260px;pointer-events:none}
+    .bb-film canvas.bb-title{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     .bb-film .bb-text{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .bb-drag{position:absolute;left:0;right:0;top:max(70px,calc(env(safe-area-inset-top) + 56px));text-align:center;font-size:14px;letter-spacing:.06em;color:#cfe3ff;text-shadow:0 0 12px #000;opacity:0;transition:opacity .8s;pointer-events:none}
     .bb-drag.bb-on{opacity:.9}
@@ -1025,6 +1025,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     px.value = pixelRatio * (h / 900) * (phone ? 1.15 : 1);
   };
   window.addEventListener("resize", resize);
+  title.resize(); // (now it is on the page and can find the time line)
   window.addEventListener("resize", title.resize);
   resize();
 
