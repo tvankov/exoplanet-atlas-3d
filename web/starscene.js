@@ -38,7 +38,7 @@ const WORD_AT = [
 const IGNITE = 16;
 const END_AT = 23.4; // the buttons come
 
-const CSS = `
+export const CSS = `
 .st-scene{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;transition:opacity .9s;animation:st-in .8s ease both}
 .st-scene.st-out{opacity:0;pointer-events:none}
 @keyframes st-in{from{opacity:0}}

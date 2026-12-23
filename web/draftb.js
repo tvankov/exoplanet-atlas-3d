@@ -40,7 +40,7 @@ const TEXT = {
 const STATIONS = [
   ["bang", "film"],
   ["stars", "scene:stars"],
-  ["galaxies", "path:galaxies"],
+  ["galaxies", "scene:galaxies"],
   ["sun", "view:solar"],
   ["earth", "explore"],
   ["future", "find:andromeda-collision"],
@@ -106,6 +106,7 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
       // a moving scene over the first screen; the lesson only for who asks for it
       return import("./starscene.js").then((m) => m.playStarScene({ lang, onNext: refresh, onMore: () => close("path:birth") }));
     }
+    if (where === "scene:galaxies") return import("./galaxyscene.js").then((m) => m.playGalaxyScene({ lang, onNext: refresh, onMore: () => close("path:galaxies") }));
     close(where);
   };
 
