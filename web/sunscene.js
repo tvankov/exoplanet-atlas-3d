@@ -1111,14 +1111,14 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown, calm);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
       const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t), goneS = giants.there(t); // (how far the globes have taken the gathering worlds' place)
-      clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS, left);
+      clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS, left, !story);
       for (const [i, g] of [[2, gone], [4, goneJ], [5, goneS]]) {
         worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
         if (worlds[i].air) worlds[i].air.visible = g < 0.5;
       }
       bits.forEach((b, i) => {
         const w = rocky[b.n].w, left = b.hit - live; // seconds until it strikes
-        const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
+        const show = !story && left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
         const come = Math.min(1, left / 4.5);
         placeOf(w, t, dummy.position);
         const swing = b.a + left * 0.4;
@@ -1132,7 +1132,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       });
       rocks.instanceMatrix.needsUpdate = true;
       lineMat.opacity = 0.2 * smooth(calm, 0.6, 1); // (no tidy orbits yet, only when all has cleared)
-      impacts.update(live, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)) * left, placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
+      impacts.update(live, renderer.domElement.height, story ? 0 : smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
 
       // the camera: one calm journey from the young disk to the Sun, on to Jupiter and Saturn, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)

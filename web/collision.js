@@ -498,6 +498,7 @@ export function makeCollision(renderer, phone) {
     // (the scene "Erde" takes these two on: the young Earth and the body that struck Jupiter)
     young,
     small,
+    lend: () => Object.assign(world(), {}), // (one more globe of this rock, for the pieces of the Moon)
     get ready() {
       return part >= maps.length;
     },
@@ -589,7 +590,7 @@ export function makeCollision(renderer, phone) {
       if (mine >= 0.999) young.mesh.visible = false;
       small.mesh.visible = false;
       flare.visible = flare.visible && calm < 0.3;
-      debris.mesh.visible = debris.mesh.visible && calm < 0.55;
+      debris.mesh.visible = false; // (no rocks may hang before our planet; settle() serves only the scene "Erde")
     },
     // and lay the glow and the rubble over the picture
     draw(t, camera) {

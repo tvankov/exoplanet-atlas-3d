@@ -52,7 +52,10 @@ const HIT = 5.0; // Theia strikes
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
 const END_AT = 45.0;
 const LEAD = 5.0; // (so long the young system clears before the story of the Moon begins)
-const WORD_AT = [[6.4, 10.8], [13.2, 17.6], [20.2, 24.6], [27.2, 31.8], [40.4, 44.9]];
+// the Moon is put together: small moons grow in the ring of rubble and fall into the greatest, one after the other (at these moments)
+const MERGES = [8.6, 9.4, 10.1, 10.8, 11.5, 12.2];
+const PIECES = [0.111, 0.122, 0.133, 0.144, 0.155, 0.166], SEED_MOON = 0.144; // (together they make the Moon: 0.27)
+const WORD_AT = [[6.4, 12.6], [13.2, 17.6], [20.2, 24.6], [27.2, 31.8], [40.4, 44.9]];
 
 const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 
@@ -170,7 +173,7 @@ const HALO_FRAG = `
 const MOON_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos;
-  uniform float uForm, uHot;
+  uniform float uForm, uHot, uAlpha;
   uniform vec3 uL;
   uniform sampler2D uMoon;
   ${NOISE}
@@ -185,7 +188,7 @@ const MOON_FRAG = `
     float crack = 1.0 - abs(fbm(n*7.0)*2.0 - 1.0);
     col += uHot*vec3(1.2,0.4,0.06)*smoothstep(0.82,0.98,crack)*1.4;
     col += vec3(1.3,0.55,0.1)*(1.0 - smoothstep(0.0, 0.09, left))*(1.0 - step(0.999, uForm));
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, uAlpha);
   }`;
 
 const RAIN_VERT = `
@@ -404,6 +407,7 @@ function makeSound() {
   blow(HIT, 1.35, 4.4);
   blow(HIT + 0.7, 0.4, 2);
   chord([146.8, 220, 293.7], [[7, 0], [9.5, 0.09], [11.5, 0.05], [13, 0]]);
+  MERGES.forEach((at, i) => blow(at, 0.22 + 0.06 * i, 1.3)); // (every small moon that falls in)
   // rain and thunder
   noise(white, "highpass", 2400, swell([[11.5, 0], [14, 0.055], [18, 0.05], [20.5, 0]]), 11.5, 20.5);
   noise(white, "bandpass", 900, swell([[12, 0], [14.5, 0.05], [18, 0.035], [20, 0]]), 12, 20);
@@ -453,8 +457,8 @@ const SPLASH_VERT = `
     vec3 p = mix(from, ring, out_);
     p += normalize(uHit + spray*0.8 + uSide*0.5)*sin(out_*3.14159)*(0.35 + 0.9*aSeed.z*aSeed.z);
     if (length(p) < 1.08) p = normalize(p)*1.08;
-    float go = smoothstep(3.0 + aSeed.z*2.4, 4.6 + aSeed.z*2.4, uAge);
-    p = mix(p, uMoon + spray*0.17, go);
+    float go = smoothstep(2.8 + aSeed.z*3.8, 4.6 + aSeed.z*3.8, uAge);
+    p = mix(p, uMoon + spray*0.13, go);
     vec4 mv = modelViewMatrix*vec4(p, 1.0);
     float heat = exp(-max(age,0.0)*0.42);
     vec3 col = mix(vec3(0.5,0.07,0.01), vec3(1.0,0.38,0.04), smoothstep(0.1,0.55,heat));
@@ -517,9 +521,10 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   // the glowing Earth and the body that strikes it are those of the scene "Sonne" (collision.js), with their own rock and lava
   let young = null, body = null;
 
-  const moonU = { uForm: { value: 0 }, uHot: { value: 1 }, uL, uMoon: moonMap };
-  const moon = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: GLOBE_VERT, fragmentShader: MOON_FRAG, uniforms: moonU })));
-  moon.scale.setScalar(0.27); // (truly 0.27 of the Earth across)
+  const moonU = { uForm: { value: 1 }, uHot: { value: 0 }, uAlpha: { value: 0 }, uL, uMoon: moonMap };
+  const moon = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: GLOBE_VERT, fragmentShader: MOON_FRAG, uniforms: moonU, transparent: true })));
+  moon.renderOrder = 3;
+  let core = null, pieces = [];
   frame.add(moon);
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const quadGeo = keep(new THREE.PlaneGeometry(1, 1));
@@ -563,7 +568,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, COUNT);
   rocks.frustumCulled = false;
   frame.add(rocks);
-  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.008 + rnd() ** 4 * 0.06, spin: rnd() * 6, lag: rnd() * 0.5, join: 7.6 + rnd() * 3.0 }));
+  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.008 + rnd() ** 4 * 0.06, spin: rnd() * 6, lag: rnd() * 0.5, join: 8.0 + rnd() * 3.4 }));
 
   const burst = makeBurst(phone ? { fire: 70, smoke: 80, sparks: 0, long: 5 } : { fire: 110, smoke: 120, sparks: 0, long: 5 }, 29);
   sky.add(burst.points);
@@ -619,7 +624,11 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   return {
     words: tx.words,
     texts: tx,
-    borrow: (hero) => ({ young, small: body } = hero),
+    borrow(hero) {
+      ({ young, small: body } = hero);
+      core = hero.lend(); // (the growing Moon and its pieces are of the same glowing rock)
+      pieces = MERGES.map(() => hero.lend());
+    },
     END: END_AT + LEAD,
     sound: makeSound,
     // e: seconds since the scene began. The camera of the Sun's last picture (eye, at, up) is taken and led on to our planet
@@ -687,10 +696,10 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       body.mesh.visible = age < 0.9 && e > 1.5;
       if (body.mesh.visible) {
         const come = Math.min(1, Math.max(0, (t + 3.5) / (HIT + 3.5)));
-        const gap = age < 0 ? 1.53 + 3.4 * (1 - come ** 2) : 1.53 - 1.25 * (1 - Math.exp(-age * 3.2));
+        const gap = age < 0 ? 1.38 + 3.4 * (1 - come ** 2) : 1.38 - 1.12 * (1 - Math.exp(-age * 3.2));
         from.copy(hitDir).addScaledVector(aside, -0.55 * (1 - come) ** 1.5).normalize();
         frame.localToWorld(body.mesh.position.copy(from).multiplyScalar(gap));
-        body.mesh.scale.setScalar(R * 0.53 * smooth(e, 1.5, 3) * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (about as large as Mars: 0.53; it goes under in the Earth)
+        body.mesh.scale.setScalar(R * 0.38 * smooth(e, 1.5, 3) * (1 - 0.6 * smooth(age, 0.25, 0.9))); // (smaller than Mars would be, so that the Earth stays the great one; it goes under)
         body.mesh.rotation.set(0.6 + e * 0.2, 4 + e * 0.3, 0.3);
         body.u.uTime.value = e;
         body.u.uShow.value = 1;
@@ -707,33 +716,73 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       blowGlow.u.uShow.value = age > 0 ? 1.5 * Math.exp(-age * 1.5) * smooth(age, 0, 0.08) : 0.5 * smooth(t, HIT - 1, HIT);
       flash.style.opacity = age > 0 && age < 2 ? 0.95 * Math.exp(-age * 4.5) * smooth(age, 0, 0.05) : 0;
 
-      // the Moon, and what makes it
+      // the Moon: a ring of glowing rubble, small moons that grow in it and fall into one another, and at last the grey Moon
       const aspect = innerWidth / innerHeight;
       moonAt.set(aspect > 1 ? -1.75 : -0.8, aspect > 1 ? 1.0 : 1.52, -0.35).applyAxisAngle(Y, Math.max(-0.3, (t - 9) * 0.004));
-      const form = smooth(t, 8.2, 11.6);
-      moon.visible = form > 0.001 && (t < DIVE_IN + 1 || t >= DIVE_OUT - 1);
-      moon.position.copy(moonAt).multiplyScalar(1 + 0.12 * smooth(t, 12, 40)); // (it has moved away ever since)
+      const turn = 1.95 + 0.27 * (t - 7.5), leave = smooth(t, 12.5, 16);
+      const inRing = (angle, r, out) => out.set(Math.cos(angle) * r, 0, Math.sin(angle) * r).applyQuaternion(tilt);
+      let volume = SEED_MOON ** 3, knock = 0;
+      MERGES.forEach((m, i) => {
+        volume += PIECES[i] ** 3 * smooth(t, m - 0.08, m + 0.3);
+        if (t > m) knock += Math.exp(-(t - m) * 5) * smooth(t, m, m + 0.05);
+      });
+      const size = Math.cbrt(volume) * smooth(t, 7.2, 8.2);
+      inRing(turn, 1.75, p).lerp(q.copy(moonAt).multiplyScalar(1 + 0.12 * smooth(t, 12, 40)), leave);
+      const grey = smooth(t, 13, 16.5), away = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
+      const swell = 1 + 0.12 * knock; // (it shudders at every blow)
+      moon.visible = grey > 0.001 && !away;
+      moon.position.copy(p);
+      moon.scale.setScalar(size * 1.012);
       moon.rotation.y = 1.2 + e * 0.02;
-      moonU.uForm.value = form;
-      moonU.uHot.value = 1 - smooth(t, 11, 17);
-      moonGlow.mesh.position.copy(moon.position);
-      moonGlow.u.uShow.value = 0.9 * smooth(t, 7.6, 9.5) * (1 - smooth(t, 11.5, 15));
-      splash.visible = age > 0 && age < 8.2;
+      moonU.uAlpha.value = grey;
+      const lay = (w, at, sx, sy, sz, spin) => {
+        frame.localToWorld(w.mesh.position.copy(at));
+        w.mesh.scale.set(sx, sy, sz).multiplyScalar(R);
+        w.mesh.rotation.set(spin * 0.7, spin, spin * 0.4);
+        w.u.uTime.value = e;
+        w.u.uShow.value = 1;
+        w.u.uRim.value = 0;
+      };
+      // (lumpy at first, a ball when it is large)
+      const lumpy = 0.16 * (1 - smooth(t, 10, 12.6));
+      core.mesh.visible = size > 0.001 && grey < 0.999;
+      if (core.mesh.visible) {
+        lay(core, p, size * (1 + lumpy) * swell, size * (1 - lumpy) * swell, size * swell, e * 0.5);
+        core.u.uCool.value = smooth(t, 12, 15);
+        core.u.uWound.value = Math.min(1, 0.7 * knock);
+        core.u.uHit.value.set(0.4, 0.5, 0.75).normalize();
+      }
+      pieces.forEach((w, i) => {
+        const m = MERGES[i], near = smooth(t, m - 2.1, m);
+        w.mesh.visible = t > 6.6 + i * 0.25 && t < m;
+        if (!w.mesh.visible) return;
+        const gap = [1.0, -1.15, 1.8, -0.75, 2.5, -1.9][i] * (1 - near * near);
+        inRing(turn + gap, 1.75 + [0.4, -0.3, 0.2, -0.4, 0.45, -0.15][i] * (1 - near), from);
+        const s = PIECES[i] * smooth(t, 6.6 + i * 0.25, 7.8 + i * 0.3);
+        lay(w, from, s * 1.25, s * 0.8, s, e * (0.9 + 0.2 * i) + i * 2);
+        w.u.uCool.value = 0;
+        w.u.uWound.value = 0.5 * smooth(t, m - 0.5, m); // (torn open by the pull just before it strikes)
+        w.u.uHit.value.copy(side.copy(p).sub(from).normalize()).applyQuaternion(frame.quaternion);
+      });
+      moonGlow.mesh.position.copy(p);
+      moonGlow.u.uShow.value = 0.35 * smooth(t, 7.2, 8.5) * (1 - smooth(t, 12.5, 15)) + 0.9 * knock;
+      splash.visible = age > 0 && age < 8.4;
       splashU.uAge.value = age;
       splashU.uH.value = renderer.domElement.height;
-      splashU.uMoon.value.copy(moonAt);
-      rocks.visible = age > 0 && t < 11.6;
+      splashU.uMoon.value.copy(p);
+      rocks.visible = age > 0 && t < 12.4;
       if (rocks.visible) {
         for (let i = 0; i < COUNT; i++) {
           const b = bits[i];
           const out = smooth(age, b.lag * 0.4, 1.1 + b.lag); // (from the wound into the ring)
           const a = b.a + age * 0.75 / b.r ** 1.5;
-          p.set(Math.cos(a) * b.r, b.high, Math.sin(a) * b.r).applyQuaternion(tilt);
-          p.lerpVectors(q.copy(hitAt), p, out);
-          if (out < 1) p.setLength(Math.max(p.length(), 1.12)); // (round the Earth, not through it)
-          const go = smooth(t, b.join - 1.1, b.join);
-          if (go > 0) p.lerp(q.copy(moonAt).addScaledVector(side.set(Math.sin(b.spin * 5), Math.cos(b.spin * 7), Math.sin(b.spin * 3)), 0.19), go);
-          dummy.position.copy(p);
+          const rock = inRing(a, b.r, from);
+          rock.y += b.high;
+          rock.lerpVectors(q.copy(hitAt), rock, out);
+          if (out < 1) rock.setLength(Math.max(rock.length(), 1.12)); // (round the Earth, not through it)
+          const go = smooth(t, b.join - 0.4, b.join + 1.1);
+          if (go > 0) rock.lerp(q.copy(p).addScaledVector(side.set(Math.sin(b.spin * 5), Math.cos(b.spin * 7), Math.sin(b.spin * 3)), size * 0.5), go);
+          dummy.position.copy(rock);
           dummy.rotation.set(e * 0.7 + b.spin, e * 0.5 + b.spin, 0);
           dummy.scale.setScalar(go >= 0.999 ? 0 : b.size * smooth(age, 0, 0.3) * (1 - 0.6 * go));
           dummy.updateMatrix();
