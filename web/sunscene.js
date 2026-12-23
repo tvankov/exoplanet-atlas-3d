@@ -515,7 +515,11 @@ export function playSunScene({ lang, onNext, onMore }) {
   const worlds = WORLDS.map((w) => {
     const uniforms = { uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = map)));
-    if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => ((uniforms.uClouds.value = map), (uniforms.uCloudy.value = 1))));
+    if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
+      map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
+      uniforms.uClouds.value = map;
+      uniforms.uCloudy.value = 1;
+    }));
     const mesh = new THREE.Mesh(keep(new THREE.SphereGeometry(w.size, 72, 48)), keep(new THREE.ShaderMaterial({ vertexShader: WORLD_VERT, fragmentShader: BALL_FRAG, uniforms })));
     sky.add(mesh);
     const out = { w, mesh, uniforms };
