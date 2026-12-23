@@ -316,6 +316,96 @@ const FIRE_FRAG = `
     }
     gl_FragColor = vec4(col, 1.0);
   }`;
+// 5. the young galaxies in the knots of the web: blue gas (soft puffs from a made-up picture), dense clusters of young stars and a few bright
+// ones with a cross of rays (artistic, after artists' pictures of early galaxies)
+const NEB_VERT = `
+  attribute vec3 aCol; attribute float aSize, aAt, aSeed;
+  uniform float uT, uH, uMax, uA;
+  varying vec3 vC; varying float vA, vSeed;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float dist = -mv.z;
+    vA = uA * smoothstep(0.0, 3.0, uT - aAt) * smoothstep(2.0, 9.0, dist);
+    vC = aCol; vSeed = aSeed;
+    gl_PointSize = vA > 0.004 ? min(uMax, aSize * uH * 0.5 * projectionMatrix[1][1] / max(dist, 0.5)) : 0.0;
+    gl_Position = vA > 0.004 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
+  }`;
+const NEB_FRAG = `
+  precision mediump float;
+  uniform sampler2D uMap; uniform highp float uT;
+  varying vec3 vC; varying float vA, vSeed;
+  void main() {
+    float an = vSeed * 6.2831 + uT * 0.04 * (vSeed - 0.5);
+    vec2 q = mat2(cos(an), sin(an), -sin(an), cos(an)) * (gl_PointCoord - 0.5);
+    if (dot(q, q) > 0.25) discard;
+    vec2 cell = vec2(step(0.5, fract(vSeed * 7.0)), step(0.5, fract(vSeed * 13.0)));
+    float d = texture2D(uMap, (q + 0.5 + cell) * 0.5).r;
+    gl_FragColor = vec4(vC * d * vA, 1.0);
+  }`;
+const GLINT_VERT = `
+  attribute vec3 aCol; attribute float aSize, aAt;
+  uniform float uT, uH, uMax, uA;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float age = uT - aAt;
+    vA = uA * step(0.0, age) * smoothstep(0.0, 0.3, age) * smoothstep(1.0, 5.0, -mv.z);
+    vC = aCol;
+    gl_PointSize = clamp(aSize * (1.0 + 1.4 * exp(-max(age, 0.0) * 1.5)) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 3.0, uMax);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const GLINT_FRAG = `
+  precision mediump float;
+  varying vec3 vC; varying float vA;
+  void main() {
+    vec2 q = gl_PointCoord - 0.5;
+    float r = length(q);
+    float core = exp(-r * r / 0.004) + 0.35 * exp(-r * r / 0.035);
+    float rays = (exp(-abs(q.x) / 0.008) * exp(-abs(q.y) / 0.14) + exp(-abs(q.y) / 0.008) * exp(-abs(q.x) / 0.14)) * 0.8;
+    float v = (core + rays) * smoothstep(0.5, 0.35, r);
+    gl_FragColor = vec4(mix(vC, vec3(1.0), core * 0.6) * v * vA, 1.0);
+  }`;
+// four soft, ragged puffs of gas in one picture (2 x 2), made from noise
+function cloudTexture() {
+  const S = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = S * 2;
+  const g = c.getContext("2d");
+  const img = g.createImageData(S * 2, S * 2);
+  const r = mulberry32(90125);
+  const grid = Float32Array.from({ length: 64 * 64 }, () => r());
+  const at = (x, y) => grid[((y & 63) << 6) | (x & 63)];
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    return (at(xi, yi) * (1 - fx) + at(xi + 1, yi) * fx) * (1 - fy) + (at(xi, yi + 1) * (1 - fx) + at(xi + 1, yi + 1) * fx) * fy;
+  };
+  const fbm = (x, y) => {
+    let v = 0, a = 0.5;
+    for (let k = 0; k < 5; k++, a *= 0.5, x *= 2.03, y *= 2.03) v += a * noise(x, y);
+    return v;
+  };
+  for (let y = 0; y < S * 2; y++) {
+    for (let x = 0; x < S * 2; x++) {
+      const u = (x % S) / S - 0.5, w = (y % S) / S - 0.5;
+      const ox = (x < S ? 0 : 17) + (y < S ? 0 : 31);
+      const wx = fbm(u * 5 + ox, w * 5), wy = fbm(u * 5 + ox + 9, w * 5 + 4);
+      const n = fbm(u * 6 + wx * 3 + ox, w * 6 + wy * 3);
+      const rad = Math.hypot(u, w) * 2 + (wx - 0.5) * 0.7;
+      const fall = Math.max(0, 1 - rad);
+      const v = Math.max(0, n - 0.3) * 2.4 * fall * fall * (1.6 - 0.6 * fall);
+      const i = (y * S * 2 + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.min(255, v * 255);
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.flipY = false;
+  return tex;
+}
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
 const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const GLOW_FRAG = `
@@ -595,11 +685,15 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   const N_WEB = phone ? 4000 : 16000;
   const webGeo = new THREE.BufferGeometry();
   const starTimes = [];
+  let webHubs = [];
+  let webThreads = [];
   const hub0 = new THREE.Vector3();
   {
     const hubs = Array.from({ length: 15 }, () => sphereDir(new THREE.Vector3()).multiplyScalar(5 + rnd() * 19));
     hub0.copy(hubs[0]);
     const threads = [];
+    webHubs = hubs;
+    webThreads = threads;
     for (let i = 0; i < 24; i++) {
       const a = hubs[Math.floor(rnd() * hubs.length)];
       let b = hubs[Math.floor(rnd() * hubs.length)];
@@ -789,6 +883,83 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   web.frustumCulled = false;
   web.renderOrder = 4;
   scene.add(web);
+
+  // ---- the young galaxies: one large one where the camera looks (three lumps, one of them reddish) and a smaller one in every knot
+  const galaxyTex = cloudTexture();
+  const nebU = { uT: T, uH: { value: 800 }, uMax: { value: phone ? 230 : 480 }, uA: { value: 0 }, uMap: { value: galaxyTex } };
+  const starU = { uT: T, uH: nebU.uH, uMax: { value: phone ? 60 : 110 }, uA: nebU.uA };
+  const addMat = (vertexShader, fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
+  const nebula = (() => {
+    const rr = mulberry32(777001);
+    const gauss = () => (rr() + rr() + rr() - 1.5) / 1.1;
+    const bag = () => ({ position: [], aCol: [], aSize: [], aAt: [], aSeed: [] });
+    const puffs = bag(), dust = bag(), glints = bag();
+    const put = (b, v, col, size, at) => {
+      b.position.push(v.x, v.y, v.z);
+      b.aCol.push(...col);
+      b.aSize.push(size);
+      b.aAt.push(at);
+      b.aSeed.push(rr());
+    };
+    const BLUE = [[0.05, 0.2, 0.62], [0.04, 0.36, 0.72], [0.12, 0.14, 0.5], [0.1, 0.5, 0.75]];
+    const P = new THREE.Vector3();
+    const Q = new THREE.Vector3();
+    // a lump: gas around it, a cluster of young stars in it, a few bright stars with rays
+    const lump = (centre, radius, born, warm, nPuff, nStar, nGlint, bright = 1) => {
+      for (let i = 0; i < nPuff; i++) {
+        P.set(gauss(), gauss() * 0.8, gauss()).multiplyScalar(radius * 1.15).add(centre);
+        const col = warm && rr() < 0.7 ? [0.42, 0.17, 0.16] : BLUE[Math.floor(rr() * BLUE.length)];
+        put(puffs, P, col.map((x) => x * bright), radius * (0.9 + rr() * 1.5), born + rr() * 3);
+      }
+      put(puffs, centre, (warm ? [0.4, 0.2, 0.18] : [0.14, 0.4, 0.66]).map((x) => x * bright), radius * 1.3, born);
+      for (let i = 0; i < nStar; i++) {
+        const tight = rr() < 0.55 ? 0.42 : 1;
+        P.set(gauss(), gauss() * 0.8, gauss()).multiplyScalar(radius * tight).add(centre);
+        const k = rr();
+        const col = k < 0.1 ? [1, 0.82, 0.45] : warm && k < 0.45 ? [1, 0.62, 0.5] : k < 0.55 ? [0.55, 0.75, 1] : [0.92, 0.96, 1];
+        put(dust, P, col, 0.035 + rr() * rr() * 0.14, born + Math.pow(rr(), 1.5) * 9);
+      }
+      for (let i = 0; i < nGlint; i++) {
+        P.set(gauss(), gauss() * 0.8, gauss()).multiplyScalar(radius * 0.5).add(centre);
+        put(glints, P, rr() < 0.25 ? [1, 0.8, 0.45] : [0.65, 0.82, 1], 0.45 + rr() * 0.75, born + 0.6 + rr() * 7);
+      }
+    };
+    const k = phone ? 0.42 : 1;
+    const n = (x) => Math.max(1, Math.round(x * k));
+    // the large one, laid out as the camera sees it at the start of the pull-back
+    const turned = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.82);
+    lump(turned(0.2, -1.2, 0), 1.9, 29.2, false, n(34), n(2200), n(18), 0.72);
+    lump(turned(-0.9, 2.9, -0.5), 1.25, 30.6, true, n(14), n(800), n(6), 0.85);
+    lump(turned(2.6, 1.4, 0.4), 1.05, 31.8, false, n(12), n(650), n(6), 0.8);
+    for (let i = 0; i < n(34); i++) {
+      // wisps between and around the lumps
+      const a = rr() * 6.2831;
+      P.copy(turned(Math.cos(a) * (2 + rr() * 2.4) + 0.3, Math.sin(a) * (2 + rr() * 2.2) + 0.4, gauss() * 1.5));
+      put(puffs, P, BLUE[Math.floor(rr() * BLUE.length)].map((x) => x * 0.5), 1.8 + rr() * 2.6, 30 + rr() * 5);
+    }
+    // one in every knot of the web
+    webHubs.forEach((h, i) => lump(h, 1.0 + rr() * 0.9, 31 + rr() * 8, i % 6 === 2, n(13), n(260), n(3), 1.2));
+    // thin gas along the threads, so that the knots are joined
+    for (let i = 0; i < n(420); i++) {
+      webThreads[Math.floor(rr() * webThreads.length)].getPoint(rr(), Q);
+      P.set(gauss(), gauss(), gauss()).multiplyScalar(0.6).add(Q);
+      put(puffs, P, BLUE[Math.floor(rr() * BLUE.length)].map((x) => x * 0.34), 1.3 + rr() * 2.2, 33 + rr() * 7);
+    }
+    const geo = (b) => {
+      const gm = new THREE.BufferGeometry();
+      for (const [name, data] of Object.entries(b)) gm.setAttribute(name, new THREE.Float32BufferAttribute(data, name === "position" || name === "aCol" ? 3 : 1));
+      return gm;
+    };
+    const make = (b, mat, order) => {
+      const o = new THREE.Points(geo(b), mat);
+      o.frustumCulled = false;
+      o.renderOrder = order;
+      o.visible = false;
+      scene.add(o);
+      return o;
+    };
+    return [make(puffs, addMat(NEB_VERT, NEB_FRAG, nebU), 3.5), make(dust, addMat(GLINT_VERT, GLINT_FRAG, { ...starU, uMax: { value: phone ? 14 : 24 } }), 4.5), make(glints, addMat(GLINT_VERT, GLINT_FRAG, starU), 4.6)];
+  })();
   const noteTimes = starTimes.filter((_, i) => i % Math.max(1, Math.floor(starTimes.length / 34)) === 0);
 
   const resize = () => {
@@ -1466,6 +1637,12 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       webU.uFade.value = GALAXY_END ? 1 - smooth(35.6, 37.6, t) : 1;
     }
     web.visible = webOn;
+    const nebOn = !GALAXY_END && t > 29;
+    for (const o of nebula) o.visible = nebOn;
+    if (nebOn) {
+      nebU.uA.value = smooth(29, 32, t);
+      nebU.uH.value = renderer.domElement.height;
+    }
     const galOn = GALAXY_END && t > 34.6;
     galGroup.visible = galOn;
     fieldPts.visible = galOn;
@@ -1670,6 +1847,11 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       window.removeEventListener("pagehide", leave);
       stopMem();
       for (const o of [infGeo, debGeo, plaGeo, cloudGeo, ligGeo, webGeo, glowGeo, oursGeo, fieldGeo, sunGeo]) o.dispose();
+      for (const o of nebula) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+      galaxyTex.dispose();
       for (const m of [fire, inf, deb, pla, cloud, lig, web, glow, galPts, fieldPts, sunPts]) m.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
