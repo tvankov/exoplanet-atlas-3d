@@ -34,7 +34,7 @@ const TEXT = {
 const WORD_AT = [
   [0.8, 5.0],
   [5.4, 10.0],
-  [10.6, 14.6],
+  [10.6, 15.4],
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
 const MERGE = 15.1; // the small one goes into the middle of the large one
@@ -49,9 +49,9 @@ const PATH = [
   [5, 1.5, 0.75, -0.6],
   [8, 1.0, 0.85, -0.2],
   [10.4, 0.62, 0.62, 0.2],
-  [11.9, 0.06, 0.06, 0.2],
-  [13.1, -0.55, -0.6, -0.1],
-  [14.2, -0.3, -0.26, -0.3],
+  [11.9, 0.26, 0.12, 0.24],
+  [13.1, -0.66, -0.34, -0.1],
+  [14.2, -0.46, -0.18, -0.34],
   [MERGE, 0.04, 0, 0],
   [30, 0, 0, 0],
 ];
@@ -104,7 +104,7 @@ const VOLUME_FRAG = `
     vec3 rd = normalize(uFwd + uRight * ndc.x * uLens.x + uUp * ndc.y * uLens.y);
     vec3 col = vec3(0.0);
     float T = 1.0;
-    float form = smoothstep(14.6, 18.6, uT);
+    float form = smoothstep(15.2, 19.0, uT);
     float hit = uT - MERGE_AT;
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
     float disc = b * b - (c0 - 6.0);
@@ -137,16 +137,37 @@ const VOLUME_FRAG = `
           }
           float two = smoothstep(6.5, 9.8, uT);
           vec3 da = p, db = p - uB;
-          float one = smoothstep(0.05, 0.6, length(uB));
+          float one = smoothstep(0.02, 0.3, length(uB));
+          float calm = 1.0 - 0.4 * smoothstep(10.4, 11.8, uT) - 0.3 * exp(-pow((uT - 11.9) / 0.7, 2.0));
           float big_ = exp(-(dot(da.xz, da.xz) + da.y * da.y * 14.0) * 5.5), little = exp(-(dot(db.xz, db.xz) + db.y * db.y * 8.0) * 16.0) * one;
           vec3 twisted = vec3(turn(da.xz, K_ARMS * log(max(length(da.xz), 0.05)) - uT * 0.3), da.y);
           float arms = smoothstep(0.35, 0.75, noise(twisted * 6.0) * 0.6 + noise(twisted * 15.0) * 0.4);
-          glow += two * (1.0 - form) * (vec3(0.16, 0.42, 1.0) * big_ * (0.25 + arms * arms * 3.0) * 3.6 + vec3(0.62, 0.3, 1.0) * little * (0.3 + pow(noise(db * 13.0), 3.0) * 4.0) * 4.5
-                  + vec3(1.0, 0.95, 0.95) * (exp(-dot(da, da) * 90.0) + exp(-dot(db, db) * 140.0) * one) * 2.6);
+          glow += two * (1.0 - form) * (vec3(0.16, 0.42, 1.0) * big_ * calm * (0.25 + arms * arms * 3.0) * 3.6 + vec3(0.62, 0.3, 1.0) * little * (0.3 + pow(noise(db * 13.0), 3.0) * 4.0) * 4.5
+                  + vec3(1.0, 0.95, 0.95) * (exp(-dot(da, da) * 90.0) + exp(-dot(db, db) * 140.0) * one) * 2.6 * calm * calm);
+          // the two long tails that the meeting flings out, clumpy with young stars
+          if (uT > 11.4 && uT < 17.0) {
+            vec3 d = p - uB * 0.5;
+            float rr = length(d.xz);
+            float s = (rr - 0.1) / (1.55 * smoothstep(11.4, 14.0, uT) + 0.05);
+            if (s > 0.0 && s < 1.15) {
+              float lumps = noise(d * 9.0 + 4.0) * 0.6 + noise(d * 21.0) * 0.4;
+              float on = smoothstep(11.4, 12.6, uT) * (1.0 - smoothstep(15.2, 16.8, uT)) * smoothstep(0.0, 0.12, s) * (1.0 - smoothstep(0.7, 1.15, s));
+              for (int k = 0; k < 2; k++) {
+                float side = float(k);
+                float off = (mod(atan(d.z, d.x) - (TAIL_AT + side * 3.14159 + s * 2.3 + (uT - 12.0) * 0.22) + 3.14159, 6.28318) - 3.14159) * rr;
+                off += (lumps - 0.5) * 0.14;
+                float wide = 0.055 + 0.1 * s, lift = mix(0.28, -0.22, side) * s * s;
+                float dy = d.y - lift;
+                float dens = exp(-(off * off + dy * dy * 1.8) / (wide * wide));
+                vec3 tone_ = mix(vec3(0.2, 0.5, 1.0), vec3(0.72, 0.3, 1.0), side);
+                glow += (tone_ * (0.35 + smoothstep(0.35, 0.75, lumps) * 2.2) + vec3(0.9, 0.95, 1.0) * pow(lumps, 7.0) * 26.0) * dens * on * 4.2;
+              }
+            }
+          }
           // the first pass: gas is pressed together between them and lights up
           vec3 dm = p - uB * 0.5;
           float pass_ = exp(-pow((uT - 12.0) / 0.75, 2.0));
-          glow += mix(vec3(0.35, 0.6, 1.0), vec3(0.95, 0.5, 1.0), noise(dm * 7.0)) * pass_ * exp(-dot(dm, dm) * 9.0) * pow(noise(dm * 11.0 + uT * 0.4), 3.0) * 14.0;
+          glow += mix(vec3(0.35, 0.6, 1.0), vec3(0.95, 0.5, 1.0), noise(dm * 7.0)) * pass_ * exp(-dot(dm, dm) * 9.0) * pow(noise(dm * 11.0 + uT * 0.4), 5.0) * 16.0;
           glow += (vec3(0.04, 0.12, 0.5) * smoke * (1.0 - 0.75 * smoothstep(6.0, 11.0, uT)) * 1.3
                  + mix(vec3(0.1, 0.3, 1.0), vec3(0.45, 0.7, 1.0), wisp) * near * smoothstep(0.3, 0.75, wisp) * 1.5) * (1.0 - form);
         }
@@ -167,11 +188,11 @@ const VOLUME_FRAG = `
           dust = flat_ * fall * pow(0.5 + 0.5 * cos(phase + bend + 1.5), 5.0) * smoothstep(0.35, 0.75, noise(w * 14.0 + 3.0)) * smoothstep(0.08, 0.3, r) * 26.0 * form;
         }
         // where the two meet: gas is pressed together and a ring of young stars runs outward
-        if (hit > 0.0 && hit < 3.2) {
+        if (hit > 0.0 && hit < 1.9) {
           float ring = (r - hit * 0.55 - (noise(vec3(p.xz * 4.0, 2.0)) - 0.5) * 0.25) / (0.05 + hit * 0.04);
           if (abs(ring) < 2.5) {
             float knots = noise(p * 14.0 / (0.7 + hit * 0.4));
-            glow += mix(vec3(0.2, 0.5, 1.0), vec3(0.9, 0.96, 1.0), knots) * exp(-ring * ring - abs(p.y) * 9.0) * (0.25 + pow(knots, 5.0) * 9.0) * exp(-hit * 0.8) * 9.0;
+            glow += mix(vec3(0.2, 0.5, 1.0), vec3(0.9, 0.96, 1.0), knots) * exp(-ring * ring - abs(p.y) * 9.0) * (0.25 + pow(knots, 5.0) * 9.0) * exp(-hit * 0.8) * (1.0 - smoothstep(0.9, 1.9, hit)) * 9.0;
           }
         }
         col += T * glow * dt;
@@ -218,9 +239,18 @@ const STAR_VERT = `
     }
     float thrown = smoothstep(11.6, 13.0, uT) * (1.0 - smoothstep(15.6, 17.6, uT));
     float wild = fract(aSeed * 17.0);
-    pos += normalize(vec3(cos(aSeed * 91.0), sin(aSeed * 53.0) * 0.25, sin(aSeed * 91.0))) * thrown * wild * wild * 0.55;
+    pos += normalize(vec3(cos(aSeed * 91.0), sin(aSeed * 53.0) * 0.25, sin(aSeed * 91.0))) * thrown * wild * wild * 0.3;
+    if (fract(aSeed * 19.0) < 0.5) {
+      float s = fract(aSeed * 29.0);
+      float an = TAIL_AT + small_ * 3.14159 + s * 2.3 + (uT - 12.0) * 0.22;
+      float rr_ = 0.1 + s * 1.55 * smoothstep(11.4, 14.0, uT);
+      float wide = 0.04 + 0.09 * s;
+      vec3 spread = vec3(fract(aSeed * 37.0) + fract(aSeed * 41.0) - 1.0, fract(aSeed * 43.0) + fract(aSeed * 47.0) - 1.0, fract(aSeed * 53.0) + fract(aSeed * 59.0) - 1.0);
+      vec3 tail = uB * 0.5 + vec3(cos(an) * rr_, mix(0.28, -0.22, small_) * s * s, sin(an) * rr_) + spread * wide * vec3(1.3, 0.6, 1.3);
+      pos = mix(pos, tail, smoothstep(11.3 + s * 0.5, 12.4 + s * 1.3, uT));
+    }
     // winding into the spiral, from the inside out
-    float f = smoothstep(14.4 + aEnd.x * 1.2, 16.8 + aEnd.x * 1.7, uT);
+    float f = smoothstep(15.2 + aEnd.x * 1.2, 17.4 + aEnd.x * 1.6, uT);
     float r0 = length(pos.xz), a0 = atan(pos.z, pos.x);
     float a1 = aEnd.y + uRot;
     float da = mod(a1 - a0 + 3.14159, 6.28318) - 3.14159;
@@ -229,9 +259,9 @@ const STAR_VERT = `
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     vec3 tint = mix(vec3(1.0), vec3(1.25, 0.65, 1.15), small_ * gathered * (1.0 - f));
     float born = smoothstep(0.0, 0.7, uT - 0.5 - aId * 0.42 - aSeed * 0.8);
-    float flare = 1.0 + 1.2 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0)) + 0.5 * exp(-pow((uT - 11.9) / 0.5, 2.0));
+    float flare = 1.0 + 1.2 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0)) + 0.3 * exp(-pow((uT - 11.9) / 0.5, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = aCol * tint * born * uDim * mix(mix(1.7, 0.6, smoothstep(10.8, 12.0, uT)), 1.0, f) * mix(1.0, flare, step(0.8, fract(aSeed * 3.0))) * mix(1.0, 0.75, f);
+    vC = aCol * tint * born * uDim * mix(mix(1.7, 0.6, smoothstep(10.8, 12.0, uT)), 1.0, f) * (1.0 - 0.45 * exp(-pow((uT - 11.9) / 0.7, 2.0))) * mix(1.0, 1.7, step(fract(aSeed * 19.0), 0.5) * smoothstep(12.0, 13.0, uT) * (1.0 - f)) * mix(1.0, flare, step(0.8, fract(aSeed * 3.0))) * mix(1.0, 0.75, f);
     gl_PointSize = clamp(aSize * mix(1.35, 1.0, f) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.0, 12.0);
     gl_Position = projectionMatrix * mv;
   }`;
@@ -406,7 +436,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const small = vec();
   const T = { value: 0 }, rot = { value: 0 }, H = { value: 800 };
   const centreOfStar = { value: new THREE.Vector2(0.5, 0.57) };
-  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2));
+  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/TAIL_AT/g, "0.60").replace(/K_ARMS/g, K.toFixed(2));
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uC: centres, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uC: centres, uB: small, uTrail: trail }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -526,7 +556,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     const aspect = innerWidth / innerHeight;
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     const fit = Math.max(3.8, 0.94 / (half * Math.min(1, aspect))); // (the whole disk within the screen, aslant on a phone)
-    const far = fit * (1.22 - 0.22 * smooth(t, 13.5, 19.5));
+    const far = fit * (1.2 - 0.42 * smooth(t, 9.4, 11.6) + 0.42 * smooth(t, 12.0, 13.8) - 0.2 * smooth(t, 15.0, 19.5));
     const since = t - MERGE;
     const shake = since > 0 ? Math.exp(-since * 2.2) * 0.008 : 0;
     const tilt = 0.34 + 0.5 * smooth(t, 13, 20) + look.pitch + Math.sin(t * 53) * shake;
