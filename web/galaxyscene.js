@@ -461,16 +461,29 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     const stars = byDistance((i) => far[i]);
     const places = byDistance((i) => bag.aEnd[i * 3]);
     const end = bag.aEnd.slice(), col = bag.aCol.slice(), turned = (FOLD - 16) * 0.09;
+    // which of the two arms: the nearer one where it can be, but each arm gets exactly half of the stars that stay outside (the golden ones go
+    // to the middle), or one loop of the spiral would be left empty
+    const want = new Float32Array(count), group = [];
+    const share = () => {
+      group.sort((a, b) => want[b] - want[a]);
+      group.forEach((i, n) => {
+        const R = bag.aEnd[i * 3], arm = n < group.length / 2 ? 1 : -1;
+        if (Math.cos(bag.aEnd[i * 3 + 1] + K * Math.log(R)) * arm < 0) bag.aEnd[i * 3 + 1] += Math.PI;
+      });
+      group.length = 0;
+    };
     for (let n = 0; n < count; n++) {
       const i = stars[n], from = places[n];
-      const R = end[from * 3];
-      let th = end[from * 3 + 1];
+      const R = end[from * 3], th = end[from * 3 + 1];
       const x = bag.position[i * 3], z = bag.position[i * 3 + 2];
       const now = Math.atan2(z, x) + 3.2 / (Math.hypot(x, z) + 0.45); // (where its turning will have carried it)
-      if (Math.cos(th + turned - now) < 0) th += Math.PI; // (the other arm is nearer)
+      want[i] = Math.cos(turned - K * Math.log(R) - now); // (how much nearer the one arm is than the other)
       bag.aEnd.set([R, th, end[from * 3 + 2]], i * 3);
       bag.aCol.set(col.subarray(from * 3, from * 3 + 3), i * 3);
+      if (!own[i]) group.push(i);
+      if (group.length === 120) share();
     }
+    share();
     starGeo.attributes.aEnd.needsUpdate = true;
     starGeo.attributes.aCol.needsUpdate = true;
     folded = true;
