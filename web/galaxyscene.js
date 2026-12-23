@@ -105,6 +105,10 @@ const VOLUME_FRAG = `
     vec3 col = vec3(0.0);
     float T = 1.0;
     float form = smoothstep(15.2, 19.0, uT);
+    float veil = smoothstep(17.8, 21.5, uT); // the gas of the arms: only when the stars have drawn them
+    // the middle: it stays bright from the meeting on, warm with the golden stars at first, then whiter
+    float core = smoothstep(13.6, 15.2, uT) * (1.0 + 0.5 * exp(-pow((uT - MERGE_AT) / 0.9, 2.0)));
+    vec3 warm = mix(vec3(1.0, 0.84, 0.6), vec3(1.0, 0.94, 0.9), smoothstep(16.5, 21.0, uT));
     float hit = uT - MERGE_AT;
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
     float disc = b * b - (c0 - 6.0);
@@ -134,6 +138,7 @@ const VOLUME_FRAG = `
           glow += two * (1.0 - form) * grain * (vec3(0.14, 0.3, 0.85) * big_ * 1.3 + vec3(0.75, 0.55, 0.45) * little * 1.2
                   + vec3(1.0, 0.92, 0.82) * (exp(-dot(da, da) * 110.0) * 1.8 + exp(-dot(db, db) * 190.0) * apart * 1.4));
         }
+        glow += warm * core * (exp(-(r * r + p.y * p.y * 3.0) * 38.0) * 4.2 + exp(-(r * r + p.y * p.y * 5.0) * 9.0) * 0.55);
         if (form > 0.0 && r < 1.5) {
           // the spiral: arms, clouds that follow them, dark lanes of dust on their inner side, a bright middle
           float lr = log(max(r, 0.04));
@@ -145,10 +150,9 @@ const VOLUME_FRAG = `
           float flat_ = exp(-abs(p.y) / (0.022 + 0.05 * exp(-r * r * 12.0)));
           float fall = smoothstep(1.45, 0.45, r);
           float gas = flat_ * fall * (0.1 + arm * 1.5) * smoothstep(0.3, 0.8, clouds);
-          glow += mix(vec3(0.06, 0.18, 0.75), vec3(0.35, 0.65, 1.0), smoothstep(0.5, 0.8, clouds)) * gas * 7.0 * form;
-          glow += vec3(0.75, 0.25, 0.85) * flat_ * fall * arm * pow(noise(w * 17.0 + 31.0), 7.0) * 55.0 * form; // (nurseries of new stars)
-          glow += vec3(1.0, 0.94, 0.92) * exp(-(r * r + p.y * p.y * 3.0) * 38.0) * 5.0 * form;
-          dust = flat_ * fall * pow(0.5 + 0.5 * cos(phase + bend + 1.5), 5.0) * smoothstep(0.35, 0.75, noise(w * 14.0 + 3.0)) * smoothstep(0.08, 0.3, r) * 26.0 * form;
+          glow += mix(vec3(0.06, 0.18, 0.75), vec3(0.35, 0.65, 1.0), smoothstep(0.5, 0.8, clouds)) * gas * 7.0 * veil;
+          glow += vec3(0.75, 0.25, 0.85) * flat_ * fall * arm * pow(noise(w * 17.0 + 31.0), 7.0) * 55.0 * veil; // (nurseries of new stars)
+          dust = flat_ * fall * pow(0.5 + 0.5 * cos(phase + bend + 1.5), 5.0) * smoothstep(0.35, 0.75, noise(w * 14.0 + 3.0)) * smoothstep(0.08, 0.3, r) * 26.0 * veil;
         }
         col += T * glow * dt;
         T *= exp(-dust * dt);
@@ -161,7 +165,7 @@ const VOLUME_FRAG = `
 // the stars: each has its place in a first cluster and its place in the finished spiral, and finds its way from the one to the other
 const STAR_VERT = `
   uniform float uT, uRot, uH, uDim, uGas;
-  attribute float aSize, aSeed;
+  attribute float aSize, aSeed, aGold;
   attribute vec3 aCol, aOwn, aEnd;
   varying vec3 vC;
   void main() {
@@ -169,19 +173,21 @@ const STAR_VERT = `
     // winding into the spiral, from the inside out: from where the star is when the tails are widest (there gravity is left to rest), turning on,
     // the short way to its place
     float f = smoothstep(14.8 + aEnd.x * 1.2, 17.8 + aEnd.x * 1.7, uT);
+    f = mix(f, smoothstep(14.4 + aSeed * 1.2, 17.0 + aSeed * 2.0, uT), aGold);
     float r0 = length(pos.xz), a0 = atan(pos.z, pos.x);
     // as gravity is slowly put to rest, the turning is taken over here, and it dies down gently
     float w = 1.0 / (r0 + 0.45), x = max(uT - SLOW_AT, 0.0), v = min(x * 0.5, 1.0);
     float spun = w * (2.0 * (v * v * v - 0.5 * v * v * v * v) + 2.2 * (1.0 - exp(-max(x - 2.0, 0.0) / 2.2)));
     float a1 = aEnd.y + FOLD_ROT;
     float da = mod(a1 - a0 - w * 3.2 + 3.14159, 6.28318) - 3.14159;
-    float R = mix(r0, aEnd.x, f);
+    float R = mix(r0, mix(aEnd.x, 0.02 + aEnd.x * 0.24, aGold), f);
     float A = a0 + spun + da * f + (w * 3.2 - spun) * f + (uRot - FOLD_ROT) * f;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     float born = smoothstep(8.2, 10.8, uT - aSeed * 0.8);
     float flare = 1.0 + 0.25 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = mix(aOwn, aCol * 1.35, f) * born * uDim * mix(1.0, flare, step(0.8, fract(aSeed * 3.0)));
+    vec3 last_ = mix(aCol * 1.35, vec3(1.0, 0.7, 0.36) * dot(aOwn, vec3(0.333)) * 0.6, aGold);
+    vC = mix(aOwn, last_, f) * born * uDim * mix(1.0, flare, step(0.8, fract(aSeed * 3.0)));
     float big_ = uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5);
     gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, 12.0);
     if (uGas > 0.5) {
@@ -351,7 +357,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   // the stars
   const count = phone ? 26000 : 55000;
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 0.75;
-  const bag = { position: new Float32Array(count * 3), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aOwn: new Float32Array(count * 3), aEnd: new Float32Array(count * 3) };
+  const bag = { position: new Float32Array(count * 3), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aOwn: new Float32Array(count * 3), aEnd: new Float32Array(count * 3), aGold: new Float32Array(count) };
   const own = new Uint8Array(count);
   const start = new Float32Array(count * 3); // place on its own disk: how far out, at what angle, how high
   for (let i = 0; i < count; i++) {
@@ -378,7 +384,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     const arm = (rnd() < 0.5 ? 0 : Math.PI) - 2.6 * Math.log(r + 0.03) + SIM_FROM * 0.3 + (rnd() - 0.5) * 0.8;
     const inner = Math.exp(-r / 0.22);
     const tone = o ? [1, 0.8, 0.6] : [0.5, 0.68, 1];
-    own[i] = o;
+    own[i] = bag.aGold[i] = o;
     start.set([r * (o ? 0.46 : 0.9), rnd() < 0.72 ? arm : rnd() * 6.2832, gauss() * 0.02 * (o ? 0.5 : 1)], i * 3);
     bag.aOwn.set(tone.map((c, n) => (c * (1 - inner) + [1, 0.9, 0.75][n] * inner) * light * 1.35), i * 3);
     bag.aSize[i] = big ? 0.022 : 0.006 + rnd() * 0.008;
