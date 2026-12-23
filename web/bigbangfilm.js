@@ -262,7 +262,7 @@ const WEB_VERT = `
 const FIRE_FRAG = `
   precision highp float;
   varying vec2 vUv;
-  uniform float uT, uAspect, uAmt, uCool;
+  uniform float uT, uAspect, uAmt, uCool, uOpen;
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -301,7 +301,20 @@ const FIRE_FRAG = `
       col += w * (c * cloud * grain * (1.0 - 0.78 * dust) + hot * (wisp * 0.8 + hair * 0.35));
     }
     col *= mix(0.45, 1.0, smoothstep(0.1, 0.34, vUv.y)); // (darker behind the text)
-    gl_FragColor = vec4(col * uAmt, 1.0);
+    col *= uAmt;
+    if (uOpen > 0.0) {
+      // the fog tears open from the middle: the light is free. A ragged edge runs outwards, black behind it, a blue-white ring on it
+      float ang = atan(q.y, q.x);
+      float rag = (fbm(vec2(ang * 2.6, uT * 0.6)) + fbm(vec2(ang * 2.6 + 6.2831 * 2.6, uT * 0.6)) - 0.94) * 0.16;
+      float rr = length(q) + rag * min(1.0, uOpen * 3.0);
+      float edge = uOpen * (0.5 * length(vec2(uAspect, 1.0)) + 0.1); // (to just beyond the corners, on a tall and on a wide screen)
+      float d = rr - edge;
+      col *= smoothstep(-0.05, 0.05, d);
+      float fade = 1.0 - smoothstep(0.72, 1.0, uOpen);
+      col += vec3(1.0, 0.75, 0.4) * exp(-pow((d - 0.05) / 0.05, 2.0)) * 0.9 * fade; // the fire flares at the rim
+      col += vec3(0.7, 0.85, 1.0) * (exp(-pow(d / 0.014, 2.0)) * 1.4 + exp(-pow(d / 0.07, 2.0)) * 0.45) * fade * smoothstep(0.0, 0.06, uOpen);
+    }
+    gl_FragColor = vec4(col, 1.0);
   }`;
 // the glow of the first point, the fog of the plasma and the flash of the freed light, drawn on the whole picture
 const GLOW_VERT = `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -519,7 +532,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   scene.add(pla);
 
   // the glowing clouds of the hot plasma between the bright points: big, soft, orange to blue-white, the camera flies through them
-  const fireU = { uT: T, uAspect: glowU.uAspect, uAmt: { value: 0 }, uCool: { value: 0 } };
+  const fireU = { uT: T, uAspect: glowU.uAspect, uAmt: { value: 0 }, uCool: { value: 0 }, uOpen: { value: 0 } };
   const fire = new THREE.Mesh(glowGeo, new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: FIRE_FRAG, uniforms: fireU, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
   fire.frustumCulled = false;
   fire.renderOrder = 0.5;
@@ -1384,8 +1397,8 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       col.setRGB(1, lerp(0.85, 0.22, c), lerp(0.55, 0.05, c));
     } else if (t < 23) {
       // the flash of the freed light, then it fades into the dark
-      flash = smooth(16.2, 16.55, t) * (1 - smooth(16.6, 19.0, t));
-      gl = 0.45 * (1 - smooth(16.4, 20, t));
+      flash = 0.14 * smooth(16.0, 16.15, t) * (1 - smooth(16.2, 16.8, t)); // (short and soft: the tearing fog is to be seen, not hidden by white)
+      gl = 0.3 * smooth(16.6, 17.8, t) * (1 - smooth(17.8, 20, t));
       rad = 3.0;
       col.setRGB(0.8, 0.9, 1);
     }
@@ -1426,15 +1439,17 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     if (plaOn) {
       cz = t < 10 ? 14 : 0;
       plaU.uTravel.value = (t - 9.4) * (6 + 14 * smooth(9.4, 16, t));
-      plaU.uAlpha.value = 0.95 * smooth(9.4, 10.6, t) * (1 - smooth(16.0, 17.2, t));
+      plaU.uAlpha.value = 0.95 * smooth(9.4, 10.6, t) * (1 - smooth(15.9, 16.6, t));
       plaU.uCool.value = smooth(10, 15.8, t);
       plaU.uHaze.value = smooth(9.8, 10.8, t) * (1 - smooth(15.6, 16.5, t));
     }
     pla.visible = plaOn;
     cloud.visible = plaOn;
-    fireU.uAmt.value = 0.9 * smooth(9.6, 11.2, t) * (1 - smooth(15.9, 16.5, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.sin(t * 5.3));
+    fireU.uAmt.value = 0.9 * smooth(9.6, 11.2, t) * (1 - smooth(17.4, 17.8, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.sin(t * 5.3));
     fireU.uCool.value = smooth(10, 15.8, t);
     fire.visible = fireU.uAmt.value > 0.003;
+    const o = Math.max(0, Math.min(1, (t - 16.05) / 1.65));
+    fireU.uOpen.value = 1 - Math.pow(1 - o, 1.4); // (a little faster at first)
     if (ligOn) {
       const dt = Math.max(0, t - 16.5);
       ligU.uR.value = 1.0 + dt * 15;
