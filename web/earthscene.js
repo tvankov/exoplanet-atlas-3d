@@ -51,6 +51,9 @@ const TEXT = {
 const HIT = 5.0; // Theia strikes
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
 const END_AT = 45.0;
+// under water more time is wanted: meanwhile the story outside, which is not seen, stands still
+const HOLD = 29.0, MORE = 6.0;
+const told = (x) => (x < HOLD ? x : x < HOLD + MORE ? HOLD : x - MORE);
 const LEAD = 5.0; // (so long the young system clears before the story of the Moon begins)
 // the Moon is put together: small moons grow in the ring of rubble and fall into the greatest, one after the other (at these moments)
 const MERGES = [8.6, 9.4, 10.1, 10.8, 11.5, 12.2];
@@ -339,72 +342,202 @@ const MOON_FRAG = `
     gl_FragColor = vec4(col, uAlpha);
   }`;
 
-// under water: light from above, the mats of stone that the first cells built, and cells: balls, rods and threads, without a nucleus
+// under water, as the story of the first life: hot springs on black rock, the light from above; small molecules
+// join into chains, a skin closes round them, the bubble divides, and at last there are simple cells without a nucleus
 const SEA_FRAG = `
   precision highp float;
   varying vec2 vUv;
-  uniform float uT, uShow, uAspect;
+  uniform float uT, uD, uShow, uAspect;
   ${NOISE}
-  float cap(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; return length(pa - ba*clamp(dot(pa,ba)/max(dot(ba,ba),1e-5),0.0,1.0)); }
   float one(float k){ return fract(sin(k*78.233)*43758.5453); }
+  float seg(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; return length(pa - ba*clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.0,1.0)); }
+  vec2 Q, SZ;                          // the point in units of the height; where (0..1) lies in them
+  vec2 at_(float u, float v){ return vec2(u*uAspect, v); }
+  // a ball of glass: thin bright rim, clear inside, the light caught above
+  void glass(inout vec3 col, vec2 c, float r, vec3 tint, float alpha){
+    vec2 d = Q - c; float l = length(d)/r;
+    if (l > 2.0 || alpha <= 0.0) return;
+    float edge = 1.0 - smoothstep(0.94, 1.04, l);
+    float rim = pow(clamp(l,0.0,1.0), 5.0);
+    col = mix(col, col*0.82 + tint*0.1, edge*alpha*0.7);
+    col += tint*(rim*0.85*edge + exp(-abs(l-1.0)*9.0)*0.2)*alpha;
+    col += vec3(0.95,0.98,1.0)*exp(-dot(d/r - vec2(0.32,0.42), d/r - vec2(0.32,0.42))*28.0)*alpha*0.95;
+    col += vec3(1.0,0.82,0.55)*exp(-dot(d/r + vec2(0.3,0.45), d/r + vec2(0.3,0.45))*14.0)*alpha*0.3;
+  }
+  // (sharp ridges and deep folds)
+  float crag(vec2 g){ float s=0.0, a=0.55; vec3 p = vec3(g, 1.0); for(int i=0;i<4;i++){ float r = 1.0 - abs(noise(p)*2.0 - 1.0); s += a*r*r; p = p*2.13 + 1.9; a *= 0.5; } return s; }
+  // the black rock, lumpy, lit from above
+  void rock(inout vec3 col, float top, vec2 grain, float haze, float warm){
+    float inside = smoothstep(0.004, -0.004, Q.y - top);
+    if (inside <= 0.0) return;
+    vec2 g = Q*grain;
+    float h = crag(g), hu = crag(g + vec2(0.09, 0.13)), fine = fbm(vec3(g*5.3, 7.0));
+    float light = clamp((h - hu)*4.2 + (fine - 0.45)*1.1, -0.3, 1.0);
+    vec3 c = vec3(0.008,0.014,0.022) + vec3(0.13,0.2,0.24)*pow(max(light, 0.0), 1.3) + vec3(0.03,0.035,0.04)*fine*fine + vec3(0.02,0.04,0.055)*h*h;
+    float deep = top - Q.y;
+    c += vec3(0.2,0.42,0.52)*exp(-deep/0.018)*(0.35 + 0.65*fine);          // the edge that catches the light
+    c *= 1.0 - 0.45*smoothstep(0.05, 0.4, deep);
+    float crack = pow(1.0 - abs(noise(vec3(g*3.4 + h*2.0, 3.0))*2.0 - 1.0), 30.0)*smoothstep(0.62, 0.82, noise(vec3(g*0.9, 9.0)))*smoothstep(0.6, 0.15, vUv.x);
+    c += vec3(1.1,0.4,0.06)*crack*warm*(0.7 + 0.3*sin(uT*1.3 + h*20.0));
+    col = mix(col, mix(c, col, haze), inside);
+  }
   void main(){
-    vec2 p = (vUv - 0.5)*vec2(uAspect, 1.0);
-    float up = vUv.y;
-    vec3 col = mix(vec3(0.004,0.035,0.055), vec3(0.03,0.27,0.3), pow(up, 1.6));
-    // shafts of light
-    float a = p.x/(1.35 - p.y) ;
-    float ray = noise(vec3(a*9.0, uT*0.22, 1.0))*0.6 + noise(vec3(a*23.0, uT*0.4, 5.0))*0.4;
-    col += vec3(0.16,0.5,0.45)*smoothstep(0.45,0.85,ray)*pow(up,1.4)*0.75;
-    col += vec3(0.5,0.9,0.8)*pow(smoothstep(0.82,1.0,up),2.0)*(0.25+0.5*fbm(vec3(p.x*7.0, up*20.0, uT*0.5)));
-    // the floor with its rounded mounds, far and near
-    for (int L=0; L<2; L++) {
-      float f = float(L);
-      float x = p.x*(3.4 - f) + f*5.3 + uT*0.012*(1.0+f);
-      float cell = floor(x), fx = fract(x) - 0.5;
-      float high = 0.07 + 0.11*one(cell + f*13.0);
-      float top = -0.40 + 0.09*(1.0-f) - f*0.07 + high*sqrt(max(0.0, 1.0 - fx*fx*4.4)) + 0.02*noise(vec3(x*6.0, f, 0.0));
-      float in_ = smoothstep(0.004, -0.004, p.y - top);
-      float band = 0.7 + 0.3*sin((p.y - top)*240.0 + noise(vec3(x*4.0))*4.0);
-      vec3 stone = mix(vec3(0.012,0.07,0.08), vec3(0.02,0.04,0.035), f)*band + vec3(0.06,0.2,0.14)*smoothstep(-0.035, 0.0, p.y - top);
-      col = mix(col, stone, in_);
+    float zoom = 1.0 - 0.0035*uD;                   // (the eye goes slowly nearer)
+    vec2 v = (vUv - vec2(0.5,0.45))*zoom + vec2(0.5,0.45);
+    Q = vec2(v.x*uAspect, v.y);
+    float S = clamp(uAspect*1.05, 0.56, 1.0);       // (how large things are on a narrow screen)
+    vec2 sun = at_(0.64, 1.06);
+    vec2 toSun = Q - sun;
+    // water
+    vec3 col = mix(vec3(0.002,0.014,0.03), vec3(0.012,0.16,0.27), pow(v.y, 1.5));
+    col += vec3(0.2,0.45,0.55)*exp(-dot(toSun,toSun)*5.0);
+    // the surface seen from below
+    if (v.y > 0.8) {
+      float far = 1.0/(1.075 - v.y);
+      vec2 w = vec2((Q.x - sun.x)*far*2.2, far*2.6);
+      float wave = noise(vec3(w + vec2(uT*0.35, -uT*0.2), uT*0.3))*0.65 + noise(vec3(w*2.7 - uT*0.3, uT*0.4))*0.35;
+      float bright = pow(smoothstep(0.42, 0.85, wave), 2.0);
+      col = mix(col, vec3(0.05,0.2,0.3) + vec3(0.75,0.88,0.9)*bright, smoothstep(0.8, 0.98, v.y)*0.75);
     }
-    // specks that drift
-    for (int L=0; L<2; L++) {
+    // the shafts of light
+    float a = atan(toSun.x, -toSun.y);
+    float ray = noise(vec3(a*16.0, uT*0.25, 1.0))*0.6 + noise(vec3(a*41.0, uT*0.45, 5.0))*0.4;
+    col += vec3(0.55,0.75,0.7)*smoothstep(0.45, 0.92, ray)*exp(-length(toSun)*2.1)*0.6;
+    col += vec3(1.3,1.1,0.75)*exp(-dot(toSun - vec2(0.0,-0.075), toSun - vec2(0.0,-0.075))*90.0);
+    // a far ridge in the haze, then the slope with its springs
+    float n1 = fbm(vec3(Q.x*4.0, 2.0, 0.0)), n2 = fbm(vec3(Q.x*9.0, 5.0, 0.0));
+    float teeth = (abs(noise(vec3(Q.x*31.0, 4.0, 0.0))*2.0 - 1.0) - 0.4)*0.035 + (noise(vec3(Q.x*75.0, 8.0, 0.0)) - 0.5)*0.014;
+    rock(col, mix(0.62, 0.1, smoothstep(0.15, 0.95, v.x)) + (n1 - 0.45)*0.22, vec2(9.0), 0.55, 0.0);
+    float tall = 1.0 - smoothstep(0.55, 1.2, uAspect);           // (a narrow screen: the slope lies flatter)
+    float slope = mix(0.6 - 0.14*tall, 0.02 + 0.08*tall, smoothstep(0.04, 0.72 + 0.28*tall, v.x)) + (n1 - 0.45)*0.1 + (n2 - 0.45)*0.09 + teeth;
+    // the chimneys of the springs stand on it
+    vec3 vx = vec3(0.09, 0.27, 0.43);
+    for (int i=0; i<3; i++) {
+      float x = vx[i];
+      slope += (0.15 - 0.03*float(i))*(1.0 - 0.4*tall)*exp(-pow((v.x - x)*uAspect/(0.028*S + 0.014*tall), 2.0))*(0.8 + 0.4*noise(vec3(Q*40.0, float(i))));
+    }
+    rock(col, slope, vec2(14.0), 0.06, 1.0);
+    // smoke and glow of the springs
+    for (int i=0; i<3; i++) {
+      float x = vx[i], f = float(i);
+      float tall2 = 1.0 - smoothstep(0.55, 1.2, uAspect);
+      float base = mix(0.6 - 0.14*tall2, 0.02 + 0.08*tall2, smoothstep(0.04, 0.72 + 0.28*tall2, x)) + (fbm(vec3(x*uAspect*4.0, 2.0, 0.0)) - 0.45)*0.1 + (fbm(vec3(x*uAspect*9.0, 5.0, 0.0)) - 0.45)*0.09 + (0.15 - 0.03*f)*(1.0 - 0.4*tall2);
+      vec2 mouth = at_(x, base);
+      vec2 d = Q - mouth;
+      col += vec3(1.5,0.55,0.08)*exp(-dot(d*vec2(1.0,1.6), d*vec2(1.0,1.6))/(0.00075*S))*(0.75 + 0.25*noise(vec3(uT*5.0, f, 0.0)));
+      if (d.y > -0.01 && d.y < 0.46) {
+        float wide = 0.014*S + d.y*0.17*S;
+        float bend = (noise(vec3(d.y*7.0 - uT*0.8, f*9.0, 0.0)) - 0.5)*d.y*0.45;
+        float body = exp(-pow((d.x - bend - d.y*0.06)/wide, 2.0));
+        float puff = fbm(vec3(d.x*22.0, d.y*15.0 - uT*1.6, f*7.0 + uT*0.2));
+        float smoke = clamp(body*smoothstep(0.22, 0.66, puff)*1.6, 0.0, 1.0)*smoothstep(0.45, 0.08, d.y)*smoothstep(-0.01, 0.02, d.y);
+        col = mix(col, mix(vec3(1.15,0.55,0.12), vec3(0.42,0.56,0.64)*(0.55 + 0.9*puff), smoothstep(0.0, 0.12, d.y)), smoke*0.9);
+      }
+    }
+    // specks and bubbles
+    for (int L=0; L<3; L++) {
       float f = float(L);
-      vec2 g = p*(16.0 + 14.0*f) + vec2(sin(uT*0.2+f)*0.6, -uT*(0.22 + 0.1*f));
+      vec2 g = Q*(19.0 + 13.0*f) + vec2(sin(uT*0.2+f)*0.6 - uT*0.06, -uT*(0.25 + 0.12*f));
       vec2 c = floor(g), d = fract(g) - 0.5;
       float r = hash(vec3(c, f));
-      col += vec3(0.5,0.85,0.75)*step(0.82,r)*smoothstep(0.13,0.0,length(d - (r-0.9)*2.0))*0.3;
+      float l = length(d - (r-0.92)*3.0);
+      col += vec3(0.55,0.8,0.85)*step(0.86,r)*(smoothstep(0.11,0.0,l)*0.28 + exp(-abs(l - 0.14)*40.0)*0.16*step(0.95,r));
     }
-    // the cells
-    for (int i=0; i<19; i++) {
-      float k = float(i)+1.0;
-      float depth = fract(k*0.618034);                 // 0 far and faint, 1 near
-      float size = 0.012 + 0.027*depth*depth;
-      vec2 at = vec2((fract(k*0.7548777+0.13)-0.5)*uAspect*0.95, (fract(k*0.5698403+0.31)-0.5)*0.72 + 0.07);
-      at += vec2(sin(uT*(0.2+0.3*one(k*7.0)) + k), cos(uT*(0.17+0.25*one(k*9.0)) + k*2.0))*0.03;
-      float turn = one(k*11.0)*6.28 + uT*(one(k*13.0)-0.5)*0.5;
-      vec2 axis = vec2(cos(turn), sin(turn));
-      float kind = fract(k*0.381966 + 0.2), d;
-      if (kind < 0.33) d = length(p - at) - size;                                          // a ball
-      else if (kind < 0.7) d = cap(p, at - axis*size*1.3, at + axis*size*1.3) - size*0.75; // a rod
-      else {                                                                                // a thread of cells
-        d = 9.0;
-        for (int j=-3; j<=3; j++) {
-          float s = float(j);
-          vec2 bend = vec2(-axis.y, axis.x)*sin(s*0.7 + uT*0.8 + k)*size*0.7;
-          d = min(d, length(p - at - axis*s*size*1.15 - bend) - size*0.6);
+    // molecules: atoms that find each other, one after the other
+    for (int m=0; m<4; m++) {
+      float k = float(m);
+      vec2 home = at_(m==0 ? 0.14 : m==1 ? 0.3 : m==2 ? 0.13 : 0.42, m==0 ? 0.53 : m==1 ? 0.39 : m==2 ? 0.26 : 0.19);
+      home += vec2(sin(uT*0.35 + k*2.0), cos(uT*0.28 + k))*0.012 + vec2(uD*0.004, 0.0);
+      if (length(Q - home) > 0.32*S) continue;
+      float born = 0.2 + k*0.55;
+      vec2 prev = home, fork_ = home;
+      float turn = -0.5 + one(k + 3.0)*1.0;
+      vec2 p = home + vec2(-0.11*S, 0.0);
+      for (int i=0; i<8; i++) {
+        float j = float(i);
+        float seen = smoothstep(0.0, 0.7, uD - born - j*0.28);
+        if (i > 0) {
+          turn += (one(k*13.0 + j) - 0.5)*2.1;
+          turn *= 0.7;
+          p = (i == 6 ? fork_ : prev) + vec2(cos(turn + (i == 6 ? 1.5 : 0.0)), sin(turn + (i == 6 ? 1.5 : 0.0)))*0.041*S;
+        }
+        // (it comes flying in from the side before it binds)
+        vec2 now = p + (vec2(one(j + k*7.0), one(j*3.0 + k)) - 0.5)*(1.0 - seen)*0.13 + vec2(sin(uT*1.1 + j), cos(uT*0.9 + j*2.0))*0.0025;
+        if (i > 0 && seen > 0.0) col += vec3(0.5,0.78,0.85)*exp(-seg(Q, i == 6 ? fork_ : prev, now)/(0.0022*S))*0.55*smoothstep(0.7,1.0,seen);
+        float r = (0.011 + 0.01*one(j*5.0 + k))*S;
+        glass(col, now, r, vec3(0.6,0.85,0.95), min(1.0, seen*1.6));
+        if (one(j + k*3.0) > 0.72) col += vec3(1.0,0.55,0.12)*exp(-dot(Q-now,Q-now)/(r*r*0.3))*seen*0.6;
+        if (i == 2) fork_ = now;
+        prev = now;
+      }
+    }
+    // bubbles with a skin, a glow inside; the greatest divides
+    for (int i=0; i<4; i++) {
+      float k = float(i);
+      float born = 3.0 + k*0.55;
+      float g = smoothstep(born, born + 1.3, uD);
+      if (g <= 0.0) continue;
+      vec2 c = at_(i==0 ? 0.47 : i==1 ? 0.3 : i==2 ? 0.63 : 0.52, i==0 ? 0.485 : i==1 ? 0.575 : i==2 ? 0.385 : 0.62);
+      c += vec2(sin(uT*0.45 + k*3.0), cos(uT*0.37 + k))*0.012;
+      float r = (i==0 ? 0.058 : i==1 ? 0.03 : i==2 ? 0.026 : 0.021)*S*g;
+      float part = i==0 ? smoothstep(6.0, 8.6, uD) : 0.0;
+      vec2 apart = vec2(r*1.25*part, r*0.25*part);
+      r *= 1.0 - 0.2*part;
+      for (int h=0; h<2; h++) {
+        if (h == 1 && part <= 0.001) break;
+        vec2 cc = c + apart*(h == 0 ? -1.0 : 1.0);
+        vec2 d = Q - cc;
+        if (length(d) > r*3.0) continue;
+        glass(col, cc, r, vec3(0.72,0.92,1.0), g);
+        float core = length(d)/r;
+        float spark = 0.6 + 0.4*noise(vec3(d/r*5.0, uT*0.8 + k));
+        col += vec3(1.5,0.75,0.18)*(exp(-core*core*14.0) + 0.3*exp(-core*core*3.0))*spark*smoothstep(born + 0.8, born + 1.8, uD);
+      }
+    }
+    // the first cells: rods and balls, filled with grains, some with fine hairs; no nucleus
+    for (int i=0; i<11; i++) {
+      float k = float(i);
+      float born = 6.6 + k*0.34;
+      float g = smoothstep(born, born + 1.6, uD);
+      if (g <= 0.0) continue;
+      vec2 c = at_(0.5 + 0.46*one(k*3.1 + 0.4), 0.2 + 0.56*one(k*7.7 + 1.3));
+      float great = i == 0 ? 1.0 : 0.0;
+      if (i == 0) c = at_(0.76, 0.27);
+      if (i == 1) c = at_(0.8, 0.66);
+      c += vec2(sin(uT*(0.25+0.2*one(k)) + k), cos(uT*(0.2+0.2*one(k*2.0)) + k*2.0))*0.015 + vec2((1.0 - g)*-0.07, 0.0);
+      float turn = 0.45 + (one(k*11.0) - 0.5)*1.6 + sin(uT*0.3 + k)*0.12;
+      float len = (great > 0.5 ? 0.098 : i == 1 ? 0.07 : 0.019 + 0.028*one(k*5.0))*S, wid = len*(great > 0.5 ? 0.4 : 0.32 + 0.3*one(k*9.0));
+      vec2 d = Q - c;
+      if (length(d) > len*2.3) continue;
+      vec2 ax = vec2(cos(turn), sin(turn));
+      vec2 l = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x)));
+      l.y += sin(l.x/len*2.5 + uT*1.4 + k)*wid*0.07;
+      float e = length(vec2(max(abs(l.x) - len*0.45, 0.0), l.y*(1.0 + 0.25*l.x/len)*len*0.55/wid)) - len*0.55;
+      e *= wid/(len*0.55);
+      float body = smoothstep(0.003, -0.003, e);
+      float grains = fbm(vec3(l/wid*3.2, k + uT*0.15));
+      vec3 inner = mix(vec3(0.02,0.16,0.19), vec3(0.55,0.62,0.2), smoothstep(0.42, 0.68, grains));
+      inner += vec3(1.0,0.66,0.15)*smoothstep(0.66, 0.8, grains);
+      col = mix(col, inner, body*g*0.72*smoothstep(0.0, -wid*0.35, e));
+      col += vec3(0.65,0.95,0.95)*(exp(-abs(e)/(wid*0.09 + 0.001))*0.75 + exp(-max(e,0.0)/(wid*0.5))*0.1)*g;
+      if (i < 4 && e > 0.0) {   // hairs
+        float around = atan(l.y/wid, l.x/len);
+        float hair = smoothstep(0.82, 1.0, sin(around*46.0 + sin(e/len*26.0 + uT*3.0 + k)*1.3 + noise(vec3(around*9.0, k, 0.0))*4.0));
+        col += vec3(0.6,0.9,0.9)*hair*exp(-e/(wid*0.42))*0.55*g;
+        if (i == 0) {           // and a tail that beats
+          float x = l.x - len;
+          if (x > 0.0 && x < len*1.3) for (int t=0; t<3; t++) {
+            float ft = float(t) - 1.0;
+            float y = sin(x/len*5.0 - uT*4.0 + ft*2.0)*wid*0.3*(x/len) + ft*x*0.35;
+            col += vec3(0.6,0.9,0.9)*exp(-abs(l.y - y)/0.0016)*0.5*g*(1.0 - x/(len*1.3));
+          }
         }
       }
-      float soft = 0.002 + (1.0-depth)*0.012;
-      float body = smoothstep(soft, -soft, d);
-      float skin = exp(-abs(d)/(size*0.18 + soft));
-      vec3 tint = mix(vec3(0.3,0.95,0.6), vec3(0.45,0.8,1.0), one(k*19.0));
-      float bright = 0.5 + 0.5*depth;
-      col = mix(col, tint*(0.22 + 0.2*noise(vec3(p*130.0/(1.0+depth), k))), body*0.6*bright);
-      col += tint*(skin*0.55 + exp(-max(d,0.0)/(size*1.6))*0.1)*bright;
     }
-    col *= 1.0 - 0.45*dot(p,p);
+    // dark rock close before the eye
+    rock(col, 0.1 + (fbm(vec3(Q.x*5.0, 11.0, 0.0)) - 0.45)*0.3 - 0.05*smoothstep(0.2, 0.9, v.x) + teeth*0.8, vec2(9.0), 0.0, 0.5);
+    col *= 1.0 - 0.3*dot(vUv - 0.5, vUv - 0.5)*2.0;
+    col = col/(1.0 + max(col - 0.8, 0.0)*0.6);
     gl_FragColor = vec4(col, uShow);
   }`;
 const QUAD_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -441,6 +574,7 @@ function makeSound() {
   even.ratio.value = 4;
   master.connect(even).connect(ac.destination);
   const start = ac.currentTime + LEAD;
+  const T = (at) => start + (at < HOLD ? at : at + MORE);
   { // (while the system clears: a deep, calm note that hands over to the story)
     const g = ac.createGain(), now = ac.currentTime;
     g.gain.setValueAtTime(0, now);
@@ -472,7 +606,7 @@ function makeSound() {
     const g = ac.createGain();
     g.gain.value = 0;
     g.gain.setValueAtTime(0, start);
-    for (const [at, level] of points) g.gain.linearRampToValueAtTime(level, start + at);
+    for (const [at, level] of points) g.gain.linearRampToValueAtTime(level, T(at));
     g.connect(soft);
     return g;
   };
@@ -484,8 +618,8 @@ function makeSound() {
     const g = ac.createGain();
     g.gain.value = level;
     o.connect(g).connect(into);
-    o.start(start + from);
-    o.stop(start + to + 0.1);
+    o.start(T(from));
+    o.stop(T(to) + 0.1);
     return o;
   };
   const chord = (notes, points, type = "sine") => {
@@ -513,8 +647,8 @@ function makeSound() {
     filter.frequency.value = cut;
     filter.Q.value = q;
     src.connect(filter).connect(into);
-    src.start(start + from, Math.random() * 2);
-    src.stop(start + to + 0.1);
+    src.start(T(from), Math.random() * 2);
+    src.stop(T(to) + 0.1);
     return filter;
   };
   const sway = (param, rate, depth, from, to) => {
@@ -523,16 +657,16 @@ function makeSound() {
     const g = ac.createGain();
     g.gain.value = depth;
     o.connect(g).connect(param);
-    o.start(start + from);
-    o.stop(start + to + 0.1);
+    o.start(T(from));
+    o.stop(T(to) + 0.1);
   };
   const blow = (at, force, long) => {
     const g = swell([[at, 0], [at + 0.04, force]]);
-    g.gain.exponentialRampToValueAtTime(0.001, start + at + long);
-    noise(brown, "lowpass", 150, g, at, at + long).frequency.exponentialRampToValueAtTime(48, start + at + long);
+    g.gain.exponentialRampToValueAtTime(0.001, T(at) + long);
+    noise(brown, "lowpass", 150, g, at, at + long).frequency.exponentialRampToValueAtTime(48, T(at) + long);
     const o = osc(72, g, at, at + long);
-    o.frequency.setValueAtTime(72, start + at);
-    o.frequency.exponentialRampToValueAtTime(27, start + at + long * 0.6);
+    o.frequency.setValueAtTime(72, T(at));
+    o.frequency.exponentialRampToValueAtTime(27, T(at) + long * 0.6);
   };
   chord([55, 82.4, 110], [[0, 0], [2, 0.09], [11, 0.07], [26, 0.06], [34, 0.05], [50, 0]]);
   // fire under the crust
@@ -558,11 +692,11 @@ function makeSound() {
   for (let i = 0; i < 38; i++) {
     const at = DIVE_IN + 0.5 + Math.random() * (DIVE_OUT - DIVE_IN - 1);
     const g = swell([[at, 0], [at + 0.01, 0.02 + Math.random() * 0.035]]);
-    g.gain.exponentialRampToValueAtTime(0.001, start + at + 0.13);
+    g.gain.exponentialRampToValueAtTime(0.001, T(at) + 0.13);
     const f = 350 + Math.random() * 700;
     const o = osc(f, g, at, at + 0.14);
-    o.frequency.setValueAtTime(f, start + at);
-    o.frequency.exponentialRampToValueAtTime(f * 1.8, start + at + 0.11);
+    o.frequency.setValueAtTime(f, T(at));
+    o.frequency.exponentialRampToValueAtTime(f * 1.8, T(at) + 0.11);
   }
   // today: warm and quiet, a few high notes like lights going on
   chord([146.8, 220, 293.7, 370, 440], [[32.5, 0], [36, 0.1], [44, 0.08], [52, 0]]);
@@ -815,7 +949,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   trash.push(burst);
 
   // under water
-  const seaU = { uT: { value: 0 }, uShow: { value: 0 }, uAspect: { value: 1 } };
+  const seaU = { uT: { value: 0 }, uD: { value: 0 }, uShow: { value: 0 }, uAspect: { value: 1 } };
   const under = new THREE.Scene();
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: QUAD_VERT, fragmentShader: SEA_FRAG, uniforms: seaU, transparent: true, depthTest: false, depthWrite: false })));
   quad.frustumCulled = false;
@@ -851,11 +985,11 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       core = hero.lend(); // (the growing Moon and its pieces are of the same glowing rock)
       pieces = MERGES.map(() => hero.lend());
     },
-    END: END_AT + LEAD,
+    END: END_AT + LEAD + MORE,
     sound: makeSound,
     // e: seconds since the scene began. The camera of the Sun's last picture (eye, at, up) is taken and led on to our planet
     aim(e, eye, at, up, earthAt, globeR, look) {
-      const s = e - LEAD;
+      const s = told(e - LEAD);
       R = globeR;
       centre.copy(earthAt);
       sunDir.copy(earthAt).negate().normalize(); // (the Sun stands at the middle of the whole)
@@ -886,7 +1020,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       }
     },
     update(e) {
-      const t = e - LEAD, s = Math.max(0, t), age = t - HIT;
+      const t = told(e - LEAD), s = Math.max(0, t), age = t - HIT;
       frame.visible = true;
       frame.position.copy(centre);
       frame.scale.setScalar(R * 1.012);
@@ -1076,9 +1210,10 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     // under water, over the picture
     over(e) {
       const t = e - LEAD;
-      const dive = smooth(t, DIVE_IN, DIVE_IN + 1.1) * (1 - smooth(t, DIVE_OUT - 1.1, DIVE_OUT));
+      const dive = smooth(t, DIVE_IN, DIVE_IN + 1.1) * (1 - smooth(t, DIVE_OUT + MORE - 1.1, DIVE_OUT + MORE));
       if (dive <= 0.001) return;
       seaU.uT.value = e;
+      seaU.uD.value = t - DIVE_IN;
       seaU.uShow.value = dive;
       seaU.uAspect.value = innerWidth / innerHeight;
       const auto = renderer.autoClear;
@@ -1088,9 +1223,11 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     },
     // the word, the line of time and the note below
     words_(e, title, timeEl, note) {
-      const t = e - LEAD;
-      const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
-      title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
+      const t = told(e - LEAD);
+      let k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
+      if (e - LEAD > WORD_AT[3][1] && e - LEAD < WORD_AT[3][1] + MORE) k = -1; // (the word has had its time)
+      const own = k === 3 ? e - LEAD : t;
+      title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (own - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - own) / 0.9)) : 0;
       title.draw(e, k, k >= 0 ? WORD_AT[k][0] + LEAD - 100 : 0, k >= 0 ? WORD_AT[k][1] + LEAD + 1000 : 0);
       const time = t < 0 ? tx.start : tx.times[t < 12 ? 0 : t < 19 ? 1 : t < 26 ? 2 : t < 33 ? 3 : t < 40.5 ? 4 : 5];
       if (timeEl.textContent !== time) timeEl.textContent = time;
