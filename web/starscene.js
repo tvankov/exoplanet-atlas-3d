@@ -521,6 +521,65 @@ function makeSound() {
   return { ac, master };
 }
 
+// noise for three directions out of a flat picture: green is red, moved by (37, 17), the step from one slice to the next
+function noiseTexture() {
+  let seed = 11;
+  const data = new Uint8Array(256 * 256 * 4);
+  for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) data[(y * 256 + x) * 4 + 1] = data[(((y - 17) & 255) * 256 + ((x - 37) & 255)) * 4];
+  const noiseTex = new THREE.DataTexture(data, 256, 256);
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
+  noiseTex.magFilter = noiseTex.minFilter = THREE.LinearFilter;
+  noiseTex.needsUpdate = true;
+  return noiseTex;
+}
+
+// The last picture of this scene, still alive, for the scene that follows (galaxyscene.js): the same shaders, the same noise, the same view.
+// age: seconds since it was taken over; away: 0 where it stood, 1 far off (a point among many); fade: how strongly it lies over the picture.
+export function endStar(renderer, phone) {
+  const noiseTex = noiseTexture();
+  const vec = () => ({ value: new THREE.Vector3() });
+  const T = { value: 0 };
+  const uStar = { value: new THREE.Vector2(0.5, 0.57) };
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, // (by then the gas has gone, so the walk through it is left out: only the ball and its wreath are drawn, which costs little)
+  fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)).replace("if (disc > 0.0) {", "if (false) {"), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
+  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: SHOW_FRAG.replace("uniform float uT, uAspect, uRound;", "uniform float uT, uAspect, uRound, uFade;").replace("gl_FragColor = vec4(col, 1.0);", "gl_FragColor = vec4(col, uFade);"), uniforms: { uT: T, uAspect: { value: 1 }, uRound: { value: 0 }, uFade: { value: 1 }, uStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, transparent: true, depthTest: false, depthWrite: false });
+  const geo = new THREE.PlaneGeometry(2, 2);
+  const quad = new THREE.Mesh(geo, volMat);
+  quad.frustumCulled = false;
+  const paint = new THREE.Scene();
+  paint.add(quad);
+  const flat = new THREE.Camera();
+  const draw = ({ age, away, fade, fine, yaw, pitch }) => {
+    const w = Math.round(innerWidth * fine), h = Math.round(innerHeight * fine);
+    if (target.width !== w || target.height !== h) target.setSize(w, h);
+    const t = END_AT + 0.6 + age;
+    T.value = t;
+    const far = 4.9 * (innerWidth < innerHeight ? 1 : 0.7) * 0.52 * Math.pow(16, away);
+    const tilt = 0.35 + pitch, round = 0.2 + t * 0.07 + yaw;
+    const u = volMat.uniforms;
+    u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
+    u.uFwd.value.copy(u.uEye.value).negate().normalize();
+    u.uRight.value.crossVectors(u.uFwd.value, new THREE.Vector3(0, 1, 0)).normalize();
+    u.uUp.value.crossVectors(u.uRight.value, u.uFwd.value);
+    u.uRight.value.applyAxisAngle(u.uFwd.value, -0.2);
+    u.uUp.value.applyAxisAngle(u.uFwd.value, -0.2);
+    const half = Math.tan(THREE.MathUtils.degToRad(20));
+    u.uLens.value.set(half * (innerWidth / innerHeight), half);
+    showMat.uniforms.uAspect.value = innerWidth / innerHeight;
+    showMat.uniforms.uRound.value = round;
+    showMat.uniforms.uFade.value = fade;
+    quad.material = volMat;
+    renderer.setRenderTarget(target);
+    renderer.render(paint, flat);
+    quad.material = showMat;
+    renderer.setRenderTarget(null);
+    renderer.render(paint, flat);
+  };
+  return { draw, dispose: () => [geo, volMat, showMat, noiseTex, target].forEach((x) => x.dispose()) };
+}
+
 let playing = false;
 // onNext: the visitor goes on; onMore: to the lesson; a skip closes the scene and nothing else happens
 export function playStarScene({ lang, onNext, onMore }) {
@@ -541,15 +600,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   }
   const phone = Math.min(innerWidth, innerHeight) < 700;
   renderer.setPixelRatio(Math.min(phone ? 1.5 : 1.7, devicePixelRatio || 1));
-  // noise for three directions out of a flat picture: green is red, moved by (37, 17), the step from one slice to the next
-  let seed = 11;
-  const data = new Uint8Array(256 * 256 * 4);
-  for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) data[(y * 256 + x) * 4 + 1] = data[(((y - 17) & 255) * 256 + ((x - 37) & 255)) * 4];
-  const noiseTex = new THREE.DataTexture(data, 256, 256);
-  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
-  noiseTex.magFilter = noiseTex.minFilter = THREE.LinearFilter;
-  noiseTex.needsUpdate = true;
+  const noiseTex = noiseTexture();
   const T = { value: 0 };
   const star = { value: new THREE.Vector2(0.5, 0.57) };
   const vec = () => ({ value: new THREE.Vector3() });

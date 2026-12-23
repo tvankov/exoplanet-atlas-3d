@@ -5,7 +5,7 @@
 // smaller galaxy (Gaia-Enceladus) about 10 billion years ago (ESA). Two equals would rather end as an elliptical galaxy, so one is small here.
 import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
-import { CSS } from "./starscene.js";
+import { CSS, endStar } from "./starscene.js";
 import { buildClouds } from "./introclouds.js";
 
 const TEXT = {
@@ -41,6 +41,7 @@ const WORD_AT = [
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
 const SIM_FROM = 8; // from then on gravity moves the stars
+const LEAD = 1.5; // the star of "Sterne" stands this long before the view draws back
 const SLOW = 12.8; // from here gravity is slowly put to rest (over two seconds)
 const FOLD = 13.8; // where its clock stops: the tails are widest, and they are wound into the spiral
 const gravityClock = (t) => {
@@ -216,23 +217,6 @@ const SHOW_FRAG = `
     }
     float since = uT - MERGE_AT;
     col += spill / 24.0 * smoothstep(6.0, 10.0, uT) * (0.4 + 0.5 * exp(-since * since * 1.5));
-    float keep = 1.0 - smoothstep(2.3, 3.6, uT);
-    if (keep > 0.0) {
-      // the one blue star from the end of "Sterne": the view draws back until it is a point among many
-      float R = 0.115 * exp(-max(uT - 0.4, 0.0) * 2.3) + 0.0024;
-      float d = r / R, out_ = max(d - 1.0, 0.0);
-      float round_ = atan(q.y, q.x) / 6.28318;
-      float rays = pow(texture2D(uNoise, vec2(round_, 0.31 + d * 0.002 - uT * 0.003)).r, 3.0);
-      vec3 star = vec3(0.3, 0.55, 1.0) * (exp(-out_ * 3.2) * 0.8 + rays * exp(-out_ * 1.1) * 0.7) * smoothstep(0.9, 1.05, d);
-      if (d < 1.05) {
-        float z = sqrt(max(1.0 - d * d, 0.0));
-        vec2 skin = q / R / (1.0 + z);
-        float grain = texture2D(uNoise, skin * 0.09 + uT * 0.003).r * 0.6 + texture2D(uNoise, skin * 0.23 - uT * 0.002).g * 0.4;
-        vec3 body = mix(vec3(0.04, 0.17, 0.75), vec3(0.8, 0.93, 1.0), smoothstep(0.3, 0.75, grain)) * (0.45 + 0.75 * z) + vec3(0.45, 0.7, 1.0) * pow(1.0 - z, 3.0);
-        star = mix(body, star, smoothstep(0.93, 1.05, d));
-      }
-      col += star * keep;
-    }
     float m = max(max(col.r, col.g), col.b);
     float to = mix(min(m, 1.0), 1.0 - exp(-m * 1.3), smoothstep(6.0, 10.0, uT));
     col *= to / max(m, 1e-4);
@@ -277,7 +261,7 @@ function makeSound() {
   const chord = (notes, curve, type = "sine") => {
     const swell = ac.createGain();
     swell.gain.setValueAtTime(0, start);
-    for (const [at, level] of curve) swell.gain.linearRampToValueAtTime(level, start + at);
+    for (const [at, level] of curve) swell.gain.linearRampToValueAtTime(level, start + at + (at > 1 ? LEAD : 0));
     swell.connect(soft);
     const end = curve[curve.length - 1][0];
     notes.forEach((f, i) => {
@@ -290,7 +274,7 @@ function makeSound() {
         g.gain.value = 0.5 / (1 + i * 0.35);
         o.connect(g).connect(swell);
         o.start(start);
-        o.stop(start + end + 0.1);
+        o.stop(start + end + LEAD + 0.1);
       }
     });
   };
@@ -584,6 +568,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   up0.applyAxisAngle(fwd0, roll0);
   const clouds = buildClouds({ phone, T, H, B: small, small: pathAt(7, new THREE.Vector3()), right: right0, up: up0, fwd: fwd0, far: far0 });
   sky.add(clouds.group);
+  const lastStar = endStar(renderer, phone);
 
   let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
   sound?.ac.resume?.().catch(() => {});
@@ -622,13 +607,13 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   root.addEventListener("pointerup", letGo);
   root.addEventListener("pointercancel", letGo);
 
-  let t = 0;
+  let t = 0, age = 0; // age: seconds since the start; the scene's own clock t begins after LEAD
   let last = performance.now();
   let raf = 0;
   let slow = 1 / 60, changed = performance.now() + 1500;
   let ended = false;
   const dev = new URLSearchParams(location.search).has("dev");
-  const api = { hold: false, seek: (x) => (t = x) };
+  const api = { hold: false, seek: (x) => ((age = x + LEAD), (t = Math.max(0, x))) };
   if (dev) window.__galaxy = api;
   const b = new THREE.Vector3(), mine = new THREE.Vector3();
   const move = () => {
@@ -662,20 +647,26 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     camera.up.copy(u.uUp.value);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    quad.material = volMat;
-    renderer.setRenderTarget(target);
-    renderer.render(paint, flat);
-    H.value = target.height;
-    clouds.group.visible = t < 11.7;
-    // the view draws back from the one star: the clouds come out of the dark and grow small
-    const zoom = 1 + 2.2 * (1 - smooth(t, 0.4, 3.2));
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
-    clouds.show(smooth(t, 0.6, 2.8), zoom);
-    renderer.render(sky, camera);
-    quad.material = showMat;
+    const fade = 1 - smooth(t, 1.6, 3.4); // (of the star at the start: while it is whole, nothing of the galaxy is drawn under it)
+    if (fade < 1) {
+      quad.material = volMat;
+      renderer.setRenderTarget(target);
+      renderer.render(paint, flat);
+      H.value = target.height;
+      clouds.group.visible = t < 11.7;
+      // the view draws back from the one star: the clouds come out of the dark and grow small
+      const zoom = 1 + 2.2 * (1 - smooth(t, 0, 3.6));
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+      clouds.show(smooth(t, 0.4, 2.8), zoom);
+      renderer.render(sky, camera);
+      quad.material = showMat;
+      renderer.setRenderTarget(null);
+      renderer.render(paint, flat);
+    }
     renderer.setRenderTarget(null);
-    renderer.render(paint, flat);
+    // over it, at the start, the very star that "Sterne" ends with; the view draws back from it and it fades away
+    if (fade > 0) lastStar.draw({ age, away: smooth(t, 0, 3.6), fade, fine, yaw: look.yaw, pitch: look.pitch });
     // our place: on an arm, a little more than halfway out
     const R = 0.66, A = -K * Math.log(R) + rot.value;
     mine.set(Math.cos(A) * R, 0, Math.sin(A) * R).project(camera);
@@ -695,7 +686,8 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!api.hold) t += dt;
+    if (!api.hold) age += dt;
+    t = Math.max(0, age - LEAD);
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);
@@ -726,6 +718,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     setTimeout(() => {
       for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat, gasGeo, gasMat]) x.dispose();
       clouds.dispose();
+      lastStar.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
@@ -738,7 +731,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   document.addEventListener("keydown", onKey);
   again.addEventListener("click", () => {
     // from the start, in place: the picture follows the clock, the sound is made anew
-    t = 0;
+    t = age = 0;
     Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
     sound?.ac.close().catch(() => {});
     sound = makeSound();
