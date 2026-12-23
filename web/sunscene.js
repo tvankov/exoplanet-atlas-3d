@@ -1006,7 +1006,10 @@ export function playSunScene({ lang, onNext, onMore }) {
   };
   const stop = new THREE.Vector3();
   const draw = () => {
-    T.value = t;
+    // all that turns, streams and flickers goes by this clock. The story's own time (t), which says when things happen and where on
+    // their ways the planets stand (so that the last picture stays as composed), nearly stands while we fly round
+    const live = beforeFlight(clock);
+    T.value = live;
     const aspect = innerWidth / innerHeight, tall = aspect < 1;
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     renderer.setRenderTarget(null);
@@ -1051,10 +1054,10 @@ export function playSunScene({ lang, onNext, onMore }) {
         uniforms.uForm.value = w.rocky && !uniforms.uLook.value ? 0.45 : 1; // (round; only the Earth is still gathering)
         uniforms.uDone.value = w.rocky ? 1 : 0;
         places[WORLDS.indexOf(w)].copy(mesh.position);
-        mesh.scale.setScalar((clumps.radius(w, t) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
+        mesh.scale.setScalar((clumps.radius(w, live) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
         uniforms.uHeat.value = w.rocky ? 1 : 0;
         mesh.visible = form > 0.001;
-        mesh.rotation.y = beforeFlight(clock) * (x.air ? 0.12 : 0.35) + w.at;
+        mesh.rotation.y = live * (x.air ? 0.12 : 0.35) + w.at;
         if (x.air) x.air.material.uniforms.uShow.value = 0.7 * form; // (a hot glow round it)
         if (x.ring) {
           x.ring.position.copy(mesh.position);
@@ -1069,13 +1072,13 @@ export function playSunScene({ lang, onNext, onMore }) {
       young.update(renderer.domElement.height, 0.25 + 0.75 * grown);
       impacts.gather(WORLDS.length, sun.position, 0.3 * (0.25 + 0.75 * grown), smooth(t, 3.8, 5.0) * (1 - smooth(t, 8.4, 9.8)));
       const gone = hero.earthThere(t), goneJ = hero.jupiterThere(t), goneS = giants.there(t); // (how far the globes have taken the gathering worlds' place)
-      clumps.update(t, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS);
+      clumps.update(live, renderer.domElement.height, places, sun.position, eye, gone, goneJ, goneS);
       for (const [i, g] of [[2, gone], [4, goneJ], [5, goneS]]) {
         worlds[i].mesh.visible = worlds[i].mesh.visible && g < 0.5;
         if (worlds[i].air) worlds[i].air.visible = g < 0.5;
       }
       bits.forEach((b, i) => {
-        const w = rocky[b.n].w, left = b.hit - t; // seconds until it strikes
+        const w = rocky[b.n].w, left = b.hit - live; // seconds until it strikes
         const show = left > 0 && t > 10.0 + (i % 7) * 0.12 && (left < 5 || b.n !== 2);
         const come = Math.min(1, left / 4.5);
         placeOf(w, t, dummy.position);
@@ -1083,14 +1086,14 @@ export function playSunScene({ lang, onNext, onMore }) {
         dummy.position.x += Math.cos(swing) * b.far * come;
         dummy.position.z += Math.sin(swing) * b.far * come;
         dummy.position.y += b.high * come;
-        dummy.rotation.set(t * 0.4 + b.spin, t * 0.3 + b.spin, 0);
+        dummy.rotation.set(live * 0.4 + b.spin, live * 0.3 + b.spin, 0);
         dummy.scale.setScalar(show ? b.size * smooth(t, 10.0, 12.5) * Math.min(1, left * 5) * (b.n === 2 ? 1 - gone : 1) : 0);
         dummy.updateMatrix();
         rocks.setMatrixAt(i, dummy.matrix);
       });
       rocks.instanceMatrix.needsUpdate = true;
       lineMat.opacity = 0; // (no tidy orbits yet)
-      impacts.update(t, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
+      impacts.update(live, renderer.domElement.height, smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
 
       // the camera: one calm journey from the young disk to the Sun, on to Jupiter and Saturn, and home to the Earth
       const all = 4.0 / (half * Math.min(0.9, aspect * 1.75)); // (far enough for the whole disk)
@@ -1107,7 +1110,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       let toE = 0;
       at.set(0, 0, 0).lerp(places[4], toJ).lerp(places[5], toS);
       // (on a long way it draws back a little, so that the way is seen)
-      const own = beforeFlight(clock); // (the eye's own time)
+      const own = live; // (the eye's own time)
       let far = Math.exp(farAt(own)) * (1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS));
       // round the system: out from Saturn until the whole of it lies there, and down again to the Earth
       const flown = own - FLY_AT;
@@ -1145,7 +1148,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       camera.lookAt(at);
       camera.updateMatrixWorld();
       {
-        const earth = worlds[2], R = clumps.radius(earth.w, t);
+        const earth = worlds[2], R = clumps.radius(earth.w, live);
         impacts.great.forEach((g, i) => {
           const out = earth.uniforms.uHit.value[i];
           out.copy(eye).sub(earth.mesh.position).normalize();
@@ -1154,12 +1157,12 @@ export function playSunScene({ lang, onNext, onMore }) {
           out.z += Math.sin(i * 4.3) * 0.35;
           out.normalize();
           mark.copy(earth.mesh.position).addScaledVector(out, R);
-          impacts.place(g, gone < 0.5 ? t : -100, mark, out, R);
-          earth.uniforms.uAge.value[i] = t - g.when;
+          impacts.place(g, gone < 0.5 ? live : -100, mark, out, R);
+          earth.uniforms.uAge.value[i] = live - g.when;
         });
         // the grains stream in while a planet grows; round the Earth some stay to the end
         worlds.forEach((x, i) => {
-          const core = clumps.radius(x.w, t);
+          const core = clumps.radius(x.w, live);
           const on = smooth(t, x.w.from - 1.6, x.w.from) * (x.air ? 1 - 0.55 * smooth(t, 21, 26) : 1 - (x.w.rocky ? 1 : 0.85) * smooth(t, x.w.to + 0.5, x.w.to + 3.5));
           impacts.gather(i, x.mesh.position, core, i === 2 ? on * (1 - 0.85 * gone) : on);
         });
@@ -1185,11 +1188,11 @@ export function playSunScene({ lang, onNext, onMore }) {
       renderer.setRenderTarget(null);
       renderer.render(paint, flat);
       H.value = renderer.domElement.height;
-      hero.place(t, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(t, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, beforeFlight(clock));
+      hero.place(live, places[4], RJ, places[2], globe, camera, sun.position);
+      giants.update(live, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, live);
       ignition.update(t, places, camera, renderer.domElement.height);
       renderer.render(sky, camera);
-      hero.draw(t, camera);
+      hero.draw(live, camera);
       ignition.draw(renderer);
     }
 
