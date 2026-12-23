@@ -10,7 +10,7 @@ import { NEB_FRAG, cloudTexture } from "./bigbangfilm.js"; // the fluffy blue cl
 const TEXT = {
   de: {
     words: [["WOLKE"], ["SCHWERKRAFT"], ["SCHEIBE"], ["STERN"]],
-    times: ["Eine kalte Wolke aus Gas und Staub", "Nach etwa 100.000 Jahren", "Nach etwa 1 Million Jahren", "Nach etwa 50 Millionen Jahren"],
+    times: ["Eine kalte Wolke aus Gas und Staub", "Nach etwa 100.000 Jahren", "Nach etwa 1 Million Jahren", "Die Geburt dauert etwa 50 Millionen Jahre"],
     note: "Eine Darstellung, kein Foto. Zeiten für einen Stern wie die Sonne (NASA).",
     skip: "Überspringen ›",
     next: "Weiter ›",
@@ -21,7 +21,7 @@ const TEXT = {
   },
   en: {
     words: [["CLOUD"], ["GRAVITY"], ["DISK"], ["STAR"]],
-    times: ["A cold cloud of gas and dust", "After about 100,000 years", "After about 1 million years", "After about 50 million years"],
+    times: ["A cold cloud of gas and dust", "After about 100,000 years", "After about 1 million years", "The birth takes about 50 million years"],
     note: "An artist's picture, not a photo. Times for a star like the Sun (NASA).",
     skip: "Skip ›",
     next: "Continue ›",

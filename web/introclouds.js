@@ -25,7 +25,7 @@ function mulberry32(a) {
 // every point falls towards its galaxy, the whole knot turning on the way and drawing together
 const FALL = `
   attribute vec3 aCol, aLump; attribute float aSize, aSeed, aGal, aDelay;
-  uniform float uT, uH, uMax;
+  uniform float uT, uH, uMax, uIn;
   uniform vec3 uB, uAxis;
   varying vec3 vC; varying float vA, vSeed;
   vec3 around(vec3 v, float a) { return v * cos(a) + cross(uAxis, v) * sin(a) + uAxis * dot(uAxis, v) * (1.0 - cos(a)); }
@@ -42,7 +42,7 @@ const FALL = `
     vec3 arm = to + vec3(cos(a) * r, (chance(23.0) - 0.5) * 0.07 + cos(a) * r * mix(0.15, 0.7, aGal), sin(a) * r);
     p = mix(p, arm, m);
     vC = aCol; vSeed = aSeed;
-    vA = 1.0 - smoothstep(9.0, 10.5, uT);
+    vA = uIn * (1.0 - smoothstep(9.0, 10.5, uT));
     gl_Position = vA > 0.004 ? projectionMatrix * modelViewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
     return aSize * uH * 0.5 * 1.732 / 38.33 * mix(1.0, 0.55, g); // (as large on the screen as in the film)
   }`;
@@ -163,7 +163,7 @@ export function buildClouds({ phone, T, H, B, small, right, up, fwd, far }) {
   const make = (b, vertexShader, fragmentShader, uMax) => {
     const geo = new THREE.BufferGeometry();
     for (const [name, data] of Object.entries(b)) geo.setAttribute(name, new THREE.Float32BufferAttribute(data, name === "position" || name === "aCol" || name === "aLump" ? 3 : 1));
-    const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uT: T, uH: H, uMax: { value: uMax }, uB: B, uAxis, uMap: { value: map } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uT: T, uH: H, uIn: { value: 1 }, uMax: { value: uMax }, uB: B, uAxis, uMap: { value: map } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
     const points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
     group.add(points);
@@ -172,5 +172,12 @@ export function buildClouds({ phone, T, H, B, small, right, up, fwd, far }) {
   make(puffs, GAS_VERT, NEB_FRAG, phone ? 250 : 500);
   make(dust, GLINT_VERT, GLINT_FRAG, phone ? 15 : 26);
   make(glints, GLINT_VERT, GLINT_FRAG, phone ? 66 : 120);
-  return { group, dispose: () => [...parts, map].forEach((x) => x.dispose()) };
+  // how far they have come out of the dark, and how much closer they are seen
+  const show = (light, zoom) => {
+    for (const points of group.children) {
+      points.material.uniforms.uIn.value = light;
+    }
+    H.value *= zoom;
+  };
+  return { group, show, dispose: () => [...parts, map].forEach((x) => x.dispose()) };
 }

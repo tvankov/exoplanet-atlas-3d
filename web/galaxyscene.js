@@ -35,7 +35,7 @@ const TEXT = {
   },
 };
 const WORD_AT = [
-  [0.6, 4.4],
+  [2.0, 4.6],
   [4.9, 10.0],
   [10.6, 15.4],
   [19.2, 23.0], // the last word comes when it has grown quiet
@@ -216,6 +216,23 @@ const SHOW_FRAG = `
     }
     float since = uT - MERGE_AT;
     col += spill / 24.0 * smoothstep(6.0, 10.0, uT) * (0.4 + 0.5 * exp(-since * since * 1.5));
+    float keep = 1.0 - smoothstep(2.3, 3.6, uT);
+    if (keep > 0.0) {
+      // the one blue star from the end of "Sterne": the view draws back until it is a point among many
+      float R = 0.115 * exp(-max(uT - 0.4, 0.0) * 2.3) + 0.0024;
+      float d = r / R, out_ = max(d - 1.0, 0.0);
+      float round_ = atan(q.y, q.x) / 6.28318;
+      float rays = pow(texture2D(uNoise, vec2(round_, 0.31 + d * 0.002 - uT * 0.003)).r, 3.0);
+      vec3 star = vec3(0.3, 0.55, 1.0) * (exp(-out_ * 3.2) * 0.8 + rays * exp(-out_ * 1.1) * 0.7) * smoothstep(0.9, 1.05, d);
+      if (d < 1.05) {
+        float z = sqrt(max(1.0 - d * d, 0.0));
+        vec2 skin = q / R / (1.0 + z);
+        float grain = texture2D(uNoise, skin * 0.09 + uT * 0.003).r * 0.6 + texture2D(uNoise, skin * 0.23 - uT * 0.002).g * 0.4;
+        vec3 body = mix(vec3(0.04, 0.17, 0.75), vec3(0.8, 0.93, 1.0), smoothstep(0.3, 0.75, grain)) * (0.45 + 0.75 * z) + vec3(0.45, 0.7, 1.0) * pow(1.0 - z, 3.0);
+        star = mix(body, star, smoothstep(0.93, 1.05, d));
+      }
+      col += star * keep;
+    }
     float m = max(max(col.r, col.g), col.b);
     float to = mix(min(m, 1.0), 1.0 - exp(-m * 1.3), smoothstep(6.0, 10.0, uT));
     col *= to / max(m, 1e-4);
@@ -650,6 +667,11 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     renderer.render(paint, flat);
     H.value = target.height;
     clouds.group.visible = t < 11.7;
+    // the view draws back from the one star: the clouds come out of the dark and grow small
+    const zoom = 1 + 2.2 * (1 - smooth(t, 0.4, 3.2));
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    clouds.show(smooth(t, 0.6, 2.8), zoom);
     renderer.render(sky, camera);
     quad.material = showMat;
     renderer.setRenderTarget(null);
