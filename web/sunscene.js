@@ -319,7 +319,7 @@ const BALL_FRAG = `
       if (uAge[i] < 0.0 || uAge[i] > 2.6) continue;
       float d = acos(clamp(dot(N, uHit[i]), -1.0, 1.0)) * (0.7 + 0.6 * noise(n * 7.0 + float(i))); // (ragged, not a drawn circle)
       float ring = exp(-pow((d - uAge[i] * 1.5) / 0.08, 2.0)) * exp(-uAge[i] * 1.5);
-      float hot = exp(-pow(d / (0.18 + uAge[i] * 0.25), 2.0)) * exp(-uAge[i] * 1.6);
+      float hot = exp(-pow(d / (0.11 + uAge[i] * 0.16), 2.0)) * exp(-uAge[i] * 1.6);
       col += vec3(1.0, 0.55, 0.18) * ring * 1.3 + vec3(1.0, 0.86, 0.6) * hot * 2.2;
     }
     gl_FragColor = vec4(col, 1.0);
@@ -655,7 +655,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, PER * rocky.length);
   rocks.frustumCulled = false;
   sky.add(rocks);
-  const impacts = makeImpacts(rnd, rockGeo, phone, GREAT);
+  const impacts = makeImpacts(rnd, rockGeo, phone, GREAT, WORLDS, 2);
   sky.add(impacts.group);
   const sunLight = new THREE.PointLight(0xfff0dd, 3.2, 0, 0);
   sky.add(sunLight, new THREE.AmbientLight(0x4a5570, 0.3));
@@ -664,13 +664,13 @@ export function playSunScene({ lang, onNext, onMore }) {
     for (let i = 0; i < PER; i++) {
       const w = rocky[n].w;
       const earth = w === WORLDS[2]; // (seen from near: more of them, smaller, from further off)
-      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: (earth ? 0.3 : 0.18) + rnd() * (earth ? 0.6 : 0.36), high: (rnd() - 0.5) * (earth ? 0.4 : 0.16), size: w.size * (earth ? 0.025 + rnd() ** 3 * 0.1 : 0.08 + rnd() ** 2 * 0.18), spin: rnd() * 6 });
+      bits.push({ n, hit: w.from - 0.2 + (i / PER) * (w.to - w.from), a: rnd() * 6.2832, far: (earth ? 0.3 : 0.18) + rnd() * (earth ? 0.6 : 0.36), high: (rnd() - 0.5) * (earth ? 0.4 : 0.16), size: w.size * (earth ? 0.012 + rnd() ** 3 * 0.045 : 0.05 + rnd() ** 2 * 0.11), spin: rnd() * 6 });
     }
   }
   // flashes at the blows
   const flashes = HITS.map((t0, i) => {
     const which = 2; // (the Earth)
-    const uniforms = { uT: T, uH: H, uT0: { value: t0 }, uAt: vec(), uSize: { value: rocky[which].w.size * (i % 3 === 0 ? 1.5 : 0.95) } };
+    const uniforms = { uT: T, uH: H, uT0: { value: t0 }, uAt: vec(), uSize: { value: rocky[which].w.size * (i % 3 === 0 ? 0.8 : 0.5) } };
     points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.ShaderMaterial({ vertexShader: FLASH_VERT, fragmentShader: FLASH_FRAG, uniforms, ...glow }));
     const spot = new THREE.Vector3(Math.sin(i * 2.4) * 0.65, Math.cos(i * 1.7) * 0.6, Math.sin(i * 4.1) * 0.4); // (where on the side we see)
     return { which, uniforms, spot };
@@ -913,6 +913,13 @@ export function playSunScene({ lang, onNext, onMore }) {
           impacts.place(g, t, mark, out, R);
           earth.uniforms.uAge.value[i] = t - g.when;
         });
+        // the grains stream in while a planet grows; round the Earth some stay to the end
+        worlds.forEach((x, i) => {
+          const form = x.uniforms.uForm.value, core = x.w.size * (0.3 + 0.7 * Math.sqrt(form));
+          const on = smooth(t, x.w.from - 1.6, x.w.from) * (x.air ? 1 - 0.55 * smooth(t, 21, 26) : 1 - smooth(t, x.w.to - 0.3, x.w.to + 2.2));
+          impacts.gather(i, x.mesh.position, core, on);
+        });
+        impacts.erupt(earth.mesh.position, R, earth.mesh.rotation.y, smooth(t, 15.6, 17));
       }
       for (const f of flashes) {
         placeOf(rocky[f.which].w, t, mark);
