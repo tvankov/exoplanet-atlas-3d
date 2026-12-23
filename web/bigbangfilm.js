@@ -278,19 +278,27 @@ const FIRE_FRAG = `
     vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
     q.x += sin(q.y * 26.0 - uT * 8.0) * 0.004; // the hot air wavers
     vec3 col = vec3(0.0);
+    // the whole fog turns slowly round the middle, faster near it (a swirl)
+    float r = length(q);
+    float turn = 0.35 * sin(uT * 0.5) / (1.0 + r * 4.0) + uT * 0.035;
+    q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
     for (int l = 0; l < 2; l++) {
-      float ph = fract(uT * 0.11 + float(l) * 0.5); // each layer grows from far to near, fades, and starts again elsewhere
+      float ph = fract(uT * 0.17 + float(l) * 0.5); // each layer grows from far to near, fades, and starts again elsewhere
       float w = sin(ph * 3.14159);
-      vec2 p = q * mix(5.2, 1.7, ph) + vec2(float(l) * 7.3 + floor(uT * 0.11 + float(l) * 0.5) * 3.1, 2.0);
-      vec2 warp = vec2(fbm(p + uT * 0.10), fbm(p + 5.2 - uT * 0.08));
-      float n = fbm(p + warp * 2.2);
-      float dust = smoothstep(0.42, 0.7, fbm(p * 1.7 + warp.yx * 1.5 + 9.1));
+      vec2 p = q * mix(7.0, 2.3, ph) + vec2(float(l) * 7.3 + floor(uT * 0.17 + float(l) * 0.5) * 3.1, 2.0);
+      vec2 warp = vec2(fbm(p + uT * 0.34), fbm(p + 5.2 - uT * 0.27));
+      vec2 curl = vec2(fbm(p * 2.1 + warp * 2.0 + vec2(0.0, uT * 0.55)), fbm(p * 2.1 - warp * 2.0 - vec2(uT * 0.47, 0.0)));
+      float n = fbm(p + warp * 2.0 + curl * 0.9);
+      float dust = smoothstep(0.42, 0.68, fbm(p * 2.4 + curl * 1.8 + 9.1));
       float cloud = smoothstep(0.34, 0.82, n);
-      float wisp = pow(1.0 - abs(fbm(p * 2.3 + warp * 2.6) * 2.0 - 1.0), 7.0) * smoothstep(0.4, 0.75, n);
+      // two nets of thin glowing threads, a coarse and a very fine one
+      float wisp = pow(1.0 - abs(fbm(p * 2.6 + curl * 2.6) * 2.0 - 1.0), 9.0) * smoothstep(0.38, 0.72, n);
+      float hair = pow(1.0 - abs(noise(p * 11.0 + curl * 9.0 + uT * 0.8) * 2.0 - 1.0), 6.0) * smoothstep(0.45, 0.75, n);
       vec3 c = mix(vec3(0.32, 0.02, 0.01), vec3(0.95, 0.22, 0.02), smoothstep(0.42, 0.68, n));
       c = mix(c, vec3(1.0, 0.55, 0.08), smoothstep(0.62, 0.86, n) * (1.0 - 0.6 * uCool));
       vec3 hot = mix(vec3(1.0, 0.86, 0.6), vec3(1.0, 0.42, 0.1), uCool);
-      col += w * (c * cloud * (1.0 - 0.75 * dust) + hot * wisp * 0.75);
+      float grain = 0.82 + 0.36 * noise(p * 23.0 - curl * 6.0);
+      col += w * (c * cloud * grain * (1.0 - 0.78 * dust) + hot * (wisp * 0.8 + hair * 0.35));
     }
     col *= mix(0.45, 1.0, smoothstep(0.1, 0.34, vUv.y)); // (darker behind the text)
     gl_FragColor = vec4(col * uAmt, 1.0);
