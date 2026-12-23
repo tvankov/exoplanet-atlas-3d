@@ -39,6 +39,32 @@ const FLASH_FRAG = `
     col += vec3(1.0,0.85,0.65)*uWhite*(0.35+0.65*exp(-d*2.5));
     gl_FragColor = vec4(col, 0.0);
   }`;
+// cloud torn out and thrown in rays all round the blow
+const SPRAY_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform vec2 uPivot;
+  uniform float uShow, uAspect, uRad, uSince;
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+  void main(){
+    if(uShow<=0.0) discard;
+    vec2 p = vec2((vUv.x-0.5)*uAspect, vUv.y-0.5) - uPivot;
+    float r = length(p)/uRad;
+    float reach = 0.35 + 1.5*(1.0-exp(-uSince*0.75)) + 0.1*uSince;
+    if(r>reach*1.3 || r<0.05) discard;
+    float a = atan(p.y,p.x);
+    vec2 ring = vec2(cos(a), sin(a));
+    float ray = noise(ring*5.0+3.0)*0.7 + noise(ring*14.0)*0.3;
+    float u = r/reach;
+    float lump = noise(p/uRad*7.0 - ring*uSince*1.2)*0.55 + noise(p/uRad*19.0 - ring*uSince*2.4)*0.45;
+    float d = smoothstep(0.46,0.72, ray*0.4+lump*0.68) * smoothstep(0.34,0.62,u) * (1.0-smoothstep(0.55,1.0+0.3*ray,u));
+    float alpha = d*uShow;
+    vec3 col = mix(vec3(0.62,0.42,0.26), vec3(0.16,0.10,0.07), smoothstep(0.2,0.85,u));
+    col += vec3(1.0,0.55,0.15)*(1.0-smoothstep(0.1,0.55,u))*exp(-uSince*0.6);
+    col *= 0.6+0.8*noise(p/uRad*30.0);
+    gl_FragColor = vec4(col*alpha, alpha*0.85);
+  }`;
 const DROP_VERT = `
   uniform float uAge, uAspect, uShow, uZoom;
   uniform vec2 uPivot;
@@ -254,21 +280,54 @@ const BALL_FRAG = `
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
     gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;
+const JUP_VERT = `
+  uniform vec3 uHit;
+  uniform float uSince;
+  varying vec3 vObj, vPos, vN, vAway;
+  varying float vSlope;
+  float shape(float d){
+    float open_ = smoothstep(0.0, 0.45, uSince)*(1.0-0.75*smoothstep(1.8, 4.5, uSince));
+    float r = 1.25*(1.0-exp(-max(uSince,0.0)*0.42));
+    return open_*(-0.26*exp(-d*d/0.05) + 0.11*exp(-pow((d-0.4)/0.09,2.0)))
+      + smoothstep(0.1,0.5,uSince)*0.03*exp(-pow((d-r)/0.08,2.0))*exp(-uSince*0.45);
+  }
+  void main(){
+    vObj = normalize(position);
+    float d = length(vObj-uHit);
+    float h = shape(d);
+    vSlope = (shape(d+0.02)-h)/0.02;
+    mat3 m = mat3(modelMatrix);
+    vN = normalize(m*vObj);
+    vAway = normalize(m*(vObj*dot(vObj,uHit)-uHit) + vec3(1e-5));
+    vec4 p = modelMatrix*vec4(position*(1.0+h),1.0); vPos = p.xyz;
+    gl_Position = projectionMatrix*viewMatrix*p;
+  }`;
 const JUP_FRAG = `
   precision highp float;
-  varying vec3 vObj, vPos, vN, vEast, vNorth;
+  varying vec3 vObj, vPos, vN, vAway;
+  varying float vSlope;
   uniform sampler2D uMap;
   uniform vec3 uSun, uHit;
   uniform float uTime, uSince, uShow;
   void main(){
     vec3 n = normalize(vObj);
-    vec2 m = vec2(atan(n.x,n.z)/6.2831853+0.5, asin(clamp(n.y,-1.0,1.0))/3.1415927+0.5);
+    // the clouds are shoved out from where it strikes, and wound into a whirl there
+    float dh = length(n-uHit);
+    vec3 q = n;
+    if(uSince>0.0){
+      float a = 2.6*exp(-dh*dh/0.11)*smoothstep(0.0,2.6,uSince), cs = cos(a), sn = sin(a);
+      q = q*cs + cross(uHit,q)*sn + uHit*dot(uHit,q)*(1.0-cs);
+      vec3 out_ = normalize(q*dot(q,uHit)-uHit + vec3(1e-5));
+      float front = 0.3+0.5*(1.0-exp(-uSince*0.8));
+      q = normalize(q - out_*0.2*exp(-pow((dh-front*0.7)/0.2,2.0))*smoothstep(0.0,0.6,uSince));
+    }
+    vec2 m = vec2(atan(q.x,q.z)/6.2831853+0.5, asin(clamp(q.y,-1.0,1.0))/3.1415927+0.5);
     // (the bands go round at their own speeds)
-    m.x += uTime*0.0035*sin(n.y*11.0);
+    m.x += uTime*0.0035*sin(q.y*11.0);
     vec4 c = texture2D(uMap, m);
     vec3 N = normalize(vN), L = normalize(uSun - vPos), V = normalize(cameraPosition - vPos);
     float side = dot(N,L), ndv = max(dot(N,V),0.0);
-    float lit = smoothstep(-0.12,0.75,side);
+    float lit = smoothstep(-0.12,0.75,dot(normalize(N - normalize(vAway)*vSlope*0.9),L));
     vec3 col = c.rgb*(vec3(1.0,0.9,0.76)*lit*1.5 + vec3(0.10,0.055,0.05))*(0.45+0.55*sqrt(ndv));
     col += vec3(0.55,0.10,0.02)*c.a*(1.0-0.7*lit)*0.55;
     // the blow: a dark torn scar, rings running out from it, fire where it went in
@@ -280,7 +339,15 @@ const JUP_FRAG = `
       float r = 1.25*(1.0-exp(-uSince*0.42));
       col += vec3(1.5,0.75,0.3)*(exp(-pow((d-r)/0.028,2.0)) + 0.5*exp(-pow((d-r*0.62)/0.02,2.0)))*exp(-uSince*0.38);
       float hot = exp(-torn*torn*26.0)*exp(-uSince*0.55) + exp(-torn*torn*130.0)*0.35;
-      col += vec3(4.0,2.3,0.9)*hot + vec3(1.6,0.35,0.03)*exp(-torn*torn*7.0)*exp(-uSince*0.7);
+      // the hollow where the body goes in: dark and torn inside, its lip glowing, strongest on one side (a sickle)
+      float open_ = smoothstep(0.0,0.3,uSince);
+      float lipAt = 0.27+0.07*smoothstep(0.0,1.5,uSince);
+      col *= 1.0 - 0.85*open_*(1.0-smoothstep(lipAt-0.09,lipAt,torn))*(1.0-0.5*smoothstep(2.0,4.5,uSince));
+      vec3 low = normalize(vec3(0.0,-1.0,0.0) - uHit*dot(vec3(0.0,-1.0,0.0),uHit));
+      float sickle = 0.25 + 0.95*pow(max(dot(normalize(n-uHit+vec3(1e-5)), normalize(low+vec3(-0.6,0.0,0.0))),0.0),1.5);
+      float fade = 1.0-smoothstep(1.6,4.2,uSince);
+      col += vec3(5.0,3.3,1.4)*exp(-pow((torn-lipAt)/0.022,2.0))*open_*sickle*fade + vec3(1.6,0.55,0.05)*exp(-pow((torn-lipAt-0.035)/0.07,2.0))*open_*sickle*fade;
+      col += vec3(2.2,0.7,0.1)*exp(-torn*torn*90.0)*exp(-uSince*1.1);
     }
     col += vec3(0.9,0.55,0.35)*pow(1.0-ndv,3.0)*smoothstep(-0.2,0.6,side)*0.9;
     col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
@@ -357,7 +424,7 @@ export function makeCollision(renderer, phone) {
   };
   const big = world(), small = world();
   const jupU = { uMap: { value: maps[3].texture }, uSun: { value: sunAt }, uHit: { value: new THREE.Vector3(0, 0, 1) }, uTime: { value: 0 }, uSince: { value: -1 }, uShow: { value: 0 } };
-  const jupiter = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: JUP_FRAG, uniforms: jupU, transparent: true })));
+  const jupiter = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: JUP_VERT, fragmentShader: JUP_FRAG, uniforms: jupU, transparent: true })));
   const jupAir = new THREE.Mesh(keep(new THREE.SphereGeometry(1.26, 48, 32)), keep(new THREE.ShaderMaterial({ vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uSun: jupU.uSun, uShow: { value: 0 } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   jupiter.add(jupAir);
   jupiter.visible = false;
@@ -376,6 +443,8 @@ export function makeCollision(renderer, phone) {
   add(new THREE.Mesh(quadGeo, keep(new THREE.ShaderMaterial({ vertexShader: LAY_VERT, fragmentShader: LAY_FRAG, uniforms: sheetU, ...over }))));
   const flashU = { uPivot: { value: new THREE.Vector2() }, uShow: { value: 0 }, uAspect: aspect, uWhite: { value: 0 } };
   add(new THREE.Mesh(quadGeo, keep(new THREE.ShaderMaterial({ vertexShader: LAY_VERT, fragmentShader: FLASH_FRAG, uniforms: flashU, ...over }))));
+  const sprayU = { uPivot: { value: new THREE.Vector2() }, uShow: { value: 0 }, uAspect: aspect, uRad: { value: 0.2 }, uSince: { value: 0 } };
+  add(new THREE.Mesh(quadGeo, keep(new THREE.ShaderMaterial({ vertexShader: LAY_VERT, fragmentShader: SPRAY_FRAG, uniforms: sprayU, ...over }))));
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const age = { value: -1 }, zoom = { value: 1 }, pivot = { value: new THREE.Vector2() };
@@ -456,7 +525,7 @@ export function makeCollision(renderer, phone) {
       jupU.uSince.value = since;
       jupAir.material.uniforms.uShow.value = 0.55 * struck;
       // where it strikes: on the side toward us, up and to the right; after the blow the place stays on the planet
-      axis.set(0, 0, 0).addScaledVector(back, 0.72).addScaledVector(right, 0.42).addScaledVector(up, 0.34).normalize();
+      axis.set(0, 0, 0).addScaledVector(back, 0.78).addScaledVector(right, 0.5).addScaledVector(up, 0.3).normalize();
       if (since <= 0 || !hitSet) {
         jupiter.getWorldQuaternion(turn).invert();
         hitObj.copy(axis).applyQuaternion(turn);
@@ -467,12 +536,12 @@ export function makeCollision(renderer, phone) {
       hitAt.copy(jupAt).addScaledVector(local, RJ * 1.02);
       // the body: from far up on the right, ever faster, and gone into the clouds
       const come = Math.min(1, Math.max(0, (t - COMES) / (BLOW - COMES)));
-      small.mesh.visible = jupiter.visible && t > COMES && since < 0.55;
+      small.mesh.visible = jupiter.visible && t > COMES && since < 1.45;
       axis.addScaledVector(right, 0.5).addScaledVector(up, 0.35).normalize();
       small.mesh.position.copy(hitAt).addScaledVector(axis, RJ * 2.6 * (1 - come ** 1.6));
       // (into the clouds and on, deeper, until the planet has closed over it)
-      small.mesh.position.addScaledVector(local, -RJ * 0.45 * smooth(since, 0, 0.5));
-      small.mesh.scale.setScalar(RJ * 0.15 * smooth(t, COMES, COMES + 0.6) * (1 - 0.5 * smooth(since, 0.1, 0.5)));
+      small.mesh.position.addScaledVector(local, -RJ * 0.66 * smooth(since, 0, 1.4));
+      small.mesh.scale.setScalar(RJ * 0.25 * smooth(t, COMES, COMES + 0.6) * (1 - 0.35 * smooth(since, 0.5, 1.4)));
       small.mesh.rotation.set(0.6, 4.1 + t * 0.4, 0.3);
       small.u.uTime.value = t;
       small.u.uShow.value = 0.8;
@@ -503,13 +572,17 @@ export function makeCollision(renderer, phone) {
       sheetU.uPivot.value.copy(HIT_THEN);
       sheetU.uScale.value = grow * z;
       sheetU.uOff.value.copy(at).sub(HIT_THEN);
-      sheetU.uShow.value = atBlow * smooth(since, 0, 0.12) * (1 - smooth(since, 1.2, 4.0));
+      sheetU.uShow.value = 0.3 * atBlow * smooth(since, 0.15, 0.6) * (1 - smooth(since, 1.2, 3.6));
       sheetU.uBright.value = 1 + 0.6 * Math.exp(-Math.max(since, 0) * 2);
       flashU.uPivot.value.copy(at);
-      flashU.uShow.value = since > 0 ? atBlow * (0.12 + 1.1 * Math.exp(-since * 1.7)) : 0;
-      flashU.uWhite.value = since > 0 && since < 0.9 ? atBlow * 0.7 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
+      flashU.uShow.value = since > 0 ? atBlow * (0.03 + 0.75 * Math.exp(-since * 5)) : 0;
+      flashU.uWhite.value = since > 0 && since < 0.9 ? atBlow * 0.4 * Math.exp(-since * 9) * smooth(since, 0, 0.05) : 0;
+      sprayU.uPivot.value.copy(at);
+      sprayU.uSince.value = Math.max(0, since);
+      sprayU.uRad.value = radiusSeen(jupiter) * 0.85;
+      sprayU.uShow.value = atBlow * smooth(since, 0.02, 0.2) * (1 - smooth(since, 1.6, 4.4));
       age.value = since;
-      dropU.uShow.value = atBlow;
+      dropU.uShow.value = 0.6 * atBlow;
       stoneAt.value.copy(at);
       stoneU.uShow.value = atBlow * smooth(since, 0, 0.3);
       stoneU.uLit.value = since > 0 ? Math.exp(-since * 0.5) : 0;
