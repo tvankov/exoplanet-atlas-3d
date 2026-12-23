@@ -30,11 +30,11 @@ const COLOURS = [
   ["#ffffff", "#8fc4ff"],
   ["#dfe6f5", "#6f7fa8"],
   ["#ffffff", "#6fb0ff"],
-  ["#fff8e6", "#ffc766"],
+  ["#ffffff", "#7fbcff"],
 ];
 
 const IN = 0.8; // seconds to gather
-const OUT = 1.2; // seconds to crumble
+const OUT = 1.7; // seconds to crumble
 const HEIGHT = 260;
 const WORD_Y = 176;
 const SUB_Y = 232;
@@ -92,7 +92,7 @@ export function createTitle(lang) {
       x += p.measureText(c).width + gapOf();
     }
     const data = p.getImageData(0, 0, picture.width, picture.height).data;
-    const step = Math.max(2, Math.round((size / 22) * ratio));
+    const step = Math.max(2, Math.round((size / 34) * ratio)); // (fine grains, many of them)
     const dust = [];
     for (let py = 0; py < picture.height; py += step) {
       for (let px = 0; px < picture.width; px += step) {
@@ -100,17 +100,19 @@ export function createTitle(lang) {
         if (data[i + 3] < 128) continue;
         const angle = Math.random() * Math.PI * 2;
         const far = 20 + Math.random() * 90;
+        const spark = Math.random() < 0.07; // a few grains glow and leave a trail
         dust.push({
-          x: px / ratio,
-          y: py / ratio,
-          fromX: Math.cos(angle) * far,
-          fromY: Math.sin(angle) * far * 0.6,
-          driftX: 30 + Math.random() * 130,
-          driftY: -(8 + Math.random() * 80) + Math.random() * 30,
+          x: (px + (Math.random() - 0.5) * step) / ratio,
+          y: (py + (Math.random() - 0.5) * step) / ratio,
+          angle,
+          far: far * 1.5,
+          driftX: 20 + Math.random() * Math.random() * 230,
+          driftY: -(10 + Math.random() * 110) + Math.random() * 36,
           phase: Math.random() * 6.28,
-          late: Math.random() * 0.14,
-          size: 0.8 + Math.random() * Math.random() * 2.4,
-          colour: `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`,
+          late: Math.random() * 0.2,
+          size: spark ? 2 + Math.random() * 1.6 : 0.6 + Math.random() * Math.random() * 1.9,
+          spark,
+          colour: spark ? "#ffffff" : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`,
         });
       }
     }
@@ -155,30 +157,71 @@ export function createTitle(lang) {
     // the dust
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.globalCompositeOperation = "lighter";
+    // the burning edge: a soft light where the letters are just coming apart
+    if (leave > 0 && leave < 0.7) {
+      const x = w.left - 12 + (w.total + 24) * (leave / 0.7);
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, w.size * 0.7);
+      glow.addColorStop(0, "rgba(255,255,255,0.55)");
+      glow.addColorStop(0.3, "rgba(150,195,255,0.22)");
+      glow.addColorStop(1, "rgba(150,195,255,0)");
+      g.save();
+      g.translate(x, WORD_Y - w.size * 0.36);
+      g.scale(0.35, 1);
+      g.fillStyle = glow;
+      g.globalAlpha = Math.sin((Math.PI * leave) / 0.7);
+      g.fillRect(-w.size, -w.size, w.size * 2, w.size * 2);
+      g.restore();
+    }
+    // where a grain is after it has let go (q: 0 to 1): carried by the wind, in eddies that grow as it goes
+    const blown = (d, q) => {
+      const e = q ** 1.6;
+      const eddy = 16 * q;
+      return [
+        d.x + d.driftX * e + Math.sin(d.phase + d.y * 0.05 + q * 6) * eddy,
+        d.y + d.driftY * e + Math.cos(d.phase + d.x * 0.031 + q * 7) * eddy,
+      ];
+    };
     for (const d of w.dust) {
       let x = d.x;
       let y = d.y;
       let a = 0;
+      let size = d.size;
+      let trail = null;
       if (gather < 1) {
-        const q = ease(clamp(gather * 1.14 - d.late));
-        x += d.fromX * (1 - q);
-        y += d.fromY * (1 - q);
-        a = q * (1 - solid);
+        // the grains swirl in: far out they circle, near the letter they settle
+        const q = ease(clamp(gather * 1.2 - d.late));
+        const turn = d.angle + (1 - q) * 2.6;
+        x += Math.cos(turn) * d.far * (1 - q);
+        y += Math.sin(turn) * d.far * 0.55 * (1 - q);
+        a = Math.min(1, q * 1.3) * (1 - solid);
       }
       if (leave > 0) {
-        // each grain lets go when the edge passes it, then drifts and fades
-        const at = ((d.x - w.left) / Math.max(1, w.total)) * 0.45 + d.late;
+        // each grain lets go when the edge passes it
+        const at = ((d.x - w.left) / Math.max(1, w.total)) * 0.42 + d.late * 0.5;
         const q = clamp((leave - at) / (1 - at));
         if (q > 0) {
-          x = d.x + d.driftX * q * q + Math.sin(d.phase + q * 7) * 9 * q;
-          y = d.y + d.driftY * q * q + Math.cos(d.phase + q * 6) * 7 * q;
-          a = (1 - q) ** 1.3;
+          [x, y] = blown(d, q);
+          a = (1 - q) ** 1.1;
+          size = d.size * (1 - 0.55 * q);
+          if (d.spark) trail = blown(d, Math.max(0, q - 0.1));
         }
       }
       if (a <= 0.01) continue;
       g.globalAlpha = a;
+      if (trail) {
+        g.strokeStyle = "rgba(170,205,255,0.7)";
+        g.lineWidth = size * 0.6;
+        g.beginPath();
+        g.moveTo(trail[0], trail[1]);
+        g.lineTo(x, y);
+        g.stroke();
+      }
       g.fillStyle = d.colour;
-      g.fillRect(x, y, d.size, d.size);
+      g.fillRect(x, y, size, size);
+      if (d.spark) {
+        g.globalAlpha = a * 0.25;
+        g.fillRect(x - size, y - size, size * 3, size * 3);
+      }
     }
     // the short line under the word
     g.globalCompositeOperation = "source-over";

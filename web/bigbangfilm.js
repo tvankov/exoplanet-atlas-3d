@@ -40,7 +40,7 @@ const TEXT = {
     point: "Everything there is, in one point",
     split: "fractions of a second",
     start: "the very beginning",
-    units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", gyr: "billion years" },
+    units: { s: "s", sec: "seconds", min: "minutes", hours: "hours", days: "days", years: "years", myr: "million years", myr1: "million years", gyr: "billion years" },
   },
   de: {
     scenes: [
@@ -66,7 +66,7 @@ const TEXT = {
     point: "Alles, was es gibt, in einem Punkt",
     split: "Bruchteile einer Sekunde",
     start: "ganz am Anfang",
-    units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", gyr: "Milliarden Jahre" },
+    units: { s: "s", sec: "Sekunden", min: "Minuten", hours: "Stunden", days: "Tage", years: "Jahre", myr: "Millionen Jahre", myr1: "Million Jahre", gyr: "Milliarden Jahre" },
   },
 };
 
@@ -88,7 +88,7 @@ const CLOCK = [
   [10, -32],
   [15.2, 2.26], // 3 minutes: the first atomic nuclei are made
   [16.4, 13.079], // 380,000 years
-  [23, 13.08],
+  [23, 13.079],
   [28, 15.5], // the first stars: 100 to 200 million years
   [34, 15.9],
   [45, 17.64], // today
@@ -144,7 +144,7 @@ export function clockLabel(L, lang = "de") {
   const years = s / 3.156e7;
   if (years < 1) return `${num(s / 86400)} ${u.days}`;
   if (years < 1e6) return `${num(years >= 1e4 ? Math.round(years / 1e3) * 1e3 : years)} ${u.years}`;
-  if (years < 1e9) return `${num(years / 1e6)} ${u.myr}`;
+  if (years < 1e9) return `${num(years / 1e6)} ${Math.round(years / 1e6) === 1 ? u.myr1 : u.myr}`;
   return `${(years / 1e9).toLocaleString(lang === "de" ? "de-DE" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${u.gyr}`;
 }
 
