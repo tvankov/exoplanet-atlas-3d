@@ -39,6 +39,7 @@ const WORD_AT = [
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
 const SIM_FROM = 8; // from then on gravity moves the stars
+const FOLD = 13.8; // the tails are widest: from here on they are wound into the spiral
 const MERGE = 15.1; // the small one goes into the middle of the large one
 const END_AT = 22.6;
 const K = 2.6; // how tightly the arms are wound
@@ -117,7 +118,7 @@ const VOLUME_FRAG = `
         if (form < 1.0) {
           float two = smoothstep(8.2, 11.0, uT);
           vec3 da = p, db = p - uB;
-          float apart = smoothstep(0.05, 0.6, length(uB));
+          float apart = smoothstep(0.05, 0.6, length(uB)) * (1.0 - smoothstep(13.4, 14.6, uT));
           float grain = 0.55 + 0.9 * noise(p * 9.0);
           float big_ = exp(-(dot(da.xz, da.xz) + da.y * da.y * 14.0) * 6.0), little = exp(-(dot(db, db)) * 16.0) * apart;
           glow += two * (1.0 - form) * grain * (vec3(0.14, 0.3, 0.85) * big_ * 1.3 + vec3(0.75, 0.55, 0.45) * little * 1.2
@@ -155,23 +156,25 @@ const STAR_VERT = `
   varying vec3 vC;
   void main() {
     vec3 pos = position;
-    // winding into the spiral, from the inside out
-    float f = smoothstep(15.2 + aEnd.x * 1.2, 17.4 + aEnd.x * 1.6, uT);
+    // winding into the spiral, from the inside out: from where the star is when the tails are widest (there gravity is left to rest), turning on,
+    // the short way to its place
+    float f = smoothstep(FOLD_AT + aEnd.x * 1.3, FOLD_AT + 3.4 + aEnd.x * 2.0, uT);
     float r0 = length(pos.xz), a0 = atan(pos.z, pos.x);
-    float a1 = aEnd.y + uRot;
+    float rest = max(uT - FOLD_AT, 0.0);
+    float a1 = aEnd.y + FOLD_ROT;
     float da = mod(a1 - a0 + 3.14159, 6.28318) - 3.14159;
     float R = mix(r0, aEnd.x, f);
-    float A = a0 + da * f - (1.0 - f) * f * 3.0;
+    float A = a0 + da * f + rest * 0.3 / (r0 + 0.5) * (1.0 - f) + (uRot - FOLD_ROT) * f;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     float born = smoothstep(8.2, 10.8, uT - aSeed * 0.8);
-    float flare = 1.0 + 0.8 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0));
+    float flare = 1.0 + 0.25 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vC = mix(aOwn, aCol * 1.35, f) * born * uDim * mix(1.0, flare, step(0.8, fract(aSeed * 3.0)));
     float big_ = uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5);
     gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, 12.0);
     if (uGas > 0.5) {
       // a few of them carry a soft cloud of gas with them
-      vC *= 0.07 * (1.0 - f);
+      vC *= 0.07 * (1.0 - smoothstep(12.6, FOLD_AT + 0.4, uT));
       gl_PointSize = min(0.17 * big_, 90.0);
     }
     gl_Position = projectionMatrix * mv;
@@ -203,7 +206,6 @@ const SHOW_FRAG = `
     }
     float since = uT - MERGE_AT;
     col += spill / 24.0 * smoothstep(6.0, 10.0, uT) * (0.4 + 0.5 * exp(-since * since * 1.5));
-    if (since > 0.0) col += vec3(0.75, 0.86, 1.0) * smoothstep(0.0, 0.1, since) * exp(-since * 2.8) * (0.05 + 0.8 * exp(-r * r / 0.02));
     float m = max(max(col.r, col.g), col.b);
     float to = mix(min(m, 1.0), 1.0 - exp(-m * 1.3), smoothstep(6.0, 10.0, uT));
     col *= to / max(m, 1e-4);
@@ -399,9 +401,43 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     }
     starGeo.attributes.position.needsUpdate = true;
   };
+  // the numbers of the stars in the order of a distance: sorted into narrow steps, which is quick (no stutter in the middle of the scene)
+  const byDistance = (of) => {
+    const STEP = 1500, FAR = 6;
+    const step = new Uint16Array(count), at = new Int32Array(STEP * FAR + 1), order = new Int32Array(count);
+    for (let i = 0; i < count; i++) at[(step[i] = Math.min(STEP * FAR - 1, Math.floor(of(i) * STEP))) + 1]++;
+    for (let n = 1; n < at.length; n++) at[n] += at[n - 1];
+    for (let i = 0; i < count; i++) order[at[step[i]]++] = i;
+    return order;
+  };
+  let folded = false;
+  const fold = () => {
+    const far = new Float32Array(count);
+    for (let i = 0; i < count; i++) far[i] = Math.hypot(bag.position[i * 3], bag.position[i * 3 + 2]);
+    const stars = byDistance((i) => far[i]);
+    const places = byDistance((i) => bag.aEnd[i * 3]);
+    const end = bag.aEnd.slice(), col = bag.aCol.slice(), turned = (FOLD - 16) * 0.09;
+    for (let n = 0; n < count; n++) {
+      const i = stars[n], from = places[n];
+      const R = end[from * 3];
+      let th = end[from * 3 + 1];
+      const now = Math.atan2(bag.position[i * 3 + 2], bag.position[i * 3]);
+      if (Math.cos(th + turned - now) < 0) th += Math.PI; // (the other arm is nearer)
+      bag.aEnd.set([R, th, end[from * 3 + 2]], i * 3);
+      bag.aCol.set(col.subarray(from * 3, from * 3 + 3), i * 3);
+    }
+    starGeo.attributes.aEnd.needsUpdate = true;
+    starGeo.attributes.aCol.needsUpdate = true;
+    folded = true;
+  };
   const gravity = (t) => {
-    if (t > 20) return; // (by then every star is in its place in the spiral)
-    const to = Math.max(SIM_FROM, t);
+    if (!folded && t >= FOLD) {
+      if (sim > FOLD) reset();
+      advance(FOLD);
+      place();
+      fold();
+    }
+    const to = Math.min(FOLD, Math.max(SIM_FROM, t));
     if (to < sim - DT) reset();
     const before = sim;
     advance(to);
@@ -419,7 +455,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const small = vec();
   const T = { value: 0 }, rot = { value: 0 }, H = { value: 800 };
   const centreOfStar = { value: new THREE.Vector2(0.5, 0.57) };
-  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2));
+  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2)).replace(/FOLD_AT/g, FOLD.toFixed(2)).replace(/FOLD_ROT/g, ((FOLD - 16) * 0.09).toFixed(3));
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   const gasMat = starMat.clone();

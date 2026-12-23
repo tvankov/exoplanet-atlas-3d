@@ -30,18 +30,19 @@ const FALL = `
   varying vec3 vC; varying float vA, vSeed;
   vec3 around(vec3 v, float a) { return v * cos(a) + cross(uAxis, v) * sin(a) + uAxis * dot(uAxis, v) * (1.0 - cos(a)); }
   float m;
+  float chance(float k) { return fract(sin(aSeed * 91.7 + k * 12.9898) * 43758.5453); } // (one number apart from the other)
   float place() {
     float g = smoothstep(2.6 + aDelay * 0.6, 10.0, uT);
     vec3 to = aGal > 0.5 ? uB : vec3(0.0);
     vec3 p = to + around(aLump - to, g * g * 2.6) * (1.0 - g) + around(position - aLump, g * 2.0) * mix(1.0, 0.45, g);
     // then every knot is drawn out into the arms of its galaxy (the same arms as those of the scene's stars)
-    m = smoothstep(6.4 + fract(aSeed * 31.0) * 1.2, 10.0 + fract(aSeed * 31.0) * 0.6, uT);
-    float r = 0.04 + mix(0.8, 0.42, aGal) * pow(fract(aSeed * 7.0), 0.9);
-    float a = floor(fract(aSeed * 5.0) * 2.0) * 3.14159 - 2.6 * log(r + 0.03) + uT * 0.3 + (fract(aSeed * 11.0) - 0.5) * 1.1;
-    vec3 arm = to + vec3(cos(a) * r, (fract(aSeed * 23.0) - 0.5) * 0.07 + cos(a) * r * mix(0.15, 0.7, aGal), sin(a) * r);
+    m = smoothstep(6.4 + chance(31.0) * 1.2, 10.0 + chance(31.0) * 0.6, uT);
+    float r = 0.04 + mix(0.8, 0.42, aGal) * pow(chance(7.0), 0.9);
+    float a = floor(chance(5.0) * 2.0) * 3.14159 - 2.6 * log(r + 0.03) + uT * 0.3 + (chance(11.0) - 0.5) * 1.1;
+    vec3 arm = to + vec3(cos(a) * r, (chance(23.0) - 0.5) * 0.07 + cos(a) * r * mix(0.15, 0.7, aGal), sin(a) * r);
     p = mix(p, arm, m);
     vC = aCol; vSeed = aSeed;
-    vA = 1.0 - smoothstep(10.2, 11.6, uT);
+    vA = 1.0 - smoothstep(9.0, 10.5, uT);
     gl_Position = vA > 0.004 ? projectionMatrix * modelViewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
     return aSize * uH * 0.5 * 1.732 / 38.33 * mix(1.0, 0.55, g); // (as large on the screen as in the film)
   }`;
