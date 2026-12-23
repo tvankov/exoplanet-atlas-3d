@@ -1,11 +1,12 @@
 // The scene of the station "Galaxien" (Entwurf B), in the manner of "Sterne": one and the same stars and gas all the way through.
-// Small clusters of the first stars light up in smoke, gravity gathers them into a large and a small galaxy, the large one swallows the small one,
+// It starts with the last picture of the Big Bang film (introclouds.js): young star clusters in blue gas. Gravity gathers them into a large and a small galaxy, the large one swallows the small one,
 // and what comes out of it winds itself into a spiral with dust lanes. The stars are points that only ever move; the gas is a volume round them.
 // An artist's picture, much sped up and simplified. Times: first stars some 200 million years after the Big Bang (NASA); the Milky Way took in a
 // smaller galaxy (Gaia-Enceladus) about 10 billion years ago (ESA). Two equals would rather end as an elliptical galaxy, so one is small here.
 import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
 import { CSS } from "./starscene.js";
+import { buildClouds } from "./introclouds.js";
 
 const TEXT = {
   de: {
@@ -32,8 +33,8 @@ const TEXT = {
   },
 };
 const WORD_AT = [
-  [0.8, 5.0],
-  [5.4, 10.0],
+  [0.6, 4.4],
+  [4.9, 10.0],
   [10.6, 15.4],
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
@@ -69,18 +70,6 @@ function pathAt(t, out) {
   };
   return out.set(axis(1), axis(2), axis(3));
 }
-// the eight first clusters: five go into the large galaxy, three into the small one
-const BORN = [
-  [-0.75, 0.3, 0.35],
-  [0.35, -0.25, 0.75],
-  [-0.2, 0.55, -0.55],
-  [-0.9, -0.4, -0.3],
-  [0.25, 0.15, -0.15],
-  [0.95, 0.55, -0.2],
-  [0.7, -0.15, 0.4],
-  [1.0, 0.1, -0.75],
-];
-
 const QUAD_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const VOLUME_FRAG = `
@@ -88,7 +77,6 @@ const VOLUME_FRAG = `
   varying vec2 vUv;
   uniform float uT, uRot;
   uniform vec3 uEye, uRight, uUp, uFwd, uB;
-  uniform vec4 uC[8];
   uniform vec2 uStar, uLens;
   uniform sampler2D uNoise;
   float noise(vec3 x) {
@@ -126,16 +114,7 @@ const VOLUME_FRAG = `
         vec3 glow = vec3(0.0);
         float dust = 0.0;
         if (form < 1.0) {
-          // smoke between the clusters, drawn into the two galaxies
-          vec3 q = p + (vec3(noise(p * 1.7 + 2.0), noise(p * 1.7 + 9.0), noise(p * 1.7 + 17.0)) - 0.5) * 0.9;
-          float wisp = noise(q * 2.6 + vec3(0.0, uT * 0.05, 0.0)) * 0.65 + noise(q * 6.5) * 0.35;
-          float smoke = smoothstep(1.9, 0.3, length(q * vec3(0.9, 1.25, 1.0))) * smoothstep(0.42, 0.8, wisp);
-          float near = 0.0;
-          for (int k = 0; k < 8; k++) {
-            vec3 d = q - uC[k].xyz;
-            near += uC[k].w * exp(-dot(d, d) * 16.0);
-          }
-          float two = smoothstep(6.5, 9.8, uT);
+          float two = smoothstep(7.0, 9.8, uT);
           vec3 da = p, db = p - uB;
           float one = smoothstep(0.02, 0.3, length(uB));
           float calm = 1.0 - 0.4 * smoothstep(10.4, 11.8, uT) - 0.3 * exp(-pow((uT - 11.9) / 0.7, 2.0));
@@ -168,8 +147,6 @@ const VOLUME_FRAG = `
           vec3 dm = p - uB * 0.5;
           float pass_ = exp(-pow((uT - 12.0) / 0.75, 2.0));
           glow += mix(vec3(0.35, 0.6, 1.0), vec3(0.95, 0.5, 1.0), noise(dm * 7.0)) * pass_ * exp(-dot(dm, dm) * 9.0) * pow(noise(dm * 11.0 + uT * 0.4), 5.0) * 16.0;
-          glow += (vec3(0.04, 0.12, 0.5) * smoke * (1.0 - 0.75 * smoothstep(6.0, 11.0, uT)) * 1.3
-                 + mix(vec3(0.1, 0.3, 1.0), vec3(0.45, 0.7, 1.0), wisp) * near * smoothstep(0.3, 0.75, wisp) * 1.5) * (1.0 - form);
         }
         if (form > 0.0 && r < 1.5) {
           // the spiral: arms, clouds that follow them, dark lanes of dust on their inner side, a bright middle
@@ -206,15 +183,13 @@ const VOLUME_FRAG = `
 // the stars: each has its place in a first cluster and its place in the finished spiral, and finds its way from the one to the other
 const STAR_VERT = `
   uniform float uT, uRot, uH, uDim;
-  uniform vec4 uC[8];
   uniform vec3 uB, uTrail[6];
   attribute float aId, aSize, aSeed;
   attribute vec3 aCol, aHome, aEnd;
   varying vec3 vC;
   void main() {
-    int id = int(aId + 0.5);
     float small_ = step(4.5, aId);
-    float gathered = smoothstep(5.2, 9.8, uT);
+    float gathered = 1.0; // (they are seen only once they have found their galaxy)
     // round its cluster; later round its galaxy, as a disk that turns
     float a = aHome.y + uT * (0.25 + 0.1 / (aHome.x + 0.12));
     float rr = aHome.x * mix(1.0, mix(2.6, 1.3, small_), gathered);
@@ -224,7 +199,7 @@ const STAR_VERT = `
     }
     vec3 local = vec3(cos(a) * rr, aHome.z * mix(1.0, 0.55, gathered), sin(a) * rr);
     local.y += mix(0.0, local.x * mix(0.15, 0.7, small_), gathered);
-    vec3 pos = uC[id].xyz + local;
+    vec3 pos = (small_ > 0.5 ? uB : vec3(0.0)) + local;
     float tide = smoothstep(10.6, 12.4, uT);
     if (small_ > 0.5) {
       // the small one is drawn out into a long tail along the way it came
@@ -258,7 +233,7 @@ const STAR_VERT = `
     float A = a0 + da * f - (1.0 - f) * f * 3.0;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
     vec3 tint = mix(vec3(1.0), vec3(1.25, 0.65, 1.15), small_ * gathered * (1.0 - f));
-    float born = smoothstep(0.0, 0.7, uT - 0.5 - aId * 0.42 - aSeed * 0.8);
+    float born = smoothstep(7.2, 9.6, uT - aSeed * 0.8);
     float flare = 1.0 + 1.2 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0)) + 0.3 * exp(-pow((uT - 11.9) / 0.5, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vC = aCol * tint * born * uDim * mix(mix(1.7, 0.6, smoothstep(10.8, 12.0, uT)), 1.0, f) * (1.0 - 0.45 * exp(-pow((uT - 11.9) / 0.7, 2.0))) * mix(1.0, 1.7, step(fract(aSeed * 19.0), 0.5) * smoothstep(12.0, 13.0, uT) * (1.0 - f)) * mix(1.0, flare, step(0.8, fract(aSeed * 3.0))) * mix(1.0, 0.75, f);
@@ -291,12 +266,12 @@ const SHOW_FRAG = `
       spill += max(texture2D(uVol, vUv + vec2(cos(a) / uAspect, sin(a)) * far_).rgb - 0.35, 0.0);
     }
     float since = uT - MERGE_AT;
-    col += spill / 24.0 * (0.4 + 0.5 * exp(-since * since * 1.5));
+    col += spill / 24.0 * smoothstep(6.0, 10.0, uT) * (0.4 + 0.5 * exp(-since * since * 1.5));
     if (since > 0.0) col += vec3(0.75, 0.86, 1.0) * smoothstep(0.0, 0.1, since) * exp(-since * 2.8) * (0.05 + 0.8 * exp(-r * r / 0.02));
     float m = max(max(col.r, col.g), col.b);
-    float to = 1.0 - exp(-m * 1.3);
+    float to = mix(min(m, 1.0), 1.0 - exp(-m * 1.3), smoothstep(6.0, 10.0, uT));
     col *= to / max(m, 1e-4);
-    col = mix(col, vec3(to), smoothstep(0.9, 1.0, to) * 0.7);
+    col = mix(col, vec3(to), smoothstep(0.9, 1.0, to) * 0.7 * smoothstep(6.0, 10.0, uT));
     col *= mix(0.45, 1.0, smoothstep(0.1, 0.3, vUv.y)); // (darker behind the text)
     col += (texture2D(uNoise, gl_FragCoord.xy / 256.0).a - 0.5) / 255.0;
     gl_FragColor = vec4(col, 1.0);
@@ -431,14 +406,13 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   for (const [name, arr] of Object.entries(bag)) starGeo.setAttribute(name, new THREE.BufferAttribute(arr, arr.length / count));
 
   const vec = () => ({ value: new THREE.Vector3() });
-  const centres = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) };
   const trail = { value: Array.from({ length: 6 }, () => new THREE.Vector3()) };
   const small = vec();
   const T = { value: 0 }, rot = { value: 0 }, H = { value: 800 };
   const centreOfStar = { value: new THREE.Vector2(0.5, 0.57) };
   const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/TAIL_AT/g, "0.60").replace(/K_ARMS/g, K.toFixed(2));
-  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uC: centres, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
-  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uC: centres, uB: small, uTrail: trail }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uB: small, uTrail: trail }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: fix(SHOW_FRAG), uniforms: { uT: T, uAspect: { value: 1 }, uStar: centreOfStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
@@ -486,6 +460,18 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   };
   resize();
   addEventListener("resize", resize);
+
+  // the film's last picture, laid out as the camera sees the scene at its start
+  const aspect0 = innerWidth / innerHeight;
+  const far0 = 1.2 * Math.max(3.8, 0.94 / (Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(1, aspect0)));
+  const fwd0 = new THREE.Vector3(Math.sin(0.3) * Math.cos(0.34), Math.sin(0.34), Math.cos(0.3) * Math.cos(0.34)).negate();
+  const right0 = new THREE.Vector3().crossVectors(fwd0, new THREE.Vector3(0, 1, 0)).normalize();
+  const up0 = new THREE.Vector3().crossVectors(right0, fwd0);
+  const roll0 = aspect0 < 1 ? -0.55 : -0.15;
+  right0.applyAxisAngle(fwd0, roll0);
+  up0.applyAxisAngle(fwd0, roll0);
+  const clouds = buildClouds({ phone, T, H, B: small, right: right0, up: up0, fwd: fwd0, far: far0 });
+  sky.add(clouds.group);
 
   const sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
   sound?.ac.resume?.().catch(() => {});
@@ -537,16 +523,6 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     pathAt(t, b);
     small.value.copy(b);
     for (let j = 0; j < 6; j++) pathAt(t - j * 0.42, trail.value[j]);
-    const gather = smooth(t, 5.2, 9.8);
-    BORN.forEach(([x, y, z], k) => {
-      const lit = smooth(t, 0.5 + k * 0.42, 1.6 + k * 0.42);
-      const to = k < 5 ? new THREE.Vector3() : b;
-      // on the way in they also circle each other
-      const swing = gather * (1 - gather) * 2.2;
-      const at = new THREE.Vector3(x * Math.cos(swing) - z * Math.sin(swing), y, x * Math.sin(swing) + z * Math.cos(swing));
-      at.lerp(to, gather);
-      centres.value[k].set(at.x, at.y, at.z, lit * (1 - 0.55 * gather));
-    });
   };
   const draw = () => {
     T.value = t;
@@ -578,6 +554,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     renderer.setRenderTarget(target);
     renderer.render(paint, flat);
     H.value = target.height;
+    clouds.group.visible = t < 10.7;
     renderer.render(sky, camera);
     quad.material = showMat;
     renderer.setRenderTarget(null);
@@ -631,6 +608,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     then?.();
     setTimeout(() => {
       for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat]) x.dispose();
+      clouds.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
