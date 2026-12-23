@@ -21,6 +21,8 @@ const TEXT = {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    young: "Künstlerische Freiheit: Wie diese Planeten jung aussahen, weiß niemand.",
+    worlds: ["Merkur", "Venus", "Erde", "Mars", "Jupiter", "Saturn", "Uranus", "Neptun"],
     ignite: "Künstlerische Freiheit: Die Sonne zündete nicht mit einem Knall. Ihr Wind räumte das Gas erst über Millionen Jahre weg.",
     jupiter: "Künstlerische Freiheit: Jupiter ist ein Gasplanet ohne feste Oberfläche. Wie er glühte und aussah, ist erdacht.",
     ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
@@ -37,6 +39,8 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    young: "Artistic freedom: nobody knows what these worlds looked like when young.",
+    worlds: ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
     ignite: "Artistic freedom: the Sun did not light with a bang. Its wind took millions of years to clear the gas.",
     jupiter: "Artistic freedom: Jupiter is a gas giant with no solid ground. How it glowed and looked is imagined.",
     ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
@@ -451,13 +455,22 @@ const el = (tag, cls, text) => {
 const DIVE = 3;
 // and again over the visit to the giants: there it runs at little more than half speed, three and a half seconds more in all
 const SLOW = 0;
-const sceneTime = (clock) => {
+// After Saturn the eye flies on past the other young worlds: Neptune, then inwards by Mars, Mercury and Venus to the Earth. All that
+// while the scene's own time runs very slowly, so that everything timed after it comes as before.
+const FLY_AT = 27.6, FLY = [3.4, 3.2, 2.8, 2.8, 3.2]; // (seconds by the way to each world in turn)
+const FLY_ALL = FLY.reduce((a, b) => a + b, 0), RAMP = 1.5, HOLD = 0.92;
+const ramped = (x) => (x <= 0 ? 0 : x >= RAMP ? x - RAMP / 2 : RAMP * ((x / RAMP) ** 3 - (x / RAMP) ** 4 / 2));
+const beforeFlight = (clock) => {
   const s = clock - DIVE * smooth(clock, 0, 8);
   return s - SLOW * smooth(s, 10.5, 19.5);
 };
+const sceneTime = (clock) => {
+  const r = beforeFlight(clock);
+  return r - HOLD * (ramped(r - FLY_AT) - ramped(r - (FLY_AT + FLY_ALL - RAMP)));
+};
 // by the clock, when the scene's time reaches x
 const clockAt = (x) => {
-  let lo = 0, hi = x + DIVE + SLOW;
+  let lo = 0, hi = x + DIVE + SLOW + HOLD * (FLY_ALL - RAMP);
   for (let i = 0; i < 30; i++) sceneTime((lo + hi) / 2) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
   return lo;
 };
@@ -987,6 +1000,8 @@ export function playSunScene({ lang, onNext, onMore }) {
     return u * u * u * (u * (u * 6 - 15) + 10);
   };
   const stop = new THREE.Vector3();
+  const TOUR = [5, 7, 3, 0, 1, 2]; // (Saturn, Neptune, Mars, Mercury, Venus, Earth)
+  let passing = -1;
   const draw = () => {
     T.value = t;
     const aspect = innerWidth / innerHeight, tall = aspect < 1;
@@ -1085,11 +1100,31 @@ export function playSunScene({ lang, onNext, onMore }) {
       const atSun = 0.3 / (narrow * 0.56), atJ = RJ / (narrow * 0.7), atS = (WORLDS[5].size * 2.5) / narrow, atE = globe / (narrow * 0.66);
       const farAt = curve([[3, Math.log(all * 9)], [4.6, Math.log(all * 3.4)], [6.4, Math.log(all * 1.25)], [9.6, Math.log(atSun * 1.08)], [11.4, Math.log(atSun * 0.96)], [15, Math.log(atJ * 1.12)], [18.5, Math.log(atJ)], [21.5, Math.log(atJ * 0.93)], [25.5, Math.log(atS)], [27.5, Math.log(atS * 0.94)], [31.5, Math.log(atE * 1.04)], [45, Math.log(atE * 0.93)]]);
       // where it looks: from one station on to the next
-      const toJ = ease(10.6, 14.8, t), toS = ease(21.2, 25.4, t), toE = ease(27.2, 31.4, t);
-      at.set(0, 0, 0).lerp(places[4], toJ).lerp(places[5], toS).lerp(earthAt, toE);
+      const toJ = ease(10.6, 14.8, t), toS = ease(21.2, 25.4, t);
+      let toE = 0;
+      at.set(0, 0, 0).lerp(places[4], toJ).lerp(places[5], toS);
       // (on a long way it draws back a little, so that the way is seen)
-      const long = 1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS) + 0.9 * Math.sin(Math.PI * toE);
-      const far = Math.exp(farAt(t)) * long;
+      let far = Math.exp(farAt(t)) * (1 + 0.55 * Math.sin(Math.PI * toJ) + 0.35 * Math.sin(Math.PI * toS));
+      // the flight past the worlds: slow by each, never quite standing
+      passing = -1;
+      const flown = beforeFlight(clock) - FLY_AT;
+      if (flown > 0) {
+        const nearBy = (i) => (i === 5 ? atS * 0.94 : i === 2 ? atE : (WORLDS[i].size * 1.25) / (narrow * 0.55));
+        let leg = 0, before = 0;
+        while (leg < FLY.length - 1 && flown > before + FLY[leg]) before += FLY[leg++];
+        const u = Math.min(1, (flown - before) / FLY[leg]);
+        const w = u + (u * u * u * (u * (u * 6 - 15) + 10) - u) * 0.85;
+        const from = TOUR[leg], to = TOUR[leg + 1];
+        placeOf(WORLDS[from], t, mark2);
+        placeOf(WORLDS[to], t, at);
+        at.lerpVectors(mark2, at, w);
+        far = Math.exp(THREE.MathUtils.lerp(Math.log(nearBy(from)), Math.log(nearBy(to)), w)) * (1 + (leg === 0 ? 0.9 : 1.6) * Math.sin(Math.PI * w));
+        if (flown < FLY_ALL) passing = w > 0.7 ? to : w < 0.2 && leg > 0 ? from : -1;
+        if (leg === FLY.length - 1) {
+          toE = w;
+          far *= 1 - 0.07 * smooth(t, 30.5, 45);
+        }
+      }
       view(at, roundAt(t) + look.yaw, tiltAt(t) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
       // at the end the Earth stands above the buttons
       if (toE > 0) {
@@ -1166,18 +1201,19 @@ export function playSunScene({ lang, onNext, onMore }) {
     shade.style.opacity = dark;
     if (dark > 0) shade.style.background = `radial-gradient(circle at ${wayX}% ${wayY}%, transparent 14%, rgba(0,0,0,0.72) 62%)`;
     way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
-    const seeing = t >= 13.4 && t < 15.8 ? 4 : t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
+    const seeing = passing >= 0 ? passing : t >= 13.4 && t < 15.8 ? 4 : t >= 24.4 && t < 27.6 ? 5 : t >= 30.4 && t < END_AT ? 2 : -1;
     if (seeing >= 0 && t > 3.3) {
-      const name = seeing === 4 ? "Jupiter" : seeing === 5 ? "Saturn" : tx.earth;
+      const name = seeing === 2 ? tx.earth : tx.worlds[seeing];
       if (here.textContent !== name) here.textContent = name;
       mark.copy(places[seeing]).addScaledVector(up, WORLDS[seeing].size * (seeing === 5 ? 2.6 : 1.9)).project(camera);
       here.style.transform = `translate(-50%, -50%) translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight}px)`;
     }
     here.classList.toggle("st-on", seeing >= 0);
     // (at Saturn the line below says what is not true to nature, a little brighter)
-    const jup = t >= 14.4 && t < 21.6, ring = t >= 24.2 && t < 28;
+    const flight = beforeFlight(clock) - FLY_AT, flying = flight > 1 && flight < FLY_ALL - 2;
+    const jup = t >= 14.4 && t < 21.6, ring = !flying && t >= 24.2 && t < 28;
     const lit = t >= IGNITE_AT && t < 12.8;
-    const free = jup || ring || lit, line = jup ? tx.jupiter : ring ? tx.ring : lit ? tx.ignite : tx.note;
+    const free = flying || jup || ring || lit, line = flying ? tx.young : jup ? tx.jupiter : ring ? tx.ring : lit ? tx.ignite : tx.note;
     if (note.textContent !== line) {
       note.textContent = line;
       note.style.color = free ? "rgba(255,255,255,.75)" : "";
