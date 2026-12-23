@@ -14,6 +14,7 @@ const TEXT = {
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Heute"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
     earth: "Erde",
+    way: "Hier sind wir",
     skip: "Überspringen ›",
     next: "Weiter ›",
     more: "Mehr erfahren",
@@ -26,6 +27,7 @@ const TEXT = {
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Today"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
     earth: "Earth",
+    way: "We are here",
     skip: "Skip ›",
     next: "Continue ›",
     more: "Learn more",
@@ -616,8 +618,9 @@ export function playSunScene({ lang, onNext, onMore }) {
   row.append(again, more);
   endBox.append(next, row);
   const here = el("div", "st-here", tx.earth);
+  const way = el("div", "st-here", tx.way); // (the place in the Milky Way that we fly to)
   const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
-  root.append(canvas, here, title.canvas, timeEl, note, endBox, soundBtn, skip);
+  root.append(canvas, here, way, title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
   document.body.append(root);
 
@@ -706,6 +709,8 @@ export function playSunScene({ lang, onNext, onMore }) {
       const near = Math.pow(u, 2.3);
       view(at, 0.3 + 22.6 * 0.035 + t * 0.03 + look.yaw, 0.84 - 0.42 * smooth(u, 0.2, 1) + look.pitch * 0.6, fit * Math.pow(0.035 / fit, near), tall ? -0.55 : -0.15);
       galaxy.draw({ age: t, eye, look: at, up, fine, dim: 1 - smooth(t, 3.5, 5.3) });
+      mark.copy(home).project(galaxy.camera);
+      way.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
       renderer.clearDepth();
     }
 
@@ -796,6 +801,7 @@ export function playSunScene({ lang, onNext, onMore }) {
 
     mark.copy(earthAt).project(camera);
     here.style.transform = `translate(${((mark.x + 1) / 2) * innerWidth + 16}px, ${((1 - mark.y) / 2) * innerHeight - 8}px)`;
+    way.classList.toggle("st-on", t >= 0.3 && t < 3.8); // (it goes as our cloud comes up there)
     here.classList.toggle("st-on", t >= 21.0 && t < 23.2);
     const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
     title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
