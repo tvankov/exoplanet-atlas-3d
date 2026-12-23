@@ -66,32 +66,177 @@ const NOISE = `
                mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
   float fbm(vec3 p){ float s=0.0, a=0.5; for(int i=0;i<OCT;i++){ s+=a*noise(p); p=p*2.03+1.7; a*=0.5; } return s; }`;
 
+const UV = `
+  // (the longitude jumps once round: counted both ways, the one without a jump here is taken, or a dashed line shows)
+  vec2 uvOf(vec3 n){ float a = atan(n.z, -n.x)/6.2831853, b = fract(a); a = fract(a+0.5)-0.5; return vec2(fwidth(a) <= fwidth(b)+0.0001 ? a : b, asin(clamp(n.y,-1.0,1.0))/3.14159265 + 0.5); }`;
+// the weather turns, faster in some bands than in others
+const CLOUDS = `
+  uniform sampler2D uC;
+  vec3 turned(vec3 n, float t, float speed){ float a = t*speed*(1.0 + 0.16*sin(n.y*6.0)); float c = cos(a), s = sin(a); return vec3(c*n.x - s*n.z, n.y, s*n.x + c*n.z); }
+  float cloudAt_(vec3 m, float cover){
+    vec2 uv = uvOf(m);
+    float d = texture2D(uC, uv).r + (texture2D(uC, uv*vec2(4.0,3.0)).g - 0.32)*0.34 + (texture2D(uC, uv*vec2(13.0,9.0)).g - 0.32)*0.13;
+    float lo = mix(0.95, 0.27, cover);
+    return smoothstep(lo, lo + 0.46, d);
+  }`;
+const BAKE_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  ${NOISE}
+  // (round heads, as of heaped cloud: noise folded at its middle)
+  float puffs(vec3 p){ float s=0.0, a=0.55; for(int i=0;i<5;i++){ s+=a*abs(noise(p)*2.0-1.0); p=p*2.07+1.3; a*=0.52; } return s; }
+  void main(){
+    float lon = vUv.x*6.2831853, lat = (vUv.y - 0.5)*3.14159265;
+    vec3 n = vec3(-cos(lon)*cos(lat), sin(lat), sin(lon)*cos(lat));
+    vec3 m = n + (vec3(fbm(n*2.3), fbm(n*2.3+5.2), fbm(n*2.3+11.7)) - 0.5)*0.3 + (vec3(fbm(n*8.0), fbm(n*8.0+3.1), fbm(n*8.0+8.3)) - 0.5)*0.12;
+    // three great storms that wind the clouds into spirals
+    for (int i=0; i<4; i++) {
+      float k = float(i);
+      vec3 c = normalize(vec3(sin(k*2.4+0.6), 0.55*sin(k*4.1+1.0), cos(k*2.4+0.6)));
+      float d = length(m - c), a = 2.3*exp(-d*d*11.0);
+      m = m*cos(a) + cross(c, m)*sin(a) + c*dot(c, m)*(1.0 - cos(a));
+    }
+    float heap = fbm(m*vec3(2.4,4.6,2.4) + 3.0), lumps = puffs(m*9.0), crumbs = puffs(m*23.0 + 4.0);
+    gl_FragColor = vec4(heap*0.95 + lumps*0.34 + crumbs*0.12 - 0.07, puffs(n*13.0 + fbm(n*9.0)), fbm(m*vec3(5.0,15.0,5.0) + fbm(m*11.0)), 1.0);
+  }`;
+const SHELL_VERT = `
+  uniform vec3 uL;
+  varying vec3 vObj, vN, vPos, vSun, vRel, vUp;
+  void main(){
+    vObj = normalize(position);
+    mat3 M = mat3(modelMatrix);
+    vN = normalize(M*vObj);
+    vSun = normalize(uL*M);
+    vUp = normalize(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])*M);
+    vec4 p = modelMatrix*vec4(position,1.0); vPos = p.xyz;
+    vec4 mv = viewMatrix*p;
+    vRel = (mv.xyz - (modelViewMatrix*vec4(0.0,0.0,0.0,1.0)).xyz)/length(M[0]);
+    gl_Position = projectionMatrix*mv;
+  }`;
+// heaps of cloud, lit from the side of the Sun and shaded in their folds
+const CLOUD_FRAG = `
+  precision highp float;
+  varying vec3 vObj, vN, vPos, vSun, vRel, vUp;
+  uniform float uT, uCover, uShow, uStorm, uGlow, uHigh;
+  uniform vec3 uL;
+  ${NOISE}
+  ${UV}
+  ${CLOUDS}
+  void main(){
+    vec3 n = normalize(vObj), N = normalize(vN), V = normalize(cameraPosition - vPos);
+    float facing = max(dot(N,V), 0.0), sun = dot(N,uL), day = smoothstep(-0.3, 0.65, sun);
+    vec3 m = turned(n, uT, mix(0.03, 0.055, uHigh));
+    if (uHigh > 0.5) {   // thin torn veils far up
+      float w = smoothstep(0.52, 0.82, texture2D(uC, uvOf(m)).b)*uCover;
+      gl_FragColor = vec4(vec3(0.78,0.8,0.86)*(day*0.9 + 0.05), w*0.45*uShow*(0.4 + 0.6*facing));
+      return;
+    }
+    float d = cloudAt_(m, uCover);
+    if (d < 0.004) discard;
+    float near_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.022), uCover);
+    float far_ = cloudAt_(normalize(m + turned(vSun, uT, 0.03)*0.06), uCover);
+    float fold = texture2D(uC, uvOf(m)*vec2(9.0,6.0)).g;
+    float shade = clamp(0.8 + (d - near_)*0.85 + (d - far_)*0.35 - near_*0.1 + (fold - 0.35)*0.22, 0.25, 1.15);
+    vec3 col = mix(vec3(0.2,0.21,0.25), vec3(0.86,0.85,0.86), shade)*mix(1.0, 0.82, uStorm);
+    col *= day*vec3(1.34,1.27,1.18) + 0.09;
+    col = mix(col, col*vec3(1.1,0.82,0.68), 1.0 - smoothstep(-0.1,0.5,sun));
+    col += vec3(0.6,0.17,0.02)*uGlow*(1.0 - day)*(1.0 - d*0.6);      // (the lava below lights them)
+    // lightning inside them
+    float flash = floor(uT*7.0);
+    col += uStorm*vec3(0.35,0.42,0.6)*smoothstep(0.82,0.98,noise(m*4.0 + flash*3.7))*step(0.58, noise(vec3(flash,1.0,2.0)))*d*1.6;
+    float a = smoothstep(0.0, 0.9, d)*0.93*uShow*smoothstep(0.02, 0.32, facing);
+    gl_FragColor = vec4(col, a);
+  }`;
+// curtains of rain that hang from the clouds, slanted, falling
+const SHOWER_FRAG = `
+  precision highp float;
+  varying vec3 vObj, vN, vPos, vSun, vRel, vUp;
+  uniform float uT, uCover, uShow;
+  uniform vec3 uL;
+  ${NOISE}
+  ${UV}
+  ${CLOUDS}
+  float drops(vec2 p, float fine){
+    float x = p.x*fine + p.y*fine*0.27, k = floor(x), r = hash(vec3(k, fine, 1.0));
+    float fall = fract(p.y*(2.4 + r*1.6) + uT*(1.7 + r) + r*7.0);
+    return smoothstep(0.5, 0.05, abs(fract(x) - 0.5))*smoothstep(0.0, 0.08, fall)*smoothstep(0.7, 0.15, fall)*step(0.3, r);
+  }
+  void main(){
+    vec3 n = normalize(vObj), N = normalize(vN), V = normalize(cameraPosition - vPos);
+    float under = cloudAt_(turned(normalize(n + vUp*0.085), uT, 0.03), uCover);
+    float patch_ = smoothstep(0.38, 0.62, noise(vec3(vRel.x*3.2 + vRel.y*0.9, vRel.y*1.1, uT*0.18)));
+    float a = under*patch_*smoothstep(0.05, 0.35, dot(N,V))*uShow;
+    if (a < 0.004) discard;
+    float rain = drops(vRel.xy, 85.0) + 0.7*drops(vRel.xy + 3.3, 150.0);
+    float day = smoothstep(-0.25, 0.6, dot(N,uL));
+    gl_FragColor = vec4(vec3(0.66,0.72,0.82)*(rain*0.55 + 0.05)*a*(day*0.85 + 0.2), 1.0);
+  }`;
+// ash and steam that rise from three fire mountains
+const PLUME_VERT = `
+  uniform float uT, uH, uShow;
+  uniform vec3 uSite[3], uWind, uL;
+  attribute vec4 aSeed;
+  varying float vA, vHeat, vK, vDay;
+  void main(){
+    vec3 site = uSite[int(aSeed.x*2.999)];
+    float age = fract(uT*(0.11 + 0.05*aSeed.y) + aSeed.z);
+    vec3 jit = vec3(sin(aSeed.w*91.0), sin(aSeed.w*47.0), sin(aSeed.w*73.0));
+    vec3 p = site*(1.01 + 0.2*age) + uWind*age*age*0.34 + jit*(0.012 + 0.07*age);
+    vec4 mv = modelViewMatrix*vec4(p, 1.0);
+    vA = uShow*smoothstep(0.0,0.08,age)*(1.0 - smoothstep(0.55,1.0,age));
+    vHeat = exp(-age*11.0); vK = aSeed.w*19.0;
+    vDay = smoothstep(-0.3, 0.6, dot(normalize(mat3(modelMatrix)*site), uL));
+    float size = 0.04 + 0.13*age*(0.6 + aSeed.y);
+    gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 90.0);
+    gl_Position = projectionMatrix*mv;
+  }`;
+const PLUME_FRAG = `
+  precision highp float;
+  varying float vA, vHeat, vK, vDay;
+  ${NOISE}
+  void main(){
+    vec2 q = gl_PointCoord - 0.5;
+    float puff = fbm(vec3(q*4.5, vK));
+    float a = smoothstep(0.5, 0.1, length(q) + (0.5 - puff)*0.35)*vA;
+    if (a < 0.004) discard;
+    vec3 col = vec3(0.2,0.17,0.16)*(0.5 + puff)*(0.35 + 1.3*vDay*(1.0 - q.y)) + vec3(1.5,0.45,0.05)*vHeat;
+    gl_FragColor = vec4(col, a*0.62);
+  }`;
+
 const GLOBE_VERT = `
-  varying vec3 vObj, vN, vPos;
-  void main(){ vObj = normalize(position); vN = normalize(mat3(modelMatrix)*vObj); vec4 p = modelMatrix*vec4(position,1.0); vPos = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }`;
+  varying vec3 vObj, vN, vPos, vSunO;
+  uniform vec3 uL;
+  void main(){ vObj = normalize(position); vN = normalize(mat3(modelMatrix)*vObj); vSunO = normalize(uL*mat3(modelMatrix)); vec4 p = modelMatrix*vec4(position,1.0); vPos = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }`;
 
 const GLOBE_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos;
   uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha;
+  varying vec3 vSunO;
   uniform vec3 uL, uHit;
   uniform sampler2D uDay, uNight, uSky;
   ${NOISE}
-  // (the longitude jumps once round: counted both ways, the one without a jump here is taken, or a dashed line shows)
-  vec2 uvOf(vec3 n){ float a = atan(n.z, -n.x)/6.2831853, b = fract(a); a = fract(a+0.5)-0.5; return vec2(fwidth(a) <= fwidth(b)+0.0001 ? a : b, asin(clamp(n.y,-1.0,1.0))/3.14159265 + 0.5); }
+  ${UV}
+  ${CLOUDS}
   void main(){
     vec3 n = normalize(vObj), N = normalize(vN), V = normalize(cameraPosition - vPos);
     float facing = max(dot(N,V), 0.0), sun = dot(N, uL), day = smoothstep(-0.12, 0.55, sun);
     vec3 q = n*2.2 + uSeed;
     float h = fbm(q + fbm(q*1.7)*0.9);                 // the lie of the land
     float fine = fbm(n*13.0 + uSeed);
-    // bare rock
-    vec3 rock = mix(vec3(0.07,0.055,0.05), vec3(0.27,0.21,0.17), smoothstep(0.3,0.75,h*0.7+fine*0.4));
+    // bare rock: black and wrinkled, lit from the side
+    float early_ = 1.0 - smoothstep(0.0, 0.3, uMap);
+    float side = dot(N, normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])));   // (-1: the left edge as we see it)
+    float relief = (fine - fbm(normalize(n + vSunO*0.012)*13.0 + uSeed))*3.2;
+    vec3 rock = mix(vec3(0.022,0.019,0.019), vec3(0.15,0.105,0.072), smoothstep(0.34,0.72,h*0.6+fine*0.5));
+    rock *= clamp(1.0 + relief*1.5, 0.25, 2.4);
     vec3 col = rock;
-    // the sea that rises over it
+    // the sea that rises over it, first on the side of the Sun
     float level = mix(0.12, 0.66, uSea);
-    float water = smoothstep(level+0.012, level-0.012, h) * step(0.001, uSea);
-    vec3 deep = mix(vec3(0.015,0.09,0.2), vec3(0.03,0.27,0.38), smoothstep(level-0.12, level, h));
+    float low = h - 0.15*side*early_;
+    float water = smoothstep(level+0.012, level-0.012, low) * step(0.001, uSea);
+    vec3 deep = mix(vec3(0.008,0.028,0.055), vec3(0.04,0.12,0.17), smoothstep(level-0.1, level, low));
+    deep = mix(deep, mix(vec3(0.015,0.09,0.2), vec3(0.03,0.27,0.38), smoothstep(level-0.12, level, low)), smoothstep(17.0, 26.0, uSea*26.0));
     col = mix(col, deep, water);
     float wet = water;
     // the Earth of today: its lands come in warped and drift to where they are
@@ -108,21 +253,30 @@ const GLOBE_FRAG = `
       col = mix(col, photo*1.08, show);
       wet = mix(wet, sea, show);
     }
-    // light of the Sun, its glint on the water
-    vec3 lit = col*(vec3(1.0,0.95,0.86)*day*1.3 + vec3(0.025,0.03,0.05));
+    // light of the Sun, its glint on the broken water
+    vec3 lit = col*(vec3(1.0,0.95,0.86)*day*(1.3 + 0.5*early_) + vec3(0.025,0.03,0.05));
     vec3 H = normalize(uL + V);
-    lit += vec3(1.0,0.86,0.62)*pow(max(dot(N,H),0.0), 70.0)*wet*day*0.75;
-    // lava: seas of it and bright cracks, the more the younger
+    vec3 ripple = vec3(noise(n*55.0 + uT*0.6), noise(n*55.0 + 7.0 - uT*0.5), noise(n*55.0 + 13.0)) - 0.5;
+    float gl = max(dot(normalize(N + ripple*0.22),H), 0.0);
+    lit += vec3(1.0,0.88,0.66)*(pow(gl, 60.0)*1.1 + pow(max(dot(N,H),0.0), 12.0)*0.14)*wet*day;
+    // lava: thin branching veins that glow, the more the younger
     if (uMolten > 0.001) {
-      float flow = fbm(n*4.5 + uSeed + vec3(uT*0.05, 0.0, -uT*0.035));
-      float crack = 1.0 - abs(fbm(n*6.5 + flow*1.5 + uSeed)*2.0 - 1.0);
-      float veins = smoothstep(mix(0.985,0.84,uMolten), 1.0, crack);
-      float pool = smoothstep(mix(0.75,0.46,uMolten), mix(0.8,0.62,uMolten), flow);
-      float heat = clamp(veins + pool*(0.55+0.6*fbm(n*19.0 - vec3(uT*0.12))), 0.0, 1.0) * smoothstep(0.0,0.25,uMolten) * (1.0 - water);
-      vec3 glow = mix(vec3(0.55,0.04,0.0), vec3(1.0,0.34,0.02), smoothstep(0.15,0.65,heat));
-      glow = mix(glow, vec3(1.25,0.95,0.45), smoothstep(0.7,1.0,heat));
-      lit = mix(lit, glow*(0.75+0.45*facing), smoothstep(0.02,0.4,heat));
+      vec3 warp = vec3(noise(n*9.0), noise(n*9.0+3.0), noise(n*9.0+6.0)) - 0.5;
+      float r1 = 1.0 - abs(fbm(n*4.2 + warp*0.7 + uSeed)*2.0 - 1.0);
+      float r2 = 1.0 - abs(fbm(n*11.0 + warp*0.9 + 4.0)*2.0 - 1.0);
+      float where_ = mix(1.0, smoothstep(0.55, -0.35, side), early_);
+      float w = smoothstep(0.0, 0.3, uMolten)*where_*(1.0 - water);
+      float veins = (smoothstep(0.955, 0.998, r1) + 0.6*smoothstep(0.955, 1.0, r2)*smoothstep(0.7, 0.9, r1))*w;
+      float pool = smoothstep(0.7, 0.8, fbm(n*3.1 + 11.0))*smoothstep(0.86, 0.98, r2)*w;
+      float heat = clamp((veins + pool)*(0.75 + 0.45*noise(n*30.0 - uT*0.35)), 0.0, 1.0);
+      vec3 glow = mix(vec3(0.6,0.05,0.0), vec3(1.0,0.36,0.02), smoothstep(0.2,0.7,heat));
+      glow = mix(glow, vec3(1.3,1.0,0.5), smoothstep(0.8,1.0,heat));
+      lit = mix(lit, glow*(0.8+0.45*facing), smoothstep(0.03,0.5,heat));
+      lit += vec3(0.22,0.045,0.0)*smoothstep(0.82, 0.99, r1)*w;
     }
+    // the shadows of the clouds
+    float cover = uCloud*early_;
+    if (cover > 0.001) lit *= 1.0 - 0.55*cloudAt_(turned(normalize(n + vSunO*0.035), uT, 0.03), cover)*day;
     // the wound where Theia went in
     float near = max(dot(n, uHit), 0.0);
     lit += uHot*vec3(1.4,0.62,0.14)*pow(near, 7.0)*(0.7+0.8*fbm(n*9.0+uT*0.3));
@@ -131,18 +285,12 @@ const GLOBE_FRAG = `
       float a = acos(clamp(dot(n, uHit), -1.0, 1.0)) * (0.85 + 0.3*noise(n*6.0));
       lit += vec3(1.6,0.85,0.3)*exp(-pow((a - uWave*1.5)/0.11, 2.0))*exp(-uWave*0.9);
     }
-    // clouds: of the early world thick and wild, of today from the picture
-    if (uCloud > 0.001) {
+    // the clouds of today, from the picture (those of the early world are a layer of their own)
+    if (uCloud > 0.001 && uMap > 0.001) {
       float c = cos(uT*0.035), s = sin(uT*0.035);
       vec3 m = vec3(c*n.x - s*n.z, n.y, s*n.x + c*n.z);
-      float early = smoothstep(0.42, 0.72, fbm(m*vec3(2.4,4.2,2.4) + fbm(m*3.0 + uT*0.04)*1.6));
-      float today = texture2D(uSky, uvOf(m)).r;
-      float amount = clamp(mix(early*(1.0+uStorm*0.6), today*1.1, smoothstep(0.2,0.8,uMap))*uCloud, 0.0, 0.95);
-      vec3 white = mix(vec3(0.9,0.92,0.95), vec3(0.42,0.44,0.5), uStorm)*(day*1.15 + 0.035);
-      lit = mix(lit, white, amount);
-      // lightning inside them
-      float cell = noise(m*9.0 + floor(uT*7.0)*3.7);
-      lit += uStorm*vec3(0.75,0.82,1.0)*smoothstep(0.86,0.95,cell)*early*step(0.6, noise(vec3(floor(uT*7.0), 1.0, 2.0)))*1.5;
+      float amount = clamp(texture2D(uSky, uvOf(m)).r*1.1*smoothstep(0.1,0.6,uMap)*uCloud, 0.0, 0.95);
+      lit = mix(lit, vec3(0.9,0.92,0.95)*(day*1.15 + 0.035), amount);
     }
     // the lights of the towns, in the night
     if (uLights > 0.001) {
@@ -151,8 +299,8 @@ const GLOBE_FRAG = `
       lit += vec3(1.0,0.76,0.4)*t*uLights*(1.0 - smoothstep(-0.2,0.12,sun))*2.4;
     }
     // the air at the edge
-    vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten);
-    lit += air*pow(1.0-facing, 3.0)*(0.15 + 0.85*max(smoothstep(-0.3,0.4,sun), uMolten*0.7));
+    vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten*0.5);
+    lit += air*pow(1.0-facing, 3.0)*(1.0 + 0.5*early_*smoothstep(-0.2,0.5,sun))*(0.15 + 0.85*max(smoothstep(-0.3,0.4,sun), uMolten*0.7));
     gl_FragColor = vec4(lit, uAlpha);
   }`;
 
@@ -166,7 +314,7 @@ const HALO_FRAG = `
     float d = abs(dot(N,V));                         // (seen from within the shell: 0 at its rim)
     float ring = pow(smoothstep(0.0, 0.5, d), 1.8);
     float side = max(smoothstep(-0.4, 0.5, dot(N,uL)), uMolten*0.6);
-    vec3 air = mix(vec3(0.3,0.56,1.0), vec3(1.0,0.36,0.08), uMolten);
+    vec3 air = mix(vec3(0.42,0.62,1.0), vec3(1.0,0.36,0.08), uMolten*0.5);
     gl_FragColor = vec4(air*ring*side*0.75*uShow, 1.0);
   }`;
 
@@ -190,19 +338,6 @@ const MOON_FRAG = `
     col += vec3(1.3,0.55,0.1)*(1.0 - smoothstep(0.0, 0.09, left))*(1.0 - step(0.999, uForm));
     gl_FragColor = vec4(col, uAlpha);
   }`;
-
-const RAIN_VERT = `
-  uniform float uT, uShow;
-  attribute vec3 aSeed; // chance, which end
-  varying float vA;
-  void main(){
-    float fall = fract(uT*(0.8+0.5*aSeed.x) + aSeed.y);
-    float r = 1.11 - 0.105*fall - aSeed.z*0.032;
-    vec4 p = modelViewMatrix*vec4(position*r, 1.0);
-    vA = uShow*smoothstep(0.0,0.2,fall)*(1.0-smoothstep(0.8,1.0,fall))*(1.0 - 0.8*aSeed.z);
-    gl_Position = projectionMatrix*p;
-  }`;
-const RAIN_FRAG = `precision highp float; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.7,0.83,1.0)*vA, 1.0); }`;
 
 // under water: light from above, the mats of stone that the first cells built, and cells: balls, rods and threads, without a nucleus
 const SEA_FRAG = `
@@ -288,10 +423,10 @@ const curve = (points) => (x) => {
   return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
 };
 // how far off the eye is (1: the Earth fills most of the width)
-const farAt = curve([[0, 1.05], [2.5, 1.55], [5.5, 1.45], [8.5, 2.15], [11, 2.15], [14.5, 1.12], [22, 1.05], [23.5, 1.02], [DIVE_IN + 0.6, 0.5], [DIVE_OUT - 0.8, 0.62], [36, 1.08], [45, 1.04], [60, 1.0]]);
-const moltenAt = curve([[0, 0.3], [13, 0.3], [15, 0.2], [17.5, 0.04], [20, 0]]); // (of our own globe: the glowing one is that of the scene "Sonne")
-const seaAt = curve([[16.5, 0], [19, 0.35], [23, 0.92], [26, 1]]);
-const cloudAt = curve([[11, 0], [13.5, 1], [18, 1], [22, 0.55], [26, 0.45], [33, 0.5], [39, 0.75], [45, 0.8]]);
+const farAt = curve([[0, 1.05], [2.5, 1.55], [5.5, 1.45], [8.5, 2.15], [11, 2.15], [14.5, 0.9], [18.5, 0.86], [22, 1.0], [23.5, 1.02], [DIVE_IN + 0.6, 0.5], [DIVE_OUT - 0.8, 0.62], [36, 1.08], [45, 1.04], [60, 1.0]]);
+const moltenAt = curve([[0, 0.42], [13, 0.42], [17, 0.34], [19.5, 0.1], [21.5, 0]]); // (of our own globe: the glowing one is that of the scene "Sonne")
+const seaAt = curve([[12.6, 0], [15, 0.42], [19, 0.6], [23, 0.92], [26, 1]]);
+const cloudAt = curve([[11, 0], [13.5, 0.82], [18, 0.82], [22, 0.55], [26, 0.45], [33, 0.5], [39, 0.75], [45, 0.8]]);
 const stormAt = curve([[11.5, 0], [13.5, 1], [17.5, 0.9], [20, 0]]);
 
 // sound, made here: a deep bed, the blow, rain and thunder, the surf, the hush under water, and a warm end
@@ -470,6 +605,57 @@ const SPLASH_VERT = `
     gl_Position = projectionMatrix*mv;
   }`;
 const SPLASH_FRAG = `precision highp float; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; gl_FragColor = vec4(vC*pow(max(0.0, 1.0 - d), 1.3), 1.0); }`;
+// the disk of glowing dust round the Earth: white-hot inside, red outside, in clumped arms that wind, eaten up by the Moon
+const DISK_VERT = `
+  uniform float uAge, uH, uOn, uEat;
+  uniform vec3 uMoon;
+  uniform mat3 uTilt;
+  attribute vec4 aSeed;
+  varying vec3 vC;
+  void main(){
+    float r = 1.22 + 1.35*pow(aSeed.x, 1.25);
+    float arm = floor(aSeed.y*3.0)*2.0944;
+    float a = arm + (fract(aSeed.y*3.0) - 0.5)*1.5 + 2.6*log(r) + uAge*0.95/pow(r, 1.5) + (aSeed.w - 0.5)*0.4;
+    r += 0.07*sin(a*7.0 + aSeed.z*9.0 - uAge*1.3);
+    vec3 p = uTilt*vec3(cos(a)*r, (aSeed.z - 0.5)*0.09*(0.4 + aSeed.w), sin(a)*r);
+    // round the growing Moon the dust is drawn in and swept away
+    vec3 d = uMoon - p;
+    float pull = uEat*exp(-dot(d,d)*3.2);
+    p += d*pull*0.6;
+    vec4 mv = modelViewMatrix*vec4(p, 1.0);
+    float hot = 1.0 - smoothstep(1.2, 2.3, r);
+    vec3 col = mix(vec3(0.34,0.045,0.012), vec3(1.0,0.34,0.045), smoothstep(0.1,0.6,hot));
+    col = mix(col, vec3(1.2,0.85,0.45), smoothstep(0.75,1.0,hot));
+    float spark = 0.75 + 0.25*sin(uAge*5.0 + aSeed.w*60.0);
+    float big = step(0.985, aSeed.w);
+    float show = smoothstep(0.2 + aSeed.x*1.3, 1.6 + aSeed.x*1.3, uAge)*(1.0 - 0.9*pull);
+    vC = col*spark*show*uOn*(0.55 - 0.47*big);
+    float size = mix(0.009 + 0.026*aSeed.w*aSeed.w, 0.2, big);
+    gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 60.0);
+    gl_Position = projectionMatrix*mv;
+  }`;
+// what flies up where a small moon strikes: a fan of glowing drops that rises fast, curves back and cools
+const SPRAY_VERT = `
+  uniform float uSince, uH, uR, uPower;
+  uniform vec3 uC, uDir;
+  attribute vec4 aSeed;
+  varying vec3 vC;
+  void main(){
+    vec3 a = normalize(cross(uDir, vec3(0.3, 1.0, 0.2))), b = cross(uDir, a);
+    float ang = aSeed.x*6.2832, wide = 0.25 + 1.1*aSeed.y;
+    vec3 way = normalize(uDir*cos(wide) + (a*cos(ang) + b*sin(ang))*sin(wide));
+    float age = max(uSince - aSeed.z*0.12, 0.0);
+    float far = (0.35 + 1.5*aSeed.w*aSeed.w)*uPower*(1.0 - exp(-age*2.6));
+    vec3 p = uC + uDir*uR*0.9 + way*far - uDir*0.12*age*age*uPower;
+    vec4 mv = modelViewMatrix*vec4(p, 1.0);
+    float heat = exp(-age*1.5);
+    vec3 col = mix(vec3(0.45,0.05,0.01), vec3(1.0,0.4,0.05), smoothstep(0.1,0.5,heat));
+    col = mix(col, vec3(1.4,1.15,0.75), smoothstep(0.6,0.95,heat));
+    vC = col*step(0.001, age)*(1.0 - smoothstep(0.9, 1.6 + aSeed.y*0.5, age));
+    float size = 0.012 + 0.04*aSeed.z*aSeed.z*aSeed.z;
+    gl_PointSize = clamp(size*(1.0 + heat)*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 22.0);
+    gl_Position = projectionMatrix*mv;
+  }`;
 const GLOW_VERT = `uniform float uSize; varying vec2 vUv; void main(){ vUv = uv - 0.5; vec4 mv = modelViewMatrix*vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy*uSize*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*mv; }`;
 const GLOW_FRAG = `precision highp float; uniform float uShow; uniform vec3 uCol; varying vec2 vUv; void main(){ float r = length(vUv)*2.0; gl_FragColor = vec4(uCol*(exp(-r*r*7.0) + 0.35*pow(max(0.0, 1.0 - r), 2.0))*uShow, 1.0); }`;
 
@@ -504,7 +690,17 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   sky.add(frame);
   const sunDir = new THREE.Vector3(1, 0, 0);
   const uL = { value: sunDir };
-  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
+  // the clouds are drawn once, onto a picture of the whole globe
+  const cloudMap = keep(new THREE.WebGLRenderTarget(phone ? 1024 : 2048, phone ? 512 : 1024, { depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true }));
+  {
+    const sheet = new THREE.Scene();
+    sheet.add(new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), keep(new THREE.ShaderMaterial({ defines: { OCT: 6 }, vertexShader: QUAD_VERT, fragmentShader: BAKE_FRAG }))));
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(cloudMap);
+    renderer.render(sheet, new THREE.Camera());
+    renderer.setRenderTarget(before);
+  }
+  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uC: { value: cloudMap.texture }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
   const globeMat = (uniforms, octaves, extra) => keep(new THREE.ShaderMaterial({ defines: { OCT: octaves }, vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms, ...extra }));
   const ball = keep(new THREE.SphereGeometry(1, phone ? 96 : 144, phone ? 64 : 96));
 
@@ -514,9 +710,22 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   frame.add(earth);
   const haloU = { uMolten: earthU.uMolten, uShow: { value: 0 }, uL };
   const halo = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ vertexShader: GLOBE_VERT, fragmentShader: HALO_FRAG, uniforms: haloU, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-  halo.scale.setScalar(1.14);
+  halo.scale.setScalar(1.1);
   halo.renderOrder = 4;
   frame.add(halo);
+  const sky_ = { uT: { value: 0 }, uCover: { value: 0 }, uShow: { value: 0 }, uStorm: { value: 0 }, uGlow: { value: 0 }, uL, uC: { value: cloudMap.texture } };
+  const shell = (fragmentShader, uniforms, size, order, extra) => {
+    const m = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: SHELL_VERT, fragmentShader, uniforms, transparent: true, depthWrite: false, ...extra })));
+    m.scale.setScalar(size);
+    m.renderOrder = order;
+    m.visible = false;
+    frame.add(m);
+    return m;
+  };
+  const clouds = shell(CLOUD_FRAG, { ...sky_, uHigh: { value: 0 } }, 1.022, 4);
+  const veils = shell(CLOUD_FRAG, { ...sky_, uHigh: { value: 1 } }, 1.05, 6);
+  const showerU = { uT: sky_.uT, uCover: sky_.uCover, uShow: { value: 0 }, uL, uC: sky_.uC };
+  const shower = shell(SHOWER_FRAG, showerU, 1.036, 5, { blending: THREE.AdditiveBlending });
 
   // the glowing Earth and the body that strikes it are those of the scene "Sonne" (collision.js), with their own rock and lava
   let young = null, body = null;
@@ -553,8 +762,39 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     frame.add(splash);
   }
 
+  // the dust disk, and a fan of drops for every small moon that strikes
+  const seeds = (n) => {
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, () => rnd()), 4));
+    return g;
+  };
+  const dots = (g, vertexShader, uniforms) => {
+    const m = new THREE.Points(g, keep(new THREE.ShaderMaterial({ vertexShader, fragmentShader: SPLASH_FRAG, uniforms, ...add })));
+    m.frustumCulled = false;
+    m.renderOrder = 7;
+    frame.add(m);
+    return m;
+  };
+  const diskU = { uAge: { value: 0 }, uH: splashU.uH, uOn: { value: 0 }, uEat: { value: 0 }, uMoon: { value: new THREE.Vector3() }, uTilt: splashU.uTilt };
+  const disk = dots(seeds(phone ? 3600 : 7000), DISK_VERT, diskU);
+  const sprayGeo = seeds(phone ? 260 : 440);
+  const sprays = MERGES.map((m, i) => {
+    const u = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 0.2 }, uPower: { value: 0.55 + 0.09 * i }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
+    return { points: dots(sprayGeo, SPRAY_VERT, u), u };
+  });
+
+  // smoke of the fire mountains
+  const plumeU = { uT: { value: 0 }, uH: splashU.uH, uShow: { value: 0 }, uSite: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uWind: { value: new THREE.Vector3() }, uL };
+  const plume = new THREE.Points(seeds(phone ? 270 : 420), keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: PLUME_VERT, fragmentShader: PLUME_FRAG, uniforms: plumeU, transparent: true, depthWrite: false })));
+  plume.frustumCulled = false;
+  plume.renderOrder = 6;
+  plume.visible = false;
+  frame.add(plume);
+  let sited = false;
+
   // the rocks thrown out with it
-  const COUNT = phone ? 260 : 460;
+  const COUNT = phone ? 360 : 620;
   const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
   {
     const p = rockGeo.attributes.position;
@@ -574,25 +814,6 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   sky.add(burst.points);
   trash.push(burst);
 
-  // the rain
-  const rainU = { uT: { value: 0 }, uShow: { value: 0 } };
-  let rain = null;
-  {
-    const n = phone ? 1500 : 2800, pos = new Float32Array(n * 6), s = new Float32Array(n * 6);
-    for (let i = 0; i < n; i++) {
-      const h = rnd() * 2 - 1, a = rnd() * 6.2832, q = Math.sqrt(1 - h * h), x = Math.cos(a) * q, y = h, z = Math.sin(a) * q, speed = rnd(), phase = rnd();
-      pos.set([x, y, z, x, y, z], i * 6);
-      s.set([speed, phase, 0, speed, phase, 1], i * 6);
-    }
-    const g = keep(new THREE.BufferGeometry());
-    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    g.setAttribute("aSeed", new THREE.BufferAttribute(s, 3));
-    rain = new THREE.LineSegments(g, keep(new THREE.ShaderMaterial({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: rainU, ...add })));
-    rain.frustumCulled = false;
-    rain.renderOrder = 5;
-    frame.add(rain);
-  }
-
   // under water
   const seaU = { uT: { value: 0 }, uShow: { value: 0 }, uAspect: { value: 1 } };
   const under = new THREE.Scene();
@@ -606,7 +827,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   flash.style.cssText = "position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 60% 36%,#fff 0,#ffd9a0 22%,#ff7a20 55%,rgba(120,30,0,.6) 100%)";
   root.querySelector("canvas").after(flash);
 
-  const dummy = new THREE.Object3D();
+  const dummy = new THREE.Object3D(), seenFrom = new THREE.Vector3(), rightW = new THREE.Vector3(1, 0, 0);
+  const hitSide = new THREE.Vector3(), spun = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
   const Y = new THREE.Vector3(0, 1, 0);
   const hitDir = new THREE.Vector3(0.48, 0.68, 0.55).normalize(); // (where Theia strikes: upper right, towards us)
   const aside = new THREE.Vector3().crossVectors(hitDir, Y).normalize();
@@ -654,6 +876,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       at.lerp(earthAt, w);
       eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(at);
       up.lerp(Y, w).normalize();
+      seenFrom.copy(eye);
+      rightW.copy(at).sub(eye).cross(up).normalize();
       const age = s - HIT;
       if (age > 0 && age < 1.8) {
         const k = Math.exp(-age * 2.4) * dist * 0.03;
@@ -669,7 +893,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       frame.rotation.y = yawBase;
       frame.updateMatrixWorld();
 
-      earthU.uAlpha.value = smooth(t, 13, 16.5); // (only when the lava has gone does it take the place of the young globe)
+      earthU.uAlpha.value = smooth(t, 11.8, 14.4); // (only when the lava has gone does it take the place of the young globe)
       earth.visible = earthU.uAlpha.value > 0.001;
       earthU.uT.value = e;
       earthU.uMolten.value = moltenAt(s);
@@ -683,14 +907,22 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       earthU.uHot.value = age > 0 ? smooth(age, 0, 0.25) * Math.exp(-Math.max(0, age - 0.5) * 0.45) : 0;
       earthU.uWave.value = age > 0 && age < 5 ? age : 0;
       earthU.uHit.value.copy(hitDir).applyQuaternion(back.copy(earth.quaternion).invert());
-      haloU.uShow.value = earthU.uAlpha.value * (1 - 0.5 * earthU.uStorm.value);
+      haloU.uShow.value = earthU.uAlpha.value;
+      // the weather of the young world
+      sky_.uT.value = e;
+      sky_.uCover.value = cloudAt(s);
+      sky_.uStorm.value = stormAt(s);
+      sky_.uGlow.value = moltenAt(s);
+      sky_.uShow.value = smooth(t, 11.4, 13.4) * (1 - smooth(earthU.uMap.value, 0, 0.45));
+      const under = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
+      clouds.visible = veils.visible = sky_.uShow.value > 0.001 && !under;
 
       // the wound and the ring of the blow on the glowing Earth; our cooled globe takes its place only when the lava has gone
       const hot = earthU.uHot.value;
       young.u.uHit.value.copy(hitDir).applyQuaternion(frame.quaternion);
       young.u.uWound.value = 0.45 * hot; // (so that its rock is still seen)
       young.u.uWave.value = earthU.uWave.value;
-      young.u.uCool.value = 0.6 + 0.4 * smooth(t, 10, 15);
+      young.u.uCool.value = 0.6 + 0.4 * smooth(t, 9, 13);
       young.mesh.visible = earthU.uAlpha.value < 0.999;
       // Theia: the body that struck Jupiter, seen from far off, on a bent path, ever faster, and into the Earth
       body.mesh.visible = age < 0.9 && e > 1.5;
@@ -727,6 +959,16 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         if (t > m) knock += Math.exp(-(t - m) * 5) * smooth(t, m, m + 0.05);
       });
       const size = Math.cbrt(volume) * smooth(t, 7.2, 8.2);
+      // where each small moon is on its way, and from which side it strikes
+      const pieceAt = (i, at, out) => {
+        const near = smooth(at, MERGES[i] - 2.1, MERGES[i]);
+        const gap = [1.0, -1.15, 1.8, -0.75, 2.5, -1.9][i] * (1 - near * near);
+        return inRing(1.95 + 0.27 * (at - 7.5) + gap, 1.75 + [0.4, -0.3, 0.2, -0.4, 0.45, -0.15][i] * (1 - near), out);
+      };
+      const sideOf = (i, out) => {
+        const at = MERGES[i] - 0.45;
+        return pieceAt(i, at, out).sub(inRing(1.95 + 0.27 * (at - 7.5), 1.75, hitSide)).normalize();
+      };
       inRing(turn, 1.75, p).lerp(q.copy(moonAt).multiplyScalar(1 + 0.12 * smooth(t, 12, 40)), leave);
       const grey = smooth(t, 13, 16.5), away = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
       const swell = 1 + 0.12 * knock; // (it shudders at every blow)
@@ -750,20 +992,43 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         lay(core, p, size * (1 + lumpy) * swell, size * (1 - lumpy) * swell, size * swell, e * 0.5);
         core.u.uCool.value = smooth(t, 12, 15);
         core.u.uWound.value = Math.min(1, 0.7 * knock);
-        core.u.uHit.value.set(0.4, 0.5, 0.75).normalize();
+        let last = -1;
+        MERGES.forEach((m, i) => { if (t > m) last = i; });
+        core.u.uWave.value = last < 0 || t - MERGES[last] > 2 ? 0 : t - MERGES[last];
+        if (last < 0) core.u.uHit.value.set(0.4, 0.5, 0.75).normalize();
+        else sideOf(last, core.u.uHit.value).applyQuaternion(frame.quaternion);
       }
       pieces.forEach((w, i) => {
-        const m = MERGES[i], near = smooth(t, m - 2.1, m);
+        const m = MERGES[i];
         w.mesh.visible = t > 6.6 + i * 0.25 && t < m;
         if (!w.mesh.visible) return;
-        const gap = [1.0, -1.15, 1.8, -0.75, 2.5, -1.9][i] * (1 - near * near);
-        inRing(turn + gap, 1.75 + [0.4, -0.3, 0.2, -0.4, 0.45, -0.15][i] * (1 - near), from);
-        const s = PIECES[i] * smooth(t, 6.6 + i * 0.25, 7.8 + i * 0.3);
-        lay(w, from, s * 1.25, s * 0.8, s, e * (0.9 + 0.2 * i) + i * 2);
+        pieceAt(i, t, from);
+        const r = PIECES[i] * smooth(t, 6.6 + i * 0.25, 7.8 + i * 0.3);
+        // (the pull of the greater one draws it out long just before it strikes)
+        const pull = smooth(t, m - 0.7, m);
+        lay(w, from, r * (1.25 + 0.5 * pull), r * (0.8 - 0.14 * pull), r * (1 - 0.18 * pull), e * (0.9 + 0.2 * i) + i * 2);
+        if (pull > 0) {
+          side.copy(p).sub(from).normalize().applyQuaternion(frame.quaternion);
+          w.mesh.quaternion.slerp(spun.setFromUnitVectors(X, side), pull);
+        }
         w.u.uCool.value = 0;
-        w.u.uWound.value = 0.5 * smooth(t, m - 0.5, m); // (torn open by the pull just before it strikes)
+        w.u.uWound.value = 0.5 * smooth(t, m - 0.5, m);
         w.u.uHit.value.copy(side.copy(p).sub(from).normalize()).applyQuaternion(frame.quaternion);
       });
+      sprays.forEach((x, i) => {
+        const since = t - MERGES[i];
+        x.points.visible = since > 0 && since < 2.3;
+        if (!x.points.visible) return;
+        x.u.uSince.value = since;
+        x.u.uR.value = size;
+        x.u.uC.value.copy(p);
+        sideOf(i, x.u.uDir.value);
+      });
+      disk.visible = age > 0 && t < 13.5;
+      diskU.uAge.value = Math.max(0, age);
+      diskU.uOn.value = 0.35 + 0.65 * smooth(age, 1, 3.2) - 0.55 * smooth(t, 9.5, 12) - 0.45 * smooth(t, 11.8, 13.4);
+      diskU.uEat.value = smooth(t, 7.5, 9);
+      diskU.uMoon.value.copy(p);
       moonGlow.mesh.position.copy(p);
       moonGlow.u.uShow.value = 0.35 * smooth(t, 7.2, 8.5) * (1 - smooth(t, 12.5, 15)) + 0.9 * knock;
       splash.visible = age > 0 && age < 8.4;
@@ -792,10 +1057,21 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         rockMat.emissiveIntensity = 0.4 + 2.2 * Math.exp(-age * 0.55);
       }
 
-      rainU.uT.value = e;
-      rainU.uShow.value = smooth(t, 12.6, 14.2) * (1 - smooth(t, 18.2, 20.2));
-      rain.visible = rainU.uShow.value > 0.001;
-      rain.rotation.y = e * 0.03;
+      showerU.uShow.value = smooth(t, 12.6, 14.2) * (1 - smooth(t, 19, 22));
+      shower.visible = showerU.uShow.value > 0.001 && clouds.visible;
+      plumeU.uT.value = e;
+      plumeU.uShow.value = smooth(t, 12.4, 13.8) * (1 - smooth(t, 18.5, 21.5));
+      plume.visible = plumeU.uShow.value > 0.001;
+      if (plume.visible && !sited) {
+        // (where the eye sees them: on the left, against the dark)
+        sited = true;
+        const eyeAt = frame.worldToLocal(seenFrom.clone()).normalize();
+        const right = rightW.clone().applyQuaternion(frame.quaternion.clone().invert()).normalize();
+        const upAt = new THREE.Vector3().crossVectors(eyeAt, right).normalize();
+        [[-0.54, 0.6, 0.59], [-0.76, 0.08, 0.64], [-0.56, -0.44, 0.7]].forEach(([x, y, z], i) => plumeU.uSite.value[i].set(0, 0, 0).addScaledVector(right, x).addScaledVector(upAt, y).addScaledVector(eyeAt, z).normalize());
+        plumeU.uWind.value.copy(upAt).multiplyScalar(0.55).addScaledVector(right, -0.45);
+      }
+
     },
     // under water, over the picture
     over(e) {
