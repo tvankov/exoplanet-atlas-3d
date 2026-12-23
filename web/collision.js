@@ -39,22 +39,6 @@ const FLASH_FRAG = `
     col += vec3(1.0,0.85,0.65)*uWhite*(0.35+0.65*exp(-d*2.5));
     gl_FragColor = vec4(col, 0.0);
   }`;
-const DROP_VERT = `
-  uniform float uAge, uAspect, uShow, uZoom;
-  uniform vec2 uPivot;
-  attribute vec4 aSeed; // angle, speed, lag, which end
-  varying vec3 vC;
-  void main(){
-    float age = max(uAge - aSeed.z - aSeed.w*0.09, 0.0);
-    float far = aSeed.y * (1.0 - exp(-age*0.75));
-    vec2 d = vec2(cos(aSeed.x), sin(aSeed.x)*0.7);
-    d = mat2(0.74,-0.67,0.67,0.74) * d; // (the sheet lies across the line of the blow)
-    vec2 p = uPivot + (d*far + vec2(0.0,-0.006*age*age)) * uZoom;
-    float fade = step(0.001, uAge - aSeed.z) * (1.0 - smoothstep(1.6, 4.2, age)) * uShow;
-    vC = mix(vec3(1.0,0.82,0.42), vec3(0.9,0.2,0.02), clamp(age*0.5,0.0,1.0)) * fade * (1.0 - aSeed.w);
-    gl_Position = vec4(p.x*2.0/uAspect, p.y*2.0, 0.0, 1.0);
-  }`;
-const DROP_FRAG = `precision highp float; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 0.0); }`;
 const STONE_VERT = `
   uniform float uAge, uAspect, uPix, uZoom;
   uniform vec2 uPivot;
@@ -460,7 +444,7 @@ export function makeCollision(renderer, phone) {
   const debris = makeDebris(phone, keep);
   group.add(debris.mesh);
   // the fire and the smoke of the blow
-  const burst = makeBurst(phone ? { fire: 60, smoke: 90, sparks: 80, long: 7.5 } : { fire: 90, smoke: 130, sparks: 130, long: 7.5 }, 17);
+  const burst = makeBurst(phone ? { fire: 60, smoke: 90, sparks: 0, long: 7.5 } : { fire: 90, smoke: 130, sparks: 0, long: 7.5 }, 17);
   group.add(burst.points);
   const blowAt = new THREE.Vector3();
   trash.push(burst);
@@ -482,17 +466,6 @@ export function makeCollision(renderer, phone) {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const age = { value: -1 }, zoom = { value: 1 }, pivot = { value: new THREE.Vector2() };
-  const dropU = { uAge: age, uAspect: aspect, uShow: { value: 0 }, uPivot: pivot, uZoom: zoom };
-  {
-    const n = phone ? 700 : 1100, s = new Float32Array(n * 8), geo = keep(new THREE.BufferGeometry());
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.2832, v = 0.08 + 0.75 * rnd() ** 1.8, lag = rnd() ** 2 * 1.6;
-      s.set([a, v, lag, 0, a, v, lag, 1], i * 8);
-    }
-    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3));
-    geo.setAttribute("aSeed", new THREE.BufferAttribute(s, 4));
-    add(new THREE.LineSegments(geo, keep(new THREE.ShaderMaterial({ vertexShader: DROP_VERT, fragmentShader: DROP_FRAG, uniforms: dropU, ...over }))));
-  }
   const points = (n, make, vertexShader, uniforms) => {
     const s = new Float32Array(n * 4), geo = keep(new THREE.BufferGeometry());
     for (let i = 0; i < n; i++) s.set(make(), i * 4);
@@ -606,7 +579,7 @@ export function makeCollision(renderer, phone) {
       blowAt.copy(camera.position).sub(hitAt).normalize().multiplyScalar(R * 0.48).add(hitAt);
       burst.update(big.mesh.visible ? since : -1, blowAt, R * 0.62, axis, renderer.domElement.height);
     },
-    // and lay the glow, the drops and the rubble over the picture
+    // and lay the glow and the rubble over the picture
     draw(t, camera) {
       if (t < 12) return; // (nothing to lay over the picture yet)
       // (the glow and the rubble of the blow are over when the camera has gone on; the ring belongs to the Earth)
@@ -633,7 +606,6 @@ export function makeCollision(renderer, phone) {
       flashU.uShow.value = near * shown * (burst(0.8, 0.7) + burst(1.75, 0.55) + burst(2.8, 0.4) + (since > 0 ? 0.12 + 1.35 * Math.exp(-since * 2.2) : 0) * (1 - 0.95 * smooth(t, MERGE, MERGE + 2.5)) + 0.45 * Math.exp(-Math.pow((t - MERGE - 0.6) / 0.6, 2)));
       flashU.uWhite.value = since > 0 && since < 0.9 ? near * shown * 0.85 * Math.exp(-since * 6) * smooth(since, 0, 0.05) : 0;
       age.value = since;
-      dropU.uShow.value = near * shown * (1 - one);
       stoneAt.value.copy(at);
       stoneU.uShow.value = near * shown * (1 - 0.6 * move) * smooth(t, FROM, FROM + 1.5);
       thrownU.uShow.value = near * shown;
