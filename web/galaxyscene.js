@@ -38,6 +38,7 @@ const WORD_AT = [
   [10.6, 15.4],
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
+const SIM_FROM = 8; // from then on gravity moves the stars
 const MERGE = 15.1; // the small one goes into the middle of the large one
 const END_AT = 22.6;
 const K = 2.6; // how tightly the arms are wound
@@ -116,37 +117,11 @@ const VOLUME_FRAG = `
         if (form < 1.0) {
           float two = smoothstep(8.2, 11.0, uT);
           vec3 da = p, db = p - uB;
-          float one = smoothstep(0.02, 0.3, length(uB));
-          float calm = 1.0 - 0.4 * smoothstep(10.4, 11.8, uT) - 0.3 * exp(-pow((uT - 11.9) / 0.7, 2.0));
-          float big_ = exp(-(dot(da.xz, da.xz) + da.y * da.y * 14.0) * 5.5), little = exp(-(dot(db.xz, db.xz) + db.y * db.y * 8.0) * 16.0) * one;
-          vec3 twisted = vec3(turn(da.xz, K_ARMS * log(max(length(da.xz), 0.05)) - uT * 0.3), da.y);
-          float arms = smoothstep(0.35, 0.75, noise(twisted * 6.0) * 0.6 + noise(twisted * 15.0) * 0.4);
-          glow += two * (1.0 - form) * (vec3(0.16, 0.42, 1.0) * big_ * calm * (0.25 + arms * arms * 3.0) * 3.6 + vec3(0.62, 0.3, 1.0) * little * (0.3 + pow(noise(db * 13.0), 3.0) * 4.0) * 4.5
-                  + vec3(1.0, 0.95, 0.95) * (exp(-dot(da, da) * 90.0) + exp(-dot(db, db) * 140.0) * one) * 2.6 * calm * calm);
-          // the two long tails that the meeting flings out, clumpy with young stars
-          if (uT > 11.4 && uT < 17.0) {
-            vec3 d = p - uB * 0.5;
-            float rr = length(d.xz);
-            float s = (rr - 0.1) / (1.55 * smoothstep(11.4, 14.0, uT) + 0.05);
-            if (s > 0.0 && s < 1.15) {
-              float lumps = noise(d * 9.0 + 4.0) * 0.6 + noise(d * 21.0) * 0.4;
-              float on = smoothstep(11.4, 12.6, uT) * (1.0 - smoothstep(15.2, 16.8, uT)) * smoothstep(0.0, 0.12, s) * (1.0 - smoothstep(0.7, 1.15, s));
-              for (int k = 0; k < 2; k++) {
-                float side = float(k);
-                float off = (mod(atan(d.z, d.x) - (TAIL_AT + side * 3.14159 + s * 2.3 + (uT - 12.0) * 0.22) + 3.14159, 6.28318) - 3.14159) * rr;
-                off += (lumps - 0.5) * 0.14;
-                float wide = 0.055 + 0.1 * s, lift = mix(0.28, -0.22, side) * s * s;
-                float dy = d.y - lift;
-                float dens = exp(-(off * off + dy * dy * 1.8) / (wide * wide));
-                vec3 tone_ = mix(vec3(0.2, 0.5, 1.0), vec3(0.72, 0.3, 1.0), side);
-                glow += (tone_ * (0.35 + smoothstep(0.35, 0.75, lumps) * 2.2) + vec3(0.9, 0.95, 1.0) * pow(lumps, 7.0) * 26.0) * dens * on * 4.2;
-              }
-            }
-          }
-          // the first pass: gas is pressed together between them and lights up
-          vec3 dm = p - uB * 0.5;
-          float pass_ = exp(-pow((uT - 12.0) / 0.75, 2.0));
-          glow += mix(vec3(0.35, 0.6, 1.0), vec3(0.95, 0.5, 1.0), noise(dm * 7.0)) * pass_ * exp(-dot(dm, dm) * 9.0) * pow(noise(dm * 11.0 + uT * 0.4), 5.0) * 16.0;
+          float apart = smoothstep(0.05, 0.6, length(uB));
+          float grain = 0.55 + 0.9 * noise(p * 9.0);
+          float big_ = exp(-(dot(da.xz, da.xz) + da.y * da.y * 14.0) * 6.0), little = exp(-(dot(db, db)) * 16.0) * apart;
+          glow += two * (1.0 - form) * grain * (vec3(0.14, 0.3, 0.85) * big_ * 1.3 + vec3(0.75, 0.55, 0.45) * little * 1.2
+                  + vec3(1.0, 0.92, 0.82) * (exp(-dot(da, da) * 110.0) * 1.8 + exp(-dot(db, db) * 190.0) * apart * 1.4));
         }
         if (form > 0.0 && r < 1.5) {
           // the spiral: arms, clouds that follow them, dark lanes of dust on their inner side, a bright middle
@@ -159,18 +134,10 @@ const VOLUME_FRAG = `
           float flat_ = exp(-abs(p.y) / (0.022 + 0.05 * exp(-r * r * 12.0)));
           float fall = smoothstep(1.45, 0.45, r);
           float gas = flat_ * fall * (0.1 + arm * 1.5) * smoothstep(0.3, 0.8, clouds);
-          glow += mix(vec3(0.06, 0.18, 0.75), vec3(0.35, 0.65, 1.0), smoothstep(0.5, 0.8, clouds)) * gas * 5.0 * form;
-          glow += vec3(0.75, 0.25, 0.85) * flat_ * fall * arm * pow(noise(w * 17.0 + 31.0), 7.0) * 45.0 * form; // (nurseries of new stars)
+          glow += mix(vec3(0.06, 0.18, 0.75), vec3(0.35, 0.65, 1.0), smoothstep(0.5, 0.8, clouds)) * gas * 7.0 * form;
+          glow += vec3(0.75, 0.25, 0.85) * flat_ * fall * arm * pow(noise(w * 17.0 + 31.0), 7.0) * 55.0 * form; // (nurseries of new stars)
           glow += vec3(1.0, 0.94, 0.92) * exp(-(r * r + p.y * p.y * 3.0) * 38.0) * 5.0 * form;
           dust = flat_ * fall * pow(0.5 + 0.5 * cos(phase + bend + 1.5), 5.0) * smoothstep(0.35, 0.75, noise(w * 14.0 + 3.0)) * smoothstep(0.08, 0.3, r) * 26.0 * form;
-        }
-        // where the two meet: gas is pressed together and a ring of young stars runs outward
-        if (hit > 0.0 && hit < 1.9) {
-          float ring = (r - hit * 0.55 - (noise(vec3(p.xz * 4.0, 2.0)) - 0.5) * 0.25) / (0.05 + hit * 0.04);
-          if (abs(ring) < 2.5) {
-            float knots = noise(p * 14.0 / (0.7 + hit * 0.4));
-            glow += mix(vec3(0.2, 0.5, 1.0), vec3(0.9, 0.96, 1.0), knots) * exp(-ring * ring - abs(p.y) * 9.0) * (0.25 + pow(knots, 5.0) * 9.0) * exp(-hit * 0.8) * (1.0 - smoothstep(0.9, 1.9, hit)) * 9.0;
-          }
         }
         col += T * glow * dt;
         T *= exp(-dust * dt);
@@ -182,48 +149,12 @@ const VOLUME_FRAG = `
 
 // the stars: each has its place in a first cluster and its place in the finished spiral, and finds its way from the one to the other
 const STAR_VERT = `
-  uniform float uT, uRot, uH, uDim;
-  uniform vec3 uB, uTrail[6];
-  attribute float aId, aSize, aSeed;
-  attribute vec3 aCol, aHome, aEnd;
+  uniform float uT, uRot, uH, uDim, uGas;
+  attribute float aSize, aSeed;
+  attribute vec3 aCol, aOwn, aEnd;
   varying vec3 vC;
   void main() {
-    float small_ = step(4.5, aId);
-    float gathered = 1.0; // (they are seen only once they have found their galaxy)
-    // round its cluster; later round its galaxy, as a disk that turns
-    float a = aHome.y + uT * (0.25 + 0.1 / (aHome.x + 0.12));
-    float rr = aHome.x * mix(1.0, mix(2.6, 1.3, small_), gathered);
-    if (small_ < 0.5) {
-      float arm = floor(fract(aSeed * 5.0) * 2.0) * 3.14159 - 2.6 * log(rr + 0.03) + uT * 0.3 + sin(aHome.y * 7.0) * 0.35;
-      if (fract(aSeed * 11.0) < 0.75) a = mix(a, arm + 6.28318 * floor((a - arm) / 6.28318 + 0.5), gathered);
-    }
-    vec3 local = vec3(cos(a) * rr, aHome.z * mix(1.0, 0.55, gathered), sin(a) * rr);
-    local.y += mix(0.0, local.x * mix(0.15, 0.7, small_), gathered);
-    vec3 pos = (small_ > 0.5 ? uB : vec3(0.0)) + local;
-    float tide = smoothstep(10.6, 12.4, uT);
-    if (small_ > 0.5) {
-      // the small one is drawn out into a long tail along the way it came
-      float lag = pow(fract(aSeed * 13.0), 2.0) * 5.0 * tide;
-      int j = int(min(floor(lag), 4.0));
-      vec3 back = mix(uTrail[j], uTrail[j + 1], clamp(lag - float(j), 0.0, 1.0));
-      pos = mix(pos, back + local * (1.0 + lag * 0.35), tide);
-    } else {
-      // and it pulls a bridge of stars out of the large one
-      vec3 d = uB - pos;
-      pos += d * tide * exp(-dot(d, d) * 2.5) * 0.65 * fract(aSeed * 7.0);
-    }
-    float thrown = smoothstep(11.6, 13.0, uT) * (1.0 - smoothstep(15.6, 17.6, uT));
-    float wild = fract(aSeed * 17.0);
-    pos += normalize(vec3(cos(aSeed * 91.0), sin(aSeed * 53.0) * 0.25, sin(aSeed * 91.0))) * thrown * wild * wild * 0.3;
-    if (fract(aSeed * 19.0) < 0.5) {
-      float s = fract(aSeed * 29.0);
-      float an = TAIL_AT + small_ * 3.14159 + s * 2.3 + (uT - 12.0) * 0.22;
-      float rr_ = 0.1 + s * 1.55 * smoothstep(11.4, 14.0, uT);
-      float wide = 0.04 + 0.09 * s;
-      vec3 spread = vec3(fract(aSeed * 37.0) + fract(aSeed * 41.0) - 1.0, fract(aSeed * 43.0) + fract(aSeed * 47.0) - 1.0, fract(aSeed * 53.0) + fract(aSeed * 59.0) - 1.0);
-      vec3 tail = uB * 0.5 + vec3(cos(an) * rr_, mix(0.28, -0.22, small_) * s * s, sin(an) * rr_) + spread * wide * vec3(1.3, 0.6, 1.3);
-      pos = mix(pos, tail, smoothstep(11.3 + s * 0.5, 12.4 + s * 1.3, uT));
-    }
+    vec3 pos = position;
     // winding into the spiral, from the inside out
     float f = smoothstep(15.2 + aEnd.x * 1.2, 17.4 + aEnd.x * 1.6, uT);
     float r0 = length(pos.xz), a0 = atan(pos.z, pos.x);
@@ -232,12 +163,17 @@ const STAR_VERT = `
     float R = mix(r0, aEnd.x, f);
     float A = a0 + da * f - (1.0 - f) * f * 3.0;
     vec3 p = vec3(cos(A) * R, mix(pos.y, aEnd.z, f), sin(A) * R);
-    vec3 tint = mix(vec3(1.0), vec3(1.25, 0.65, 1.15), small_ * gathered * (1.0 - f));
     float born = smoothstep(8.2, 10.8, uT - aSeed * 0.8);
-    float flare = 1.0 + 1.2 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0)) + 0.3 * exp(-pow((uT - 11.9) / 0.5, 2.0));
+    float flare = 1.0 + 0.8 * exp(-pow((uT - MERGE_AT) / 0.6, 2.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vC = aCol * tint * born * uDim * mix(mix(1.7, 0.6, smoothstep(10.8, 12.0, uT)), 1.0, f) * (1.0 - 0.45 * exp(-pow((uT - 11.9) / 0.7, 2.0))) * mix(1.0, 1.7, step(fract(aSeed * 19.0), 0.5) * smoothstep(12.0, 13.0, uT) * (1.0 - f)) * mix(1.0, flare, step(0.8, fract(aSeed * 3.0))) * mix(1.0, 0.75, f);
-    gl_PointSize = clamp(aSize * mix(1.35, 1.0, f) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.0, 12.0);
+    vC = mix(aOwn, aCol * 1.35, f) * born * uDim * mix(1.0, flare, step(0.8, fract(aSeed * 3.0)));
+    float big_ = uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5);
+    gl_PointSize = clamp(aSize * mix(1.35, 1.1, f) * big_, 1.0, 12.0);
+    if (uGas > 0.5) {
+      // a few of them carry a soft cloud of gas with them
+      vC *= 0.07 * (1.0 - f);
+      gl_PointSize = min(0.17 * big_, 90.0);
+    }
     gl_Position = projectionMatrix * mv;
   }`;
 const STAR_FRAG = `
@@ -375,9 +311,11 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   // the stars
   const count = phone ? 26000 : 55000;
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 0.75;
-  const bag = { position: new Float32Array(count * 3), aId: new Float32Array(count), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aHome: new Float32Array(count * 3), aEnd: new Float32Array(count * 3) };
+  const bag = { position: new Float32Array(count * 3), aSize: new Float32Array(count), aSeed: new Float32Array(count), aCol: new Float32Array(count * 3), aOwn: new Float32Array(count * 3), aEnd: new Float32Array(count * 3) };
+  const own = new Uint8Array(count);
+  const start = new Float32Array(count * 3); // place on its own disk: how far out, at what angle, how high
   for (let i = 0; i < count; i++) {
-    const id = i % 8;
+    const o = i % 4 === 3 ? 1 : 0; // a quarter belong to the small one
     const bulge = rnd() < 0.2;
     let R, th, y, col;
     if (bulge) {
@@ -395,24 +333,98 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     }
     const big = rnd() < 0.012;
     const light = (big ? 1.0 : 0.16 + rnd() * rnd() * 0.45) * (phone ? 1.25 : 0.85);
-    bag.aId[i] = id;
+    // on its first disk: more inside, two arms; blue-white the large one, warm white the small one, golden in the middle
+    const r = rnd() < 0.2 ? rnd() * 0.2 + 0.01 : 0.12 + rnd() ** 0.8 * 0.88;
+    const arm = (rnd() < 0.5 ? 0 : Math.PI) - 2.6 * Math.log(r + 0.03) + SIM_FROM * 0.3 + (rnd() - 0.5) * 0.8;
+    const inner = Math.exp(-r / 0.22);
+    const tone = o ? [1, 0.8, 0.6] : [0.5, 0.68, 1];
+    own[i] = o;
+    start.set([r * (o ? 0.46 : 0.9), rnd() < 0.72 ? arm : rnd() * 6.2832, gauss() * 0.02 * (o ? 0.5 : 1)], i * 3);
+    bag.aOwn.set(tone.map((c, n) => (c * (1 - inner) + [1, 0.9, 0.75][n] * inner) * light * 1.35), i * 3);
     bag.aSize[i] = big ? 0.022 : 0.006 + rnd() * 0.008;
     bag.aSeed[i] = rnd();
     bag.aCol.set(col.map((c) => c * light), i * 3);
-    bag.aHome.set([Math.abs(gauss()) * 0.085 + 0.004, rnd() * 6.2832, gauss() * 0.05], i * 3);
     bag.aEnd.set([R, th, y], i * 3);
   }
+
+  // gravity, as in the film of the Milky Way and Andromeda: every star is pulled round the middle of its own galaxy and stretched by the other
+  // one (the difference between its pull on the star and on the middle). Test particles and drawn paths of the middles, not a simulation.
+  const rel = new Float32Array(count * 3), vel = new Float32Array(count * 3);
+  const tilt = [new THREE.Euler(0, 0, 0.15), new THREE.Euler(0.9, 0, 0.6)];
+  const MASS = [1, 0.45], SOFT = [0.04, 0.0144];
+  const v3 = new THREE.Vector3(), core = new THREE.Vector3();
+  let sim = 0;
+  const reset = () => {
+    for (let i = 0; i < count; i++) {
+      const o = own[i], r = start[i * 3], a = start[i * 3 + 1];
+      v3.set(Math.cos(a) * r, start[i * 3 + 2], Math.sin(a) * r).applyEuler(tilt[o]);
+      rel.set([v3.x, v3.y, v3.z], i * 3);
+      const speed = Math.sqrt((MASS[o] * r * r) / (r * r + SOFT[o]) ** 1.5);
+      v3.set(-Math.sin(a) * speed, 0, Math.cos(a) * speed).applyEuler(tilt[o]);
+      vel.set([v3.x, v3.y, v3.z], i * 3);
+    }
+    sim = SIM_FROM;
+  };
+  const DT = 1 / 60;
+  const advance = (to) => {
+    for (; sim + DT <= to; sim += DT) {
+      pathAt(sim + DT / 2, core); // where the small one is, seen from the large one
+      // the other one, as seen from the middle of each; the two become one at the end
+      for (let i = 0, j = 0; i < count; i++, j += 3) {
+        const o = own[i], other = 1 - o, sign = o ? -1 : 1;
+        const x = rel[j], y = rel[j + 1], z = rel[j + 2];
+        const d2 = x * x + y * y + z * z + SOFT[o];
+        const f = MASS[o] / (d2 * Math.sqrt(d2));
+        const cx = core.x * sign, cy = core.y * sign, cz = core.z * sign;
+        const dx = cx - x, dy = cy - y, dz = cz - z;
+        const e2 = dx * dx + dy * dy + dz * dz + 0.06, g = MASS[other] / (e2 * Math.sqrt(e2));
+        const c2 = cx * cx + cy * cy + cz * cz + 0.06, h = MASS[other] / (c2 * Math.sqrt(c2));
+        vel[j] += (-x * f + dx * g - cx * h) * DT;
+        vel[j + 1] += (-y * f + dy * g - cy * h) * DT;
+        vel[j + 2] += (-z * f + dz * g - cz * h) * DT;
+        rel[j] += vel[j] * DT;
+        rel[j + 1] += vel[j + 1] * DT;
+        rel[j + 2] += vel[j + 2] * DT;
+      }
+    }
+  };
+  const place = () => {
+    pathAt(sim, core);
+    const at = bag.position;
+    for (let i = 0, j = 0; i < count; i++, j += 3) {
+      const o = own[i];
+      at[j] = rel[j] + (o ? core.x : 0);
+      at[j + 1] = rel[j + 1] + (o ? core.y : 0);
+      at[j + 2] = rel[j + 2] + (o ? core.z : 0);
+    }
+    starGeo.attributes.position.needsUpdate = true;
+  };
+  const gravity = (t) => {
+    if (t > 20) return; // (by then every star is in its place in the spiral)
+    const to = Math.max(SIM_FROM, t);
+    if (to < sim - DT) reset();
+    const before = sim;
+    advance(to);
+    if (sim !== before || to === SIM_FROM) place();
+  };
   const starGeo = new THREE.BufferGeometry();
   for (const [name, arr] of Object.entries(bag)) starGeo.setAttribute(name, new THREE.BufferAttribute(arr, arr.length / count));
+  reset();
+  place();
+  const gasGeo = new THREE.BufferGeometry(); // every thirtieth star also as a cloud, in the same place
+  for (const name of Object.keys(bag)) gasGeo.setAttribute(name, starGeo.getAttribute(name));
+  gasGeo.setIndex(Array.from({ length: Math.floor(count / 30) }, (_, i) => i * 30 + (i % 4)));
 
   const vec = () => ({ value: new THREE.Vector3() });
-  const trail = { value: Array.from({ length: 6 }, () => new THREE.Vector3()) };
   const small = vec();
   const T = { value: 0 }, rot = { value: 0 }, H = { value: 800 };
   const centreOfStar = { value: new THREE.Vector2(0.5, 0.57) };
-  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/TAIL_AT/g, "0.60").replace(/K_ARMS/g, K.toFixed(2));
+  const fix = (src) => src.replace(/MERGE_AT/g, MERGE.toFixed(2)).replace(/K_ARMS/g, K.toFixed(2));
   const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 56 : 80 }, vertexShader: QUAD_VERT, fragmentShader: fix(VOLUME_FRAG), uniforms: { uT: T, uRot: rot, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uB: small, uStar: centreOfStar, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
-  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uB: small, uTrail: trail }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const starMat = new THREE.ShaderMaterial({ vertexShader: fix(STAR_VERT), fragmentShader: STAR_FRAG, uniforms: { uT: T, uRot: rot, uH: H, uDim: { value: 1 }, uGas: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const gasMat = starMat.clone();
+  Object.assign(gasMat.uniforms, { uT: T, uRot: rot, uH: H });
+  gasMat.uniforms.uGas.value = 1;
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: fix(SHOW_FRAG), uniforms: { uT: T, uAspect: { value: 1 }, uStar: centreOfStar, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
@@ -425,6 +437,9 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   points.frustumCulled = false;
   const sky = new THREE.Scene();
   sky.add(points);
+  const gas = new THREE.Points(gasGeo, gasMat);
+  gas.frustumCulled = false;
+  sky.add(gas);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
   let fine = phone ? 1.1 : 1.1; // how many points of the picture for one of the screen's (CSS) points; lowered if the device is slow
 
@@ -522,11 +537,11 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const move = () => {
     pathAt(t, b);
     small.value.copy(b);
-    for (let j = 0; j < 6; j++) pathAt(t - j * 0.42, trail.value[j]);
   };
   const draw = () => {
     T.value = t;
     move();
+    gravity(t);
     rot.value = (t - 16) * 0.09;
     const tall = innerWidth < innerHeight;
     const aspect = innerWidth / innerHeight;
@@ -607,7 +622,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     if (sound) sound.master.gain.setTargetAtTime(0, sound.ac.currentTime, 0.25);
     then?.();
     setTimeout(() => {
-      for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat]) x.dispose();
+      for (const x of [geo, volMat, showMat, noiseTex, target, starGeo, starMat, gasGeo, gasMat]) x.dispose();
       clouds.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
