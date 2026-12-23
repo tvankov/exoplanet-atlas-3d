@@ -15,6 +15,7 @@ const TEXT = {
     skip: "Überspringen ›",
     next: "Weiter ›",
     more: "Mehr erfahren",
+    again: "Noch einmal",
     sound: "Ton aus",
     soundOn: "Ton an",
   },
@@ -25,6 +26,7 @@ const TEXT = {
     skip: "Skip ›",
     next: "Continue ›",
     more: "Learn more",
+    again: "Play again",
     sound: "Sound off",
     soundOn: "Sound on",
   },
@@ -52,6 +54,8 @@ export const CSS = `
 .st-scene .st-end.st-on{opacity:1;pointer-events:auto}
 .st-scene .st-next{min-height:52px;border:0;border-radius:999px;background:#e6f0ff;color:#06101f;font-weight:700}
 .st-scene .st-more{min-height:40px;border:0;background:none;color:#c9d8ee;text-shadow:0 0 10px #000}
+.st-scene .st-row{display:flex;justify-content:center;align-items:center;gap:12px}
+.st-scene .st-again{width:40px;height:40px;flex:none;padding:0;border-radius:50%;border:1px solid rgba(201,216,238,.35);background:rgba(6,16,31,.5);color:#c9d8ee;font-size:20px;line-height:1}
 `;
 
 const QUAD_VERT = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -591,7 +595,13 @@ export function playStarScene({ lang, onNext, onMore }) {
   next.type = "button";
   const more = el("button", "st-more", tx.more);
   more.type = "button";
-  endBox.append(next, more);
+  const again = el("button", "st-again", "↻");
+  again.type = "button";
+  again.title = tx.again;
+  again.setAttribute("aria-label", tx.again);
+  const row = el("div", "st-row"); // (the two quiet ones share a line)
+  row.append(again, more);
+  endBox.append(next, row);
   const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
   root.append(canvas, title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
@@ -610,7 +620,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   resize();
   addEventListener("resize", resize);
 
-  const sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
+  let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
   sound?.ac.resume?.().catch(() => {});
   let muted = false;
   soundBtn.addEventListener("click", () => {
@@ -741,6 +751,14 @@ export function playStarScene({ lang, onNext, onMore }) {
   };
   const onKey = (e) => e.key === "Escape" && end();
   document.addEventListener("keydown", onKey);
+  again.addEventListener("click", () => {
+    // from the start, in place: the picture follows the clock, the sound is made anew
+    t = 0;
+    Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
+    sound?.ac.close().catch(() => {});
+    sound = makeSound();
+    if (sound && muted) sound.master.gain.value = 0;
+  });
   skip.addEventListener("click", () => end());
   next.addEventListener("click", () => end(onNext));
   more.addEventListener("click", () => end(onMore));

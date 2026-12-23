@@ -17,6 +17,7 @@ const TEXT = {
     skip: "Überspringen ›",
     next: "Weiter ›",
     more: "Mehr erfahren",
+    again: "Noch einmal",
     sound: "Ton aus",
     soundOn: "Ton an",
   },
@@ -28,6 +29,7 @@ const TEXT = {
     skip: "Skip ›",
     next: "Continue ›",
     more: "Learn more",
+    again: "Play again",
     sound: "Sound off",
     soundOn: "Sound on",
   },
@@ -529,7 +531,13 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   next.type = "button";
   const more = el("button", "st-more", tx.more);
   more.type = "button";
-  endBox.append(next, more);
+  const again = el("button", "st-again", "↻");
+  again.type = "button";
+  again.title = tx.again;
+  again.setAttribute("aria-label", tx.again);
+  const row = el("div", "st-row"); // (the two quiet ones share a line)
+  row.append(again, more);
+  endBox.append(next, row);
   const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
   root.append(canvas, title.canvas, here, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
@@ -560,7 +568,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   const clouds = buildClouds({ phone, T, H, B: small, small: pathAt(7, new THREE.Vector3()), right: right0, up: up0, fwd: fwd0, far: far0 });
   sky.add(clouds.group);
 
-  const sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
+  let sound = makeSound(); // (the scene is opened by a tap, so the sound may start)
   sound?.ac.resume?.().catch(() => {});
   let muted = false;
   soundBtn.addEventListener("click", () => {
@@ -706,6 +714,14 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   };
   const onKey = (e) => e.key === "Escape" && end();
   document.addEventListener("keydown", onKey);
+  again.addEventListener("click", () => {
+    // from the start, in place: the picture follows the clock, the sound is made anew
+    t = 0;
+    Object.assign(look, { yaw: 0, pitch: 0, vy: 0, vp: 0 });
+    sound?.ac.close().catch(() => {});
+    sound = makeSound();
+    if (sound && muted) sound.master.gain.value = 0;
+  });
   skip.addEventListener("click", () => end());
   next.addEventListener("click", () => end(onNext));
   more.addEventListener("click", () => end(onMore));
