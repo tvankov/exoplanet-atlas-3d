@@ -144,13 +144,11 @@ const VOLUME_FRAG = `
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
 
     // the stretch of the ray that lies in the gas
-    float blast = step(0.0, since) * (1.0 - step(2.7, since));
-    float disc = b * b - (c0 - mix(mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)), 3.6, blast));
+    float disc = b * b - (c0 - mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)));
     if (disc > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
       float top = mix(mix(1.35, 1.0, smoothstep(3.0, 10.0, uT)), 0.34, smoothstep(10.0, 15.0, uT));
       top = mix(top, 1.25, step(0.001, jet));
-      top = mix(top, 1.8, blast);
       if (abs(rd.y) > 1e-3) {
         float a0 = (-top - uEye.y) / rd.y, a1 = (top - uEye.y) / rd.y;
         t0 = max(t0, min(a0, a1));
@@ -183,10 +181,11 @@ const VOLUME_FRAG = `
           }
         }
         // the wreath of the lit star: tongues of light standing out from the ball on all sides
-        if (on > 0.0 && r > Rs && r < 0.55) {
+        if (on > 0.0 && r > Rs && r < 0.8) {
+          float long_ = 0.35 + 2.4 * smoothstep(0.32, 0.72, noise(p / r * 2.4 + 31.0)); // (short on one side, long on another)
           float tongue = noise(p / r * 5.5 + vec3(0.0, uT * 0.25, r * 5.0 - uT * 1.4));
           float fine_ = noise(p / r * 13.0 + vec3(r * 9.0 - uT * 2.2));
-          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / 0.075) * st * 34.0 * on;
+          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / (0.075 * long_)) * (1.0 - smoothstep(0.62, 0.8, r)) * st * 34.0 * on;
         }
         // the heart that begins to glow where the gas gathers
         col += T * mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)) * exp(-r / 0.085) * st * 5.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
@@ -201,35 +200,6 @@ const VOLUME_FRAG = `
           if (near > 0.01 && h < reach) {
             float knot = noise(vec3(p.x * 16.0, h * 13.0 - uT * 6.5, p.z * 16.0));
             col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
-          }
-        }
-        // the shock front: it races once through the picture. A sharp bright rim ahead, knots and fingers of gas behind it, then darkness
-        if (blast > 0.0) {
-          vec3 way = p / max(r, 1e-3);
-          float bulge = noise(way * 2.3 + 7.0) - 0.5, crinkle = noise(way * 7.0 + 19.0) - 0.5, tiny = noise(way * 19.0 + 3.0) - 0.5;
-          float front = (0.14 + since * 0.98 - since * since * 0.09) * (1.0 + bulge * 0.42 + crinkle * 0.17 + tiny * 0.06);
-          float behind = front - r; // (more than nothing inside the shell)
-          float thick = 0.035 + since * 0.028;
-          if (behind > -thick && behind < thick * 5.0) {
-            float u = behind / thick;
-            float rim = exp(-u * u * (u < 0.0 ? 9.0 : 2.2));
-            float trail = smoothstep(0.0, 0.6, u) * exp(-u * 0.75);
-            vec3 grown = p / (0.4 + since * 0.6); // (the details grow with the shell)
-            float thread = 1.0 - abs(2.0 * noise(grown * 9.0 + 3.0) - 1.0);
-            float fine_ = 1.0 - abs(2.0 * noise(grown * 23.0 - 5.0) - 1.0);
-            float grain = noise(grown * 47.0 + 11.0);
-            float finger = noise(way * 17.0 + vec3(0.0, 0.0, r * 2.0)); // (drawn out along the way it flies)
-            float knot = pow(noise(grown * 15.0 + 29.0), 10.0) * 9.0;
-            float uneven = 0.12 + 1.6 * smoothstep(0.3, 0.72, noise(way * 3.1 + 41.0)); // (strong here, weak there: never a pattern)
-            float e = rim * (0.35 + pow(thread, 5.0) * 1.5 + pow(fine_, 6.0) * 1.2 + knot) * (0.5 + grain)
-                    + trail * (pow(finger, 6.0) * 2.4 + knot * 0.6 + pow(fine_, 10.0)) * (0.4 + grain) * 0.8;
-            float edge_ = 1.0 - abs(dot(way, rd)); // (seen through, the middle is thin and the rim stands out bright)
-            e *= uneven * (0.07 + 1.5 * edge_ * edge_) * exp(-since * 0.85) * (1.0 - smoothstep(1.6, 2.6, since));
-            vec3 hot = mix(vec3(0.08, 0.3, 1.0), vec3(0.5, 0.78, 1.0), rim);
-            hot = mix(hot, vec3(0.97, 0.99, 1.0), clamp(rim * rim * exp(-since * 0.5) + exp(-since * 3.0), 0.0, 1.0));
-            hot = mix(hot, vec3(0.55, 0.14, 0.95), smoothstep(1.2, 3.5, u) * 0.8);
-            st *= 0.6; // (finer steps through the thin shell, or the details are lost)
-            col += T * hot * e * st * 5.0;
           }
         }
         float hue;
@@ -252,6 +222,54 @@ const VOLUME_FRAG = `
           T *= 1.0 - a;
         }
         t += st;
+      }
+    }
+    // the shock front: it races outward and out of the picture. A sharp bright rim ahead, knots and fingers of gas behind it, then darkness
+    if (since > 0.0 && since < 4.6) {
+      float reach = 0.14 + since * 0.95;
+      float thick = 0.035 + since * 0.03;
+      float outer = reach * 1.3 + thick, inner = max(reach * 0.7 - thick * 5.0, 0.0);
+      float od = b * b - (c0 - outer * outer);
+      if (od > 0.0) {
+        float a0 = -b - sqrt(od), a1 = -b + sqrt(od);
+        float id = b * b - (c0 - inner * inner);
+        // only the stretches near the shell are walked: the near side and the far side
+        for (int side = 0; side < 2; side++) {
+          if (side == 1 && id <= 0.0) break;
+          float from_ = max(side == 0 ? a0 : -b + sqrt(id), 0.0);
+          float to_ = side == 1 ? a1 : (id > 0.0 ? -b - sqrt(id) : a1);
+          if (to_ <= from_) continue;
+          float step_ = (to_ - from_) / 24.0;
+          float at = from_ + step_ * fract(sin(dot(gl_FragCoord.xy, vec2(39.3468, 11.135))) * 24634.6345);
+          for (int i = 0; i < 24; i++) {
+            vec3 p = uEye + rd * at;
+            float r = length(p);
+            vec3 way = p / max(r, 1e-3);
+            float bulge = noise(way * 2.3 + 7.0) - 0.5, crinkle = noise(way * 7.0 + 19.0) - 0.5, tiny = noise(way * 19.0 + 3.0) - 0.5;
+            float behind = reach * (1.0 + bulge * 0.42 + crinkle * 0.17 + tiny * 0.06) - r;
+            if (behind > -thick && behind < thick * 5.0) {
+              float u = behind / thick;
+              float rim = exp(-u * u * (u < 0.0 ? 9.0 : 2.2));
+              float trail = smoothstep(0.0, 0.6, u) * exp(-u * 0.75);
+              vec3 grown = p / (0.4 + since * 0.6); // (the details grow with the shell)
+              float thread = 1.0 - abs(2.0 * noise(grown * 9.0 + 3.0) - 1.0);
+              float fine_ = 1.0 - abs(2.0 * noise(grown * 23.0 - 5.0) - 1.0);
+              float grain = mix(0.5, noise(grown * 47.0 + 11.0), exp(-since * 1.6)); // (grain and knots smooth out as it flies off, or they twinkle like stars)
+              float finger = noise(way * 17.0 + vec3(0.0, 0.0, r * 2.0)); // (drawn out along the way it flies)
+              float knot = pow(noise(grown * 15.0 + 29.0), 10.0) * 9.0 * exp(-since * 1.3);
+              float uneven = 0.12 + 1.6 * smoothstep(0.3, 0.72, noise(way * 3.1 + 41.0)); // (strong here, weak there: never a pattern)
+              float e = rim * (0.35 + pow(thread, 5.0) * 1.5 + pow(fine_, 6.0) * 1.2 * exp(-since * 0.5) + knot) * (0.5 + grain)
+                      + trail * (pow(finger, 6.0) * 2.4 + knot * 0.6 + pow(fine_, 10.0) * exp(-since * 1.3)) * (0.4 + grain) * 0.8;
+              float edge_ = 1.0 - abs(dot(way, rd)); // (seen through, the middle is thin and the rim stands out bright)
+              e *= uneven * (0.07 + 1.5 * edge_ * edge_) * exp(-since * 0.45) * (1.0 - smoothstep(3.2, 4.5, since));
+              vec3 hot = mix(vec3(0.08, 0.3, 1.0), vec3(0.5, 0.78, 1.0), rim);
+              hot = mix(hot, vec3(0.97, 0.99, 1.0), clamp(rim * rim * exp(-since * 0.5) + exp(-since * 3.0), 0.0, 1.0));
+              hot = mix(hot, vec3(0.55, 0.14, 0.95), smoothstep(1.2, 3.5, u) * 0.8);
+              col += hot * e * step_ * 5.0 * smoothstep(0.05, 0.6, at);
+            }
+            at += step_;
+          }
+        }
       }
     }
     gl_FragColor = vec4(col, T);
@@ -367,8 +385,9 @@ const SHOW_FRAG = `
       float flow = fbm(dir * 6.5 + vec2(r * 15.0 - uT * 1.1, r * 9.0));
       float fine = fbm(dir * 15.0 - r * 21.0 + uT * 1.6);
       float R = 0.036;
-      col += vec3(0.4, 0.66, 1.0) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / (0.02 + 0.04 * grow)) * smoothstep(R * 0.7, R * 1.2, r) * on;
-      col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 0.9 * exp(-max(r - R, 0.0) / (0.01 + 0.018 * grow)) * smoothstep(R * 0.7, R * 1.1, r) * on;
+      float long_ = 0.3 + 2.9 * smoothstep(0.3, 0.75, noise(dir * 2.4 + vec2(uRound * 1.5, 4.0)));
+      col += vec3(0.4, 0.66, 1.0) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / ((0.02 + 0.04 * grow) * long_)) * smoothstep(R * 0.7, R * 1.2, r) * on;
+      col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 0.9 * exp(-max(r - R, 0.0) / ((0.01 + 0.018 * grow) * long_)) * smoothstep(R * 0.7, R * 1.1, r) * on;
       col += vec3(1.0, 0.99, 0.97) * exp(-pow(r / (R * 0.8), 2.0)) * 0.3 * on;
       col += vec3(0.86, 0.93, 1.0) * exp(-since * 3.0) * on * (0.2 + 1.2 * exp(-r / 0.11));
     }
@@ -555,6 +574,34 @@ export function playStarScene({ lang, onNext, onMore }) {
     soundBtn.textContent = muted ? tx.soundOn : tx.sound;
   });
 
+  // a finger (or the mouse) turns the scene at any moment; let go, and it swings on a little
+  const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, id: null, x: 0, y: 0, at: 0 };
+  const turn = (dy, dp) => {
+    look.yaw += dy;
+    look.pitch = Math.max(-1.35, Math.min(0.75, look.pitch + dp)); // (never over the pole)
+  };
+  root.style.touchAction = "none";
+  root.style.cursor = "grab";
+  root.addEventListener("pointerdown", (e) => {
+    if (look.id !== null || e.target.closest("button")) return;
+    Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, vy: 0, vp: 0 });
+    root.setPointerCapture?.(e.pointerId);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== look.id) return;
+    const dy = -(e.clientX - look.x) * 0.006, dp = (e.clientY - look.y) * 0.005;
+    const span = Math.max(0.008, (e.timeStamp - look.at) / 1000);
+    turn(dy, dp);
+    Object.assign(look, { x: e.clientX, y: e.clientY, at: e.timeStamp, vy: Math.max(-5, Math.min(5, dy / span)), vp: Math.max(-4, Math.min(4, dp / span)) });
+  });
+  const letGo = (e) => {
+    if (e.pointerId !== look.id) return;
+    look.id = null;
+    if (e.timeStamp - look.at > 90) look.vy = look.vp = 0; // (held still before letting go)
+  };
+  root.addEventListener("pointerup", letGo);
+  root.addEventListener("pointercancel", letGo);
+
   let t = 0;
   let last = performance.now();
   let raf = 0;
@@ -571,8 +618,8 @@ export function playStarScene({ lang, onNext, onMore }) {
     const far = (8.4 - 3.5 * go) * (tall ? 1 : 0.7);
     const hit = t - IGNITE;
     const shake = hit > 0 ? Math.exp(-hit * 2.2) * 0.012 : 0;
-    const tilt = 0.52 - 0.17 * go + Math.sin(t * 53) * shake;
-    const round = 0.2 + t * 0.07 + (t > IGNITE ? Math.sin(t * 41) * Math.exp(-(t - IGNITE) * 2.2) * 0.012 : 0);
+    const tilt = 0.52 - 0.17 * go + Math.sin(t * 53) * shake + look.pitch;
+    const round = 0.2 + t * 0.07 + look.yaw + (t > IGNITE ? Math.sin(t * 41) * Math.exp(-(t - IGNITE) * 2.2) * 0.012 : 0);
     const u = volMat.uniforms;
     u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);
     u.uFwd.value.copy(u.uEye.value).negate().normalize();
@@ -610,6 +657,12 @@ export function playStarScene({ lang, onNext, onMore }) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (!api.hold) t += dt;
+    if (look.id === null) {
+      turn(look.vy * dt, look.vp * dt);
+      const fade = Math.exp(-dt * 1.8);
+      look.vy *= fade;
+      look.vp *= fade;
+    }
     // too slow for this device: a smaller volume
     slow = slow * 0.95 + dt * 0.05;
     if (slow > 1 / 36 && fine > 0.45 && now - changed > 1200) {
