@@ -556,7 +556,7 @@ export function endStar(renderer, phone) {
     if (target.width !== w || target.height !== h) target.setSize(w, h);
     const t = END_AT + 0.6 + age;
     T.value = t;
-    const far = 4.9 * (innerWidth < innerHeight ? 1 : 0.7) * 0.52 * Math.pow(16, away);
+    const far = 4.9 * (innerWidth < innerHeight ? 1 : 0.7) * 0.52 * Math.pow(24, away);
     const tilt = 0.35 + pitch, round = 0.2 + t * 0.07 + yaw;
     const u = volMat.uniforms;
     u.uEye.value.set(Math.sin(round) * Math.cos(tilt) * far, Math.sin(tilt) * far, Math.cos(round) * Math.cos(tilt) * far);

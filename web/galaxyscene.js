@@ -41,7 +41,8 @@ const WORD_AT = [
   [19.2, 23.0], // the last word comes when it has grown quiet
 ];
 const SIM_FROM = 8; // from then on gravity moves the stars
-const LEAD = 1.5; // the star of "Sterne" stands this long before the view draws back
+const STAND = 1.5; // the star of "Sterne" stands this long before the view draws back
+const LEAD = 3; // and it is already far off when the scene's own clock begins and the clouds come
 const SLOW = 12.8; // from here gravity is slowly put to rest (over two seconds)
 const FOLD = 13.8; // where its clock stops: the tails are widest, and they are wound into the spiral
 const gravityClock = (t) => {
@@ -647,7 +648,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     camera.up.copy(u.uUp.value);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const fade = 1 - smooth(t, 1.6, 3.4); // (of the star at the start: while it is whole, nothing of the galaxy is drawn under it)
+    const fade = 1 - smooth(t, 0.8, 2.4); // (of the star at the start: while it is whole, nothing of the galaxy is drawn under it)
     if (fade < 1) {
       quad.material = volMat;
       renderer.setRenderTarget(target);
@@ -666,7 +667,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
     }
     renderer.setRenderTarget(null);
     // over it, at the start, the very star that "Sterne" ends with; the view draws back from it and it fades away
-    if (fade > 0) lastStar.draw({ age, away: smooth(t, 0, 3.6), fade, fine, yaw: look.yaw, pitch: look.pitch });
+    if (fade > 0) lastStar.draw({ age, away: smooth(age, STAND, LEAD + 2), fade, fine, yaw: look.yaw, pitch: look.pitch });
     // our place: on an arm, a little more than halfway out
     const R = 0.66, A = -K * Math.log(R) + rot.value;
     mine.set(Math.cos(A) * R, 0, Math.sin(A) * R).project(camera);
