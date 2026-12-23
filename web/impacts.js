@@ -11,11 +11,11 @@ const SPARK_VERT = `
   varying vec3 vC;
   void main() {
     float on = step(aWhen, uT), since = mod(uT - aWhen, ${AGAIN.toFixed(1)});
-    float a = aA + (uT - since) * 0.16 / pow(aR, 1.5) + since * 0.16 / pow(aR, 1.5);
-    vec3 p = vec3(cos(a) * aR, aY, sin(a) * aR) + aDir * since * 0.09;
-    float fade = aKind < 0.5 ? exp(-since * 6.0) * smoothstep(0.0, 0.05, since) : exp(-since * 2.6);
-    float size = aKind < 0.5 ? aSize * (0.5 + since * 2.2) : aSize * 0.22;
-    vec3 col = aKind < 0.5 ? mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.45, 0.12), clamp(since * 4.0, 0.0, 1.0)) : vec3(1.0, 0.55, 0.2);
+    float a = aA + uT * 0.05 / pow(aR, 1.5);
+    vec3 p = vec3(cos(a) * aR, aY, sin(a) * aR) + aDir * since * 0.035;
+    float fade = aKind < 0.5 ? exp(-since * 2.0) * smoothstep(0.0, 0.18, since) : exp(-since * 1.0) * smoothstep(0.0, 0.1, since);
+    float size = aKind < 0.5 ? aSize * (0.5 + since * 0.9) : aSize * 0.18;
+    vec3 col = aKind < 0.5 ? mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.45, 0.12), clamp(since * 1.4, 0.0, 1.0)) : vec3(1.0, 0.55, 0.2);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vC = col * fade * on * smoothstep(0.04, 0.25, -mv.z);
     gl_PointSize = fade * on > 0.01 ? clamp(size * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 90.0) : 0.0;
@@ -30,8 +30,8 @@ const THROWN_VERT = `
   void main() {
     float age = uT - uWhen;
     vec3 way = normalize(uOut * 1.8 + aDir); // (a fountain out of the wound, not a ball)
-    vec3 p = uAt + way * aSpeed * uR * (1.0 - exp(-age * 1.3)) * 2.4 - uOut * uR * 0.18 * age * age;
-    float fade = step(0.0, age) * (1.0 - smoothstep(1.2, 2.6, age));
+    vec3 p = uAt + way * aSpeed * uR * (1.0 - exp(-age * 0.55)) * 2.4 - uOut * uR * 0.05 * age * age;
+    float fade = step(0.0, age) * (1.0 - smoothstep(2.2, 4.5, age));
     vec3 col = mix(vec3(1.0, 0.9, 0.6), vec3(0.85, 0.22, 0.04), clamp(age * 0.8, 0.0, 1.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vC = col * fade * 1.3;
@@ -67,7 +67,7 @@ const ERUPT_VERT = `
   void main() {
     float c = cos(uRot), s = sin(uRot);
     vec3 n = vec3(c * aSite.x + s * aSite.z, aSite.y, c * aSite.z - s * aSite.x); // (turning with the globe)
-    float beat = uT * 0.4 + aPhase;
+    float beat = uT * 0.25 + aPhase;
     float age = fract(beat) * 1.8 - aDir.z * 0.12;
     vec3 side = normalize(cross(n, vec3(0.3, 1.0, 0.2))), over = cross(n, side);
     float rise = age * (0.34 + 0.2 * aDir.y) - age * age * 0.21;
@@ -101,10 +101,10 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
   // the small collisions: a flash and a few sparks from the same place
   {
     const pos = [], dir = [], r = [], a = [], when = [], y = [], kind = [], size = [];
-    const events = phone ? 150 : 220;
+    const events = phone ? 230 : 340;
     for (let i = 0; i < events; i++) {
-      const R = 0.45 + rnd() * 1.35, A = rnd() * 6.2832, W = 11 + rnd() * AGAIN, Y = (rnd() - 0.5) * 0.09;
-      const S = 0.025 + rnd() ** 3 * 0.09;
+      const R = 0.45 + rnd() ** 1.3 * 3.4, A = rnd() * 6.2832, W = 7 + rnd() * AGAIN, Y = (rnd() - 0.5) * 0.12;
+      const S = 0.03 + rnd() ** 3 * 0.14;
       for (let k = 0; k < 9; k++) {
         const d = any();
         pos.push(0, 0, 0);
@@ -130,12 +130,12 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
   }
 
   // the rubble that circles with them
-  const count = phone ? 520 : 800;
+  const count = phone ? 900 : 1500;
   const rubbleMat = keep(new THREE.MeshLambertMaterial({ color: 0x8c7566, emissive: 0x0c0603, vertexColors: true }));
   const rubble = new THREE.InstancedMesh(rockGeo, rubbleMat, count);
   rubble.frustumCulled = false;
   group.add(rubble);
-  const bits = Array.from({ length: count }, () => ({ r: 0.4 + rnd() * 1.4, a: rnd() * 6.2832, y: (rnd() + rnd() - 1) * 0.07, size: 0.002 + rnd() ** 5 * 0.008, spin: rnd() * 6 }));
+  const bits = Array.from({ length: count }, () => ({ r: 0.4 + rnd() ** 1.2 * 3.6, a: rnd() * 6.2832, y: (rnd() + rnd() - 1) * 0.07, size: 0.003 + rnd() ** 5 * 0.014, spin: rnd() * 6 }));
 
   // the great ones at the Earth
   const bodyMat = keep(new THREE.MeshLambertMaterial({ color: 0x9a7d68, emissive: 0x3a1404, vertexColors: true }));
@@ -182,7 +182,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
   const erupt = { uT: T, uH: H, uR: { value: 0.1 }, uRot: { value: 0 }, uOn: { value: 0 }, uAt: { value: new THREE.Vector3() } };
   {
     const site = [], dir = [], phase = [], size = [], pos = [];
-    for (let i = 0; i < (phone ? 9 : 12); i++) {
+    for (let i = 0; i < (phone ? 5 : 7); i++) {
       const s = any(), at = rnd();
       for (let k = 0; k < 36; k++) {
         const d = any();
@@ -225,9 +225,9 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
       T.value = t;
       H.value = height;
       bits.forEach((b, i) => {
-        const a = b.a + (t * 0.16) / Math.pow(b.r, 1.5);
+        const a = b.a + (t * 0.05) / Math.pow(b.r, 1.5);
         dummy.position.set(Math.cos(a) * b.r, b.y, Math.sin(a) * b.r);
-        dummy.rotation.set(t * 1.7 + b.spin, t * 1.1 + b.spin, 0);
+        dummy.rotation.set(t * 0.3 + b.spin, t * 0.2 + b.spin, 0);
         const s = b.size * swarm * THREE.MathUtils.smoothstep(dummy.position.distanceTo(clear), R * 1.8, R * 3.2);
         dummy.scale.set(s * 1.5, s * 0.75, s);
         dummy.updateMatrix();
@@ -254,12 +254,12 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
       g.uniforms.uOut.value.copy(out);
       g.uniforms.uR.value = R;
       const left = g.when - t;
-      g.body.visible = left > 0 && left < 1.3;
+      g.body.visible = left > 0 && left < 3.0;
       if (!g.body.visible) return;
       way.copy(g.side).multiplyScalar(0.7).add(out).normalize();
-      g.body.position.copy(at).addScaledVector(way, left * R * 3.2);
+      g.body.position.copy(at).addScaledVector(way, left * R * 1.5);
       g.body.scale.setScalar(R * 0.085);
-      g.body.rotation.set(t * 3, t * 2, 0);
+      g.body.rotation.set(t * 0.6, t * 0.4, 0);
     },
     dispose: () => {
       rubble.dispose();
