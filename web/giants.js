@@ -28,7 +28,7 @@ const SATURN_FRAG = `
     col *= 0.9 + 0.2*noise(n*vec3(8.0,40.0,8.0));
     col = mix(col, vec3(0.33,0.22,0.14), smoothstep(0.72,0.98,abs(n.y)));
     float side = dot(N,L), ndv = max(dot(N,V),0.0);
-    vec3 o = col*(vec3(1.0,0.9,0.75)*smoothstep(-0.1,0.8,side)*1.35 + vec3(0.09,0.05,0.04))*(0.4+0.6*sqrt(ndv));
+    vec3 o = col*(vec3(1.0,0.9,0.75)*smoothstep(-0.1,0.8,side)*1.35 + vec3(0.34,0.23,0.16))*(0.4+0.6*sqrt(ndv)); // (the glowing dust about it lights its night side a little)
     o += vec3(0.9,0.55,0.25)*pow(1.0-ndv,3.0)*smoothstep(-0.2,0.5,side)*0.7;
     gl_FragColor = vec4(o, uShow);
   }`;
@@ -70,7 +70,7 @@ const CRASH_VERT = `
     float key = aSeed.x*17.0 + turn;
     float a = chance(key)*6.2832, r = 1.5 + chance(key+3.0)*0.95;
     a += uTime*0.2/pow(r, 1.5);
-    vec3 p = vec3(cos(a)*r, sin(a)*r*0.42, sin(a)*r*0.9);
+    vec3 p = vec3(cos(a)*r, sin(a)*r*0.42, -sin(a)*r*0.9);
     vec3 way = normalize(vec3(chance(key+7.0)-0.5, (chance(key+11.0)-0.5)*0.5, chance(key+13.0)-0.5));
     float size = 0.0, age = max(since, 0.0);
     vSoft = 0.0; vC = vec3(0.0);
@@ -108,7 +108,7 @@ export function makeGiants(phone) {
   const saturn = new THREE.Mesh(keep(new THREE.SphereGeometry(1, phone ? 72 : 96, phone ? 48 : 64)), keep(new THREE.ShaderMaterial({ vertexShader: BALL_VERT, fragmentShader: SATURN_FRAG, uniforms: satU, transparent: true })));
   const ringU = { uAt: { value: new THREE.Vector3() }, uR: { value: 0.22 }, uShow: { value: 0 } };
   const ring = new THREE.Mesh(keep(new THREE.RingGeometry(1.28, 2.42, 160, 1)), keep(new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, uniforms: ringU, ...laid })));
-  ring.rotation.x = -Math.PI / 2 - 0.437; // (the plane of the stones in clumps.js)
+  ring.rotation.x = -Math.PI / 2 + 0.437; // (the plane of the stones in clumps.js)
   ring.renderOrder = 6; // (over the sheet of dust)
   saturn.renderOrder = 2;
   group.add(ring);
@@ -147,9 +147,9 @@ export function makeGiants(phone) {
         turnOf = turn;
         // (in the plane of the ring, towards the watcher, a little to one side; then it stays where it went off)
         out.copy(eye).sub(satAt);
-        angle = Math.atan2(0.42 * out.y + 0.9 * out.z, out.x) + Math.sin(turn * 12.9898 + 4.1) * 0.6;
+        angle = Math.atan2(0.42 * out.y - 0.9 * out.z, out.x) + Math.sin(turn * 12.9898 + 4.1) * 0.6;
       }
-      burstAt.set(Math.cos(angle), Math.sin(angle) * 0.42, Math.sin(angle) * 0.9).multiplyScalar(RS * 1.95).add(satAt);
+      burstAt.set(Math.cos(angle), Math.sin(angle) * 0.42, -Math.sin(angle) * 0.9).multiplyScalar(RS * 1.95).add(satAt);
       out.copy(burstAt).sub(satAt).normalize();
       out.y += 0.7;
       burstAt.y += RS * 0.12;
@@ -160,7 +160,7 @@ export function makeGiants(phone) {
       saturn.visible = there > 0.001;
       saturn.position.copy(satAt);
       saturn.scale.setScalar(RS);
-      saturn.rotation.set(0, t * 0.06, 0);
+      saturn.rotation.set(0, Math.PI + t * 0.06, 0);
       ring.visible = saturn.visible;
       ring.position.copy(satAt);
       ring.scale.copy(saturn.scale);

@@ -33,7 +33,7 @@ const RING_VERT = `
   varying vec4 vC;
   void main() {
     float a = aSeed.y + uT * 0.2 / pow(aSeed.x, 1.5), x = cos(a) * aSeed.x * uR, z = sin(a) * aSeed.x * uR;
-    vec4 mv = modelViewMatrix * vec4(uAt + vec3(x, z * 0.42 + aSeed.z * uR * 0.06, z * 0.9), 1.0);
+    vec4 mv = modelViewMatrix * vec4(uAt + vec3(x, z * 0.42 + aSeed.z * uR * 0.06, -z * 0.9), 1.0);
     float band = sin(aSeed.x * 23.0) * 0.5 + 0.5;
     vC = vec4(mix(vec3(0.55, 0.42, 0.26), vec3(1.0, 0.9, 0.68), band), 0.6 * uSeen * smoothstep(0.03, 0.2, -mv.z));
     gl_PointSize = uSeen > 0.004 ? clamp(aSeed.w * uR * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 30.0) : 0.0;
@@ -234,7 +234,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
       ring.mesh.visible = seen > 0.004;
       ring.bits.forEach((b, i) => {
         const a = b.a + (t * 0.2) / Math.pow(b.r, 1.5), x = Math.cos(a) * b.r * R, z = Math.sin(a) * b.r * R;
-        dummy.position.set(saturn.x + x, saturn.y + z * 0.42 + b.dir[1] * R * 0.1, saturn.z + z * 0.9);
+        dummy.position.set(saturn.x + x, saturn.y + z * 0.42 + b.dir[1] * R * 0.1, saturn.z - z * 0.9);
         dummy.rotation.set(b.spin, b.spin * 2 + t * 0.2, 0);
         set(ring.mesh, i, b.size * R * seen);
       });

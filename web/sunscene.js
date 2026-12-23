@@ -462,6 +462,7 @@ const FLY_AT = 27.6, FLY = 18, TURN_AT = 28.0; // (the flight out and back; and 
 const FLY_ALL = FLY, RAMP = 1.5, HOLD = 0.92;
 const soft = (x, over) => (x <= 0 ? 0 : x >= over ? x - over / 2 : over * ((x / over) ** 3 - (x / over) ** 4 / 2));
 const ramped = (x) => soft(x, RAMP);
+const BACK = 1.37; // (the Earth lies at the end as it should with so much less than a whole turn)
 const SOFT = 4.5; // (so long the turning takes to get going, and to stop)
 const beforeFlight = (clock) => {
   const s = clock - DIVE * smooth(clock, 0, 8);
@@ -996,7 +997,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     return points[i][1] * (2 * u3 - 3 * u2 + 1) + h * tame(slope(i)) * (u3 - 2 * u2 + u) + points[i + 1][1] * (-2 * u3 + 3 * u2) + h * tame(slope(i + 1)) * (u3 - u2);
   };
   // (by the eye's own time, which does not slow during the flight: else its pace would break twice)
-  const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [25, 0.55], [30, 0.1], [36, -0.2], [62, -0.3]]);
+  const roundAt = curve([[3, 2.85], [6, 2.65], [10, 2.25], [15, 1.55], [20, 1.15], [23, 1.1], [62, 1.1]]); // (from the way to Saturn on it keeps still: after it there is only the one turn, the other way)
   const tiltAt = curve([[3, 0.55], [9, 0.4], [15, 0.2], [21, 0.24], [25.5, 0.3], [36, 0.33], [46, 0.36], [62, 0.42]]);
   const rollAt = curve([[3, -0.62], [8, -0.4], [14, 0], [45, 0]]);
   const ease = (a, b, x) => {
@@ -1122,7 +1123,7 @@ export function playSunScene({ lang, onNext, onMore }) {
       // one whole turn about it all, without a halt, so that at the end the Earth lies as before
       // (it gathers pace softly and comes to rest softly)
       const whole = FLY_AT + FLY - TURN_AT - SOFT;
-      const spin = 2 * Math.PI * (soft(own - TURN_AT, SOFT) - soft(own - TURN_AT - whole, SOFT)) / whole;
+      const spin = (2 * Math.PI - BACK) * (soft(own - TURN_AT, SOFT) - soft(own - TURN_AT - whole, SOFT)) / whole;
       view(at, roundAt(own) + spin + look.yaw, tiltAt(own) + look.pitch, far, (tall ? 1 : 0.14) * rollAt(t));
       // at the end the Earth stands above the buttons
       if (toE > 0) {
