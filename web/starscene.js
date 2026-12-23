@@ -86,15 +86,23 @@ const VOLUME_FRAG = `
     float high = mix(mix(1.02, 0.46, all_), 0.03 + 0.14 * R, flatn);
     float ragged = 1.0 + (noise(p * 2.1 + 5.0) - 0.5) * 1.5 * (1.0 - flatn);
     float env = smoothstep(1.12, 0.5, length(vec2(R / wide, p.y / mix(1.0, 3.0, flatn))) * ragged) * exp(-pow(p.y / high, 2.0));
+    // at first it is smoke: thickest inside, thinning away to nothing, with no rim anywhere
+    float airy = (1.0 - all_) * (1.0 - flatn);
+    // (bent and torn by noise, so that it trails off in long wisps and never makes a ball)
+    vec3 q = p + (vec3(noise(p * 1.5 + 2.0), noise(p * 1.5 + 9.0), noise(p * 1.5 + 17.0)) - 0.5) * 1.3 * airy;
+    float out_ = length(vec3(q.x * 0.92, q.y * 1.2, q.z * 1.08));
+    float smoke = pow(1.0 - smoothstep(0.0, 1.62, out_ * (1.0 + (noise(q * 3.1 + 5.0) - 0.5) * 0.9)), 1.3) * smoothstep(1.6, 0.9, length(p));
+    smoke *= 0.15 + 2.6 * smoothstep(0.3, 0.75, noise(q * 2.4 + 31.0)); // (thick here, almost nothing there)
+    env = mix(env, smoke, airy);
     hue = 0.0;
-    if (env < 0.01) return 0.0;
+    if (env < 0.004) return 0.0;
     
     // back to where this gas came from
     float turn = k * 1.5 / (R + 0.5) + uT * 0.06 + flatn * max(uT - 11.0, 0.0) * 0.12 / (R + 0.25);
     float c = cos(turn), s = sin(turn);
     vec3 from = vec3(c * p.x + s * p.z, p.y * mix(1.0, 3.2, flatn), c * p.z - s * p.x) * mix(1.0, 1.4, k);
     vec3 x = from * mix(1.9, 2.3, all_) + vec3(3.1, 7.7, 1.9);
-    x += (noise(x * 1.3 + uT * 0.05) - 0.5) * 1.1;
+    x += (noise(x * 1.3 + uT * 0.05) - 0.5) * mix(1.1, 2.4, airy); // (drawn out into wisps)
     float n = 0.0, a = 0.55;
     for (int i = 0; i < 5; i++) {
       if (i >= octaves) break;
@@ -105,7 +113,7 @@ const VOLUME_FRAG = `
     if (octaves < 4) n += 0.06;
     hue = noise(from * 1.6 + 11.0);
     float fray = abs(noise(from * 4.2 + 2.0) - 0.5); // (thin threads and holes)
-    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(mix(0.34, 0.55, all_), 1.1, k), 2.8, flatn);
+    float d = env * smoothstep(mix(mix(0.46, 0.24, airy), 0.38, flatn), mix(mix(0.95, 1.15, airy), 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(mix(0.34, 0.55, all_), 1.1, k), 2.8, flatn);
     // the light of the star opens a hole and drives the rest away
     float hit = max(uT - IGN - R * 0.7, 0.0);
     float hole = 0.06 + hit * 0.17;
@@ -247,6 +255,7 @@ const FLOW_VERT = `
     vec3 p = vec3(cos(a) * R, y, sin(a) * R);
     // what comes to the middle goes into the star; packed closer, each gives less light (or it burns out to a white patch)
     if (aKind < 0.5) alpha *= mix(1.0, smoothstep(0.14, 0.55, length(p)), smoothstep(5.5, 9.5, uT)) * mix(aSize > 0.2 ? 0.66 : 1.0, 0.55, all_); // (the puffs lighter, the lights as they were)
+    if (aKind < 0.5 && aSize > 0.2) alpha *= mix(1.0 - smoothstep(0.3, 1.15, length(p)), 1.0, all_); // (and fading away outward)
     float hit = max(since - R * 0.7, 0.0);
     p *= 1.0 + hit * (0.2 + aSeed * 0.35);
     alpha *= exp(-hit * 0.45);
@@ -320,6 +329,8 @@ const SHOW_FRAG = `
     vec4 vol = texture2D(uVol, vUv);
     vec3 col = vec3(0.0);
     col = col * vol.a + vol.rgb;
+    // (nothing of the first cloud may be cut off by the edge of the screen)
+    col *= mix(smoothstep(0.0, 0.22, min(vUv.x, 1.0 - vUv.x)), 1.0, smoothstep(3.0, 10.0, uT));
     if (since > 0.0) {
       float grow = smoothstep(0.0, 2.0, since);
       float flow = fbm(dir * 6.5 + vec2(r * 15.0 - uT * 1.1, r * 9.0));
