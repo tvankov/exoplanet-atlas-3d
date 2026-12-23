@@ -5,6 +5,7 @@
 // 100,000 years, the Sun took about 50 million years to mature).
 import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
+import { NEB_FRAG, GLINT_FRAG, cloudTexture } from "./bigbangfilm.js"; // the fluffy blue clouds and the stars with rays of the film
 
 const TEXT = {
   de: {
@@ -104,13 +105,15 @@ const VOLUME_FRAG = `
     if (octaves < 4) n += 0.06;
     hue = noise(from * 1.6 + 11.0);
     float fray = abs(noise(from * 4.2 + 2.0) - 0.5); // (thin threads and holes)
-    float d = env * smoothstep(mix(0.6, 0.38, flatn), mix(0.86, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(1.7, 2.8, k);
+    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(0.55, 1.1, k), 2.8, flatn);
     // the light of the star opens a hole and drives the rest away
     float hit = max(uT - IGN - R * 0.7, 0.0);
     float hole = 0.06 + hit * 0.17;
     d *= smoothstep(hole - 0.05, hole + 0.12, length(p)) * exp(-hit * 0.28);
     d += d * 1.6 * exp(-pow((length(p) - hole - 0.1) / 0.09, 2.0)) * step(0.001, hit);
-    return d * smoothstep(0.035, 0.11, length(p));
+    // the young star clears a hollow round itself, so that it can be seen
+    float open_ = smoothstep(6.5, 11.0, uT);
+    return d * smoothstep(mix(0.035, 0.16, open_), mix(0.11, 0.42, open_), length(p));
   }
   void main() {
     vec2 ndc = (vUv - uStar) * 2.0;
@@ -125,16 +128,17 @@ const VOLUME_FRAG = `
     float beat = 1.0 + 0.09 * sin(uT * (2.5 + born * 4.0)) * (1.0 - on);
     float size = (0.02 + 0.03 * born) * beat;
 
-    // the ball of the star, when it is there
-    float R = 0.135 * on * (1.0 + 0.25 * exp(-since * 2.0));
+    // the star in the making: first a loose churning knot of hot gas, then denser, rounder, and at last with a surface
+    float gather = smoothstep(6.0, 11.0, uT);
+    float calm = smoothstep(9.0, IGN + 1.6, uT);
+    float Rs = mix(0.29, 0.14, smoothstep(7.0, IGN + 0.8, uT));
+    float ragged = mix(1.1, 0.05, calm);
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
-    float hitBall = b * b - (c0 - R * R);
-    float tBall = hitBall > 0.0 && on > 0.0 ? -b - sqrt(hitBall) : 1e9;
 
     // the stretch of the ray that lies in the gas
     float disc = b * b - (c0 - 1.96);
     if (disc > 0.0) {
-      float t0 = max(-b - sqrt(disc), 0.0), t1 = min(-b + sqrt(disc), tBall);
+      float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
       float top = mix(1.0, 0.34, smoothstep(10.0, 15.0, uT));
       top = mix(top, 1.25, step(0.001, jet));
       if (abs(rd.y) > 1e-3) {
@@ -148,16 +152,36 @@ const VOLUME_FRAG = `
         if (t > t1 || T < 0.02) break;
         vec3 p = uEye + rd * t;
         float r = length(p);
+        float st = dt * mix(0.4, 1.0, smoothstep(Rs * 1.15, Rs * 1.7, r)); // (finer steps where the star is, and only there, or they run out)
+        if (gather > 0.0 && r < Rs * (1.0 + ragged)) {
+          float turn = uT * 0.9 + 0.35 / (r + 0.08) * (1.0 - calm);
+          float c = cos(turn), s = sin(turn);
+          vec3 w = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+          float churn = noise(w * mix(9.0, 17.0, calm) + vec3(0.0, uT * 0.7, 0.0)) * 0.65 + noise(w * mix(21.0, 41.0, calm) - uT * 1.1) * 0.35;
+          float edge = r - Rs * (1.0 + (churn - 0.5) * ragged * 2.4);
+          float body = (1.0 - smoothstep(-0.015, mix(0.11, 0.012, calm), edge)) * gather;
+          if (body > 0.003) {
+            float limb = max(0.0, dot(p / max(r, 1e-3), -rd));
+            vec3 heat = mix(vec3(0.25, 0.22, 0.95), vec3(0.45, 0.72, 1.0), smoothstep(7.0, 13.0, uT));
+            heat = mix(heat, vec3(0.8, 0.92, 1.15), on);
+            float tone = max(0.0, mix(0.55, 1.15, on) + (churn - 0.5) * mix(3.2, 2.3, on) + 1.6 * exp(-r / (Rs * 0.55)) * (1.0 - on));
+            heat = mix(heat, vec3(1.0, 0.97, 0.95), exp(-r * r / (Rs * Rs * 0.3)) * (1.0 - on));
+            vec3 glowing = heat * tone * mix(1.0 + gather * 0.7, 0.34 + 0.85 * pow(limb, 0.6), on);
+            float a = 1.0 - exp(-body * st * mix(14.0, 90.0, calm));
+            col += T * a * glowing;
+            T *= 1.0 - a;
+          }
+        }
         // the wreath of the lit star: tongues of light standing out from the ball on all sides
-        if (on > 0.0 && r > R && r < 0.55) {
+        if (on > 0.0 && r > Rs && r < 0.55) {
           float tongue = noise(p / r * 5.5 + vec3(0.0, uT * 0.25, r * 5.0 - uT * 1.4));
           float fine_ = noise(p / r * 13.0 + vec3(r * 9.0 - uT * 2.2));
-          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - R) / 0.075) * dt * 34.0 * on;
+          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / 0.075) * st * 34.0 * on;
         }
         // the heart that begins to glow where the gas gathers
-        col += T * mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)) * exp(-r / 0.085) * dt * 9.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
+        col += T * mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)) * exp(-r / 0.085) * st * 5.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
         // the glow round the star shines through thin gas and is hidden by thick
-        col += T * starlight * exp(-r / size) * dt * 13.0 * born;
+        col += T * starlight * exp(-r / size) * st * 5.0 * born;
         if (jet > 0.001) {
           float h = abs(p.y);
           vec2 axis = p.xz - 0.05 * h * vec2(sin(h * 13.0 - uT * 5.0), cos(h * 13.0 - uT * 5.0));
@@ -166,7 +190,7 @@ const VOLUME_FRAG = `
           float near = exp(-dot(axis, axis) / (wide * wide));
           if (near > 0.01 && h < reach) {
             float knot = noise(vec3(p.x * 16.0, h * 13.0 - uT * 6.5, p.z * 16.0));
-            col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * dt * 34.0;
+            col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
           }
         }
         float hue;
@@ -179,27 +203,86 @@ const VOLUME_FRAG = `
           float unused;
           float shade = exp(-(gas(p + lamp * 0.07, 3, unused) * 2.4 + gas(p + lamp * 0.22, 2, unused) * 1.6) * 2.0);
           float near = born / (0.45 + r * r * 7.0);
-          vec3 lit = own * (0.14 + 2.8 * shade * shade) * (1.0 + 0.9 * smoothstep(9.0, 13.0, uT) * (1.0 - on)) + starlight * near * shade * 2.6;
+          float flatn_ = smoothstep(8.0, 12.0, uT);
+          vec3 lit = own * (mix(0.6, 0.14, flatn_) + mix(1.3, 2.8, flatn_) * shade * shade) * (1.0 + 0.9 * smoothstep(9.0, 13.0, uT) * (1.0 - on)) + starlight * near * shade * 2.6;
           lit += mix(vec3(0.2, 0.45, 1.0), vec3(0.8, 0.93, 1.0), exp(-r * r * 30.0)) * exp(-r * r * 9.0) * 3.2 * born * (1.0 - smoothstep(8.5, 12.0, uT)); // (a glowing heart in the densest part)
-          lit += vec3(0.45, 0.8, 1.0) * pow(shade, 6.0) * 0.75 * (1.0 - born); // (lit edges)
+          lit += vec3(0.45, 0.8, 1.0) * pow(shade, 6.0) * 0.3 * (1.0 - born); // (lit edges)
           lit = mix(lit, vec3(0.75, 0.9, 1.0) * (0.4 + shade), min(near * near * 0.55, 0.85));
-          float a = 1.0 - exp(-d * dt * 14.0);
+          float a = 1.0 - exp(-d * st * 14.0);
           col += T * a * lit * smoothstep(0.0, 1.6, uT);
           T *= 1.0 - a;
         }
-        t += dt;
+        t += st;
       }
-    }
-    if (tBall < 1e8) {
-      vec3 n = normalize(uEye + rd * tBall);
-      float limb = max(0.0, dot(n, -rd));
-      float grain = noise(n * 12.0 + uT * 0.6) * 0.6 + noise(n * 28.0 - uT * 0.9) * 0.4;
-      col += T * vec3(0.78, 0.9, 1.15) * max(0.0, 0.2 + 1.25 * pow(limb, 0.8) + (grain - 0.5) * 2.1);
-      col += T * vec3(0.3, 0.6, 1.0) * pow(1.0 - limb, 3.0) * 1.2;
-      T = 0.0;
     }
     gl_FragColor = vec4(col, T);
   }`;
+// the fluff and the stars in the gas, drawn as in the film. They go the same way as the gas: the cloud shrinks, winds up and flattens.
+// position: radius, angle, height at the start; aKind: 0 goes into the disk, 1 streams into the star in the middle, again and again
+const FLOW_VERT = `
+  uniform float uT, uH, uMax, uBig;
+  attribute vec3 aCol;
+  attribute float aSize, aSeed, aKind;
+  varying vec3 vC;
+  varying float vA, vSeed;
+  void main() {
+    float R0 = position.x, a = position.y, y = position.z;
+    float k = smoothstep(0.0, 1.0, (uT - 2.6 - R0 * 2.0) / 6.5);
+    float flatn = smoothstep(0.0, 1.0, (uT - 7.5 - R0 * 1.4) / 4.5);
+    float all_ = smoothstep(3.0, 10.0, uT);
+    float R = mix(R0 * mix(1.0, 0.55, all_), 0.12 + R0 * 0.72, flatn);
+    y = mix(y * mix(1.0, 0.55, all_), y * 0.07, flatn);
+    a += k * 1.5 / (R + 0.5) + uT * 0.06 + flatn * max(uT - 11.0, 0.0) * 0.12 / (R + 0.25);
+    float alpha = smoothstep(0.0, 1.6, uT + aSeed);
+    float since = uT - IGN;
+    if (aKind > 0.5) {
+      // falling in along a spiral
+      float c = fract(uT * 0.2 + aSeed * 7.0);
+      float from = 0.55 + aSeed * 0.35;
+      R = mix(from, 0.07, c * c);
+      a = position.y + c * c * 7.0 + uT * 0.1;
+      y = position.z * 0.12 * (1.0 - c);
+      alpha *= smoothstep(6.0, 8.5, uT) * (1.0 - smoothstep(-0.5, 0.3, since)) * smoothstep(0.0, 0.15, c) * (1.0 - smoothstep(0.9, 1.0, c)) * 1.6;
+    }
+    vec3 p = vec3(cos(a) * R, y, sin(a) * R);
+    // what comes to the middle goes into the star; packed closer, each gives less light (or it burns out to a white patch)
+    if (aKind < 0.5) alpha *= mix(1.0, smoothstep(0.14, 0.55, length(p)), smoothstep(5.5, 9.5, uT)) * mix(1.0, 0.55, all_);
+    float hit = max(since - R * 0.7, 0.0);
+    p *= 1.0 + hit * (0.2 + aSeed * 0.35);
+    alpha *= exp(-hit * 0.45);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vA = alpha * smoothstep(0.7, 2.2, -mv.z) * uBig;
+    vC = aCol;
+    vSeed = aSeed;
+    gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.4, uMax);
+    gl_Position = projectionMatrix * mv;
+  }`.replace(/IGN/g, IGNITE.toFixed(1));
+
+// lumps of fluff, each with its own dust and stars: radius, angle, height
+function lumpsOfStars(count, spread, make) {
+  let seed = 23;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.1;
+  let place = 7;
+  const at = () => ((place = (place * 16807) % 2147483647) / 2147483647);
+  const lumps = Array.from({ length: 16 }, () => ({ x: (at() + at() - 1) * 1.15, y: (at() + at() - 1) * 0.7, z: (at() + at() - 1) * 1.15 }));
+  const bag = { position: [], aCol: [], aSize: [], aSeed: [], aKind: [] };
+  for (let i = 0; i < count; i++) {
+    const lump = lumps[i % lumps.length];
+    const wide = spread * (i % 5 === 0 ? 2.4 : 1);
+    const x = lump.x + gauss() * wide, y = lump.y + gauss() * wide * 0.8, z = lump.z + gauss() * wide;
+    const item = make(i, rnd);
+    bag.position.push(Math.hypot(x, z), Math.atan2(z, x), y);
+    bag.aCol.push(...item.col);
+    bag.aSize.push(item.size);
+    bag.aSeed.push(rnd());
+    bag.aKind.push(item.kind ?? 0);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [name, data] of Object.entries(bag)) g.setAttribute(name, new THREE.Float32BufferAttribute(data, name === "position" || name === "aCol" ? 3 : 1));
+  return g;
+}
+
 // onto the screen: far stars behind the gas, and the rays of the lit star in front of it
 const SHOW_FRAG = `
   precision highp float;
@@ -326,7 +409,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const T = { value: 0 };
   const star = { value: new THREE.Vector2(0.5, 0.57) };
   const vec = () => ({ value: new THREE.Vector3() });
-  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 52 : 72 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: SHOW_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uRound: { value: 0 }, uStar: star, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
@@ -335,6 +418,25 @@ export function playStarScene({ lang, onNext, onMore }) {
   const paint = new THREE.Scene();
   paint.add(quad);
   const flat = new THREE.Camera();
+  const puffTex = cloudTexture();
+  const H = { value: 800 };
+  const flow = (fragmentShader, max, big) =>
+    new THREE.ShaderMaterial({ vertexShader: FLOW_VERT, fragmentShader, uniforms: { uT: T, uH: H, uMax: { value: max }, uBig: { value: big }, uMap: { value: puffTex } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  const BLUE = [[0.05, 0.2, 0.62], [0.04, 0.36, 0.72], [0.12, 0.14, 0.5], [0.1, 0.5, 0.75], [0.3, 0.1, 0.55]];
+  const puffGeo = lumpsOfStars(phone ? 210 : 420, 0.17, (i, rnd) => ({ col: (i % 13 === 5 ? [0.45, 0.17, 0.3] : BLUE[Math.floor(rnd() * BLUE.length)]).map((x) => x * 0.62), size: 0.24 + rnd() * 0.42 }));
+  const dustGeo = lumpsOfStars(phone ? 2600 : 5200, 0.2, (i, rnd) => ({ col: rnd() < 0.1 ? [1, 0.82, 0.5] : rnd() < 0.5 ? [0.5, 0.72, 1] : [0.9, 0.95, 1], size: 0.006 + rnd() * rnd() * 0.022, kind: i % 6 === 0 ? 1 : 0 }));
+  const rayGeo = lumpsOfStars(phone ? 30 : 50, 0.24, (i, rnd) => ({ col: i % 5 === 0 ? [1, 0.82, 0.5] : [0.65, 0.82, 1], size: 0.07 + rnd() * 0.13 }));
+  const layer = (g, m) => {
+    const points = new THREE.Points(g, m);
+    points.frustumCulled = false;
+    const sc = new THREE.Scene();
+    sc.add(points);
+    return sc;
+  };
+  const puffMat = flow(NEB_FRAG, phone ? 260 : 420, 1), dustMat = flow(GLINT_FRAG, phone ? 9 : 12, 1), rayMat = flow(GLINT_FRAG, phone ? 60 : 100, 1);
+  const puffs = layer(puffGeo, puffMat), dust = layer(dustGeo, dustMat), rays = layer(rayGeo, rayMat);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+  renderer.autoClear = false;
   let fine = phone ? 0.95 : 1; // how many points of the volume for one of the screen's (CSS) points; lowered if the device is slow
 
   const soundBtn = el("button", "st-top", tx.sound);
@@ -361,6 +463,9 @@ export function playStarScene({ lang, onNext, onMore }) {
     renderer.setSize(w, h, false);
     showMat.uniforms.uAspect.value = w / h;
     target.setSize(Math.round(w * fine), Math.round(h * fine));
+    camera.aspect = w / h;
+    camera.setViewOffset(w, h, 0, h * 0.07, w, h); // (the middle where the volume has it)
+    camera.updateProjectionMatrix();
     title.resize();
   };
   resize();
@@ -401,12 +506,20 @@ export function playStarScene({ lang, onNext, onMore }) {
     const half = Math.tan(THREE.MathUtils.degToRad(20));
     u.uLens.value.set(half * (innerWidth / innerHeight), half);
     showMat.uniforms.uRound.value = round;
+    camera.position.copy(u.uEye.value);
+    camera.up.copy(u.uUp.value);
+    camera.lookAt(0, 0, 0);
     quad.material = volMat;
     renderer.setRenderTarget(target);
     renderer.render(paint, flat);
+    H.value = target.height;
+    renderer.render(puffs, camera);
     quad.material = showMat;
     renderer.setRenderTarget(null);
     renderer.render(paint, flat);
+    H.value = innerHeight * renderer.getPixelRatio();
+    renderer.render(dust, camera);
+    renderer.render(rays, camera);
     const k = WORD_AT.findIndex(([a, b]) => t >= a && t < b);
     title.draw(t, k, k >= 0 ? WORD_AT[k][0] : 0, k >= 0 ? WORD_AT[k][1] : 0);
     const time = tx.times[t < 5.4 ? 0 : t < 10.6 ? 1 : t < IGNITE + 0.5 ? 2 : 3];
@@ -442,7 +555,7 @@ export function playStarScene({ lang, onNext, onMore }) {
     if (sound) sound.master.gain.setTargetAtTime(0, sound.ac.currentTime, 0.25);
     then?.();
     setTimeout(() => {
-      for (const x of [geo, volMat, showMat, noiseTex, target]) x.dispose();
+      for (const x of [geo, volMat, showMat, noiseTex, target, puffTex, puffGeo, dustGeo, rayGeo, puffMat, dustMat, rayMat]) x.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       title.canvas.width = title.canvas.height = 1;
