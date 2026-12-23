@@ -17,6 +17,7 @@ const TEXT = {
     words: [["SCHEIBE"], ["RIESEN"], ["EINSCHLÄGE"], ["ERDE"]],
     times: ["Vor etwa 4,6 Milliarden Jahren", "Gas und Staub kreisen um die junge Sonne", "Nach wenigen Millionen Jahren", "Über viele Millionen Jahre", "Noch glühend, vor etwa 4,5 Milliarden Jahren"],
     note: "Eine Darstellung, kein Foto. Größen und Abstände nicht maßstabsgetreu (NASA).",
+    ring: "Künstlerische Freiheit: Saturns Ring ist vermutlich viel jünger als der Planet (NASA, Cassini).",
     earth: "Erde",
     way: "Hier sind wir",
     skip: "Überspringen ›",
@@ -30,6 +31,7 @@ const TEXT = {
     words: [["DISK"], ["GIANTS"], ["IMPACTS"], ["EARTH"]],
     times: ["About 4.6 billion years ago", "Gas and dust circle the young Sun", "After a few million years", "Over many millions of years", "Still glowing, about 4.5 billion years ago"],
     note: "An artist's picture, not a photo. Sizes and distances are not to scale (NASA).",
+    ring: "Artistic freedom: Saturn's ring is probably much younger than the planet (NASA, Cassini).",
     earth: "Earth",
     way: "We are here",
     skip: "Skip ›",
@@ -1009,6 +1011,12 @@ export function playSunScene({ lang, onNext, onMore }) {
       here.style.transform = `translate(-50%, -50%) translate(${((mark.x + 1) / 2) * innerWidth}px, ${((1 - mark.y) / 2) * innerHeight}px)`;
     }
     here.classList.toggle("st-on", seeing >= 0);
+    // (at Saturn the line below says what is not true to nature, a little brighter)
+    const free = t >= 13.4 && t < 15.6, line = free ? tx.ring : tx.note;
+    if (note.textContent !== line) {
+      note.textContent = line;
+      note.style.color = free ? "rgba(255,255,255,.75)" : "";
+    }
     const k = WORD_AT.findIndex(([a, z]) => t >= a && t < z);
     title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
     title.draw(t, k, k >= 0 ? WORD_AT[k][0] - 100 : 0, k >= 0 ? WORD_AT[k][1] + 1000 : 0);
