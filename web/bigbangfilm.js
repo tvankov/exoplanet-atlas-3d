@@ -422,7 +422,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   glow.renderOrder = 0;
   scene.add(glow);
 
-  const N_INF = phone ? 7000 : 30000;
+  const N_INF = phone ? 9000 : 40000;
   const infGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_INF * 3);
@@ -452,7 +452,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
   inf.renderOrder = 1;
   scene.add(inf);
 
-  const N_DEB = phone ? 3200 : 11000;
+  const N_DEB = phone ? 6000 : 22000;
   const debGeo = new THREE.BufferGeometry();
   {
     const dir = new Float32Array(N_DEB * 3);
@@ -464,7 +464,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
       sphereDir(V);
       dir.set([V.x, V.y, V.z], i * 3);
       u[i] = rnd();
-      del[i] = Math.pow(rnd(), 1.4) * 1.6;
+      del[i] = Math.pow(rnd(), 1.4) * 2.8; // (they keep coming for almost three seconds)
       const k = rnd();
       col.set([1, 0.7 + 0.3 * k, 0.35 + 0.65 * k * k], i * 3);
       size[i] = 1.4 + rnd() * rnd() * 6;
@@ -1408,7 +1408,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
       const e = Math.max(0, t - 4.0);
       deb.visible = t > 3.98 && t < 9.2;
       debU.uE.value = e;
-      debU.uAlpha.value = 0.95 * smooth(3.98, 4.12, t) * (1 - smooth(6.2, 9.0, t));
+      debU.uAlpha.value = 0.95 * smooth(3.98, 4.12, t) * (1 - smooth(7.4, 9.5, t));
       const kick = t > 4 && t < 7 ? 30 * Math.exp(-(t - 4) * 2.6) : 0; // a punch of the field of view
       if (Math.abs(camera.fov - (60 + kick)) > 0.01) {
         camera.fov = 60 + kick;
@@ -1522,7 +1522,7 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     // the film time runs slower in the opening (the point and the build-up get more time) and faster through the dark time (the light flying
     // on in the dark, the gas gathering): the first stars come earlier
     const prev = t;
-    t += dt * (t < 4.4 ? 0.7 : t > 18.8 && t < 28.2 ? 1.4 : 1);
+    t += dt * (t < 4.4 ? 0.7 : t > 4.6 && t < 8.6 ? 0.667 : t > 18.8 && t < 28.2 ? 1.4 : 1); // (4.6 to 8.6 runs slower: the points flying out last two seconds longer)
     if (grabbed && t > HOLD_AT) t = HOLD_AT;
     if (!drag && (velYaw || velPitch)) {
       yaw += velYaw * dt;
