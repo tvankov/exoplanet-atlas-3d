@@ -144,7 +144,7 @@ const VOLUME_FRAG = `
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
 
     // the stretch of the ray that lies in the gas
-    float blast = step(0.0, since) * (1.0 - step(4.2, since));
+    float blast = step(0.0, since) * (1.0 - step(2.7, since));
     float disc = b * b - (c0 - mix(mix(3.6, 1.96, smoothstep(3.0, 10.0, uT)), 3.6, blast));
     if (disc > 0.0) {
       float t0 = max(-b - sqrt(disc), 0.0), t1 = -b + sqrt(disc);
@@ -203,19 +203,33 @@ const VOLUME_FRAG = `
             col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
           }
         }
-        // the shock front: a torn shell of glowing threads that races out from the new star
+        // the shock front: it races once through the picture. A sharp bright rim ahead, knots and fingers of gas behind it, then darkness
         if (blast > 0.0) {
-          float front = 0.14 + since * 0.68 - since * since * 0.05;
-          float thick = 0.04 + since * 0.05;
-          float x = (r - front * (1.0 + (noise(p / (0.4 + since * 0.5) * 2.2 + 7.0) - 0.5) * 0.7)) / thick;
-          if (abs(x) < 2.2) {
-            vec3 grown = p / (0.45 + since * 0.5); // (the threads grow with the shell)
-            float thread = 1.0 - abs(2.0 * noise(grown * 7.0 + 3.0) - 1.0);
-            float fine_ = noise(grown * 19.0 - 5.0);
-            float e = exp(-x * x) * (pow(thread, 11.0) * 2.0 + pow(fine_, 6.0) * 1.1) * exp(-since * 0.9) * (1.0 - smoothstep(2.2, 3.6, since));
-            vec3 hot = mix(vec3(0.1, 0.35, 1.0), vec3(0.85, 0.95, 1.0), clamp(x * 0.5 * exp(-since * 0.6) + exp(-since * 2.2), 0.0, 1.0));
-            hot = mix(hot, vec3(0.6, 0.16, 0.9), 0.5 * smoothstep(0.8, 2.6, since) * smoothstep(0.4, 0.7, noise(grown * 3.0)));
-            col += T * hot * e * st * 4.2;
+          vec3 way = p / max(r, 1e-3);
+          float bulge = noise(way * 2.3 + 7.0) - 0.5, crinkle = noise(way * 7.0 + 19.0) - 0.5, tiny = noise(way * 19.0 + 3.0) - 0.5;
+          float front = (0.14 + since * 0.98 - since * since * 0.09) * (1.0 + bulge * 0.42 + crinkle * 0.17 + tiny * 0.06);
+          float behind = front - r; // (more than nothing inside the shell)
+          float thick = 0.035 + since * 0.028;
+          if (behind > -thick && behind < thick * 5.0) {
+            float u = behind / thick;
+            float rim = exp(-u * u * (u < 0.0 ? 9.0 : 2.2));
+            float trail = smoothstep(0.0, 0.6, u) * exp(-u * 0.75);
+            vec3 grown = p / (0.4 + since * 0.6); // (the details grow with the shell)
+            float thread = 1.0 - abs(2.0 * noise(grown * 9.0 + 3.0) - 1.0);
+            float fine_ = 1.0 - abs(2.0 * noise(grown * 23.0 - 5.0) - 1.0);
+            float grain = noise(grown * 47.0 + 11.0);
+            float finger = noise(way * 17.0 + vec3(0.0, 0.0, r * 2.0)); // (drawn out along the way it flies)
+            float knot = pow(noise(grown * 15.0 + 29.0), 10.0) * 9.0;
+            float uneven = 0.12 + 1.6 * smoothstep(0.3, 0.72, noise(way * 3.1 + 41.0)); // (strong here, weak there: never a pattern)
+            float e = rim * (0.35 + pow(thread, 5.0) * 1.5 + pow(fine_, 6.0) * 1.2 + knot) * (0.5 + grain)
+                    + trail * (pow(finger, 6.0) * 2.4 + knot * 0.6 + pow(fine_, 10.0)) * (0.4 + grain) * 0.8;
+            float edge_ = 1.0 - abs(dot(way, rd)); // (seen through, the middle is thin and the rim stands out bright)
+            e *= uneven * (0.07 + 1.5 * edge_ * edge_) * exp(-since * 0.85) * (1.0 - smoothstep(1.6, 2.6, since));
+            vec3 hot = mix(vec3(0.08, 0.3, 1.0), vec3(0.5, 0.78, 1.0), rim);
+            hot = mix(hot, vec3(0.97, 0.99, 1.0), clamp(rim * rim * exp(-since * 0.5) + exp(-since * 3.0), 0.0, 1.0));
+            hot = mix(hot, vec3(0.55, 0.14, 0.95), smoothstep(1.2, 3.5, u) * 0.8);
+            st *= 0.6; // (finer steps through the thin shell, or the details are lost)
+            col += T * hot * e * st * 5.0;
           }
         }
         float hue;
@@ -365,7 +379,7 @@ const SHOW_FRAG = `
         float far_ = 0.008 + 0.0055 * float(i);
         spill += max(texture2D(uVol, vUv + vec2(cos(a) / uAspect, sin(a)) * far_).rgb - 0.3, 0.0);
       }
-      col += spill / 24.0 * 0.8 * on * exp(-since * 0.6);
+      col += spill / 24.0 * 0.5 * on * exp(-since * 0.9);
       col += vec3(0.75, 0.86, 1.0) * smoothstep(0.0, 0.07, since) * exp(-since * 3.2) * (0.06 + 1.6 * exp(-r * r / 0.018));
     }
     // bright places keep their colour instead of burning out
