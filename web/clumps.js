@@ -142,8 +142,8 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   });
   const sunGas = gas(many(1800), 3.5, 9.5, [1.0, 0.55, 0.16], [0.7, 0.16, 0.03]);
   // Saturn's ring is still rubble
-  const ring = heap(many(1100), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
-  for (const b of ring.bits) Object.assign(b, { r: 1.45 + rnd() * 1.15, a: rnd() * 6.2832, size: 0.0045 + rnd() ** 5 * 0.0375 });
+  const ring = heap(many(2600), 7, 8, [[0.75, 0.66, 0.5], [0.6, 0.52, 0.4], [0.85, 0.8, 0.7]], 0)[0];
+  for (const b of ring.bits) Object.assign(b, { r: 1.45 + rnd() * 1.15, a: rnd() * 6.2832, size: 0.003 + rnd() ** 5 * 0.021 });
   const halo = (() => {
     const n = phone ? 3000 : 5000, seed = [], pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -203,7 +203,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
   };
 
   // how large the heap at the middle of world i is at the second t
-  const radius = (w, t) => w.size * (w.rocky ? 0.45 + 0.55 * smooth(t, 8, 27) : 0.5 + 0.6 * smooth(t, 8, 19));
+  const radius = (w) => w.size * (w.rocky ? 1 : 1.1); // (at their full size from the first moment: they do not swell up)
   return {
     group,
     radius,
@@ -211,7 +211,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
     update(t, height, places, sun, eye, gone = 0, goneJ = 0, goneS = 0) {
       T.value = t;
       H.value = height;
-      const seen = smooth(t, 6.2, 9.0);
+      const seen = smooth(t, 3.4, 4.4);
       made.forEach((m, i) => {
         const R = radius(m.w, t);
         if (m.gas) {
@@ -232,7 +232,7 @@ export function makeClumps(rnd, rockGeo, noise, phone, worlds) {
         const a = b.a + (t * 0.2) / Math.pow(b.r, 1.5), x = Math.cos(a) * b.r * R, z = Math.sin(a) * b.r * R;
         dummy.position.set(saturn.x + x, saturn.y + z * 0.42 + b.dir[1] * R * 0.1, saturn.z + z * 0.9);
         dummy.rotation.set(b.spin, b.spin * 2 + t * 0.2, 0);
-        set(ring.mesh, i, b.size * R * seen * smooth(t, 9, 16));
+        set(ring.mesh, i, b.size * R * seen);
       });
       ring.mesh.instanceMatrix.needsUpdate = true;
 

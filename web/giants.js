@@ -64,7 +64,7 @@ const CRASH_VERT = `
   varying float vSoft;
   float chance(float n){ return fract(sin(n*91.7)*43758.5453); }
   void main(){
-    float every = 1.5 + 0.23*aSeed.x;
+    float every = 3.4 + 0.7*aSeed.x;
     float run = (uTime + aSeed.x*0.61)/every, turn = floor(run), since = fract(run)*every - 0.5;
     float key = aSeed.x*17.0 + turn;
     float a = chance(key)*6.2832, r = 1.5 + chance(key+3.0)*0.95;
@@ -74,13 +74,13 @@ const CRASH_VERT = `
     float size = 0.0, age = max(since, 0.0);
     vSoft = 0.0; vC = vec3(0.0);
     if(aSeed.y < 0.5){        // the flash
-      if(since > 0.0){ size = 0.62*(0.4+age*2.2); vSoft = 1.0; vC = mix(vec3(1.0,0.96,0.85), vec3(1.0,0.45,0.1), clamp(age*3.0,0.0,1.0))*exp(-age*5.0)*1.6; }
+      if(since > 0.0){ size = 0.26*(0.4+age*2.2); vSoft = 1.0; vC = mix(vec3(1.0,0.96,0.85), vec3(1.0,0.45,0.1), clamp(age*3.0,0.0,1.0))*exp(-age*6.0)*0.9; }
     } else if(aSeed.y < 2.5){ // the two stones, before they meet
-      if(since < 0.0){ p += way*(aSeed.y < 1.5 ? 1.0 : -1.0)*(-since)*0.55; size = 0.075; vC = vec3(0.75,0.62,0.48)*smoothstep(-0.5,-0.3,since); }
+      if(since < 0.0){ p += way*(aSeed.y < 1.5 ? 1.0 : -1.0)*(-since)*0.55; size = 0.045; vC = vec3(0.75,0.62,0.48)*smoothstep(-0.5,-0.3,since); }
     } else if(since > 0.0){   // splinters
       vec3 d = normalize(vec3(chance(key+aSeed.z*31.0)-0.5, (chance(key+aSeed.w*57.0)-0.5)*0.7, chance(key+aSeed.z*77.0+aSeed.w)-0.5));
       p += d*(0.12+0.5*aSeed.w)*(1.0-exp(-age*3.0))*0.75;
-      size = 0.028+0.03*aSeed.z;
+      size = 0.015+0.018*aSeed.z;
       vC = mix(vec3(1.0,0.82,0.45), vec3(0.75,0.16,0.02), clamp(age*1.6,0.0,1.0))*(1.0-smoothstep(0.45,1.0,age))*1.3;
     }
     vec4 mv = viewMatrix*vec4(uAt + p*uR, 1.0);
@@ -115,7 +115,7 @@ export function makeGiants(phone) {
 
   const crashU = { uTime: { value: 0 }, uR: ringU.uR, uPix: { value: 800 }, uShow: ringU.uShow, uAt: ringU.uAt };
   {
-    const PLACES = 7, PIECES = phone ? 22 : 34, seed = [];
+    const PLACES = 4, PIECES = phone ? 22 : 34, seed = [];
     let n = 7;
     const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < PLACES; i++) for (let k = 0; k < PIECES + 3; k++) seed.push(i, Math.min(k, 3), rnd(), rnd());
@@ -131,7 +131,7 @@ export function makeGiants(phone) {
   return {
     group,
     // how far the globe has taken the place of the gathering Saturn
-    there: (t) => smooth(t, 12.0, 13.6),
+    there: (t) => (t >= 9.5 ? 1 : 0), // (it takes over inside the flash of the Sun catching)
     // satAt: where it is; its radius
     update(t, satAt, RS, pix) {
       crashU.uTime.value = t;
@@ -139,7 +139,7 @@ export function makeGiants(phone) {
       const there = this.there(t);
       saturn.visible = there > 0.001;
       saturn.position.copy(satAt);
-      saturn.scale.setScalar(RS * (0.85 + 0.15 * there));
+      saturn.scale.setScalar(RS);
       saturn.rotation.set(0, t * 0.06, 0);
       ring.visible = saturn.visible;
       ring.position.copy(satAt);

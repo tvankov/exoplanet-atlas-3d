@@ -8,8 +8,8 @@ const smooth = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
 // the moment of the blow; when the worlds come into the picture; when the two have become one
 export const BLOW = 17.2;
 // Jupiter is there from FROM, the body comes from COMES, and at MERGE it has gone into the planet; the Earth is a globe from EARTH
-const FROM = 12.0, MERGE = 999, EARTH = 27.0; // (the two never become one here: the body stays stuck)
-const BODY = 0.3; // (its size against Jupiter's)
+const FROM = 9.5, MERGE = 999, EARTH = 27.0; // (the two never become one here: the body stays stuck)
+const BODY = 0.36; // (its size against Jupiter's)
 const BAKE_VERT = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const LAY_FRAG = `
@@ -286,6 +286,78 @@ const AIR_FRAG = `
     gl_FragColor = vec4(col*(1.0-smoothstep(0.1,0.24,out_))*uShow, 0.0);
   }`;
 
+// what breaks out between the two: real rocks of both, glowing where they were torn apart, that drift slowly off and cool
+const CHUNK_VERT = `
+  attribute float aKind;
+  varying vec3 vPos, vObj; varying float vKind;
+  void main(){
+    vKind = aKind; vObj = position;
+    vec4 p = modelMatrix*instanceMatrix*vec4(position,1.0); vPos = p.xyz;
+    gl_Position = projectionMatrix*viewMatrix*p;
+  }`;
+const CHUNK_FRAG = `
+  precision highp float;
+  varying vec3 vPos, vObj; varying float vKind;
+  uniform vec3 uSun;
+  uniform float uHot;
+  float hash(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+    return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  void main(){
+    vec3 N = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    float lit = max(dot(N, normalize(uSun - vPos)), 0.0);
+    float n = noise(vObj*3.0 + vKind*9.0)*0.65 + noise(vObj*9.0)*0.35;
+    vec3 rock = mix(vec3(0.07,0.045,0.035), vec3(0.34,0.2,0.12), n) * mix(1.0, 0.6, step(0.5, fract(vKind*7.0)));
+    vec3 col = rock*(0.3 + 1.7*lit);
+    float crack = pow(1.0 - abs(noise(vObj*2.6 + vKind*31.0)*2.0 - 1.0), 6.0);
+    col += vec3(1.0,0.36,0.04)*(crack*1.5 + smoothstep(0.62,0.9,n)*0.5)*uHot;
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
+function makeDebris(phone, keep) {
+  const N = phone ? 110 : 170;
+  const geo = keep(new THREE.IcosahedronGeometry(1, 1)), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + 0.42 * Math.sin(x * 4.1 + y * 2.3) * Math.sin(y * 3.7 + z * 5.3) + 0.2 * Math.sin(z * 9.1 + x * 6.7);
+    p.setXYZ(i, x * k, y * k * 0.72, z * k * 0.88);
+  }
+  let s = 29;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const bits = Array.from({ length: N }, () => ({ around: rnd() * 6.2832, out: rnd(), push: 0.12 + 0.55 * rnd() ** 1.5, drift: 0.008 + 0.03 * rnd(), size: 0.012 + rnd() ** 4 * 0.1, lag: rnd() ** 2 * 1.1, spin: rnd() * 6.2832, turn: (rnd() - 0.5) * 0.9 }));
+  geo.setAttribute("aKind", new THREE.InstancedBufferAttribute(Float32Array.from(bits, () => rnd()), 1));
+  const uniforms = { uSun: { value: new THREE.Vector3() }, uHot: { value: 1 } };
+  const mesh = new THREE.InstancedMesh(geo, keep(new THREE.ShaderMaterial({ vertexShader: CHUNK_VERT, fragmentShader: CHUNK_FRAG, uniforms })), N);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  const dummy = new THREE.Object3D(), a = new THREE.Vector3(), b = new THREE.Vector3(), dir = new THREE.Vector3();
+  return {
+    mesh,
+    // at, R: the great world; axis: towards where the other one struck
+    update(t, since, at, R, axis, sun, there) {
+      mesh.visible = there && since > 0;
+      if (!mesh.visible) return;
+      uniforms.uSun.value.copy(sun);
+      uniforms.uHot.value = 0.35 + 0.9 * Math.exp(-since * 0.28);
+      a.set(0, 0, 1).cross(axis).normalize();
+      b.crossVectors(axis, a);
+      bits.forEach((c, i) => {
+        const age = Math.max(0, since - c.lag);
+        // (from the ring where the two surfaces cross, outwards and a little up, fast at first and then slowly on and on)
+        const far = c.push * (1 - Math.exp(-age * 1.1)) + c.drift * age;
+        dir.copy(a).multiplyScalar(Math.cos(c.around)).addScaledVector(b, Math.sin(c.around)).addScaledVector(axis, c.out * 1.1).normalize();
+        dummy.position.copy(at).addScaledVector(axis, R * 0.95).addScaledVector(a, Math.cos(c.around) * R * BODY * 0.9).addScaledVector(b, Math.sin(c.around) * R * BODY * 0.9).addScaledVector(dir, far * R);
+        dummy.rotation.set(c.spin + age * c.turn, c.spin * 2 + age * c.turn * 0.7, c.spin * 3);
+        dummy.scale.setScalar(age > 0 ? c.size * R * Math.min(1, age * 6) : 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 export function makeCollision(renderer, phone) {
   const trash = [];
   const keep = (x) => (trash.push(x), x);
@@ -341,6 +413,8 @@ export function makeCollision(renderer, phone) {
   let held = false;
   const bent = new THREE.Vector3(), side = new THREE.Vector3();
   big.u.uBand.value = 1;
+  const debris = makeDebris(phone, keep);
+  group.add(debris.mesh);
 
   // what is laid over the picture
   const scene = new THREE.Scene();
@@ -418,7 +492,7 @@ export function makeCollision(renderer, phone) {
       for (let i = 0; i < many; i++) step();
     },
     // how far the globes have taken the place of the gathering Jupiter and Earth
-    jupiterThere: (t) => (part >= maps.length ? smooth(t, FROM, FROM + 1.6) : 0),
+    jupiterThere: (t) => (part >= maps.length && t >= FROM ? 1 : 0), // (inside the flash of the Sun catching)
     earthThere: (t) => (part >= maps.length ? smooth(t, EARTH, EARTH + 0.8) : 0),
     // put the worlds where they belong: the big one at Jupiter's place, the young one at the Earth's; the camera already set
     place(t, earth, R, earthAt, RE, camera, sun) {
@@ -438,7 +512,7 @@ export function makeCollision(renderer, phone) {
       sunAt.copy(sun);
       fill.set(0, 0, 0).addScaledVector(right, -0.7).addScaledVector(up, 0.25).addScaledVector(back, 0.6).normalize();
       big.mesh.position.copy(earth);
-      big.mesh.scale.setScalar(R * (0.82 + 0.18 * shown));
+      big.mesh.scale.setScalar(R);
       // the body falls in as under the planet's pull: on a bent path, ever faster; in the planet it is braked and stays stuck
       if (t < 15 || !held) {
         // (its direction is set while we arrive, and then holds: it must not swing round with the camera)
@@ -447,7 +521,7 @@ export function makeCollision(renderer, phone) {
       }
       const come = Math.min(1, Math.max(0, (t - FROM) / (BLOW - FROM)));
       // (how fast it comes in at the end, 2.2 * FAR / (BLOW - FROM), is also the speed it goes on with into the planet)
-      const touch = 1 + BODY, FAR = 0.85, DEEP = BODY * 1.05, speed = (2.2 * FAR) / (BLOW - FROM);
+      const touch = 1 + BODY, FAR = 0.6, DEEP = BODY * 1.3, speed = (2.2 * FAR) / (BLOW - FROM);
       const gap = since < 0 ? touch + FAR * (1 - come ** 2.2) : touch - DEEP * (1 - Math.exp((-since * speed) / DEEP));
       bent.copy(axis).addScaledVector(side.crossVectors(axis, back).normalize(), -0.55 * (1 - come) ** 1.6).normalize();
       small.mesh.position.copy(earth).addScaledVector(bent, R * gap);
@@ -467,9 +541,11 @@ export function makeCollision(renderer, phone) {
         w.u.uHit.value.copy(axis).multiplyScalar(dirTo);
       }
       hitAt.copy(earth).addScaledVector(axis, R * 1.02);
+      debris.update(t, since, earth, R, axis, sunAt, big.mesh.visible);
     },
     // and lay the glow, the drops and the rubble over the picture
     draw(t, camera) {
+      if (t < 12) return; // (nothing to lay over the picture yet)
       // (the glow and the rubble of the blow are over when the camera has gone on; the ring belongs to the Earth)
       const near = 1 - smooth(t, BLOW + 4.4, BLOW + 6.2), ripe = this.earthThere(t);
       if (shown * near <= 0 && ripe <= 0) return;

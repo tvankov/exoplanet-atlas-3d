@@ -840,7 +840,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   // a finger (or the mouse) turns the scene at any moment; let go, and it swings on a little
   const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, id: null, x: 0, y: 0, at: 0 };
   const turn = (dy, dp) => {
-    look.yaw += dy;
+    look.yaw -= dy; // (the picture follows the hand: drag to the right, and what is in front goes right)
     look.pitch = Math.max(-1.0, Math.min(0.75, look.pitch + dp));
   };
   root.style.touchAction = "none";
@@ -957,8 +957,8 @@ export function playSunScene({ lang, onNext, onMore }) {
       for (const x of worlds) {
         const { w, mesh, uniforms } = x;
         placeOf(w, t, mesh.position);
-        const form = smooth(t, 6.4, 9.0);
-        uniforms.uForm.value = 0.45; // (lumpy)
+        const form = 1; // (there, at full size: nothing is blown up)
+        uniforms.uForm.value = w.rocky ? 0.45 : 1; // (the small ones lumpy)
         uniforms.uDone.value = w.rocky ? 1 : 0;
         places[WORLDS.indexOf(w)].copy(mesh.position);
         mesh.scale.setScalar((clumps.radius(w, t) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
@@ -1149,7 +1149,7 @@ export function playSunScene({ lang, onNext, onMore }) {
     if (!api.hold) t = sceneTime((clock += dt));
     // (on a slow device more pieces a frame, so that the blow is ready when its moment comes)
     // (on a slow device more pieces a frame, so that the globes are ready when their moment comes)
-    hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (10.5 - t) * 18))));
+    hero.work(Math.max(t < 6 ? 1 : 2, Math.ceil(hero.left / Math.max(12, (9.0 - t) * 18))));
     if (look.id === null) {
       turn(look.vy * dt, look.vp * dt);
       const fade = Math.exp(-dt * 1.8);

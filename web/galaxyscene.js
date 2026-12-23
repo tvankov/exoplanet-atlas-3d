@@ -736,7 +736,7 @@ export function playGalaxyScene({ lang, onNext, onMore }) {
   // a finger (or the mouse) turns the scene at any moment; let go, and it swings on a little
   const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, id: null, x: 0, y: 0, at: 0 };
   const turn = (dy, dp) => {
-    look.yaw += dy;
+    look.yaw -= dy; // (the picture follows the hand: drag to the right, and what is in front goes right)
     look.pitch = Math.max(-1.4, Math.min(0.6, look.pitch + dp)); // (never over the pole)
   };
   root.style.touchAction = "none";
