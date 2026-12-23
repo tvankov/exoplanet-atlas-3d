@@ -385,61 +385,63 @@ const clockAt = (x) => {
   return lo;
 };
 
-// sound, made here: a warm chord for the flight, a low turning round for the disk, a wider chord for the giants, dull blows for the impacts
-// and a quiet bright chord at home
 const HITS = [16.25, 16.7, 17.1, 17.45, 17.85, 18.3, 18.8, 24.2];
 const GREAT = [16.7, 17.85, 18.8, 24.2]; // (the great ones)
-function makeSound() {
+// sound, made here and as calm as the pictures: a deep bed, the Sun swelling up and catching, a voice of its own for Jupiter, Saturn and
+// the young Earth, and a few heavy, muffled blows. All times are the scene's own (turned into the clock's by clockAt).
+export function makeSound(context) {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return null;
-  const ac = new AC();
+  if (!AC && !context) return null;
+  const ac = context || new AC();
   const master = ac.createGain();
-  master.gain.value = 0.8;
-  master.connect(ac.destination);
+  master.gain.value = 0.68;
+  const even = ac.createDynamicsCompressor();
+  even.threshold.value = -16;
+  even.ratio.value = 4;
+  master.connect(even).connect(ac.destination);
   const start = ac.currentTime;
-  const echo = ac.createBuffer(2, Math.floor(ac.sampleRate * 3), ac.sampleRate);
+  const echo = ac.createBuffer(2, Math.floor(ac.sampleRate * 5), ac.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = echo.getChannelData(c);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.5;
   }
   const room = ac.createConvolver();
   room.buffer = echo;
   const wet = ac.createGain();
-  wet.gain.value = 0.45;
+  wet.gain.value = 0.5;
   room.connect(wet).connect(master);
   const soft = ac.createGain();
   soft.connect(master);
   soft.connect(room);
+  const when = (x) => start + clockAt(x);
+  // a level that goes through the given points: [scene time, level]
   const swellOf = (curve) => {
     const g = ac.createGain();
     g.gain.value = 0;
     g.gain.setValueAtTime(0, start);
-    for (const [at, level] of curve) g.gain.linearRampToValueAtTime(level, start + at);
+    for (const [at, level] of curve) g.gain.linearRampToValueAtTime(level, when(at));
     g.connect(soft);
     return g;
   };
+  const tone = (f, into, from, to, type = "sine", level = 1, apart = 0) => {
+    const o = ac.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    o.detune.value = apart;
+    const g = ac.createGain();
+    g.gain.value = level;
+    o.connect(g).connect(into);
+    o.start(when(from));
+    o.stop(when(to) + 0.1);
+    return o;
+  };
   const chord = (notes, curve, type = "sine") => {
     const swell = swellOf(curve);
-    const end = curve[curve.length - 1][0];
     notes.forEach((f, i) => {
-      for (const apart of [-4, 4]) {
-        const o = ac.createOscillator();
-        o.type = type;
-        o.frequency.value = f;
-        o.detune.value = apart + i;
-        const g = ac.createGain();
-        g.gain.value = 0.5 / (1 + i * 0.35);
-        o.connect(g).connect(swell);
-        o.start(start);
-        o.stop(start + end + 0.1);
-      }
+      for (const apart of [-5, 5]) tone(f, swell, curve[0][0], curve[curve.length - 1][0], type, 0.5 / (1 + i * 0.4), apart + i);
     });
   };
-  chord([146.8, 220, 293.7, 370], [[0.3, 0], [3, 0.1], [8, 0.09], [12, 0]]); // the flight
-  chord([73.4, 110, 146.8, 174.6], [[7, 0], [11, 0.16], [19, 0.12], [23.5, 0]], "triangle"); // the disk
-  chord([98, 146.8, 196, 246.9, 293.7], [[13, 0], [16, 0.12], [24.5, 0.07], [28.5, 0]]); // the giants
-  chord([146.8, 220, 293.7, 370, 440, 587.3], [[26, 0], [29.5, 0.12], [38.5, 0.08], [50.5, 0]]); // home
-  // noise: brown, for the turning and the blows
+  // noise: brown (deep), for wind, fire and stones
   const buffer = ac.createBuffer(1, ac.sampleRate * 6, ac.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0, last = 0; i < data.length; i++) {
@@ -447,44 +449,85 @@ function makeSound() {
     data[i] = last * 3.5;
   }
   for (let i = 0; i < 4000; i++) data[data.length - 4000 + i] *= 1 - i / 4000;
-  const noise = (cut, into) => {
+  const noise = (kind, cut, into, from, to, q = 0.7) => {
     const src = ac.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    const low = ac.createBiquadFilter();
-    low.type = "lowpass";
-    low.frequency.value = cut;
-    src.connect(low).connect(into);
-    src.start(start);
-    return { src, low };
+    const filter = ac.createBiquadFilter();
+    filter.type = kind;
+    filter.frequency.value = cut;
+    filter.Q.value = q;
+    src.connect(filter).connect(into);
+    src.start(from, Math.random() * 5);
+    src.stop(to + 0.1);
+    return filter;
   };
-  const rush = swellOf([[1.5, 0], [4.5, 0.4], [6, 0.34], [8.6, 0]]);
-  noise(520, rush);
-  const turning = swellOf([[7.5, 0], [11, 0.5], [21.5, 0.45], [25.5, 0]]);
-  const { low } = noise(280, turning);
-  const sway = ac.createOscillator();
-  sway.frequency.value = 0.45;
-  const depth = ac.createGain();
-  depth.gain.value = 140;
-  sway.connect(depth).connect(low.frequency);
-  sway.start(start);
-  HITS.forEach((seen, i) => {
-    const at = clockAt(seen);
-    const hit = ac.createGain();
-    hit.gain.value = 0;
-    hit.gain.setValueAtTime(0, start);
-    hit.gain.setValueAtTime(0, start + at);
-    hit.gain.linearRampToValueAtTime(1.1 - (i % 3) * 0.25, start + at + 0.02);
-    hit.gain.exponentialRampToValueAtTime(0.001, start + at + 1.1);
-    hit.connect(soft);
-    noise(150 + (i % 3) * 60, hit).src.stop(start + at + 1.2);
+  // a slow to and fro of a filter or a level
+  const sway = (param, rate, depth, from, to) => {
     const o = ac.createOscillator();
-    o.frequency.setValueAtTime(92 - (i % 3) * 12, start + at);
-    o.frequency.exponentialRampToValueAtTime(34, start + at + 0.6);
-    o.connect(hit);
-    o.start(start + at);
-    o.stop(start + at + 1.2);
+    o.frequency.value = rate;
+    const g = ac.createGain();
+    g.gain.value = depth;
+    o.connect(g).connect(param);
+    o.start(when(from));
+    o.stop(when(to) + 0.1);
+  };
+
+  // the bed: one deep note all the way through
+  chord([55, 82.4, 110], [[0, 0], [3, 0.09], [9, 0.07], [16, 0.1], [26, 0.08], [38, 0]]);
+  // the flight: wind rushing by
+  sway(noise("lowpass", 420, swellOf([[0.5, 0], [3, 0.5], [4.5, 0.3], [6.5, 0]]), when(0.5), when(6.5)).frequency, 0.3, 120, 0.5, 6.5);
+  // the Sun gathers: a rumble that grows until it catches
+  const rumble = noise("lowpass", 90, swellOf([[4.4, 0], [8.4, 0.55], [9.3, 1], [9.6, 0]]), when(4.4), when(9.6));
+  rumble.frequency.linearRampToValueAtTime(260, when(9.3));
+  chord([73.4, 110], [[5, 0], [9.2, 0.14], [9.8, 0]], "triangle");
+  // ... and burns: a roar that flickers, under a warm chord
+  sway(noise("bandpass", 300, swellOf([[9.3, 0], [9.6, 0.6], [11.2, 0.35], [12.4, 0]]), when(9.3), when(12.4)).frequency, 2.3, 90, 9.3, 12.4);
+  chord([146.8, 220, 293.7, 370], [[9.2, 0], [9.8, 0.13], [11.4, 0.07], [12.8, 0]]);
+  // Jupiter: wide and low, gas turning
+  chord([61.7, 92.5, 123.5, 185], [[11, 0], [12.2, 0.17], [13.2, 0.12], [14.2, 0]], "triangle");
+  sway(noise("bandpass", 180, swellOf([[11.2, 0], [12.4, 0.45], [13.8, 0]]), when(11.2), when(13.8), 1.4).frequency, 0.5, 70, 11.2, 13.8);
+  // Saturn: thin and clear, its grains ringing here and there
+  chord([293.7, 440, 554.4], [[13.2, 0], [14.2, 0.05], [15.2, 0.03], [16.2, 0]]);
+  [1175, 1760, 1480, 2217, 1318, 1976, 1568].forEach((f, i) => {
+    const at = 13.6 + i * 0.27;
+    const g = swellOf([[at, 0], [at + 0.02, 0.035], [at + 0.6, 0.008], [at + 1.4, 0]]);
+    tone(f, g, at, at + 1.4);
   });
+  // the young Earth: fire under the crust, and stones knocking
+  sway(noise("lowpass", 160, swellOf([[15.4, 0], [16.8, 0.6], [24, 0.5], [28, 0.25], [34, 0]]), when(15.4), when(34)).frequency, 0.35, 60, 15.4, 34);
+  for (let i = 0; i < 70; i++) {
+    const at = 15.6 + Math.random() * 12;
+    const from = when(at), g = ac.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, start);
+    g.gain.setValueAtTime(0, from);
+    g.gain.linearRampToValueAtTime(0.03 + Math.random() * 0.08, from + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, from + 0.05 + Math.random() * 0.12);
+    g.connect(soft);
+    noise("bandpass", 500 + Math.random() * 1500, g, from, from + 0.2, 5);
+  }
+  // blows: muffled; the great ones deep and long, the Sun's catching the deepest
+  const blow = (x, force, long) => {
+    const from = when(x), g = ac.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, start);
+    g.gain.setValueAtTime(0, from);
+    g.gain.linearRampToValueAtTime(force, from + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, from + long);
+    g.connect(soft);
+    noise("lowpass", 140, g, from, from + long).frequency.exponentialRampToValueAtTime(50, from + long);
+    const o = ac.createOscillator();
+    o.frequency.setValueAtTime(70, from);
+    o.frequency.exponentialRampToValueAtTime(28, from + long * 0.6);
+    o.connect(g);
+    o.start(from);
+    o.stop(from + long + 0.1);
+  };
+  blow(9.3, 1.2, 3.5);
+  HITS.forEach((x) => blow(x, GREAT.includes(x) ? 0.95 : 0.28, GREAT.includes(x) ? 2.6 : 0.9));
+  // the end: quiet and warm
+  chord([146.8, 220, 293.7, 370, 440], [[24, 0], [27, 0.09], [33, 0.06], [40, 0]]);
   return { ac, master };
 }
 
@@ -769,7 +812,7 @@ export function playSunScene({ lang, onNext, onMore }) {
   let muted = false;
   soundBtn.addEventListener("click", () => {
     muted = !muted;
-    if (sound) sound.master.gain.value = muted ? 0 : 0.8;
+    if (sound) sound.master.gain.value = muted ? 0 : 0.68;
     soundBtn.textContent = muted ? tx.soundOn : tx.sound;
   });
 
