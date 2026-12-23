@@ -357,7 +357,7 @@ export function playBigBang({ lang = "de", onEnd = null, reduced = false } = {})
     .bb-time b{color:#fff;font-weight:600}
     .bb-bar{position:absolute;left:7vw;right:7vw;bottom:calc(max(54px,env(safe-area-inset-bottom) + 48px));height:2px;background:rgba(255,255,255,.14);pointer-events:none}
     .bb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb36b,#cfe3ff)}
-    .bb-note{position:absolute;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom)));text-align:center;font-size:11px;color:rgba(255,255,255,.45);padding:0 6vw;pointer-events:none}
+    .bb-note{position:absolute;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom)));text-align:center;font-size:9px;letter-spacing:.02em;color:rgba(255,255,255,.28);padding:0 6vw;pointer-events:none}
   `;
   const root = document.createElement("div");
   root.className = "bb-film";
