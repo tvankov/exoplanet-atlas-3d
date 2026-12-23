@@ -5,6 +5,7 @@
 // 100,000 years, the Sun took about 50 million years to mature).
 import * as THREE from "three";
 import { createTitle } from "./bigbangtitle.js";
+import { NEB_FRAG, cloudTexture } from "./bigbangfilm.js"; // the fluffy blue clouds of the film
 
 const TEXT = {
   de: {
@@ -31,12 +32,11 @@ const TEXT = {
 const WORD_AT = [
   [0.6, 5.2],
   [5.6, 10.4],
-  [10.8, 14.4],
-  [18.0, 22.0],
+  [10.8, 15.8],
+  [17.0, 21.0],
 ];
-const IGNITE = 17;
-const RUSH = 13.6; // from here the gas rushes into the middle
-const END_AT = 22.5; // the buttons come
+const IGNITE = 16;
+const END_AT = 21.5; // the buttons come
 
 const CSS = `
 .st-scene{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;transition:opacity .9s;animation:st-in .8s ease both}
@@ -85,7 +85,7 @@ const VOLUME_FRAG = `
     float wide = mix(mix(1.18, 0.6, all_), 0.94, flatn);
     float high = mix(mix(0.8, 0.46, all_), 0.03 + 0.14 * R, flatn);
     float ragged = 1.0 + (noise(p * 2.1 + 5.0) - 0.5) * 1.5 * (1.0 - flatn);
-    float env = smoothstep(1.12, 0.42, length(vec2(R / wide, p.y / mix(1.0, 3.0, flatn))) * ragged) * exp(-pow(p.y / high, 2.0));
+    float env = smoothstep(1.12, 0.5, length(vec2(R / wide, p.y / mix(1.0, 3.0, flatn))) * ragged) * exp(-pow(p.y / high, 2.0));
     hue = 0.0;
     if (env < 0.01) return 0.0;
     
@@ -93,7 +93,6 @@ const VOLUME_FRAG = `
     float turn = k * 1.5 / (R + 0.5) + uT * 0.06 + flatn * max(uT - 11.0, 0.0) * 0.12 / (R + 0.25);
     float c = cos(turn), s = sin(turn);
     vec3 from = vec3(c * p.x + s * p.z, p.y * mix(1.0, 3.2, flatn), c * p.z - s * p.x) * mix(1.0, 1.4, k);
-    from *= 1.0 + smoothstep(RUSH, IGN - 0.2, uT) * 0.7 / (1.0 + R); // (the gas rushes in)
     vec3 x = from * 2.3 + vec3(3.1, 7.7, 1.9);
     x += (noise(x * 1.3 + uT * 0.05) - 0.5) * 1.1;
     float n = 0.0, a = 0.55;
@@ -106,7 +105,7 @@ const VOLUME_FRAG = `
     if (octaves < 4) n += 0.06;
     hue = noise(from * 1.6 + 11.0);
     float fray = abs(noise(from * 4.2 + 2.0) - 0.5); // (thin threads and holes)
-    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(0.3, 0.9, k), 2.8, flatn);
+    float d = env * smoothstep(mix(0.46, 0.38, flatn), mix(0.95, 0.8, flatn), n + (0.12 - fray * 0.5) * (1.0 - flatn)) * mix(mix(0.55, 1.1, k), 2.8, flatn);
     // the light of the star opens a hole and drives the rest away
     float hit = max(uT - IGN - R * 0.7, 0.0);
     float hole = 0.06 + hit * 0.17;
@@ -132,10 +131,7 @@ const VOLUME_FRAG = `
     // the star in the making: first a loose churning knot of hot gas, then denser, rounder, and at last with a surface
     float gather = smoothstep(6.0, 11.0, uT);
     float calm = smoothstep(9.0, IGN + 1.6, uT);
-    // shortly before the outbreak it beats faster and faster and draws itself tight
-    float rush = smoothstep(RUSH, IGN - 0.2, uT) * step(uT, IGN);
-    float pulse = sin(pow(max(uT - RUSH, 0.0), 2.0) * 3.4) * rush;
-    float Rs = mix(0.21, 0.14, smoothstep(7.0, IGN + 0.8, uT)) * (1.0 - 0.45 * rush) * (1.0 + 0.16 * pulse);
+    float Rs = mix(0.29, 0.14, smoothstep(7.0, IGN + 0.8, uT));
     float ragged = mix(1.1, 0.05, calm);
     float b = dot(uEye, rd), c0 = dot(uEye, uEye);
 
@@ -161,19 +157,18 @@ const VOLUME_FRAG = `
           float turn = uT * 0.9 + 0.35 / (r + 0.08) * (1.0 - calm);
           float c = cos(turn), s = sin(turn);
           vec3 w = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
-          float churn = noise(w * mix(17.0, 19.0, calm) + vec3(0.0, uT * 0.7, 0.0)) * 0.6 + noise(w * mix(39.0, 41.0, calm) - uT * 1.1) * 0.4;
+          float churn = noise(w * mix(9.0, 17.0, calm) + vec3(0.0, uT * 0.7, 0.0)) * 0.65 + noise(w * mix(21.0, 41.0, calm) - uT * 1.1) * 0.35;
           float edge = r - Rs * (1.0 + (churn - 0.5) * ragged * 2.4);
           float body = (1.0 - smoothstep(-0.015, mix(0.11, 0.012, calm), edge)) * gather;
           if (body > 0.003) {
             float limb = max(0.0, dot(p / max(r, 1e-3), -rd));
             vec3 heat = mix(vec3(0.25, 0.22, 0.95), vec3(0.45, 0.72, 1.0), smoothstep(7.0, 13.0, uT));
             heat = mix(heat, vec3(0.8, 0.92, 1.15), on);
-            float tone = max(0.0, mix(0.3, 1.15, on) + (churn - 0.5) * mix(2.4, 2.3, on) + 1.3 * exp(-r / (Rs * 0.4)) * (1.0 - on));
-            heat = mix(heat, vec3(1.0, 0.97, 0.95), exp(-r * r / (Rs * Rs * 0.12)) * (1.0 - on));
-            vec3 glowing = heat * tone * mix((1.0 + gather * 0.7) * (1.0 + rush * (1.2 + pulse)), 0.34 + 0.85 * pow(limb, 0.6), on);
-            float a = 1.0 - exp(-body * st * mix(3.0, 90.0, calm));
+            float tone = max(0.0, mix(0.55, 1.15, on) + (churn - 0.5) * mix(3.2, 2.3, on) + 1.6 * exp(-r / (Rs * 0.55)) * (1.0 - on));
+            heat = mix(heat, vec3(1.0, 0.97, 0.95), exp(-r * r / (Rs * Rs * 0.3)) * (1.0 - on));
+            vec3 glowing = heat * tone * mix(1.0 + gather * 0.7, 0.34 + 0.85 * pow(limb, 0.6), on);
+            float a = 1.0 - exp(-body * st * mix(14.0, 90.0, calm));
             col += T * a * glowing;
-            col += T * heat * body * st * 2.5 * (1.0 - calm); // (hot gas that shines through itself)
             T *= 1.0 - a;
           }
         }
@@ -242,17 +237,14 @@ const FLOW_VERT = `
     float since = uT - IGN;
     if (aKind > 0.5) {
       // falling in along a spiral
-      float c = fract(uT * 0.2 + aSeed * 7.0 + pow(max(uT - RUSH, 0.0), 2.0) * 0.12);
+      float c = fract(uT * 0.2 + aSeed * 7.0);
       float from = 0.55 + aSeed * 0.35;
       R = mix(from, 0.07, c * c);
       a = position.y + c * c * 7.0 + uT * 0.1;
       y = position.z * 0.12 * (1.0 - c);
-      alpha *= smoothstep(6.0, 8.5, uT) * (1.0 - smoothstep(-0.9, -0.4, since)) * smoothstep(0.0, 0.15, c) * (1.0 - smoothstep(0.55, 0.95, c)) * 0.6;
+      alpha *= smoothstep(6.0, 8.5, uT) * (1.0 - smoothstep(-0.5, 0.3, since)) * smoothstep(0.0, 0.15, c) * (1.0 - smoothstep(0.9, 1.0, c)) * 1.6;
     }
     vec3 p = vec3(cos(a) * R, y, sin(a) * R);
-    // before the star lights up everything is pulled hard inwards
-    float pull = smoothstep(RUSH, IGN - 0.2, uT);
-    p *= 1.0 - pull * 0.5 / (1.0 + R);
     // what comes to the middle goes into the star; packed closer, each gives less light (or it burns out to a white patch)
     if (aKind < 0.5) alpha *= mix(1.0, smoothstep(0.14, 0.55, length(p)), smoothstep(5.5, 9.5, uT)) * mix(1.0, 0.55, all_);
     float hit = max(since - R * 0.7, 0.0);
@@ -262,11 +254,10 @@ const FLOW_VERT = `
     vA = alpha * smoothstep(0.7, 2.2, -mv.z) * uBig;
     vC = aCol;
     vSeed = aSeed;
-    // (in the disk the billows are drawn out thin, or they would hide everything)
-    vA *= mix(1.0, 0.4, flatn);
-    gl_PointSize = clamp(aSize * mix(1.0, 0.5, flatn) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.4, uMax);
+    gl_PointSize = clamp(aSize * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.5), 1.4, uMax);
     gl_Position = projectionMatrix * mv;
-  }`.replace(/IGN/g, IGNITE.toFixed(1)).replace(/RUSH/g, RUSH.toFixed(1));
+  }`.replace(/IGN/g, IGNITE.toFixed(1));
+
 // a light deep in the cloud: a soft glow without any rays
 const LIGHT_FRAG = `
   precision highp float;
@@ -274,69 +265,11 @@ const LIGHT_FRAG = `
   varying vec3 vC; varying float vA, vSeed;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
-    float glow = exp(-d * d * 28.0) * 0.9 + pow(max(0.0, 1.0 - d), 2.6) * 0.45;
+    float glow = exp(-d * d * 28.0) * 0.8 + pow(max(0.0, 1.0 - d), 2.6) * 0.45;
     gl_FragColor = vec4(vC * glow * vA * (0.85 + 0.15 * sin(uT * (0.8 + vSeed) + vSeed * 20.0)), 1.0);
   }`;
 
-// a puff of cotton, worked out from noise: soft round swellings, bright where the light from above falls on them. Four of them, two by two.
-function puffTexture() {
-  const size = 256;
-  let seed = 41;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const grid = Float32Array.from({ length: 4096 }, rnd);
-  const smooth = (x) => x * x * (3 - 2 * x);
-  const noise = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), fx = smooth(x - xi), fy = smooth(y - yi);
-    const at = (a, b) => grid[(a & 63) + (b & 63) * 64];
-    const top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * fx;
-    return top + (at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * fx - top) * fy;
-  };
-  const data = new Uint8Array(size * size * 4 * 4);
-  const dens = new Float32Array(size * size);
-  for (let cell = 0; cell < 4; cell++) {
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        let billow = 0, a = 0.55, f = 5 / size;
-        for (let o = 0; o < 4; o++) {
-          billow += a * Math.abs(2 * noise(x * f + cell * 17 + o * 5, y * f + cell * 29) - 1);
-          a *= 0.55;
-          f *= 2.1;
-        }
-        const fall = Math.max(0, 1 - ((x / size - 0.5) ** 2 + (y / size - 0.5) ** 2) / 0.23);
-        dens[y * size + x] = smooth(Math.min(1, Math.max(0, fall * (0.45 + 1.15 * billow) * 1.5 - 0.22)));
-      }
-    }
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const d = dens[y * size + x];
-        const above = dens[Math.max(0, y - 14) * size + x];
-        const k = (((cell >> 1) * size + y) * size * 2 + (cell & 1) * size + x) * 4;
-        data[k] = data[k + 1] = data[k + 2] = 255 * Math.min(1, Math.max(0, 0.5 + 1.7 * (d - above)));
-        data[k + 3] = 255 * d;
-      }
-    }
-  }
-  const t = new THREE.DataTexture(data, size * 2, size * 2);
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-}
-// (not turned: the light stays on top. Laid over what is behind it, so the billows keep their shape)
-const PUFF_FRAG = `
-  precision highp float;
-  uniform sampler2D uMap;
-  varying vec3 vC; varying float vA, vSeed;
-  void main() {
-    vec2 p = gl_PointCoord;
-    if (fract(vSeed * 29.0) > 0.5) p.x = 1.0 - p.x;
-    vec2 cell = vec2(step(0.5, fract(vSeed * 7.0)), step(0.5, fract(vSeed * 13.0)));
-    vec4 t = texture2D(uMap, (p + cell) * 0.5);
-    gl_FragColor = vec4(vC * t.a * vA * (0.08 + 1.35 * t.r * t.r * t.r), 0.0);
-  }`;
-
-// lumps of fluff, each with its own dust and stars: radius, angle, height
+// lumps of fluff, and the lights in them: radius, angle, height
 function lumpsOfStars(count, spread, make) {
   let seed = 23;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -349,7 +282,7 @@ function lumpsOfStars(count, spread, make) {
     const lump = lumps[i % lumps.length];
     const wide = spread * (i % 5 === 0 ? 2.4 : 1);
     const x = lump.x + gauss() * wide, y = lump.y + gauss() * wide * 0.8, z = lump.z + gauss() * wide;
-    const item = make(i, rnd, Math.max(-1, Math.min(1, (y - lump.y) / wide + (lump.x - x) / wide * 0.4))); // (last: how high on its billow)
+    const item = make(i, rnd);
     bag.position.push(Math.hypot(x, z), Math.atan2(z, x), y);
     bag.aCol.push(...item.col);
     bag.aSize.push(item.size);
@@ -385,19 +318,8 @@ const SHOW_FRAG = `
     float since = uT - IGN;
     float on = smoothstep(0.0, 0.5, since);
     vec4 vol = texture2D(uVol, vUv);
-    // two depths of stars: they pass each other as the view turns
     vec3 col = vec3(0.0);
-    for (int i = 0; i < 2; i++) {
-      float deep = float(i);
-      vec2 g = (q + vec2(uRound * (0.35 - 0.2 * deep), 3.0)) * (38.0 + 45.0 * deep), c = floor(g), f = fract(g) - 0.5;
-      vec4 h = texture2D(uNoise, (c + 0.5 + deep * 71.0) / 256.0);
-      col += mix(vec3(0.55, 0.72, 1.0), vec3(1.0, 0.92, 0.82), h.a) * step(0.93, h.r) * smoothstep(0.1, 0.0, length(f - (h.gb - 0.5) * 0.7)) * (0.55 - 0.25 * deep);
-    }
     col = col * vol.a + vol.rgb;
-    // a moment of almost dark, only the point in the middle is left
-    float hush = smoothstep(IGN - 0.9, IGN - 0.15, uT) * (1.0 - step(IGN, uT));
-    col *= 1.0 - 0.9 * hush * smoothstep(0.012, 0.09, r);
-    col += vec3(0.85, 0.93, 1.0) * exp(-r / 0.008) * hush * (1.0 + 0.5 * sin(uT * 38.0));
     if (since > 0.0) {
       float grow = smoothstep(0.0, 2.0, since);
       float flow = fbm(dir * 6.5 + vec2(r * 15.0 - uT * 1.1, r * 9.0));
@@ -406,16 +328,7 @@ const SHOW_FRAG = `
       col += vec3(0.4, 0.66, 1.0) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / (0.02 + 0.04 * grow)) * smoothstep(R * 0.7, R * 1.2, r) * on;
       col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 2.2 * exp(-max(r - R, 0.0) / (0.01 + 0.018 * grow)) * smoothstep(R * 0.7, R * 1.1, r) * on;
       col += vec3(1.0, 0.99, 0.97) * exp(-pow(r / (R * 0.8), 2.0)) * 0.3 * on;
-      float cross = exp(-abs(q.y) / 0.0013) * exp(-abs(q.x) / 0.1) + exp(-abs(q.x) / 0.0013) * exp(-abs(q.y) / 0.12);
-      col += vec3(0.8, 0.9, 1.0) * cross * 0.45 * grow;
-      // long rays shooting out, a shell of light behind them, and the flash over everything
-      float spread = 0.05 + since * 0.4;
-      float ray = pow(noise(dir * 26.0 + 9.0), 5.0) * 1.6 + pow(noise(dir * 61.0 - since * 0.7), 8.0) * 2.4 + pow(noise(dir * 9.0 + since), 3.0);
-      col += mix(vec3(1.0, 0.95, 0.85), vec3(0.45, 0.6, 1.0), smoothstep(0.02, 0.4, r)) * ray * exp(-r / spread) * exp(-since * 1.3) * 2.6;
-      float torn = fbm(dir * 7.0 + 3.0);
-      float shell = r - since * 0.5 * (0.85 + 0.3 * torn);
-      col += mix(vec3(0.5, 0.25, 0.95), vec3(0.4, 0.82, 1.0), torn) * exp(-shell * shell / (0.0003 + since * 0.0022)) * exp(-since * 1.3) * (0.5 + 2.4 * torn * torn);
-      col += vec3(0.88, 0.94, 1.0) * exp(-since * 3.4) * (0.9 + 2.5 * exp(-r / 0.13));
+      col += vec3(0.86, 0.93, 1.0) * exp(-since * 3.0) * on * (0.2 + 1.2 * exp(-r / 0.11));
     }
     // bright places keep their colour instead of burning out
     float m = max(max(col.r, col.g), col.b);
@@ -456,29 +369,11 @@ function makeSound() {
     o.start(t0);
     o.stop(t0 + dur + 0.05);
   };
-  tone(55, 0, IGNITE - 0.7, 0.22, "sine", 110, 3);
-  tone(82.4, 1, IGNITE - 1.7, 0.1, "triangle", 196, 4);
-  tone(220, 6, IGNITE - 6.7, 0.05, "sine", 660, 3.5);
-  // the gas rushes in: a rising howl and heartbeats that come closer and closer, then silence
-  tone(110, RUSH, IGNITE - 0.6 - RUSH, 0.14, "sawtooth", 660, 2.4);
-  [0, 0.75, 1.35, 1.85, 2.25, 2.55, 2.75].forEach((at, i) => tone(72, RUSH + at, 0.28, 0.3 + i * 0.04, "sine", 38, 0.015));
-  [2.2, 4.6, 7.0, 9.4, 11.8].forEach((at, i) => tone(440 * 2 ** ((i % 8) / 6), at, 2.2, 0.04, "sine", 440 * 2 ** ((i % 8) / 6), 0.02));
-  tone(90, IGNITE, 3.2, 0.7, "sine", 26, 0.01);
-  // and the outbreak itself: a roar of noise that sinks and fades
-  const roar = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
-  const wave = roar.getChannelData(0);
-  for (let i = 0; i < wave.length; i++) wave[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource(), low = ac.createBiquadFilter(), loud = ac.createGain();
-  const boom = ac.currentTime + IGNITE;
-  src.buffer = roar;
-  low.type = "lowpass";
-  low.frequency.setValueAtTime(5000, boom);
-  low.frequency.exponentialRampToValueAtTime(90, boom + 3.2);
-  loud.gain.setValueAtTime(0.0001, boom);
-  loud.gain.exponentialRampToValueAtTime(0.55, boom + 0.02);
-  loud.gain.exponentialRampToValueAtTime(0.0001, boom + 3.8);
-  src.connect(low).connect(loud).connect(master);
-  src.start(boom);
+  tone(55, 0, IGNITE + 0.2, 0.22, "sine", 110, 3);
+  tone(82.4, 1, IGNITE - 0.8, 0.1, "triangle", 196, 4);
+  tone(220, 6, IGNITE - 6, 0.05, "sine", 660, 3.5);
+  [2.2, 4.6, 7.0, 9.4, 11.8, 14.2].forEach((at, i) => tone(440 * 2 ** ((i % 8) / 6), at, 2.2, 0.04, "sine", 440 * 2 ** ((i % 8) / 6), 0.02));
+  tone(90, IGNITE, 2.6, 0.55, "sine", 28, 0.02);
   [261.6, 392, 523.3, 659.3, 784].forEach((f, i) => tone(f, IGNITE + 0.1 + i * 0.12, 8, 0.07, "sine", f, 0.3));
   [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, IGNITE + 2 + i * 1.3, 2.5, 0.025, "sine", f, 0.02));
   return { ac, master };
@@ -516,7 +411,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const T = { value: 0 };
   const star = { value: new THREE.Vector2(0.5, 0.57) };
   const vec = () => ({ value: new THREE.Vector3() });
-  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)).replace(/RUSH/g, RUSH.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: SHOW_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uRound: { value: 0 }, uStar: star, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
@@ -525,20 +420,12 @@ export function playStarScene({ lang, onNext, onMore }) {
   const paint = new THREE.Scene();
   paint.add(quad);
   const flat = new THREE.Camera();
-  const puffTex = puffTexture();
+  const puffTex = cloudTexture();
   const H = { value: 800 };
   const flow = (fragmentShader, max, big) =>
     new THREE.ShaderMaterial({ vertexShader: FLOW_VERT, fragmentShader, uniforms: { uT: T, uH: H, uMax: { value: max }, uBig: { value: big }, uMap: { value: puffTex } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const BLUE = [[0.05, 0.2, 0.62], [0.04, 0.36, 0.72], [0.12, 0.14, 0.5], [0.1, 0.5, 0.75], [0.3, 0.1, 0.55]];
-  // three sizes over each other give the fluff: wide veils, the billows, and small bright curls
-  const puffGeo = lumpsOfStars(phone ? 560 : 950, 0.135, (i, rnd, up) => {
-    const kind = i % 9 === 0 ? 1 : 0;
-    const sort = Math.floor((i * 3) / (phone ? 560 : 950)); // (the wide ones are drawn first, the small curls on top)
-    const bright = [0.16, 0.22, 0.27][sort] * Math.max(0.25, 1 + up * 1.1); // (lit from above: the fluff stands out)
-    const col = BLUE[Math.floor(rnd() * BLUE.length)];
-    const white = Math.max(0, up - 0.35) * (sort ? 0.2 : 0.06);
-    return { col: col.map((x, c) => x * bright + [0.25, 0.45, 0.7][c] * white * 0.5), size: kind ? 0.08 + rnd() * 0.1 : [0.5, 0.23, 0.1][sort] * (0.6 + rnd() * 0.8), kind };
-  });
+  const puffGeo = lumpsOfStars(phone ? 210 : 420, 0.17, (i, rnd) => ({ col: (i % 13 === 5 ? [0.45, 0.17, 0.3] : BLUE[Math.floor(rnd() * BLUE.length)]).map((x) => x * 0.62), size: 0.24 + rnd() * 0.42 }));
   const lightGeo = lumpsOfStars(phone ? 16 : 24, 0.12, (i, rnd) => ({ col: i % 6 === 0 ? [1, 0.85, 0.65] : [0.62, 0.82, 1], size: 0.14 + rnd() * rnd() * 0.3 }));
   const layer = (g, m) => {
     const points = new THREE.Points(g, m);
@@ -547,8 +434,7 @@ export function playStarScene({ lang, onNext, onMore }) {
     sc.add(points);
     return sc;
   };
-  const puffMat = flow(PUFF_FRAG, phone ? 230 : 380, 1);
-  const lightMat = flow(LIGHT_FRAG, phone ? 150 : 260, 1);
+  const puffMat = flow(NEB_FRAG, phone ? 260 : 420, 1), lightMat = flow(LIGHT_FRAG, phone ? 150 : 260, 1);
   const puffs = layer(puffGeo, puffMat), lights = layer(lightGeo, lightMat);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
   renderer.autoClear = false;
@@ -568,7 +454,7 @@ export function playStarScene({ lang, onNext, onMore }) {
   const more = el("button", "st-more", tx.more);
   more.type = "button";
   endBox.append(next, more);
-  const title = createTitle(lang, { words: tx.words, styles: [5, 0, 3, 3] });
+  const title = createTitle(lang, { words: tx.words, styles: [3, 3, 3, 3] });
   root.append(canvas, title.canvas, timeEl, note, endBox, soundBtn, skip);
   document.head.append(style);
   document.body.append(root);
@@ -634,8 +520,10 @@ export function playStarScene({ lang, onNext, onMore }) {
     renderer.setRenderTarget(null);
     renderer.render(paint, flat);
     const k = WORD_AT.findIndex(([a, b]) => t >= a && t < b);
-    title.draw(t, k, k >= 0 ? WORD_AT[k][0] : 0, k >= 0 ? WORD_AT[k][1] : 0);
-    const time = tx.times[t < 5.4 ? 0 : t < 10.6 ? 1 : t < IGNITE + 1 ? 2 : 3];
+    // (the word just fades: its beginning and end are put far off, so that it is never made of sparks)
+    title.canvas.style.opacity = k >= 0 ? Math.max(0, Math.min(1, (t - WORD_AT[k][0]) / 0.7, (WORD_AT[k][1] - t) / 0.9)) : 0;
+    title.draw(t, k, k >= 0 ? WORD_AT[k][0] - 100 : 0, k >= 0 ? WORD_AT[k][1] + 1000 : 0);
+    const time = tx.times[t < 5.4 ? 0 : t < 10.6 ? 1 : t < IGNITE + 0.5 ? 2 : 3];
     if (timeEl.textContent !== time) timeEl.textContent = time;
     endBox.classList.toggle("st-on", t >= END_AT);
     skip.style.display = t >= END_AT ? "none" : "";
