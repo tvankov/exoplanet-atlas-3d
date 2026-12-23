@@ -21,7 +21,7 @@ const BALL_VERT = `
 const BALL_FRAG = `
   precision highp float;
   varying vec3 vO, vN, vW;
-  uniform float uT, uForm;
+  uniform float uT, uForm, uNow;
   ${NOISE}
   // thin bright threads, where a noise crosses its middle
   float thread(vec3 x, float sharp) { return pow(1.0 - abs(noise(x) * 2.0 - 1.0), sharp); }
@@ -62,7 +62,10 @@ const BALL_FRAG = `
     col += vec3(1.0, 0.45, 0.05) * pow(1.0 - facing, 2.5) * 1.6;
     // before it lights: a dim red knot
     vec3 young = mix(vec3(0.14, 0.015, 0.004), vec3(0.75, 0.18, 0.025), smoothstep(0.3, 0.7, flow)) + vec3(0.45, 0.1, 0.02) * pow(1.0 - facing, 2.0);
-    gl_FragColor = vec4(mix(young, col, uForm), 1.0);
+    // today's Sun, as the map shows it: golden, evenly grained, quiet
+    vec3 today = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.9, 0.52), smoothstep(0.36, 0.66, flow * 0.45 + grain * 0.55));
+    today = today * (0.78 + 0.24 * pow(facing, 0.5)) + vec3(1.0, 0.85, 0.4) * pow(1.0 - facing, 2.5) * 0.45;
+    gl_FragColor = vec4(mix(mix(young, col, uForm), today, uNow), 1.0);
   }`;
 // the corona: a sheet turned to the camera, with rays of uneven length that stir
 const CORONA_VERT = `
@@ -77,7 +80,7 @@ const CORONA_VERT = `
 const CORONA_FRAG = `
   precision highp float;
   varying vec2 vP;
-  uniform float uT, uForm, uCalm;
+  uniform float uT, uForm, uCalm, uNow;
   ${NOISE}
   void main() {
     float r = length(vP);
@@ -98,6 +101,7 @@ const CORONA_FRAG = `
     far *= 1.0 - 0.85 * uCalm; // (a quiet Sun: a soft edge, hardly any flames)
     flame *= 1.0 - 0.85 * uCalm;
     vec3 col = vec3(1.0, 0.6, 0.14) * near * 1.15 + vec3(1.0, 0.3, 0.035) * far * 0.6 + mix(vec3(0.85, 0.12, 0.01), vec3(1.0, 0.55, 0.1), exp(-out_ * 5.0)) * flame * 1.5 + vec3(1.0, 0.6, 0.25) * streak;
+    col = mix(col, vec3(1.0, 0.82, 0.4) * (near * 0.95 + exp(-out_ * 1.7) * (0.22 + 0.12 * rays)), uNow);
     gl_FragColor = vec4(col * uForm * smoothstep(0.9, 1.0, r) * (1.0 - smoothstep(2.4, 3.2, r)), 1.0);
   }`;
 // arches of glowing gas that rise from the surface and sink again, the gas streaming along them
@@ -133,7 +137,7 @@ const BURST_VERT = `
     gl_PointSize = fade * uForm > 0.004 ? clamp(aSeed.z * 0.45 * uR * (1.0 + age * 0.35) * uH * 0.5 * projectionMatrix[1][1] / max(-mv.z, 0.2), 1.0, 16.0) : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
-const DOT_FRAG = `precision highp float; varying vec3 vC; uniform float uCalm; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * pow(max(0.0, 1.0 - d), 1.7) * (1.0 - 0.8 * uCalm), 1.0); }`;
+const DOT_FRAG = `precision highp float; varying vec3 vC; uniform float uCalm, uNow; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vC * pow(max(0.0, 1.0 - d), 1.7) * (1.0 - 0.8 * uCalm) * (1.0 - uNow), 1.0); }`;
 
 export function makeSun(rnd, noise, phone, R, T, form) {
   const group = new THREE.Group();
@@ -142,7 +146,8 @@ export function makeSun(rnd, noise, phone, R, T, form) {
   const H = { value: 800 }, uR = { value: R };
   const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const calm = { value: 0 }; // (how quiet the Sun has become, see earthscene.js)
-  const uniforms = { uT: T, uH: H, uR, uForm: form, uNoise: noise, uCalm: calm };
+  const now = { value: 0 }; // (how far it has become today's yellow Sun)
+  const uniforms = { uT: T, uH: H, uR, uForm: form, uNoise: noise, uCalm: calm, uNow: now };
   const add = (Kind, geo, vert, frag, extra = glow) => {
     const o = new Kind(keep(geo), keep(new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, ...extra })));
     o.frustumCulled = false;
@@ -198,8 +203,9 @@ export function makeSun(rnd, noise, phone, R, T, form) {
   return {
     group,
     // height: of the drawing surface; size: how large it has grown (1 = fully)
-    update(height, size, quiet = 0) {
+    update(height, size, quiet = 0, today = 0) {
       calm.value = quiet;
+      now.value = today;
       H.value = height;
       uR.value = R * size;
       group.children[0].scale.setScalar(size);
