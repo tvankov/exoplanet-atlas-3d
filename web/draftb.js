@@ -42,7 +42,7 @@ const STATIONS = [
   ["stars", "scene:stars"],
   ["galaxies", "scene:galaxies"],
   ["sun", "scene:sun"],
-  ["earth", "explore"],
+  ["earth", "scene:earth"],
   ["future", "find:andromeda-collision"],
 ];
 
@@ -108,6 +108,7 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
     }
     if (where === "scene:sun") return import("./sunscene.js").then((m) => m.playSunScene({ lang, onNext: refresh, onMore: () => close("view:solar") }));
     if (where === "scene:galaxies") return import("./galaxyscene.js").then((m) => m.playGalaxyScene({ lang, onNext: refresh, onMore: () => close("path:galaxies") }));
+    if (where === "scene:earth") return import("./earthscene.js").then((m) => m.playEarthScene({ lang, onNext: refresh, onMore: () => close("explore") }));
     close(where);
   };
 
