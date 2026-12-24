@@ -14,7 +14,7 @@ const TEXT = {
       "In etwa 5 Milliarden Jahren verschluckt die Sonne Merkur und Venus",
       "Ob sie auch die Erde verschluckt, ist offen",
       "Die Sonne stößt ihre Hülle ab, ein Weißer Zwerg bleibt",
-      "Das Gas zieht ins All und kann Teil neuer Sterne werden",
+      "Viel später kann dieses Gas, mit anderem vermischt, Teil neuer Sterne werden",
     ],
     note: "Eine Darstellung, kein Foto. Zeiten gerundet, Größen und Abstände nicht maßstabsgetreu (NASA).",
     skip: "Überspringen ›",
@@ -32,7 +32,7 @@ const TEXT = {
       "In about 5 billion years the Sun swallows Mercury and Venus",
       "Whether it swallows the Earth too is an open question",
       "The Sun sheds its outer layers, a white dwarf remains",
-      "The gas drifts into space and may become part of new stars",
+      "Much later this gas, mixed with other gas, may become part of new stars",
     ],
     note: "An artist's picture, not a photo. Times rounded, sizes and distances not to scale (NASA).",
     skip: "Skip ›",
@@ -81,7 +81,7 @@ const GAS = `
 
   void main() {
     vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
-    float morph = smoothstep(36.6, 40.6, uT);
+    float morph = smoothstep(36.4, 41.0, uT);
     float born = smoothstep(29.75, 30.3, uT);
     float size = mix(min(0.36, uAspect * 0.52), min(0.34, uAspect * 0.56), morph);
     vec2 sc = (q - vec2(0.0, 0.075)) / size;
@@ -136,7 +136,7 @@ const GAS = `
           inner *= 1.0 - smoothstep(0.0, 0.4, morph);
           em += mix(vec3(0.75, 0.06, 0.1), vec3(1.0, 0.25, 0.2), fil) * outer * (0.5 + 2.4 * fil);
           em *= mix(0.55, 1.0, exp(-out_ * 0.6)) * (1.0 + 1.4 * exp(-out_ * 1.3));  // (hot at first)
-          float fade = born * (1.0 - smoothstep(0.08, 0.6, morph)) * (1.0 - smoothstep(1.85, 2.42, r));
+          float fade = born * (1.0 - smoothstep(0.25, 1.0, morph)) * (1.0 - smoothstep(1.85, 2.42, r));
           emis += em * 1.35 * fade;
           dens += (ring + outer * 0.6 + inner * 0.12) * 1.9 * fade;
         }
@@ -152,8 +152,8 @@ const GAS = `
           vec3 w = vec3(noise(y * 1.7 + 4.0), noise(y * 1.7 + 15.0), noise(y * 1.7 + 27.0)) - 0.5;
           vec3 z = y * 2.2 + w * 2.6 + vec3(0.0, 0.0, uT * 0.025);
           float n = fbm(z);
-          float reveal = smoothstep(37.4, 40.8, uT) * 2.3;            // (it opens from the middle outwards)
-          float cl = smoothstep(0.46, 0.72, n) * (env - 0.03) * (1.0 - smoothstep(reveal - 0.4, reveal, ry));
+          float hole = (1.0 - smoothstep(36.6, 40.6, uT)) * 2.1;       // (the drifting gas gathers again, from outside in)
+          float cl = smoothstep(0.46, 0.72, n) * (env - 0.03) * smoothstep(hole - 0.5, hole, ry) * smoothstep(36.4, 38.6, uT);
           if (cl > 0.003) {
             // the side that faces the middle catches the light
             float n2 = fbm(z - y / (ry + 1e-4) * 0.32);
@@ -163,6 +163,7 @@ const GAS = `
             tint = mix(tint, vec3(0.62, 0.1, 0.72) * (0.5 + lit), smoothstep(0.53, 0.7, noise(y * 2.1 + 9.0)) * 0.85);
             float star = on * (0.3 / (0.1 + r * r)) * (0.7 + 0.5 * exp(-since * 0.6));
             float hollow = 1.0 - blown * exp(-r * r * 16.0);
+          tint = mix(vec3(0.55, 0.2, 0.42), tint, smoothstep(37.0, 39.8, uT));   // (cooling from the ring's glow)
             emis += (tint * (1.0 + star) + vec3(0.6, 0.8, 1.0) * star * lit * 0.6) * cl * hollow * 6.0;
             dens += cl * hollow * 3.6;
           }
