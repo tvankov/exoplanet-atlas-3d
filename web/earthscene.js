@@ -359,79 +359,131 @@ const OCEAN_FRAG = `
   varying vec2 vUv;
   uniform float uT, uD, uDip, uShow, uAspect;
   ${NOISE}
-  // the swell: long crests that travel, and a chop upon them
-  float swell(vec2 p, float fine){
-    float h = 0.0, a = 0.2; vec2 d = vec2(0.45, 0.9);
-    for (int i = 0; i < 5; i++) {
-      float x = dot(p, d) + uT*(0.7 + 0.25*float(i)) + noise(vec3(p*0.35, float(i)))*3.2;
-      h += a*(1.0 - abs(sin(x*0.5)))*(i < 2 ? 1.0 : fine);
-      p *= 1.83; a *= 0.52; d = mat2(0.62, -0.78, 0.78, 0.62)*d;
+  // the swell: waves with sharp crests and broad troughs; each drags the next along its slope, so no pattern repeats to the eye
+  float swell(vec2 p, int waves){
+    float a = 1.0, f = 0.62, s = 1.1, h = 0.0, all = 0.0, turn = 0.0;
+    for (int i = 0; i < 14; i++) {
+      if (i >= waves) break;
+      vec2 d = vec2(sin(turn)*0.85, cos(turn));
+      float x = dot(d, p)*f + uT*s;
+      float w = exp(sin(x) - 1.0);
+      p -= d*w*cos(x)*a*0.34;
+      h += w*a; all += a;
+      a *= 0.79; f *= 1.21; s *= 1.08; turn += 2.4 + 0.3*sin(float(i)*1.7);
     }
-    // small ripples running across one another (without them the near water looks like oil)
-    mat2 t1 = mat2(0.8, 0.6, -0.6, 0.8), t2 = mat2(0.28, -0.96, 0.96, 0.28);
-    float rip = 0.05*noise(vec3(t1*p*1.3 + uT*0.9, uT*0.5)) + 0.028*noise(vec3(t2*p*3.1 - uT*1.3, uT*0.8)) + 0.012*noise(vec3(t1*p*7.3 + uT*1.9, uT));
-    return h + rip*fine;
+    return h/all;
   }
-  vec3 sky(vec3 r, vec3 sun, float up){
+  const float AMP = 1.05;
+  float level(vec2 p, int waves){ return (swell(p, waves) - 1.0)*AMP; }
+  vec3 sky(vec3 r, vec3 sun, float up, float clouds){
     float y = max(r.y, 0.0);
-    vec3 col = mix(vec3(1.0, 0.45, 0.13), vec3(0.42, 0.16, 0.2), smoothstep(0.0, 0.14, y));
-    col = mix(col, vec3(0.05, 0.08, 0.2), smoothstep(0.08, 0.45, y));
-    col *= 0.4 + 0.6*up;
+    vec3 col = mix(vec3(1.0, 0.5, 0.16), vec3(0.62, 0.2, 0.22), smoothstep(0.0, 0.13, y));
+    col = mix(col, vec3(0.16, 0.1, 0.27), smoothstep(0.1, 0.3, y));
+    col = mix(col, vec3(0.015, 0.035, 0.12), smoothstep(0.25, 0.7, y));
+    col *= 0.45 + 0.55*up;
     float s = max(dot(r, sun), 0.0);
-    col += vec3(1.0, 0.62, 0.2)*(pow(s, 9.0)*0.55 + pow(s, 90.0)*0.8)*(0.35 + 0.65*up);
-    col += vec3(1.0, 0.93, 0.7)*smoothstep(0.99925, 0.99955, s)*1.6;
-    // long banks of cloud, lit from below
-    float c = noise(vec3(r.x*3.0/(y + 0.12) + uT*0.05, 1.4/(y + 0.09), 2.0))*0.65 + noise(vec3(r.x*9.0/(y + 0.12), 3.6/(y + 0.09), 7.0))*0.35;
-    float cl = smoothstep(0.5, 0.78, c)*smoothstep(0.015, 0.09, y);
-    col = mix(col, vec3(0.1, 0.06, 0.12) + vec3(1.0, 0.45, 0.16)*pow(s, 3.0)*0.85 + vec3(0.35, 0.12, 0.08)*(1.0 - y*2.0), cl*0.82);
+    col += vec3(1.0, 0.55, 0.14)*(pow(s, 7.0)*0.4 + pow(s, 60.0)*0.55 + pow(s, 700.0)*0.9)*(0.35 + 0.65*up);
+    if (clouds > 0.0) {
+      vec2 c = r.xz/(y + 0.09);
+      float n = fbm(vec3(c.x*0.75 + uT*0.04, c.y*1.9 - uT*0.02, 1.0)), n2 = fbm(vec3(c.x*0.75 + uT*0.04, c.y*1.9 - 0.3, 1.0));
+      float cl = smoothstep(0.44, 0.68, n)*smoothstep(0.02, 0.11, y);
+      // (dark hearts, their rims on the side of the sun on fire)
+      float rim = clamp((n - n2)*5.0 + 0.35, 0.0, 1.0);
+      vec3 cc = mix(vec3(0.075, 0.035, 0.09), vec3(1.0, 0.42, 0.12)*(0.55 + 1.1*pow(s, 4.0)), rim*(1.0 - smoothstep(0.5, 0.85, n)*0.7));
+      col = mix(col, cc, cl*0.93);
+    }
     return col;
+  }
+  // a young volcano on the horizon: ridged flanks, its mouth aglow, lava running down, smoke drifting off
+  void island(inout vec3 col, vec2 at, float x0, float wide, float tall, float seed){
+    float x = (at.x - x0)/wide;
+    float rough = (fbm(vec3(x*5.0 + seed, at.y*9.0, seed)) - 0.5)*0.34;
+    float body = pow(max(1.0 - abs(x), 0.0), 1.55);
+    float top = tall*min(body*(1.0 + rough*1.6), 0.9 + rough*0.25);
+    float land = (1.0 - smoothstep(top - 0.0015, top + 0.0015, at.y))*step(0.002, top);
+    float ridge = fbm(vec3((x - at.y/tall*x*0.7)*13.0, at.y/tall*3.0, seed + 3.0));
+    vec3 rock = mix(vec3(0.028, 0.012, 0.022), vec3(0.2, 0.07, 0.05), smoothstep(0.45, 0.75, ridge)*smoothstep(-0.2, 0.8, -x*sign(x0)));
+    float run = x*3.4 + (noise(vec3(at.y*70.0, seed, 0.0)) - 0.5)*0.55;
+    float lava = exp(-run*run*90.0)*smoothstep(0.3, 0.85, at.y/tall)*(0.7 + 0.3*noise(vec3(at.y*160.0 + uT*5.0, seed, 1.0)));
+    col = mix(col, rock + vec3(1.3, 0.36, 0.03)*lava, land);
+    vec2 m = at - vec2(x0, tall*0.9);
+    col += vec3(1.0, 0.36, 0.05)*exp(-dot(m, m)/(wide*wide*0.012))*(0.75 + 0.25*sin(uT*8.0 + seed));
+    float high = max(m.y, 0.0);
+    float lean = (m.x - high*0.9)/(wide*0.1 + high*0.55);
+    float puff = fbm(vec3(m.x*55.0 - uT*0.7, m.y*38.0 - uT*1.6, seed));
+    float smoke = exp(-lean*lean)*smoothstep(0.0, 0.015, m.y)*(1.0 - smoothstep(0.07, 0.24, m.y))*smoothstep(0.15, 0.85, puff);
+    col = mix(col, mix(vec3(0.17, 0.08, 0.1), vec3(0.95, 0.34, 0.08), exp(-high*55.0)), clamp(smoke*0.95, 0.0, 0.7));
   }
   void main(){
     vec2 q = (vUv - 0.5)*vec2(uAspect, 1.0);
     float dip = uDip*uDip*(3.0 - 2.0*uDip);
-    float horizon = 0.07 + dip*0.75;                 // (the eye tips down as it comes to the water)
-    float high = mix(1.5, 0.12, dip);
-    vec3 rd = normalize(vec3(q.x, q.y - horizon, 0.9));
-    float rise = smoothstep(0.0, 5.0, uD);
-    vec3 sun = normalize(vec3(0.02, mix(-0.012, 0.16, rise), 1.0));
+    float horizon = 0.08 + dip*0.62;                 // (the eye tips down as it comes to the water)
+    float high = mix(1.5, 0.55, dip);
+    float sway = sin(uT*0.9)*0.008;
+    vec3 rd = normalize(vec3(q.x + q.y*sway, q.y - horizon - q.x*sway, 0.85));
+    float rise = smoothstep(-0.3, 5.5, uD);
+    vec3 sun = normalize(vec3(0.0, mix(-0.01, 0.14, rise), 1.0));
     float up = smoothstep(-0.2, 3.0, uD);
-    vec3 col;
-    if (rd.y >= 0.0) {
-      col = sky(rd, sun, up);
-      // young volcanoes on the horizon, black against the morning, their mouths aglow
-      float x = rd.x/max(rd.z, 0.1), wide = max(uAspect*0.55, 0.22); // (on a phone, too, both islands are in the picture)
-      float at1 = -wide*0.66 - uD*0.006, at2 = wide*0.78 + uD*0.012;
-      float a = max(0.0, 1.0 - abs(x - at1)/0.15), b = max(0.0, 1.0 - abs(x - at2)/0.09);
-      float top = max(pow(a, 1.5)*0.115, pow(b, 1.4)*0.07)*(0.88 + 0.24*noise(vec3(x*42.0, 1.0, 0.0)));
-      float land = 1.0 - smoothstep(top - 0.002, top + 0.002, rd.y/max(rd.z, 0.1));
-      col = mix(col, vec3(0.045, 0.022, 0.035) + col*0.06, land*step(0.001, top));
-      vec2 m = vec2(x - at1, rd.y/max(rd.z, 0.1) - 0.108);
-      col += vec3(1.0, 0.33, 0.04)*exp(-dot(m, m)*2600.0)*(0.7 + 0.3*sin(uT*9.0))*0.9;
-      float lean = (m.x - m.y*0.7)/(0.015 + abs(m.y)*0.4); // (squared by hand: pow of a negative number drew hard edges)
-      float smoke = noise(vec3(m.x*22.0 - m.y*14.0, m.y*20.0 - uT*0.9, 4.0))*exp(-lean*lean)*smoothstep(0.0, 0.02, m.y)*(1.0 - smoothstep(0.05, 0.2, m.y));
-      col = mix(col, vec3(0.08, 0.05, 0.07), clamp(smoke*1.3, 0.0, 0.8));
-    } else {
-      float far = high/max(-rd.y, 0.004);
-      vec2 p = rd.xz*far + vec2(0.0, uT*2.6);
-      float fine = 1.0 - smoothstep(6.0, 34.0, far), e = 0.04 + far*0.004;
-      float h = swell(p, fine), hx = swell(p + vec2(e, 0.0), fine), hz = swell(p + vec2(0.0, e), fine);
-      vec3 n = normalize(vec3(-(hx - h)/e, 1.0, -(hz - h)/e));
-      n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(12.0, 70.0, far)));
-      vec3 r = reflect(rd, n); r.y = abs(r.y);
-      float fres = 0.04 + 0.96*pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
-      vec3 deep = vec3(0.006, 0.045, 0.075) + vec3(0.02, 0.2, 0.19)*max(h - 0.2, 0.0)*1.6*up;
-      col = mix(deep, sky(r, sun, up), clamp(fres*1.15, 0.0, 1.0));
-      // the path of the sun across the water, broken into sparks
+    vec3 ro = vec3(0.0, high, uT*3.2);
+    vec2 at = rd.xy/max(rd.z, 0.1);                  // (the picture of the far sky: across, and up from the horizon)
+    float wide = max(uAspect*0.55, 0.23);
+    vec3 col = vec3(0.0);
+    float water = smoothstep(0.0015, -0.0015, rd.y);
+    if (water < 1.0) {
+      col = sky(rd, sun, up, 1.0);
+      // the sun itself, a little flattened while low, and its rays
+      vec2 o = at - sun.xy/sun.z; o.y *= mix(1.25, 1.0, rise);
+      float r = length(o);
+      col = mix(col, mix(vec3(1.25, 1.2, 1.05), vec3(1.2, 1.02, 0.6), smoothstep(0.02, 0.048, r)), 1.0 - smoothstep(0.044, 0.052, r));
+      col += vec3(1.0, 0.8, 0.4)*exp(-max(r - 0.046, 0.0)*38.0)*0.45*up;
+      float a = atan(o.y, o.x);
+      float rays = pow(noise(vec3(cos(a)*7.0, sin(a)*7.0, uT*0.35)), 3.0) + 0.5*pow(noise(vec3(cos(a)*19.0, sin(a)*19.0, uT*0.6 + 5.0)), 3.0);
+      col += vec3(1.0, 0.66, 0.24)*rays*exp(-r*4.2)*smoothstep(0.045, 0.09, r)*0.75*up;
+      island(col, at, -wide*0.7 - uD*0.008, 0.2, 0.135, 1.0);
+      island(col, at, wide*0.82 + uD*0.016, 0.12, 0.075, 8.0);
+    }
+    if (water > 0.0) {
+      vec3 dn = normalize(vec3(rd.x, min(rd.y, -0.0016), rd.z));
+      // where the eye meets the water: between the highest a wave can be and the deepest, by ever better guesses
+      float ta = min((0.0 - ro.y)/dn.y, 160.0), tb = min((-AMP - ro.y)/dn.y, 190.0), t = ta;
+      float ha = ro.y + dn.y*ta - level(ro.xz + dn.xz*ta, 4), hb = ro.y + dn.y*tb - level(ro.xz + dn.xz*tb, 4);
+      for (int i = 0; i < 8; i++) {
+        t = mix(ta, tb, clamp(ha/(ha - hb + 0.00001), 0.0, 1.0));
+        float h = ro.y + dn.y*t - level(ro.xz + dn.xz*t, 4);
+        if (h < 0.0) { tb = t; hb = h; } else { ta = t; ha = h; }
+      }
+      vec3 p = ro + dn*t;
+      float e = 0.025 + t*0.0045;
+      int fine = t < 12.0 ? 13 : t < 35.0 ? 9 : 6;
+      float h = level(p.xz, fine), hx = level(p.xz + vec2(e, 0.0), fine), hz = level(p.xz + vec2(0.0, e), fine);
+      vec3 n = normalize(vec3(h - hx, e, h - hz));
+      // fine ripples, so that the near water is water and not oil
+      vec2 w1 = mat2(0.8, 0.6, -0.6, 0.8)*p.xz, w2 = mat2(0.28, -0.96, 0.96, 0.28)*p.xz;
+      n.xz += (vec2(noise(vec3(w1*2.7 + uT*1.1, uT*0.7)), noise(vec3(w2*2.9 - uT*1.3, uT*0.6 + 4.0))) - 0.5)*0.34*(1.0 - smoothstep(6.0, 30.0, t))
+            + (vec2(noise(vec3(w2*7.1 + uT*2.1, uT)), noise(vec3(w1*6.7 - uT*1.7, uT + 9.0))) - 0.5)*0.17*(1.0 - smoothstep(3.0, 14.0, t));
+      n = normalize(n);
+      n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(25.0, 140.0, t)*0.85));
+      vec3 v = -dn, r = reflect(dn, n); r.y = abs(r.y);
+      float fres = 0.02 + 0.98*pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+      float crest = clamp(h/AMP + 1.0, 0.0, 1.0);
+      vec3 deep = vec3(0.008, 0.05, 0.085) + vec3(0.0, 0.11, 0.12)*crest;
+      // the light shines through the thin crests
+      float thin = pow(crest, 3.0)*pow(max(dot(dn, sun)*0.5 + 0.5, 0.0), 5.0)*clamp(1.0 - n.y*n.y*0.6, 0.0, 1.0);
+      deep += vec3(0.04, 0.55, 0.4)*thin*1.5*up;
+      // (the near water mirrors the glow low in the sky more than the dark above it, or the foreground goes black)
+      vec3 sea = mix(deep, sky(normalize(vec3(r.x, r.y*0.45, r.z)), sun, up, t < 45.0 ? 1.0 : 0.0), min(fres + 0.14*(1.0 - smoothstep(4.0, 16.0, t)), 1.0));
       float s = max(dot(r, sun), 0.0);
-      float spark = step(0.83, noise(vec3(p*9.0, uT*3.5)));
-      col += vec3(1.0, 0.72, 0.3)*(pow(s, 60.0)*0.55 + pow(s, 320.0)*1.3 + pow(s, 24.0)*spark*1.7*fine)*up;
-      col = mix(col, sky(vec3(rd.x, 0.004, rd.z), sun, up)*0.85, smoothstep(14.0, 90.0, far));
+      sea += vec3(1.0, 0.7, 0.28)*(pow(s, 180.0)*1.6 + pow(s, 1400.0)*5.0)*up;
+      sea += vec3(1.0, 0.82, 0.55)*smoothstep(0.78, 0.95, noise(vec3(p.xz*24.0, uT*4.0)))*pow(s, 30.0)*2.0*up*smoothstep(3.0, 7.0, t)*(1.0 - smoothstep(10.0, 40.0, t));
+      // haze towards the horizon
+      sea = mix(sea, sky(vec3(dn.x, 0.002, dn.z), sun, up, 0.0)*0.82, smoothstep(30.0, 150.0, t));
+      col = mix(col, sea, water);
     }
     // (at the last the water closes over the eye)
-    col = mix(col, vec3(0.01, 0.1, 0.16), smoothstep(0.62, 1.0, uDip));
+    col = mix(col, vec3(0.008, 0.09, 0.15), smoothstep(0.62, 1.0, uDip));
     col *= 1.0 - 0.25*dot(q, q);
-    col = col/(1.0 + max(col - 0.8, 0.0));
-    col *= mix(0.3, 1.0, smoothstep(0.0, 0.2, vUv.y)); // (the lines of text below stay readable)
+    col = col/(1.0 + max(col - 0.82, 0.0));
+    col *= mix(0.55, 1.0, smoothstep(0.0, 0.2, vUv.y)); // (the lines of text below stay readable)
     gl_FragColor = vec4(col, uShow);
   }`;
 
@@ -1047,7 +1099,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   under.add(quad);
   const oceanU = { uT: seaU.uT, uD: { value: 0 }, uDip: { value: 0 }, uShow: { value: 0 }, uAspect: seaU.uAspect };
   const ocean = new THREE.Scene();
-  const sheet = new THREE.Mesh(quad.geometry, keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: QUAD_VERT, fragmentShader: OCEAN_FRAG, uniforms: oceanU, transparent: true, depthTest: false, depthWrite: false })));
+  const sheet = new THREE.Mesh(quad.geometry, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: QUAD_VERT, fragmentShader: OCEAN_FRAG, uniforms: oceanU, transparent: true, depthTest: false, depthWrite: false })));
   sheet.frustumCulled = false;
   ocean.add(sheet);
   const flat = new THREE.Camera();
