@@ -46,6 +46,14 @@ const STATIONS = [
   ["future", "find:andromeda-collision"],
 ];
 
+// how each chapter's scene is loaded, and where its "more" leads
+const SCENES = {
+  "scene:stars": [() => import("./starscene.js").then((m) => m.playStarScene), "path:birth"],
+  "scene:galaxies": [() => import("./galaxyscene.js").then((m) => m.playGalaxyScene), "path:galaxies"],
+  "scene:sun": [() => import("./sunscene.js").then((m) => m.playSunScene), "view:solar"],
+  "scene:earth": [() => import("./earthscene.js").then((m) => m.playEarthScene), "explore"],
+};
+
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -96,19 +104,32 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
 
   const seen = visited();
   let refresh = () => {};
+  // "Weiter" at the end of a chapter leads straight into the next one; after the last one back to the first screen
+  const onward = (id) => {
+    refresh();
+    const next = STATIONS[STATIONS.findIndex(([s]) => s === id) + 1];
+    if (!next || !SCENES[next[1]]) return;
+    // black in between, until the scene left behind has given its memory back (a phone cannot hold two)
+    const dark = el("div");
+    dark.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#000";
+    document.body.append(dark);
+    setTimeout(() => {
+      const lift = () => requestAnimationFrame(() => requestAnimationFrame(() => dark.remove()));
+      go(...next).then(lift, () => dark.remove());
+    }, 1000);
+  };
   const go = (id, where) => {
     seen.add(id);
     try {
       localStorage.setItem("journey-b", JSON.stringify([...seen]));
     } catch {}
     if (where === "film") return parts.replay.click();
-    if (where === "scene:stars") {
-      // a moving scene over the first screen; the lesson only for who asks for it
-      return import("./starscene.js").then((m) => m.playStarScene({ lang, onNext: refresh, onMore: () => close("path:birth") }));
+    // a moving scene over the first screen; the lesson only for who asks for it
+    const scene = SCENES[where];
+    if (scene) {
+      const [load, more] = scene;
+      return load().then((play) => play({ lang, onNext: () => onward(id), onMore: () => close(more) }));
     }
-    if (where === "scene:sun") return import("./sunscene.js").then((m) => m.playSunScene({ lang, onNext: refresh, onMore: () => close("view:solar") }));
-    if (where === "scene:galaxies") return import("./galaxyscene.js").then((m) => m.playGalaxyScene({ lang, onNext: refresh, onMore: () => close("path:galaxies") }));
-    if (where === "scene:earth") return import("./earthscene.js").then((m) => m.playEarthScene({ lang, onNext: refresh, onMore: () => close("explore") }));
     close(where);
   };
 
