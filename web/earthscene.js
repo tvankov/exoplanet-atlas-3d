@@ -314,7 +314,12 @@ const GLOBE_FRAG = `
     if (uLights > 0.001) {
       vec3 town = texture2D(uNight, uvOf(n)).rgb;
       float t = smoothstep(0.04, 0.45, max(town.r, town.g));
-      lit += vec3(1.0,0.76,0.4)*t*uLights*(1.0 - smoothstep(-0.2,0.12,sun))*2.4;
+      // (they come on one region after the other, outwards from Europe, each with a short flare)
+      float off_ = acos(clamp(dot(n, vec3(0.633,0.766,-0.112)), -1.0, 1.0)) + (noise(n*9.0) - 0.5)*0.35;
+      float front = uLights*3.6 - 0.05;
+      float on = 1.0 - smoothstep(front - 0.22, front, off_);
+      float flare = 1.0 + 2.2*exp(-pow((off_ - front + 0.16)/0.11, 2.0))*(1.0 - smoothstep(0.8, 1.0, uLights));
+      lit += vec3(1.0,0.76,0.4)*t*on*flare*(1.0 - smoothstep(-0.2,0.12,sun))*2.9;
     }
     // the air at the edge
     vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten*0.5);
@@ -1103,7 +1108,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   // the glowing Earth and the body that strikes it are those of the scene "Sonne" (collision.js), with their own rock and lava
   let young = null, body = null;
 
-  const moonU = { uForm: { value: 1 }, uHot: { value: 0 }, uAlpha: { value: 0 }, uL, uMoon: moonMap };
+  const moonLight = new THREE.Vector3(1, 0, 0);
+  const moonU = { uForm: { value: 1 }, uHot: { value: 0 }, uAlpha: { value: 0 }, uL: { value: moonLight }, uMoon: moonMap };
   const moon = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: GLOBE_VERT, fragmentShader: MOON_FRAG, uniforms: moonU, transparent: true })));
   moon.renderOrder = 3;
   let core = null, pieces = [];
@@ -1294,7 +1300,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       const pitch = THREE.MathUtils.clamp(THREE.MathUtils.lerp(pitch0, myPitch, w) + look.pitch, -1.3, 1.3);
       const dist = Math.exp(THREE.MathUtils.lerp(Math.log(d0), Math.log(R * fit * farAt(s)), w));
       at.lerp(earthAt, w);
-      eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(at);
+      const nearer = 1 - 0.14 * smooth(s, 38.5, 45.5); // (at the last we come slowly nearer, to the word)
+      eye.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist * nearer).add(at);
       up.lerp(Y, w).normalize();
       seenFrom.copy(eye);
       rightW.copy(at).sub(eye).cross(up).normalize();
@@ -1326,7 +1333,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       earthU.uStorm.value = stormAt(s);
       earthU.uMap.value = smooth(t, 33.4, 39.6);
       earthU.uGreen.value = smooth(t, 36.5, 41.5);
-      earthU.uLights.value = smooth(t, 40, 43.5);
+      earthU.uLights.value = smooth(t, 39.0, 44.6);
       earth.rotation.y = 3.21 + t * 0.027; // (so that at the end Europe lies before us, in the evening)
       earthU.uHot.value = age > 0 ? smooth(age, 0, 0.25) * Math.exp(-Math.max(0, age - 0.5) * 0.45) : 0;
       earthU.uWave.value = age > 0 && age < 5 ? age : 0;
@@ -1440,6 +1447,18 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       const grey = smooth(t, 13, 16.5), away = t > DIVE_IN + 1 && t < DIVE_OUT - 1;
       const swell = 1 + 0.12 * knock; // (it shudders at every blow)
       moon.visible = grey > 0.001 && !away;
+      // at the end the whole Moon stands in the picture, up on the left, lit from the side of the Sun
+      const last = smooth(t, 36.5, 43);
+      moonLight.copy(sunDir);
+      if (last > 0) {
+        const eyeAt = frame.worldToLocal(q.copy(seenFrom)).normalize();
+        const right = side.copy(rightW).applyQuaternion(back.copy(frame.quaternion).invert()).normalize();
+        const upAt = axisW.crossVectors(eyeAt, right).normalize();
+        const tall = aspect < 1;
+        const spot = from.set(0, 0, 0).addScaledVector(right, tall ? -0.72 : -1.7).addScaledVector(upAt, tall ? 1.55 : 0.82);
+        p.lerp(spot, last);
+        moonLight.lerp(q.copy(seenFrom).sub(centre).normalize().multiplyScalar(0.5).addScaledVector(rightW, 0.85).addScaledVector(upAt.applyQuaternion(frame.quaternion), 0.2).normalize(), last).normalize();
+      }
       moon.position.copy(p);
       moon.scale.setScalar(size * 1.012);
       moon.rotation.y = 1.2 + e * 0.02;
