@@ -217,6 +217,7 @@ export function makeImpacts(rnd, rockGeo, phone, big, worlds, main) {
     attr(g, "position", pos, 3);
     attr(g, "color", col, 3);
     points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, ...glow }));
+    group.userData.stars = group.children.at(-1);
   }
 
   const dummy = new THREE.Object3D(), way = new THREE.Vector3();

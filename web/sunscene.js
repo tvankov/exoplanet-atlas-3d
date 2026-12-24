@@ -1145,7 +1145,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
         rocks.setMatrixAt(i, dummy.matrix);
       });
       rocks.instanceMatrix.needsUpdate = true;
-      lineMat.opacity = 0.2 * smooth(calm, 0.6, 1); // (no tidy orbits yet, only when all has cleared)
+      lineMat.opacity = 0; // (no lines along the orbits)
       impacts.update(live, renderer.domElement.height, story ? 0 : smooth(t, 6.5, 10) * (1 - 0.25 * smooth(t, 21, 26)), placeOf(WORLDS[2], t, mark), WORLDS[2].size * 0.75, eye);
 
       // the camera: one calm journey from the young disk to the Sun, on to Jupiter and Saturn, and home to the Earth
@@ -1249,7 +1249,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
         placeOf(rocky[f.which].w, t, mark);
         dir.copy(eye).sub(mark).normalize().add(f.spot).normalize();
         f.uniforms.uAt.value.copy(mark).addScaledVector(dir, rocky[f.which].w.size * 1.04);
-        if (gone >= 0.5) f.uniforms.uAt.value.set(0, -999, 0);
+        if (gone >= 0.5 || story) f.uniforms.uAt.value.set(0, -999, 0);
       }
 
       const u = volMat.uniforms, e = camera.matrixWorld.elements;
@@ -1268,7 +1268,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       }
       H.value = renderer.domElement.height;
       hero.place(live, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(live, places[5], sized(5, WORLDS[5].size * 1.25), renderer.domElement.height, eye, live, left);
+      giants.update(live, places[5], sized(5, WORLDS[5].size * 1.25), renderer.domElement.height, eye, live, story ? 0 : left); // (in the story nothing bursts any more)
       ignition.update(t, places, camera, renderer.domElement.height);
       if (story) {
         // Jupiter comes to rest: today's planet lays itself over the hot globe; our own globe over the young Earth
@@ -1281,9 +1281,14 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
         hero.settle(done, 0, calm, j.clear ?? 1); // (the young globe is the story's now)
         story.update(sec);
       }
+      // (the story of our planet has its own blows: what still crashed and burst in the young system is not shown in it)
+      if (story) {
+        clumps.group.visible = ignition.group.visible = false;
+        for (const x of impacts.group.children) x.visible = x === impacts.group.userData.stars; // (the far stars stay)
+      }
       renderer.render(sky, camera);
       if (!story) hero.draw(live, camera);
-      ignition.draw(renderer);
+      if (!story) ignition.draw(renderer);
       story?.over(sec);
     }
 
