@@ -948,6 +948,35 @@ const SPRAY_VERT = `
     gl_PointSize = clamp(size*(1.0 + heat)*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 22.0);
     gl_Position = projectionMatrix*mv;
   }`;
+// the scar a lump leaves in the young ground: a ragged pool of melt, cracks and thrown-out streaks, charred about, cooling slowly
+const SCAR_VERT = `varying vec3 vN; void main(){ vN = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }`;
+const SCAR_FRAG = `
+  precision highp float;
+  varying vec3 vN;
+  uniform vec3 uDir;
+  uniform float uSince, uPower, uSeed, uShow;
+  ${NOISE}
+  void main(){
+    float ang = acos(clamp(dot(vN, uDir), -1.0, 1.0));
+    float wide = (0.13 + 0.15*uPower)*(0.45 + 0.55*(1.0 - exp(-uSince*7.0)));
+    if (ang > wide*3.2) discard;
+    vec3 q = vN*7.0 + uSeed;
+    float rough = fbm(q) - 0.47, fine = fbm(vN*23.0 - uSeed);
+    float d = ang/wide + rough*2.3 + (fine - 0.47)*0.9;   // (no edge is round)
+    // streaks of thrown melt: they run outwards, each its own length
+    vec3 a = normalize(cross(uDir, vec3(0.3, 1.0, 0.2))), b = cross(uDir, a), off = vN - uDir*dot(vN, uDir);
+    float round_ = atan(dot(off, b), dot(off, a));
+    float ray = pow(noise(vec3(cos(round_)*6.0, sin(round_)*6.0, uSeed + ang*3.0)), 4.0)*smoothstep(3.0, 0.7, ang/wide)*smoothstep(0.35, 0.7, fine);
+    float pool = smoothstep(1.0, 0.25, d);
+    float crack = pow(1.0 - abs(noise(vN*15.0 + uSeed)*2.0 - 1.0), 9.0)*smoothstep(2.0, 0.5, d);
+    float heat = exp(-uSince*0.75);
+    float crust = smoothstep(0.42, 0.62, fbm(vN*16.0 + uSeed*3.0 + uSince*0.05))*(1.0 - heat); // (a dark skin grows over the melt)
+    vec3 melt = mix(vec3(0.7, 0.09, 0.008), vec3(1.0, 0.45, 0.06), smoothstep(0.15, 0.7, heat*pool + fine - 0.4));
+    melt = mix(melt, vec3(1.35, 1.1, 0.65), smoothstep(0.55, 0.95, heat)*smoothstep(0.7, 0.05, d));
+    vec3 glow = melt*(pool*(1.0 - 0.8*crust) + crack*0.8 + ray*2.2*heat)*(0.35 + 0.9*heat);
+    float dark = max(pool*0.75, smoothstep(2.3, 0.8, d)*0.55)*smoothstep(0.0, 0.15, uSince);
+    gl_FragColor = vec4(glow*uShow, dark*uShow);
+  }`;
 // the fiery trail of a lump that is falling
 const TRAIL_VERT = `
   uniform float uGo, uH, uPower;
@@ -955,14 +984,14 @@ const TRAIL_VERT = `
   attribute vec4 aSeed;
   varying vec3 vC;
   void main(){
-    float back = aSeed.x*aSeed.x, g = uGo - back*0.42;
+    float back = aSeed.x*aSeed.x, g = uGo - back*0.6;
     vec3 jitter = vec3(sin(aSeed.y*91.0), sin(aSeed.z*47.0), sin(aSeed.w*73.0));
-    vec3 p = mix(uFrom, uTo, clamp(g, 0.0, 1.0)) + jitter*(0.012 + 0.11*back)*uPower;
+    vec3 p = mix(uFrom, uTo, clamp(g, 0.0, 1.0)) + jitter*(0.004 + 0.05*back)*uPower;
     vec3 col = mix(vec3(1.5,1.25,0.85), vec3(1.0,0.4,0.05), smoothstep(0.0,0.3,back));
     col = mix(col, vec3(0.4,0.05,0.01), smoothstep(0.3,0.9,back));
     vC = col*step(0.0, g)*step(g, 1.0)*(1.0 - back*0.7);
     vec4 mv = modelViewMatrix*vec4(p, 1.0);
-    float size = (0.02 + 0.07*aSeed.w*aSeed.w)*(1.2 - back*0.6)*(0.5 + uPower*0.7);
+    float size = (0.012 + 0.04*aSeed.w*aSeed.w)*(1.2 - back*0.8)*(0.5 + uPower*0.7);
     gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 30.0);
     gl_Position = projectionMatrix*mv;
   }`;
@@ -1100,8 +1129,13 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   const unhidden = (g) => ((g.mesh.material.depthTest = false), g);
   const strikes = STRIKES.map(([at, power]) => {
     const tu = { uGo: { value: 0 }, uH: splashU.uH, uPower: { value: power }, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() } };
-    const su = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 1.15 }, uPower: { value: 0.75 * power }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
-    return { at, power, dir: null, trail: { points: dots(trailGeo, TRAIL_VERT, tu), u: tu }, spray: { points: dots(sprayGeo, SPRAY_VERT, su), u: su }, head: glowAt(0.5 * power, 0xffcf8a), flash: unhidden(glowAt(1.7 * power, 0xffb060)) };
+    const su = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 1.15 }, uPower: { value: 0.45 * power }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
+    const cu = { uDir: { value: new THREE.Vector3(0, 1, 0) }, uSince: { value: 0 }, uPower: { value: power }, uSeed: { value: at * 7.3 + 30 }, uShow: { value: 0 } };
+    const scar = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: SCAR_VERT, fragmentShader: SCAR_FRAG, uniforms: cu, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+    scar.scale.setScalar(1.006);
+    scar.renderOrder = 5;
+    frame.add(scar);
+    return { at, power, dir: null, scar: { mesh: scar, u: cu }, trail: { points: dots(trailGeo, TRAIL_VERT, tu), u: tu }, spray: { points: dots(sprayGeo, SPRAY_VERT, su), u: su }, head: glowAt(0.24 * power, 0xffcf8a), flash: unhidden(glowAt(0.95 * power, 0xffcf90)) };
   });
 
   // smoke of the fire mountains
@@ -1265,7 +1299,10 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         x.head.mesh.visible = coming;
         x.flash.mesh.visible = since >= 0 && since < 1.6;
         x.spray.points.visible = since > 0 && since < 2.2;
-        if (since <= -FALL || since > 2.4) return;
+        x.scar.mesh.visible = since >= 0 && age < 0.3; // (Theia melts everything anew)
+        x.scar.u.uSince.value = Math.max(0, since);
+        x.scar.u.uShow.value = 1 - smooth(age, 0, 0.3);
+        if (since <= -FALL || !(since <= 2.4 || x.dir === null || x.scar.mesh.visible)) return;
         if (!x.dir) {
           const [, , right_, up_, near] = STRIKES[i];
           const eyeAt = frame.worldToLocal(seenFrom.clone()).normalize();
@@ -1275,19 +1312,15 @@ function makeStory({ renderer, phone, lang, sky, root }) {
           x.trail.u.uTo.value.copy(x.dir).multiplyScalar(1.03);
           x.trail.u.uFrom.value.copy(x.trail.u.uTo.value).addScaledVector(right, Math.sign(right_) * 0.85).addScaledVector(upAt, up_ * 1.1 + 0.6).addScaledVector(eyeAt, 0.5);
           x.spray.u.uDir.value.copy(x.dir);
+          x.scar.u.uDir.value.copy(x.dir);
         }
         const go = 1 + since / FALL;
         x.trail.u.uGo.value = go;
         x.head.mesh.position.lerpVectors(x.trail.u.uFrom.value, x.trail.u.uTo.value, Math.max(0, Math.min(1, go)));
         x.head.u.uShow.value = 1.3 * smooth(go, 0, 0.2);
         x.flash.mesh.position.copy(x.dir).multiplyScalar(1.08);
-        x.flash.u.uShow.value = since >= 0 ? 1.7 * Math.exp(-since * 3.6) * smooth(since, 0, 0.05) : 0;
+        x.flash.u.uShow.value = since >= 0 ? 1.5 * Math.exp(-since * 7) * smooth(since, 0, 0.05) : 0;
         x.spray.u.uSince.value = Math.max(0, since);
-        if (since > 0 && since < 2.4 && age <= 0) {
-          // (the wound in the glowing ground; the wide ring is kept for Theia alone, on small blows it looked like a tyre)
-          young.u.uHit.value.copy(x.dir).applyQuaternion(frame.quaternion);
-          young.u.uWound.value = 0.5 * x.power * Math.exp(-since * 1.3) * smooth(since, 0, 0.08);
-        }
       });
 
       // Theia: the body that struck Jupiter, seen from far off, on a bent path, ever faster, and into the Earth
