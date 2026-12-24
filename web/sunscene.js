@@ -69,6 +69,11 @@ const WORLDS = [
   { r: 3.18, size: 0.118, at: 3.3, map: null, from: 11.8, to: 14.3, kind: 3 },
   { r: 3.66, size: 0.114, at: 0.3, map: null, from: 12.4, to: 14.8, kind: 4 },
 ];
+// How the map draws them (main.js): an orbit is 0.3 * sqrt(distance in AU) from the Sun, a body 0.0077 * sqrt(radius in Earths) and
+// never under 0.008, the Sun 0.08. The scene "Erde" leads over to these, all of it larger by what puts the Earth's orbit where it was.
+const MAP_K = 1.1 / 0.3;
+const TRUE = [[0.387, 0.383], [0.723, 0.949], [1, 1], [1.524, 0.532], [5.2, 11.21], [9.54, 9.45], [19.2, 4.01], [30.06, 3.88]]
+  .map(([au, re]) => ({ orbit: 0.3 * Math.sqrt(au) * MAP_K, size: Math.max(0.008, 0.0077 * Math.sqrt(re)) * MAP_K }));
 // where a planet is on its orbit at the second t
 const angle = (w, t) => w.at + (t * 0.05) / Math.pow(w.r, 1.5);
 const placeOf = (w, t, out) => {
@@ -870,10 +875,12 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
   });
   // the orbits, faintly, when all is done
   const lineMat = keep(new THREE.LineBasicMaterial({ color: 0x7f9ccc, transparent: true, opacity: 0, depthWrite: false }));
+  const orbits = [];
   for (const w of WORLDS) {
     const ring = [];
     for (let i = 0; i <= 160; i++) ring.push(new THREE.Vector3(Math.cos((i / 160) * 6.2832) * w.r, 0, Math.sin((i / 160) * 6.2832) * w.r));
-    sky.add(new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(ring)), lineMat));
+    orbits.push(new THREE.Line(keep(new THREE.BufferGeometry().setFromPoints(ring)), lineMat));
+    sky.add(orbits.at(-1));
   }
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 300);
@@ -1078,11 +1085,18 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       for (const x of worlds) {
         const { w, mesh, uniforms } = x;
         placeOf(w, t, mesh.position);
+        const i = WORLDS.indexOf(w), to = story ? smooth(sec, 3.2, 8.5) : 0;
+        if (story) {
+          const out_ = THREE.MathUtils.lerp(1, TRUE[i].orbit / w.r, to);
+          mesh.position.multiplyScalar(out_);
+          orbits[i].scale.setScalar(out_);
+        }
         const form = 1; // (there, at full size: nothing is blown up)
         uniforms.uForm.value = w.rocky && !uniforms.uLook.value ? 0.45 : 1; // (round; only the Earth is still gathering)
         uniforms.uDone.value = w.rocky ? 1 : 0;
         places[WORLDS.indexOf(w)].copy(mesh.position);
         mesh.scale.setScalar((clumps.radius(w, live) / w.size) * (w.rocky ? 1.25 : 1.15) * form);
+        if (story) mesh.scale.multiplyScalar(Math.pow(TRUE[i].size / (w.size * (w.rocky ? 1.25 : 1.15)), to));
         uniforms.uHeat.value = w.rocky ? 1 : 0;
         mesh.visible = form > 0.001;
         mesh.rotation.y = live * (x.air ? 0.12 : 0.35) + w.at;
@@ -1140,7 +1154,11 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       placeOf(WORLDS[2], t, earthAt);
       const half_ = half * aspect;
       const narrow = Math.min(half_, half * 0.6); // (on a wide screen it is the height that counts)
-      const size = WORLDS[2].size, globe = size * 1.25, RJ = WORLDS[4].size * 1.25;
+      const size = WORLDS[2].size;
+      // (in the story the globes, too, come to the sizes of the map; the camera goes by the globe, so our planet stays as large to the eye)
+      const toMap = story ? smooth(sec, 3.2, 8.5) : 0;
+      const sized = (i, r) => r * Math.pow(TRUE[i].size / r, toMap);
+      const globe = sized(2, size * 1.25), RJ = sized(4, WORLDS[4].size * 1.25);
       // how far off each thing is seen
       const atSun = 0.3 / (narrow * 0.56), atJ = RJ / (narrow * 0.7), atS = (WORLDS[5].size * 2.5) / narrow, atE = globe / (narrow * 0.66);
       const farAt = curve([[3, Math.log(all * 9)], [4.6, Math.log(all * 3.4)], [6.4, Math.log(all * 1.25)], [9.6, Math.log(atSun * 1.08)], [11.4, Math.log(atSun * 0.96)], [15, Math.log(atJ * 1.12)], [18.5, Math.log(atJ)], [21.5, Math.log(atJ * 0.93)], [25.5, Math.log(atS)], [27.6, Math.log(atS * 0.95)], [30, Math.log(atS * 0.95)]]); // (from there on the flight has it)
@@ -1250,7 +1268,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
       }
       H.value = renderer.domElement.height;
       hero.place(live, places[4], RJ, places[2], globe, camera, sun.position);
-      giants.update(live, places[5], WORLDS[5].size * 1.25, renderer.domElement.height, eye, live, left);
+      giants.update(live, places[5], sized(5, WORLDS[5].size * 1.25), renderer.domElement.height, eye, live, left);
       ignition.update(t, places, camera, renderer.domElement.height);
       if (story) {
         // Jupiter comes to rest: today's planet lays itself over the hot globe; our own globe over the young Earth
