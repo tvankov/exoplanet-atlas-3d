@@ -231,7 +231,7 @@ const GLOBE_VERT = `
 const GLOBE_FRAG = `
   precision highp float;
   varying vec3 vObj, vN, vPos;
-  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha, uDusk, uDawn;
+  uniform float uT, uMolten, uSea, uMap, uGreen, uCloud, uStorm, uLights, uSeed, uHot, uWave, uAlpha;
   varying vec3 vSunO;
   uniform vec3 uL, uHit;
   uniform sampler2D uDay, uNight, uSky;
@@ -245,7 +245,7 @@ const GLOBE_FRAG = `
     float h = fbm(q + fbm(q*1.7)*0.9);                 // the lie of the land
     float fine = fbm(n*13.0 + uSeed);
     // bare rock: black and wrinkled, lit from the side
-    float early_ = 1.0 - smoothstep(0.0, 0.3, uMap);
+    float early_ = 1.0 - uMap;
     float side = dot(N, normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])));   // (-1: the left edge as we see it)
     float relief = (fine - fbm(normalize(n + vSunO*0.012)*13.0 + uSeed))*3.2;
     vec3 rock = mix(vec3(0.022,0.019,0.019), vec3(0.15,0.105,0.072), smoothstep(0.34,0.72,h*0.6+fine*0.5));
@@ -261,13 +261,13 @@ const GLOBE_FRAG = `
     float wet = water;
     // the Earth of today: its lands come in warped and drift to where they are
     if (uMap > 0.001) {
-      vec3 m = n; // (no warping: the change happens under closed clouds)
+      vec3 m = n; // (no warping: the two pictures are laid over one another)
       vec3 photo = texture2D(uDay, uvOf(m)).rgb;
       float sea = smoothstep(0.0, 0.08, photo.b - max(photo.r, photo.g*0.9));
       float lum = dot(photo, vec3(0.3,0.55,0.15));
       vec3 bare = vec3(1.15,0.86,0.6)*lum;
       photo = mix(mix(bare, photo, uGreen), photo, sea);
-      float show = smoothstep(0.0, 0.3, uMap);
+      float show = uMap; // (slowly: the young sea and its islands fade out, today's lands fade in)
       col = mix(col, photo*1.08, show);
       wet = mix(wet, sea, show);
     }
@@ -319,15 +319,6 @@ const GLOBE_FRAG = `
     // the air at the edge
     vec3 air = mix(vec3(0.35,0.6,1.0), vec3(1.0,0.42,0.12), uMolten*0.5);
     lit += air*pow(1.0-facing, 3.0)*(1.0 + 0.5*early_*smoothstep(-0.2,0.5,sun))*(0.15 + 0.85*max(smoothstep(-0.3,0.4,sun), uMolten*0.7));
-    // the shadow of the night runs over the whole face, and the morning follows it with a golden edge
-    if (uDusk > 0.001) {
-      float x = side + (noise(n*5.0) - 0.5)*0.12;
-      float night = 1.0 - smoothstep(-0.3, 0.3, x - (uDusk*2.8 - 1.4));
-      float morning = 1.0 - smoothstep(-0.3, 0.3, x - (uDawn*2.8 - 1.4));
-      lit = mix(lit, lit*0.09, night*(1.0 - morning));
-      float edge = exp(-pow((x - (uDawn*2.8 - 1.4))/0.13, 2.0))*smoothstep(0.0, 0.12, uDawn)*(1.0 - smoothstep(0.85, 1.0, uDawn));
-      lit += vec3(1.3,0.62,0.2)*edge*(0.22 + 0.9*pow(1.0 - facing, 2.0));
-    }
     gl_FragColor = vec4(lit, uAlpha);
   }`;
 
@@ -1082,7 +1073,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     renderer.render(sheet, new THREE.Camera());
     renderer.setRenderTarget(before);
   }
-  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uDusk: { value: 0 }, uDawn: { value: 0 }, uC: { value: cloudMap.texture }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
+  const globe = (values) => ({ uT: { value: 0 }, uMolten: { value: 1 }, uSea: { value: 0 }, uMap: { value: 0 }, uGreen: { value: 0 }, uCloud: { value: 0 }, uStorm: { value: 0 }, uLights: { value: 0 }, uSeed: { value: 0 }, uHot: { value: 0 }, uWave: { value: 0 }, uAlpha: { value: 1 }, uC: { value: cloudMap.texture }, uHit: { value: new THREE.Vector3(0, 1, 0) }, uL, ...maps, ...values });
   const globeMat = (uniforms, octaves, extra) => keep(new THREE.ShaderMaterial({ defines: { OCT: octaves }, vertexShader: GLOBE_VERT, fragmentShader: GLOBE_FRAG, uniforms, ...extra }));
   const ball = keep(new THREE.SphereGeometry(1, phone ? 96 : 144, phone ? 64 : 96));
 
@@ -1333,8 +1324,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       earthU.uSea.value = seaAt(s);
       earthU.uCloud.value = cloudAt(s);
       earthU.uStorm.value = stormAt(s);
-      earthU.uMap.value = smooth(t, 35.2, 35.6);
-      earthU.uGreen.value = smooth(t, 35.5, 40);
+      earthU.uMap.value = smooth(t, 33.4, 39.6);
+      earthU.uGreen.value = smooth(t, 36.5, 41.5);
       earthU.uLights.value = smooth(t, 40, 43.5);
       earth.rotation.y = 3.21 + t * 0.027; // (so that at the end Europe lies before us, in the evening)
       earthU.uHot.value = age > 0 ? smooth(age, 0, 0.25) * Math.exp(-Math.max(0, age - 0.5) * 0.45) : 0;
@@ -1344,11 +1335,6 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       // the weather of the young world
       sky_.uT.value = e;
       sky_.uCover.value = cloudAt(s);
-      // night falls over the young world, and with the next sunrise it is today's
-      const dusk = smooth(t, 33.8, 35.2), dawn = smooth(t, 34.9, 37.6); // (the morning follows close, so the dark is only a breath)
-      earthU.uDusk.value = dusk;
-      earthU.uDawn.value = dawn;
-      haloU.uShow.value *= 1 - 0.85 * dusk * (1 - dawn);
       sky_.uStorm.value = stormAt(s);
       sky_.uGlow.value = moltenAt(s);
       sky_.uShow.value = smooth(t, 11.4, 13.4) * (1 - smooth(t, 33.0, 34.2));
