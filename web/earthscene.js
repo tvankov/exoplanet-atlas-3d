@@ -514,9 +514,10 @@ const SEA_FRAG = `
     if (l > 2.0 || alpha <= 0.0) return;
     float edge = 1.0 - smoothstep(0.94, 1.04, l);
     float rim = pow(clamp(l,0.0,1.0), 5.0);
-    col = mix(col, col*0.82 + tint*0.1, edge*alpha*0.7);
-    col += tint*(rim*0.85*edge + exp(-abs(l-1.0)*9.0)*0.2)*alpha;
-    col += vec3(0.95,0.98,1.0)*exp(-dot(d/r - vec2(0.32,0.42), d/r - vec2(0.32,0.42))*28.0)*alpha*0.95;
+    float lit = 0.18 + 0.82*pow(clamp(dot(d/(l*r + 1e-5), vec2(0.3,0.95))*0.5 + 0.5, 0.0, 1.0), 2.0);
+    col = mix(col, col*0.78 + tint*0.07, edge*alpha*0.75);
+    col += tint*(rim*0.6*edge*lit + exp(-abs(l-1.0)*7.0)*0.07)*alpha;
+    col += vec3(0.95,0.98,1.0)*exp(-dot(d/r - vec2(0.32,0.46), d/r - vec2(0.32,0.46))*55.0)*alpha*0.7;
     col += vec3(1.0,0.82,0.55)*exp(-dot(d/r + vec2(0.3,0.45), d/r + vec2(0.3,0.45))*14.0)*alpha*0.3;
   }
   // (sharp ridges and deep folds)
@@ -532,6 +533,8 @@ const SEA_FRAG = `
     float deep = top - Q.y;
     c += vec3(0.2,0.42,0.52)*exp(-deep/0.018)*(0.35 + 0.65*fine);          // the edge that catches the light
     c *= 1.0 - 0.45*smoothstep(0.05, 0.4, deep);
+    float web = 1.0 - abs(noise(vec3(Q*21.0 + h*0.8 + vec2(uT*0.21, 0.0), uT*0.55))*2.0 - 1.0);
+    c += vec3(0.1,0.24,0.27)*pow(web, 9.0)*exp(-deep/0.11)*(1.0 - haze);   // (dancing lines of light)
     float crack = pow(1.0 - abs(noise(vec3(g*3.4 + h*2.0, 3.0))*2.0 - 1.0), 30.0)*smoothstep(0.62, 0.82, noise(vec3(g*0.9, 9.0)))*smoothstep(0.6, 0.15, vUv.x);
     c += vec3(1.1,0.4,0.06)*crack*warm*(0.7 + 0.3*sin(uT*1.3 + h*20.0));
     col = mix(col, mix(c, col, haze), inside);
@@ -579,14 +582,15 @@ const SEA_FRAG = `
       float base = mix(0.6 - 0.14*tall2, 0.02 + 0.08*tall2, smoothstep(0.04, 0.72 + 0.28*tall2, x)) + (fbm(vec3(x*uAspect*4.0, 2.0, 0.0)) - 0.45)*0.1 + (fbm(vec3(x*uAspect*9.0, 5.0, 0.0)) - 0.45)*0.09 + (0.15 - 0.03*f)*(1.0 - 0.4*tall2);
       vec2 mouth = at_(x, base);
       vec2 d = Q - mouth;
-      col += vec3(1.5,0.55,0.08)*exp(-dot(d*vec2(1.0,1.6), d*vec2(1.0,1.6))/(0.00075*S))*(0.75 + 0.25*noise(vec3(uT*5.0, f, 0.0)));
-      if (d.y > -0.01 && d.y < 0.46) {
+      col += vec3(0.85,0.3,0.05)*exp(-dot(d*vec2(1.0,2.2), d*vec2(1.0,2.2))/(0.00022*S))*(0.75 + 0.25*noise(vec3(uT*3.0, f, 0.0)));
+      if (d.y > -0.01 && d.y < 0.52 && abs(d.x) < 0.05 + d.y*0.62) {
         float wide = 0.014*S + d.y*0.17*S;
         float bend = (noise(vec3(d.y*7.0 - uT*0.8, f*9.0, 0.0)) - 0.5)*d.y*0.45;
         float body = exp(-pow((d.x - bend - d.y*0.06)/wide, 2.0));
-        float puff = fbm(vec3(d.x*22.0, d.y*15.0 - uT*1.6, f*7.0 + uT*0.2));
-        float smoke = clamp(body*smoothstep(0.22, 0.66, puff)*1.6, 0.0, 1.0)*smoothstep(0.45, 0.08, d.y)*smoothstep(-0.01, 0.02, d.y);
-        col = mix(col, mix(vec3(1.15,0.55,0.12), vec3(0.42,0.56,0.64)*(0.55 + 0.9*puff), smoothstep(0.0, 0.12, d.y)), smoke*0.9);
+        float puff = fbm(vec3(d.x*24.0, d.y*17.0 - uT*1.3, f*7.0 + uT*0.2))*0.72 + noise(vec3(d.x*63.0, d.y*44.0 - uT*3.2, f*3.0))*0.28;
+        float smoke = clamp(body*smoothstep(0.24, 0.62, puff)*1.9, 0.0, 1.0)*smoothstep(0.52, 0.12, d.y)*smoothstep(-0.01, 0.02, d.y);
+        vec3 soot = vec3(0.008,0.012,0.017) + vec3(0.1,0.17,0.2)*pow(smoothstep(0.42, 0.75, puff), 2.0)*(0.25 + d.y*1.6); // (the tops of the clouds catch the light)
+        col = mix(col, mix(vec3(0.3,0.12,0.04), soot, smoothstep(0.0, 0.07, d.y)), smoke*0.92);
       }
     }
     // specks and bubbles
@@ -596,7 +600,7 @@ const SEA_FRAG = `
       vec2 c = floor(g), d = fract(g) - 0.5;
       float r = hash(vec3(c, f));
       float l = length(d - (r-0.92)*3.0);
-      col += vec3(0.55,0.8,0.85)*step(0.86,r)*(smoothstep(0.11,0.0,l)*0.28 + exp(-abs(l - 0.14)*40.0)*0.16*step(0.95,r));
+      col += vec3(0.5,0.7,0.74)*step(0.8,r)*smoothstep(0.05 + 0.2*step(1.5,f)*r*r, 0.0, l)*(0.3 - 0.11*f);
     }
     // molecules: atoms that find each other, one after the other
     for (int m=0; m<4; m++) {
@@ -670,21 +674,24 @@ const SEA_FRAG = `
       float e = length(vec2(max(abs(l.x) - len*0.45, 0.0), l.y*(1.0 + 0.25*l.x/len)*len*0.55/wid)) - len*0.55;
       e *= wid/(len*0.55);
       float body = smoothstep(0.003, -0.003, e);
-      float grains = fbm(vec3(l/wid*3.2, k + uT*0.15));
-      vec3 inner = mix(vec3(0.02,0.16,0.19), vec3(0.55,0.62,0.2), smoothstep(0.42, 0.68, grains));
-      inner += vec3(1.0,0.66,0.15)*smoothstep(0.66, 0.8, grains);
-      col = mix(col, inner, body*g*0.72*smoothstep(0.0, -wid*0.35, e));
-      col += vec3(0.65,0.95,0.95)*(exp(-abs(e)/(wid*0.09 + 0.001))*0.75 + exp(-max(e,0.0)/(wid*0.5))*0.1)*g;
+      float grains = fbm(vec3(l/wid*3.2, k + uT*0.15)), speck = noise(vec3(l/wid*11.0, k*3.0));
+      float round_ = sqrt(clamp(-e/wid, 0.0, 1.0));              // (how thick the body is here)
+      float up = clamp(dot(d/(length(d) + 1e-5), vec2(0.25,0.97))*0.5 + 0.5, 0.0, 1.0);
+      vec3 inner = mix(vec3(0.05,0.17,0.18), vec3(0.3,0.42,0.3), smoothstep(0.38, 0.72, grains));
+      inner += vec3(0.42,0.36,0.17)*smoothstep(0.66, 0.86, grains) + (speck - 0.5)*0.14;
+      inner *= 0.45 + 1.0*up*up + 0.25*(1.0 - round_);          // (lit from above, the thin edge lets light through)
+      col = mix(col, inner, body*g*(0.42 + 0.48*round_));
+      col += vec3(0.5,0.78,0.8)*(exp(-abs(e)/(wid*0.17 + 0.001))*(0.08 + 0.36*up*up) + exp(-max(e,0.0)/(wid*0.6))*0.05)*g;
       if (i < 4 && e > 0.0) {   // hairs
         float around = atan(l.y/wid, l.x/len);
         float hair = smoothstep(0.82, 1.0, sin(around*46.0 + sin(e/len*26.0 + uT*3.0 + k)*1.3 + noise(vec3(around*9.0, k, 0.0))*4.0));
-        col += vec3(0.6,0.9,0.9)*hair*exp(-e/(wid*0.42))*0.55*g;
+        col += vec3(0.5,0.75,0.76)*hair*exp(-e/(wid*0.3))*0.26*g*(0.4 + up);
         if (i == 0) {           // and a tail that beats
           float x = l.x - len;
           if (x > 0.0 && x < len*1.3) for (int t=0; t<3; t++) {
             float ft = float(t) - 1.0;
             float y = sin(x/len*5.0 - uT*4.0 + ft*2.0)*wid*0.3*(x/len) + ft*x*0.35;
-            col += vec3(0.6,0.9,0.9)*exp(-abs(l.y - y)/0.0016)*0.5*g*(1.0 - x/(len*1.3));
+            col += vec3(0.5,0.75,0.76)*exp(-abs(l.y - y)/0.0013)*0.28*g*(1.0 - x/(len*1.3));
           }
         }
       }
@@ -1455,7 +1462,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         const right = side.copy(rightW).applyQuaternion(back.copy(frame.quaternion).invert()).normalize();
         const upAt = axisW.crossVectors(eyeAt, right).normalize();
         const tall = aspect < 1;
-        const spot = from.set(0, 0, 0).addScaledVector(right, tall ? -0.72 : -1.7).addScaledVector(upAt, tall ? 1.55 : 0.82);
+        const spot = from.set(0, 0, 0).addScaledVector(right, tall ? -0.56 : -1.7).addScaledVector(upAt, tall ? 1.37 : 0.82);
         p.lerp(spot, last);
         moonLight.lerp(q.copy(seenFrom).sub(centre).normalize().multiplyScalar(0.5).addScaledVector(rightW, 0.85).addScaledVector(upAt.applyQuaternion(frame.quaternion), 0.2).normalize(), last).normalize();
       }
