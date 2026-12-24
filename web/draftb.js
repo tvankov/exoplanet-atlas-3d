@@ -14,7 +14,7 @@ const TEXT = {
       galaxies: ["Galaxien", "Weiter: die Galaxien"],
       sun: ["Sonne", "Weiter: die Sonne"],
       earth: ["Erde", "Weiter: die Erde"],
-      future: ["Zukunft", "Ausblick: ein Galaxien-Crash?"],
+      future: ["Zukunft", "Weiter: die Zukunft"],
     },
     items: { explore: "Entdecken", learn: "Lernen", sims: "Simulationen", self: "Ich im Universum", film: "Intro nochmal ansehen", music: "Musik", credits: "Bildnachweise" },
   },
@@ -30,20 +30,20 @@ const TEXT = {
       galaxies: ["Galaxies", "Next: the galaxies"],
       sun: ["Sun", "Next: the Sun"],
       earth: ["Earth", "Next: the Earth"],
-      future: ["Future", "Outlook: a galaxy collision?"],
+      future: ["Future", "Next: the future"],
     },
     items: { explore: "Discover", learn: "Learn", sims: "Simulations", self: "Me in the universe", film: "Watch the intro again", music: "Music", credits: "Image credits" },
   },
 };
 
-// in the order in which they happened; the future stands apart
+// in the order in which they happened, and at the end what is still to come
 const STATIONS = [
   ["bang", "film"],
   ["stars", "scene:stars"],
   ["galaxies", "scene:galaxies"],
   ["sun", "scene:sun"],
   ["earth", "scene:earth"],
-  ["future", "find:andromeda-collision"],
+  ["future", "scene:future"],
 ];
 
 // how each chapter's scene is loaded, and where its "more" leads
@@ -52,6 +52,7 @@ const SCENES = {
   "scene:galaxies": [() => import("./galaxyscene.js").then((m) => m.playGalaxyScene), "path:galaxies"],
   "scene:sun": [() => import("./sunscene.js").then((m) => m.playSunScene), "view:solar"],
   "scene:earth": [() => import("./earthscene.js").then((m) => m.playEarthScene), "explore"],
+  "scene:future": [() => import("./futurescene.js").then((m) => m.playFutureScene), "path:life"],
 };
 
 const el = (tag, cls, text) => {
@@ -138,7 +139,7 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
   const strip = el("nav", "b-strip");
   const marks = new Map();
   for (const [id, where] of STATIONS) {
-    const s = button(`b-station${id === "future" ? " b-future" : ""}`, tx.stations[id][0]);
+    const s = button("b-station", tx.stations[id][0]);
     s.addEventListener("click", () => go(id, where));
     marks.set(id, s);
     strip.append(s);
