@@ -127,7 +127,11 @@ const VOLUME_FRAG = `
     float open_ = smoothstep(6.5, 11.0, uT);
     return d * smoothstep(mix(0.035, 0.16, open_), mix(0.11, 0.42, open_), length(p));
   }
+  // the light of a star like the Sun: the same light and shade as the blue one, turned yellow-white
+  uniform float uWarm;
+  vec3 tint(vec3 c, float w) { return mix(c, vec3(c.b, mix(c.g, c.b, 0.7), mix(c.g, c.b, 0.12)), w); }
   void main() {
+    float warm = uWarm * smoothstep(7.5, 11.5, uT);
     vec2 ndc = (vUv - uStar) * 2.0;
     vec3 rd = normalize(uFwd + uRight * ndc.x * uLens.x + uUp * ndc.y * uLens.y);
     vec3 col = vec3(0.0);
@@ -139,6 +143,7 @@ const VOLUME_FRAG = `
     float ball = smoothstep(0.7, 1.5, since);
     float jet = smoothstep(10.2, 12.0, uT) * (1.0 - smoothstep(0.0, 1.2, since));
     vec3 starlight = mix(vec3(0.45, 0.4, 1.0), vec3(0.62, 0.85, 1.0), born) * born * (0.55 + 1.5 * on);
+    starlight = tint(starlight, warm);
     float beat = 1.0 + 0.09 * sin(uT * (2.5 + born * 4.0)) * (1.0 - on);
     float size = (0.02 + 0.03 * born) * beat;
 
@@ -180,7 +185,7 @@ const VOLUME_FRAG = `
             heat = mix(heat, vec3(0.8, 0.92, 1.15), on);
             float tone = max(0.0, mix(0.55, 1.15, on) + (churn - 0.5) * mix(3.2, 2.3, on) + 1.6 * exp(-r / (Rs * 0.55)) * (1.0 - on));
             heat = mix(heat, vec3(1.0, 0.97, 0.95), exp(-r * r / (Rs * Rs * 0.3)) * (1.0 - on));
-            vec3 glowing = heat * tone * mix(1.0 + gather * 0.7, 0.34 + 0.85 * pow(limb, 0.6), on);
+            vec3 glowing = tint(heat, warm) * tone * mix(1.0 + gather * 0.7, 0.34 + 0.85 * pow(limb, 0.6), on);
             float a = 1.0 - exp(-body * st * mix(14.0, 90.0, calm));
             col += T * a * glowing;
             T *= 1.0 - a;
@@ -191,10 +196,10 @@ const VOLUME_FRAG = `
           float long_ = 0.35 + 2.4 * smoothstep(0.32, 0.72, noise(p / r * 2.4 + 31.0)); // (short on one side, long on another)
           float tongue = noise(p / r * 5.5 + vec3(0.0, uT * 0.25, r * 5.0 - uT * 1.4));
           float fine_ = noise(p / r * 13.0 + vec3(r * 9.0 - uT * 2.2));
-          col += T * vec3(0.45, 0.7, 1.0) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / (0.075 * long_)) * (1.0 - smoothstep(0.62, 0.8, r)) * st * 34.0 * on * (1.0 - ball);
+          col += T * tint(vec3(0.45, 0.7, 1.0), warm) * (pow(tongue, 4.0) * 1.3 + pow(fine_, 5.0)) * exp(-(r - Rs) / (0.075 * long_)) * (1.0 - smoothstep(0.62, 0.8, r)) * st * 34.0 * on * (1.0 - ball);
         }
         // the heart that begins to glow where the gas gathers
-        col += T * mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)) * exp(-r / 0.085) * st * 5.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
+        col += T * tint(mix(vec3(0.25, 0.5, 1.0), vec3(0.85, 0.95, 1.0), exp(-r / 0.05)), warm) * exp(-r / 0.085) * st * 5.0 * smoothstep(4.0, 8.5, uT) * (1.0 - smoothstep(10.0, 13.0, uT));
         // the glow round the star shines through thin gas and is hidden by thick
         col += T * starlight * exp(-r / size) * st * 5.0 * born * (1.0 - ball);
         if (jet > 0.001) {
@@ -205,7 +210,7 @@ const VOLUME_FRAG = `
           float near = exp(-dot(axis, axis) / (wide * wide));
           if (near > 0.01 && h < reach) {
             float knot = noise(vec3(p.x * 16.0, h * 13.0 - uT * 6.5, p.z * 16.0));
-            col += T * mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
+            col += T * tint(mix(vec3(0.8, 0.92, 1.0), vec3(0.12, 0.3, 1.0), smoothstep(0.05, 0.75, h)), warm) * near * knot * knot * smoothstep(reach, reach * 0.3, h) * smoothstep(0.03, 0.1, h) * jet * st * 34.0;
           }
         }
         float hue;
@@ -220,9 +225,9 @@ const VOLUME_FRAG = `
           float near = born / (0.45 + r * r * 7.0);
           float flatn_ = smoothstep(8.0, 12.0, uT);
           vec3 lit = own * (mix(0.6, 0.14, flatn_) + mix(1.3, 2.8, flatn_) * shade * shade) * (1.0 + 0.9 * smoothstep(9.0, 13.0, uT) * (1.0 - on)) + starlight * near * shade * 2.6;
-          lit += mix(vec3(0.2, 0.45, 1.0), vec3(0.8, 0.93, 1.0), exp(-r * r * 30.0)) * exp(-r * r * 9.0) * 3.2 * born * (1.0 - smoothstep(8.5, 12.0, uT)); // (a glowing heart in the densest part)
+          lit += tint(mix(vec3(0.2, 0.45, 1.0), vec3(0.8, 0.93, 1.0), exp(-r * r * 30.0)), warm) * exp(-r * r * 9.0) * 3.2 * born * (1.0 - smoothstep(8.5, 12.0, uT)); // (a glowing heart in the densest part)
           lit += vec3(0.45, 0.8, 1.0) * pow(shade, 6.0) * 0.3 * (1.0 - born); // (lit edges)
-          lit = mix(lit, vec3(0.75, 0.9, 1.0) * (0.4 + shade), min(near * near * 0.55, 0.85));
+          lit = mix(lit, tint(vec3(0.75, 0.9, 1.0), warm) * (0.4 + shade), min(near * near * 0.55, 0.85));
           float a = 1.0 - exp(-d * st * 14.0);
           col += T * a * lit * smoothstep(0.0, 1.6, uT);
           T *= 1.0 - a;
@@ -251,7 +256,7 @@ const VOLUME_FRAG = `
         float place = smoothstep(0.52, 0.74, noise(d3 * 4.0 + 61.0));
         float flame = noise(d3 * 15.0 + vec3(0.0, out_ * 22.0 - uT * 0.9, 0.0)) * 0.7 + noise(d3 * 31.0 + vec3(out_ * 30.0 - uT * 1.3)) * 0.3;
         wreath += vec3(0.55, 0.78, 1.0) * pow(flame, 3.0) * place * exp(-out_ / 0.028) * 3.2;
-        col += wreath * ball * smoothstep(RS * 0.96, RS * 1.01, away);
+        col += tint(wreath, warm) * ball * smoothstep(RS * 0.96, RS * 1.01, away);
       }
       if (away < RS * 1.01) {
         vec3 n = normalize(uEye + rd * (-b - sqrt(max(RS * RS - away * away, 0.0))));
@@ -270,7 +275,7 @@ const VOLUME_FRAG = `
         surf *= 0.55 + tone * 1.35;
         surf += vec3(0.45, 0.75, 1.0) * pow(1.0 - facing, 2.5) * 1.3;
         surf = mix(vec3(0.75, 0.88, 1.0) * (1.2 + pow(facing, 0.5)), surf, smoothstep(1.0, 3.0, since)); // (it comes out of the glare white and cools to blue)
-        col = mix(col, surf, ball * (1.0 - smoothstep(RS * 0.985, RS * 1.008, away)));
+        col = mix(col, tint(surf, warm), ball * (1.0 - smoothstep(RS * 0.985, RS * 1.008, away)));
       }
     }
     // the shock front: it races outward and out of the picture. A sharp bright rim ahead, knots and fingers of gas behind it, then darkness
@@ -418,6 +423,9 @@ const SHOW_FRAG = `
     for (int k = 0; k < 5; k++) { v += a * noise(p); p = mat2(1.62, 1.18, -1.18, 1.62) * p + 7.3; a *= 0.52; }
     return v;
   }
+  // the light of a star like the Sun: the same light and shade as the blue one, turned yellow-white
+  uniform float uWarm;
+  vec3 tint(vec3 c, float w) { return mix(c, vec3(c.b, mix(c.g, c.b, 0.7), mix(c.g, c.b, 0.12)), w); }
   void main() {
     vec2 q = (vUv - uStar) * vec2(uAspect, 1.0);
     float r = length(q);
@@ -435,10 +443,10 @@ const SHOW_FRAG = `
       float fine = fbm(dir * 15.0 - r * 21.0 + uT * 1.6);
       float R = 0.036;
       float long_ = 0.3 + 2.9 * smoothstep(0.3, 0.75, noise(dir * 2.4 + vec2(uRound * 1.5, 4.0)));
-      col += vec3(0.4, 0.66, 1.0) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / ((0.02 + 0.04 * grow) * long_)) * smoothstep(R * 0.7, R * 1.2, r) * on;
-      col += vec3(0.85, 0.93, 1.0) * pow(fine, 4.0) * 0.9 * exp(-max(r - R, 0.0) / ((0.01 + 0.018 * grow) * long_)) * smoothstep(R * 0.7, R * 1.1, r) * on;
+      col += tint(vec3(0.4, 0.66, 1.0), uWarm) * pow(flow, 3.0) * 1.7 * exp(-max(r - R, 0.0) / ((0.02 + 0.04 * grow) * long_)) * smoothstep(R * 0.7, R * 1.2, r) * on;
+      col += tint(vec3(0.85, 0.93, 1.0), uWarm) * pow(fine, 4.0) * 0.9 * exp(-max(r - R, 0.0) / ((0.01 + 0.018 * grow) * long_)) * smoothstep(R * 0.7, R * 1.1, r) * on;
       col += vec3(1.0, 0.99, 0.97) * exp(-pow(r / (R * 0.8), 2.0)) * 0.3 * on;
-      col += vec3(0.86, 0.93, 1.0) * exp(-since * 3.0) * on * (0.2 + 1.2 * exp(-r / 0.11));
+      col += tint(vec3(0.86, 0.93, 1.0), uWarm) * exp(-since * 3.0) * on * (0.2 + 1.2 * exp(-r / 0.11));
     }
     if (since > 0.0) {
       vec3 spill = vec3(0.0);
@@ -448,7 +456,7 @@ const SHOW_FRAG = `
         spill += max(texture2D(uVol, vUv + vec2(cos(a) / uAspect, sin(a)) * far_).rgb - 0.3, 0.0);
       }
       col += spill / 24.0 * 0.5 * on * exp(-since * 0.9);
-      col += vec3(0.75, 0.86, 1.0) * smoothstep(0.0, 0.07, since) * exp(-since * 3.2) * (0.06 + 1.6 * exp(-r * r / 0.018));
+      col += tint(vec3(0.75, 0.86, 1.0), uWarm) * smoothstep(0.0, 0.07, since) * exp(-since * 3.2) * (0.06 + 1.6 * exp(-r * r / 0.018));
     }
     // bright places keep their colour instead of burning out
     float m = max(max(col.r, col.g), col.b);
@@ -605,9 +613,9 @@ export function playStarScene({ lang, onNext, onMore }) {
   const T = { value: 0 };
   const star = { value: new THREE.Vector2(0.5, 0.57) };
   const vec = () => ({ value: new THREE.Vector3() });
-  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const volMat = new THREE.ShaderMaterial({ defines: { STEPS: phone ? 74 : 100 }, vertexShader: QUAD_VERT, fragmentShader: VOLUME_FRAG.replace(/IGN/g, IGNITE.toFixed(1)), uniforms: { uT: T, uEye: vec(), uRight: vec(), uUp: vec(), uFwd: vec(), uWarm: { value: 1 }, uStar: star, uLens: { value: new THREE.Vector2() }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
-  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: SHOW_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uRound: { value: 0 }, uStar: star, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
+  const showMat = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: SHOW_FRAG, uniforms: { uT: T, uAspect: { value: 1 }, uRound: { value: 0 }, uWarm: { value: 1 }, uStar: star, uVol: { value: target.texture }, uNoise: { value: noiseTex } }, depthTest: false, depthWrite: false });
   const geo = new THREE.PlaneGeometry(2, 2);
   const quad = new THREE.Mesh(geo, volMat);
   quad.frustumCulled = false;
