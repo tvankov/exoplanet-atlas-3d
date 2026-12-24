@@ -44,7 +44,7 @@ const TEXT = {
 };
 const SHOTS = [0, 10, 20, 29, 38]; // when each picture begins
 const END_AT = 46; // the buttons come
-const WORD_AT = [[1.2, 8.8], [11, 18.6], [21, 27.6], [30.2, 36.6], [40, 45.4]];
+const WORD_AT = [[1.2, 8.8], [11, 18.6], [21, 27.6], [32.8, 37], [40, 45.4]];
 
 const FRAG = `
   precision highp float;
@@ -328,6 +328,42 @@ const FRAG = `
     }
     earth(col, q, at, er, 1.0, 1.0, normalize(vec3(-away * 0.95, 0.28)), vec3(1.5, 0.6, 0.28));
     col += vec3(0.35, 0.07, 0.01) * exp(-length(q - sun) * 0.9) * 0.6;
+    float since = s - 1.2;
+    if (since > 0.0) {
+      vec2 p = q - sun;
+      float ang = atan(away.x * p.y - away.y * p.x, dot(p, away));
+      float a = length(p) - R, b = ang * R;                 // (height over the surface, and to the side of the line to the Earth)
+      float gap = length(at - sun) - R - er;
+      float rise = pow(smoothstep(0.0, 4.2, since), 1.6);
+      float top = gap * 0.94 * rise;
+      float wide = er * 0.7 + top * 0.85;
+      float torn = smoothstep(3.7, 5.3, since);             // (it breaks)
+      vec2 warp = vec2(fbm(vec3(q * 9.0, uT * 0.5)), fbm(vec3(q * 9.0 + 7.0, uT * 0.5))) - 0.5;
+      for (int i = 0; i < 3; i++) {
+        float k = float(i);
+        float x = (b + warp.x * (0.07 + 0.12 * torn)) / (wide * (1.0 - 0.17 * k));
+        if (abs(x) < 1.0) {
+          float h = top * (1.0 - 0.2 * k) * pow(1.0 - x * x, 0.45);
+          float off = a + warp.y * (0.06 + 0.16 * torn) - h;
+          float thick = 0.012 + 0.03 * rise + 0.02 * torn;
+          float flow = fbm(vec3(x * 7.0 - uT * 1.4 * (mod(k, 2.0) * 2.0 - 1.0), off * 30.0, k * 4.0));
+          float line = exp(-off * off / (thick * thick * (off > 0.0 ? 0.5 : 3.0))) * smoothstep(0.3, 0.72, flow);
+          float holes = mix(1.0, smoothstep(0.45, 0.68, fbm(vec3(q * 16.0 - away * since * 2.0, k))), torn);
+          col += mix(vec3(1.9, 0.62, 0.12), vec3(1.6, 1.15, 0.6), smoothstep(0.55, 0.8, flow)) * line * holes * step(-0.02, a) * smoothstep(0.0, 0.3, since) * (1.0 - smoothstep(4.6, 6.0, since)) * 1.7;
+        }
+      }
+      // the foot of it flashes, a glow fills the arch, and embers are thrown on
+      col += vec3(1.6, 0.9, 0.4) * exp(-since * 1.6) * smoothstep(0.0, 0.15, since) * exp(-length(q - sun - away * R) / 0.11) * 1.4;
+      col += vec3(1.0, 0.33, 0.06) * exp(-pow(b / wide, 2.0) * 2.2) * step(0.0, a) * smoothstep(top, top * 0.3, a) * fbm(vec3(b * 14.0, a * 14.0 - uT * 2.0, 2.0)) * rise * (1.0 - torn) * 0.9;
+      vec2 cell = (vec2(a - max(since - 3.0, 0.0) * 0.035, b) * 70.0);
+      vec3 r3 = texture2D(uNoise, (floor(cell) + 0.5) / 256.0).rgb;
+      col += vec3(1.7, 0.9, 0.35) * smoothstep(0.22, 0.05, length(fract(cell) - 0.2 - r3.xy * 0.6)) * step(0.82, r3.z) * exp(-pow((a - top * (0.9 + 0.5 * torn)) / (0.04 + 0.05 * torn), 2.0)) * exp(-pow(b / wide, 2.0) * 2.0) * step(0.0, a) * rise * (1.0 - smoothstep(4.8, 6.4, since));
+      // its light falls on the side of the Earth that faces it
+      vec2 e = (q - at) / er;
+      float r = length(e);
+      float near = smoothstep(2.4, 4.2, since) * (1.0 - smoothstep(4.6, 6.4, since));
+      col += vec3(1.6, 0.8, 0.35) * near * pow(max(dot(e / (r + 1e-4), -away), 0.0), 2.0) * exp(-pow((r - 1.04) / 0.11, 2.0)) * 1.3;
+    }
     return col;
   }
 
@@ -541,11 +577,15 @@ function makeSound() {
     s.start(t0 + from);
     s.stop(t0 + to + 0.05);
   };
-  osc(49, swell([[3, 0.16], [20, 0.2], [29, 0.08], [44, 0.08], [56, 0]]), 0, 56);
-  osc(98, swell([[4, 0.05], [27, 0.05], [30, 0]]), 0, 30, "triangle", 82);
+  osc(49, swell([[3, 0.16], [20, 0.2], [28.7, 0.14], [29.4, 0.004], [30.2, 0.004], [34, 0.07], [44, 0.08], [56, 0]]), 0, 56);
+  osc(98, swell([[4, 0.05], [27, 0.05], [29.2, 0]]), 0, 30, "triangle", 82);
   noise("highpass", 900, swell([[1, 0], [8, 0.07], [10, 0.02], [12, 0]]), 0.5, 12);
-  noise("lowpass", 220, swell([[9.5, 0], [17, 0.9], [20, 0.55], [27, 0.6], [30, 0]]), 9.5, 30);
-  osc(36, swell([[10, 0], [18, 0.22], [28, 0.16], [30, 0]]), 10, 30, "sine", 52);
+  noise("lowpass", 220, swell([[9.5, 0], [17, 0.9], [20, 0.55], [27, 0.6], [28.6, 0.5], [29.3, 0]]), 9.5, 30);
+  osc(36, swell([[10, 0], [18, 0.22], [28, 0.16], [29.3, 0]]), 10, 30, "sine", 52);
+  noise("bandpass", 420, swell([[21.1, 0], [21.3, 0.5], [22, 0.12], [25.4, 0.75], [27.4, 0]]), 21.1, 27.5);
+  const throwOut = swell([[21.2, 0], [21.25, 0.4]]);
+  throwOut.gain.exponentialRampToValueAtTime(0.001, t0 + 23.4);
+  osc(70, throwOut, 21.2, 23.5, "sine", 30);
   for (const at of [14.6, 16.3]) {
     const g = swell([[at, 0], [at + 0.03, 0.55]]);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 2);
@@ -553,14 +593,14 @@ function makeSound() {
   }
   // the surge into the second picture, the burst of the shells, and the new star
   noise("lowpass", 2600, swell([[8, 0], [10, 0.45], [11.5, 0]]), 8, 11.5);
-  noise("lowpass", 1400, swell([[28.6, 0], [29.8, 0.12], [29.9, 1.0], [32, 0.1], [35, 0]]), 28.6, 35);
+  noise("lowpass", 1400, swell([[29.82, 0], [29.9, 1.0], [32, 0.1], [35, 0]]), 29.8, 35);
   noise("highpass", 600, swell([[41.6, 0], [44.2, 0.06], [44.25, 0.4], [46, 0]]), 41.6, 46);
   for (const [at, f] of [[29.85, 90], [44.2, 110]]) {
     const g = swell([[at, 0], [at + 0.03, 0.6]]);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 3);
     osc(f, g, at, at + 3.1, "sine", 26);
   }
-  for (const [i, f] of [220, 277.2, 329.6, 440].entries()) osc(f, swell([[29.5 + i * 0.4, 0], [33 + i * 0.3, 0.045], [37, 0.03], [40, 0]]), 29.5, 40);
+  for (const [i, f] of [220, 277.2, 329.6, 440].entries()) osc(f, swell([[31.8 + i * 0.4, 0], [34.2 + i * 0.3, 0.045], [37, 0.03], [40, 0]]), 29.5, 40);
   for (const [i, f] of [196, 293.7, 392, 493.9].entries()) osc(f, swell([[38 + i * 0.3, 0], [42, 0.05], [48, 0.035], [56, 0]]), 38, 56, "triangle");
   for (const [i, f] of [784, 988, 1175, 1319, 1568, 1976, 2349].entries()) {
     const at = 40.6 + i * 0.75;
