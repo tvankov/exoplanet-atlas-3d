@@ -171,14 +171,28 @@ const FRAG = `
   void rocky(inout vec3 col, vec2 q, vec2 c, float R, int which, vec3 L, float alpha) {
     vec2 d = q - c;
     float r = length(d) / R;
+    if (which == 1 && r >= 1.0) col += vec3(0.95, 0.6, 0.28) * exp(-(r - 1.0) / 0.07) * smoothstep(-0.4, 0.7, dot(d / length(d), L.xy)) * 0.55 * alpha; // (the haze)
     if (r >= 1.0 || alpha <= 0.0) return;
     float z = sqrt(1.0 - r * r);
     vec3 flat_ = vec3(d / R, z);
     vec3 n = turned(flat_, uT * 0.08);
     vec3 s;
     if (which == 0) s = texture2D(uMercury, mapOf(n)).rgb;
-    else s = mix(vec3(0.72, 0.52, 0.28), vec3(0.98, 0.86, 0.6), fbm(vec3(n.x * 2.0, n.y * 7.0 + fbm(n * 3.0) * 2.2, n.z * 2.0)));
+    else {
+      // thick clouds drawn into bands, swirled, fastest at the equator
+      vec3 v = turned(n, uT * 0.12 * (1.0 - n.y * n.y));
+      vec3 w = vec3(fbm(v * 3.0), fbm(v * 3.0 + 7.0), fbm(v * 3.0 + 13.0)) - 0.5;
+      float bands = fbm(vec3(v.x * 2.2, v.y * 9.0 + abs(v.x) * 2.0, v.z * 2.2) + w * 3.4);
+      float wisps = fbm(v * 11.0 + w * 6.0);
+      s = mix(vec3(0.55, 0.33, 0.13), vec3(0.93, 0.72, 0.42), smoothstep(0.3, 0.62, bands));
+      s = mix(s, vec3(1.08, 0.96, 0.74), smoothstep(0.55, 0.75, bands * 0.6 + wisps * 0.45));
+      s *= 0.82 + 0.36 * wisps;
+    }
     vec3 lit = s * (smoothstep(-0.15, 0.8, dot(flat_, L)) * 1.1 + 0.03) * vec3(1.0, 0.82, 0.68);
+    if (which == 1) {
+      float towards = smoothstep(-0.2, 0.9, dot(flat_, L));
+      lit += vec3(1.3, 0.55, 0.16) * pow(1.0 - z, 2.2) * towards * 1.3;
+    }
     col = mix(col, lit, smoothstep(1.0, 0.94, r) * alpha);
   }
 
@@ -221,7 +235,7 @@ const FRAG = `
         }
       }
     }
-    star(col, q, sun, mix(0.065, 0.11, dry) * (1.0 + surge * 17.0), surge * 0.5, 1.0 + dry);
+    star(col, q, sun, mix(0.065, 0.11, dry) * (1.0 + surge * 13.0), surge, 1.0 + dry);
     col += vec3(1.0, 0.55, 0.2) * exp(-length(q - sun) * 3.2) * 0.3 * dry;
     return col;
   }
@@ -390,6 +404,11 @@ const FRAG = `
     vec2 bend = vec2(fbm(flow + 5.0), fbm(flow + 19.0)) - 0.5;
     float n = fbm(vec3((p + bend * 1.3) * 2.6, uT * 0.06));
     float thin = fbm(vec3((p - bend) * 6.0, uT * 0.09 + 4.0));
+    // the new star pushes the gas away: a hollow opens round it
+    float since = s - 6.2;
+    float blown = since > 0.0 ? 1.0 - exp(-since * 0.8) : 0.0;
+    float far = length(p);
+    p -= p / (far + 1e-4) * blown * 0.3 * exp(-far * far * 0.9);
     float body = exp(-pow(length(p + bend * 0.7), 2.0) * 1.5);
     float cloud = smoothstep(0.28, 0.78, n) * body;
     vec3 tint = mix(vec3(0.03, 0.2, 0.62), vec3(0.05, 0.5, 0.85), smoothstep(0.4, 0.65, thin));
@@ -398,20 +417,30 @@ const FRAG = `
     col += tint * cloud * (1.3 + thin) * 1.25;
     col += vec3(0.5, 0.75, 1.0) * pow(cloud, 2.0) * thin * 0.7;
     col *= 1.0 - 0.35 * body * smoothstep(0.55, 0.75, fbm(vec3((p + bend) * 3.6, 9.0))); // (dark dust)
+    col *= 1.0 - 0.75 * blown * exp(-pow(length(d) / (size * 0.2), 2.0)); // (the hollow)
     // at last a new star catches light in the densest part: the circle is closed
-    float since = s - 6.2;
     float swell = smoothstep(3.6, 6.2, s);
     float l0 = length(d);
     col += vec3(0.55, 0.8, 1.0) * exp(-l0 / (0.012 + 0.02 * swell)) * swell * swell * (0.8 + 0.2 * sin(uT * (6.0 + swell * 14.0)));
     if (since > 0.0) {
-      float on = smoothstep(0.0, 0.12, since);
-      float a0 = atan(d.y, d.x);
-      float ray = pow(noise(vec3(cos(a0) * 9.0, sin(a0) * 9.0, 4.0 + since * 0.25)), 4.0) * 2.4 + pow(noise(vec3(cos(a0) * 27.0, sin(a0) * 27.0, since * 0.4)), 5.0);
-      col *= 1.0 + 1.5 * on * exp(-l0 * 4.5) * (0.45 + 0.55 * exp(-since));
-      col += vec3(0.85, 0.93, 1.0) * on * (smoothstep(0.022, 0.012, l0) * 1.7 + exp(-l0 / 0.035) * 1.1);
-      col += vec3(0.55, 0.78, 1.0) * on * ray * exp(-l0 / (0.09 + 0.1 * (1.0 - exp(-since * 2.0)))) * 0.75;
-      col += vec3(0.9, 0.95, 1.0) * exp(-since * 2.8) * (exp(-l0 / (0.15 + since * 0.6)) * 1.3 + 0.18);
-      col += vec3(0.6, 0.8, 1.0) * exp(-pow((l0 - since * 0.55) / (0.012 + since * 0.035), 2.0)) * exp(-since * 1.3) * 1.2;
+      float on = smoothstep(0.0, 0.25, since);
+      vec2 way = d / (l0 + 1e-5);
+      // the gas round it lights up from within, brightest on the rim of the hollow
+      float lit = exp(-since * 0.35);
+      col += col * on * exp(-l0 / (size * 0.55)) * (0.7 + 1.1 * lit);
+      float x = (l0 - size * (0.08 + 0.2 * blown)) / (size * 0.09);
+      col += vec3(0.5, 0.75, 1.0) * exp(-x * x) * smoothstep(0.3, 0.75, fbm(vec3(d * 17.0 - way * since * 1.5, since * 0.3))) * cloud * on * 2.2;
+      // the star: a small hard heart, a soft round blaze, faint uneven beams through the gaps in the gas
+      col += vec3(0.95, 0.98, 1.0) * on * (smoothstep(0.016, 0.009, l0) * 1.7 + exp(-l0 / 0.022) * 0.9);
+      col += vec3(0.45, 0.68, 1.0) * on * exp(-l0 / 0.09) * 0.45;
+      float beam = smoothstep(0.45, 0.85, fbm(vec3(way * 3.2, since * 0.2)));
+      col += vec3(0.6, 0.8, 1.0) * on * beam * exp(-l0 / (0.08 + 0.08 * blown)) * 0.5;
+      // the breath of its catching light, wide and soft
+      col += vec3(0.75, 0.88, 1.0) * on * exp(-since * 2.2) * exp(-l0 / (0.07 + since * 0.22)) * 1.1;
+      // small glowing flecks thrown outwards
+      vec2 cell = d * 46.0 / (1.0 + since * 1.6);
+      vec3 r3 = texture2D(uNoise, (floor(cell) + 0.5) / 256.0).rgb;
+      col += vec3(0.8, 0.9, 1.0) * smoothstep(0.16, 0.03, length(fract(cell) - 0.2 - r3.xy * 0.6) * (1.0 + since * 1.6)) * step(0.8, r3.z) * exp(-pow((l0 - since * 0.16) / (0.04 + since * 0.05), 2.0)) * on * exp(-since * 0.6) * 1.4;
     }
     // young lights kindle deep inside
     for (int i = 0; i < 7; i++) {
@@ -438,7 +467,7 @@ const FRAG = `
   #else
     vec3 col = anew(q, uT - 38.0);
   #endif
-    col = mix(col, vec3(1.15, 0.62, 0.2), exp(-pow((uT - 10.05) / 0.36, 2.0)) * 0.6); // (the glare that carries the first picture into the second)
+    col += vec3(0.5, 0.2, 0.04) * exp(-pow((uT - 10.05) / 0.3, 2.0)) * (0.35 + col.r * 0.5); // (a breath of glare carries the first picture into the second)
     // bright places keep their colour instead of burning out
     float m = max(max(col.r, col.g), col.b);
     float over = max(m - 0.75, 0.0);
@@ -642,7 +671,8 @@ export function playFutureScene({ lang, onNext, onMore }) {
     // each picture's share: one gives way to the next in a short while
     const step = THREE.MathUtils.smoothstep;
     shots.forEach((quad, i) => {
-      const w = (i ? step(t, SHOTS[i] - 0.7, SHOTS[i] + 0.7) : 1) * (i < SHOTS.length - 1 ? 1 - step(t, SHOTS[i + 1] - 0.7, SHOTS[i + 1] + 0.7) : 1);
+      const half = (k) => (k === 1 ? 0.3 : 0.7);
+      const w = (i ? step(t, SHOTS[i] - half(i), SHOTS[i] + half(i)) : 1) * (i < SHOTS.length - 1 ? 1 - step(t, SHOTS[i + 1] - half(i + 1), SHOTS[i + 1] + half(i + 1)) : 1);
       quad.material.uniforms.uW.value = w;
       quad.visible = w > 0.001;
     });
