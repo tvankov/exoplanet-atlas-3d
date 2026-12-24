@@ -49,9 +49,22 @@ const TEXT = {
 
 // (all times in seconds from the start)
 const HIT = 5.0; // Theia strikes
-// before it, lesser rubble rains down on the young Earth: when (story time), how hard, and where as the eye sees it (right, up, towards us)
-const STRIKES = [[-3.5, 0.7, -0.55, 0.3, 0.72], [-2.0, 0.55, 0.6, -0.15, 0.68], [-0.6, 1.0, -0.1, -0.5, 0.75], [0.8, 0.6, 0.15, 0.62, 0.68], [2.2, 0.9, -0.62, -0.02, 0.66]];
-const FALL = 0.85; // (so long each is seen coming)
+// before it, lesser rubble rains down on the young Earth, no two alike: when (story time), how hard, where as the eye sees it
+// (right, up, towards us), which way it comes from there (the same three), and how long it is seen coming (all come from far
+// off and gather speed as the pull of the Earth takes them)
+const AFAR = 3.6, LONGER = 1.9;
+const STRIKES = [
+  [-3.9, 0.45, -0.55, 0.35, 0.72, [-1.6, 0.5, 0.2], 1.0],
+  [-3.25, 1.05, 0.5, -0.2, 0.75, [1.0, 0.9, 1.6], 1.3], // (out of the foreground, past our shoulder)
+  [-2.35, 0.3, 0.05, 0.75, 0.55, [0.2, 1.5, -0.2], 0.55],
+  [-2.0, 0.6, -0.2, -0.62, 0.68, [-0.5, -1.4, 0.5], 0.8],
+  [-1.05, 1.2, -0.45, 0.05, 0.8, [1.9, 0.25, 0.15], 1.1], // (a flat one, grazing across)
+  [-0.45, 0.35, 0.7, 0.35, 0.45, [1.3, -0.3, -0.8], 0.6],
+  [0.55, 0.75, 0.12, 0.3, 0.9, [-0.9, 1.3, 1.1], 0.95],
+  [1.35, 0.4, -0.72, -0.3, 0.5, [-1.2, -0.7, -0.9], 0.7], // (from behind the globe)
+  [2.1, 0.95, 0.38, -0.55, 0.65, [0.7, -1.5, 0.3], 1.2],
+  [2.75, 0.3, -0.15, 0.45, 0.85, [-1.7, -0.1, 0.3], 0.45],
+];
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
 const FLY_IN = 19.6; // the low flight over the first ocean begins
 const END_AT = 45.0;
@@ -890,8 +903,8 @@ const SPLASH_VERT = `
     float heat = exp(-max(age,0.0)*0.42);
     vec3 col = mix(vec3(0.5,0.07,0.01), vec3(1.0,0.38,0.04), smoothstep(0.1,0.55,heat));
     col = mix(col, vec3(1.3,1.05,0.65), smoothstep(0.6,0.95,heat));
-    vC = col*step(0.0, age)*(1.0 - smoothstep(0.75, 1.0, go))*(0.7 + 0.8*heat);
-    float size = (0.024 + 0.075*aSeed.w*aSeed.w*aSeed.w)*(1.0 + 1.2*heat);
+    vC = col*step(0.0, age)*(1.0 - smoothstep(0.75, 1.0, go))*(0.7 + 0.8*heat)*(0.2 + 0.6*fract(aSeed.w*13.7));
+    float size = (0.011 + 0.05*aSeed.w*aSeed.w*aSeed.w)*(1.0 + 0.8*heat);
     float scale = length(modelMatrix[0].xyz);
     gl_PointSize = clamp(size*scale*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 26.0);
     gl_Position = projectionMatrix*mv;
@@ -921,10 +934,37 @@ const DISK_VERT = `
     float spark = 0.75 + 0.25*sin(uAge*5.0 + aSeed.w*60.0);
     float big = step(0.985, aSeed.w);
     float show = smoothstep(0.2 + aSeed.x*1.3, 1.6 + aSeed.x*1.3, uAge)*(1.0 - 0.9*pull);
-    vC = col*spark*show*uOn*(0.55 - 0.47*big);
+    vC = col*spark*show*uOn*(0.34 - 0.3*big);
     float size = mix(0.009 + 0.026*aSeed.w*aSeed.w, 0.2, big);
     gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 60.0);
     gl_Position = projectionMatrix*mv;
+  }`;
+// the sheet of rock vapour and dust round the Earth: streaks that the inner, faster stuff draws into spirals; glowing within, dark without
+const VAPOUR_VERT = `
+  uniform mat3 uTilt;
+  varying vec3 vP, vQ;
+  void main(){ vP = position; vQ = uTilt*position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }`;
+const VAPOUR_FRAG = `
+  precision highp float;
+  varying vec3 vP, vQ;
+  uniform float uAge, uOn, uEat;
+  uniform vec3 uMoon;
+  ${NOISE}
+  void main(){
+    float r = length(vP.xz);
+    float a = atan(vP.z, vP.x) - uAge*0.95/pow(r, 1.5) - 2.4*log(r);
+    vec3 round_ = vec3(cos(a), sin(a), 0.0);
+    float clumps = fbm(round_*2.6 + vec3(0.0, 0.0, r*3.0)), threads = fbm(round_*6.0 + vec3(0.0, 0.0, r*11.0) + 5.0);
+    float edge = smoothstep(1.12, 1.32, r)*smoothstep(2.85, 1.7, r + (clumps - 0.5)*1.3);
+    float dens = edge*smoothstep(0.28, 0.75, clumps*0.6 + threads*0.55);
+    // the growing Moon sweeps its way clear
+    dens *= 1.0 - uEat*0.85*exp(-dot(vQ - uMoon, vQ - uMoon)*4.0);
+    float show = smoothstep(0.15 + (r - 1.0)*0.7, 1.3 + (r - 1.0)*0.9, uAge)*clamp(uOn*1.5, 0.0, 1.0);
+    float hot = smoothstep(2.1, 1.2, r)*(0.55 + 0.9*threads);
+    vec3 col = mix(vec3(0.055, 0.022, 0.016), vec3(0.62, 0.13, 0.02), smoothstep(0.15, 0.7, hot));
+    col = mix(col, vec3(1.15, 0.62, 0.22), smoothstep(0.75, 1.15, hot));
+    float alpha = dens*show*0.82;
+    gl_FragColor = vec4(col*alpha, alpha);
   }`;
 // what flies up where a small moon strikes: a fan of glowing drops that rises fast, curves back and cools
 const SPRAY_VERT = `
@@ -953,11 +993,14 @@ const SCAR_VERT = `varying vec3 vN; void main(){ vN = normalize(position); gl_Po
 const SCAR_FRAG = `
   precision highp float;
   varying vec3 vN;
-  uniform vec3 uDir;
-  uniform float uSince, uPower, uSeed, uShow;
+  uniform vec3 uDir, uAlong;
+  uniform float uSince, uPower, uSeed, uShow, uFlat;
   ${NOISE}
   void main(){
-    float ang = acos(clamp(dot(vN, uDir), -1.0, 1.0));
+    vec3 away = vN - uDir*dot(vN, uDir);
+    float down = dot(away, uAlong);
+    away -= uAlong*down*uFlat*(down > 0.0 ? 0.66 : 0.3);
+    float ang = dot(vN, uDir) > 0.0 ? asin(min(length(away), 1.0)) : 3.14;
     float wide = (0.13 + 0.15*uPower)*(0.45 + 0.55*(1.0 - exp(-uSince*7.0)));
     if (ang > wide*3.2) discard;
     vec3 q = vN*7.0 + uSeed;
@@ -979,17 +1022,17 @@ const SCAR_FRAG = `
   }`;
 // the fiery trail of a lump that is falling
 const TRAIL_VERT = `
-  uniform float uGo, uH, uPower;
+  uniform float uGo, uH, uPower, uLen;
   uniform vec3 uFrom, uTo;
   attribute vec4 aSeed;
   varying vec3 vC;
   void main(){
-    float back = aSeed.x*aSeed.x, g = uGo - back*0.6;
+    float back = aSeed.x*aSeed.x, g = pow(max(uGo, 0.0), 1.7) - back*uLen;
     vec3 jitter = vec3(sin(aSeed.y*91.0), sin(aSeed.z*47.0), sin(aSeed.w*73.0));
     vec3 p = mix(uFrom, uTo, clamp(g, 0.0, 1.0)) + jitter*(0.004 + 0.05*back)*uPower;
     vec3 col = mix(vec3(1.5,1.25,0.85), vec3(1.0,0.4,0.05), smoothstep(0.0,0.3,back));
     col = mix(col, vec3(0.4,0.05,0.01), smoothstep(0.3,0.9,back));
-    vC = col*step(0.0, g)*step(g, 1.0)*(1.0 - back*0.7);
+    vC = col*step(0.001, uGo)*step(-0.02, g)*step(g, 1.0)*(1.0 - back*0.7);
     vec4 mv = modelViewMatrix*vec4(p, 1.0);
     float size = (0.012 + 0.04*aSeed.w*aSeed.w)*(1.2 - back*0.8)*(0.5 + uPower*0.7);
     gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 30.0);
@@ -1115,8 +1158,14 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     frame.add(m);
     return m;
   };
-  const diskU = { uAge: { value: 0 }, uH: splashU.uH, uOn: { value: 0 }, uEat: { value: 0 }, uMoon: { value: new THREE.Vector3() }, uTilt: splashU.uTilt };
-  const disk = dots(seeds(phone ? 3600 : 7000), DISK_VERT, diskU);
+  const diskU = { uTilt: splashU.uTilt, uAge: { value: 0 }, uH: splashU.uH, uOn: { value: 0 }, uEat: { value: 0 }, uMoon: { value: new THREE.Vector3() } };
+  const disk = dots(seeds(phone ? 2600 : 5200), DISK_VERT, diskU);
+  const vapourGeo = keep(new THREE.RingGeometry(1.1, 3.1, phone ? 128 : 200, 12));
+  vapourGeo.rotateX(-Math.PI / 2);
+  const vapour = new THREE.Mesh(vapourGeo, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: VAPOUR_VERT, fragmentShader: VAPOUR_FRAG, uniforms: diskU, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+  vapour.renderOrder = 6;
+  vapour.visible = false;
+  frame.add(vapour);
   const sprayGeo = seeds(phone ? 260 : 440);
   const sprays = MERGES.map((m, i) => {
     const u = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 0.2 }, uPower: { value: 0.55 + 0.09 * i }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
@@ -1127,15 +1176,15 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   const trailGeo = seeds(phone ? 220 : 380);
   // (the flash lies over the ground: cut off by the globe it would look like a ring)
   const unhidden = (g) => ((g.mesh.material.depthTest = false), g);
-  const strikes = STRIKES.map(([at, power]) => {
-    const tu = { uGo: { value: 0 }, uH: splashU.uH, uPower: { value: power }, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() } };
+  const strikes = STRIKES.map(([at, power], n) => {
+    const tu = { uGo: { value: 0 }, uLen: { value: 0.3 }, uH: splashU.uH, uPower: { value: power }, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() } };
     const su = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 1.15 }, uPower: { value: 0.45 * power }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
-    const cu = { uDir: { value: new THREE.Vector3(0, 1, 0) }, uSince: { value: 0 }, uPower: { value: power }, uSeed: { value: at * 7.3 + 30 }, uShow: { value: 0 } };
+    const cu = { uAlong: { value: new THREE.Vector3(1, 0, 0) }, uFlat: { value: 0 }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uSince: { value: 0 }, uPower: { value: power }, uSeed: { value: at * 7.3 + 30 }, uShow: { value: 0 } };
     const scar = new THREE.Mesh(ball, keep(new THREE.ShaderMaterial({ defines: { OCT: 4 }, vertexShader: SCAR_VERT, fragmentShader: SCAR_FRAG, uniforms: cu, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
     scar.scale.setScalar(1.006);
     scar.renderOrder = 5;
     frame.add(scar);
-    return { at, power, dir: null, scar: { mesh: scar, u: cu }, trail: { points: dots(trailGeo, TRAIL_VERT, tu), u: tu }, spray: { points: dots(sprayGeo, SPRAY_VERT, su), u: su }, head: glowAt(0.24 * power, 0xffcf8a), flash: unhidden(glowAt(0.95 * power, 0xffcf90)) };
+    return { at, power, fall: STRIKES[n][6] * LONGER, dir: null, scar: { mesh: scar, u: cu }, trail: { points: dots(trailGeo, TRAIL_VERT, tu), u: tu }, spray: { points: dots(sprayGeo, SPRAY_VERT, su), u: su }, head: glowAt(0.24 * power, 0xffcf8a), flash: unhidden(glowAt(0.95 * power, 0xffcf90)) };
   });
 
   // smoke of the fire mountains
@@ -1158,13 +1207,20 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     }
     rockGeo.computeVertexNormals();
   }
-  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x7a5646, emissive: 0x3a1004, flatShading: true }));
+  const rockMat = keep(new THREE.MeshLambertMaterial({ color: 0x4c3a32, emissive: 0x2a0b03, flatShading: true }));
   const rocks = new THREE.InstancedMesh(rockGeo, rockMat, COUNT);
+  const lumpMat = keep(new THREE.MeshLambertMaterial({ color: 0x5a463c, emissive: 0x6a2406, flatShading: true }));
+  strikes.forEach((x, i) => {
+    x.lump = new THREE.Mesh(rockGeo, lumpMat);
+    x.lump.visible = false;
+    x.size = new THREE.Vector3(1, 0.65 + 0.35 * ((i * 0.37) % 1), 0.7 + 0.5 * ((i * 0.61) % 1)).multiplyScalar(0.085 * x.power);
+    frame.add(x.lump);
+  });
   rocks.frustumCulled = false;
   frame.add(rocks);
-  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.008 + rnd() ** 4 * 0.06, spin: rnd() * 6, lag: rnd() * 0.5, join: 8.0 + rnd() * 3.4 }));
+  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.005 + rnd() ** 5 * 0.055, spin: rnd() * 6, lag: rnd() * 0.5, join: 8.0 + rnd() * 3.4 }));
 
-  const burst = makeBurst(phone ? { fire: 70, smoke: 80, sparks: 0, long: 5 } : { fire: 110, smoke: 120, sparks: 0, long: 5 }, 29);
+  const burst = makeBurst(phone ? { fire: 70, smoke: 1, sparks: 0, long: 5 } : { fire: 110, smoke: 1, sparks: 0, long: 5 }, 29); // (smoke does not billow in empty space)
   sky.add(burst.points);
   trash.push(burst);
 
@@ -1209,6 +1265,20 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       ({ young, small: body } = hero);
       core = hero.lend(); // (the growing Moon and its pieces are of the same glowing rock)
       pieces = MERGES.map(() => hero.lend());
+      // (no air round a lump of rubble: the fine bright rim made marbles of them; and each is a broken shape of its own)
+      for (const w of [core, ...pieces]) for (const x of w.mesh.children) x.visible = false;
+      pieces.forEach((w, i) => {
+        const g = keep(w.mesh.geometry.clone()), at = g.attributes.position, v = new THREE.Vector3();
+        for (let k = 0; k < at.count; k++) {
+          v.fromBufferAttribute(at, k).normalize();
+          const lump = Math.sin(v.x * 2.7 + i * 1.9) * Math.sin(v.y * 3.3 + i * 4.1) * Math.sin(v.z * 2.9 + i * 2.3), rough = Math.sin(v.x * 7.1 + v.y * 5.3 + i) * Math.sin(v.z * 6.7 - v.x * 4.9 + i * 3);
+          const pit = Math.max(0, Math.sin(v.y * 5.9 + v.z * 3.1 + i * 5) * Math.sin(v.x * 5.1 - v.z * 4.3 + i));
+          v.multiplyScalar(1 + 0.34 * lump + 0.1 * rough - 0.16 * pit * pit);
+          at.setXYZ(k, v.x, v.y, v.z);
+        }
+        g.computeBoundingSphere();
+        w.mesh.geometry = g;
+      });
     },
     END: END_AT + LEAD + MORE,
     sound: makeSound,
@@ -1294,30 +1364,42 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       young.mesh.visible = earthU.uAlpha.value < 0.999;
       // lesser rubble rains down first
       strikes.forEach((x, i) => {
-        const since = t - x.at, coming = since > -FALL && since < 0;
-        x.trail.points.visible = since > -FALL && since < 0.4;
-        x.head.mesh.visible = coming;
+        const since = t - x.at, coming = since > -x.fall && since < 0;
+        x.trail.points.visible = since > -x.fall && since < 0.4;
+        x.head.mesh.visible = x.lump.visible = coming;
         x.flash.mesh.visible = since >= 0 && since < 1.6;
         x.spray.points.visible = since > 0 && since < 2.2;
         x.scar.mesh.visible = since >= 0 && age < 0.3; // (Theia melts everything anew)
         x.scar.u.uSince.value = Math.max(0, since);
         x.scar.u.uShow.value = 1 - smooth(age, 0, 0.3);
-        if (since <= -FALL || !(since <= 2.4 || x.dir === null || x.scar.mesh.visible)) return;
+        if (since <= -x.fall || !(since <= 2.4 || x.dir === null || x.scar.mesh.visible)) return;
         if (!x.dir) {
-          const [, , right_, up_, near] = STRIKES[i];
+          const [, , right_, up_, near, comes] = STRIKES[i];
           const eyeAt = frame.worldToLocal(seenFrom.clone()).normalize();
           const right = rightW.clone().applyQuaternion(frame.quaternion.clone().invert()).normalize();
           const upAt = new THREE.Vector3().crossVectors(eyeAt, right).normalize();
-          x.dir = new THREE.Vector3().addScaledVector(right, right_).addScaledVector(upAt, up_).addScaledVector(eyeAt, near).normalize();
+          const seen = (a, b, c) => new THREE.Vector3().addScaledVector(right, a).addScaledVector(upAt, b).addScaledVector(eyeAt, c);
+          x.dir = seen(right_, up_, near).normalize();
+          const way = seen(...comes).multiplyScalar(AFAR);
+          x.trail.u.uLen.value = Math.min(0.6, 1.3 / way.length()); // (a tail of the same length, however long the way)
           x.trail.u.uTo.value.copy(x.dir).multiplyScalar(1.03);
-          x.trail.u.uFrom.value.copy(x.trail.u.uTo.value).addScaledVector(right, Math.sign(right_) * 0.85).addScaledVector(upAt, up_ * 1.1 + 0.6).addScaledVector(eyeAt, 0.5);
-          x.spray.u.uDir.value.copy(x.dir);
+          x.trail.u.uFrom.value.copy(x.trail.u.uTo.value).add(way);
+          // (the flatter it comes in, the longer its scar and the more the rubble flies on ahead)
+          const flat = 1 - Math.abs(way.clone().normalize().dot(x.dir));
+          const along = way.clone().addScaledVector(x.dir, -way.dot(x.dir)).negate().normalize();
           x.scar.u.uDir.value.copy(x.dir);
+          x.scar.u.uAlong.value.copy(along);
+          x.scar.u.uFlat.value = flat;
+          x.spray.u.uDir.value.copy(x.dir).addScaledVector(along, flat * 1.1).normalize();
+          x.spray.u.uC.value.copy(x.trail.u.uTo.value).addScaledVector(x.spray.u.uDir.value, -x.spray.u.uR.value * 0.9);
         }
-        const go = 1 + since / FALL;
+        const go = 1 + since / x.fall, on = Math.max(0, Math.min(1, go));
         x.trail.u.uGo.value = go;
-        x.head.mesh.position.lerpVectors(x.trail.u.uFrom.value, x.trail.u.uTo.value, Math.max(0, Math.min(1, go)));
-        x.head.u.uShow.value = 1.3 * smooth(go, 0, 0.2);
+        x.lump.position.lerpVectors(x.trail.u.uFrom.value, x.trail.u.uTo.value, on ** 1.7);
+        x.lump.scale.copy(x.size).multiplyScalar(smooth(go, 0, 0.1));
+        x.lump.rotation.set(e * 3.1 + i, e * 2.3 * (i % 2 ? 1 : -1), i * 1.7);
+        x.head.mesh.position.copy(x.lump.position);
+        x.head.u.uShow.value = smooth(go, 0, 0.15) * (0.45 + 0.45 * smooth(go, 0.6, 1)); // (from afar a small glowing point)
         x.flash.mesh.position.copy(x.dir).multiplyScalar(1.08);
         x.flash.u.uShow.value = since >= 0 ? 1.5 * Math.exp(-since * 7) * smooth(since, 0, 0.05) : 0;
         x.spray.u.uSince.value = Math.max(0, since);
@@ -1424,6 +1506,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
         sideOf(i, x.u.uDir.value);
       });
       disk.visible = age > 0 && t < 13.5;
+      vapour.visible = disk.visible;
+      vapour.quaternion.copy(tilt);
       diskU.uAge.value = Math.max(0, age);
       diskU.uOn.value = 0.35 + 0.65 * smooth(age, 1, 3.2) - 0.55 * smooth(t, 9.5, 12) - 0.45 * smooth(t, 11.8, 13.4);
       diskU.uEat.value = smooth(t, 7.5, 9);
