@@ -49,6 +49,9 @@ const TEXT = {
 
 // (all times in seconds from the start)
 const HIT = 5.0; // Theia strikes
+// before it, lesser rubble rains down on the young Earth: when (story time), how hard, and where as the eye sees it (right, up, towards us)
+const STRIKES = [[-3.5, 0.7, -0.55, 0.3, 0.72], [-2.0, 0.55, 0.6, -0.15, 0.68], [-0.6, 1.0, -0.1, -0.5, 0.75], [0.8, 0.6, 0.15, 0.62, 0.68], [2.2, 0.9, -0.62, -0.02, 0.66]];
+const FALL = 0.85; // (so long each is seen coming)
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
 const FLY_IN = 19.6; // the low flight over the first ocean begins
 const END_AT = 45.0;
@@ -794,6 +797,18 @@ function makeSound() {
     src.stop(T(to) + 0.1);
     return filter;
   };
+  // a dull blow for every lump of rubble that strikes
+  for (const [at, power] of STRIKES) {
+    const g = ac.createGain(), when = T(at);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(0.75 * power, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 1.3);
+    g.connect(soft);
+    noise(brown, "lowpass", 260, g, at, at + 1.3);
+    const low = osc(52, g, at, at + 0.7, "sine", 0.6);
+    low.frequency.setValueAtTime(70, when);
+    low.frequency.exponentialRampToValueAtTime(32, when + 0.6);
+  }
   const sway = (param, rate, depth, from, to) => {
     const o = ac.createOscillator();
     o.frequency.value = rate;
@@ -933,6 +948,24 @@ const SPRAY_VERT = `
     gl_PointSize = clamp(size*(1.0 + heat)*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 22.0);
     gl_Position = projectionMatrix*mv;
   }`;
+// the fiery trail of a lump that is falling
+const TRAIL_VERT = `
+  uniform float uGo, uH, uPower;
+  uniform vec3 uFrom, uTo;
+  attribute vec4 aSeed;
+  varying vec3 vC;
+  void main(){
+    float back = aSeed.x*aSeed.x, g = uGo - back*0.42;
+    vec3 jitter = vec3(sin(aSeed.y*91.0), sin(aSeed.z*47.0), sin(aSeed.w*73.0));
+    vec3 p = mix(uFrom, uTo, clamp(g, 0.0, 1.0)) + jitter*(0.012 + 0.11*back)*uPower;
+    vec3 col = mix(vec3(1.5,1.25,0.85), vec3(1.0,0.4,0.05), smoothstep(0.0,0.3,back));
+    col = mix(col, vec3(0.4,0.05,0.01), smoothstep(0.3,0.9,back));
+    vC = col*step(0.0, g)*step(g, 1.0)*(1.0 - back*0.7);
+    vec4 mv = modelViewMatrix*vec4(p, 1.0);
+    float size = (0.02 + 0.07*aSeed.w*aSeed.w)*(1.2 - back*0.6)*(0.5 + uPower*0.7);
+    gl_PointSize = clamp(size*length(modelMatrix[0].xyz)*uH*0.5*projectionMatrix[1][1]/max(-mv.z, 0.02), 1.0, 30.0);
+    gl_Position = projectionMatrix*mv;
+  }`;
 const GLOW_VERT = `uniform float uSize; varying vec2 vUv; void main(){ vUv = uv - 0.5; vec4 mv = modelViewMatrix*vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy*uSize*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*mv; }`;
 const GLOW_FRAG = `precision highp float; uniform float uShow; uniform vec3 uCol; varying vec2 vUv; void main(){ float r = length(vUv)*2.0; gl_FragColor = vec4(uCol*(exp(-r*r*7.0) + 0.35*pow(max(0.0, 1.0 - r), 2.0))*uShow, 1.0); }`;
 
@@ -1061,6 +1094,16 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     return { points: dots(sprayGeo, SPRAY_VERT, u), u };
   });
 
+  // the early bombardment: for each lump its trail, its burning head, the flash and what flies up
+  const trailGeo = seeds(phone ? 220 : 380);
+  // (the flash lies over the ground: cut off by the globe it would look like a ring)
+  const unhidden = (g) => ((g.mesh.material.depthTest = false), g);
+  const strikes = STRIKES.map(([at, power]) => {
+    const tu = { uGo: { value: 0 }, uH: splashU.uH, uPower: { value: power }, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() } };
+    const su = { uSince: { value: 0 }, uH: splashU.uH, uR: { value: 1.15 }, uPower: { value: 0.75 * power }, uC: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3() } };
+    return { at, power, dir: null, trail: { points: dots(trailGeo, TRAIL_VERT, tu), u: tu }, spray: { points: dots(sprayGeo, SPRAY_VERT, su), u: su }, head: glowAt(0.5 * power, 0xffcf8a), flash: unhidden(glowAt(1.7 * power, 0xffb060)) };
+  });
+
   // smoke of the fire mountains
   const plumeU = { uT: { value: 0 }, uH: splashU.uH, uShow: { value: 0 }, uSite: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uWind: { value: new THREE.Vector3() }, uL };
   const plume = new THREE.Points(seeds(phone ? 270 : 420), keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: PLUME_VERT, fragmentShader: PLUME_FRAG, uniforms: plumeU, transparent: true, depthWrite: false })));
@@ -1160,6 +1203,10 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       up.lerp(Y, w).normalize();
       seenFrom.copy(eye);
       rightW.copy(at).sub(eye).cross(up).normalize();
+      for (const [at_, power] of STRIKES) {
+        const since = e - LEAD - at_;
+        if (since > 0 && since < 0.7) eye.addScaledVector(up, Math.sin(since * 38) * Math.exp(-since * 6) * dist * 0.012 * power);
+      }
       const age = s - HIT;
       if (age > 0 && age < 1.8) {
         const k = Math.exp(-age * 2.4) * dist * 0.03;
@@ -1211,6 +1258,38 @@ function makeStory({ renderer, phone, lang, sky, root }) {
       young.u.uWave.value = earthU.uWave.value;
       young.u.uCool.value = 0.6 + 0.4 * smooth(t, 9, 13);
       young.mesh.visible = earthU.uAlpha.value < 0.999;
+      // lesser rubble rains down first
+      strikes.forEach((x, i) => {
+        const since = t - x.at, coming = since > -FALL && since < 0;
+        x.trail.points.visible = since > -FALL && since < 0.4;
+        x.head.mesh.visible = coming;
+        x.flash.mesh.visible = since >= 0 && since < 1.6;
+        x.spray.points.visible = since > 0 && since < 2.2;
+        if (since <= -FALL || since > 2.4) return;
+        if (!x.dir) {
+          const [, , right_, up_, near] = STRIKES[i];
+          const eyeAt = frame.worldToLocal(seenFrom.clone()).normalize();
+          const right = rightW.clone().applyQuaternion(frame.quaternion.clone().invert()).normalize();
+          const upAt = new THREE.Vector3().crossVectors(eyeAt, right).normalize();
+          x.dir = new THREE.Vector3().addScaledVector(right, right_).addScaledVector(upAt, up_).addScaledVector(eyeAt, near).normalize();
+          x.trail.u.uTo.value.copy(x.dir).multiplyScalar(1.03);
+          x.trail.u.uFrom.value.copy(x.trail.u.uTo.value).addScaledVector(right, Math.sign(right_) * 0.85).addScaledVector(upAt, up_ * 1.1 + 0.6).addScaledVector(eyeAt, 0.5);
+          x.spray.u.uDir.value.copy(x.dir);
+        }
+        const go = 1 + since / FALL;
+        x.trail.u.uGo.value = go;
+        x.head.mesh.position.lerpVectors(x.trail.u.uFrom.value, x.trail.u.uTo.value, Math.max(0, Math.min(1, go)));
+        x.head.u.uShow.value = 1.3 * smooth(go, 0, 0.2);
+        x.flash.mesh.position.copy(x.dir).multiplyScalar(1.08);
+        x.flash.u.uShow.value = since >= 0 ? 1.7 * Math.exp(-since * 3.6) * smooth(since, 0, 0.05) : 0;
+        x.spray.u.uSince.value = Math.max(0, since);
+        if (since > 0 && since < 2.4 && age <= 0) {
+          // (the wound in the glowing ground; the wide ring is kept for Theia alone, on small blows it looked like a tyre)
+          young.u.uHit.value.copy(x.dir).applyQuaternion(frame.quaternion);
+          young.u.uWound.value = 0.5 * x.power * Math.exp(-since * 1.3) * smooth(since, 0, 0.08);
+        }
+      });
+
       // Theia: the body that struck Jupiter, seen from far off, on a bent path, ever faster, and into the Earth
       body.mesh.visible = age < 0.9 && e > 1.5;
       if (body.mesh.visible) {
