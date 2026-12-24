@@ -1188,8 +1188,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   let sited = false;
 
   // the rocks thrown out with it
-  const COUNT = phone ? 360 : 620;
-  const rockGeo = keep(new THREE.IcosahedronGeometry(1, 1));
+  const COUNT = phone ? 1200 : 2200; // (many and small: great chunks looked like pebbles on a string)
+  const rockGeo = keep(new THREE.IcosahedronGeometry(1, 0));
   {
     const p = rockGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -1209,7 +1209,7 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   });
   rocks.frustumCulled = false;
   frame.add(rocks);
-  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.005 + rnd() ** 5 * 0.055, spin: rnd() * 6, lag: rnd() * 0.5, join: 8.0 + rnd() * 3.4 }));
+  const bits = Array.from({ length: COUNT }, () => ({ a: rnd() * 6.2832, r: 1.35 + rnd() ** 1.4 * 1.25, high: (rnd() - 0.5) * 0.22, size: 0.0025 + rnd() ** 6 * 0.022, spin: rnd() * 6, lag: rnd() * 0.5, join: 8.0 + rnd() * 3.4 }));
 
   const burst = makeBurst(phone ? { fire: 70, smoke: 1, sparks: 0, long: 5 } : { fire: 110, smoke: 1, sparks: 0, long: 5 }, 29); // (smoke does not billow in empty space)
   sky.add(burst.points);
