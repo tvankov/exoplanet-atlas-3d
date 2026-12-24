@@ -987,7 +987,6 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   return {
     words: tx.words,
     texts: tx,
-    handover: true, // (at its end the scene gives way to the map, with the true Sun, sizes and distances)
     borrow(hero) {
       ({ young, small: body } = hero);
       core = hero.lend(); // (the growing Moon and its pieces are of the same glowing rock)

@@ -17711,21 +17711,6 @@ const learn = initLearn({
 // it. A place is a name resolvePlace knows, "moon:<id>" or "view:neighborhood" (the lines of path 2).
 // Framed views of the Solar System for the steps of path 1: how far the camera stands from the Sun (map units), seen from the usual
 // direction. The orbits are squeezed (0.3 times the square root of the AU): Mercury 0.19, Mars 0.37, Neptune 1.64, Pluto 1.89.
-// The end of the scene "Erde" (earthscene.js) lies over the map while it fades: the map begins close by our planet and draws slowly back
-// until the whole Solar System lies there, with the map's own Sun, sizes and distances.
-function fromEarth() {
-  learnShow("view:solar");
-  if (realScale) return;
-  const view = flight?.view;
-  if (!view) return;
-  const at = earthMesh.getWorldPosition(new THREE.Vector3());
-  const size = earthMesh.geometry.parameters.radius * earthMesh.scale.x;
-  const towards = view.target.clone().sub(at).normalize().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.5, 0.65)).normalize();
-  camera.position.copy(at).addScaledVector(towards, size * 7);
-  controls.target.copy(at);
-  camera.lookAt(at);
-  flyToView(view, 7000);
-}
 const SOLAR_VIEWS = { "view:sun": 0.32, "view:inner": 0.95, "view:outer": 3.0, "view:solar": 3.9 };
 // The moons of path 1: from behind Jupiter and a little to the side, Jupiter big with its moons round it and the Sun beside it in the
 // background (the view the camera has after a trip out to Jupiter). Jupiter is chosen, as a click on it would do.
@@ -17753,7 +17738,6 @@ function clearLearnFigure() {
   if (document.getElementById("atlas-panel").hidden) sky?.clearFocus();
 }
 function learnShow(where) {
-  if (where === "view:fromearth") return fromEarth();
   if (!document.getElementById("profile-panel").hidden && !panelFlew) {
     panelFlew = true;
     layoutView();
