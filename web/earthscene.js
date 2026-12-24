@@ -50,6 +50,7 @@ const TEXT = {
 // (all times in seconds from the start)
 const HIT = 5.0; // Theia strikes
 const DIVE_IN = 25.6, DIVE_OUT = 33.0; // under water
+const FLY_IN = 19.6; // the low flight over the first ocean begins
 const END_AT = 45.0;
 // under water more time is wanted: meanwhile the story outside, which is not seen, stands still
 const HOLD = 29.0, MORE = 6.0;
@@ -351,6 +352,89 @@ const MOON_FRAG = `
 
 // under water, as the story of the first life: hot springs on black rock, the light from above; small molecules
 // join into chains, a skin closes round them, the bubble divides, and at last there are simple cells without a nucleus
+// The first ocean, seen on a low flight: a sunrise over the swell, young volcanic islands far off, and at the end down into the water.
+// An artist's picture.
+const OCEAN_FRAG = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uT, uD, uDip, uShow, uAspect;
+  ${NOISE}
+  // the swell: long crests that travel, and a chop upon them
+  float swell(vec2 p, float fine){
+    float h = 0.0, a = 0.2; vec2 d = vec2(0.45, 0.9);
+    for (int i = 0; i < 5; i++) {
+      float x = dot(p, d) + uT*(0.7 + 0.25*float(i)) + noise(vec3(p*0.35, float(i)))*3.2;
+      h += a*(1.0 - abs(sin(x*0.5)))*(i < 2 ? 1.0 : fine);
+      p *= 1.83; a *= 0.52; d = mat2(0.62, -0.78, 0.78, 0.62)*d;
+    }
+    // small ripples running across one another (without them the near water looks like oil)
+    mat2 t1 = mat2(0.8, 0.6, -0.6, 0.8), t2 = mat2(0.28, -0.96, 0.96, 0.28);
+    float rip = 0.05*noise(vec3(t1*p*1.3 + uT*0.9, uT*0.5)) + 0.028*noise(vec3(t2*p*3.1 - uT*1.3, uT*0.8)) + 0.012*noise(vec3(t1*p*7.3 + uT*1.9, uT));
+    return h + rip*fine;
+  }
+  vec3 sky(vec3 r, vec3 sun, float up){
+    float y = max(r.y, 0.0);
+    vec3 col = mix(vec3(1.0, 0.45, 0.13), vec3(0.42, 0.16, 0.2), smoothstep(0.0, 0.14, y));
+    col = mix(col, vec3(0.05, 0.08, 0.2), smoothstep(0.08, 0.45, y));
+    col *= 0.4 + 0.6*up;
+    float s = max(dot(r, sun), 0.0);
+    col += vec3(1.0, 0.62, 0.2)*(pow(s, 9.0)*0.55 + pow(s, 90.0)*0.8)*(0.35 + 0.65*up);
+    col += vec3(1.0, 0.93, 0.7)*smoothstep(0.99925, 0.99955, s)*1.6;
+    // long banks of cloud, lit from below
+    float c = noise(vec3(r.x*3.0/(y + 0.12) + uT*0.05, 1.4/(y + 0.09), 2.0))*0.65 + noise(vec3(r.x*9.0/(y + 0.12), 3.6/(y + 0.09), 7.0))*0.35;
+    float cl = smoothstep(0.5, 0.78, c)*smoothstep(0.015, 0.09, y);
+    col = mix(col, vec3(0.1, 0.06, 0.12) + vec3(1.0, 0.45, 0.16)*pow(s, 3.0)*0.85 + vec3(0.35, 0.12, 0.08)*(1.0 - y*2.0), cl*0.82);
+    return col;
+  }
+  void main(){
+    vec2 q = (vUv - 0.5)*vec2(uAspect, 1.0);
+    float dip = uDip*uDip*(3.0 - 2.0*uDip);
+    float horizon = 0.07 + dip*0.75;                 // (the eye tips down as it comes to the water)
+    float high = mix(1.5, 0.12, dip);
+    vec3 rd = normalize(vec3(q.x, q.y - horizon, 0.9));
+    float rise = smoothstep(0.0, 5.0, uD);
+    vec3 sun = normalize(vec3(0.02, mix(-0.012, 0.16, rise), 1.0));
+    float up = smoothstep(-0.2, 3.0, uD);
+    vec3 col;
+    if (rd.y >= 0.0) {
+      col = sky(rd, sun, up);
+      // young volcanoes on the horizon, black against the morning, their mouths aglow
+      float x = rd.x/max(rd.z, 0.1), wide = max(uAspect*0.55, 0.22); // (on a phone, too, both islands are in the picture)
+      float at1 = -wide*0.66 - uD*0.006, at2 = wide*0.78 + uD*0.012;
+      float a = max(0.0, 1.0 - abs(x - at1)/0.15), b = max(0.0, 1.0 - abs(x - at2)/0.09);
+      float top = max(pow(a, 1.5)*0.115, pow(b, 1.4)*0.07)*(0.88 + 0.24*noise(vec3(x*42.0, 1.0, 0.0)));
+      float land = 1.0 - smoothstep(top - 0.002, top + 0.002, rd.y/max(rd.z, 0.1));
+      col = mix(col, vec3(0.045, 0.022, 0.035) + col*0.06, land*step(0.001, top));
+      vec2 m = vec2(x - at1, rd.y/max(rd.z, 0.1) - 0.108);
+      col += vec3(1.0, 0.33, 0.04)*exp(-dot(m, m)*2600.0)*(0.7 + 0.3*sin(uT*9.0))*0.9;
+      float lean = (m.x - m.y*0.7)/(0.015 + abs(m.y)*0.4); // (squared by hand: pow of a negative number drew hard edges)
+      float smoke = noise(vec3(m.x*22.0 - m.y*14.0, m.y*20.0 - uT*0.9, 4.0))*exp(-lean*lean)*smoothstep(0.0, 0.02, m.y)*(1.0 - smoothstep(0.05, 0.2, m.y));
+      col = mix(col, vec3(0.08, 0.05, 0.07), clamp(smoke*1.3, 0.0, 0.8));
+    } else {
+      float far = high/max(-rd.y, 0.004);
+      vec2 p = rd.xz*far + vec2(0.0, uT*2.6);
+      float fine = 1.0 - smoothstep(6.0, 34.0, far), e = 0.04 + far*0.004;
+      float h = swell(p, fine), hx = swell(p + vec2(e, 0.0), fine), hz = swell(p + vec2(0.0, e), fine);
+      vec3 n = normalize(vec3(-(hx - h)/e, 1.0, -(hz - h)/e));
+      n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(12.0, 70.0, far)));
+      vec3 r = reflect(rd, n); r.y = abs(r.y);
+      float fres = 0.04 + 0.96*pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
+      vec3 deep = vec3(0.006, 0.045, 0.075) + vec3(0.02, 0.2, 0.19)*max(h - 0.2, 0.0)*1.6*up;
+      col = mix(deep, sky(r, sun, up), clamp(fres*1.15, 0.0, 1.0));
+      // the path of the sun across the water, broken into sparks
+      float s = max(dot(r, sun), 0.0);
+      float spark = step(0.83, noise(vec3(p*9.0, uT*3.5)));
+      col += vec3(1.0, 0.72, 0.3)*(pow(s, 60.0)*0.55 + pow(s, 320.0)*1.3 + pow(s, 24.0)*spark*1.7*fine)*up;
+      col = mix(col, sky(vec3(rd.x, 0.004, rd.z), sun, up)*0.85, smoothstep(14.0, 90.0, far));
+    }
+    // (at the last the water closes over the eye)
+    col = mix(col, vec3(0.01, 0.1, 0.16), smoothstep(0.62, 1.0, uDip));
+    col *= 1.0 - 0.25*dot(q, q);
+    col = col/(1.0 + max(col - 0.8, 0.0));
+    col *= mix(0.3, 1.0, smoothstep(0.0, 0.2, vUv.y)); // (the lines of text below stay readable)
+    gl_FragColor = vec4(col, uShow);
+  }`;
+
 const SEA_FRAG = `
   precision highp float;
   varying vec2 vUv;
@@ -961,6 +1045,11 @@ function makeStory({ renderer, phone, lang, sky, root }) {
   const quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: QUAD_VERT, fragmentShader: SEA_FRAG, uniforms: seaU, transparent: true, depthTest: false, depthWrite: false })));
   quad.frustumCulled = false;
   under.add(quad);
+  const oceanU = { uT: seaU.uT, uD: { value: 0 }, uDip: { value: 0 }, uShow: { value: 0 }, uAspect: seaU.uAspect };
+  const ocean = new THREE.Scene();
+  const sheet = new THREE.Mesh(quad.geometry, keep(new THREE.ShaderMaterial({ defines: { OCT: 3 }, vertexShader: QUAD_VERT, fragmentShader: OCEAN_FRAG, uniforms: oceanU, transparent: true, depthTest: false, depthWrite: false })));
+  sheet.frustumCulled = false;
+  ocean.add(sheet);
   const flat = new THREE.Camera();
 
   // the flash of the blow, over everything
@@ -1223,14 +1312,21 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     over(e) {
       const t = e - LEAD;
       const dive = smooth(t, DIVE_IN, DIVE_IN + 1.1) * (1 - smooth(t, DIVE_OUT + MORE - 1.1, DIVE_OUT + MORE));
-      if (dive <= 0.001) return;
+      const flying = smooth(t, FLY_IN, FLY_IN + 1.1) * (t < DIVE_IN + 1.2 ? 1 : 0);
+      if (dive <= 0.001 && flying <= 0.001) return;
       seaU.uT.value = e;
       seaU.uD.value = t - DIVE_IN;
       seaU.uShow.value = dive;
       seaU.uAspect.value = innerWidth / innerHeight;
       const auto = renderer.autoClear;
       renderer.autoClear = false;
-      renderer.render(under, flat);
+      if (flying > 0.001) {
+        oceanU.uD.value = t - FLY_IN;
+        oceanU.uDip.value = smooth(t, DIVE_IN - 1.1, DIVE_IN + 0.6);
+        oceanU.uShow.value = flying;
+        renderer.render(ocean, flat);
+      }
+      if (dive > 0.001) renderer.render(under, flat);
       renderer.autoClear = auto;
     },
     // the word, the line of time and the note below
