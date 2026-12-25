@@ -38,7 +38,7 @@ export function loadImage(src) {
 // (createImageBitmap), so that the page does not stop for it. A map that fails is tried again the next time.
 const maps = new Map();
 // on a phone the view loads half-size maps of these two (main.js, PHONE_PICTURES): take the same files, not the large ones again
-const PHONE_MAPS = { "textures/mercury.jpg": "textures/mercury_2k.jpg", "textures/mars.jpg": "textures/mars_2k.jpg" };
+const PHONE_MAPS = { "textures/mercury.jpg": "textures/mercury_2k.webp", "textures/mars.jpg": "textures/mars_2k.jpg", "textures/pluto.jpg": "textures/pluto_2k.webp" };
 async function decodeSmall(file, width, height) {
   const src = (globalThis.matchMedia?.("(max-width: 640px)").matches && PHONE_MAPS[file]) || file;
   if (typeof createImageBitmap === "function") {
@@ -79,18 +79,18 @@ function mapPixels(src) {
     );
   return maps.get(src);
 }
-const BACKDROP = "textures/milkyway.jpg";
+const BACKDROP = "textures/milkyway.webp";
 // The maps of the planets (the textures of the 3D view) and what is painted: [r, g, b] by latitude and longitude (radians).
 export const PLANET_LOOK = {
   Mercury: { map: "textures/mercury.jpg", lon: 0.6 },
   Venus: { paint: (lat, lon) => shadeOf([236, 206, 146], 0.93 + 0.07 * Math.sin(lat * 7 + Math.sin(lon * 2) * 0.8)) },
-  Earth: { map: "textures/earth_day.jpg", clouds: "textures/earth_clouds.jpg", lon: 0.35, glow: "120,170,255" },
+  Earth: { map: "textures/earth_day.jpg", clouds: "textures/earth_clouds.webp", lon: 0.35, glow: "120,170,255" },
   Mars: { map: "textures/mars.jpg", lon: -1.2 },
   Jupiter: { map: "textures/jupiter.jpg", lon: 0.4 },
   Saturn: { paint: (lat) => mix([232, 214, 168], [198, 168, 112], 0.5 + 0.5 * Math.sin(lat * 16)), ring: "222,204,160" },
   Uranus: { paint: (lat) => shadeOf([164, 228, 234], 0.95 + 0.08 * Math.abs(Math.sin(lat))) },
   Neptune: { paint: (lat) => shadeOf([78, 116, 222], 0.9 + 0.1 * Math.cos(lat * 9)) },
-  Moon: { map: "textures/moon.jpg", lon: 0 },
+  Moon: { map: "textures/moon.webp", lon: 0 },
   Pluto: { map: "textures/pluto.jpg", lon: 3.14 },
 };
 // An exoplanet has no picture: a smooth sphere in a colour by its temperature (cold blue to hot red, the same scale as in My Universe), with

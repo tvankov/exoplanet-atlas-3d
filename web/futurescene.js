@@ -816,7 +816,7 @@ export function playFutureScene({ lang, onNext, onMore }) {
     t.anisotropy = 4;
     return t;
   };
-  const uniforms = { uT: { value: 0 }, uAspect: { value: 1 }, uNoise: { value: noiseTex }, uDay: { value: picture(phone ? "textures/earth_day.jpg" : "textures/earth_day_4k.jpg") }, uCloud: { value: picture("textures/earth_clouds.jpg") }, uMercury: { value: picture("textures/mercury.jpg") }, uGas: { value: null }, uSpin: { value: 0 }, uYaw: { value: 0 }, uPitch: { value: 0 } };
+  const uniforms = { uT: { value: 0 }, uAspect: { value: 1 }, uNoise: { value: noiseTex }, uDay: { value: picture(phone ? "textures/earth_day.jpg" : "textures/earth_day_4k.jpg") }, uCloud: { value: picture("textures/earth_clouds.webp") }, uMercury: { value: picture("textures/mercury.jpg") }, uGas: { value: null }, uSpin: { value: 0 }, uYaw: { value: 0 }, uPitch: { value: 0 } };
   const geo = new THREE.PlaneGeometry(2, 2);
   const paint = new THREE.Scene();
   const shots = SHOTS.map((from, i) => {

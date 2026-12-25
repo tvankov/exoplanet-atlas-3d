@@ -7,7 +7,7 @@
 // (src/build_moon_textures.py). tests/moons.test.mjs checks the numbers against each other with Kepler's third law.
 
 export const MOONS = {
-  Earth: [{ id: "Moon", km: 384400, days: 27.322, radiusKm: 1737.4, texture: "textures/moon.jpg", map: "moon", orbit: 2.6 }],
+  Earth: [{ id: "Moon", km: 384400, days: 27.322, radiusKm: 1737.4, texture: "textures/moon.webp", map: "moon", orbit: 2.6 }],
   Jupiter: [
     { id: "Io", km: 421800, days: 1.769138, radiusKm: 1821.5, texture: "textures/io.jpg", map: "colour" },
     { id: "Europa", km: 671100, days: 3.551181, radiusKm: 1560.8, texture: "textures/europa.jpg", map: "grey" },

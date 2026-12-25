@@ -1136,7 +1136,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
     milky.scale.y = 0.62;
   }
   scene.add(milky);
-  loader.load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.jpg", (t) => {
+  loader.load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     milky.material.map = t;
     milky.material.needsUpdate = true;
@@ -1188,7 +1188,7 @@ export function openMoonbaseIsland(lang, store, onClose = null, opts = {}) {
   // the large shapes come from the real Moon: a piece of the highlands out of NASA's LRO map (textures/moon.jpg), its grey around the mean
   const lro = { value: asTexture(document.createElement("canvas"), THREE.NoColorSpace) };
   const lroMean = { value: 0 };
-  loader.load("textures/moon.jpg", (t) => {
+  loader.load("textures/moon.webp", (t) => {
     const S = 512;
     const c = document.createElement("canvas");
     c.width = c.height = S;

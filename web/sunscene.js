@@ -767,7 +767,7 @@ export function playSunScene({ lang, onNext, onMore, after = null }) {
   const worlds = WORLDS.map((w) => {
     const uniforms = { uFinish: { value: 0 }, uAlpha: { value: 1 }, uLook: { value: [1, 2, 0, 3, 0, 0, 0, 4][WORLDS.indexOf(w)] }, uMap: { value: blank }, uClouds: { value: blank }, uNight: { value: blank }, uCloudy: { value: 0 }, uForm: { value: 0 }, uDone: { value: 0 }, uSoft: { value: w.rocky ? 0 : 1 }, uTint: { value: new THREE.Color(...([[0.95, 0.72, 0.48], [0.95, 0.8, 0.5], [0.62, 0.78, 0.82], [0.48, 0.6, 0.78]][[0, 2, 3, 4].indexOf(w.kind)] ?? [1, 1, 1])) },  uHeat: { value: 0 }, uKind: { value: w.kind }, uPhoto: { value: w.map ? 1 : 0 }, uRocky: { value: w.rocky ? 1 : 0 }, uHit: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uAge: { value: [-1, -1, -1, -1] }, uT: T, uR: { value: w.size }, uNoise: noise };
     if (w.map) keep(loader.load(w.map, (map) => (uniforms.uMap.value = fit(map))));
-    if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.jpg", (map) => {
+    if (w.map?.includes("earth")) keep(loader.load("textures/earth_clouds.webp", (map) => {
       map.wrapS = THREE.RepeatWrapping; // (the clouds drift on round the globe: without it the last column is drawn out into stripes)
       uniforms.uClouds.value = fit(map);
       uniforms.uCloudy.value = 1;

@@ -752,10 +752,10 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     day.anisotropy = renderer.capabilities.getMaxAnisotropy();
     earth.material.uniforms.uDay.value = day;
     earth.material.uniforms.uNight.value = load(bigScreen ? "textures/earth_lights_8k.jpg" : phone ? "textures/earth_lights.jpg" : "textures/earth_lights_4k.jpg");
-    const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.jpg");
+    const cloudMap = new THREE.TextureLoader().load("textures/earth_clouds.webp");
     cloudMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
     clouds.material.uniforms.uMap.value = cloudMap;
-    new THREE.TextureLoader().load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.jpg", (t) => {
+    new THREE.TextureLoader().load(phone ? "textures/milkyway_2k.jpg" : "textures/milkyway.webp", (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
       milky.material.map = t;
@@ -927,7 +927,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     const dir = orbitTangent(orbit.theta).add(new THREE.Vector3(0, 0.04, 0.08)).normalize();
     const moonR = 270;
     const moonAt = from.clone().addScaledVector(dir, 26000);
-    const tex = new THREE.TextureLoader().load("textures/moon.jpg");
+    const tex = new THREE.TextureLoader().load("textures/moon.webp");
     tex.colorSpace = THREE.SRGBColorSpace;
     const moon = new THREE.Mesh(new THREE.SphereGeometry(moonR, phone ? 40 : 64, phone ? 30 : 48), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
     moon.position.copy(moonAt);

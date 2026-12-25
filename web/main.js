@@ -778,7 +778,7 @@ const MILKY_WAY_FRAGMENT = `
 // makes the flight stop for a moment, and the visitor waited for all of them before the map opened. ready(texture, upload) sets the picture up,
 // calls upload() (it goes to the graphics card now, not at the next frame) and puts it in place of the colour.
 // a phone gets half the width of the largest maps: as sharp on its screen, and a few megabytes less to load
-const PHONE_PICTURES = { "textures/mercury.jpg": "textures/mercury_2k.jpg", "textures/mars.jpg": "textures/mars_2k.jpg", "textures/europa.jpg": "textures/europa_2k.jpg" };
+const PHONE_PICTURES = { "textures/mercury.jpg": "textures/mercury_2k.webp", "textures/mars.jpg": "textures/mars_2k.jpg", "textures/europa.jpg": "textures/europa_2k.webp", "textures/pluto.jpg": "textures/pluto_2k.webp" };
 const lateQueue = [];
 let lateOpen = false;
 let latePumping = false;
@@ -815,7 +815,7 @@ function openLateLoads() {
   lateOpen = true;
   pumpLate();
 }
-const milkyWayPhoto = lateTexture("textures/milkyway.jpg", (texture, upload) => {
+const milkyWayPhoto = lateTexture("textures/milkyway.webp", (texture, upload) => {
   texture.colorSpace = THREE.SRGBColorSpace;
   // No mipmaps: the seam of the photo (longitude 180 degrees) would show as a line, and the photo is about
   // as fine as the screen, so it needs none.
@@ -1410,7 +1410,7 @@ const startupPictures = [];
 // The photo of the Milky Way (the 360 degree sky) loads behind the loading screen like the Earth, instead of after the first flight
 // (November 2026: it came in too late). The start waits for it (at most 5 s, see the first flight at the end of this file).
 {
-  const i = lateQueue.findIndex((x) => x.file === "textures/milkyway.jpg");
+  const i = lateQueue.findIndex((x) => x.file === "textures/milkyway.webp");
   if (i >= 0) {
     const [item] = lateQueue.splice(i, 1);
     textureLoader.load(item.file, (texture) => item.ready(texture, () => renderer.initTexture(texture)));
@@ -1990,7 +1990,7 @@ function earthMaterial() {
       uDay: { value: load("textures/earth_day.jpg") },
       uTopo: { value: load("textures/earth.jpg") },
       uLights: { value: load("textures/earth_lights.jpg") },
-      uClouds: { value: load("textures/earth_clouds.jpg", false) }, // a mask, not a colour
+      uClouds: { value: load("textures/earth_clouds.webp", false) }, // a mask, not a colour
       uCloudRot: { value: 0 },
       uLightDir: { value: new THREE.Vector3(0, 0, 1) }, // updated every frame from the orbit
     },
@@ -9708,7 +9708,7 @@ function mapBall(file) {
 }
 const MOON_SIZES = [
   { id: "europa", r: 1550, file: "textures/europa.jpg" },
-  { id: "moon", r: 1737.4, file: "textures/moon.jpg" },
+  { id: "moon", r: 1737.4, file: "textures/moon.webp" },
   { id: "mercury", r: 2439.5 },
   { id: "titan", r: 2575, file: "textures/titan.jpg" },
   { id: "ganymede", r: 2630, file: "textures/ganymede.jpg" },
@@ -9776,7 +9776,7 @@ EXHIBITS.moonlock = {
     const words = moonText();
     const earth = realWorld("Earth", new THREE.Vector3(-0.6, 0.35, 0.7));
     group.add(earth.mesh);
-    const moon = mapBall("textures/moon.jpg");
+    const moon = mapBall("textures/moon.webp");
     moon.scale.setScalar(1737.4 / 6371);
     group.add(moon);
     const R = 4;

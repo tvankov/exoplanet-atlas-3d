@@ -132,7 +132,7 @@ function earthMaterial(sun) {
     uniforms: {
       uDay: { value: tex(SHARP ? "textures/earth_day_4k.jpg" : "textures/earth_day.jpg") },
       uNight: { value: tex(SHARP ? "textures/earth_lights_4k.jpg" : "textures/earth_lights.jpg") },
-      uClouds: { value: tex("textures/earth_clouds.jpg", false) },
+      uClouds: { value: tex("textures/earth_clouds.webp", false) },
       uSun: { value: sun },
       uDrift: { value: 0 },
     },

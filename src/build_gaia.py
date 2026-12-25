@@ -101,7 +101,9 @@ def main() -> None:
     attributes = np.column_stack([rgb, mag]).round().astype(np.uint8)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("wb") as f:
-        f.write(xyz.astype("<f4").tobytes())
+        # 12 bits of the mantissa (error 0.02% at most) are far finer than the distances measured, and the file packs much smaller
+        bits = xyz.astype("<f4").view("<u4")
+        f.write((((bits + (1 << 10)) >> 11) << 11).astype("<u4").tobytes())
         f.write(attributes.tobytes())
     print(f"{len(gaia)} stars -> {OUT} ({OUT.stat().st_size // 1024} KB)")
 

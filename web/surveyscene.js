@@ -158,7 +158,7 @@ export function playSurvey({ lang = "en", onChoose, world = "moon" }) {
   scene.background = new THREE.Color("#000");
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000);
   const R = 100;
-  const tex = new THREE.TextureLoader().load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
+  const tex = new THREE.TextureLoader().load(mars ? "textures/mars.jpg" : "textures/moon.webp");
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const moon = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
@@ -393,7 +393,7 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
   const loader = new THREE.TextureLoader();
   // the light of the Sun comes from the side: the Earth and the Moon are half lit, the night side of the Earth shows its cities
   const sunDir = new THREE.Vector3(0.35, 0.28, 0.9).normalize();
-  const tex = loader.load(mars ? "textures/mars.jpg" : "textures/moon.jpg");
+  const tex = loader.load(mars ? "textures/mars.jpg" : "textures/moon.webp");
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   // the photo is also the relief (bump): the rims of the craters catch the light at the edge of the shadow
@@ -406,7 +406,7 @@ export async function playRelay({ lang = "en", world = "moon", story, next = nul
   // the sky: the Milky Way (a photo of the whole sky) and stars of many brightnesses and a little colour
   const milky = new THREE.Mesh(new THREE.SphereGeometry(9000, 48, 24), new THREE.MeshBasicMaterial({ color: 0x5c5c5c, side: THREE.BackSide, depthWrite: false }));
   scene.add(milky);
-  loader.load("textures/milkyway.jpg", (m) => {
+  loader.load("textures/milkyway.webp", (m) => {
     m.colorSpace = THREE.SRGBColorSpace;
     milky.material.map = m;
     milky.material.needsUpdate = true;

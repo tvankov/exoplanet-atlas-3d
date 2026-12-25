@@ -352,7 +352,7 @@ export function makeEarth(loader, sunUniform, hi) {
   });
   // clouds: the photo map for where they are, noise for the fine shapes, lit by the Sun
   const cloudMap = { value: null };
-  loader.load("textures/earth_clouds.jpg", (t) => {
+  loader.load("textures/earth_clouds.webp", (t) => {
     t.colorSpace = THREE.NoColorSpace;
     t.anisotropy = 8;
     cloudMap.value = t;
@@ -552,7 +552,7 @@ export function openStationIsland(lang, store, onClose = null, opts = {}) {
   scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })));
   const milky = new THREE.Mesh(new THREE.SphereGeometry(2.4e7, 32, 16), new THREE.MeshBasicMaterial({ color: 0x4a4a4a, side: THREE.BackSide, depthWrite: false, fog: false }));
   scene.add(milky);
-  loader.load("textures/milkyway.jpg", (t) => {
+  loader.load("textures/milkyway.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     milky.material.map = t;
     milky.material.needsUpdate = true;

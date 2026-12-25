@@ -1067,8 +1067,8 @@ function makeStory({ renderer, phone, lang, sky, root }) {
     });
     return uniform;
   };
-  const maps = { uDay: picture("textures/earth_day_4k.jpg", {}), uNight: picture("textures/earth_lights_4k.jpg", {}), uSky: picture("textures/earth_clouds.jpg", {}) };
-  const moonMap = picture("textures/moon.jpg", {});
+  const maps = { uDay: picture("textures/earth_day_4k.jpg", {}), uNight: picture("textures/earth_lights_4k.jpg", {}), uSky: picture("textures/earth_clouds.webp", {}) };
+  const moonMap = picture("textures/moon.webp", {});
 
   const frame = new THREE.Group();
   frame.visible = false;

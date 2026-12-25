@@ -69,10 +69,17 @@ function jpegSize(path) {
   return null;
 }
 
+// width and height of a lossy WebP (chunk "VP8 "), or null
+function webpSize(path) {
+  const b = readFileSync(path);
+  if (b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 16) !== "WEBPVP8 ") return null;
+  return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+}
+
 test("every moon has its map in the project, a whole globe of 2 : 1", () => {
   for (const { moon } of all) {
-    const size = jpegSize(web(moon.texture));
-    assert.ok(size, `${moon.id}: ${moon.texture} is a JPEG`);
+    const size = (moon.texture.endsWith(".webp") ? webpSize : jpegSize)(web(moon.texture));
+    assert.ok(size, `${moon.id}: ${moon.texture} is a picture`);
     assert.equal(size.width, 2 * size.height, `${moon.id}: ${size.width} x ${size.height}`);
     assert.ok(["moon", "colour", "grey"].includes(moon.map), `${moon.id}: the map is described`);
   }
