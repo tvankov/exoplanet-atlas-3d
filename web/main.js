@@ -18116,6 +18116,58 @@ function drawTopBar() {
 }
 drawTopBar();
 langSelect.addEventListener("change", drawTopBar);
+// The user test (usertest.js): behind the "Test" button beside the sound button, and at once with ?test=1. It gets what it needs to see
+// whether a task was done. Who finished it does not see the button any more.
+const TEST_LABEL = { en: ["Test", "Test this page"], de: ["Test", "Die Seite testen"], ja: ["テスト", "このページをテストする"], bg: ["Тест", "Изпробвай страницата"] };
+const testButton = Object.assign(document.createElement("button"), { id: "test-button", type: "button" });
+const drawTestButton = () => {
+  const [label, hint] = TEST_LABEL[lang] ?? TEST_LABEL.en;
+  testButton.textContent = label;
+  testButton.title = hint;
+  testButton.setAttribute("aria-label", hint);
+};
+drawTestButton();
+langSelect.addEventListener("change", drawTestButton);
+try {
+  testButton.hidden = !!localStorage.getItem("usertest-done");
+} catch {}
+document.body.append(testButton);
+const startUserTest = () => {
+  if (document.querySelector(".ut:not([hidden])")) return; // it is open already
+  document.querySelector(".ut")?.remove();
+  closeOthers("test");
+  import("./usertest.js").then(({ initUserTest }) =>
+    initUserTest({
+      lang: () => lang,
+      setLang: (value) => {
+        if (lang === value) return;
+        langSelect.value = value;
+        langSelect.dispatchEvent(new Event("change"));
+      },
+      atPlanet: (name) => closeup && current?.planet?.pl_name === name,
+      atOverview: () => !closeup && !!current?.star?.solarSystem,
+      overview: () => goHome(),
+      showMars: () => {
+        showSystem(EARTH.star, { pl_name: "Mars", solarOther: true });
+        selectBody(solar, solar.bodies.find((b) => b.name === "Mars"));
+        updateCloseupButton();
+      },
+      finished: () => {
+        testButton.hidden = true;
+        try {
+          localStorage.setItem("usertest-done", "1");
+        } catch {}
+      },
+      closeWindows: () => {
+        closeOthers("test");
+        toggleInfo(false);
+        if (!document.getElementById("sky-panel").hidden) document.getElementById("sky-close").click();
+      },
+    })
+  );
+};
+testButton.addEventListener("click", startUserTest);
+if (new URLSearchParams(location.search).has("test")) startUserTest();
 extras = initExtras({
   THREE,
   shapedSphere,

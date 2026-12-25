@@ -10280,3 +10280,42 @@ button.ch-4 { --ch: 110, 240, 165; }
     right: 104px;
   }
 }
+/* "Test", beside the sound button */
+#test-button {
+  position: fixed;
+  top: 16px;
+  right: 104px;
+  height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #7cffb2;
+  background: rgba(10, 14, 24, 0.7);
+  border: 1px solid #7cffb2;
+  border-radius: 18px;
+  cursor: pointer;
+}
+#test-button[hidden] {
+  display: none;
+}
+#account-button {
+  right: 156px;
+}
+@media (max-width: 640px) {
+  #test-button {
+    top: 12px;
+    right: 148px;
+  }
+  #account-button {
+    right: 16px;
+  }
+}
+@media (max-width: 359px) {
+  /* a very narrow phone: under the sound button, the title needs the room */
+  #test-button {
+    top: 56px;
+    right: 104px;
+  }
+}

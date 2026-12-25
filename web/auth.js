@@ -10,8 +10,8 @@
 
 import { track } from "./stats.js";
 
-const SUPABASE_URL = "https://hkfdvsteynrtyhzhbqkl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_HbhnZFf4NAslbfV-clhcuA_BWZ9XzCR"; // public by design, see above
+export const SUPABASE_URL = "https://hkfdvsteynrtyhzhbqkl.supabase.co";
+export const SUPABASE_KEY = "sb_publishable_HbhnZFf4NAslbfV-clhcuA_BWZ9XzCR"; // public by design, see above
 const SESSION_KEY = "sb-hkfdvsteynrtyhzhbqkl-auth-token"; // where the library keeps the session in this browser
 const PUSH_DELAY = 2000;
 const USERNAME = /^[A-Za-z0-9_]{3,20}$/;

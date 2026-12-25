@@ -1,0 +1,92 @@
+/* The user test (usertest.js, only behind ?test=1): a card for the questions, a slim bar under the top buttons for a task. It stays below the
+   menu and the search, so that they open over it. */
+.ut {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 16px));
+  box-sizing: border-box;
+  z-index: 9;
+  padding: 12px 14px;
+  color: #eef3ff;
+  background: rgba(14, 26, 48, 0.96);
+  border: 1px solid #7cffb2;
+  border-radius: 12px;
+}
+.ut[hidden] {
+  display: none;
+}
+.ut.bar {
+  top: 62px;
+}
+.ut.ask {
+  top: 80px;
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  z-index: 30;
+}
+.ut h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.ut p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ut p.ut-task {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ut.bar p.ut-task {
+  margin-bottom: 8px;
+}
+.ut p.ut-small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.ut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ut-row small {
+  margin-right: auto;
+  opacity: 0.75;
+}
+.ut button {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ut button.ut-main {
+  color: #06130c;
+  background: #7cffb2;
+  border-color: #7cffb2;
+}
+.ut.ask > button {
+  margin-right: 8px;
+}
+.ut textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px; /* smaller would make an iPhone zoom in */
+  color: inherit;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+}
+.ut pre {
+  font-size: 11px;
+  white-space: pre-wrap;
+}
