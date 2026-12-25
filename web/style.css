@@ -10133,7 +10133,7 @@ button.ch-4 { --ch: 110, 240, 165; }
   position: fixed;
   top: 64px;
   right: 8px;
-  z-index: 9;
+  z-index: 11; /* above the bar of the user test, or nothing could be typed during a task */
   width: min(360px, calc(100vw - 16px));
   max-height: 60dvh;
   overflow-y: auto;
@@ -10318,4 +10318,33 @@ button.ch-4 { --ch: 110, 240, 165; }
     top: 56px;
     right: 104px;
   }
+}
+/* a wide screen: the same bar (back, name, more) at the top in the middle */
+@media (min-width: 641px) {
+  #place-card {
+    top: 12px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    min-width: 260px;
+    transform: translateX(-50%);
+  }
+  #place-card button {
+    cursor: pointer;
+  }
+  body.place-card-on #info-button {
+    display: none; /* the bar has "more"; without a place beside the planet the round button lay in the top left corner */
+  }
+}
+/* the travel planner on a phone: room for its buttons (the rule for all windows stops at half the height) */
+@media (max-width: 640px) {
+  #planner-panel {
+    max-height: calc(100dvh - 90px) !important;
+  }
+}
+/* the start screen: "Test" lies over it, so that a new visitor sees it too (not over the film or a scene) */
+body:has(.hero:not(.hero-leaving)):not(:has(.bb-film, .st-scene)) #test-button:not([hidden]) {
+  z-index: 301; /* the start screen has 300 */
+  top: 12px;
+  right: 16px;
 }

@@ -777,6 +777,8 @@ const MILKY_WAY_FRAGMENT = `
 // flight, one after the other. Until then a plain colour stands in for them (a picture of one point). Loaded in the middle of the flight, a picture
 // makes the flight stop for a moment, and the visitor waited for all of them before the map opened. ready(texture, upload) sets the picture up,
 // calls upload() (it goes to the graphics card now, not at the next frame) and puts it in place of the colour.
+// a phone gets half the width of the largest maps: as sharp on its screen, and a few megabytes less to load
+const PHONE_PICTURES = { "textures/mercury.jpg": "textures/mercury_2k.jpg", "textures/mars.jpg": "textures/mars_2k.jpg", "textures/europa.jpg": "textures/europa_2k.jpg" };
 const lateQueue = [];
 let lateOpen = false;
 let latePumping = false;
@@ -800,7 +802,7 @@ function pumpLate() {
     setTimeout(pumpLate, 350); // the next one only after this one is on the graphics card
   };
   new THREE.TextureLoader().load(
-    item.file,
+    (window.matchMedia("(max-width: 640px)").matches && PHONE_PICTURES[item.file]) || item.file,
     (texture) => {
       item.ready(texture, () => renderer.initTexture(texture));
       next();
@@ -3578,12 +3580,14 @@ function buildPlaceCard() {
   back.type = more.type = "button";
   back.addEventListener("click", () => {
     track("card-home");
+    storyOpen = false; // on a wide screen the story can be open: it belongs to the place that is left
+    applyStoryVisibility();
     goHome();
   });
   more.addEventListener("click", () => {
     if (placeShown.endsWith("|sun")) return void (text.hidden = !text.hidden);
     closeOthers("info");
-    storyOpen = true;
+    storyOpen = phone.matches || !storyOpen; // on a wide screen the bar stays, so the same button closes the story
     applyStoryVisibility();
   });
   row.append(back, title, more);
@@ -3603,10 +3607,10 @@ function buildPlaceCard() {
 // called with every picture; the page is only touched when the card changes
 function updatePlaceCard() {
   const open = (id) => document.getElementById(id)?.hidden === false;
-  const busy = !phone.matches || quiet || trip || !infoPanel.hidden || ["profile-panel", "planner-panel", "atlas-panel", "zone-panel", "tour", "dpath", "trip-hud", "pick-hint", "flight-caption"].some(open);
+  const busy = quiet || trip || !infoPanel.hidden || ["profile-panel", "planner-panel", "atlas-panel", "zone-panel", "tour", "dpath", "trip-hud", "pick-hint", "flight-caption"].some(open);
   const atBody = !busy && current && hasStory && (closeup || !current.star.solarSystem); // another system: its view too, there is no "Info" in the menu any more
   const atSun = !busy && !closeup && solar.group.visible && camera.position.distanceTo(sun.position) < SUN_RADIUS * 9;
-  const key = busy || storyOpen || (!atBody && !atSun) ? "" : `${lang}|${atSun ? "sun" : storyId}`;
+  const key = busy || (storyOpen && phone.matches) || (!atBody && !atSun) ? "" : `${lang}|${atSun ? "sun" : storyId}`; // on a wide screen the way back stays beside the story
   if (key === placeShown) return;
   placeShown = key;
   placeCard ??= buildPlaceCard();
@@ -18159,6 +18163,9 @@ const startUserTest = () => {
         try {
           localStorage.setItem("usertest-done", "1");
         } catch {}
+      },
+      enter: () => {
+        if (window.__hero?.open) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       },
       closeWindows: () => {
         closeOthers("test");

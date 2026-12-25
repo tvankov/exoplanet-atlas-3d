@@ -13,14 +13,14 @@ const TEXT = {
     no: "Nein danke",
     of: (n, all) => `${n} von ${all}`,
     stuck: "Ich komme nicht weiter",
-    found: "Gefunden",
+    quit: "Test beenden",
     next: "Weiter",
     placeholder: "Deine Antwort",
     done: "Geschafft ✓",
     look: "Schau dich kurz um. Was kann man hier machen?",
     mars: "Schau dir den Mars an.",
     home: "Geh zurück zur Übersicht.",
-    sky: "Finde heraus, wann es die nächsten Sternschnuppen gibt.",
+    sky: "Finde heraus, wann es die nächsten Sternschnuppen gibt. Schreib auf, was du findest.",
     lang: "Stell die Sprache auf Englisch.",
     button: (phone) => `Was erwartest du hinter ${phone ? "dem runden Knopf ✦ oben rechts" : "„Mein Universum“ oben rechts"}?`,
     last: "Was war unklar oder hat dich gestört?",
@@ -37,14 +37,14 @@ const TEXT = {
     no: "No, thanks",
     of: (n, all) => `${n} of ${all}`,
     stuck: "I am stuck",
-    found: "Found it",
+    quit: "End the test",
     next: "Next",
     placeholder: "Your answer",
     done: "Done ✓",
     look: "Have a short look around. What can you do here?",
     mars: "Have a look at Mars.",
     home: "Go back to the overview.",
-    sky: "Find out when the next shooting stars are.",
+    sky: "Find out when the next shooting stars are. Write down what you find.",
     lang: "Switch the language to German.",
     button: (phone) => `What do you expect behind ${phone ? "the round ✦ button at the top right" : "“My Universe” at the top right"}?`,
     last: "What was unclear or bothered you?",
@@ -96,9 +96,23 @@ export function initUserTest(page) {
   // typing in the box must not move the map
   for (const type of ["keydown", "keyup"]) box.addEventListener(type, (e) => e.stopPropagation());
   document.body.append(box);
+  let timer = 0; // watches whether a task is done
+  let pause = 0; // the short moment between two tasks
+  let running = null; // the task on the screen
+  // ending early: what was stored stays, nothing more is sent, and the "Test" button stays for another try
+  const quit = () => {
+    clearInterval(timer);
+    clearTimeout(pause);
+    running?.after?.();
+    running = null;
+    box.hidden = true;
+  };
   const card = (cls, ...nodes) => {
+    const x = button("×", quit, "ut-quit");
+    x.title = tx.quit;
+    x.setAttribute("aria-label", tx.quit);
     box.className = `ut ${cls}`;
-    box.replaceChildren(...nodes);
+    box.replaceChildren(x, ...nodes);
     box.hidden = false;
   };
 
@@ -107,15 +121,16 @@ export function initUserTest(page) {
     { id: "look", ask: () => tx.look },
     { id: "mars", ask: () => tx.mars, setup: () => page.overview(), check: () => page.atPlanet("Mars") },
     { id: "home", ask: () => tx.home, setup: () => !page.atPlanet("Mars") && page.showMars(), check: () => page.atOverview() },
-    { id: "sky", ask: () => tx.sky, check: () => !document.getElementById("sky-panel").hidden, self: true },
+    { id: "sky", ask: () => tx.sky, typed: true }, // the date has to be written down, so that "found it" can be checked
     { id: "lang", ask: () => tx.lang, check: () => page.lang() === (language === "de" ? "en" : "de"), after: () => page.setLang(startLang) },
     { id: "button", ask: () => tx.button(phone) },
     { id: "last", ask: () => tx.last },
   ];
-  const tasks = steps.filter((s) => s.check);
+  const tasks = steps.filter((s) => s.check || s.typed);
 
   function show(i) {
     const step = steps[i];
+    running = step ?? null;
     if (!step) return finish();
     const since = Date.now();
     const seconds = () => Math.round((Date.now() - since) / 1000);
@@ -123,7 +138,7 @@ export function initUserTest(page) {
       step.after?.();
       show(i + 1);
     };
-    if (!step.check) {
+    if (!step.check && !step.typed) {
       const field = el("textarea");
       field.placeholder = tx.placeholder;
       field.maxLength = 1000;
@@ -141,18 +156,27 @@ export function initUserTest(page) {
     }
     page.closeWindows();
     step.setup?.();
-    let timer = 0;
-    const end = (result) => {
+    const end = (result, answer) => {
       clearInterval(timer);
-      save(step.id, result, seconds());
-      if (result === "gave_up") return goOn();
+      save(step.id, result, seconds(), answer);
+      if (result !== "done") return goOn();
       card("bar", el("p", "ut-task", tx.done));
-      setTimeout(goOn, 1800);
+      pause = setTimeout(goOn, 1800);
     };
     const row = el("div", "ut-row");
     row.append(el("small", "", tx.of(tasks.indexOf(step) + 1, tasks.length)));
-    if (step.self) row.append(button(tx.found, () => end("done"), "ut-main"));
     row.append(button(tx.stuck, () => end("gave_up")));
+    if (step.typed) {
+      const field = el("input");
+      field.type = "text";
+      field.placeholder = tx.placeholder;
+      field.maxLength = 200;
+      const send = () => field.value.trim() && end("answer", field.value.trim());
+      field.addEventListener("keydown", (e) => e.key === "Enter" && send());
+      row.append(button(tx.next, send, "ut-main"));
+      card("bar", el("p", "ut-task", step.ask()), field, row);
+      return;
+    }
     card("bar", el("p", "ut-task", step.ask()), row);
     // a moment for the setup to arrive, then watch; only a change from "not done" to "done" counts
     let open = false;
@@ -180,6 +204,7 @@ export function initUserTest(page) {
     el("p", "ut-small", tx.privacy),
     button(tx.start, () => {
       save("start", "start");
+      page.enter(); // the start screen lies over the map that is tested
       show(0);
     }, "ut-main"),
     button(tx.no, () => (box.hidden = true))

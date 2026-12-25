@@ -19,6 +19,21 @@ grant insert on public.usertest to anon, authenticated;
 drop policy if exists usertest_add on public.usertest;
 create policy usertest_add on public.usertest for insert to anon, authenticated with check (true);
 
+-- A limit, so that nobody can fill the table: at most 400 rows in an hour (a whole run has 8), and each step of a run once.
+create or replace function public.usertest_limit() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.usertest where created_at > now() - interval '1 hour') >= 400 then
+    raise exception 'too many rows';
+  end if;
+  if exists (select 1 from public.usertest where run = new.run and step = new.step) then
+    raise exception 'step already stored';
+  end if;
+  new.created_at := now(); -- the sender cannot date a row back to get past the limit
+  return new;
+end $$;
+drop trigger if exists usertest_limit on public.usertest;
+create trigger usertest_limit before insert on public.usertest for each row execute function public.usertest_limit();
+
 -- The privacy page promises to delete the rows within a year; by hand:
 --   delete from public.usertest where created_at < now() - interval '11 months';
 --
@@ -27,7 +42,8 @@ create policy usertest_add on public.usertest for insert to anon, authenticated 
 -- How each task went:
 --   select step, count(*) filter (where result = 'done') as geschafft, count(*) filter (where result = 'gave_up') as aufgegeben,
 --          percentile_cont(0.5) within group (order by seconds) filter (where result = 'done') as sekunden_mitte
---   from public.usertest where step in ('mars', 'home', 'sky', 'lang') group by step;
+--   from public.usertest where step in ('mars', 'home', 'lang') group by step;
+-- (the sky task has a typed answer: it is in the list below)
 --
 -- What people wrote:
 --   select created_at, step, answer, device from public.usertest where answer is not null order by created_at;

@@ -25,6 +25,10 @@
   overflow-y: auto;
   z-index: 30;
 }
+.ut p.ut-task,
+.ut h2 {
+  padding-right: 30px; /* room for the cross */
+}
 .ut h2 {
   margin: 0 0 8px;
   font-size: 18px;
@@ -73,6 +77,19 @@
 .ut.ask > button {
   margin-right: 8px;
 }
+.ut button.ut-quit {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 30px;
+  width: 30px;
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  background: none;
+  border: 0;
+}
+.ut input,
 .ut textarea {
   display: block;
   width: 100%;
@@ -86,7 +103,14 @@
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 8px;
 }
+.ut input {
+  margin-bottom: 8px;
+}
 .ut pre {
   font-size: 11px;
   white-space: pre-wrap;
+}
+/* opened from the start screen, which has 300 */
+body:has(.hero:not(.hero-leaving)) .ut {
+  z-index: 302;
 }

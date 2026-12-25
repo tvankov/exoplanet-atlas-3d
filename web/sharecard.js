@@ -37,7 +37,10 @@ export function loadImage(src) {
 // (a map of 4096 x 2048 takes 32 MB once decoded); where the browser can, it decodes and shrinks the picture outside the main thread
 // (createImageBitmap), so that the page does not stop for it. A map that fails is tried again the next time.
 const maps = new Map();
-async function decodeSmall(src, width, height) {
+// on a phone the view loads half-size maps of these two (main.js, PHONE_PICTURES): take the same files, not the large ones again
+const PHONE_MAPS = { "textures/mercury.jpg": "textures/mercury_2k.jpg", "textures/mars.jpg": "textures/mars_2k.jpg" };
+async function decodeSmall(file, width, height) {
+  const src = (globalThis.matchMedia?.("(max-width: 640px)").matches && PHONE_MAPS[file]) || file;
   if (typeof createImageBitmap === "function") {
     try {
       const blob = await (await fetch(src)).blob(); // from the cache: the 3D view has loaded the same file

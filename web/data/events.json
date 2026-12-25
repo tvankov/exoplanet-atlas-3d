@@ -12,7 +12,7 @@
   "events": [
     {
       "id": "leonids-2026", "kind": "meteor", "date": "2026-11-17", "certainty": "expected", "source": "imo2026",
-      "title": { "en": "Leonids", "de": "Leoniden" },
+      "title": { "en": "Leonids", "de": "Leoniden", "ja": "しし座流星群", "bg": "Леониди" },
       "text": {
         "en": "A weak shower this year: about 15 meteors per hour under a perfect sky. The calendar gives the maximum on 17 November (23:45 UT, another estimate says 16:00 UT). The Moon is near first quarter, so the second half of the night is dark.",
         "de": "Dieses Jahr ein schwacher Strom: etwa 15 Sternschnuppen pro Stunde unter perfektem Himmel. Der Kalender nennt das Maximum am 17. November (23:45 UT, eine andere Schätzung nennt 16:00 UT). Der Mond steht nahe dem ersten Viertel, die zweite Nachthälfte ist also dunkel."
@@ -20,7 +20,7 @@
     },
     {
       "id": "geminids-2026", "kind": "meteor", "utc": "2026-12-14T14:00:00Z", "certainty": "expected", "source": "imo2026",
-      "title": { "en": "Geminids", "de": "Geminiden" },
+      "title": { "en": "Geminids", "de": "Geminiden", "ja": "ふたご座流星群", "bg": "Геминиди" },
       "text": {
         "en": "The best and most reliable of the big annual showers: up to 150 meteors per hour, many of them bright. The maximum is broad, centred on 14 December at 14:00 UT: the rate stays above 100 for about 10 to 12 hours. Only a thin waxing crescent Moon is up, so no moonlight disturbs it.",
         "de": "Der beste und verlässlichste der großen jährlichen Ströme: bis zu 150 Sternschnuppen pro Stunde, viele davon hell. Das Maximum ist breit und liegt am 14. Dezember um 14:00 UT: Die Rate bleibt etwa 10 bis 12 Stunden über 100. Es steht nur eine schmale zunehmende Mondsichel am Himmel, Mondlicht stört also nicht."
@@ -28,7 +28,7 @@
     },
     {
       "id": "ursids-2026", "kind": "meteor", "utc": "2026-12-22T22:00:00Z", "certainty": "expected", "source": "imo2026",
-      "title": { "en": "Ursids", "de": "Ursiden" },
+      "title": { "en": "Ursids", "de": "Ursiden", "ja": "こぐま座流星群", "bg": "Урсиди" },
       "text": {
         "en": "A small shower near the Little Dipper: about 10 meteors per hour. The maximum is expected on 22 December at 22:00 UT, but the Moon is 96 % lit two days before full moon, so only the brightest meteors will be seen.",
         "de": "Ein kleiner Strom beim Kleinen Wagen: etwa 10 Sternschnuppen pro Stunde. Das Maximum wird am 22. Dezember um 22:00 UT erwartet, doch der Mond ist zwei Tage vor Vollmond zu 96 % beleuchtet, es sind nur die hellsten Meteore zu sehen."
@@ -36,7 +36,7 @@
     },
     {
       "id": "quadrantids-2027", "kind": "meteor", "utc": "2027-01-04T03:25:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Quadrantids", "de": "Quadrantiden" },
+      "title": { "en": "Quadrantids", "de": "Quadrantiden", "ja": "しぶんぎ座流星群", "bg": "Квадрантиди" },
       "text": {
         "en": "One of the three strongest annual showers: about 80 meteors per hour, in some years from 60 to 200. The peak is short, expected on 4 January at 03:25 UT, with an uncertainty of a few hours. The Moon is nearly new, so conditions are perfect this year.",
         "de": "Einer der drei stärksten jährlichen Ströme: etwa 80 Sternschnuppen pro Stunde, in manchen Jahren zwischen 60 und 200. Der Höhepunkt ist kurz und wird am 4. Januar um 03:25 UT erwartet, mit einer Unsicherheit von einigen Stunden. Der Mond ist fast neu, die Bedingungen sind dieses Jahr perfekt."
@@ -44,7 +44,7 @@
     },
     {
       "id": "solar-annular-2027", "kind": "eclipse", "utc": "2027-02-06T16:00:00Z", "certainty": "calculated", "source": "nasa-se",
-      "title": { "en": "Annular solar eclipse", "de": "Ringförmige Sonnenfinsternis" },
+      "title": { "en": "Annular solar eclipse", "de": "Ringförmige Sonnenfinsternis", "ja": "金環日食", "bg": "Пръстеновидно слънчево затъмнение" },
       "text": {
         "en": "The Moon is a little too small to cover the Sun, so a bright ring stays visible for up to 7 minutes 51 seconds. The path of the ring crosses Chile, Argentina and the Atlantic. A partial eclipse is seen from South America, Antarctica and western and southern Africa. It is not visible from Europe. Greatest eclipse at 16:00 UT.",
         "de": "Der Mond ist etwas zu klein, um die Sonne ganz zu bedecken, deshalb bleibt bis zu 7 Minuten und 51 Sekunden ein heller Ring sichtbar. Der Streifen des Rings führt über Chile, Argentinien und den Atlantik. Eine partielle Finsternis sieht man von Südamerika, der Antarktis und dem westlichen und südlichen Afrika. Von Europa aus ist sie nicht zu sehen. Größte Finsternis um 16:00 UT."
@@ -52,7 +52,7 @@
     },
     {
       "id": "lunar-penumbral-2027-02", "kind": "eclipse", "utc": "2027-02-20T23:13:00Z", "certainty": "calculated", "source": "nasa-le",
-      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis" },
+      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis", "ja": "半影月食", "bg": "Полусенчесто лунно затъмнение" },
       "text": {
         "en": "The Moon passes only through the faint outer shadow of the Earth, so it dims very slightly and no dark bite is seen. Greatest eclipse at 23:13 UT. Visible from the Americas, Europe, Africa and Asia, wherever the Moon is up.",
         "de": "Der Mond zieht nur durch den schwachen äußeren Schatten der Erde, er wird nur ganz leicht dunkler, ein dunkler Biss ist nicht zu sehen. Größte Finsternis um 23:13 UT. Sichtbar von Amerika, Europa, Afrika und Asien, überall wo der Mond am Himmel steht."
@@ -60,7 +60,7 @@
     },
     {
       "id": "lyrids-2027", "kind": "meteor", "utc": "2027-04-23T01:40:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Lyrids", "de": "Lyriden" },
+      "title": { "en": "Lyrids", "de": "Lyriden", "ja": "こと座流星群", "bg": "Лириди" },
       "text": {
         "en": "A moderate shower of about 18 meteors per hour, expected at its maximum on 23 April at 01:40 UT. The worst case for this year: the Moon is three days past full and lights the sky just when the radiant is high.",
         "de": "Ein mäßiger Strom von etwa 18 Sternschnuppen pro Stunde, mit dem Maximum am 23. April um 01:40 UT. Der ungünstigste Fall dieses Jahres: Der Mond ist drei Tage nach Vollmond und hellt den Himmel gerade dann auf, wenn der Radiant hoch steht."
@@ -68,7 +68,7 @@
     },
     {
       "id": "eta-aquariids-2027", "kind": "meteor", "utc": "2027-05-06T09:00:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Eta Aquariids", "de": "Eta-Aquariden" },
+      "title": { "en": "Eta Aquariids", "de": "Eta-Aquariden", "ja": "みずがめ座η流星群", "bg": "Ета Аквариди" },
       "text": {
         "en": "Pieces of Halley's comet: about 50 meteors per hour (between 40 and 80 in different years). The maximum is expected on 6 May at 09:00 UT, with good moon conditions this year.",
         "de": "Trümmer des Halleyschen Kometen: etwa 50 Sternschnuppen pro Stunde (zwischen 40 und 80 in verschiedenen Jahren). Das Maximum wird am 6. Mai um 09:00 UT erwartet, mit günstigen Mondverhältnissen in diesem Jahr."
@@ -76,7 +76,7 @@
     },
     {
       "id": "lunar-penumbral-2027-07", "kind": "eclipse", "utc": "2027-07-18T16:03:00Z", "certainty": "calculated", "source": "nasa-le",
-      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis" },
+      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis", "ja": "半影月食", "bg": "Полусенчесто лунно затъмнение" },
       "text": {
         "en": "Again only the faint outer shadow of the Earth, so the Moon dims very slightly. Greatest eclipse at 16:03 UT. Visible from eastern Africa, Asia, Australia and the Pacific.",
         "de": "Wieder nur der schwache äußere Schatten der Erde, der Mond wird nur ganz leicht dunkler. Größte Finsternis um 16:03 UT. Sichtbar von Ostafrika, Asien, Australien und dem Pazifik."
@@ -84,7 +84,7 @@
     },
     {
       "id": "southern-delta-aquariids-2027", "kind": "meteor", "date": "2027-07-31", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Southern delta Aquariids", "de": "Südliche Delta-Aquariden" },
+      "title": { "en": "Southern delta Aquariids", "de": "Südliche Delta-Aquariden", "ja": "みずがめ座δ南流星群", "bg": "Южни делта Аквариди" },
       "text": {
         "en": "About 25 meteors per hour around 31 July, with no moonlight interference this year.",
         "de": "Etwa 25 Sternschnuppen pro Stunde um den 31. Juli, in diesem Jahr ohne Störung durch Mondlicht."
@@ -92,7 +92,7 @@
     },
     {
       "id": "solar-total-2027", "kind": "eclipse", "utc": "2027-08-02T10:07:00Z", "certainty": "calculated", "source": "nasa-se",
-      "title": { "en": "Total solar eclipse", "de": "Totale Sonnenfinsternis" },
+      "title": { "en": "Total solar eclipse", "de": "Totale Sonnenfinsternis", "ja": "皆既日食", "bg": "Пълно слънчево затъмнение" },
       "text": {
         "en": "A long total eclipse: the Sun is fully covered for up to 6 minutes 23 seconds. The path of totality crosses Morocco, Spain, Algeria, Libya, Egypt, Saudi Arabia, Yemen and Somalia. A partial eclipse is seen from Africa, Europe, the Middle East and western and southern Asia. Greatest eclipse at 10:07 UT. Never look at the Sun without proper eclipse glasses.",
         "de": "Eine lange totale Finsternis: Die Sonne ist bis zu 6 Minuten und 23 Sekunden ganz bedeckt. Der Streifen der Totalität führt über Marokko, Spanien, Algerien, Libyen, Ägypten, Saudi-Arabien, Jemen und Somalia. Eine partielle Finsternis sieht man von Afrika, Europa, dem Nahen Osten und West- und Südasien. Größte Finsternis um 10:07 UT. Schau niemals ohne geeignete Finsternisbrille in die Sonne."
@@ -100,7 +100,7 @@
     },
     {
       "id": "perseids-2027", "kind": "meteor", "utc": "2027-08-13T09:00:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Perseids", "de": "Perseiden" },
+      "title": { "en": "Perseids", "de": "Perseiden", "ja": "ペルセウス座流星群", "bg": "Персеиди" },
       "text": {
         "en": "The best known shower of the summer: about 110 meteors per hour or more. The maximum is expected on 13 August between 08:00 and 10:00 UT. The Moon is waxing this year and will brighten the evening sky.",
         "de": "Der bekannteste Strom des Sommers: etwa 110 Sternschnuppen pro Stunde oder mehr. Das Maximum wird am 13. August zwischen 08:00 und 10:00 UT erwartet. Der Mond ist in diesem Jahr zunehmend und hellt den Abendhimmel auf."
@@ -108,7 +108,7 @@
     },
     {
       "id": "lunar-penumbral-2027-08", "kind": "eclipse", "utc": "2027-08-17T07:14:00Z", "certainty": "calculated", "source": "nasa-le",
-      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis" },
+      "title": { "en": "Penumbral lunar eclipse", "de": "Halbschatten-Mondfinsternis", "ja": "半影月食", "bg": "Полусенчесто лунно затъмнение" },
       "text": {
         "en": "A third faint penumbral eclipse of this period. Greatest eclipse at 07:14 UT. Visible from the Pacific and the Americas.",
         "de": "Die dritte schwache Halbschatten-Finsternis dieses Zeitraums. Größte Finsternis um 07:14 UT. Sichtbar vom Pazifik und von Amerika."
@@ -116,7 +116,7 @@
     },
     {
       "id": "orionids-2027", "kind": "meteor", "date": "2027-10-22", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Orionids", "de": "Orioniden" },
+      "title": { "en": "Orionids", "de": "Orioniden", "ja": "オリオン座流星群", "bg": "Ориониди" },
       "text": {
         "en": "More pieces of Halley's comet: about 20 meteors per hour around 22 October. The waning gibbous Moon (up to last quarter) troubles the observation.",
         "de": "Noch einmal Trümmer des Halleyschen Kometen: etwa 20 Sternschnuppen pro Stunde um den 22. Oktober. Der abnehmende Mond (bis zum letzten Viertel) stört die Beobachtung."
@@ -124,7 +124,7 @@
     },
     {
       "id": "leonids-2027", "kind": "meteor", "utc": "2027-11-18T06:00:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Leonids", "de": "Leoniden" },
+      "title": { "en": "Leonids", "de": "Leoniden", "ja": "しし座流星群", "bg": "Леониди" },
       "text": {
         "en": "About 15 meteors per hour or a little more, expected at the maximum on 18 November at 06:00 UT. The waning Moon near last quarter troubles the observation.",
         "de": "Etwa 15 Sternschnuppen pro Stunde oder etwas mehr, das Maximum wird am 18. November um 06:00 UT erwartet. Der abnehmende Mond nahe dem letzten Viertel stört die Beobachtung."
@@ -132,7 +132,7 @@
     },
     {
       "id": "geminids-2027", "kind": "meteor", "date": "2027-12-14", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Geminids", "de": "Geminiden" },
+      "title": { "en": "Geminids", "de": "Geminiden", "ja": "ふたご座流星群", "bg": "Геминиди" },
       "text": {
         "en": "Again the strongest shower of the year, up to 150 meteors per hour, around 14 December. This time the Moon is full on 13 December and outshines all but the brightest meteors.",
         "de": "Wieder der stärkste Strom des Jahres, bis zu 150 Sternschnuppen pro Stunde, um den 14. Dezember. Diesmal ist am 13. Dezember Vollmond und überstrahlt alle bis auf die hellsten Meteore."
@@ -140,7 +140,7 @@
     },
     {
       "id": "ursids-2027", "kind": "meteor", "utc": "2027-12-23T04:00:00Z", "certainty": "expected", "source": "imo2027",
-      "title": { "en": "Ursids", "de": "Ursiden" },
+      "title": { "en": "Ursids", "de": "Ursiden", "ja": "こぐま座流星群", "bg": "Урсиди" },
       "text": {
         "en": "A small shower of about 10 meteors per hour, expected at its maximum on 23 December at 04:00 UT, with good moon conditions this year.",
         "de": "Ein kleiner Strom von etwa 10 Sternschnuppen pro Stunde, das Maximum wird am 23. Dezember um 04:00 UT erwartet, mit günstigen Mondverhältnissen in diesem Jahr."
@@ -148,7 +148,7 @@
     },
     {
       "id": "jupiter-opposition-2027", "kind": "planet", "date": "2027-02-11", "certainty": "calculated", "source": "pointdynamics", "target": "Jupiter",
-      "title": { "en": "Jupiter at opposition", "de": "Jupiter in Opposition" },
+      "title": { "en": "Jupiter at opposition", "de": "Jupiter in Opposition", "ja": "木星の衝", "bg": "Юпитер в опозиция" },
       "text": {
         "en": "The Earth passes between the Sun and Jupiter, so the planet stands opposite the Sun: it rises at sunset, is up all night and shines at its brightest of the year, magnitude about -2.6, brighter than any star. It is then 4.36 AU (about 652 million km) from us, in the constellation Leo. Even small binoculars show its four big moons as tiny points in a line.",
         "de": "Die Erde zieht zwischen Sonne und Jupiter hindurch, der Planet steht der Sonne gegenüber: Er geht bei Sonnenuntergang auf, ist die ganze Nacht zu sehen und leuchtet so hell wie sonst nie im Jahr, etwa Größe -2,6, heller als jeder Stern. Er ist dann 4,36 AE (rund 652 Millionen km) von uns entfernt, im Sternbild Löwe. Schon ein kleines Fernglas zeigt seine vier großen Monde als winzige Punkte in einer Reihe."
@@ -156,7 +156,7 @@
     },
     {
       "id": "mars-opposition-2027", "kind": "planet", "date": "2027-02-19", "certainty": "calculated", "source": "pointdynamics", "target": "Mars",
-      "title": { "en": "Mars at opposition", "de": "Mars in Opposition" },
+      "title": { "en": "Mars at opposition", "de": "Mars in Opposition", "ja": "火星の衝", "bg": "Марс в опозиция" },
       "text": {
         "en": "Eight days after Jupiter, Mars also stands opposite the Sun, in Leo next to Jupiter's region of the sky. It happens about every 26 months, but this one is far from the best: Mars is still 0.68 AU (about 101 million km) away and reaches magnitude about -1.2. In 2003 it came to 55 million km, the closest in almost 60,000 years. A telescope shows only a small disc, but the orange dot is easy to see.",
         "de": "Acht Tage nach Jupiter steht auch Mars der Sonne gegenüber, im Löwen, nicht weit von Jupiter am Himmel. Das geschieht etwa alle 26 Monate, doch diese Opposition ist weit von der besten entfernt: Mars ist noch 0,68 AE (rund 101 Millionen km) weit weg und erreicht etwa Größe -1,2. Im Jahr 2003 kam er auf 55 Millionen km heran, so nah wie seit fast 60.000 Jahren nicht. Ein Teleskop zeigt nur eine kleine Scheibe, doch der orangefarbene Punkt ist leicht zu sehen."
@@ -164,7 +164,7 @@
     },
     {
       "id": "asteroid-1999-an10-2027", "kind": "asteroid", "date": "2027-08-07", "certainty": "calculated", "source": "wiki-future", "target": "Earth",
-      "title": { "en": "Asteroid 1999 AN10 passes the Earth", "de": "Asteroid 1999 AN10 fliegt an der Erde vorbei" },
+      "title": { "en": "Asteroid 1999 AN10 passes the Earth", "de": "Asteroid 1999 AN10 fliegt an der Erde vorbei", "ja": "小惑星1999 AN10が地球に接近", "bg": "Астероидът 1999 AN10 прелита край Земята" },
       "text": {
         "en": "The asteroid (137108) 1999 AN10 passes at about 389,000 km, roughly the distance of the Moon. Its orbit is known well, so there is no danger: it is a close pass, not a hit. Astronomers track objects like this for years in advance.",
         "de": "Der Asteroid (137108) 1999 AN10 fliegt in etwa 389.000 km Abstand vorbei, ungefähr so weit wie der Mond. Seine Bahn ist gut bekannt, es besteht also keine Gefahr: Es ist ein naher Vorbeiflug, kein Einschlag. Astronomen verfolgen solche Objekte schon Jahre im Voraus."

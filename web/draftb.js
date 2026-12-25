@@ -187,6 +187,10 @@ export function applyDraftB({ root, lang, parts, close: closeHero }) {
     menu.append(item);
   }
   menu.addEventListener("click", (e) => e.target === menu && menu.close());
+  const brand = parts.screen.querySelector(".hero-brand");
+  open.className = "b-menu-open hero-brand";
+  open.textContent = `${brand.textContent} ▾`;
+  brand.remove();
   parts.screen.append(open, foot);
   root.append(menu);
 }
