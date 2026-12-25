@@ -46,10 +46,17 @@ const TEXT = {
 };
 const SHOTS = [0, 10, 20, 29, 38]; // when each picture begins
 const END_AT = 46; // the buttons come
-// The times above and in the pictures are the pictures' own. The seconds that pass run a little differently: the heat is given 15 instead
-// of 10, most of the extra while the air thickens and is torn away.
-const toScene = (x) => (x <= 11.5 ? (x * 6.8) / 11.5 : x <= 15 ? 6.8 + ((x - 11.5) * 3.2) / 3.5 : x - 5);
-const toReal = (x) => (x <= 6.8 ? (x * 11.5) / 6.8 : x <= 10 ? 11.5 + ((x - 6.8) * 3.5) / 3.2 : x + 5);
+// The times above and in the pictures are the pictures' own. The seconds that pass run a little differently; each pair is
+// [seconds that pass, the pictures' time], with a steady pace between them.
+const CLOCK = [[0, 0], [9.5, 6.8], [12, 9.6], [13, 11.2], [22, 20], [28, 29], [30, 31], [35, 38], [43, 46]];
+const bend = (x, from, to) => {
+  let i = 1;
+  while (i < CLOCK.length - 1 && x > CLOCK[i][from]) i++;
+  const a = CLOCK[i - 1], b = CLOCK[i];
+  return a[to] + ((x - a[from]) * (b[to] - a[to])) / (b[from] - a[from]);
+};
+const toScene = (x) => bend(x, 0, 1);
+const toReal = (x) => bend(x, 1, 0);
 const WORD_AT = [[1.2, 8.8], [11, 18.6], [21, 27.6], [32.8, 37], [40, 45.4]];
 
 // the gas of the two last pictures is a real volume, so it can be looked at from all sides: the shed layers (a shell), which then turn
@@ -366,8 +373,8 @@ const FRAG = `
     vec3 col = sky(q);
     float tall = step(uAspect, 1.0);
     // where things stand in the next picture: the eye travels there, nothing jumps
-    vec2 from = mix(vec2(-uAspect * 0.34, 0.04), vec2(-0.02, -0.17), tall);
-    vec2 way = mix(vec2(1.0, 0.02), normalize(vec2(0.07, 1.0)), tall);
+    vec2 from = mix(vec2(-uAspect * 0.34, 0.04), vec2(0.0, -0.17), tall);
+    vec2 way = mix(vec2(1.0, 0.0), vec2(0.0, 1.0), tall);
     float len = mix(uAspect * 0.72, 0.56, tall);
     float small_ = min(0.022, uAspect * 0.04);
     float go = smoothstep(6.8, 9.6, s);
@@ -407,30 +414,42 @@ const FRAG = `
 
   vec3 giant(vec2 q, float s) {
     float tall = step(uAspect, 1.0);
-    vec2 from = mix(vec2(-uAspect * 0.34, 0.04), vec2(-0.02, -0.17), tall);
-    vec2 way = mix(vec2(1.0, 0.02), normalize(vec2(0.07, 1.0)), tall);
+    vec2 from = mix(vec2(-uAspect * 0.34, 0.04), vec2(0.0, -0.17), tall);
+    vec2 way = mix(vec2(1.0, 0.0), vec2(0.0, 1.0), tall);
     float len = mix(uAspect * 0.72, 0.56, tall);
     float small_ = min(0.022, uAspect * 0.04);
     vec2 me = from + way * len * 0.36, ve = from + way * len * 0.56, ea = from + way * len * 0.94;
     vec2 at = mix(vec2(uAspect * 0.16, 0.06), vec2(0.03, 0.21), tall);
     float er_ = min(0.19, uAspect * 0.3);
-    float near = smoothstep(2.4, 5.4, s), on_ = smoothstep(7.3, 9.3, s);
+    float near = smoothstep(2.4, 5.4, s), on_ = smoothstep(6.9, 9.4, s);
     vec2 focus = mix(mix(vec2(0.0), ve, near), ea, on_);
     vec2 screen = mix(mix(vec2(0.0), vec2(0.02, 0.06), near), at, on_);
     float zoom = exp(mix(mix(0.0, log(2.7), near), log(er_ / (small_ * 1.5)), on_));
     // the picture trembles as each world is taken
     float shake = exp(-pow((s - 4.6) * 2.6, 2.0)) * 0.5 + exp(-pow((s - 6.35) * 2.0, 2.0));
     q += vec2(sin(uT * 61.0), cos(uT * 47.0)) * 0.012 * shake;
+    vec2 shown = q;
     q = focus + (q - screen) / zoom;
-    vec3 col = sky(q);
-    float grow = smoothstep(0.8, 8.6, s);
+    vec3 col = sky(q) * mix(1.0, 0.7, on_);
+    float grow = mix(smoothstep(0.0, 8.6, s), clamp(s / 8.6, 0.0, 1.0), 0.5);
     float R = len * mix(0.13, 0.72, grow * grow * 0.4 + grow * 0.6);
     float red = smoothstep(0.5, 5.0, s);
     vec3 L = vec3(-way * 0.92, 0.38);
     rocky(col, q, me, small_ * 0.75, 0, L, 1.0 - smoothstep(len * 0.35, len * 0.39, R));
     rocky(col, q, ve, small_ * 1.25, 1, L, 1.0 - smoothstep(len * 0.555, len * 0.6, R));
-    earth(col, q, ea, small_ * 1.5, 1.0, on_, L, mix(vec3(1.2, 0.85, 0.65), vec3(1.5, 0.6, 0.28), on_));
-    star(col, q, from, R, red, 1.0 + 0.4 * red);
+    // the Sun and the light on the Earth as the next picture has them
+    vec2 sunN = mix(vec2(-uAspect * 0.5 - 0.35, -0.42), vec2(-0.3, -0.98), tall);
+    float RN = mix(1.0, 0.95, tall);
+    vec2 toN = normalize(at - sunN);
+    vec2 sun = screen + (from - focus) * zoom;
+    vec2 to = normalize(screen + (ea - focus) * zoom - sun);
+    float Rs_ = exp(mix(log(R * zoom), log(RN), on_));
+    vec2 edge = mix(sun + to * R * zoom, sunN + toN * RN, on_);
+    vec2 centre = edge - normalize(mix(to, toN, on_)) * Rs_;
+    earth(col, q, ea, small_ * 1.5, 1.0, on_, normalize(mix(L, vec3(-toN * 0.55, 0.85), on_)), mix(vec3(1.2, 0.85, 0.65), vec3(1.4, 1.0, 0.78), on_));
+    star(col, q, focus + (centre - screen) / zoom, Rs_ / zoom, red, mix(1.0 + 0.4 * red, 1.25, on_));
+    col += vec3(0.35, 0.07, 0.01) * exp(-length(shown - sunN) * 0.9) * 0.6 * on_;
+    vec3 clean = col;
     for (int i = 0; i < 2; i++) {
       vec2 p = i == 0 ? me : ve;
       float size = small_ * (i == 0 ? 0.75 : 1.25);
@@ -440,13 +459,18 @@ const FRAG = `
       // first the heat tears a tail of rock off it
       float close_ = smoothstep(len * 0.2, size * 0.5, dist - size - R) * (1.0 - smoothstep(0.0, size, R - dist));
       float along = dot(d, way) / size, side = dot(d, vec2(-way.y, way.x)) / size;
-      if (close_ > 0.0 && along > 0.0 && along < 14.0) {
-        float thread = fbm(vec3(side * 2.2 / (1.0 + along * 0.2), along * 0.8 - uT * 3.2, float(i) * 7.0));
-        col += vec3(1.4, 0.62, 0.2) * exp(-pow(side / (0.7 + along * 0.22), 2.0) * 1.6) * smoothstep(0.38, 0.75, thread) * exp(-along * 0.22) * close_ * 1.6;
+      // the night side glows with its own heat, so the world stays round
+      col += vec3(0.42, 0.13, 0.035) * (0.65 + 0.7 * noise(vec3(d / size * 3.0, float(i)))) * smoothstep(1.02, 0.86, l / size) * smoothstep(-0.55, 0.45, along) * close_ * (1.0 - smoothstep(len * 0.0, len * 0.04, R - dist));
+      if (close_ > 0.0 && along > -1.0 && along < 14.0) {
+        float thread = fbm(vec3(side * 2.2 / (1.0 + max(along, 0.0) * 0.2), along * 0.8 - uT * 3.2, float(i) * 7.0));
+        // it leaves the far side softly, round the edge of the world, never across its face
+        float leave = smoothstep(-0.9, 1.3, along) * smoothstep(0.75, 1.45, l / size);
+        col += vec3(1.4, 0.62, 0.2) * exp(-pow(side / (0.85 + max(along, 0.0) * 0.22), 2.0) * 1.6) * smoothstep(0.38, 0.75, thread) * exp(-max(along, 0.0) * 0.22) * leave * close_ * 1.6;
       }
       // then the flare: a burst, sparks flying off and a ring running out
       float since = (R - dist + size) / (len * 0.085);
       if (since > 0.0 && since < 4.0) {
+        vec3 held = col;
         float flare = exp(-since * 1.7) * smoothstep(0.0, 0.18, since);
         vec2 out_ = d / (l + 1e-5);
         float rays = pow(noise(vec3(out_ * 7.0, float(i) * 3.0 + since * 0.6)), 3.0);
@@ -464,8 +488,10 @@ const FRAG = `
         vec3 r3 = texture2D(uNoise, (id + 0.5) / 256.0).rgb;
         float bit = smoothstep(0.14, 0.04, length(fract(cell + float(i) * 13.0) - 0.2 - r3.xy * 0.6)) * step(0.72, r3.z) * exp(-pow((l - size * (1.0 + since * 3.0)) / (size * (0.8 + since * 1.6)), 2.0));
         col += vec3(1.7, 1.05, 0.45) * bit * smoothstep(0.0, 0.3, since) * exp(-since * 0.6) * 1.6;
+        col = mix(col, held, smoothstep(0.35, 1.0, since));   // (soon swallowed: no ring stays on the face of the Sun)
       }
     }
+    col = mix(col, clean, smoothstep(0.0, 0.5, on_));      // (the last fire of the worlds is gone before the eye moves on)
     col += vec3(0.5, 0.22, 0.06) * shake * exp(-shake) * 0.35;
     return col;
   }
@@ -541,7 +567,14 @@ const FRAG = `
     float near = 3.0 / (3.0 + v.z);
     return vec3(c + v.xy * near * size, near);
   }
-  vec4 gas() { return texture2D(uGas, vUv); }
+  // the light of the gas is evened out over time: no drop into the dark after the blow, no glare when the cloud opens
+  vec4 gas() {
+    float lift = mix(1.0, 2.0, smoothstep(30.4, 32.4, uT));
+    lift = mix(lift, 0.66, smoothstep(36.0, 38.4, uT));
+    lift = mix(lift, 1.05, smoothstep(39.4, 42.5, uT));
+    vec4 g = texture2D(uGas, vUv);
+    return vec4(g.rgb * lift, g.a);
+  }
 
   // the shed layers: the giant falls in on itself, the gas bursts out, a tiny white star stays
   vec3 shells(vec2 q, float s) {
@@ -567,12 +600,27 @@ const FRAG = `
       float front = 0.05 + since * 0.62;
       float x = (l - front) / (0.015 + since * 0.05);
       col += vec3(0.55, 0.75, 1.0) * exp(-x * x * (x > 0.0 ? 4.0 : 0.35)) * exp(-since * 1.1) * 0.8;
-      vec2 cell = way * 38.0;
-      vec3 r3 = texture2D(uNoise, (floor(cell) + 0.5) / 256.0).rgb;
-      float reach = since * (0.12 + 0.55 * r3.x);
-      float along = l - reach;
-      float spark = smoothstep(0.35, 0.05, abs(fract(cell.x) - 0.5) + abs(fract(cell.y) - 0.5) - 0.1) * exp(-abs(along) / (along < 0.0 ? 0.05 : 0.006)) * step(0.45, r3.z);
-      col += vec3(1.6, 1.05, 0.55) * spark * exp(-since * 1.5) * 2.2;
+      // embers: lumps of many sizes, each with its own speed and a short, bent trail, going from white-hot to red
+      if (l < since * 0.75 + 0.06) {
+        vec3 hot = mix(vec3(1.7, 1.3, 0.8), vec3(1.1, 0.34, 0.08), smoothstep(0.1, 1.3, since));
+        float rough = noise(vec3(d * 260.0, since * 3.0));
+        float grit = noise(vec3(d * 620.0, 4.0));
+        float embers = 0.0;
+        for (int i = 0; i < 64; i++) {
+          vec3 r4 = texture2D(uNoise, vec2((float(i) + 0.5) / 256.0, 7.5 / 256.0)).rgb;
+          float a4 = (float(i) + r4.x * 3.0) * 6.2832 / 64.0;
+          vec2 dir = vec2(cos(a4), sin(a4));
+          float speed = 0.09 + 0.6 * r4.y * r4.y;
+          float along = dot(d, dir) - since * speed;
+          float across = dot(d, vec2(-dir.y, dir.x));
+          float size = (0.0012 + 0.0068 * r4.z * r4.z * r4.z) * (1.0 - 0.2 * min(since, 2.0));
+          float lump = length(vec2(along * 0.75, across)) / (size * max(0.15, 2.4 * rough + 1.2 * grit - 0.8));
+          float head = smoothstep(1.3, 0.5, lump);
+          float tail = along < 0.0 ? exp(-across * across / (size * size * 0.18)) * exp(along / (0.004 + 0.012 * speed)) * 0.22 * grit : 0.0;
+          embers += head * (0.55 + 0.9 * grit) + tail;
+        }
+        col += hot * min(embers, 1.4) * exp(-since * 0.95) * 2.2;
+      }
     }
     float dwarf = smoothstep(1.8, 3.0, s);
     col += vec3(0.95, 0.98, 1.0) * smoothstep(0.0085, 0.0055, l) * 1.6 * dwarf;
