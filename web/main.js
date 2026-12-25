@@ -1377,9 +1377,11 @@ function labelSprite(text, width = Math.max(128, Math.ceil((text.length * 11 + 2
   sprite.userData.fade = 1; // 1 shown, 0 hidden because another label is in the way, see declutterLabels
   allLabels.add(sprite);
   // The text can be changed later, the labels of our own system follow the language of the page.
+  sprite.userData.textShare = g.measureText(text).width / width; // how much of the sprite the letters fill, for a tap on the name
   sprite.userData.setText = (next) => {
     g.clearRect(0, 0, width, 32);
     g.fillText(next, width / 2, 22);
+    sprite.userData.textShare = g.measureText(next).width / width;
     sprite.material.map.needsUpdate = true;
   };
   return sprite;
@@ -3552,6 +3554,73 @@ infoButton.addEventListener("click", () => {
   if (storyOpen) trackOnce("info-open");
   applyStoryVisibility();
 });
+// On a phone the text of a place was only reachable through the menu, and there was no visible way back. So a small card stands at the
+// bottom while one is close to a body: a slim bar with the way back to the overview, the name and "More" (the whole story), so that the
+// body stays in sight. The Sun has no story window: "More" unfolds two sentences in the bar.
+const PLACE_CARD = {
+  en: { back: "‹ Overview", more: "More", close: "Close", sun: "The Sun is our star, a ball of very hot gas. Its light takes about eight minutes to reach the Earth." },
+  de: { back: "‹ Übersicht", more: "Mehr", close: "Schließen", sun: "Die Sonne ist unser Stern, eine Kugel aus sehr heißem Gas. Ihr Licht braucht etwa acht Minuten bis zur Erde." },
+  ja: { back: "‹ 全体表示", more: "もっと見る", close: "閉じる", sun: "太陽は私たちの恒星で、非常に高温のガスの球です。その光は約8分で地球に届きます。" },
+  bg: { back: "‹ Обзор", more: "Още", close: "Затвори", sun: "Слънцето е нашата звезда, кълбо от много горещ газ. Светлината му стига до Земята за около осем минути." },
+};
+let placeCard = null;
+let placeShown = "";
+function buildPlaceCard() {
+  const card = document.createElement("section");
+  card.id = "place-card";
+  card.hidden = true;
+  const title = document.createElement("h2");
+  const text = document.createElement("p");
+  const row = document.createElement("div");
+  text.hidden = true;
+  const back = document.createElement("button");
+  const more = document.createElement("button");
+  back.type = more.type = "button";
+  back.addEventListener("click", () => {
+    track("card-home");
+    goHome();
+  });
+  more.addEventListener("click", () => {
+    if (placeShown.endsWith("|sun")) return void (text.hidden = !text.hidden);
+    closeOthers("info");
+    storyOpen = true;
+    applyStoryVisibility();
+  });
+  row.append(back, title, more);
+  card.append(text, row);
+  const close = document.createElement("button");
+  close.type = "button";
+  close.id = "story-close";
+  close.textContent = "×";
+  close.addEventListener("click", () => {
+    storyOpen = false;
+    applyStoryVisibility();
+  });
+  document.getElementById("story-actions").append(close);
+  document.body.append(card);
+  return { card, title, text, back, more, close };
+}
+// called with every picture; the page is only touched when the card changes
+function updatePlaceCard() {
+  const open = (id) => document.getElementById(id)?.hidden === false;
+  const busy = !phone.matches || quiet || trip || !infoPanel.hidden || ["profile-panel", "planner-panel", "atlas-panel", "zone-panel", "tour", "dpath", "trip-hud", "pick-hint", "flight-caption"].some(open);
+  const atBody = !busy && closeup && current && hasStory;
+  const atSun = !busy && !closeup && solar.group.visible && camera.position.distanceTo(sun.position) < SUN_RADIUS * 9;
+  const key = busy || storyOpen || (!atBody && !atSun) ? "" : `${lang}|${atSun ? "sun" : storyId}`;
+  if (key === placeShown) return;
+  placeShown = key;
+  placeCard ??= buildPlaceCard();
+  const tx = PLACE_CARD[lang] ?? PLACE_CARD.en;
+  placeCard.card.hidden = !key;
+  placeCard.close.setAttribute("aria-label", tx.close);
+  document.body.classList.toggle("place-card-on", !!key);
+  if (!key) return;
+  placeCard.title.textContent = atSun ? TRAVEL_UI[lang].sun : document.getElementById("story-title").textContent;
+  placeCard.text.textContent = tx.sun;
+  placeCard.text.hidden = true;
+  placeCard.back.textContent = tx.back;
+  placeCard.more.textContent = tx.more;
+}
 const listenButton = document.getElementById("story-listen");
 const closeupButton = document.getElementById("story-closeup");
 let storyParagraphs = [];
@@ -3632,7 +3701,7 @@ function layoutView() {
   // narrow window) the picture is centred between the menu at the left and the panel, so that it is not hidden behind it.
   const roomy = right - hudRight >= MIN_FREE_PX;
   const middleFree = right >= w / 2 + 150;
-  storyPanel.classList.toggle("compact", closeup && !roomy);
+  storyPanel.classList.toggle("compact", closeup && !roomy && w > 640); // on a phone the story was asked for: with its text
   // My Universe is different: its learning steps fly to what they show, and that should sit beside the panel, not under it. Only once a step
   // or a discovery has flown somewhere: opening the panel alone does not move the picture (it jumped to the side at every click).
   if (profilePanel.hidden) panelFlew = false;
@@ -3872,8 +3941,9 @@ canvas.addEventListener("pointerup", (e) => {
   if (!pressAt) return;
   const moved = Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y);
   pressAt = null;
-  if (moved < 5 && atlas?.pick(e.clientX, e.clientY, camera)) return; // a star of a constellation in the learning panel
-  if (moved < 5) (picking ? pickForPlanner : measuring ? pickMeasure : pickPlanet)(e.clientX, e.clientY);
+  const slop = e.pointerType === "touch" ? 12 : 5; // a finger wobbles more than a mouse while it taps
+  if (moved < slop && atlas?.pick(e.clientX, e.clientY, camera)) return; // a star of a constellation in the learning panel
+  if (moved < slop) (picking ? pickForPlanner : measuring ? pickMeasure : pickPlanet)(e.clientX, e.clientY);
 });
 
 function pickPlanet(x, y) {
@@ -3888,7 +3958,17 @@ function pickPlanet(x, y) {
   const moons = systems.flatMap((s) => s.bodies.flatMap((b) => (b.moons ?? []).map((moon) => ({ system: s, body: b, moon }))));
   const targets = [...systems.flatMap((s) => s.bodies.map((b) => b.hit)), ...moons.map((m) => m.moon.hit)];
   raycaster.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
-  const hit = raycaster.intersectObjects(targets, false)[0]?.object;
+  let hit = raycaster.intersectObjects(targets, false)[0]?.object;
+  if (!hit) {
+    // a tap beside the small sphere: the name, the surroundings of the dot, or the Sun
+    const near = pickByScreen(x, y, systems, moons);
+    if (near === sun) {
+      track("sun-click");
+      flyInward("Sun");
+      return updateCloseupButton();
+    }
+    hit = near;
+  }
   const moon = moons.find((m) => m.moon.hit === hit);
   if (moon) {
     track("moon-click");
@@ -3901,6 +3981,40 @@ function pickPlanet(x, y) {
       return selectBody(system, body);
     }
   }
+}
+
+// What a finger meant: the name above a body, or a body within 22 pixels (a target of 44), the Sun also anywhere on its disc.
+// Returns the hit sphere of a planet or moon, the Sun itself, or nothing.
+function pickByScreen(x, y, systems, moons) {
+  const list = [...systems.flatMap((s) => s.bodies), ...moons.map((m) => m.moon)].map((b) => ({ found: b.hit, object: b.mesh, label: b.mesh.userData.label }));
+  if (systems.includes(solar)) list.push({ found: sun, object: sun, label: solar.starLabel, radius: SUN_RADIUS });
+  const at = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  const pixels = (camera.projectionMatrix.elements[5] * innerHeight) / 2; // pixels of one unit at distance one
+  let best = null;
+  let bestDistance = 22;
+  for (const { found, object, label, radius } of list) {
+    if (!object.visible) continue;
+    object.getWorldPosition(at);
+    const distance = camera.position.distanceTo(at);
+    at.project(camera);
+    if (at.z < -1 || at.z > 1) continue;
+    const px = ((at.x + 1) / 2) * innerWidth;
+    const py = ((1 - at.y) / 2) * innerHeight;
+    if (label?.visible && label.material.opacity > 0.3) {
+      label.getWorldScale(size);
+      const h = size.y * pixels; // the names keep their size on the screen; they sit above the body (see labelSprite)
+      const w = size.x * pixels * label.userData.textShare;
+      if (Math.abs(x - px) <= w / 2 + 8 && Math.abs(y - (py - 0.8 * h)) <= Math.max(h / 2, 16)) return found;
+    }
+    const disc = radius ? (radius / distance) * pixels : 0;
+    const d = Math.max(0, Math.hypot(x - px, y - py) - disc);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = found;
+    }
+  }
+  return best;
 }
 
 function selectBody(system, body, keepView = false) {
@@ -5245,6 +5359,7 @@ function animate() {
   // A system without any usable planet falls back to the star itself.
   if (current) (current.follow ?? current.system.group).getWorldPosition(ring.position);
   placeInfoButton();
+  updatePlaceCard();
   stepFlight();
   if (closeup && !flight && !approach) {
     // After the flight the camera and its target move with the planet, so the view stays on it
@@ -18085,7 +18200,8 @@ function closeWelcome() {
   welcome.hidden = true;
   showHintLine();
   setTimeout(() => {
-    universe?.maybeOnboard(); // the first visit: a small card, only if the visitor has not been through it or skipped it
+    // no welcome card at the first visit (it asked for name and date of birth over the map before one had seen anything): My Universe
+    // asks for both under "Make it yours". universe.maybeOnboard() brings the card back.
     // the link of a shared certificate leads into its learning path; the address loses the parameter, a reload starts as usual
     // the same for the link of a discovery (?d=<id>): My Universe opens on it
     const params = new URLSearchParams(location.search);

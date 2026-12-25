@@ -10046,3 +10046,64 @@ button.ch-4 { --ch: 110, 240, 165; }
   font-size: 12px;
   opacity: 0.8;
 }
+
+/* the card of the place one is at, on a phone (main.js, updatePlaceCard) */
+#place-card {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 6px;
+  background: rgba(10, 14, 24, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+#place-card:has(p:not([hidden])) {
+  border-radius: 18px;
+}
+#place-card[hidden],
+#place-card p[hidden],
+#story-close {
+  display: none;
+}
+#place-card p {
+  margin: 4px 8px 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#place-card div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#place-card h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+#place-card button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 200, 255, 0.45);
+  background: rgba(30, 50, 84, 0.75);
+  color: #e6f0ff;
+  font: inherit;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  body.place-card-on #dock {
+    display: none;
+  }
+  #story #story-close {
+    display: inline-block;
+    min-width: 36px;
+    font-size: 18px;
+  }
+}
