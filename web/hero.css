@@ -100,27 +100,6 @@
   background: #ffffff;
   box-shadow: 0 0 34px rgba(150, 200, 255, 0.45);
 }
-/* the second way in: quieter than the main button, a link with an arrow */
-.hero-learn {
-  border: 0;
-  background: none;
-  color: #c9d8ee;
-  font-size: 0.98rem;
-  padding: 0 8px !important;
-}
-.hero-learn::after {
-  content: " →";
-  display: inline-block;
-  transition: transform 0.25s ease;
-}
-.hero-learn:hover,
-.hero-learn:focus-visible {
-  color: #fff;
-}
-.hero-learn:hover::after,
-.hero-learn:focus-visible::after {
-  transform: translateX(4px);
-}
 .hero-story {
   border: 1px solid rgba(156, 200, 255, 0.55);
   background: rgba(20, 40, 70, 0.55);
@@ -551,9 +530,6 @@
   }
   .hero-actions {
     gap: 4px;
-  }
-  .hero-learn {
-    min-height: 40px !important;
   }
   .hero-credits-open {
     margin: 0 auto;

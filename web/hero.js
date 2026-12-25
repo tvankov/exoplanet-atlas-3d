@@ -12,7 +12,6 @@ const TEXT = {
     title: "The universe is waiting to be discovered.",
     sub: "Discover alien worlds and explore the universe yourself.",
     explore: "Explore the universe",
-    learn: "Start a learning journey",
     credit: "The Earth: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Image credits", "Close"],
     film: "Watch the intro again",
@@ -33,7 +32,6 @@ const TEXT = {
     title: "Das Universum wartet darauf, entdeckt zu werden.",
     sub: "Entdecke fremde Welten und erforsche das Universum selbst.",
     explore: "Universum erkunden",
-    learn: "Lernreise starten",
     credit: "Die Erde: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Bildnachweise", "Schließen"],
     film: "Intro nochmal ansehen",
@@ -54,7 +52,6 @@ const TEXT = {
     title: "宇宙は、発見されるのを待っている。",
     sub: "未知の世界を見つけ、宇宙を自分で探検しよう。",
     explore: "宇宙を探検する",
-    learn: "学びの旅を始める",
     credit: "地球：NASA Earth Observatory（Blue Marble、Black Marble）",
     credits: ["画像クレジット", "閉じる"],
     film: "イントロをもう一度見る",
@@ -75,7 +72,6 @@ const TEXT = {
     title: "Вселената чака да бъде открита.",
     sub: "Открий непознати светове и изследвай Вселената сам.",
     explore: "Изследвай Вселената",
-    learn: "Започни учебно пътешествие",
     credit: "Земята: NASA Earth Observatory (Blue Marble, Black Marble)",
     credits: ["Източници на изображенията", "Затвори"],
     film: "Гледай интрото отново",
@@ -438,11 +434,7 @@ function buildHero() {
   const actions = el("div", "hero-actions");
   const go = el("button", "hero-go", tx.explore);
   go.type = "button";
-  // a second, quieter way in: straight to the learning area of the panel
-  const learn = el("button", "hero-learn", tx.learn);
-  learn.type = "button";
-  learn.addEventListener("click", () => close("tab:learn"));
-  actions.append(go, learn);
+  actions.append(go);
   if (storyLang() && !storyWanted()) actions.append(storyLink());
   box.append(h, p, actions);
   const more = el("button", "hero-more");

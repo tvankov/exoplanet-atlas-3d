@@ -4600,11 +4600,11 @@ button.speak-button[hidden] {
   .uni-tabs {
     padding: 6px 4px;
     gap: 0;
+    grid-auto-columns: minmax(0, auto); /* a long name takes more room than a short one, so that no word breaks */
   }
   #universe-body button.uni-tab {
     padding: 7px 1px 6px;
-    font-size: 10px;
-    hyphens: auto;
+    font-size: 9.5px;
     overflow-wrap: anywhere;
   }
   .uni-tab-icon svg {
