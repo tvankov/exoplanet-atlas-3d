@@ -3582,6 +3582,10 @@ function buildPlaceCard() {
     track("card-home");
     storyOpen = false; // on a wide screen the story can be open: it belongs to the place that is left
     applyStoryVisibility();
+    if (exhibit) {
+      library.leave(); // its story would turn the page and bring the picture back
+      hideExhibit();
+    }
     goHome();
   });
   more.addEventListener("click", () => {
@@ -3608,9 +3612,10 @@ function buildPlaceCard() {
 function updatePlaceCard() {
   const open = (id) => document.getElementById(id)?.hidden === false;
   const busy = quiet || trip || !infoPanel.hidden || ["profile-panel", "planner-panel", "atlas-panel", "zone-panel", "tour", "dpath", "trip-hud", "pick-hint", "flight-caption"].some(open);
-  const atBody = !busy && current && hasStory && (closeup || !current.star.solarSystem); // another system: its view too, there is no "Info" in the menu any more
-  const atSun = !busy && !closeup && solar.group.visible && camera.position.distanceTo(sun.position) < SUN_RADIUS * 9;
-  const key = busy || (storyOpen && phone.matches) || (!atBody && !atSun) ? "" : `${lang}|${atSun ? "sun" : storyId}`; // on a wide screen the way back stays beside the story
+  const atPicture = !busy && !!exhibit;
+  const atBody = !busy && !exhibit && current && hasStory && (closeup || !current.star.solarSystem); // another system: its view too, there is no "Info" in the menu any more
+  const atSun = !busy && !exhibit && !closeup && solar.group.visible && camera.position.distanceTo(sun.position) < SUN_RADIUS * 9;
+  const key = busy || (storyOpen && phone.matches) || (!atBody && !atSun && !atPicture) ? "" : `${lang}|${atPicture ? `picture:${exhibit.name}` : atSun ? "sun" : storyId}`; // on a wide screen the way back stays beside the story
   if (key === placeShown) return;
   placeShown = key;
   placeCard ??= buildPlaceCard();
@@ -3619,7 +3624,8 @@ function updatePlaceCard() {
   placeCard.close.setAttribute("aria-label", tx.close);
   document.body.classList.toggle("place-card-on", !!key);
   if (!key) return;
-  placeCard.title.textContent = atSun ? TRAVEL_UI[lang].sun : document.getElementById("story-title").textContent;
+  placeCard.title.textContent = atPicture ? EXHIBITS[exhibit.name].label() : atSun ? TRAVEL_UI[lang].sun : document.getElementById("story-title").textContent;
+  placeCard.more.hidden = atPicture; // its story is in My Universe
   placeCard.text.textContent = tx.sun;
   placeCard.text.hidden = true;
   placeCard.back.textContent = tx.back;
@@ -18027,10 +18033,13 @@ function discoveryFly(link, done) {
   discoveryShow(link);
   // a gentle flight; the story begins when the camera has arrived (or the visitor takes the view over), not on the way
   if (flight && !REDUCED_MOTION) flight.ms = Math.max(flight.ms ?? 0, 5200);
-  const mine = flight;
+  let mine = flight;
+  const scene3d = link.kind === "view" ? exhibit?.name : undefined; // the 3D picture this flight leads to
   clearInterval(arrivalWait);
   arrivalWait = setInterval(() => {
     if (mine && flight === mine) return;
+    // a second flight to the same picture (Andromeda had one) is still this story: wait for that one, do not drop it
+    if (flight && scene3d && exhibit?.name === scene3d) return void (mine = flight);
     clearInterval(arrivalWait);
     if (!flight) done(); // another flight began instead: this story is not wanted any more
   }, 200);

@@ -475,6 +475,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     },
     // the trail goes on or ends: nothing more of this story
     leave() {
+      clearTimeout(storyTimer); // without a voice the pages of a story turn by this timer
       trailRun += 1;
       stopReading();
     },

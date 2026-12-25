@@ -1341,7 +1341,12 @@ const LATE = new Set(["ltv", "greenhouse", "telescope", "plant", "oxygen"]); // 
       const go = el("button", "sims-go");
       go.type = "button";
       go.textContent = ld.go;
+      // without a rocket the button looked ready and did nothing: it now leads to the workshop (or waits, when the advice above has that button)
+      const workshop = !rocket && !allAway && allSteps.find((s) => s.sim === "rocket");
+      if (workshop && shp.kg <= 0) go.textContent = ld.build;
+      else if (workshop) go.disabled = true;
       go.addEventListener("click", () => {
+        if (workshop && shp.kg <= 0) return void enter(go, SIMS.find((x) => x.id === workshop.sim));
         if (!rocket && allAway) return void ((msg = AWAY_MSG), drawLoad());
         if (!rocket) return void ((msg = ld.needRocket), drawLoad());
         if (!rocket.reach) return void ((msg = ld.noReachMsg), drawLoad());

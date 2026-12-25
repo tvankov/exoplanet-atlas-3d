@@ -10348,3 +10348,31 @@ body:has(.hero:not(.hero-leaving)):not(:has(.bb-film, .st-scene)) #test-button:n
   top: 12px;
   right: 16px;
 }
+/* a phone: the four phases of a learning step in full ("Verstehen", "Simulieren" were cut off) */
+@media (max-width: 640px) {
+  .learn-phase {
+    padding: 7px 0;
+    font-size: 0.66rem;
+  }
+  .learn-phase-name {
+    overflow: visible;
+  }
+  /* the button of a 3D picture stands above the window of My Universe, not on its text */
+  body:has(#profile-panel:not([hidden])) #exhibit-button {
+    bottom: calc(50dvh + 20px);
+  }
+  body:has(#profile-panel:not([hidden])) #titan-peek {
+    bottom: calc(50dvh + 72px) !important; /* (the picture places it by script) */
+  }
+}
+.sims-go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* a wide screen: the extra button of a 3D picture stands under the title, not on the cards at the bottom */
+@media (min-width: 641px) {
+  #exhibit-extra {
+    top: 66px;
+    bottom: auto;
+  }
+}
