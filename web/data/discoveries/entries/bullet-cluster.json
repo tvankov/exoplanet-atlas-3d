@@ -1,0 +1,183 @@
+{
+  "id": "bullet-cluster",
+  "rank": 8.5,
+  "categories": [
+    "mapping",
+    "deep-time",
+    "mysteries"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Bullet Cluster",
+    "1E 0657-56",
+    "Bullet-Cluster",
+    "dark matter",
+    "Dunkle Materie"
+  ],
+  "picture": {
+    "image": "images/discoveries/bullet-cluster.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "bullet"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-dm",
+      "publisher": "NASA",
+      "title": "NASA Finds Direct Proof of Dark Matter",
+      "url": "https://science.nasa.gov/missions/hubble/nasa-finds-direct-proof-of-dark-matter",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "chandra-bc",
+      "publisher": "NASA/Chandra",
+      "title": "1E 0657-56: NASA Finds Direct Proof of Dark Matter",
+      "url": "https://www.chandra.si.edu/photo/2006/1e0657/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "chandra-bc",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 3.8 billion light years",
+        "de": "etwa 3,8 Milliarden Lichtjahre"
+      }
+    },
+    {
+      "key": "gas",
+      "evidence": "observed",
+      "source": "nasa-dm",
+      "label": {
+        "en": "Hot gas",
+        "de": "Heißes Gas"
+      },
+      "value": {
+        "en": "slowed down in the crash, seen in X-rays",
+        "de": "beim Zusammenstoß gebremst, sichtbar im Röntgenlicht"
+      }
+    },
+    {
+      "key": "mass",
+      "evidence": "measured",
+      "source": "nasa-dm",
+      "label": {
+        "en": "Most of the mass",
+        "de": "Die meiste Masse"
+      },
+      "value": {
+        "en": "flew on, found by how it bends light",
+        "de": "flog weiter, gefunden durch die Ablenkung von Licht"
+      }
+    },
+    {
+      "key": "dark",
+      "evidence": "interpreted",
+      "source": "nasa-dm",
+      "label": {
+        "en": "Conclusion",
+        "de": "Folgerung"
+      },
+      "value": {
+        "en": "there is matter we cannot see",
+        "de": "es gibt Materie, die man nicht sieht"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "bullet"
+      },
+      "sources": [
+        "nasa-dm"
+      ],
+      "en": {
+        "title": "A cosmic crash",
+        "text": "Two clusters of galaxies, each with hundreds of galaxies, flew through each other. The galaxies hardly noticed, they are too far apart."
+      },
+      "de": {
+        "title": "Ein Riesenunfall",
+        "text": "Zwei Galaxienhaufen, jeder mit vielen Galaxien, flogen durcheinander hindurch. Die Galaxien merkten davon wenig, sie sind zu weit voneinander entfernt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "bullet"
+      },
+      "sources": [
+        "nasa-dm"
+      ],
+      "en": {
+        "title": "The gas stays behind",
+        "text": "Most of the ordinary matter is hot gas. The two gas clouds braked each other and stayed behind, one in the shape of a bullet."
+      },
+      "de": {
+        "title": "Das Gas bleibt zurück",
+        "text": "Der größte Teil der normalen Materie ist heißes Gas. Die beiden Gaswolken bremsten sich und blieben zurück, eine davon in Form einer Gewehrkugel."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "bulletmap"
+      },
+      "sources": [
+        "nasa-dm"
+      ],
+      "en": {
+        "title": "The invisible part",
+        "text": "Astronomers weighed the cluster by how it bends the light of galaxies behind it. Most of the mass is not where the gas is. It flew on, unseen: dark matter."
+      },
+      "de": {
+        "title": "Das Unsichtbare",
+        "text": "Forscher haben den Haufen gewogen: daran, wie er das Licht dahinter liegender Galaxien ablenkt. Die meiste Masse ist nicht beim Gas. Sie flog unsichtbar weiter: Dunkle Materie."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Proof of the invisible",
+      "title": "The Bullet Cluster: dark matter laid bare",
+      "summary": "In a crash of two galaxy clusters the visible gas and the invisible mass came apart.",
+      "openQuestions": [
+        "What is dark matter made of?"
+      ],
+      "takeaways": [
+        "Two galaxy clusters passed through each other.",
+        "The hot gas was slowed down.",
+        "Most of the mass flew on unseen."
+      ]
+    },
+    "de": {
+      "hook": "Das Unsichtbare",
+      "title": "Bullet-Cluster: Dunkle Materie wird sichtbar",
+      "summary": "Beim Zusammenstoß zweier Galaxienhaufen haben sich das sichtbare Gas und die unsichtbare Masse getrennt.",
+      "openQuestions": [
+        "Woraus besteht Dunkle Materie?"
+      ],
+      "takeaways": [
+        "Zwei Galaxienhaufen sind durcheinander geflogen.",
+        "Das heiße Gas wurde gebremst.",
+        "Die meiste Masse flog unsichtbar weiter."
+      ]
+    }
+  }
+}

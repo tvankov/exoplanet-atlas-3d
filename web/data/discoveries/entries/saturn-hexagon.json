@@ -1,0 +1,184 @@
+{
+  "id": "saturn-hexagon",
+  "rank": 5.5,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "hexagon",
+    "Sechseck",
+    "Hexagon",
+    "Saturn north pole",
+    "Saturn Nordpol"
+  ],
+  "picture": {
+    "image": "images/discoveries/saturn-hexagon.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "hexagon"
+  },
+  "learn": [],
+  "related": [
+    "saturn-rings"
+  ],
+  "sources": [
+    {
+      "id": "nasa-hex",
+      "publisher": "NASA",
+      "title": "Hexagon in Motion",
+      "url": "https://science.nasa.gov/mission/cassini/science/saturn/hexagon-in-motion/",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "esa-hex",
+      "publisher": "ESA",
+      "title": "A cosmic hurricane",
+      "url": "https://www.esa.int/media/a-cosmic-hurricane",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-hex",
+      "label": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "value": {
+        "en": "more than twice the Earth",
+        "de": "mehr als zweimal die Erde"
+      }
+    },
+    {
+      "key": "shape",
+      "evidence": "observed",
+      "source": "nasa-hex",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "a jet stream with six sides",
+        "de": "ein Strahlstrom mit sechs Seiten"
+      }
+    },
+    {
+      "key": "wind",
+      "evidence": "measured",
+      "source": "esa-hex",
+      "label": {
+        "en": "Winds",
+        "de": "Winde"
+      },
+      "value": {
+        "en": "about 320 km/h",
+        "de": "rund 320 km/h"
+      }
+    },
+    {
+      "key": "seen",
+      "evidence": "observed",
+      "source": "nasa-hex",
+      "label": {
+        "en": "First seen",
+        "de": "Zuerst gesehen"
+      },
+      "value": {
+        "en": "by the Voyager probes, decades ago",
+        "de": "von den Voyager-Sonden, vor Jahrzehnten"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "hexagon"
+      },
+      "sources": [
+        "nasa-hex"
+      ],
+      "en": {
+        "title": "Six corners",
+        "text": "At Saturn's north pole the clouds draw a hexagon, six sides as if ruled. It is a jet stream, and it is wider than two Earths."
+      },
+      "de": {
+        "title": "Sechs Ecken",
+        "text": "Am Nordpol des Saturn zeichnen die Wolken ein Sechseck, sechs Seiten wie mit dem Lineal. Es ist ein Strahlstrom, breiter als zwei Erden."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "hexagontop"
+      },
+      "sources": [
+        "esa-hex"
+      ],
+      "en": {
+        "title": "The eye in the middle",
+        "text": "In the middle turns a huge hurricane with a dark eye. Cassini looked right into it."
+      },
+      "de": {
+        "title": "Das Auge in der Mitte",
+        "text": "In der Mitte dreht sich ein riesiger Wirbelsturm mit dunklem Auge. Cassini hat direkt hineingeschaut."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "hexagontop"
+      },
+      "sources": [
+        "nasa-hex"
+      ],
+      "en": {
+        "title": "Decades and still there",
+        "text": "The Voyager probes saw the hexagon first. Cassini found it again many years later. A storm that keeps such a shape for so long is nothing we know from Earth."
+      },
+      "de": {
+        "title": "Seit Jahrzehnten",
+        "text": "Die Voyager-Sonden sahen das Sechseck zuerst. Cassini fand es viele Jahre später wieder. Ein Sturm, der so lange so eine Form hält, ist uns von der Erde nicht bekannt."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Saturn's hexagon",
+      "title": "The six-sided storm on Saturn",
+      "summary": "A storm larger than two Earths has the shape of a hexagon at Saturn's north pole, for decades.",
+      "openQuestions": [
+        "Why does the jet stream keep its six sides for so long?"
+      ],
+      "takeaways": [
+        "The hexagon is a jet stream.",
+        "It is more than twice as wide as the Earth.",
+        "A hurricane turns in its middle."
+      ]
+    },
+    "de": {
+      "hook": "Saturns Sechseck",
+      "title": "Der sechseckige Sturm auf dem Saturn",
+      "summary": "Am Nordpol des Saturn tobt seit Jahrzehnten ein Sturm in Form eines Sechsecks, größer als zwei Erden.",
+      "openQuestions": [
+        "Warum behält der Strahlstrom seine sechs Seiten so lange?"
+      ],
+      "takeaways": [
+        "Das Sechseck ist ein Strahlstrom.",
+        "Es ist mehr als doppelt so breit wie die Erde.",
+        "In der Mitte dreht sich ein Wirbelsturm."
+      ]
+    }
+  }
+}

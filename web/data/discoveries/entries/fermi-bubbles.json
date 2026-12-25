@@ -1,0 +1,176 @@
+{
+  "id": "fermi-bubbles",
+  "rank": 9.5,
+  "categories": [
+    "mapping",
+    "mysteries"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Fermi bubbles",
+    "Fermi-Blasen",
+    "gamma ray bubbles",
+    "Milky Way centre"
+  ],
+  "picture": {
+    "image": "images/discoveries/fermi-bubbles.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "fermi"
+  },
+  "learn": [],
+  "related": [
+    "sagittarius-a-star"
+  ],
+  "sources": [
+    {
+      "id": "nasa-fermi",
+      "publisher": "NASA",
+      "title": "Fermi Discovers Giant Gamma-ray Bubbles",
+      "url": "https://science.nasa.gov/resource/fermi-discovers-giant-gamma-ray-bubbles/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-fermi",
+      "label": {
+        "en": "Height of each bubble",
+        "de": "Höhe jeder Blase"
+      },
+      "value": {
+        "en": "25,000 light years",
+        "de": "25.000 Lichtjahre"
+      }
+    },
+    {
+      "key": "found",
+      "evidence": "observed",
+      "source": "nasa-fermi",
+      "label": {
+        "en": "Found",
+        "de": "Entdeckt"
+      },
+      "value": {
+        "en": "2010, with the Fermi telescope",
+        "de": "2010, mit dem Teleskop Fermi"
+      }
+    },
+    {
+      "key": "light",
+      "evidence": "observed",
+      "source": "nasa-fermi",
+      "label": {
+        "en": "They shine in",
+        "de": "Sie leuchten in"
+      },
+      "value": {
+        "en": "gamma rays, unseen by the eye",
+        "de": "Gammastrahlen, fürs Auge unsichtbar"
+      }
+    },
+    {
+      "key": "cause",
+      "evidence": "unknown",
+      "source": "nasa-fermi",
+      "label": {
+        "en": "Cause",
+        "de": "Ursache"
+      },
+      "value": {
+        "en": "an outburst of the central black hole or a burst of new stars",
+        "de": "ein Ausbruch des zentralen Schwarzen Lochs oder viele neue Sterne"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "fermi"
+      },
+      "sources": [
+        "nasa-fermi"
+      ],
+      "en": {
+        "title": "Hidden for so long",
+        "text": "Our own Galaxy carries two enormous bubbles, above and below its centre. Nobody knew them until 2010."
+      },
+      "de": {
+        "title": "Lange unbemerkt",
+        "text": "Unsere eigene Galaxie trägt zwei riesige Blasen, über und unter ihrer Mitte. Bis 2010 kannte sie niemand."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "fermi"
+      },
+      "sources": [
+        "nasa-fermi"
+      ],
+      "en": {
+        "title": "Gamma light",
+        "text": "Each bubble is 25,000 light years high. They shine only in gamma rays, so it took a space telescope and patient work to see them through the glare."
+      },
+      "de": {
+        "title": "Licht aus Gamma",
+        "text": "Jede Blase ist 25.000 Lichtjahre hoch. Sie leuchten nur in Gammastrahlen, deshalb brauchte es ein Weltraumteleskop und viel Geduld, um sie im Gegenlicht zu finden."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "fermiburst"
+      },
+      "sources": [
+        "nasa-fermi"
+      ],
+      "en": {
+        "title": "What blew them?",
+        "text": "Something violent happened in the centre: perhaps the black hole there once had an outburst, or very many stars were born at once. It is not settled."
+      },
+      "de": {
+        "title": "Wer hat sie aufgeblasen?",
+        "text": "Im Zentrum ist etwas Heftiges passiert: Vielleicht hatte das Schwarze Loch dort einen Ausbruch, oder sehr viele Sterne entstanden auf einmal. Geklärt ist es nicht."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Bubbles over our Galaxy",
+      "title": "The Fermi bubbles of the Milky Way",
+      "summary": "Two giant bubbles of gamma rays tower above and below the centre of our Galaxy.",
+      "openQuestions": [
+        "What blew the bubbles?"
+      ],
+      "takeaways": [
+        "Each bubble is 25,000 light years high.",
+        "They were found in 2010.",
+        "They shine in gamma rays."
+      ]
+    },
+    "de": {
+      "hook": "Riesenblasen",
+      "title": "Die Fermi-Blasen der Milchstraße",
+      "summary": "Zwei riesige Blasen aus Gammalicht ragen über und unter der Mitte unserer Galaxie auf.",
+      "openQuestions": [
+        "Was hat die Blasen aufgeblasen?"
+      ],
+      "takeaways": [
+        "Jede Blase ist 25.000 Lichtjahre hoch.",
+        "Sie wurden 2010 entdeckt.",
+        "Sie leuchten in Gammastrahlen."
+      ]
+    }
+  }
+}

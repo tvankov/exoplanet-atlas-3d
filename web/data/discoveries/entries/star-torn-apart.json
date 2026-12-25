@@ -1,0 +1,185 @@
+{
+  "id": "star-torn-apart",
+  "rank": 2.5,
+  "categories": [
+    "mysteries",
+    "stellar"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "AT2019qiz",
+    "tidal disruption",
+    "spaghettification",
+    "Spaghettisierung",
+    "TDE"
+  ],
+  "picture": {
+    "image": "images/discoveries/star-torn-apart.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "tde"
+  },
+  "learn": [],
+  "related": [
+    "sagittarius-a-star",
+    "m87-black-hole"
+  ],
+  "sources": [
+    {
+      "id": "bham",
+      "publisher": "University of Birmingham",
+      "title": "Death by spaghettification: scientists record last moments of star devoured by black hole",
+      "url": "https://www.birmingham.ac.uk/news/latest/2020/10/death-by-spaghettification-scientists-record-last-moments-of-star-devoured-black-hole.aspx",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "chandra",
+      "publisher": "NASA/Chandra",
+      "title": "AT2019qiz: black hole destroys star, goes after another",
+      "url": "https://www.chandra.si.edu/photo/2024/tde/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "bham",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 215 million light years",
+        "de": "etwa 215 Millionen Lichtjahre"
+      }
+    },
+    {
+      "key": "star",
+      "evidence": "interpreted",
+      "source": "bham",
+      "label": {
+        "en": "The star",
+        "de": "Der Stern"
+      },
+      "value": {
+        "en": "about as heavy as the Sun",
+        "de": "etwa so schwer wie die Sonne"
+      }
+    },
+    {
+      "key": "hole",
+      "evidence": "interpreted",
+      "source": "bham",
+      "label": {
+        "en": "The black hole",
+        "de": "Das Schwarze Loch"
+      },
+      "value": {
+        "en": "about a million times the mass of the Sun",
+        "de": "etwa eine Million Sonnenmassen"
+      }
+    },
+    {
+      "key": "half",
+      "evidence": "interpreted",
+      "source": "bham",
+      "label": {
+        "en": "What happened to the star",
+        "de": "Was aus dem Stern wurde"
+      },
+      "value": {
+        "en": "about half fell in, half was flung out",
+        "de": "etwa die Hälfte fiel hinein, die Hälfte flog weg"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "tde"
+      },
+      "sources": [
+        "bham"
+      ],
+      "en": {
+        "title": "Too close",
+        "text": "A star like our Sun wandered too close to a black hole a million times its mass. In 2019 telescopes saw a sudden flare, 215 million light years away."
+      },
+      "de": {
+        "title": "Zu nah",
+        "text": "Ein Stern wie unsere Sonne kam einem Schwarzen Loch mit einer Million Sonnenmassen zu nahe. 2019 sahen Teleskope ein plötzliches Aufleuchten, 215 Millionen Lichtjahre entfernt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "tde"
+      },
+      "sources": [
+        "bham"
+      ],
+      "en": {
+        "title": "Spaghettification",
+        "text": "The hole pulls much harder on the near side of the star than on the far side. The star is stretched into a long thin stream. Astronomers really call this spaghettification."
+      },
+      "de": {
+        "title": "Spaghettisierung",
+        "text": "Das Loch zieht an der nahen Seite des Sterns viel stärker als an der fernen. Der Stern wird zu einem langen dünnen Strom gezogen. Forscher nennen das wirklich Spaghettisierung."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "tdedisk"
+      },
+      "sources": [
+        "chandra"
+      ],
+      "en": {
+        "title": "The leftover disc",
+        "text": "About half of the gas was flung away. The rest formed a hot disc round the hole. In 2024 it was found that something else now crashes through this disc again and again, about every two days."
+      },
+      "de": {
+        "title": "Die Scheibe bleibt",
+        "text": "Etwa die Hälfte des Gases wurde fortgeschleudert. Der Rest bildete eine heiße Scheibe um das Loch. 2024 fand man: Etwas anderes stößt nun immer wieder durch diese Scheibe, etwa alle zwei Tage."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A star torn apart",
+      "title": "A black hole tears a star into a stream",
+      "summary": "In 2019 astronomers watched a black hole pull a star into a long stream of gas and swallow part of it.",
+      "openQuestions": [
+        "What is the object that keeps hitting the disc?"
+      ],
+      "takeaways": [
+        "A black hole can pull a whole star apart.",
+        "The star is stretched like spaghetti.",
+        "Only about half of it fell in."
+      ]
+    },
+    "de": {
+      "hook": "Stern zerrissen",
+      "title": "Ein Schwarzes Loch zerreißt einen Stern",
+      "summary": "2019 sah man, wie ein Schwarzes Loch einen Stern zu einem langen Gasstrom zieht und einen Teil davon verschluckt.",
+      "openQuestions": [
+        "Was ist das für ein Körper, der immer wieder durch die Scheibe stößt?"
+      ],
+      "takeaways": [
+        "Ein Schwarzes Loch kann einen ganzen Stern zerreißen.",
+        "Der Stern wird wie Spaghetti gezogen.",
+        "Nur etwa die Hälfte fiel hinein."
+      ]
+    }
+  }
+}

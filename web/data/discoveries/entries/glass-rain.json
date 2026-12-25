@@ -1,0 +1,175 @@
+{
+  "id": "glass-rain",
+  "rank": 4.5,
+  "categories": [
+    "exoplanets"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "HD 189733 b",
+    "HD 189733b",
+    "glass rain",
+    "Glasregen",
+    "blue planet",
+    "blauer Planet"
+  ],
+  "picture": {
+    "image": "images/discoveries/glass-rain.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "hd189"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-blue",
+      "publisher": "NASA",
+      "title": "NASA Hubble Finds a True Blue Planet",
+      "url": "https://science.nasa.gov/missions/hubble/nasa-hubble-finds-a-true-blue-planet/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-blue",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "63 light years",
+        "de": "63 Lichtjahre"
+      }
+    },
+    {
+      "key": "colour",
+      "evidence": "measured",
+      "source": "nasa-blue",
+      "label": {
+        "en": "Colour",
+        "de": "Farbe"
+      },
+      "value": {
+        "en": "deep cobalt blue",
+        "de": "tiefes Kobaltblau"
+      }
+    },
+    {
+      "key": "heat",
+      "evidence": "measured",
+      "source": "nasa-blue",
+      "label": {
+        "en": "By day",
+        "de": "Am Tag"
+      },
+      "value": {
+        "en": "nearly 2,000 °F (about 1,000 °C)",
+        "de": "fast 2000 °F (rund 1000 °C)"
+      }
+    },
+    {
+      "key": "rain",
+      "evidence": "interpreted",
+      "source": "nasa-blue",
+      "label": {
+        "en": "Weather",
+        "de": "Wetter"
+      },
+      "value": {
+        "en": "possibly glass rain, blown sideways",
+        "de": "vielleicht Glasregen, der seitwärts fliegt"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "hd189"
+      },
+      "sources": [
+        "nasa-blue"
+      ],
+      "en": {
+        "title": "A blue dot",
+        "text": "63 light years away circles a planet whose colour has been measured: a deep blue. It looks a little like the Earth from far away, but it is a scorching gas giant."
+      },
+      "de": {
+        "title": "Ein blauer Punkt",
+        "text": "63 Lichtjahre entfernt kreist ein Planet, dessen Farbe gemessen wurde: ein tiefes Blau. Von fern erinnert er an die Erde, doch er ist ein glühend heißer Gasriese."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "hd189"
+      },
+      "sources": [
+        "nasa-blue"
+      ],
+      "en": {
+        "title": "Not an ocean",
+        "text": "The blue does not come from water. A hazy atmosphere with clouds full of tiny silicate grains scatters blue light."
+      },
+      "de": {
+        "title": "Kein Ozean",
+        "text": "Das Blau kommt nicht vom Wasser. Eine dunstige Lufthülle mit Wolken voller winziger Silikatkörnchen streut das blaue Licht."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "hd189rain"
+      },
+      "sources": [
+        "nasa-blue"
+      ],
+      "en": {
+        "title": "Glass, sideways",
+        "text": "Silicate is what glass is made of. It may well be that it rains glass there, driven sideways by winds of about 7,000 km per hour. This is a model, nobody has seen a single drop."
+      },
+      "de": {
+        "title": "Glas von der Seite",
+        "text": "Aus Silikat besteht auch Glas. Vielleicht regnet es dort Glas, von Stürmen mit rund 7000 km pro Stunde seitwärts gepeitscht. Das ist ein Modell, gesehen hat noch niemand einen Tropfen."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "It rains glass",
+      "title": "HD 189733 b: the blue world of glass rain",
+      "summary": "A scorching gas planet glows deep blue. In its storms it may rain glass, sideways.",
+      "openQuestions": [
+        "Does it really rain glass there?"
+      ],
+      "takeaways": [
+        "The planet is 63 light years away.",
+        "Its blue colour was measured with Hubble.",
+        "Glass rain is possible but not observed."
+      ]
+    },
+    "de": {
+      "hook": "Es regnet Glas",
+      "title": "HD 189733 b: die blaue Welt mit Glasregen",
+      "summary": "Ein glühend heißer Gasplanet leuchtet tiefblau. In seinen Stürmen regnet es vielleicht Glas, und zwar seitwärts.",
+      "openQuestions": [
+        "Regnet es dort wirklich Glas?"
+      ],
+      "takeaways": [
+        "Der Planet ist 63 Lichtjahre entfernt.",
+        "Seine blaue Farbe hat Hubble gemessen.",
+        "Glasregen ist möglich, aber nicht beobachtet."
+      ]
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { initAtlas, ATLAS_TEXT } from "./atlas.js";
 import { initAuth } from "./auth.js";
 import { initTrips } from "./trips.js";
 import { initExtras } from "./extras.js";
+import { makeScenes, SCENE_VIEWS } from "./scenes10.js";
 let extras = null; // "more to see" at some discoveries, made below
 import { initEvents } from "./events.js";
 import { initUniverse } from "./universe.js";
@@ -71,7 +72,7 @@ const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
 // for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
-if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, get exhibit() { return exhibit; }, get cards() { return habCards; }, get peek() { return { start: peekStart, end: peekEnd, system: activeExo, current, ring }; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, show: (view) => learnShow(`view:${view}`), get exhibit() { return exhibit; }, get cards() { return habCards; }, get peek() { return { start: peekStart, end: peekEnd, system: activeExo, current, ring }; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -12933,7 +12934,16 @@ function setToggle(model, on) {
   if (running !== on) document.getElementById("exhibit-button")?.click();
 }
 // stages of a story that are the same picture doing something else
-const STAGE_VIEWS = { gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
+// ten more pictures, built in scenes10.js
+const scenes10 = makeScenes({
+  THREE, NOISE_GLSL, renderer, skyPoint, skyEye, starSurface, mulberry, isMobile: IS_MOBILE, degree: DEG,
+  getLang: () => lang, lightYears: () => UI[lang].lightYears, saturnPlace: () => EXHIBITS.saturnrings.place(),
+});
+for (const [name, picture] of Object.entries(scenes10)) {
+  EXHIBITS[name] = picture;
+  ["en", "de", "ja", "bg"].forEach((code, i) => (TRAVEL_UI[code][picture.noteKey] = picture.noteWords[i]));
+}
+const STAGE_VIEWS = { ...SCENE_VIEWS, gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -17434,9 +17444,14 @@ EXHIBITS.titan = {
 };
 // where a discovery really is, in light years from the Sun (x, y, z): the stars and nebulae from their sky position, the places in the Solar
 // System from the map (its squeeze of the distances undone)
-const PATH_SKY = { pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
+const SCENE_SKY = {
+  kilonova: { ra: 197.45, dec: -23.38, ly: 130e6 }, tde: { ra: 71.66, dec: -10.23, ly: 215e6 }, wasp12: { ra: 97.64, dec: 29.67, ly: 1400 },
+  hd189: { ra: 300.18, dec: 22.71, ly: 64 }, sn1987a: { ra: 83.87, dec: -69.27, ly: 168000 }, etacar: { ra: 161.26, dec: -59.68, ly: 7500 },
+  bullet: { ra: 104.62, dec: -55.95, ly: 3.8e9 }, fermi: { ra: 266.42, dec: -29.01, ly: 26000 }, magnetar: { ra: 272.16, dec: -20.41, ly: 45000 },
+};
+const PATH_SKY = { ...Object.fromEntries(Object.entries(SCENE_SKY).flatMap(([name, at]) => [name, ...Object.keys(SCENE_VIEWS).filter((v) => SCENE_VIEWS[v] === name)].map((v) => [v, at]))), pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
+const PATH_BODY = { hexagon: "Saturn", hexagontop: "Saturn", europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {

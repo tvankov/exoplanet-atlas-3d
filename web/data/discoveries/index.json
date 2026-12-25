@@ -49,6 +49,49 @@
    }
   },
   {
+   "id": "kilonova-gold",
+   "categories": [
+    "deep-time",
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2017-08-17",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "GW170817",
+    "kilonova",
+    "Kilonova",
+    "neutron star merger",
+    "Neutronensterne",
+    "NGC 4993"
+   ],
+   "picture": {
+    "image": "images/discoveries/kilonova-gold.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "kilonova"
+   },
+   "learn": [],
+   "rank": 1.5,
+   "title": {
+    "en": "Kilonova: two neutron stars make gold",
+    "de": "Kilonova: Zwei Neutronensterne machen Gold"
+   },
+   "hook": {
+    "en": "Where gold is born",
+    "de": "Hier entsteht Gold"
+   },
+   "summary": {
+    "en": "In 2017 two neutron stars collided. For the first time we saw how heavy elements like gold are made.",
+    "de": "2017 prallten zwei Neutronensterne zusammen. Zum ersten Mal sah man, wie schwere Elemente wie Gold entstehen."
+   }
+  },
+  {
    "id": "oumuamua",
    "categories": [
     "interstellar",
@@ -135,6 +178,48 @@
    }
   },
   {
+   "id": "star-torn-apart",
+   "categories": [
+    "mysteries",
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "AT2019qiz",
+    "tidal disruption",
+    "spaghettification",
+    "Spaghettisierung",
+    "TDE"
+   ],
+   "picture": {
+    "image": "images/discoveries/star-torn-apart.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "tde"
+   },
+   "learn": [],
+   "rank": 2.5,
+   "title": {
+    "en": "A black hole tears a star into a stream",
+    "de": "Ein Schwarzes Loch zerreißt einen Stern"
+   },
+   "hook": {
+    "en": "A star torn apart",
+    "de": "Stern zerrissen"
+   },
+   "summary": {
+    "en": "In 2019 astronomers watched a black hole pull a star into a long stream of gas and swallow part of it.",
+    "de": "2019 sah man, wie ein Schwarzes Loch einen Stern zu einem langen Gasstrom zieht und einen Teil davon verschluckt."
+   }
+  },
+  {
    "id": "proxima-cen-b",
    "categories": [
     "exoplanets",
@@ -180,6 +265,46 @@
    }
   },
   {
+   "id": "wasp-12b",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "WASP-12 b",
+    "WASP-12b",
+    "egg-shaped planet",
+    "eiförmiger Planet"
+   ],
+   "picture": {
+    "image": "images/discoveries/wasp-12b.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "wasp12"
+   },
+   "learn": [],
+   "rank": 3.5,
+   "title": {
+    "en": "WASP-12 b: a star eats its planet",
+    "de": "WASP-12 b: Ein Stern frisst seinen Planeten"
+   },
+   "hook": {
+    "en": "The planet being eaten",
+    "de": "Gefressener Planet"
+   },
+   "summary": {
+    "en": "A giant planet circles its star in just over a day, is stretched like an egg and is losing its gas to the star.",
+    "de": "Ein Riesenplanet umkreist seinen Stern in gut einem Tag, ist zum Ei gezogen und verliert sein Gas an den Stern."
+   }
+  },
+  {
    "id": "sagittarius-a-star",
    "categories": [
     "mysteries"
@@ -222,6 +347,48 @@
    "summary": {
     "en": "A supermassive black hole four million times more massive than the Sun, first photographed in 2022.",
     "de": "Ein supermassereiches Schwarzes Loch, viermillionenmal massereicher als die Sonne, 2022 zum ersten Mal fotografiert."
+   }
+  },
+  {
+   "id": "glass-rain",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "HD 189733 b",
+    "HD 189733b",
+    "glass rain",
+    "Glasregen",
+    "blue planet",
+    "blauer Planet"
+   ],
+   "picture": {
+    "image": "images/discoveries/glass-rain.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "hd189"
+   },
+   "learn": [],
+   "rank": 4.5,
+   "title": {
+    "en": "HD 189733 b: the blue world of glass rain",
+    "de": "HD 189733 b: die blaue Welt mit Glasregen"
+   },
+   "hook": {
+    "en": "It rains glass",
+    "de": "Es regnet Glas"
+   },
+   "summary": {
+    "en": "A scorching gas planet glows deep blue. In its storms it may rain glass, sideways.",
+    "de": "Ein glühend heißer Gasplanet leuchtet tiefblau. In seinen Stürmen regnet es vielleicht Glas, und zwar seitwärts."
    }
   },
   {
@@ -308,6 +475,48 @@
    "summary": {
     "en": "A tiny cool star 40 light years away with seven planets the size of the Earth, three of them in the habitable zone.",
     "de": "Ein winziger kühler Stern 40 Lichtjahre entfernt mit sieben Planeten so groß wie die Erde, drei davon in der bewohnbaren Zone."
+   }
+  },
+  {
+   "id": "saturn-hexagon",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "hexagon",
+    "Sechseck",
+    "Hexagon",
+    "Saturn north pole",
+    "Saturn Nordpol"
+   ],
+   "picture": {
+    "image": "images/discoveries/saturn-hexagon.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "hexagon"
+   },
+   "learn": [],
+   "rank": 5.5,
+   "title": {
+    "en": "The six-sided storm on Saturn",
+    "de": "Der sechseckige Sturm auf dem Saturn"
+   },
+   "hook": {
+    "en": "Saturn's hexagon",
+    "de": "Saturns Sechseck"
+   },
+   "summary": {
+    "en": "A storm larger than two Earths has the shape of a hexagon at Saturn's north pole, for decades.",
+    "de": "Am Nordpol des Saturn tobt seit Jahrzehnten ein Sturm in Form eines Sechsecks, größer als zwei Erden."
    }
   },
   {
@@ -398,6 +607,44 @@
    }
   },
   {
+   "id": "supernova-1987a",
+   "categories": [
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1987-02-23",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "SN 1987A",
+    "1987A"
+   ],
+   "picture": {
+    "image": "images/discoveries/supernova-1987a.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "sn1987a"
+   },
+   "learn": [],
+   "rank": 6.5,
+   "title": {
+    "en": "Supernova 1987A: a ring of glowing pearls",
+    "de": "Supernova 1987A: ein Ring aus glühenden Perlen"
+   },
+   "hook": {
+    "en": "The pearl necklace",
+    "de": "Die Perlenkette"
+   },
+   "summary": {
+    "en": "The nearest supernova seen in centuries lights up an old ring of gas like a string of pearls.",
+    "de": "Die nächste seit Jahrhunderten gesehene Supernova lässt einen alten Gasring wie eine Perlenkette aufleuchten."
+   }
+  },
+  {
    "id": "great-red-spot",
    "categories": [
     "solar-system"
@@ -442,6 +689,47 @@
    }
   },
   {
+   "id": "eta-carinae",
+   "categories": [
+    "stellar",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Eta Carinae",
+    "Homunculus",
+    "Homunkulus",
+    "Carina"
+   ],
+   "picture": {
+    "image": "images/discoveries/eta-carinae.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "etacar"
+   },
+   "learn": [],
+   "rank": 7.5,
+   "title": {
+    "en": "Eta Carinae: two bubbles of a giant outburst",
+    "de": "Eta Carinae: zwei Blasen eines Riesenausbruchs"
+   },
+   "hook": {
+    "en": "The star that exploded and lived",
+    "de": "Explodiert und überlebt"
+   },
+   "summary": {
+    "en": "A giant star survived an enormous outburst and is wrapped in two glowing lobes of gas.",
+    "de": "Ein Riesenstern hat einen gewaltigen Ausbruch überlebt und steckt in zwei leuchtenden Gasblasen."
+   }
+  },
+  {
    "id": "saturn-rings",
    "categories": [
     "solar-system"
@@ -483,6 +771,49 @@
    "summary": {
     "en": "Saturn's rings are billions of chunks of ice and rock, up to 282,000 km wide but mostly only about 10 m thick.",
     "de": "Die Ringe des Saturn sind Milliarden Brocken aus Eis und Gestein, bis 282.000 km weit, aber meist nur etwa 10 m dick."
+   }
+  },
+  {
+   "id": "bullet-cluster",
+   "categories": [
+    "mapping",
+    "deep-time",
+    "mysteries"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Bullet Cluster",
+    "1E 0657-56",
+    "Bullet-Cluster",
+    "dark matter",
+    "Dunkle Materie"
+   ],
+   "picture": {
+    "image": "images/discoveries/bullet-cluster.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "bullet"
+   },
+   "learn": [],
+   "rank": 8.5,
+   "title": {
+    "en": "The Bullet Cluster: dark matter laid bare",
+    "de": "Bullet-Cluster: Dunkle Materie wird sichtbar"
+   },
+   "hook": {
+    "en": "Proof of the invisible",
+    "de": "Das Unsichtbare"
+   },
+   "summary": {
+    "en": "In a crash of two galaxy clusters the visible gas and the invisible mass came apart.",
+    "de": "Beim Zusammenstoß zweier Galaxienhaufen haben sich das sichtbare Gas und die unsichtbare Masse getrennt."
    }
   },
   {
@@ -532,6 +863,47 @@
    }
   },
   {
+   "id": "fermi-bubbles",
+   "categories": [
+    "mapping",
+    "mysteries"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Fermi bubbles",
+    "Fermi-Blasen",
+    "gamma ray bubbles",
+    "Milky Way centre"
+   ],
+   "picture": {
+    "image": "images/discoveries/fermi-bubbles.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "fermi"
+   },
+   "learn": [],
+   "rank": 9.5,
+   "title": {
+    "en": "The Fermi bubbles of the Milky Way",
+    "de": "Die Fermi-Blasen der Milchstraße"
+   },
+   "hook": {
+    "en": "Bubbles over our Galaxy",
+    "de": "Riesenblasen"
+   },
+   "summary": {
+    "en": "Two giant bubbles of gamma rays tower above and below the centre of our Galaxy.",
+    "de": "Zwei riesige Blasen aus Gammalicht ragen über und unter der Mitte unserer Galaxie auf."
+   }
+  },
+  {
    "id": "olympus-mons",
    "categories": [
     "solar-system"
@@ -573,6 +945,47 @@
    "summary": {
     "en": "A shield volcano on Mars over 600 km wide, many times higher than Mount Everest.",
     "de": "Ein Schildvulkan auf dem Mars, über 600 km breit und um ein Vielfaches höher als der Mount Everest."
+   }
+  },
+  {
+   "id": "magnetar-flare",
+   "categories": [
+    "stellar",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2004-12-27",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "SGR 1806-20",
+    "magnetar",
+    "Magnetar",
+    "giant flare"
+   ],
+   "picture": {
+    "image": "images/discoveries/magnetar-flare.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "magnetar"
+   },
+   "learn": [],
+   "rank": 10.5,
+   "title": {
+    "en": "Magnetar: a flash that reached the Earth",
+    "de": "Magnetar: ein Blitz, der die Erde traf"
+   },
+   "hook": {
+    "en": "The flash from far away",
+    "de": "Blitz aus der Ferne"
+   },
+   "summary": {
+    "en": "A star only as big as a city sent out a flash so strong that our atmosphere felt it, from tens of thousands of light years away.",
+    "de": "Ein Stern so groß wie eine Stadt schickte einen Blitz, den noch unsere Lufthülle spürte, aus Zehntausenden Lichtjahren."
    }
   },
   {

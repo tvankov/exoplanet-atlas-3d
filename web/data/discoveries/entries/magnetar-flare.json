@@ -1,0 +1,181 @@
+{
+  "id": "magnetar-flare",
+  "rank": 10.5,
+  "categories": [
+    "stellar",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2004-12-27",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "SGR 1806-20",
+    "magnetar",
+    "Magnetar",
+    "giant flare"
+  ],
+  "picture": {
+    "image": "images/discoveries/magnetar-flare.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "magnetar"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "palmer",
+      "publisher": "Palmer et al. (arXiv)",
+      "title": "A giant gamma-ray flare from the magnetar SGR 1806-20",
+      "url": "https://arxiv.org/abs/astro-ph/0503030",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "inan",
+      "publisher": "Inan et al.",
+      "title": "Massive disturbance of the daytime lower ionosphere by the giant gamma-ray flare from magnetar SGR 1806-20",
+      "url": "https://typeset.io/pdf/massive-disturbance-of-the-daytime-lower-ionosphere-by-the-4jj5xpwxi6.pdf",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "day",
+      "evidence": "observed",
+      "source": "palmer",
+      "label": {
+        "en": "The flare",
+        "de": "Der Blitz"
+      },
+      "value": {
+        "en": "27 December 2004",
+        "de": "27. Dezember 2004"
+      }
+    },
+    {
+      "key": "bright",
+      "evidence": "measured",
+      "source": "palmer",
+      "label": {
+        "en": "Brightness",
+        "de": "Helligkeit"
+      },
+      "value": {
+        "en": "for 0.2 seconds brighter than the full Moon (in gamma rays)",
+        "de": "0,2 Sekunden lang stärker als der Vollmond (in Gammalicht)"
+      }
+    },
+    {
+      "key": "air",
+      "evidence": "measured",
+      "source": "inan",
+      "label": {
+        "en": "Effect on Earth",
+        "de": "Wirkung auf die Erde"
+      },
+      "value": {
+        "en": "disturbed the upper air for more than an hour",
+        "de": "störte die obere Lufthülle über eine Stunde lang"
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "interpreted",
+      "source": "inan",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 40,000 to 50,000 light years",
+        "de": "etwa 40.000 bis 50.000 Lichtjahre"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "magnetar"
+      },
+      "sources": [
+        "palmer"
+      ],
+      "en": {
+        "title": "The strongest magnet",
+        "text": "A magnetar is a neutron star with an unbelievably strong magnetic field. It is only about as big as a city."
+      },
+      "de": {
+        "title": "Der stärkste Magnet",
+        "text": "Ein Magnetar ist ein Neutronenstern mit unvorstellbar starkem Magnetfeld. Er ist nur etwa so groß wie eine Stadt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "magnetarflash"
+      },
+      "sources": [
+        "palmer"
+      ],
+      "en": {
+        "title": "The flash of 2004",
+        "text": "On 27 December 2004 the magnetar SGR 1806-20 let loose a giant flare. It was the brightest event from outside the Solar System recorded until then."
+      },
+      "de": {
+        "title": "Der Blitz von 2004",
+        "text": "Am 27. Dezember 2004 brach aus dem Magnetar SGR 1806-20 ein Riesenblitz. Es war das hellste bis dahin gemessene Ereignis von außerhalb des Sonnensystems."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "magnetarflash"
+      },
+      "sources": [
+        "inan"
+      ],
+      "en": {
+        "title": "Felt on Earth",
+        "text": "Although it is tens of thousands of light years away, the radiation measurably shook the upper layers of our air. No one was harmed."
+      },
+      "de": {
+        "title": "Bis zur Erde",
+        "text": "Obwohl er Zehntausende Lichtjahre entfernt ist, hat die Strahlung die oberen Schichten unserer Lufthülle messbar durcheinandergebracht. Verletzt wurde niemand."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The flash from far away",
+      "title": "Magnetar: a flash that reached the Earth",
+      "summary": "A star only as big as a city sent out a flash so strong that our atmosphere felt it, from tens of thousands of light years away.",
+      "openQuestions": [
+        "How does a magnetar store and release so much energy?"
+      ],
+      "takeaways": [
+        "A magnetar is a neutron star with an extreme magnetic field.",
+        "Its flare of 2004 was measured around the Earth.",
+        "It disturbed our upper atmosphere."
+      ]
+    },
+    "de": {
+      "hook": "Blitz aus der Ferne",
+      "title": "Magnetar: ein Blitz, der die Erde traf",
+      "summary": "Ein Stern so groß wie eine Stadt schickte einen Blitz, den noch unsere Lufthülle spürte, aus Zehntausenden Lichtjahren.",
+      "openQuestions": [
+        "Wie speichert und entlädt ein Magnetar so viel Energie?"
+      ],
+      "takeaways": [
+        "Ein Magnetar ist ein Neutronenstern mit extremem Magnetfeld.",
+        "Sein Blitz von 2004 wurde rund um die Erde gemessen.",
+        "Er störte unsere obere Lufthülle."
+      ]
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "id": "eta-carinae",
+  "rank": 7.5,
+  "categories": [
+    "stellar",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Eta Carinae",
+    "Homunculus",
+    "Homunkulus",
+    "Carina"
+  ],
+  "picture": {
+    "image": "images/discoveries/eta-carinae.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "etacar"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-eta",
+      "publisher": "NASA",
+      "title": "Eta Carinae's Homunculus Nebula now in 3D",
+      "url": "https://science.nasa.gov/svs/eta-carinaes-homunculus-nebula-now-in-3d/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-eta",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 7,500 light years",
+        "de": "etwa 7500 Lichtjahre"
+      }
+    },
+    {
+      "key": "when",
+      "evidence": "observed",
+      "source": "nasa-eta",
+      "label": {
+        "en": "Great outburst",
+        "de": "Großer Ausbruch"
+      },
+      "value": {
+        "en": "1838 to 1845",
+        "de": "1838 bis 1845"
+      }
+    },
+    {
+      "key": "mass",
+      "evidence": "interpreted",
+      "source": "nasa-eta",
+      "label": {
+        "en": "Gas thrown out",
+        "de": "Ausgeworfenes Gas"
+      },
+      "value": {
+        "en": "at least 10 times the mass of the Sun",
+        "de": "mindestens 10 Sonnenmassen"
+      }
+    },
+    {
+      "key": "why",
+      "evidence": "unknown",
+      "source": "nasa-eta",
+      "label": {
+        "en": "Cause",
+        "de": "Ursache"
+      },
+      "value": {
+        "en": "not yet explained",
+        "de": "noch nicht geklärt"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "etacarblast"
+      },
+      "sources": [
+        "nasa-eta"
+      ],
+      "en": {
+        "title": "The outburst",
+        "text": "Around 1840 the star Eta Carinae flared so much that for a while it was one of the brightest in the night sky. It did not die."
+      },
+      "de": {
+        "title": "Der Ausbruch",
+        "text": "Um 1840 leuchtete der Stern Eta Carinae so stark auf, dass er eine Zeit lang zu den hellsten am Nachthimmel gehörte. Er ist dabei nicht gestorben."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "etacar"
+      },
+      "sources": [
+        "nasa-eta"
+      ],
+      "en": {
+        "title": "Two giant bubbles",
+        "text": "The gas thrown out then now forms two huge lobes and a flat skirt round the star, at least ten times the mass of the Sun."
+      },
+      "de": {
+        "title": "Zwei Riesenblasen",
+        "text": "Das damals ausgeworfene Gas bildet heute zwei riesige Blasen und einen flachen Kranz um den Stern, mindestens zehn Sonnenmassen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "etacar"
+      },
+      "sources": [
+        "nasa-eta"
+      ],
+      "en": {
+        "title": "Still a riddle",
+        "text": "Inside are two stars circling each other. Why the outburst happened is still not explained."
+      },
+      "de": {
+        "title": "Noch ein Rätsel",
+        "text": "Im Inneren umkreisen sich zwei Sterne. Warum es zum Ausbruch kam, ist bis heute nicht geklärt."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The star that exploded and lived",
+      "title": "Eta Carinae: two bubbles of a giant outburst",
+      "summary": "A giant star survived an enormous outburst and is wrapped in two glowing lobes of gas.",
+      "openQuestions": [
+        "What caused the outburst of the 1840s?",
+        "When will the star finally explode?"
+      ],
+      "takeaways": [
+        "Eta Carinae is about 7,500 light years away.",
+        "Its outburst was seen from 1838 to 1845.",
+        "Two lobes of gas remain."
+      ]
+    },
+    "de": {
+      "hook": "Explodiert und überlebt",
+      "title": "Eta Carinae: zwei Blasen eines Riesenausbruchs",
+      "summary": "Ein Riesenstern hat einen gewaltigen Ausbruch überlebt und steckt in zwei leuchtenden Gasblasen.",
+      "openQuestions": [
+        "Was hat den Ausbruch um 1840 ausgelöst?",
+        "Wann explodiert der Stern endgültig?"
+      ],
+      "takeaways": [
+        "Eta Carinae ist etwa 7500 Lichtjahre entfernt.",
+        "Der Ausbruch war von 1838 bis 1845 zu sehen.",
+        "Zwei Gasblasen sind geblieben."
+      ]
+    }
+  }
+}

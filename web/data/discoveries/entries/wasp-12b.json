@@ -1,0 +1,180 @@
+{
+  "id": "wasp-12b",
+  "rank": 3.5,
+  "categories": [
+    "exoplanets"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "WASP-12 b",
+    "WASP-12b",
+    "egg-shaped planet",
+    "eiförmiger Planet"
+  ],
+  "picture": {
+    "image": "images/discoveries/wasp-12b.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "wasp12"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-eat",
+      "publisher": "NASA",
+      "title": "Hubble Finds a Star Eating a Planet",
+      "url": "https://science.nasa.gov/missions/hubble/hubble-finds-star-eating-a-planet",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-egg",
+      "publisher": "NASA",
+      "title": "WASP-12b, an egg-shaped planet",
+      "url": "https://science.nasa.gov/universe/exoplanets/wasp-12b-an-egg-shaped-planet/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa-eat",
+      "label": {
+        "en": "One orbit",
+        "de": "Ein Umlauf"
+      },
+      "value": {
+        "en": "1.1 days",
+        "de": "1,1 Tage"
+      }
+    },
+    {
+      "key": "shape",
+      "evidence": "interpreted",
+      "source": "nasa-egg",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "stretched like an egg",
+        "de": "in die Länge gezogen wie ein Ei"
+      }
+    },
+    {
+      "key": "gas",
+      "evidence": "observed",
+      "source": "nasa-eat",
+      "label": {
+        "en": "Its air",
+        "de": "Seine Lufthülle"
+      },
+      "value": {
+        "en": "spills over towards the star",
+        "de": "strömt zum Stern hinüber"
+      }
+    },
+    {
+      "key": "left",
+      "evidence": "interpreted",
+      "source": "nasa-eat",
+      "label": {
+        "en": "Time left (estimate of 2010)",
+        "de": "Restzeit (Schätzung von 2010)"
+      },
+      "value": {
+        "en": "about 10 million years",
+        "de": "etwa 10 Millionen Jahre"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "wasp12"
+      },
+      "sources": [
+        "nasa-eat"
+      ],
+      "en": {
+        "title": "A year in one day",
+        "text": "WASP-12 b is a giant gas planet so close to its star that its whole year lasts only 1.1 days."
+      },
+      "de": {
+        "title": "Ein Jahr an einem Tag",
+        "text": "WASP-12 b ist ein Gasriese so nah an seinem Stern, dass sein ganzes Jahr nur 1,1 Tage dauert."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "wasp12close"
+      },
+      "sources": [
+        "nasa-egg"
+      ],
+      "en": {
+        "title": "Pulled into an egg",
+        "text": "The star's pull stretches the planet towards it, so it is shaped like an egg. It is heated to many hundreds of degrees and glows."
+      },
+      "de": {
+        "title": "Zum Ei gezogen",
+        "text": "Die Anziehung des Sterns zieht den Planeten in seine Richtung, deshalb ist er eiförmig. Er ist viele hundert Grad heiß und glüht."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "wasp12"
+      },
+      "sources": [
+        "nasa-eat"
+      ],
+      "en": {
+        "title": "Eaten alive",
+        "text": "Hubble saw the planet's gas spilling over to the star. The star is slowly eating its own planet. In 2010 the estimate was that it may be gone in about 10 million years."
+      },
+      "de": {
+        "title": "Bei lebendigem Leib gefressen",
+        "text": "Hubble sah, wie das Gas des Planeten zum Stern hinüberströmt. Der Stern frisst langsam seinen eigenen Planeten. 2010 schätzte man, dass er in etwa 10 Millionen Jahren verschwunden sein könnte."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The planet being eaten",
+      "title": "WASP-12 b: a star eats its planet",
+      "summary": "A giant planet circles its star in just over a day, is stretched like an egg and is losing its gas to the star.",
+      "openQuestions": [
+        "How long will the planet last?"
+      ],
+      "takeaways": [
+        "WASP-12 b orbits in 1.1 days.",
+        "Its star stretches it into an egg shape.",
+        "Its gas flows to the star."
+      ]
+    },
+    "de": {
+      "hook": "Gefressener Planet",
+      "title": "WASP-12 b: Ein Stern frisst seinen Planeten",
+      "summary": "Ein Riesenplanet umkreist seinen Stern in gut einem Tag, ist zum Ei gezogen und verliert sein Gas an den Stern.",
+      "openQuestions": [
+        "Wie lange hält der Planet noch durch?"
+      ],
+      "takeaways": [
+        "WASP-12 b braucht für einen Umlauf 1,1 Tage.",
+        "Sein Stern zieht ihn eiförmig.",
+        "Sein Gas strömt zum Stern."
+      ]
+    }
+  }
+}

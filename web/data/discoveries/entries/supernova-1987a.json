@@ -1,0 +1,181 @@
+{
+  "id": "supernova-1987a",
+  "rank": 6.5,
+  "categories": [
+    "stellar"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1987-02-23",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "SN 1987A",
+    "1987A"
+  ],
+  "picture": {
+    "image": "images/discoveries/supernova-1987a.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "sn1987a"
+  },
+  "learn": [],
+  "related": [
+    "crab-nebula",
+    "betelgeuse-dimming"
+  ],
+  "sources": [
+    {
+      "id": "webb-ring",
+      "publisher": "NASA",
+      "title": "Webb Reveals New Structures Within Iconic Supernova",
+      "url": "https://science.nasa.gov/missions/webb/webb-reveals-new-structures-within-iconic-supernova",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "webb-ns",
+      "publisher": "NASA",
+      "title": "Webb Finds Evidence for Neutron Star at Heart of Young Supernova Remnant",
+      "url": "https://science.nasa.gov/missions/webb/webb-finds-evidence-for-neutron-star-at-heart-of-young-supernova-remnant/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "webb-ring",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 168,000 light years",
+        "de": "etwa 168.000 Lichtjahre"
+      }
+    },
+    {
+      "key": "seen",
+      "evidence": "observed",
+      "source": "webb-ring",
+      "label": {
+        "en": "Seen on Earth",
+        "de": "Auf der Erde gesehen"
+      },
+      "value": {
+        "en": "February 1987",
+        "de": "Februar 1987"
+      }
+    },
+    {
+      "key": "ring",
+      "evidence": "interpreted",
+      "source": "webb-ring",
+      "label": {
+        "en": "The ring",
+        "de": "Der Ring"
+      },
+      "value": {
+        "en": "thrown off tens of thousands of years before the explosion",
+        "de": "Zehntausende Jahre vor der Explosion abgestoßen"
+      }
+    },
+    {
+      "key": "core",
+      "evidence": "interpreted",
+      "source": "webb-ns",
+      "label": {
+        "en": "In the middle",
+        "de": "In der Mitte"
+      },
+      "value": {
+        "en": "most likely a neutron star (2024)",
+        "de": "sehr wahrscheinlich ein Neutronenstern (2024)"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "sn1987aflash"
+      },
+      "sources": [
+        "webb-ring"
+      ],
+      "en": {
+        "title": "A new star in the sky",
+        "text": "In February 1987 a star in the Large Magellanic Cloud, a small neighbour galaxy, blew up. It could be seen with the bare eye."
+      },
+      "de": {
+        "title": "Ein neuer Stern am Himmel",
+        "text": "Im Februar 1987 explodierte ein Stern in der Großen Magellanschen Wolke, einer kleinen Nachbargalaxie. Man konnte ihn mit bloßem Auge sehen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "sn1987a"
+      },
+      "sources": [
+        "webb-ring"
+      ],
+      "en": {
+        "title": "A string of pearls",
+        "text": "Long before, the star had thrown off a ring of gas. Years after the blast the shock wave reached it, and one spot after another began to shine, like pearls."
+      },
+      "de": {
+        "title": "Eine Perlenkette",
+        "text": "Lange vorher hatte der Stern einen Gasring abgestoßen. Jahre nach der Explosion erreichte ihn die Stoßwelle, und ein Fleck nach dem anderen begann zu leuchten, wie Perlen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "sn1987a"
+      },
+      "sources": [
+        "webb-ns"
+      ],
+      "en": {
+        "title": "What is left",
+        "text": "For more than 30 years people searched for what remained in the middle. In 2024 Webb found strong signs of a neutron star there."
+      },
+      "de": {
+        "title": "Was übrig blieb",
+        "text": "Über 30 Jahre suchte man, was in der Mitte übrig geblieben ist. 2024 fand das Webb-Teleskop deutliche Spuren eines Neutronensterns."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The pearl necklace",
+      "title": "Supernova 1987A: a ring of glowing pearls",
+      "summary": "The nearest supernova seen in centuries lights up an old ring of gas like a string of pearls.",
+      "openQuestions": [
+        "What exactly is the neutron star like?"
+      ],
+      "takeaways": [
+        "The star exploded 168,000 light years away, seen in 1987.",
+        "Its shock wave lights up an older ring.",
+        "A neutron star is most likely left."
+      ]
+    },
+    "de": {
+      "hook": "Die Perlenkette",
+      "title": "Supernova 1987A: ein Ring aus glühenden Perlen",
+      "summary": "Die nächste seit Jahrhunderten gesehene Supernova lässt einen alten Gasring wie eine Perlenkette aufleuchten.",
+      "openQuestions": [
+        "Wie genau sieht der Neutronenstern aus?"
+      ],
+      "takeaways": [
+        "Der Stern explodierte in 168.000 Lichtjahren Entfernung, gesehen 1987.",
+        "Die Stoßwelle bringt einen alten Ring zum Leuchten.",
+        "Übrig blieb sehr wahrscheinlich ein Neutronenstern."
+      ]
+    }
+  }
+}

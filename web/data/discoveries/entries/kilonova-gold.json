@@ -1,0 +1,178 @@
+{
+  "id": "kilonova-gold",
+  "rank": 1.5,
+  "categories": [
+    "deep-time",
+    "stellar"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2017-08-17",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "GW170817",
+    "kilonova",
+    "Kilonova",
+    "neutron star merger",
+    "Neutronensterne",
+    "NGC 4993"
+  ],
+  "picture": {
+    "image": "images/discoveries/kilonova-gold.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "kilonova"
+  },
+  "learn": [],
+  "related": [
+    "gravitational-waves"
+  ],
+  "sources": [
+    {
+      "id": "nasa-gw",
+      "publisher": "NASA",
+      "title": "NASA Missions Catch First Light from a Gravitational-Wave Event",
+      "url": "https://www.nasa.gov/press-release/nasa-missions-catch-first-light-from-a-gravitational-wave-event/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-gw",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 130 million light years",
+        "de": "etwa 130 Millionen Lichtjahre"
+      }
+    },
+    {
+      "key": "delay",
+      "evidence": "measured",
+      "source": "nasa-gw",
+      "label": {
+        "en": "Gamma-ray flash after the waves",
+        "de": "Gammablitz nach den Wellen"
+      },
+      "value": {
+        "en": "1.7 seconds",
+        "de": "1,7 Sekunden"
+      }
+    },
+    {
+      "key": "gold",
+      "evidence": "interpreted",
+      "source": "nasa-gw",
+      "label": {
+        "en": "Gold and platinum made",
+        "de": "Entstandenes Gold und Platin"
+      },
+      "value": {
+        "en": "hundreds of times the mass of the Earth",
+        "de": "hunderte Male die Masse der Erde"
+      }
+    },
+    {
+      "key": "source",
+      "evidence": "interpreted",
+      "source": "nasa-gw",
+      "label": {
+        "en": "Heavy elements of the universe",
+        "de": "Schwere Elemente im All"
+      },
+      "value": {
+        "en": "such mergers may be the main source",
+        "de": "solche Zusammenstöße sind vielleicht die Hauptquelle"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "kilonova"
+      },
+      "sources": [
+        "nasa-gw"
+      ],
+      "en": {
+        "title": "Two dead stars",
+        "text": "Two neutron stars circle each other, each as heavy as a star but only about as big as a city. They come closer and closer and shake space itself: gravitational waves."
+      },
+      "de": {
+        "title": "Zwei tote Sterne",
+        "text": "Zwei Neutronensterne umkreisen sich, jeder so schwer wie ein Stern, aber nur etwa so groß wie eine Stadt. Sie kommen sich immer näher und lassen den Raum selbst beben: Gravitationswellen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "kilonova"
+      },
+      "sources": [
+        "nasa-gw"
+      ],
+      "en": {
+        "title": "The crash of 2017",
+        "text": "On 17 August 2017 detectors on Earth felt those waves. Only 1.7 seconds later a space telescope saw a flash of gamma rays. For the first time we both felt and saw the same event."
+      },
+      "de": {
+        "title": "Der Zusammenprall 2017",
+        "text": "Am 17. August 2017 spürten Detektoren auf der Erde diese Wellen. Nur 1,7 Sekunden später sah ein Weltraumteleskop einen Gammablitz. Zum ersten Mal hat man dasselbe Ereignis gespürt und gesehen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "kilonovagold"
+      },
+      "sources": [
+        "nasa-gw"
+      ],
+      "en": {
+        "title": "A rain of gold",
+        "text": "The glowing cloud that was flung out is called a kilonova. In it, heavy elements were forged, among them gold and platinum, hundreds of times the mass of the Earth. Some of the gold we wear may come from such a crash long ago."
+      },
+      "de": {
+        "title": "Ein Regen aus Gold",
+        "text": "Die glühende Wolke, die fortgeschleudert wurde, heißt Kilonova. Darin entstanden schwere Elemente, auch Gold und Platin, hunderte Male die Masse der Erde. Vielleicht stammt das Gold, das wir tragen, aus so einem Zusammenstoß vor langer Zeit."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Where gold is born",
+      "title": "Kilonova: two neutron stars make gold",
+      "summary": "In 2017 two neutron stars collided. For the first time we saw how heavy elements like gold are made.",
+      "openQuestions": [
+        "How much of the universe's gold comes from such mergers?"
+      ],
+      "takeaways": [
+        "Two neutron stars merged 130 million light years away.",
+        "Gravitational waves and light arrived together.",
+        "The cloud forged gold and platinum."
+      ]
+    },
+    "de": {
+      "hook": "Hier entsteht Gold",
+      "title": "Kilonova: Zwei Neutronensterne machen Gold",
+      "summary": "2017 prallten zwei Neutronensterne zusammen. Zum ersten Mal sah man, wie schwere Elemente wie Gold entstehen.",
+      "openQuestions": [
+        "Wie viel vom Gold im All stammt aus solchen Zusammenstößen?"
+      ],
+      "takeaways": [
+        "Zwei Neutronensterne verschmolzen in 130 Millionen Lichtjahren Entfernung.",
+        "Gravitationswellen und Licht kamen zusammen an.",
+        "In der Wolke entstanden Gold und Platin."
+      ]
+    }
+  }
+}
