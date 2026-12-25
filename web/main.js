@@ -3604,7 +3604,7 @@ function buildPlaceCard() {
 function updatePlaceCard() {
   const open = (id) => document.getElementById(id)?.hidden === false;
   const busy = !phone.matches || quiet || trip || !infoPanel.hidden || ["profile-panel", "planner-panel", "atlas-panel", "zone-panel", "tour", "dpath", "trip-hud", "pick-hint", "flight-caption"].some(open);
-  const atBody = !busy && closeup && current && hasStory;
+  const atBody = !busy && current && hasStory && (closeup || !current.star.solarSystem); // another system: its view too, there is no "Info" in the menu any more
   const atSun = !busy && !closeup && solar.group.visible && camera.position.distanceTo(sun.position) < SUN_RADIUS * 9;
   const key = busy || storyOpen || (!atBody && !atSun) ? "" : `${lang}|${atSun ? "sun" : storyId}`;
   if (key === placeShown) return;
@@ -4060,12 +4060,15 @@ function toggleInfo(open = infoPanel.hidden) {
   if (open) foldMenus(infoPanel);
   infoPanel.hidden = !open;
   burger.setAttribute("aria-expanded", String(open));
+  document.getElementById("logo").setAttribute("aria-expanded", String(open));
 }
 // On a phone the burger button is the only menu: it opens the panel with everything in it (see movedMenus). Elsewhere it opens the info window.
 // One window at a time: the menu, My Universe, the Info of a planet and the windows of the cards of the dock (the discovery of the day, the
 // travel planner) close each other. keep: the one that is opening.
 function closeOthers(keep) {
   if (keep !== "menu") toggleInfo(false);
+  const searchPanel = document.getElementById("search-panel");
+  if (keep !== "search" && searchPanel) searchPanel.hidden = true;
   if (keep !== "universe") auth?.close();
   if (keep !== "info" && storyOpen) {
     storyOpen = false;
@@ -4814,7 +4817,11 @@ function runSearch() {
   const query = searchInput.value.trim().toLowerCase();
   searchResults.replaceChildren();
   searchResults.hidden = query.length < 2;
-  if (query.length < 2) return;
+  if (query.length < 2) {
+    // nothing typed yet: the next events in the sky, so that they are found without knowing their names
+    searchResults.hidden = searchSkyEvents("", 3) === 0;
+    return;
+  }
   trackOnce("search-used");
   searchIndex ??= stars.flatMap((star) =>
     star.planets.length
@@ -4828,7 +4835,9 @@ function runSearch() {
       return starts || a.star.dist_ly - b.star.dist_ly;
     })
     .slice(0, 10);
-  if (hits.length === 0) {
+  const own = searchOwnSystem(query);
+  const happenings = searchHabitable(query) + searchNamedStars(query, 5) + searchSkyEvents(query, 4) + searchDiscoveries(query, 6);
+  if (hits.length === 0 && own === 0 && happenings === 0) {
     const none = document.createElement("li");
     none.className = "none";
     none.textContent = UI[lang].noResults;
@@ -4860,6 +4869,87 @@ function runSearch() {
     li.append(row);
     searchResults.append(li);
   }
+}
+// The Sun and the bodies of our own system are not in the catalogue of the other stars: "Mars" found nothing. They come first, by the name
+// in the language of the page or the English one. Returns how many rows were added.
+function searchOwnSystem(query) {
+  const names = [["Sun", TRAVEL_UI[lang].sun], ...solar.bodies.filter((b) => !b.visitor).map((b) => [b.name, b.name === "Earth" ? UI[lang].earthShort : solarName(b.name, lang)])];
+  const found = names.filter(([id, name]) => id.toLowerCase().startsWith(query) || name.toLowerCase().startsWith(query));
+  for (const [id, name] of found) {
+    const li = document.createElement("li");
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "own-hit";
+    go.textContent = name;
+    go.addEventListener("click", () => {
+      const body = solar.bodies.find((b) => b.name === id);
+      showSystem(EARTH.star, !body || id === "Earth" ? EARTH.planet : { pl_name: id, solarOther: true, noteKey: body.noteKey });
+      if (body) selectBody(solar, body); // the close-up, the body in the middle
+      else flyInward("Sun");
+      updateCloseupButton();
+    });
+    li.append(go);
+    searchResults.append(li);
+  }
+  return found.length;
+}
+// The events in the sky and the discoveries are found by the search too.
+const SEARCH_GROUPS = {
+  en: { sky: "Events in the sky", finds: "Discoveries", stars: "Named stars", all: ["event", "sky"], hab: ["habit"] },
+  de: { sky: "Himmelsereignisse", finds: "Entdeckungen", stars: "Benannte Sterne", all: ["ereignis", "himmel"], hab: ["bewohn", "habit"] },
+  ja: { sky: "天体イベント", finds: "発見", stars: "名前のある星", all: ["イベント", "天体"], hab: ["ハビタ", "居住"] },
+  bg: { sky: "Небесни събития", finds: "Открития", stars: "Именувани звезди", all: ["събити"], hab: ["обита", "насел"] },
+};
+function searchNamedStars(query, most) {
+  const found = GAIA_NAMES.filter((s) => s.name.toLowerCase().includes(query)).slice(0, most);
+  return searchGroup((SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en).stars, found.map((s) => ({ name: s.name, note: `${Math.hypot(s.x, s.y, s.z).toFixed(0)} ${UI[lang].lightYears}`, open: () => flyToNamed(s) })));
+}
+// "habitable" typed: all the candidates, the nearest first (this was a list of the menu)
+function searchHabitable(query) {
+  if (!(SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en).hab.some((word) => query.startsWith(word))) return 0;
+  const found = stars.flatMap((star) => star.planets.filter((p) => p.habitable).map((planet) => ({ star, planet }))).sort((a, b) => a.star.dist_ly - b.star.dist_ly);
+  searchResults.append(Object.assign(document.createElement("li"), { className: "search-group", textContent: UI[lang].candidates(found.length) }));
+  for (const { star, planet } of found) {
+    const label = document.createElement("div");
+    label.append(Object.assign(document.createElement("span"), { textContent: planet.pl_name }), Object.assign(document.createElement("small"), { textContent: `${star.dist_ly.toFixed(1)} ${UI[lang].lightYears}` }));
+    const row = document.createElement("div");
+    row.className = "row";
+    row.append(label, viewButtons(star, planet));
+    const li = document.createElement("li");
+    li.append(row);
+    searchResults.append(li);
+  }
+  return found.length;
+}
+let discoveryList = []; // loaded when the search is opened
+function searchGroup(title, rows) {
+  if (!rows.length) return 0;
+  searchResults.append(Object.assign(document.createElement("li"), { className: "search-group", textContent: title }));
+  for (const { name, note, open } of rows) {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "own-hit";
+    go.append(Object.assign(document.createElement("span"), { textContent: name }), Object.assign(document.createElement("small"), { textContent: note }));
+    go.addEventListener("click", () => {
+      closeOthers("found");
+      open();
+    });
+    const li = document.createElement("li");
+    li.append(go);
+    searchResults.append(li);
+  }
+  return rows.length;
+}
+function searchSkyEvents(query, most) {
+  const tx = SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en;
+  const all = tx.all.some((word) => query.startsWith(word));
+  const found = (skyEvents?.upcoming() ?? []).filter((e) => !query || all || e.words.toLowerCase().includes(query));
+  return searchGroup(tx.sky, found.slice(0, all ? 12 : most).map((e) => ({ name: e.title, note: e.when, open: () => skyEvents.show(e.id) })));
+}
+function searchDiscoveries(query, most) {
+  const local = (o) => o?.[lang] ?? o?.en ?? "";
+  const found = discoveryList.filter((e) => [local(e.title), local(e.hook), ...(e.aliases ?? [])].some((word) => word.toLowerCase().includes(query)));
+  return searchGroup((SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en).finds, found.slice(0, most).map((e) => ({ name: local(e.hook), note: local(e.title), open: () => universe?.openDiscovery(e.id) })));
 }
 searchInput.addEventListener("input", runSearch);
 searchInput.addEventListener("keydown", (e) => {
@@ -4915,6 +5005,17 @@ function showNamedStar(s, target) {
   ring.visible = false;
 }
 
+async function flyToNamed(s) {
+  if (!gaiaOn) gaiaButton.click();
+  for (let i = 0; i < 100 && !gaia; i++) await new Promise((r) => setTimeout(r, 100)); // the layer loads first, its colours are needed
+  const host = stars.find((st) => st.hostname === NAMED_HOSTS[s.name]);
+  if (host) return showSystem(host, host.planets[0]); // the star has planets in the list, so its system is shown
+  leaveCloseup(); // a close-up that follows a planet would pull the camera back
+  updateCloseupButton();
+  const target = toMapPosition(s, new THREE.Vector3());
+  showNamedStar(s, target);
+  startFlight(() => target, realScale ? activeExo.viewDistance : 0.4);
+}
 function buildStarMenu() {
   document.getElementById("stars-title").textContent = UI[lang].starsTitle;
   searchInput.placeholder = UI[lang].searchPlaceholder;
@@ -4936,17 +5037,7 @@ function buildStarMenu() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = UI[lang].flyTo;
-    button.addEventListener("click", async () => {
-      if (!gaiaOn) gaiaButton.click();
-      for (let i = 0; i < 100 && !gaia; i++) await new Promise((r) => setTimeout(r, 100)); // the layer loads first, its colours are needed
-      const host = stars.find((st) => st.hostname === NAMED_HOSTS[s.name]);
-      if (host) return showSystem(host, host.planets[0]); // the star has planets in the list, so its system is shown
-      leaveCloseup(); // a close-up that follows a planet would pull the camera back
-      updateCloseupButton();
-      const target = toMapPosition(s, new THREE.Vector3());
-      showNamedStar(s, target);
-      startFlight(() => target, realScale ? activeExo.viewDistance : 0.4);
-    });
+    button.addEventListener("click", () => flyToNamed(s));
     const views = document.createElement("div");
     views.className = "views";
     views.append(button);
@@ -5006,8 +5097,12 @@ clockToggle.addEventListener("click", () => {
 // The logo flies back to the view of the start, the Solar System.
 const logo = document.getElementById("logo");
 const goHome = () => learnShow("view:solar");
-logo.addEventListener("click", goHome);
-logo.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), goHome()));
+// The title is the menu (the arrow says so); the way back to the overview is its first row. The burger button stays in the page, hidden:
+// opening and closing the menu still goes through it.
+logo.setAttribute("aria-controls", "info");
+logo.setAttribute("aria-expanded", "false");
+logo.addEventListener("click", () => burger.click());
+logo.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), burger.click()));
 speedSlider.addEventListener("input", () => {
   timeScale = 10 ** ((speedSlider.value / 100) * 8);
   updateSpeedText();
@@ -17960,6 +18055,67 @@ voiceButton.addEventListener("click", () => {
 });
 voiceButton.addEventListener("pointerenter", drawVoiceButton); // the language may have changed since
 drawVoiceButton();
+
+// The top bar: sound, search, My Universe (a round button on a phone) and the menu. The time-lapse, which stood under the title, is in the
+// menu.
+const TOPBAR = {
+  en: { search: "Search", about: "About this page", home: "Back to the overview", time: "Time-lapse" },
+  de: { search: "Suchen", about: "Über die Seite", home: "Zur Übersicht", time: "Zeitraffer" },
+  ja: { search: "検索", about: "このページについて", home: "全体表示に戻る", time: "時間の速さ" },
+  bg: { search: "Търсене", about: "За страницата", home: "Към общия изглед", time: "Ускорено време" },
+};
+const searchButton = document.createElement("button");
+searchButton.id = "search-button";
+searchButton.type = "button";
+searchButton.textContent = "🔍";
+searchButton.setAttribute("aria-controls", "search-panel");
+const searchPanel = document.createElement("div");
+searchPanel.id = "search-panel";
+searchPanel.hidden = true;
+searchPanel.append(document.getElementById("search-box"));
+document.body.append(searchButton, searchPanel);
+searchButton.addEventListener("click", () => {
+  const show = searchPanel.hidden;
+  closeOthers("search");
+  searchPanel.hidden = !show;
+  if (!show) return;
+  searchInput.focus();
+  runSearch();
+  library.list().then((list) => {
+    discoveryList = list;
+    if (searchInput.value.trim().length >= 2) runSearch();
+  });
+});
+searchResults.addEventListener("click", (e) => e.target.closest("button") && setTimeout(() => (searchPanel.hidden = true), 0));
+searchInput.addEventListener("keydown", (e) => e.key === "Escape" && (searchPanel.hidden = true));
+const timeTitle = Object.assign(document.createElement("p"), { className: "hint" });
+const settingsMenu = document.getElementById("settings-title").parentElement;
+settingsMenu.append(timeTitle, document.getElementById("clock"));
+// The menu has three rows: tools, settings, about the page. The lists of the Solar System, the habitable worlds and the named stars are not
+// shown there any more: the search finds them, and a planet is chosen by tapping it.
+for (const id of ["solar-title", "habitable-title", "stars-title"]) document.getElementById(id).parentElement.classList.add("in-search");
+const aboutMenu = Object.assign(document.createElement("details"), { className: "menu" });
+const aboutTitle = document.createElement("summary");
+aboutMenu.append(aboutTitle, document.getElementById("hints-title").parentElement, document.getElementById("credits-title").parentElement, document.getElementById("feedback-link").parentElement);
+infoPanel.prepend(document.getElementById("tools-menu"));
+infoPanel.append(settingsMenu, aboutMenu);
+const homeRow = Object.assign(document.createElement("button"), { type: "button", id: "menu-home" });
+homeRow.addEventListener("click", () => {
+  toggleInfo(false);
+  goHome();
+});
+infoPanel.prepend(homeRow);
+settingsMenu.open = false;
+function drawTopBar() {
+  const tx = TOPBAR[lang] ?? TOPBAR.en;
+  searchButton.setAttribute("aria-label", tx.search);
+  searchButton.title = tx.search;
+  aboutTitle.textContent = tx.about;
+  homeRow.textContent = `⌂ ${tx.home}`;
+  timeTitle.textContent = tx.time;
+}
+drawTopBar();
+langSelect.addEventListener("change", drawTopBar);
 extras = initExtras({
   THREE,
   shapedSphere,

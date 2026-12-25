@@ -157,6 +157,7 @@ export async function initEvents({ getLang, explore }) {
     if (!list.length) parts.push(el("p", "", tx.empty));
     for (const e of list) {
       const item = el("article", `sky-event ${e.kind}`);
+      item.dataset.id = e.id;
       const head = el("div", "sky-head");
       head.append(el("strong", "", pick(e.title)), el("span", "sky-count", countdown(e)));
       const meta = el("div", "sky-meta");
@@ -203,6 +204,13 @@ export async function initEvents({ getLang, explore }) {
   return {
     render,
     open: () => toggle(true),
+    // for the search of the page: the events that are not over, and the panel opened at one of them
+    upcoming: () => upcomingEvents(data.events).map((e) => ({ id: e.id, title: pick(e.title), when: countdown(e), words: `${pick(e.title)} ${pick(e.text)}` })),
+    show: (id) => {
+      toggle(true);
+      const item = body.querySelector(`[data-id="${id}"]`);
+      if (item && item !== body.querySelector("article")) item.scrollIntoView({ block: "start" }); // the first one: the title and the × stay
+    },
     // the next event, for the flight of the day: its title, when (local time), the countdown and its text, in the language of the page
     nextInfo: () => {
       const e = upcomingEvents(data.events)[0];

@@ -10107,3 +10107,176 @@ button.ch-4 { --ch: 110, 240, 165; }
     font-size: 18px;
   }
 }
+
+/* the top bar: search, My Universe, the menu (main.js, TOPBAR) */
+#search-button {
+  position: fixed;
+  top: 16px;
+  right: 60px;
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 15px;
+  background: rgba(10, 14, 24, 0.85);
+  border: 1px solid rgba(156, 200, 255, 0.45);
+  border-radius: 50%;
+  cursor: pointer;
+}
+#voice-button {
+  right: 104px;
+}
+#account-button {
+  right: 148px;
+}
+#search-panel {
+  position: fixed;
+  top: 64px;
+  right: 8px;
+  z-index: 9;
+  width: min(360px, calc(100vw - 16px));
+  max-height: 60dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px;
+  background: rgba(10, 14, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+}
+#search-panel[hidden] {
+  display: none;
+}
+#search-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  color: #e6f0ff;
+  font: inherit;
+  font-size: 16px;
+  background: rgba(30, 50, 84, 0.6);
+  border: 1px solid rgba(156, 200, 255, 0.45);
+  border-radius: 10px;
+}
+#search-panel .views button,
+#search-panel .own-hit {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: rgba(30, 50, 84, 0.75);
+  border: 1px solid rgba(156, 200, 255, 0.3);
+  border-radius: 8px;
+}
+#search-panel .views button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+#search-panel .own-hit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 12px;
+  text-align: left;
+}
+#info #clock {
+  position: static;
+  max-width: none;
+  margin-bottom: 8px;
+}
+#info #feedback-link {
+  color: #b9d6ff;
+}
+@media (max-width: 640px) {
+  #search-button {
+    top: 12px;
+  }
+  /* "My Universe" takes too much of a narrow screen: a round button with a star (the words stay for a screen reader) */
+  #account-button {
+    top: 12px;
+    width: 36px;
+    height: 36px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    border-radius: 50%;
+  }
+  #account-button::after {
+    content: "✦";
+    font-size: 17px;
+  }
+}
+#search-panel .search-group {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  list-style: none;
+  text-transform: uppercase;
+  color: #8fb4e8;
+}
+#search-panel .own-hit small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
+}
+/* three rows: tools, settings, about. The lists are found by the search, "Info" is "More" in the bar of a place. */
+#info > details.in-search,
+#info #info-story {
+  display: none;
+}
+/* the title is the menu: an arrow behind it, the window opens under it, and the burger button is gone */
+#burger {
+  display: none !important;
+}
+#logo {
+  cursor: pointer;
+}
+#logo::after {
+  content: " ▾";
+  color: #8fb4e8;
+}
+#logo[aria-expanded="true"]::after {
+  content: " ▴";
+}
+#info {
+  left: 16px;
+  right: auto;
+}
+#info #menu-home {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+/* the three buttons move into the place of the burger button */
+#search-button {
+  right: 16px;
+}
+#voice-button {
+  right: 60px;
+}
+#account-button {
+  right: 104px;
+}
+@media (max-width: 640px) {
+  #info {
+    left: 8px;
+    right: 8px;
+  }
+  /* on a phone the round button of My Universe is the last one */
+  #account-button {
+    right: 16px;
+  }
+  #search-button {
+    right: 60px;
+  }
+  #voice-button {
+    right: 104px;
+  }
+}
