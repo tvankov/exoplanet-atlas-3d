@@ -1,0 +1,171 @@
+{
+  "id": "kepler-16b",
+  "rank": 15.5,
+  "categories": [
+    "exoplanets",
+    "hidden-worlds"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2011",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Kepler-16b",
+    "Tatooine",
+    "two suns",
+    "zwei Sonnen",
+    "circumbinary"
+  ],
+  "picture": {
+    "image": "images/discoveries/kepler-16b.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "kepler16"
+  },
+  "learn": [],
+  "related": [
+    "51-peg-b"
+  ],
+  "sources": [
+    {
+      "id": "nasa-k16",
+      "publisher": "NASA",
+      "title": "Kepler-16b",
+      "url": "https://science.nasa.gov/exoplanet-catalog/kepler-16b/",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-tat",
+      "publisher": "NASA",
+      "title": "Kepler-16 b: almost a real-life Tatooine",
+      "url": "https://science.nasa.gov/exoplanets/other-stars-other-worlds/kepler-16-b-almost-a-real-life-tatooine",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-tat",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 245 light years",
+        "de": "etwa 245 Lichtjahre"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa-k16",
+      "label": {
+        "en": "One orbit",
+        "de": "Ein Umlauf"
+      },
+      "value": {
+        "en": "229 days",
+        "de": "229 Tage"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-tat",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "about like Saturn",
+        "de": "etwa wie Saturn"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "kepler16"
+      },
+      "sources": [
+        "nasa-tat"
+      ],
+      "en": {
+        "title": "Two suns",
+        "text": "This planet circles two stars at once: an orange one and a small red one. The two stars also circle each other."
+      },
+      "de": {
+        "title": "Zwei Sonnen",
+        "text": "Dieser Planet umkreist zwei Sterne zugleich: einen orangen und einen kleinen roten. Die beiden Sterne umkreisen auch einander."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "kepler16sunset"
+      },
+      "sources": [
+        "nasa-tat"
+      ],
+      "en": {
+        "title": "A double sunset",
+        "text": "Here two suns would set one after the other. It is the closest real thing to the desert planet of a famous film, but it is no desert: it is a cold gas giant."
+      },
+      "de": {
+        "title": "Doppelter Sonnenuntergang",
+        "text": "Hier gingen zwei Sonnen nacheinander unter. Das erinnert an den Wüstenplaneten eines berühmten Films, aber eine Wüste gibt es nicht: Es ist ein kalter Gasriese."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "kepler16"
+      },
+      "sources": [
+        "nasa-k16"
+      ],
+      "en": {
+        "title": "Found in 2011",
+        "text": "The space telescope Kepler saw the starlight dim when the planet passed in front. One orbit takes 229 days."
+      },
+      "de": {
+        "title": "2011 entdeckt",
+        "text": "Das Weltraumteleskop Kepler sah, wie das Sternlicht schwächer wurde, wenn der Planet davorzog. Ein Umlauf dauert 229 Tage."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Two sunsets",
+      "title": "Kepler-16b: a planet with two suns",
+      "summary": "A real world where two suns set in the evening.",
+      "openQuestions": [
+        "How common are planets with two suns?"
+      ],
+      "takeaways": [
+        "The planet circles two stars.",
+        "It is about as big as Saturn.",
+        "It is a gas giant, not a desert."
+      ]
+    },
+    "de": {
+      "hook": "Zwei Sonnenuntergänge",
+      "title": "Kepler-16b: ein Planet mit zwei Sonnen",
+      "summary": "Eine echte Welt, auf der abends zwei Sonnen untergehen.",
+      "openQuestions": [
+        "Wie häufig sind Planeten mit zwei Sonnen?"
+      ],
+      "takeaways": [
+        "Der Planet umkreist zwei Sterne.",
+        "Er ist etwa so groß wie Saturn.",
+        "Er ist ein Gasriese, keine Wüste."
+      ]
+    }
+  }
+}

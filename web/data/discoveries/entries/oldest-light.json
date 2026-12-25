@@ -1,0 +1,172 @@
+{
+  "id": "oldest-light",
+  "rank": 12.5,
+  "categories": [
+    "deep-time",
+    "mapping"
+  ],
+  "type": "discovery",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1965",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "CMB",
+    "cosmic microwave background",
+    "Hintergrundstrahlung",
+    "Urknall",
+    "Big Bang echo"
+  ],
+  "picture": {
+    "image": "images/discoveries/oldest-light.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "cmb"
+  },
+  "learn": [],
+  "related": [
+    "andromeda-collision"
+  ],
+  "sources": [
+    {
+      "id": "nasa-baby",
+      "publisher": "NASA",
+      "title": "What Can We Learn From the Universe's Baby Picture?",
+      "url": "https://science.nasa.gov/universe/what-can-we-learn-from-the-universes-baby-picture/",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "wmap",
+      "publisher": "NASA/WMAP",
+      "title": "Tests of Big Bang: the CMB",
+      "url": "https://map.gsfc.nasa.gov/universe/bb_tests_cmb.html",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "age",
+      "evidence": "interpreted",
+      "source": "nasa-baby",
+      "label": {
+        "en": "Age of this light",
+        "de": "Alter dieses Lichts"
+      },
+      "value": {
+        "en": "from about 380,000 years after the Big Bang",
+        "de": "aus der Zeit etwa 380.000 Jahre nach dem Urknall"
+      }
+    },
+    {
+      "key": "temp",
+      "evidence": "measured",
+      "source": "wmap",
+      "label": {
+        "en": "Temperature today",
+        "de": "Temperatur heute"
+      },
+      "value": {
+        "en": "about 2.7 degrees above absolute zero",
+        "de": "etwa 2,7 Grad über dem absoluten Nullpunkt"
+      }
+    },
+    {
+      "key": "ripple",
+      "evidence": "measured",
+      "source": "wmap",
+      "label": {
+        "en": "Differences from place to place",
+        "de": "Unterschiede von Ort zu Ort"
+      },
+      "value": {
+        "en": "tiny, about one part in 100,000",
+        "de": "winzig, etwa ein Hunderttausendstel"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "cmb"
+      },
+      "sources": [
+        "nasa-baby"
+      ],
+      "en": {
+        "title": "A baby picture",
+        "text": "This is the oldest light we can see. It set out when the universe was about 380,000 years old, and it comes from every direction of the sky."
+      },
+      "de": {
+        "title": "Ein Babybild",
+        "text": "Das ist das älteste Licht, das wir sehen können. Es machte sich auf den Weg, als das All etwa 380.000 Jahre alt war, und kommt aus jeder Richtung des Himmels."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cmb"
+      },
+      "sources": [
+        "nasa-baby",
+        "wmap"
+      ],
+      "en": {
+        "title": "Why then?",
+        "text": "Before that the universe was a hot fog that light could not cross. When it cooled, the first atoms formed and the fog cleared. Today that light is only 2.7 degrees warm."
+      },
+      "de": {
+        "title": "Warum erst da?",
+        "text": "Davor war das All ein heißer Nebel, durch den kein Licht kam. Als er abkühlte, entstanden die ersten Atome und der Nebel wurde durchsichtig. Heute ist dieses Licht nur noch 2,7 Grad warm."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cmbseeds"
+      },
+      "sources": [
+        "wmap"
+      ],
+      "en": {
+        "title": "Seeds of galaxies",
+        "text": "The colours mark tiny differences. Where there was a little more matter, gravity gathered more and more: there galaxies grew."
+      },
+      "de": {
+        "title": "Keime der Galaxien",
+        "text": "Die Farben zeigen winzige Unterschiede. Wo etwas mehr Materie war, sammelte die Schwerkraft immer mehr ein: Dort wuchsen Galaxien."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The oldest light",
+      "title": "The baby picture of the universe",
+      "summary": "A faint glow from all directions shows the universe when it was young.",
+      "openQuestions": [
+        "What happened in the very first moments?"
+      ],
+      "takeaways": [
+        "The light set out 380,000 years after the Big Bang.",
+        "It is 2.7 degrees above absolute zero today.",
+        "Tiny differences grew into galaxies."
+      ]
+    },
+    "de": {
+      "hook": "Das älteste Licht",
+      "title": "Das Babybild des Universums",
+      "summary": "Ein schwaches Leuchten aus allen Richtungen zeigt das junge Universum.",
+      "openQuestions": [
+        "Was geschah in den allerersten Augenblicken?"
+      ],
+      "takeaways": [
+        "Das Licht startete 380.000 Jahre nach dem Urknall.",
+        "Heute ist es 2,7 Grad über dem absoluten Nullpunkt.",
+        "Aus winzigen Unterschieden wuchsen Galaxien."
+      ]
+    }
+  }
+}

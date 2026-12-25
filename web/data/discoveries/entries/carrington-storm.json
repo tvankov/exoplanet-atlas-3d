@@ -1,0 +1,169 @@
+{
+  "id": "carrington-storm",
+  "rank": 18.5,
+  "categories": [
+    "solar-system",
+    "stellar"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1859-09-01",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Carrington Event",
+    "solar storm",
+    "Sonnensturm",
+    "1859",
+    "solar flare"
+  ],
+  "picture": {
+    "image": "images/discoveries/carrington-storm.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "carrington"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "noaa-car",
+      "publisher": "NOAA",
+      "title": "What was the Carrington Event?",
+      "url": "https://www.nesdis.noaa.gov/about/k-12-education/space-weather/what-was-the-carrington-event",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "space-car",
+      "publisher": "Space.com",
+      "title": "The Carrington Event: History's greatest solar storm",
+      "url": "https://www.space.com/the-carrington-event",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "measured",
+      "source": "noaa-car",
+      "label": {
+        "en": "Date",
+        "de": "Datum"
+      },
+      "value": {
+        "en": "1 and 2 September 1859",
+        "de": "1. und 2. September 1859"
+      }
+    },
+    {
+      "key": "cuba",
+      "evidence": "measured",
+      "source": "space-car",
+      "label": {
+        "en": "Aurora seen as far south as",
+        "de": "Polarlicht sichtbar bis"
+      },
+      "value": {
+        "en": "Cuba and Honolulu",
+        "de": "Kuba und Honolulu"
+      }
+    },
+    {
+      "key": "telegraph",
+      "evidence": "measured",
+      "source": "noaa-car",
+      "label": {
+        "en": "Damage",
+        "de": "Schäden"
+      },
+      "value": {
+        "en": "telegraphs failed and some operators got shocks",
+        "de": "Telegrafen fielen aus, manche Telegrafisten bekamen Stromschläge"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "carrington"
+      },
+      "sources": [
+        "noaa-car"
+      ],
+      "en": {
+        "title": "A flash on the Sun",
+        "text": "On 1 September 1859 the astronomer Richard Carrington saw a bright flash on the Sun. A huge cloud of charged gas was on its way to us."
+      },
+      "de": {
+        "title": "Ein Blitz auf der Sonne",
+        "text": "Am 1. September 1859 sah der Astronom Richard Carrington einen grellen Blitz auf der Sonne. Eine riesige Wolke aus geladenem Gas war unterwegs zu uns."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "carringtonearth"
+      },
+      "sources": [
+        "space-car"
+      ],
+      "en": {
+        "title": "Night turned bright",
+        "text": "Soon polar lights glowed where they are almost never seen, down to Cuba and Honolulu."
+      },
+      "de": {
+        "title": "Die Nacht wird hell",
+        "text": "Bald leuchteten Polarlichter dort, wo man sie fast nie sieht, bis nach Kuba und Honolulu."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "carrington"
+      },
+      "sources": [
+        "noaa-car"
+      ],
+      "en": {
+        "title": "Today it would hurt",
+        "text": "In 1859 telegraphs failed. A storm like this today could hit power grids and satellites."
+      },
+      "de": {
+        "title": "Heute wäre es schlimm",
+        "text": "1859 fielen Telegrafen aus. Ein solcher Sturm könnte heute Stromnetze und Satelliten treffen."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "When the sky burned",
+      "title": "The solar storm of 1859",
+      "summary": "The strongest recorded solar storm made polar lights glow over the tropics.",
+      "openQuestions": [
+        "When will the next storm of this size come?"
+      ],
+      "takeaways": [
+        "A cloud from the Sun hit the Earth.",
+        "Aurora was seen near the tropics.",
+        "Today our technology would be at risk."
+      ]
+    },
+    "de": {
+      "hook": "Als der Himmel brannte",
+      "title": "Der Sonnensturm von 1859",
+      "summary": "Der stärkste bekannte Sonnensturm ließ Polarlichter über den Tropen leuchten.",
+      "openQuestions": [
+        "Wann kommt der nächste Sturm dieser Größe?"
+      ],
+      "takeaways": [
+        "Eine Wolke von der Sonne traf die Erde.",
+        "Polarlichter waren bis nahe an die Tropen zu sehen.",
+        "Heute wäre unsere Technik in Gefahr."
+      ]
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "id": "lava-world-55-cancri-e",
+  "rank": 16.5,
+  "categories": [
+    "exoplanets",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2004",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "55 Cancri e",
+    "lava planet",
+    "Lavaplanet",
+    "Janssen",
+    "super-Earth"
+  ],
+  "picture": {
+    "image": "images/discoveries/lava-world-55-cancri-e.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "cancri"
+  },
+  "learn": [],
+  "related": [
+    "glass-rain"
+  ],
+  "sources": [
+    {
+      "id": "nasa-55",
+      "publisher": "NASA",
+      "title": "NASA's Webb Hints at Possible Atmosphere Surrounding Rocky Exoplanet",
+      "url": "https://science.nasa.gov/missions/webb/nasas-webb-hints-at-possible-atmosphere-surrounding-rocky-exoplanet/",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-55cat",
+      "publisher": "NASA",
+      "title": "55 Cancri e",
+      "url": "https://science.nasa.gov/exoplanet-catalog/55-cancri-e/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-55",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "41 light years",
+        "de": "41 Lichtjahre"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa-55cat",
+      "label": {
+        "en": "One orbit",
+        "de": "Ein Umlauf"
+      },
+      "value": {
+        "en": "less than one day",
+        "de": "weniger als ein Tag"
+      }
+    },
+    {
+      "key": "air",
+      "evidence": "interpreted",
+      "source": "nasa-55",
+      "label": {
+        "en": "Atmosphere",
+        "de": "Gashülle"
+      },
+      "value": {
+        "en": "possibly rich in carbon dioxide or carbon monoxide",
+        "de": "vielleicht reich an Kohlendioxid oder Kohlenmonoxid"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "cancri"
+      },
+      "sources": [
+        "nasa-55cat"
+      ],
+      "en": {
+        "title": "A year in hours",
+        "text": "This rocky planet circles so close to its star that its whole year lasts less than one Earth day."
+      },
+      "de": {
+        "title": "Ein Jahr in Stunden",
+        "text": "Dieser Gesteinsplanet kreist so nah um seinen Stern, dass sein ganzes Jahr weniger als einen Erdentag dauert."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cancri"
+      },
+      "sources": [
+        "nasa-55"
+      ],
+      "en": {
+        "title": "Oceans of rock",
+        "text": "It is so hot that rock can melt. The surface may be covered by seas of lava."
+      },
+      "de": {
+        "title": "Meere aus Gestein",
+        "text": "Es ist so heiß, dass Gestein schmelzen kann. Die Oberfläche ist vielleicht von Lavameeren bedeckt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cancriair"
+      },
+      "sources": [
+        "nasa-55"
+      ],
+      "en": {
+        "title": "Air from the lava?",
+        "text": "In 2024 Webb found signs of a layer of gas. It could bubble up out of the magma again and again. This is not yet certain."
+      },
+      "de": {
+        "title": "Luft aus der Lava?",
+        "text": "2024 fand Webb Anzeichen einer Gashülle. Sie könnte immer wieder aus dem Magma aufsteigen. Sicher ist das noch nicht."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A world of lava",
+      "title": "55 Cancri e: the lava planet",
+      "summary": "A rocky planet so hot that its surface may be a sea of molten rock.",
+      "openQuestions": [
+        "Does it really have an atmosphere?"
+      ],
+      "takeaways": [
+        "Its year is shorter than a day.",
+        "The surface may be molten.",
+        "Webb found hints of gas."
+      ]
+    },
+    "de": {
+      "hook": "Eine Welt aus Lava",
+      "title": "55 Cancri e: der Lavaplanet",
+      "summary": "Ein Gesteinsplanet, so heiß, dass seine Oberfläche ein Meer aus geschmolzenem Gestein sein kann.",
+      "openQuestions": [
+        "Hat er wirklich eine Gashülle?"
+      ],
+      "takeaways": [
+        "Sein Jahr ist kürzer als ein Tag.",
+        "Die Oberfläche ist vielleicht flüssig.",
+        "Webb fand Hinweise auf Gas."
+      ]
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "id": "jupiter-aurora",
+  "rank": 17.5,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "aurora",
+    "Polarlicht",
+    "Jupiter aurora",
+    "Jupiters Polarlicht",
+    "northern lights"
+  ],
+  "picture": {
+    "image": "images/discoveries/jupiter-aurora.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "jupiteraurora"
+  },
+  "learn": [],
+  "related": [
+    "io-volcanoes",
+    "great-red-spot"
+  ],
+  "sources": [
+    {
+      "id": "nasa-ja",
+      "publisher": "NASA/Hubble",
+      "title": "Hubble Captures Vivid Auroras in Jupiter's Atmosphere",
+      "url": "https://science.nasa.gov/missions/hubble/hubble-captures-vivid-auroras-in-jupiters-atmosphere",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-jm",
+      "publisher": "NASA/Juno",
+      "title": "Juno Detected the Final Missing Auroral Signature From Jupiter's Four Largest Moons",
+      "url": "https://science.nasa.gov/missions/juno/juno-detected-the-final-missing-auroral-signature-from-jupiters-four-largest-moons",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa-ja",
+      "label": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "value": {
+        "en": "the glowing areas are bigger than the Earth",
+        "de": "die leuchtenden Gebiete sind größer als die Erde"
+      }
+    },
+    {
+      "key": "light",
+      "evidence": "measured",
+      "source": "nasa-ja",
+      "label": {
+        "en": "Light",
+        "de": "Licht"
+      },
+      "value": {
+        "en": "seen best in ultraviolet",
+        "de": "am besten im Ultravioletten zu sehen"
+      }
+    },
+    {
+      "key": "moons",
+      "evidence": "measured",
+      "source": "nasa-jm",
+      "label": {
+        "en": "Traces of moons",
+        "de": "Spuren der Monde"
+      },
+      "value": {
+        "en": "all four large moons leave a spot in the aurora",
+        "de": "alle vier großen Monde hinterlassen einen Fleck im Polarlicht"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "jupiteraurora"
+      },
+      "sources": [
+        "nasa-ja"
+      ],
+      "en": {
+        "title": "Giant lights",
+        "text": "Jupiter has polar lights too, but giant ones: they cover areas bigger than our whole Earth."
+      },
+      "de": {
+        "title": "Riesige Lichter",
+        "text": "Auch Jupiter hat Polarlichter, aber riesige: Sie bedecken Gebiete, die größer sind als unsere ganze Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "jupiterpole"
+      },
+      "sources": [
+        "nasa-ja"
+      ],
+      "en": {
+        "title": "A ring round the pole",
+        "text": "Seen from above, the light forms a ring round the pole. Charged particles rush along the magnetic field into the air and make it glow."
+      },
+      "de": {
+        "title": "Ein Ring um den Pol",
+        "text": "Von oben gesehen bildet das Licht einen Ring um den Pol. Geladene Teilchen schießen am Magnetfeld entlang in die Luft und bringen sie zum Leuchten."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "jupiteraurora"
+      },
+      "sources": [
+        "nasa-jm"
+      ],
+      "en": {
+        "title": "The moons take part",
+        "text": "The volcanic moon Io sends particles towards Jupiter. Each of the four large moons leaves its own bright spot in the aurora."
+      },
+      "de": {
+        "title": "Die Monde mischen mit",
+        "text": "Der Vulkanmond Io schickt Teilchen zu Jupiter. Jeder der vier großen Monde hinterlässt seinen eigenen hellen Fleck im Polarlicht."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Bigger than Earth",
+      "title": "Jupiter's aurora",
+      "summary": "The polar lights of the giant planet are bigger than our whole world.",
+      "openQuestions": [
+        "What drives the strongest outbursts?"
+      ],
+      "takeaways": [
+        "The aurora covers areas bigger than Earth.",
+        "It shines mostly in ultraviolet.",
+        "The large moons leave traces in it."
+      ]
+    },
+    "de": {
+      "hook": "Größer als die Erde",
+      "title": "Jupiters Polarlicht",
+      "summary": "Die Polarlichter des Riesenplaneten sind größer als unsere ganze Welt.",
+      "openQuestions": [
+        "Was treibt die stärksten Ausbrüche an?"
+      ],
+      "takeaways": [
+        "Das Polarlicht bedeckt mehr als die Erde.",
+        "Es leuchtet vor allem im Ultravioletten.",
+        "Die großen Monde hinterlassen darin Spuren."
+      ]
+    }
+  }
+}

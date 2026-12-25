@@ -1,0 +1,171 @@
+{
+  "id": "webb-telescope",
+  "rank": 19.5,
+  "categories": [
+    "humanity",
+    "mapping"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2021-12-25",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "James Webb",
+    "JWST",
+    "Webb telescope",
+    "Webb-Teleskop",
+    "space telescope"
+  ],
+  "picture": {
+    "image": "images/discoveries/webb-telescope.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "webb"
+  },
+  "learn": [],
+  "related": [
+    "pillars-of-creation"
+  ],
+  "sources": [
+    {
+      "id": "nasa-mir",
+      "publisher": "NASA",
+      "title": "Webb's Mirrors",
+      "url": "https://science.nasa.gov/mission/webb/webbs-mirrors/",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "space-l2",
+      "publisher": "Space.com",
+      "title": "Mirrors Finished for NASA's New James Webb Space Telescope",
+      "url": "https://www.space.com/17202-nasa-james-webb-space-telescope-mirrors.html",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "mirror",
+      "evidence": "measured",
+      "source": "nasa-mir",
+      "label": {
+        "en": "Mirror",
+        "de": "Spiegel"
+      },
+      "value": {
+        "en": "18 hexagons, together 6.5 metres",
+        "de": "18 Sechsecke, zusammen 6,5 Meter"
+      }
+    },
+    {
+      "key": "gold",
+      "evidence": "measured",
+      "source": "nasa-mir",
+      "label": {
+        "en": "Coating",
+        "de": "Beschichtung"
+      },
+      "value": {
+        "en": "a very thin layer of gold",
+        "de": "eine hauchdünne Schicht Gold"
+      }
+    },
+    {
+      "key": "place",
+      "evidence": "measured",
+      "source": "space-l2",
+      "label": {
+        "en": "Where it is",
+        "de": "Wo es ist"
+      },
+      "value": {
+        "en": "about 1.5 million km from Earth",
+        "de": "etwa 1,5 Millionen km von der Erde"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "webb"
+      },
+      "sources": [
+        "nasa-mir"
+      ],
+      "en": {
+        "title": "An eye of gold",
+        "text": "The mirror of the Webb telescope is made of 18 hexagons, together 6.5 metres wide. A thin layer of gold reflects warm infrared light very well."
+      },
+      "de": {
+        "title": "Ein Auge aus Gold",
+        "text": "Der Spiegel des Webb-Teleskops besteht aus 18 Sechsecken, zusammen 6,5 Meter breit. Eine hauchdünne Goldschicht wirft warmes Infrarotlicht besonders gut zurück."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "webbfold"
+      },
+      "sources": [
+        "nasa-mir"
+      ],
+      "en": {
+        "title": "Folded for the rocket",
+        "text": "It was too wide for the rocket, so it flew folded up and opened itself in space."
+      },
+      "de": {
+        "title": "Für die Rakete gefaltet",
+        "text": "Er war zu breit für die Rakete, deshalb flog er zusammengeklappt und entfaltete sich im All."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "webb"
+      },
+      "sources": [
+        "space-l2"
+      ],
+      "en": {
+        "title": "Cool and dark",
+        "text": "It works 1.5 million kilometres from us. A sunshield keeps off the heat of Sun and Earth, so the telescope can stay very cold."
+      },
+      "de": {
+        "title": "Kühl und dunkel",
+        "text": "Es arbeitet 1,5 Millionen Kilometer von uns entfernt. Ein Sonnenschild hält die Wärme von Sonne und Erde ab, damit das Teleskop sehr kalt bleibt."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The golden eye",
+      "title": "The James Webb Space Telescope",
+      "summary": "The largest telescope in space unfolded its golden mirror far from Earth.",
+      "openQuestions": [
+        "What will it find in the air of distant planets?"
+      ],
+      "takeaways": [
+        "18 gold mirrors work as one.",
+        "It flew folded up.",
+        "It sees infrared light."
+      ]
+    },
+    "de": {
+      "hook": "Das goldene Auge",
+      "title": "Das James-Webb-Teleskop",
+      "summary": "Das größte Teleskop im All entfaltete seinen goldenen Spiegel weit weg von der Erde.",
+      "openQuestions": [
+        "Was findet es in der Luft ferner Planeten?"
+      ],
+      "takeaways": [
+        "18 Goldspiegel arbeiten als einer.",
+        "Es flog zusammengefaltet.",
+        "Es sieht Infrarotlicht."
+      ]
+    }
+  }
+}

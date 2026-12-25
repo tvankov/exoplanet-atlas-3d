@@ -768,6 +768,8 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
   });
 
   const all = { kilonova, tde, wasp12, hd189, hexagon, sn1987a, etacar, bullet, fermi, magnetar };
+  // the parts of the pictures, for the ten more in scenes20.js (not a picture itself: kept out of the list)
+  Object.defineProperty(all, "kit", { value: { pick, points, surface, ball, glow, rim, disc, set, scene, far, SHELL, ADD, HALF, DEG, smooth, clamp } });
   return all;
 }
 

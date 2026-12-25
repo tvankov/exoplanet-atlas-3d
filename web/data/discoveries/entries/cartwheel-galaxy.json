@@ -1,0 +1,161 @@
+{
+  "id": "cartwheel-galaxy",
+  "rank": 14.5,
+  "categories": [
+    "deep-time"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Cartwheel Galaxy",
+    "Wagenrad-Galaxie",
+    "ring galaxy",
+    "Ringgalaxie",
+    "ESO 350-40"
+  ],
+  "picture": {
+    "image": "images/discoveries/cartwheel-galaxy.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "cartwheel"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-cart",
+      "publisher": "NASA",
+      "title": "Webb Captures Stellar Gymnastics in the Cartwheel Galaxy",
+      "url": "https://science.nasa.gov/missions/webb/webb-captures-stellar-gymnastics-in-the-cartwheel-galaxy/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa-cart",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung"
+      },
+      "value": {
+        "en": "about 500 million light years",
+        "de": "etwa 500 Millionen Lichtjahre"
+      }
+    },
+    {
+      "key": "crash",
+      "evidence": "interpreted",
+      "source": "nasa-cart",
+      "label": {
+        "en": "The collision",
+        "de": "Der Zusammenstoß"
+      },
+      "value": {
+        "en": "about 400 million years ago",
+        "de": "vor etwa 400 Millionen Jahren"
+      }
+    },
+    {
+      "key": "rings",
+      "evidence": "measured",
+      "source": "nasa-cart",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "a bright inner ring and a colourful outer ring",
+        "de": "ein heller innerer und ein bunter äußerer Ring"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "cartwheel"
+      },
+      "sources": [
+        "nasa-cart"
+      ],
+      "en": {
+        "title": "A wheel in space",
+        "text": "This galaxy has a hub, spokes and a rim, like a wheel. It lies about 500 million light years away."
+      },
+      "de": {
+        "title": "Ein Rad im All",
+        "text": "Diese Galaxie hat eine Nabe, Speichen und einen Reifen, wie ein Rad. Sie ist etwa 500 Millionen Lichtjahre entfernt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cartwheelhit"
+      },
+      "sources": [
+        "nasa-cart"
+      ],
+      "en": {
+        "title": "Shot through",
+        "text": "It was probably a spiral like our Milky Way. Then a smaller galaxy crashed right through its middle. Rings ran outwards, like ripples after a stone falls into water."
+      },
+      "de": {
+        "title": "Durchschlagen",
+        "text": "Wahrscheinlich war sie eine Spirale wie unsere Milchstraße. Dann raste eine kleinere Galaxie mitten hindurch. Ringe liefen nach außen, wie Wellen nach einem Steinwurf ins Wasser."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cartwheel"
+      },
+      "sources": [
+        "nasa-cart"
+      ],
+      "en": {
+        "title": "New stars",
+        "text": "Where the outer ring presses into gas, new stars are born. Webb sees through the dust and shows them."
+      },
+      "de": {
+        "title": "Neue Sterne",
+        "text": "Wo der äußere Ring Gas zusammendrückt, entstehen neue Sterne. Webb sieht durch den Staub und zeigt sie."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Hit in the middle",
+      "title": "Cartwheel Galaxy: a wheel after a crash",
+      "summary": "A small galaxy flew through a big one and left a wheel of stars.",
+      "openQuestions": [
+        "How did the spokes of the wheel form?"
+      ],
+      "takeaways": [
+        "A collision made the rings.",
+        "The outer ring forms new stars.",
+        "The rings spread like ripples."
+      ]
+    },
+    "de": {
+      "hook": "Mitten getroffen",
+      "title": "Wagenrad-Galaxie: ein Rad nach dem Crash",
+      "summary": "Eine kleine Galaxie flog durch eine große und hinterließ ein Rad aus Sternen.",
+      "openQuestions": [
+        "Wie sind die Speichen des Rades entstanden?"
+      ],
+      "takeaways": [
+        "Ein Zusammenstoß erzeugte die Ringe.",
+        "Im äußeren Ring entstehen neue Sterne.",
+        "Die Ringe breiten sich wie Wellen aus."
+      ]
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "id": "einstein-cross",
+  "rank": 11.5,
+  "categories": [
+    "deep-time",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1985",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Einstein Cross",
+    "Einstein-Kreuz",
+    "gravitational lens",
+    "Gravitationslinse",
+    "Q2237+0305"
+  ],
+  "picture": {
+    "image": "images/discoveries/einstein-cross.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "einstein"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa-cross",
+      "publisher": "NASA/Hubble",
+      "title": "The Gravitational Lens G2237 + 0305",
+      "url": "https://science.nasa.gov/asset/hubble/the-gravitational-lens-g2237-0305",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "quasar",
+      "evidence": "measured",
+      "source": "nasa-cross",
+      "label": {
+        "en": "Distance of the quasar",
+        "de": "Entfernung des Quasars"
+      },
+      "value": {
+        "en": "about 8 billion light years",
+        "de": "etwa 8 Milliarden Lichtjahre"
+      }
+    },
+    {
+      "key": "galaxy",
+      "evidence": "measured",
+      "source": "nasa-cross",
+      "label": {
+        "en": "Distance of the galaxy in front",
+        "de": "Entfernung der Galaxie davor"
+      },
+      "value": {
+        "en": "about 400 million light years",
+        "de": "etwa 400 Millionen Lichtjahre"
+      }
+    },
+    {
+      "key": "images",
+      "evidence": "measured",
+      "source": "nasa-cross",
+      "label": {
+        "en": "Images of the one quasar",
+        "de": "Bilder des einen Quasars"
+      },
+      "value": {
+        "en": "four bright ones",
+        "de": "vier helle"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "einstein"
+      },
+      "sources": [
+        "nasa-cross"
+      ],
+      "en": {
+        "title": "Four lights",
+        "text": "Look closely: around the core of a galaxy shine four points of light in the shape of a cross. They look like four objects."
+      },
+      "de": {
+        "title": "Vier Lichter",
+        "text": "Sieh genau hin: Um den Kern einer Galaxie leuchten vier Lichtpunkte in Form eines Kreuzes. Sie sehen aus wie vier Objekte."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "einsteinside"
+      },
+      "sources": [
+        "nasa-cross"
+      ],
+      "en": {
+        "title": "One object",
+        "text": "It is a single quasar far behind the galaxy. The galaxy's gravity bends its light, so it reaches us on several ways at once. Einstein had predicted that gravity bends light."
+      },
+      "de": {
+        "title": "Ein Objekt",
+        "text": "Es ist ein einziger Quasar weit hinter der Galaxie. Ihre Schwerkraft biegt sein Licht, deshalb kommt es auf mehreren Wegen zugleich bei uns an. Einstein hatte vorhergesagt, dass Schwerkraft Licht ablenkt."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "einstein"
+      },
+      "sources": [
+        "nasa-cross"
+      ],
+      "en": {
+        "title": "A natural telescope",
+        "text": "Such a gravitational lens also magnifies. It helps astronomers to study things that would be too faint without it."
+      },
+      "de": {
+        "title": "Ein natürliches Fernrohr",
+        "text": "So eine Gravitationslinse vergrößert auch. Sie hilft, Dinge zu untersuchen, die ohne sie zu schwach wären."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "One light, four times",
+      "title": "The Einstein Cross",
+      "summary": "A galaxy bends the light of one distant quasar so that we see it four times.",
+      "openQuestions": [
+        "How is the dark matter spread inside the lensing galaxy?"
+      ],
+      "takeaways": [
+        "The four lights are one quasar.",
+        "A galaxy in front bends its light.",
+        "Such lenses work like telescopes."
+      ]
+    },
+    "de": {
+      "hook": "Ein Licht, viermal",
+      "title": "Das Einstein-Kreuz",
+      "summary": "Eine Galaxie biegt das Licht eines fernen Quasars so, dass wir ihn viermal sehen.",
+      "openQuestions": [
+        "Wie ist die Dunkle Materie in der Linsengalaxie verteilt?"
+      ],
+      "takeaways": [
+        "Die vier Lichter sind ein einziger Quasar.",
+        "Eine Galaxie davor biegt sein Licht.",
+        "Solche Linsen wirken wie Fernrohre."
+      ]
+    }
+  }
+}

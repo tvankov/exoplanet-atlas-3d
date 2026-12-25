@@ -1,0 +1,171 @@
+{
+  "id": "golden-record",
+  "rank": 20.5,
+  "categories": [
+    "humanity",
+    "interstellar"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1977",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "Golden Record",
+    "goldene Schallplatte",
+    "Voyager record",
+    "message to aliens",
+    "Botschaft"
+  ],
+  "picture": {
+    "image": "images/discoveries/golden-record.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "record"
+  },
+  "learn": [],
+  "related": [
+    "pale-blue-dot"
+  ],
+  "sources": [
+    {
+      "id": "nasa-rec",
+      "publisher": "NASA/JPL",
+      "title": "Voyager: the Golden Record overview",
+      "url": "https://science.nasa.gov/mission/voyager/voyager-golden-record-overview",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-recc",
+      "publisher": "NASA/JPL",
+      "title": "Golden Record contents",
+      "url": "https://science.nasa.gov/mission/voyager/golden-record-contents/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "disc",
+      "evidence": "measured",
+      "source": "nasa-rec",
+      "label": {
+        "en": "What it is",
+        "de": "Was es ist"
+      },
+      "value": {
+        "en": "a 12 inch gold-plated copper disc",
+        "de": "eine vergoldete Kupferscheibe, 30 cm groß"
+      }
+    },
+    {
+      "key": "greet",
+      "evidence": "measured",
+      "source": "nasa-recc",
+      "label": {
+        "en": "Greetings",
+        "de": "Grüße"
+      },
+      "value": {
+        "en": "in 55 languages",
+        "de": "in 55 Sprachen"
+      }
+    },
+    {
+      "key": "chair",
+      "evidence": "measured",
+      "source": "nasa-rec",
+      "label": {
+        "en": "Who chose",
+        "de": "Wer auswählte"
+      },
+      "value": {
+        "en": "a committee led by Carl Sagan",
+        "de": "ein Gremium unter Carl Sagan"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "record"
+      },
+      "sources": [
+        "nasa-rec"
+      ],
+      "en": {
+        "title": "A message in a bottle",
+        "text": "Both Voyager probes, launched in 1977, carry a gold-plated disc. It is meant for anyone who might find them one day."
+      },
+      "de": {
+        "title": "Eine Flaschenpost",
+        "text": "Beide Voyager-Sonden, gestartet 1977, tragen eine vergoldete Scheibe. Sie ist für jeden gedacht, der sie eines Tages finden könnte."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "recordplay"
+      },
+      "sources": [
+        "nasa-recc"
+      ],
+      "en": {
+        "title": "The sounds of Earth",
+        "text": "On it are greetings in 55 languages, wind and thunder, birds and whales, music and pictures of life on Earth."
+      },
+      "de": {
+        "title": "Die Klänge der Erde",
+        "text": "Darauf sind Grüße in 55 Sprachen, Wind und Donner, Vögel und Wale, Musik und Bilder vom Leben auf der Erde."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "record"
+      },
+      "sources": [
+        "nasa-rec"
+      ],
+      "en": {
+        "title": "Still travelling",
+        "text": "A drawing on the cover explains how to play it and where we are. The probes are still flying away from us."
+      },
+      "de": {
+        "title": "Noch unterwegs",
+        "text": "Eine Zeichnung auf der Hülle erklärt, wie man sie abspielt und wo wir sind. Die Sonden fliegen immer weiter von uns fort."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A greeting to strangers",
+      "title": "Voyager's golden record",
+      "summary": "Sounds and pictures of the Earth are flying to the stars.",
+      "openQuestions": [
+        "Will anyone ever find it?"
+      ],
+      "takeaways": [
+        "Both Voyagers carry one.",
+        "It holds greetings in 55 languages.",
+        "It flies beyond the planets."
+      ]
+    },
+    "de": {
+      "hook": "Ein Gruß an Fremde",
+      "title": "Voyagers goldene Schallplatte",
+      "summary": "Klänge und Bilder der Erde fliegen zu den Sternen.",
+      "openQuestions": [
+        "Wird sie jemals jemand finden?"
+      ],
+      "takeaways": [
+        "Beide Voyager tragen eine.",
+        "Sie enthält Grüße in 55 Sprachen.",
+        "Sie fliegt weit hinter die Planeten."
+      ]
+    }
+  }
+}

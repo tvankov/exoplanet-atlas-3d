@@ -8,6 +8,7 @@ import { initAuth } from "./auth.js";
 import { initTrips } from "./trips.js";
 import { initExtras } from "./extras.js";
 import { makeScenes, SCENE_VIEWS } from "./scenes10.js";
+import { makeMoreScenes, MORE_VIEWS } from "./scenes20.js";
 let extras = null; // "more to see" at some discoveries, made below
 import { initEvents } from "./events.js";
 import { initUniverse } from "./universe.js";
@@ -12939,11 +12940,25 @@ const scenes10 = makeScenes({
   THREE, NOISE_GLSL, renderer, skyPoint, skyEye, starSurface, mulberry, isMobile: IS_MOBILE, degree: DEG,
   getLang: () => lang, lightYears: () => UI[lang].lightYears, saturnPlace: () => EXHIBITS.saturnrings.place(),
 });
-for (const [name, picture] of Object.entries(scenes10)) {
+// and ten more, from the same parts (scenes20.js)
+// beside a body of the map, the camera a little to the side of the Sun
+const atBody = (name, turn = 1) => () => {
+  const body = solar.bodies.find((b) => b.name === name);
+  body.mesh.updateWorldMatrix(true, true);
+  const point = body.mesh.getWorldPosition(new THREE.Vector3());
+  const r = body.mesh.geometry.parameters.radius * body.mesh.getWorldScale(new THREE.Vector3()).x;
+  const sun = solar.group.getWorldPosition(new THREE.Vector3());
+  const side = new THREE.Vector3().crossVectors(point.clone().sub(sun).normalize(), new THREE.Vector3(0, 1, 0)).normalize();
+  return { point, eye: point.clone().addScaledVector(side, turn * r * 8).add(new THREE.Vector3(0, r * 1.5, 0)) };
+};
+const scenes20 = makeMoreScenes({
+  THREE, kit: scenes10.kit, starSurface, mulberry, isMobile: IS_MOBILE, loadMap: (file) => textureLoader.load(file), bodyPlace: atBody, outPlace: () => EXHIBITS.paleblue.place(),
+});
+for (const [name, picture] of Object.entries({ ...scenes10, ...scenes20 })) {
   EXHIBITS[name] = picture;
   ["en", "de", "ja", "bg"].forEach((code, i) => (TRAVEL_UI[code][picture.noteKey] = picture.noteWords[i]));
 }
-const STAGE_VIEWS = { ...SCENE_VIEWS, gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
+const STAGE_VIEWS = { ...SCENE_VIEWS, ...MORE_VIEWS, gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
 // a ragged puff of cloud, a few different ones: for explosions and smoke that mix where they overlap
 let puffMaps;
 function puffTexture(i) {
@@ -17448,10 +17463,12 @@ const SCENE_SKY = {
   kilonova: { ra: 197.45, dec: -23.38, ly: 130e6 }, tde: { ra: 71.66, dec: -10.23, ly: 215e6 }, wasp12: { ra: 97.64, dec: 29.67, ly: 1400 },
   hd189: { ra: 300.18, dec: 22.71, ly: 64 }, sn1987a: { ra: 83.87, dec: -69.27, ly: 168000 }, etacar: { ra: 161.26, dec: -59.68, ly: 7500 },
   bullet: { ra: 104.62, dec: -55.95, ly: 3.8e9 }, fermi: { ra: 266.42, dec: -29.01, ly: 26000 }, magnetar: { ra: 272.16, dec: -20.41, ly: 45000 },
+  einstein: { ra: 340.13, dec: 3.36, ly: 8e9 }, cmb: { ra: 30, dec: 45, ly: 13.8e9 }, cosmicweb: { ra: 195, dec: 28, ly: 3e8 },
+  cartwheel: { ra: 9.42, dec: -33.72, ly: 5e8 }, kepler16: { ra: 289.07, dec: 51.76, ly: 245 }, cancri: { ra: 133.15, dec: 28.33, ly: 41 },
 };
-const PATH_SKY = { ...Object.fromEntries(Object.entries(SCENE_SKY).flatMap(([name, at]) => [name, ...Object.keys(SCENE_VIEWS).filter((v) => SCENE_VIEWS[v] === name)].map((v) => [v, at]))), pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
+const PATH_SKY = { ...Object.fromEntries(Object.entries(SCENE_SKY).flatMap(([name, at]) => [name, ...Object.keys({ ...SCENE_VIEWS, ...MORE_VIEWS }).filter((v) => ({ ...SCENE_VIEWS, ...MORE_VIEWS })[v] === name)].map((v) => [v, at]))), pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { hexagon: "Saturn", hexagontop: "Saturn", europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
+const PATH_BODY = { jupiteraurora: "Jupiter", jupiterpole: "Jupiter", carrington: "Earth", carringtonearth: "Earth", webb: "Earth", webbfold: "Earth", record: "Earth", recordplay: "Earth", hexagon: "Saturn", hexagontop: "Saturn", europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {

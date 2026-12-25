@@ -1035,6 +1035,48 @@
    }
   },
   {
+   "id": "einstein-cross",
+   "categories": [
+    "deep-time",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1985",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Einstein Cross",
+    "Einstein-Kreuz",
+    "gravitational lens",
+    "Gravitationslinse",
+    "Q2237+0305"
+   ],
+   "picture": {
+    "image": "images/discoveries/einstein-cross.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "einstein"
+   },
+   "learn": [],
+   "rank": 11.5,
+   "title": {
+    "en": "The Einstein Cross",
+    "de": "Das Einstein-Kreuz"
+   },
+   "hook": {
+    "en": "One light, four times",
+    "de": "Ein Licht, viermal"
+   },
+   "summary": {
+    "en": "A galaxy bends the light of one distant quasar so that we see it four times.",
+    "de": "Eine Galaxie biegt das Licht eines fernen Quasars so, dass wir ihn viermal sehen."
+   }
+  },
+  {
    "id": "m87-black-hole",
    "categories": [
     "mysteries",
@@ -1130,6 +1172,48 @@
    }
   },
   {
+   "id": "oldest-light",
+   "categories": [
+    "deep-time",
+    "mapping"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1965",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "CMB",
+    "cosmic microwave background",
+    "Hintergrundstrahlung",
+    "Urknall",
+    "Big Bang echo"
+   ],
+   "picture": {
+    "image": "images/discoveries/oldest-light.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "cmb"
+   },
+   "learn": [],
+   "rank": 12.5,
+   "title": {
+    "en": "The baby picture of the universe",
+    "de": "Das Babybild des Universums"
+   },
+   "hook": {
+    "en": "The oldest light",
+    "de": "Das älteste Licht"
+   },
+   "summary": {
+    "en": "A faint glow from all directions shows the universe when it was young.",
+    "de": "Ein schwaches Leuchten aus allen Richtungen zeigt das junge Universum."
+   }
+  },
+  {
    "id": "pale-blue-dot",
    "categories": [
     "humanity"
@@ -1172,6 +1256,48 @@
    "summary": {
     "en": "In 1990 Voyager 1 looked back from 6 billion kilometres away: the Earth was just a bright speck in a sunbeam.",
     "de": "1990 blickte Voyager 1 aus 6 Milliarden Kilometern zurück: Die Erde war nur ein heller Punkt im Sonnenstrahl."
+   }
+  },
+  {
+   "id": "cosmic-web",
+   "categories": [
+    "mapping",
+    "deep-time"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "cosmic web",
+    "kosmisches Netz",
+    "filaments",
+    "Filamente",
+    "large-scale structure"
+   ],
+   "picture": {
+    "image": "images/discoveries/cosmic-web.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "cosmicweb"
+   },
+   "learn": [],
+   "rank": 13.5,
+   "title": {
+    "en": "The cosmic web",
+    "de": "Das kosmische Netz"
+   },
+   "hook": {
+    "en": "The largest pattern",
+    "de": "Das größte Muster"
+   },
+   "summary": {
+    "en": "Galaxies hang like dew along a giant web of dark matter.",
+    "de": "Galaxien hängen wie Tautropfen an einem riesigen Netz aus Dunkler Materie."
    }
   },
   {
@@ -1223,6 +1349,47 @@
    }
   },
   {
+   "id": "cartwheel-galaxy",
+   "categories": [
+    "deep-time"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Cartwheel Galaxy",
+    "Wagenrad-Galaxie",
+    "ring galaxy",
+    "Ringgalaxie",
+    "ESO 350-40"
+   ],
+   "picture": {
+    "image": "images/discoveries/cartwheel-galaxy.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "cartwheel"
+   },
+   "learn": [],
+   "rank": 14.5,
+   "title": {
+    "en": "Cartwheel Galaxy: a wheel after a crash",
+    "de": "Wagenrad-Galaxie: ein Rad nach dem Crash"
+   },
+   "hook": {
+    "en": "Hit in the middle",
+    "de": "Mitten getroffen"
+   },
+   "summary": {
+    "en": "A small galaxy flew through a big one and left a wheel of stars.",
+    "de": "Eine kleine Galaxie flog durch eine große und hinterließ ein Rad aus Sternen."
+   }
+  },
+  {
    "id": "51-peg-b",
    "categories": [
     "exoplanets"
@@ -1264,6 +1431,48 @@
    "summary": {
     "en": "A gas giant that goes round its star in 4.2 days, found in 1995 by the wobble of its star.",
     "de": "Ein Gasriese, der seinen Stern in 4,2 Tagen umrundet, 1995 gefunden durch das Wackeln seines Sterns."
+   }
+  },
+  {
+   "id": "kepler-16b",
+   "categories": [
+    "exoplanets",
+    "hidden-worlds"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2011",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Kepler-16b",
+    "Tatooine",
+    "two suns",
+    "zwei Sonnen",
+    "circumbinary"
+   ],
+   "picture": {
+    "image": "images/discoveries/kepler-16b.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "kepler16"
+   },
+   "learn": [],
+   "rank": 15.5,
+   "title": {
+    "en": "Kepler-16b: a planet with two suns",
+    "de": "Kepler-16b: ein Planet mit zwei Sonnen"
+   },
+   "hook": {
+    "en": "Two sunsets",
+    "de": "Zwei Sonnenuntergänge"
+   },
+   "summary": {
+    "en": "A real world where two suns set in the evening.",
+    "de": "Eine echte Welt, auf der abends zwei Sonnen untergehen."
    }
   },
   {
@@ -1311,6 +1520,48 @@
    }
   },
   {
+   "id": "lava-world-55-cancri-e",
+   "categories": [
+    "exoplanets",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2004",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "55 Cancri e",
+    "lava planet",
+    "Lavaplanet",
+    "Janssen",
+    "super-Earth"
+   ],
+   "picture": {
+    "image": "images/discoveries/lava-world-55-cancri-e.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "cancri"
+   },
+   "learn": [],
+   "rank": 16.5,
+   "title": {
+    "en": "55 Cancri e: the lava planet",
+    "de": "55 Cancri e: der Lavaplanet"
+   },
+   "hook": {
+    "en": "A world of lava",
+    "de": "Eine Welt aus Lava"
+   },
+   "summary": {
+    "en": "A rocky planet so hot that its surface may be a sea of molten rock.",
+    "de": "Ein Gesteinsplanet, so heiß, dass seine Oberfläche ein Meer aus geschmolzenem Gestein sein kann."
+   }
+  },
+  {
    "id": "io-volcanoes",
    "categories": [
     "solar-system"
@@ -1350,6 +1601,47 @@
    "summary": {
     "en": "A moon of Jupiter with hundreds of volcanoes, lava fountains and lakes of molten lava.",
     "de": "Ein Jupitermond mit Hunderten von Vulkanen, Lavafontänen und Seen aus geschmolzener Lava."
+   }
+  },
+  {
+   "id": "jupiter-aurora",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "aurora",
+    "Polarlicht",
+    "Jupiter aurora",
+    "Jupiters Polarlicht",
+    "northern lights"
+   ],
+   "picture": {
+    "image": "images/discoveries/jupiter-aurora.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "jupiteraurora"
+   },
+   "learn": [],
+   "rank": 17.5,
+   "title": {
+    "en": "Jupiter's aurora",
+    "de": "Jupiters Polarlicht"
+   },
+   "hook": {
+    "en": "Bigger than Earth",
+    "de": "Größer als die Erde"
+   },
+   "summary": {
+    "en": "The polar lights of the giant planet are bigger than our whole world.",
+    "de": "Die Polarlichter des Riesenplaneten sind größer als unsere ganze Welt."
    }
   },
   {
@@ -1393,6 +1685,48 @@
    "summary": {
     "en": "In July 1994 more than 20 fragments of a comet struck Jupiter, with plumes thousands of km high.",
     "de": "Im Juli 1994 schlugen mehr als 20 Bruchstücke eines Kometen auf Jupiter ein, mit Wolken Tausende km hoch."
+   }
+  },
+  {
+   "id": "carrington-storm",
+   "categories": [
+    "solar-system",
+    "stellar"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1859-09-01",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Carrington Event",
+    "solar storm",
+    "Sonnensturm",
+    "1859",
+    "solar flare"
+   ],
+   "picture": {
+    "image": "images/discoveries/carrington-storm.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "carrington"
+   },
+   "learn": [],
+   "rank": 18.5,
+   "title": {
+    "en": "The solar storm of 1859",
+    "de": "Der Sonnensturm von 1859"
+   },
+   "hook": {
+    "en": "When the sky burned",
+    "de": "Als der Himmel brannte"
+   },
+   "summary": {
+    "en": "The strongest recorded solar storm made polar lights glow over the tropics.",
+    "de": "Der stärkste bekannte Sonnensturm ließ Polarlichter über den Tropen leuchten."
    }
   },
   {
@@ -1440,6 +1774,48 @@
    }
   },
   {
+   "id": "webb-telescope",
+   "categories": [
+    "humanity",
+    "mapping"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2021-12-25",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "James Webb",
+    "JWST",
+    "Webb telescope",
+    "Webb-Teleskop",
+    "space telescope"
+   ],
+   "picture": {
+    "image": "images/discoveries/webb-telescope.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "webb"
+   },
+   "learn": [],
+   "rank": 19.5,
+   "title": {
+    "en": "The James Webb Space Telescope",
+    "de": "Das James-Webb-Teleskop"
+   },
+   "hook": {
+    "en": "The golden eye",
+    "de": "Das goldene Auge"
+   },
+   "summary": {
+    "en": "The largest telescope in space unfolded its golden mirror far from Earth.",
+    "de": "Das größte Teleskop im All entfaltete seinen goldenen Spiegel weit weg von der Erde."
+   }
+  },
+  {
    "id": "pluto-heart",
    "categories": [
     "solar-system"
@@ -1479,6 +1855,48 @@
    "summary": {
     "en": "In 2015 New Horizons showed a bright heart of nitrogen ice on the dwarf planet Pluto, young plains without craters.",
     "de": "2015 zeigte New Horizons auf dem Zwergplaneten Pluto ein helles Herz aus Stickstoffeis, junge Ebenen ohne Krater."
+   }
+  },
+  {
+   "id": "golden-record",
+   "categories": [
+    "humanity",
+    "interstellar"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1977",
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+   },
+   "aliases": [
+    "Golden Record",
+    "goldene Schallplatte",
+    "Voyager record",
+    "message to aliens",
+    "Botschaft"
+   ],
+   "picture": {
+    "image": "images/discoveries/golden-record.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "record"
+   },
+   "learn": [],
+   "rank": 20.5,
+   "title": {
+    "en": "Voyager's golden record",
+    "de": "Voyagers goldene Schallplatte"
+   },
+   "hook": {
+    "en": "A greeting to strangers",
+    "de": "Ein Gruß an Fremde"
+   },
+   "summary": {
+    "en": "Sounds and pictures of the Earth are flying to the stars.",
+    "de": "Klänge und Bilder der Erde fliegen zu den Sternen."
    }
   },
   {

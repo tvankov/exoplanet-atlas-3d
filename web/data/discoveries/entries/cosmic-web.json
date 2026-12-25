@@ -1,0 +1,171 @@
+{
+  "id": "cosmic-web",
+  "rank": 13.5,
+  "categories": [
+    "mapping",
+    "deep-time"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-25",
+    "updated": "2026-12-25"
+  },
+  "aliases": [
+    "cosmic web",
+    "kosmisches Netz",
+    "filaments",
+    "Filamente",
+    "large-scale structure"
+  ],
+  "picture": {
+    "image": "images/discoveries/cosmic-web.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "cosmicweb"
+  },
+  "learn": [],
+  "related": [
+    "bullet-cluster"
+  ],
+  "sources": [
+    {
+      "id": "nasa-lss",
+      "publisher": "NASA",
+      "title": "Large-Scale Structures",
+      "url": "https://science.nasa.gov/universe/galaxies/large-scale-structures",
+      "accessed": "2026-12-25"
+    },
+    {
+      "id": "nasa-webb-web",
+      "publisher": "NASA",
+      "title": "NASA's Webb Identifies the Earliest Strands of the Cosmic Web",
+      "url": "https://science.nasa.gov/missions/webb/nasas-webb-identifies-the-earliest-strands-of-the-cosmic-web/",
+      "accessed": "2026-12-25"
+    }
+  ],
+  "facts": [
+    {
+      "key": "shape",
+      "evidence": "measured",
+      "source": "nasa-lss",
+      "label": {
+        "en": "Shape",
+        "de": "Form"
+      },
+      "value": {
+        "en": "threads and knots of galaxies with empty rooms between",
+        "de": "Fäden und Knoten aus Galaxien mit Leerräumen dazwischen"
+      }
+    },
+    {
+      "key": "matter",
+      "evidence": "interpreted",
+      "source": "nasa-lss",
+      "label": {
+        "en": "What holds it",
+        "de": "Was es hält"
+      },
+      "value": {
+        "en": "mostly dark matter",
+        "de": "vor allem Dunkle Materie"
+      }
+    },
+    {
+      "key": "early",
+      "evidence": "measured",
+      "source": "nasa-webb-web",
+      "label": {
+        "en": "An early thread seen by Webb",
+        "de": "Ein früher Faden, gesehen von Webb"
+      },
+      "value": {
+        "en": "830 million years after the Big Bang",
+        "de": "830 Millionen Jahre nach dem Urknall"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "view",
+        "id": "cosmicweb"
+      },
+      "sources": [
+        "nasa-lss"
+      ],
+      "en": {
+        "title": "Not scattered",
+        "text": "Galaxies are not spread evenly. They line up along long threads and gather where threads cross."
+      },
+      "de": {
+        "title": "Nicht verstreut",
+        "text": "Galaxien sind nicht gleichmäßig verteilt. Sie reihen sich an langen Fäden auf und sammeln sich dort, wo Fäden sich kreuzen."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cosmicwebdark"
+      },
+      "sources": [
+        "nasa-lss"
+      ],
+      "en": {
+        "title": "The hidden scaffold",
+        "text": "Most of this web is dark matter, which gives no light. Its gravity pulled gas together, and the gas became galaxies."
+      },
+      "de": {
+        "title": "Das unsichtbare Gerüst",
+        "text": "Der größte Teil dieses Netzes ist Dunkle Materie, die nicht leuchtet. Ihre Schwerkraft zog Gas zusammen, und aus dem Gas wurden Galaxien."
+      }
+    },
+    {
+      "view": {
+        "kind": "view",
+        "id": "cosmicweb"
+      },
+      "sources": [
+        "nasa-webb-web"
+      ],
+      "en": {
+        "title": "Very early threads",
+        "text": "Webb found a thread of 10 galaxies that already existed 830 million years after the Big Bang."
+      },
+      "de": {
+        "title": "Sehr frühe Fäden",
+        "text": "Webb fand einen Faden aus 10 Galaxien, den es schon 830 Millionen Jahre nach dem Urknall gab."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The largest pattern",
+      "title": "The cosmic web",
+      "summary": "Galaxies hang like dew along a giant web of dark matter.",
+      "openQuestions": [
+        "What is dark matter?"
+      ],
+      "takeaways": [
+        "Galaxies form threads and knots.",
+        "Between them lie huge empty rooms.",
+        "Dark matter is the scaffold."
+      ]
+    },
+    "de": {
+      "hook": "Das größte Muster",
+      "title": "Das kosmische Netz",
+      "summary": "Galaxien hängen wie Tautropfen an einem riesigen Netz aus Dunkler Materie.",
+      "openQuestions": [
+        "Was ist Dunkle Materie?"
+      ],
+      "takeaways": [
+        "Galaxien bilden Fäden und Knoten.",
+        "Dazwischen liegen riesige Leerräume.",
+        "Dunkle Materie ist das Gerüst."
+      ]
+    }
+  }
+}
