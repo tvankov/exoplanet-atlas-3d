@@ -1,10 +1,9 @@
-// The words of the Big Bang film: one big word for each step. The word gathers out of dust, stands for a moment,
-// and leaves in the way of its step: it is sucked into a point, bursts, burns, dissolves in light, fades in silence, or turns into stars. The last scene has no
-// word: the galaxies stand alone. Drawn on its own canvas over the whole film; everything follows the film time.
+// The words of the Big Bang film: one big word for each step, calm: it comes into focus, stands, and leaves with only a small hint of its
+// step (see calm). The other scenes use the same words art with the livelier ways below. The first and the last scene have no word. Drawn on its own canvas over the whole film; everything follows the film time.
 
 export const WORDS = {
   de: [
-    ["EIN PUNKT", "vor 13,8 Milliarden Jahren"],
+    null, // the point needs no word: it is seen, and the time runs at the bottom
     ["URKNALL", "der Raum dehnt sich aus"],
     ["GLUT", "heißer als jede Sonne"],
     ["LICHT", "wir sehen es noch heute"],
@@ -12,7 +11,7 @@ export const WORDS = {
     ["STERNE", "die ersten zünden"],
   ],
   en: [
-    ["ONE POINT", "13.8 billion years ago"],
+    null,
     ["BIG BANG", "space itself expands"],
     ["HEAT", "hotter than any sun"],
     ["LIGHT", "we still see it today"],
@@ -296,6 +295,42 @@ export function createTitle(lang, custom = null) {
     },
   ];
 
+  // The film's own words: quiet. The word comes into focus while it rises a little, and fades while it drifts on; a few fine grains go with it.
+  // Each step has one small trait: the Big Bang widens a touch, the heat's grains rise, the light glows up once, the silence sinks.
+  function calm(k, w, t, from, to, cx, cy) {
+    const soft = (x) => x * x * (3 - 2 * x);
+    const come = soft(clamp((t - from) / 1.4));
+    const go = soft(clamp((t - (to - OUT)) / OUT));
+    const alpha = come * (1 - go);
+    const lift = (1 - come) * 10 + go * (k === 4 ? 8 : -8);
+    const wide = k === 1 ? 1 + go * 0.06 : 1;
+    const blur = ((1 - come) * 6 + go * 4) * ratio;
+    g.setTransform(ratio, 0, 0, ratio, 0, bandTop * ratio);
+    if (alpha > 0.005) {
+      g.save();
+      g.translate(cx, cy + lift);
+      g.scale(wide, wide);
+      g.translate(-cx, -cy);
+      if (blur > 0.3) g.filter = `blur(${blur.toFixed(1)}px)`; // (a browser without it simply fades)
+      g.globalAlpha = alpha;
+      g.shadowColor = COLOURS[k][1];
+      g.shadowBlur = (14 + (k === 3 ? Math.sin(Math.PI * go) * 22 : 0)) * ratio;
+      g.drawImage(w.picture, 0, 0, width, HEIGHT);
+      g.restore();
+    }
+    if (go <= 0) return;
+    g.globalCompositeOperation = "lighter";
+    for (const d of w.dust) {
+      if (d.rnd > 0.12) continue;
+      const q = clamp((go - d.late) / (1 - d.late));
+      if (q <= 0 || q >= 1) continue;
+      const rise = k === 4 ? 14 : k === 2 ? -44 : -22;
+      const twinkle = k === 5 ? 0.6 + 0.4 * Math.sin(t * 5 + d.phase * 3) : 1;
+      grain(d.x + Math.sin(d.phase + q * 2) * 4 * q, d.y + q * rise * (0.4 + d.rnd * 5), d.size * 0.8, Math.sin(Math.PI * q) * 0.6 * twinkle, d.colour);
+    }
+    g.globalAlpha = 1;
+  }
+
   // t: film time; k: the step (-1: none); from, to: when its word is there
   function draw(t, k, from, to) {
     if (k < 0 || !words[k]) {
@@ -310,6 +345,7 @@ export function createTitle(lang, custom = null) {
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, canvas.width, canvas.height);
+    if (!custom) return void calm(k, w, t, from, to, width / 2, WORD_Y - w.size * 0.36);
 
     const gather = clamp((t - from) / IN);
     const leave = clamp((t - (to - OUT)) / OUT);

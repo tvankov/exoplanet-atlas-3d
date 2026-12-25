@@ -1783,10 +1783,10 @@ const DARK = [110, 116.54, 82.41, 155.56, 87.31, 138.59];
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (dev && api.hold) return void draw(); // (developing: freeze the film to look at one moment, see seek)
-    // the film time runs slower in the opening (the point and the build-up get more time) and faster through the dark time (the light flying
+    // the film time runs slower around the bang and the build-up after it (the point before it is short: the bang comes after about 4 s) and faster through the dark time (the light flying
     // on in the dark, the gas gathering): the first stars come earlier
     const prev = t;
-    t += dt * (t < 4.4 ? 0.7 : t > 4.6 && t < 8.6 ? 0.667 : t > 18.8 && t < 28.2 ? 1.4 : 1); // (4.6 to 8.6 runs slower: the points flying out last two seconds longer)
+    t += dt * (t < 3.9 ? 1.05 : t < 4.4 ? 0.7 : t > 4.6 && t < 8.6 ? 0.667 : t > 18.8 && t < 28.2 ? 1.4 : 1); // (4.6 to 8.6 runs slower: the points flying out last two seconds longer)
     if (grabbed && t > HOLD_AT) t = HOLD_AT;
     if (!drag && (velYaw || velPitch)) {
       yaw += velYaw * dt;

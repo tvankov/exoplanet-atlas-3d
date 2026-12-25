@@ -18091,6 +18091,8 @@ searchInput.addEventListener("keydown", (e) => e.key === "Escape" && (searchPane
 const timeTitle = Object.assign(document.createElement("p"), { className: "hint" });
 const settingsMenu = document.getElementById("settings-title").parentElement;
 settingsMenu.append(timeTitle, document.getElementById("clock"));
+// The language stands first in the settings of the menu: it was at the bottom of a tab of My Universe, where nobody looked for it.
+settingsMenu.querySelector("summary").after(document.getElementById("lang"));
 // The menu has three rows: tools, settings, about the page. The lists of the Solar System, the habitable worlds and the named stars are not
 // shown there any more: the search finds them, and a planet is chosen by tapping it.
 for (const id of ["solar-title", "habitable-title", "stars-title"]) document.getElementById(id).parentElement.classList.add("in-search");
