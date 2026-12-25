@@ -328,7 +328,45 @@ function filmWanted() {
   const q = new URLSearchParams(location.search).get("film");
   if (q === "0") return false;
   if (q === "1") return true;
-  return !REDUCED; // (for now at every visit, so that it can be tested; the skip button is always there. Later: only while localStorage "bbfilm" is not "seen")
+  return newcomer && !REDUCED; // only at the first visit; the skip button is always there
+}
+// Who comes for the first time is led into the story (Entwurf B, draftb.js, German and English only); who has been here gets all the ways
+// side by side. ?neu shows the page as a newcomer sees it, ?entwurf=a or b picks one of the two.
+const newcomer = (() => {
+  if (new URLSearchParams(location.search).has("neu")) return true;
+  try {
+    return !localStorage.getItem("home-seen") && !localStorage.getItem("bbfilm");
+  } catch {
+    return false;
+  }
+})();
+const storyLang = () => ["de", "en"].includes(pageLang());
+function storyWanted() {
+  const e = new URLSearchParams(location.search).get("entwurf");
+  return e === "b" || (e !== "a" && newcomer && storyLang());
+}
+// the way to the story for who has been here: it names the chapter where they stopped
+const STORY = {
+  de: { all: "Die Reise: Urknall bis Zukunft", on: "Reise fortsetzen: ", names: { stars: "die Sterne", galaxies: "die Galaxien", sun: "die Sonne", earth: "die Erde", future: "die Zukunft" } },
+  en: { all: "The journey: Big Bang to future", on: "Continue the journey: ", names: { stars: "the stars", galaxies: "the galaxies", sun: "the Sun", earth: "the Earth", future: "the future" } },
+};
+function storyLink() {
+  const tx = STORY[pageLang()];
+  let seen = [];
+  try {
+    seen = JSON.parse(localStorage.getItem("journey-b") ?? "[]");
+  } catch {}
+  const chapters = Object.keys(tx.names);
+  const next = chapters.find((id) => !seen.includes(id));
+  const b = el("button", "hero-story", `${next && chapters.some((id) => seen.includes(id)) ? tx.on + tx.names[next] : tx.all} →`);
+  b.type = "button";
+  b.addEventListener("click", () => {
+    const q = new URLSearchParams(location.search);
+    const keep = new URLSearchParams({ entwurf: "b", film: "0" });
+    for (const k of ["lang", "dev"]) if (q.has(k)) keep.set(k, q.get(k));
+    location.assign(`${location.pathname}?${keep}`);
+  });
+  return b;
 }
 function showHero() {
   if (!wanted()) return;
@@ -405,6 +443,7 @@ function buildHero() {
   learn.type = "button";
   learn.addEventListener("click", () => close("tab:learn"));
   actions.append(go, learn);
+  if (storyLang() && !storyWanted()) actions.append(storyLink());
   box.append(h, p, actions);
   const more = el("button", "hero-more");
   more.type = "button";
@@ -583,8 +622,11 @@ function buildHero() {
   const onKey = (e) => e.key === "Escape" && !credits.open && close("explore"); // Escape in the credits closes only them
   document.addEventListener("keydown", onKey);
   go.addEventListener("click", () => close("explore"));
-  // Entwurf B of this screen (draftb.js), only when the address asks for it
-  if (new URLSearchParams(location.search).get("entwurf") === "b") {
+  // Entwurf B of this screen (draftb.js): the story, for who comes for the first time
+  try {
+    localStorage.setItem("home-seen", "1");
+  } catch {}
+  if (storyWanted()) {
     import("./draftb.js").then((m) => m.applyDraftB({ root, lang: pageLang(), parts: { screen, title: h, replay, tune, credits: creditsOpen }, close }));
   }
   requestAnimationFrame(() => go.focus({ preventScroll: true }));

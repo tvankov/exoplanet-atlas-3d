@@ -121,6 +121,15 @@
 .hero-learn:focus-visible::after {
   transform: translateX(4px);
 }
+.hero-story {
+  border: 1px solid rgba(156, 200, 255, 0.55);
+  background: rgba(20, 40, 70, 0.55);
+  color: #e6f0ff;
+  font-size: 0.92rem;
+}
+.hero-story:hover {
+  background: rgba(40, 70, 115, 0.75);
+}
 .hero-actions button:focus-visible {
   outline: 2px solid #9cc8ff;
   outline-offset: 3px;

@@ -50,7 +50,8 @@ export function memWatch(name, renderer, extra = null) {
     }
   };
 }
-// at the start of the page: the scene was still open at the last visit = the page was closed by the system
+// at the start of the page: a scene still open at the last visit can mean that the system closed the page, but a plain reload looks the
+// same, so the log is shown only when it is asked for with ?log, never to a visitor
 export function memReport() {
   const forced = /[?&]log(&|$)/.test(location.search);
   let was = null;
@@ -60,7 +61,7 @@ export function memReport() {
   } catch {
     /* see above */
   }
-  if (!was && !forced) return;
+  if (!forced) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:55vh;overflow:auto;padding:10px 12px;border-radius:12px;background:rgba(10,16,30,.95);color:#dfe9ff;font:11px/1.4 ui-monospace,Menlo,monospace;border:1px solid #ff8a6e;white-space:pre-wrap";
   const rows = read().slice(-14);
