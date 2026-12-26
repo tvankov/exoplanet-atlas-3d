@@ -4848,7 +4848,7 @@ function runSearch() {
     })
     .slice(0, 10);
   const own = searchOwnSystem(query);
-  const happenings = searchHabitable(query) + searchNamedStars(query, 5) + searchSkyEvents(query, 4) + searchDiscoveries(query, 6);
+  const happenings = searchHabitable(query) + searchNamedStars(query, 5) + searchSkyEvents(query, 4) + searchDiscoveries(query, 12);
   if (hits.length === 0 && own === 0 && happenings === 0) {
     const none = document.createElement("li");
     none.className = "none";
@@ -4907,10 +4907,10 @@ function searchOwnSystem(query) {
 }
 // The events in the sky and the discoveries are found by the search too.
 const SEARCH_GROUPS = {
-  en: { sky: "Events in the sky", finds: "Discoveries", stars: "Named stars", all: ["event", "sky"], hab: ["habit"] },
-  de: { sky: "Himmelsereignisse", finds: "Entdeckungen", stars: "Benannte Sterne", all: ["ereignis", "himmel"], hab: ["bewohn", "habit"] },
-  ja: { sky: "天体イベント", finds: "発見", stars: "名前のある星", all: ["イベント", "天体"], hab: ["ハビタ", "居住"] },
-  bg: { sky: "Небесни събития", finds: "Открития", stars: "Именувани звезди", all: ["събити"], hab: ["обита", "насел"] },
+  en: { sky: "Events in the sky", finds: "Discoveries", stars: "Named stars", all: ["event", "sky"], allFinds: ["discover", "event"], hab: ["habit"] },
+  de: { sky: "Himmelsereignisse", finds: "Entdeckungen", stars: "Benannte Sterne", all: ["ereignis", "himmel"], allFinds: ["entdeck", "ereignis", "event"], hab: ["bewohn", "habit"] },
+  ja: { sky: "天体イベント", finds: "発見", stars: "名前のある星", all: ["イベント", "天体"], allFinds: ["発見", "イベント"], hab: ["ハビタ", "居住"] },
+  bg: { sky: "Небесни събития", finds: "Открития", stars: "Именувани звезди", all: ["събити"], allFinds: ["открит", "събити"], hab: ["обита", "насел"] },
 };
 function searchNamedStars(query, most) {
   const found = GAIA_NAMES.filter((s) => s.name.toLowerCase().includes(query)).slice(0, most);
@@ -4960,8 +4960,17 @@ function searchSkyEvents(query, most) {
 }
 function searchDiscoveries(query, most) {
   const local = (o) => o?.[lang] ?? o?.en ?? "";
-  const found = discoveryList.filter((e) => [local(e.title), local(e.hook), ...(e.aliases ?? [])].some((word) => word.toLowerCase().includes(query)));
-  return searchGroup((SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en).finds, found.slice(0, most).map((e) => ({ name: local(e.hook), note: local(e.title), open: () => universe?.openDiscovery(e.id) })));
+  // "Bullet Cluster", "bulletcluster" and "Bullet-Cluster" are the same; accents do not matter ("Oumuamua")
+  const plain = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s\-‐'’ʻ.]/g, "");
+  const tx = SEARCH_GROUPS[lang] ?? SEARCH_GROUPS.en;
+  const q = plain(query);
+  if (!q) return 0;
+  const all = tx.allFinds.some((word) => query.startsWith(word)); // "Entdeckungen", "Ereignisse": the whole list
+  // first those whose name or other names match, then those that only speak of it in their summary
+  const named = discoveryList.filter((e) => [local(e.title), local(e.hook), e.id, ...(e.aliases ?? [])].some((word) => plain(word).includes(q)));
+  const told = q.length < 4 ? [] : discoveryList.filter((e) => !named.includes(e) && plain(local(e.summary)).includes(q));
+  const found = all ? discoveryList : [...named, ...told].slice(0, most);
+  return searchGroup(tx.finds, found.map((e) => ({ name: local(e.hook), note: local(e.title), open: () => universe?.openDiscovery(e.id) })));
 }
 searchInput.addEventListener("input", runSearch);
 searchInput.addEventListener("keydown", (e) => {
@@ -7056,6 +7065,7 @@ function hideExhibit(quiet = false) {
   if (exhibit.minDistance) controls.minDistance = exhibit.minDistance; // and the usual nearest distance of the controls
   for (const o of exhibit.marks) o.removeFromParent();
   document.getElementById("exhibit-legend")?.remove();
+  document.getElementById("exhibit-caption")?.remove();
   document.getElementById("exhibit-button")?.remove();
   document.getElementById("exhibit-card")?.remove();
   document.getElementById("io-veil")?.remove();
@@ -12939,6 +12949,7 @@ function setToggle(model, on) {
 const scenes10 = makeScenes({
   THREE, NOISE_GLSL, renderer, skyPoint, skyEye, starSurface, mulberry, isMobile: IS_MOBILE, degree: DEG,
   getLang: () => lang, lightYears: () => UI[lang].lightYears, saturnPlace: () => EXHIBITS.saturnrings.place(),
+  rainSound: (level) => ambient.rain(level),
 });
 // and ten more, from the same parts (scenes20.js)
 // beside a body of the map, the camera a little to the side of the Sun

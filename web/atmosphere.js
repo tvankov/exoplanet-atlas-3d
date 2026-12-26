@@ -230,6 +230,63 @@ export function initAmbient({ getLang }) {
       hiss.start(now);
     }
   }
+  // Rain of glass (the discovery of HD 189733 b): the hiss of rain, a gusting wind and the small clear ticks of splinters. The picture calls
+  // this every frame with a level; when the calls stop (the picture is left, or the tab is hidden) the sound dies away by itself.
+  let shower = null;
+  function rain(level) {
+    if (!ctx || !playing) return;
+    if (!shower) {
+      const out = ctx.createGain();
+      out.gain.value = 0;
+      out.connect(ctx.destination);
+      const loop = (buffer, type, frequency, volume) => {
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.value = frequency;
+        filter.Q.value = 0.6;
+        const gain = ctx.createGain();
+        gain.gain.value = volume;
+        source.connect(filter).connect(gain).connect(out);
+        source.start();
+        return { filter, gain };
+      };
+      loop(noiseBuffer(3), "bandpass", 4200, 0.16);
+      const wind = loop(brownNoise(4), "lowpass", 420, 0.9);
+      const gust = ctx.createOscillator();
+      gust.frequency.value = 0.13;
+      const depth = ctx.createGain();
+      depth.gain.value = 230;
+      gust.connect(depth).connect(wind.filter.frequency);
+      gust.start();
+      shower = { out, level: 0, seen: 0, timer: 0 };
+    }
+    shower.level = Math.max(0, Math.min(1, level || 0));
+    shower.seen = performance.now();
+    shower.out.gain.setTargetAtTime(0.22 * shower.level, ctx.currentTime, 0.6);
+    if (shower.timer) return;
+    shower.timer = setInterval(() => {
+      if (!playing || performance.now() - shower.seen > 600) {
+        shower.out.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        clearInterval(shower.timer);
+        shower.timer = 0;
+        return;
+      }
+      if (Math.random() > 0.25 + 0.55 * shower.level) return;
+      const at = ctx.currentTime + Math.random() * 0.08;
+      const tick = ctx.createOscillator();
+      tick.frequency.value = 2600 + Math.random() * 4200;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.12, at + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.05 + Math.random() * 0.2);
+      tick.connect(gain).connect(shower.out);
+      tick.start(at);
+      tick.stop(at + 0.3);
+    }, 90);
+  }
   function stop() {
     if (!playing) return;
     playing = false;
@@ -269,5 +326,5 @@ export function initAmbient({ getLang }) {
     window.addEventListener("keydown", first);
   }
   render();
-  return { render, hyperspace, jumpSound };
+  return { render, hyperspace, jumpSound, rain };
 }

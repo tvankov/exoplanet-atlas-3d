@@ -5,7 +5,7 @@
 
 const LANGS = ["en", "de", "ja", "bg"];
 
-export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, saturnPlace, starSurface, mulberry, isMobile, degree, getLang, lightYears }) {
+export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, saturnPlace, starSurface, mulberry, isMobile, degree, getLang, lightYears, rainSound }) {
   const DEG = degree;
   const HALF = isMobile ? 0.5 : 1;
   const pick = (words) => words[Math.max(0, LANGS.indexOf(getLang()))] ?? words[0];
@@ -149,7 +149,7 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
   }
 
   // a scene: group at the place, scaled so that radius 1 takes the given angle; make(root) fills it and returns step(mode, t, now)
-  function scene({ name, note, noteKey, label, legend, place, angle, tilt = [0, 0, 0], second, make }) {
+  function scene({ name, note, noteKey, label, legend, captions, place, angle, tilt = [0, 0, 0], second, make }) {
     return {
       note: noteKey,
       noteWords: note,
@@ -172,7 +172,8 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
           last = now;
           mode += clamp(want - mode, -dt / 1.6, dt / 1.6);
           clock(group, now);
-          run(smooth(mode, 0, 1), t, now);
+          const said = run(smooth(mode, 0, 1), t, now);
+          if (captions && now) say(pick(captions[said]));
         };
         if (legend) group.userData.legend = legend.map(([color, ...words]) => [color, pick(words)]);
         group.userData.run(0, 0);
@@ -181,10 +182,110 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       step: (model, t, now) => model.userData.run(t, now),
     };
   }
+  function say(words) {
+    let line = document.getElementById("exhibit-caption");
+    if (!line) {
+      line = Object.assign(document.createElement("p"), { id: "exhibit-caption" });
+      line.setAttribute("aria-live", "polite");
+      document.body.append(line);
+    }
+    if (line.textContent !== words) {
+      line.textContent = words;
+      line.getAnimations().forEach((x) => x.cancel());
+      line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
+    }
+  }
+  // which of the steps a time falls in: ends[i] is the second at which step i is over
+  const stepAt = (time, ends) => ends.findIndex((end) => time < end);
   const far = (ra, dec, ly) => () => {
     const point = skyPoint({ ra, dec, ly });
     return { point, eye: skyEye(point) };
   };
+
+  // ---------------------------------------------------------------- a star as one sees it through a filter: boiling granules, spots with their
+  // rims, bright faculae near the edge, the thin red chromosphere, the corona and loops of gas standing on it. Radius 1; takes the same colours
+  // as starSurface of main.js, so it can stand in its place.
+  const SUN_VERTEX = `varying vec3 vP, vN, vV; void main() { vP = position; vN = normalize(normalMatrix * normal);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`;
+  const SUN_FRAGMENT = `
+    uniform float uTime, uCells, uSpots; uniform vec3 uHot, uMid, uCool; varying vec3 vP, vN, vV; ${NOISE_GLSL}
+    vec3 seedOf(vec3 c) { return fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+    // the granules: the distance to the two nearest of points that wander (a narrow dark lane where both are equally near)
+    vec2 cells(vec3 p, float t) {
+      vec3 i = floor(p), f = fract(p); vec2 d = vec2(8.0);
+      for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec3 g = vec3(float(x), float(y), float(z)); vec3 h = seedOf(i + g);
+        vec3 r = g + 0.5 + 0.4 * sin(t + 6.2832 * h) - f; float q = dot(r, r);
+        if (q < d.x) { d.y = d.x; d.x = q; } else if (q < d.y) d.y = q;
+      }
+      return sqrt(d);
+    }
+    void main() {
+      vec3 n = normalize(vP);
+      float mu = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+      vec3 warp = vec3(noise(n * 9.0 + uTime * 0.05), noise(n * 9.0 + 7.3), noise(n * 9.0 + 3.1)) - 0.5;
+      vec2 c = cells(n * uCells * 4.5 + warp * 1.4, uTime * 0.9);
+      float lane = smoothstep(0.02, 0.3, c.y - c.x);
+      float grain = mix(0.45, 0.95, lane) * (1.0 - 0.35 * c.x);
+      float big = fbm(n * uCells * 0.9 + warp + uTime * 0.02);
+      float fine = noise(n * uCells * 22.0 + uTime * 0.3);
+      float heat = clamp(0.1 + grain * 0.62 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.22, 0.0, 1.0);
+      vec3 col = mix(uCool, uMid, smoothstep(0.1, 0.5, heat));
+      col = mix(col, uHot, smoothstep(0.48, 0.9, heat));
+      // spots: a dark core in a rim of threads that point to its middle
+      float field = noise(n * 3.4 + 11.0) * 0.8 + noise(n * 9.0 + 4.0) * 0.2 + (noise(n * 40.0) - 0.5) * 0.04;
+      float edge = 0.86 - 0.3 * uSpots;
+      float on = step(0.005, uSpots);
+      float rim = smoothstep(edge - 0.035, edge - 0.015, field) * on, core = smoothstep(edge + 0.012, edge + 0.03, field) * on;
+      float thread = noise(n * 95.0 + warp * 20.0);
+      col = mix(col, uCool * (0.45 + 0.9 * thread), rim * 0.9);
+      col = mix(col, uCool * 0.08, core);
+      float limb = pow(1.0 - mu, 1.5);
+      float facula = smoothstep(0.62, 0.8, fbm(n * 11.0 + 2.0)) * (1.0 - lane * 0.5);
+      col += uHot * facula * limb * 0.8;
+      col *= vec3(0.42 + 0.66 * pow(mu, 0.45), 0.3 + 0.75 * pow(mu, 0.6), 0.2 + 0.82 * pow(mu, 0.8));
+      col += vec3(1.0, 0.28, 0.08) * pow(1.0 - mu, 5.0) * (0.5 + noise(n * 60.0 + uTime * 0.5));
+      gl_FragColor = vec4(col, 1.0);
+    }`;
+  const CORONA_FRAGMENT = `
+    uniform float uTime; uniform vec3 uMid; varying vec3 vP, vN, vV; ${NOISE_GLSL}
+    void main() {
+      float mu = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
+      float r = 1.9 * sqrt(max(1.0 - mu * mu, 0.0));
+      if (r < 0.985) discard;
+      vec3 d = normalize(vP);
+      vec2 a = normalize(vN.xy + 1e-5);
+      float ray = fbm(vec3(a * 5.0, r * 0.7 - uTime * 0.03));
+      float hair = noise(vec3(a * 46.0, r * 5.0 - uTime * 0.35));
+      float x = max(r - 1.0, 0.0);
+      float glow = exp(-x * 9.0) * 0.75 + exp(-x * 3.2) * smoothstep(0.42, 0.75, ray) * 0.6;
+      float spicule = (1.0 - smoothstep(0.0, 0.025 + 0.05 * hair * hair, x)) * hair;
+      vec3 col = uMid * glow * (0.65 + 0.7 * hair) + vec3(1.0, 0.3, 0.1) * spicule * 1.2;
+      gl_FragColor = vec4(col * (1.0 - smoothstep(1.55, 1.88, r)), 1.0);
+    }`;
+  function sunBall({ hot, mid, cool, cells = 4, spots = 0.1, loops = 7, seed = 17 }) {
+    const uniforms = { uTime: { value: 0 }, uCells: { value: cells }, uSpots: { value: spots }, uHot: { value: new THREE.Color(hot) }, uMid: { value: new THREE.Color(mid) }, uCool: { value: new THREE.Color(cool) } };
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, isMobile ? 96 : 144, isMobile ? 64 : 96), new THREE.ShaderMaterial({ uniforms, vertexShader: SUN_VERTEX, fragmentShader: SUN_FRAGMENT }));
+    const corona = new THREE.Mesh(new THREE.SphereGeometry(1.9, 64, 48), new THREE.ShaderMaterial({ ...ADD, side: THREE.BackSide, uniforms: { uTime: { value: 0 }, uMid: uniforms.uMid }, vertexShader: SUN_VERTEX, fragmentShader: CORONA_FRAGMENT }));
+    body.add(corona);
+    const random = mulberry(seed);
+    for (let i = 0; i < loops; i++) {
+      // the feet of a loop, near the edge of the disc as we see it, so that it stands against the dark
+      const turn = random() * Math.PI * 2;
+      const u = new THREE.Vector3(Math.cos(turn), Math.sin(turn), (random() - 0.45) * 0.9).normalize();
+      const t = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).cross(u).normalize();
+      const span = 0.18 + random() * 0.38, high = 0.07 + random() * random() * 0.34;
+      for (let k = 0; k < 4; k++) {
+        const jitter = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.035);
+        const path = Array.from({ length: 24 }, (_, j) => {
+          const s = j / 23, ang = span * (s - 0.5), up = Math.sin(Math.PI * s);
+          return u.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t, Math.sin(ang)).multiplyScalar(0.99 + high * up * (0.85 + 0.3 * k / 3)).addScaledVector(jitter, up);
+        });
+        body.add(surface(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 64, 0.004 + random() * 0.006, 6), "float n = fbm(vec3(vUv.x * 9.0 - uTime * uRun, vUv.y * 2.0, uRun * 7.0)); float ends = 0.35 + 0.65 * sin(vUv.x * 3.14159); gl_FragColor = vec4(mix(vec3(1.0, 0.18, 0.03), vec3(1.0, 0.7, 0.28), n * n) * pow(n, 2.0) * 3.2 * ends, 1.0);", { uRun: { value: 0.5 + random() * 0.9 } }, SHELL));
+      }
+    }
+    return body;
+  }
 
   // ---------------------------------------------------------------- 1. a kilonova: two neutron stars become one, and gold flies out
 
@@ -194,6 +295,12 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     label: { name: ["Kilonova GW170817", "Kilonova GW170817", "キロノバ GW170817", "Килонова GW170817"], ly: 130000000 },
     legend: [["#7fb4ff", "fast, lighter matter", "schnelle, leichtere Materie", "速くて軽い物質", "бързо, по-леко вещество"], ["#ffb640", "heavy elements: gold, platinum", "schwere Elemente: Gold, Platin", "重い元素:金、白金", "тежки елементи: злато, платина"]],
     place: far(197.45, -23.38, 130e6), angle: [15, 20],
+    captions: [
+      ["Two neutron stars circle each other", "Zwei Neutronensterne umkreisen sich", "2つの中性子星が回り合います", "Две неутронни звезди обикалят една около друга"],
+      ["They merge: gold and platinum fly out", "Sie verschmelzen: Gold und Platin fliegen heraus", "合体し、金と白金が飛び散ります", "Сливат се: злато и платина се разлитат"],
+      ["LIGO on Earth felt space tremble", "LIGO auf der Erde spürte den Raum beben", "地上のLIGOが空間の震えを捉えました", "LIGO на Земята усети трептенето"],
+      ["Telescopes then found the glow", "Teleskope fanden danach das Leuchten", "そして望遠鏡が光を見つけました", "После телескопите намериха светлината"],
+    ],
     make(root) {
       const pair = [0, 1].map((i) => {
         const g = new THREE.Group();
@@ -207,16 +314,73 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
          alpha = (1.0 - back) * uC; sz = 0.045 * (1.0 - back * 0.7);`);
       const waves = surface(new THREE.PlaneGeometry(5, 5), "float r = length(vP.xy); float w = sin(r * 22.0 - uTime * 9.0 + atan(vP.y, vP.x) * 2.0); gl_FragColor = vec4(vec3(0.3, 0.45, 1.0) * pow(max(w, 0.0), 6.0) * exp(-r * 1.3) * smoothstep(0.15, 0.4, r) * uA * 0.75, 1.0);", {}, SHELL);
       waves.rotation.x = -0.9;
-      const ejecta = points(Math.round(26000 * HALF), 11, (i, r) => {
-        const d = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize();
+      // the debris: many fine grains in uneven clumps and fingers, no two the same
+      const clump = mulberry(13);
+      const fingers = Array.from({ length: 70 }, () => ({ d: new THREE.Vector3(clump() * 2 - 1, clump() * 2 - 1, clump() * 2 - 1).normalize(), far: 0.55 + clump() * 0.75, wide: 0.06 + clump() * 0.22 }));
+      const ejecta = points(Math.round(52000 * HALF), 11, (i, r) => {
+        const f = fingers[Math.floor(r() * r() * fingers.length)];
+        const loose = r() < 0.22;
+        const d = loose ? new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize()
+          : f.d.clone().add(new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(f.wide * 2)).normalize();
         const polar = Math.abs(d.y) > 0.62;
-        return { p: d.toArray(), c: polar ? (r() < 0.5 ? "#6aa8ff" : "#b8dcff") : r() < 0.12 ? "#ffd766" : r() < 0.55 ? "#ff5a2a" : "#ffa030", s: 0.03, a: [r(), r(), r(), polar ? 1 : 0] };
-      }, `float go = uA * (0.35 + 0.75 * a.x * a.x + 0.25 * a.w);
-          float n = sin(p.x * 9.0 + a.y) * sin(p.y * 11.0) * sin(p.z * 8.0);
-          p *= go * (1.0 + 0.35 * n); p.y *= 0.8 + 0.5 * a.w;
-          float tw = pow(max(0.0, sin(uTime * 3.0 + a.z * 60.0)), 12.0) * step(0.88, a.y);
-          col = col * (1.0 + 3.0 * tw) + vec3(1.0) * exp(-uA * 5.0);
-          sz = 0.028 + 0.035 * a.z + 0.04 * tw; alpha = uB * (0.35 + 0.65 * a.z);`);
+        const reach = loose ? r() : Math.min(1, f.far * (0.35 + 0.75 * Math.sqrt(r())));
+        return { p: d.toArray(), c: polar ? (r() < 0.5 ? "#6aa8ff" : "#cfe6ff") : r() < 0.1 ? "#fff0b0" : r() < 0.3 ? "#ffd766" : r() < 0.65 ? "#ff5a2a" : "#ffa030", s: 0.015, a: [reach, r(), r() * r(), polar ? 1 : 0] };
+      }, `float go = uA * (0.28 + 0.9 * a.x + 0.22 * a.w);
+          vec3 d = p;
+          p = d * go;
+          float curl = uTime * 0.25 + a.y * 6.2832;
+          p += 0.07 * go * vec3(sin(d.y * 11.0 + curl), sin(d.z * 13.0 - curl), sin(d.x * 12.0 + curl * 0.7));
+          p.y *= 0.8 + 0.5 * a.w;
+          float tw = pow(max(0.0, sin(uTime * 3.0 + a.y * 90.0)), 14.0) * step(0.93, fract(a.y * 17.0));
+          col = col * (1.0 + 3.0 * tw) * (1.25 - 0.5 * a.x) + vec3(1.0) * exp(-uA * 5.0);
+          sz = 0.007 + 0.028 * a.z + 0.03 * tw; alpha = uB * (0.25 + 0.75 * fract(a.y * 7.0));`);
+      // on Earth: the two arms of LIGO, 4 km long, with their lasers; a dome with its telescope; a satellite that saw the gamma flash
+      const tools = new THREE.Group();
+      const ink = (hex, opacity = 1) => new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity });
+      const poly = (list, hex, opacity) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(list.map((p) => new THREE.Vector3(...p))), ink(hex, opacity));
+      const solid = (geometry, hex, edge) => {
+        const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: hex }));
+        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), ink(edge, 0.8)));
+        return mesh;
+      };
+      const ligo = new THREE.Group();
+      const lasers = [];
+      for (const [x, z] of [[1, 0], [0, -1]]) {
+        const tube = solid(new THREE.BoxGeometry(x ? 0.62 : 0.035, 0.03, x ? 0.035 : 0.62), 0x8d93a6, 0xdfe6ff);
+        tube.position.set(x * 0.31, 0, z * 0.31);
+        const hut = solid(new THREE.BoxGeometry(0.075, 0.065, 0.075), 0x6a7088, 0xdfe6ff);
+        hut.position.set(x * 0.64, 0.015, z * 0.64);
+        const laser = glow(0xff4040, 0.1, { power: 1.4 });
+        ligo.add(tube, hut, laser);
+        lasers.push([laser, x, z]);
+      }
+      const corner = solid(new THREE.BoxGeometry(0.13, 0.09, 0.13), 0x7a8098, 0xdfe6ff);
+      ligo.add(corner);
+      ligo.position.set(-0.5, -1.05, 0.55);
+      ligo.rotation.set(0.55, -0.6, 0);
+      const dome = new THREE.Group();
+      const house = solid(new THREE.CylinderGeometry(0.13, 0.14, 0.11, 20), 0x8890a4, 0xe8ecff);
+      const cap = solid(new THREE.SphereGeometry(0.13, 24, 10, 0.35, Math.PI * 2 - 0.7, 0, Math.PI / 2), 0xc6cbda, 0x6a7090);
+      cap.material.side = THREE.DoubleSide;
+      cap.position.y = 0.055;
+      const tube = solid(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 16), 0x3a4060, 0xaab4dd);
+      tube.position.set(0.04, 0.11, 0);
+      tube.rotation.z = -0.55;
+      cap.rotation.y = -0.1;
+      const sight = poly([[0.1, 0.22, 0], [0.5, 0.86, -0.5]], 0x8fd0ff, 0.6);
+      dome.add(house, cap, tube, sight);
+      dome.position.set(0.52, -1.02, 0.5);
+      const probe = new THREE.Group();
+      probe.add(solid(new THREE.BoxGeometry(0.1, 0.12, 0.1), 0xb08a40, 0xffe0a0));
+      for (const s of [1, -1]) {
+        const wing = solid(new THREE.BoxGeometry(0.2, 0.075, 0.008), 0x1c3470, 0x6a90ff);
+        wing.position.x = s * 0.17;
+        probe.add(wing);
+      }
+      probe.position.set(0.62, 0.86, 0.3);
+      probe.rotation.set(0.3, -0.4, -0.35);
+      tools.add(ligo, dome, probe);
+      root.add(tools);
       const jetBody = "float along = vUv.y; float n = fbm(vec3(vUv.x * 18.0, along * 8.0 - uTime * 5.0, 1.0)); float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * pow(max(1.0 - along, 0.0), 1.2) * pow(mu, 1.5) * (0.4 + n) * uA * 1.6, 1.0);";
       const jets = [1, -1].map((s) => {
         const j = surface(new THREE.CylinderGeometry(0.12, 0.015, 1.7, 40, 1, true), jetBody, {}, SHELL);
@@ -230,7 +394,9 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       root.add(trail, waves, ejecta, flash, heart);
       let angle = 0, before = null;
       return (m, t, now) => {
-        const loop = (Math.max(0, t) % 16) / 16, merge = 0.42;
+        // one round of 24 seconds: circling, the merger, the detectors on Earth, the telescopes
+        const c = Math.max(0, t) % 24;
+        const loop = Math.min(c / 20, 1), merge = 0.34;
         const u = Math.min(1, loop / merge);
         const rad = 0.62 * Math.pow(1 - u * 0.97, 0.45);
         angle += (before === null ? 0 : clamp(now - before, 0, 0.1)) * (1.2 + 9 * u * u * u);
@@ -245,15 +411,26 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         set(trail, "uA", angle);
         set(trail, "uB", rad);
         set(trail, "uC", inspiral);
-        set(waves, "uA", (1 - m) * (together ? Math.max(0, 1 - (loop - merge) * 7) : u * u));
-        const after = together ? (loop - merge) / (1 - merge) : 0;
-        const grow = THREE.MathUtils.lerp(Math.pow(after, 0.55) * 1.25, 0.95 + 0.04 * Math.sin(now * 0.6), m);
+        set(waves, "uA", (1 - m) * Math.max(together ? Math.max(0, 1 - (loop - merge) * 7) : u * u, smooth(c, 11, 12.5) * (1 - smooth(c, 16, 17.5)) * 0.7));
+        const after = together ? Math.min(1, (loop - merge) / (1 - merge)) : 0;
+        const grow = THREE.MathUtils.lerp(Math.pow(after, 0.55) * 1.2, 0.95 + 0.04 * Math.sin(now * 0.6), m);
         set(ejecta, "uA", grow);
-        set(ejecta, "uB", THREE.MathUtils.lerp(together ? 1 - smooth(after, 0.82, 1) : 0, 1, m));
-        jets.forEach((j) => set(j, "uA", (1 - m) * (together ? smooth(after, 0, 0.08) * (1 - smooth(after, 0.3, 0.6)) : 0)));
-        set(flash, "uPower", (1 - m) * (together ? Math.exp(-after * 14) * 1.5 : 0));
-        set(heart, "uPower", THREE.MathUtils.lerp(together ? 0.8 * (1 - after) : 0.15 * u, 0.55, m));
-        root.rotation.y = 0.25 * Math.sin(now * 0.13);
+        set(ejecta, "uB", THREE.MathUtils.lerp(together ? 1 - smooth(c, 22.5, 24) : 0, 1, m));
+        jets.forEach((j) => set(j, "uA", (1 - m) * (together ? smooth(after, 0, 0.08) * (1 - smooth(after, 0.25, 0.5)) : 0)));
+        set(flash, "uPower", (1 - m) * (together ? Math.exp(-after * 22) * 0.8 : 0));
+        set(heart, "uPower", THREE.MathUtils.lerp(together ? 0.7 * (1 - after * 0.7) : 0.15 * u, 0.55, m));
+        // the instruments come up when the story reaches the Earth
+        const seen = smooth(c, 11, 12.5) * (1 - smooth(c, 22.5, 24));
+        tools.visible = m < 0.5 && seen > 0.01;
+        tools.position.y = (1 - seen) * -0.9;
+        probe.visible = c > 16.5;
+        sight.visible = c > 17.5;
+        lasers.forEach(([laser, x, z]) => {
+          const go = Math.abs(((now * 0.9 + (x ? 0 : 0.5)) % 2) - 1);
+          laser.position.set(x * go * 0.62, 0.03, z * go * 0.62);
+        });
+        root.rotation.y = 0.22 * Math.sin(now * 0.13);
+        return m > 0.5 ? 1 : stepAt(c, [6.8, 11.5, 17, 24]);
       };
     },
   });
@@ -274,7 +451,7 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       plane.add(inner);
       // the light of the disc behind the hole, bent over and under it
       const arc = surface(new THREE.RingGeometry(0.19, 0.36, 128, 8), "float x = (length(vP.xy) - 0.19) / 0.17, ang = atan(vP.y, vP.x); float n = fbm(vec3(cos(ang + uTime * 0.9) * 4.0, sin(ang + uTime * 0.9) * 4.0, x * 5.0)); gl_FragColor = vec4(mix(vec3(1.0, 0.85, 0.6), vec3(0.8, 0.2, 0.05), x) * pow(max(1.0 - x, 0.0), 1.6) * (0.3 + 1.4 * n) * (0.25 + 0.75 * abs(sin(ang))) * uA * 1.3, 1.0);", {}, SHELL);
-      const star = starSurface({ hot: 0xfff2c0, mid: 0xffa838, cool: 0xc04808, cells: 5, spots: 0.1 });
+      const star = sunBall({ loops: 3, hot: 0xfff2c0, mid: 0xffa838, cool: 0xc04808, cells: 5, spots: 0 });
       const shine = glow(0xffb850, 1.0);
       // the stream: every piece flies on its own spiral, from where the star is torn
       const stream = points(Math.round(14000 * HALF), 23, (i, r) => ({ p: [0, 0, 0], c: r() < 0.5 ? "#ffd58a" : r() < 0.5 ? "#ff8a30" : "#ff5020", s: 0.03, a: [r(), r(), r(), i % 5 < 3 ? 0 : 1] }),
@@ -324,9 +501,14 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     note: ["Artist's picture: the gas is made visible, sizes and distance are not to scale.", "Künstlerische Darstellung: Das Gas ist sichtbar gemacht, Größen und Abstand sind nicht maßstäblich.", "想像図。ガスは見えるように描いてあり、大きさと距離の縮尺は正しくありません。", "Художествено изображение: газът е направен видим, размерите и разстоянието не са в мащаб."],
     label: { name: ["WASP-12 b", "WASP-12 b", "WASP-12 b", "WASP-12 b"], ly: 1400 },
     place: far(97.64, 29.67, 1400), angle: [15, 20],
+    captions: [
+      ["The star pulls the planet into an egg", "Der Stern zieht den Planeten zum Ei", "恒星が惑星を卵形に引きのばします", "Звездата разтегля планетата като яйце"],
+      ["Its gas flows across to the star", "Sein Gas strömt hinüber zum Stern", "惑星のガスが恒星へ流れます", "Газът ѝ тече към звездата"],
+      ["It gathers in a ring and spirals in", "Es sammelt sich im Ring und stürzt hinein", "ガスは輪になり、渦を巻いて落ちます", "Събира се в пръстен и пада навътре"],
+    ],
     make(root) {
       const system = new THREE.Group();
-      const star = starSurface({ hot: 0xfff8e0, mid: 0xffcf60, cool: 0xe07818, cells: 7, spots: 0.1 });
+      const star = sunBall({ loops: 6, hot: 0xfff8e0, mid: 0xffcf60, cool: 0xe07818, cells: 7, spots: 0 });
       star.scale.setScalar(0.46);
       star.position.set(-0.48, 0.12, -0.15);
       const starLight = glow(0xffc060, 2.4, { power: 0.75 });
@@ -359,22 +541,34 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
          float ang = a.y * 6.2832 + u * 9.0;
          q += vec3(cos(ang), sin(ang) * 0.6, sin(ang)) * wide * sqrt(a.z);
          p = q; col = mix(col, vec3(1.0, 0.9, 0.6), u * 0.7);
-         alpha = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.82, 1.0, u)) * 0.75; sz = 0.018 + 0.028 * a.w;`,
-        { uFrom: { value: tip }, uMid: { value: mid }, uTo: { value: star.position.clone() } });
+         float knot = pow(0.5 + 0.5 * sin(u * 38.0 - uTime * 5.0), 6.0);
+         alpha = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.88, 1.0, u)) * (0.45 + 0.9 * knot); sz = 0.015 + 0.024 * a.w + 0.012 * knot;`,
+        { uFrom: { value: tip }, uMid: { value: mid }, uTo: { value: star.position.clone().add(new THREE.Vector3(0.545, -0.117, 0.352)) } });
       gas.material.vertexShader = "uniform vec3 uFrom, uMid, uTo;\n" + gas.material.vertexShader;
+      // the gas that has arrived goes round the star, closer and closer
+      const orbit = points(Math.round(5000 * HALF), 33, (i, r) => ({ p: [0, 0, 0], c: r() < 0.5 ? "#ffb050" : "#ffe0a0", s: 0.02, a: [r(), r(), r(), r()] }),
+        `float u = fract(a.x + uTime * 0.055);
+         float rad = 0.66 - 0.17 * u + (a.y - 0.5) * 0.1 * (0.3 + u);
+         float ang = -0.6 - u * 9.0 - (a.z - 0.5) * 0.25;
+         p = uStar + rad * vec3(cos(ang), sin(ang) * 0.315, -sin(ang) * 0.949);
+         float knot = pow(0.5 + 0.5 * sin(ang * 5.0 + u * 12.0), 4.0);
+         alpha = smoothstep(0.0, 0.05, u) * (1.0 - u * 0.75) * (0.35 + 0.8 * knot); sz = 0.012 + 0.022 * a.w;`,
+        { uStar: { value: star.position.clone() } });
+      orbit.material.vertexShader = "uniform vec3 uStar;\n" + orbit.material.vertexShader;
       // the gas that has gathered round the star
       const around = disc(0.56, 0.95, 0xffb050, 0x70180a);
       around.position.copy(star.position);
       around.rotation.x = -1.25;
-      system.add(star, starLight, planet, gas, around);
+      system.add(star, starLight, planet, gas, orbit, around);
       root.add(system);
       return (m, t, now) => {
         star.material.uniforms.uTime.value = now;
-        set(around, "uShow", 0.5);
+        set(around, "uShow", 0.35);
         body.rotation.x = Math.sin(now * 0.2) * 0.1;
         system.scale.setScalar(1 + 1.0 * m);
         system.position.set(-0.62 * 1.7 * m, 0.14 * 1.7 * m, -0.4 * m);
-        system.rotation.y = 0.18 * Math.sin(now * 0.12);
+        system.rotation.y = 0.3 * Math.sin(now * 0.16);
+        return stepAt(t % 18, [6, 12, 18]);
       };
     },
   });
@@ -386,6 +580,12 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     note: ["Artist's picture: the blue was measured, clouds and glass rain are a model.", "Künstlerische Darstellung: Das Blau ist gemessen, Wolken und Glasregen sind ein Modell.", "想像図。青色は測定されたもので、雲とガラスの雨はモデルです。", "Художествено изображение: синьото е измерено, облаците и стъкленият дъжд са модел."],
     label: { name: ["HD 189733 b", "HD 189733 b", "HD 189733 b", "HD 189733 b"], ly: 63 },
     place: far(300.18, 22.71, 64), angle: [15, 20],
+    captions: [
+      ["A planet as blue as the sea", "Ein Planet, blau wie das Meer", "海のように青い惑星", "Планета, синя като море"],
+      ["But the blue is not water", "Doch das Blau ist kein Wasser", "でも青いのは水ではありません", "Но синьото не е вода"],
+      ["Winds of thousands of km per hour", "Stürme mit Tausenden km/h", "時速数千kmの暴風", "Ветрове с хиляди км/ч"],
+      ["Here it may rain glass, sideways", "Hier regnet es wohl Glas, quer", "ここではガラスの雨が横に降るかもしれません", "Тук може би вали стъкло, настрани"],
+    ],
     make(root) {
       const world = new THREE.Group();
       const body = surface(ball(0.66), `
@@ -405,28 +605,93 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         gl_FragColor = vec4(mix(night, col * (0.55 + 0.75 * mu), lit) + vec3(0.25, 0.55, 1.0) * pow(1.0 - mu, 2.5) * (0.25 + lit), 1.0);`);
       const air = rim(0.705, 0x3a80ff, 0.55);
       // the rain: splinters of glass driven round the planet by the storm, in short streaks
-      const STEPS = 5;
-      const rain = points(Math.round(1700 * HALF) * STEPS, 41, (() => {
-        let own = null;
-        return (i, r) => {
-          if (i % STEPS === 0) own = [r(), r() * 1.7 - 0.85, r(), r()];
-          return { p: [0, 0, 0], c: "#d8ecff", s: 0.02, a: [own[0], own[1], own[2], (i % STEPS) + own[3] * 0.4] };
-        };
-      })(), `float y = a.y; float rad = 0.675 + a.z * 0.06; float cyl = sqrt(max(rad * rad - y * y * rad * rad, 0.0));
-            float ph = a.x * 6.2832 + uTime * (0.55 + 0.5 * a.z) - a.w * 0.022;
-            p = vec3(sin(ph) * cyl, y * rad - a.w * 0.004, cos(ph) * cyl);
-            float glint = pow(max(0.0, sin(uTime * 4.0 + a.x * 90.0)), 8.0);
-            col = col * (0.7 + 2.0 * glint); alpha = (1.0 - a.w / 5.5) * (0.4 + 0.6 * uA); sz = 0.011 + 0.008 * glint + 0.006 * uA;`);
+      const rain = (() => {
+        const random = mulberry(41), count = Math.round(2000 * HALF);
+        const own = new Float32Array(count * 2 * 4), end = new Float32Array(count * 2), at = new Float32Array(count * 2 * 3);
+        for (let i = 0; i < count; i++) {
+          const a = [random(), random() * 1.8 - 0.9, random(), random()];
+          own.set(a, i * 8);
+          own.set(a, i * 8 + 4);
+          end[i * 2 + 1] = 1;
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(at, 3));
+        geometry.setAttribute("own", new THREE.BufferAttribute(own, 4));
+        geometry.setAttribute("end", new THREE.BufferAttribute(end, 1));
+        const lines = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({
+          ...ADD,
+          uniforms: { uTime: { value: 0 }, uA: { value: 0 } },
+          vertexShader: `uniform float uTime, uA; attribute vec4 own; attribute float end; varying float vAlpha; varying vec3 vCol;
+            void main() {
+              vec4 a = own; float y = a.y; float rad = 0.672 + a.z * 0.075; float cyl = sqrt(max(rad * rad - y * y * rad * rad, 0.0));
+              float ph = a.x * 6.2832 + uTime * (0.5 + 0.55 * a.z) - end * (0.035 + 0.06 * a.w);
+              vec3 p = vec3(sin(ph) * cyl, y * rad - end * 0.012 * (0.5 + a.w), cos(ph) * cyl);
+              float glint = pow(max(0.0, sin(uTime * 3.0 + a.w * 90.0)), 10.0);
+              vCol = mix(vec3(0.62, 0.82, 1.0), vec3(1.0), 1.0 - end) * (0.75 + 2.5 * glint);
+              vAlpha = (1.0 - end * 0.95) * (0.3 + 0.7 * uA) * (0.35 + 0.65 * a.w);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            }`,
+          fragmentShader: `varying float vAlpha; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol * vAlpha, 1.0); }`,
+        }));
+        lines.frustumCulled = false;
+        return lines;
+      })();
       world.add(body, air, rain);
+      // the rain close by, as if one flew through it: long streaks and tumbling splinters in front of the planet
+      const near = (() => {
+        const random = mulberry(43), count = Math.round(1100 * HALF);
+        const own = new Float32Array(count * 2 * 4), end = new Float32Array(count * 2), at = new Float32Array(count * 2 * 3);
+        for (let i = 0; i < count; i++) {
+          const v = [random(), random(), random(), random()];
+          own.set(v, i * 8);
+          own.set(v, i * 8 + 4);
+          end[i * 2 + 1] = 1;
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(at, 3));
+        geometry.setAttribute("own", new THREE.BufferAttribute(own, 4));
+        geometry.setAttribute("end", new THREE.BufferAttribute(end, 1));
+        const lines = new THREE.LineSegments(geometry, new THREE.ShaderMaterial({
+          ...ADD,
+          uniforms: { uTime: { value: 0 }, uA: { value: 0 } },
+          vertexShader: `uniform float uTime, uA; attribute vec4 own; attribute float end; varying float vAlpha; varying vec3 vCol;
+            void main() {
+              vec4 a = own; float depth = a.z;
+              float speed = 0.5 + 1.1 * depth;
+              float u = fract(a.x + uTime * speed * 0.55);
+              float gust = sin(uTime * 0.8 + a.y * 6.0) * 0.06;
+              float len = 0.06 + 0.22 * depth * a.w;
+              vec3 p = vec3(mix(2.3, -2.3, u) + end * len, (a.y - 0.5) * 4.4 - u * 0.7 + end * len * 0.16 + gust, -0.2 + depth * 1.7);
+              float glint = pow(max(0.0, sin(uTime * 5.0 + a.w * 90.0 + a.x * 40.0)), 16.0);
+              vCol = vec3(0.6, 0.8, 1.0) + vec3(2.5) * glint;
+              vAlpha = (1.0 - end) * (0.16 + 0.5 * depth) * uA;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            }`,
+          fragmentShader: `varying float vAlpha; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol * vAlpha, 1.0); }`,
+        }));
+        lines.frustumCulled = false;
+        return lines;
+      })();
+      const shards = points(Math.round(500 * HALF), 45, (i, r) => ({ p: [0, 0, 0], c: r() < 0.5 ? "#cfe8ff" : "#ffffff", s: 0.02 + 0.03 * r() * r(), a: [r(), r(), r(), r()] }),
+        `float u = fract(a.x + uTime * (0.2 + 0.45 * a.z));
+         p = vec3(mix(2.3, -2.3, u), (a.y - 0.5) * 4.0 - u * 0.7 + 0.08 * sin(uTime * 3.0 + a.w * 30.0), -0.2 + a.z * 1.7);
+         float flash = pow(max(0.0, sin(uTime * (3.0 + 4.0 * a.w) + a.w * 70.0)), 6.0);
+         alpha = uA * (0.15 + 1.2 * flash); sz *= 0.6 + flash;`);
       world.rotation.z = -0.18;
       const sun = glow(0xffb060, 1.9, { rays: 0.8, power: 0.9 });
       sun.position.set(-1.35, 0.75, -1.2);
-      root.add(world, sun);
+      root.add(world, sun, near, shards);
       return (m, t, now) => {
-        set(rain, "uA", m);
+        const c = t % 20;
+        const storm = Math.max(m, smooth(c, 9, 13) * (1 - smooth(c, 18.5, 20)));
+        set(rain, "uA", storm);
+        set(near, "uA", storm);
+        set(shards, "uA", storm);
+        if (now) rainSound?.(0.3 + 0.7 * storm);
         world.scale.setScalar(1 + 1.15 * m);
         world.position.set(-0.35 * m, -0.25 * m, -0.9 * m);
         world.rotation.x = 0.12 + 0.05 * Math.sin(now * 0.2);
+        return m > 0.5 ? (c % 10 < 5 ? 2 : 3) : stepAt(c, [4, 9, 14, 20]);
       };
     },
   });
@@ -438,8 +703,23 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     note: ["Artist's picture after Cassini: the colours are enhanced.", "Künstlerische Darstellung nach Cassini: Die Farben sind verstärkt.", "カッシーニの観測にもとづく想像図。色は強調してあります。", "Художествено изображение по данни на Касини: цветовете са усилени."],
     label: { name: ["Saturn: the hexagon", "Saturn: das Sechseck", "土星の六角形", "Сатурн: шестоъгълникът"], where: ["at the north pole", "am Nordpol", "北極", "на северния полюс"] },
     place: saturnPlace, angle: [15, 20],
+    captions: [
+      ["Saturn and its rings of ice", "Saturn und seine Ringe aus Eis", "土星と氷の輪", "Сатурн и ледените му пръстени"],
+      ["We fly up to the north pole", "Wir fliegen hinauf zum Nordpol", "北極へ向かいます", "Издигаме се към северния полюс"],
+      ["A storm with six sides", "Ein Sturm mit sechs Ecken", "六角形の嵐", "Буря с шест ъгъла"],
+      ["Wider than two Earths", "Breiter als zwei Erden", "地球2個より大きい", "По-широка от две Земи"],
+    ],
     make(root) {
       const globe = new THREE.Group();
+      const RINGS = `float band(float R, float a, float b) { return smoothstep(a - 0.004, a + 0.004, R) * (1.0 - smoothstep(b - 0.004, b + 0.004, R)); }
+        float dens(float R) {
+          float c = band(R, 1.24, 1.525) * (0.1 + 0.12 * smoothstep(0.55, 0.8, noise(vec3(R * 90.0, 1.0, 2.0))));
+          float b = band(R, 1.525, 1.95) * (0.62 + 0.34 * smoothstep(1.55, 1.72, R) * (0.75 + 0.5 * noise(vec3(R * 55.0, 4.0, 1.0))));
+          float cassini = band(R, 1.95, 2.027) * 0.07;
+          float aa = band(R, 2.027, 2.27) * 0.68 * (1.0 - 0.92 * band(R, 2.208, 2.22)) * (1.0 - 0.8 * band(R, 2.259, 2.264));
+          float f = band(R, 2.322, 2.332) * 0.55;
+          return c + min(b, 0.97) + cassini + aa + f;
+        }`;
       const body = surface(ball(0.62), `
         vec3 d = normalize(vP);
         float colat = acos(clamp(d.y, -1.0, 1.0));
@@ -468,24 +748,62 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         float flow = fbm(vec3(cos(lon - uTime * 0.35) * 14.0, sin(lon - uTime * 0.35) * 14.0, off * 70.0));
         col = mix(col, mix(vec3(0.5, 0.3, 0.14), vec3(1.0, 0.95, 0.75), smoothstep(0.35, 0.65, flow)), jet * 0.95);
         col += vec3(1.0, 0.85, 0.5) * exp(-pow((off - 0.05) * 40.0, 2.0)) * 0.18;
-        vec3 n = normalize(vN), sun = normalize(vec3(-0.5, 0.35, 0.8));
-        float lit = smoothstep(-0.15, 0.85, dot(n, sun));
+        col *= 0.93 + 0.14 * noise(vec3(d.x * 30.0, d.y * 110.0, d.z * 30.0));
+        vec3 n = normalize(vN);
+        float lit = smoothstep(-0.15, 0.85, dot(d, uSun));
         float mu = min(abs(dot(n, normalize(vV))), 1.0);
-        gl_FragColor = vec4(col * (0.08 + 1.05 * lit) * (0.55 + 0.45 * mu) + vec3(0.5, 0.65, 0.85) * pow(1.0 - mu, 4.0) * lit * 0.6, 1.0);`);
-      const rings = surface(new THREE.RingGeometry(0.76, 1.42, 180, 2), `
-        float r = length(vP.xy), x = (r - 0.76) / 0.66;
-        float fine = noise(vec3(r * 190.0, 3.0, 1.0)) * 0.5 + noise(vec3(r * 60.0, 7.0, 2.0)) * 0.5;
-        float a = smoothstep(0.0, 0.08, x) * (1.0 - smoothstep(0.97, 1.0, x)) * (0.25 + 0.75 * smoothstep(0.2, 0.34, x));
-        a *= 1.0 - 0.9 * (smoothstep(0.66, 0.675, x) - smoothstep(0.715, 0.73, x));
-        gl_FragColor = vec4(mix(vec3(0.45, 0.36, 0.26), vec3(0.93, 0.84, 0.66), fine) * (0.55 + 0.5 * fine), a * (0.35 + 0.6 * fine));`, {}, { side: THREE.DoubleSide, transparent: true, depthWrite: false });
+        float shade = 0.0;
+        float t = -vP.y / (abs(uSun.y) < 0.02 ? 0.02 : uSun.y);
+        if (t > 0.0) {
+          float R = length((vP + uSun * t).xz) / 0.62;
+          if (R > 1.24 && R < 2.34) shade = dens(R) * (0.75 + 0.25 * noise(vec3(R * 130.0, 3.0, 1.0)));
+        }
+        gl_FragColor = vec4(col * (0.08 + 1.15 * lit * (1.0 - 0.78 * shade)) * (0.45 + 0.55 * mu) + vec3(0.5, 0.65, 0.85) * pow(1.0 - mu, 4.0) * lit * 0.6, 1.0);`, { uSun: { value: new THREE.Vector3(0, 1, 0) } });
+      body.material.fragmentShader = body.material.fragmentShader.replace("void main()", RINGS + " void main()");
+      const rings = surface(new THREE.RingGeometry(0.76, 1.452, 256, 3), `
+        float r = length(vP.xy), R = r / 0.62, ang = atan(vP.y, vP.x);
+        float px = fwidth(R);
+        // thousands of fine ringlets; the finest fade out where they would be thinner than a pixel
+        float n1 = noise(vec3(R * 55.0, 3.0, 1.0)), n2 = noise(vec3(R * 170.0, 7.0, 2.0)), n3 = noise(vec3(R * 520.0, 9.0, 4.0));
+        float fine = 0.5 + (n1 - 0.5) * 0.9 + (n2 - 0.5) * 0.8 * (1.0 - smoothstep(0.002, 0.006, px)) + (n3 - 0.5) * 0.7 * (1.0 - smoothstep(0.0006, 0.002, px));
+        float grain = noise(vec3(vP.xy * 260.0, 2.0));
+        float a = dens(R) * clamp(0.55 + 0.75 * fine, 0.0, 1.15);
+        vec3 at = vec3(vP.x, 0.0, -vP.y);
+        float b = dot(at, uSun), h = b * b - (dot(at, at) - 0.3844);
+        float shade = b < 0.0 ? smoothstep(-0.015, 0.02, h) : 0.0;
+        vec3 tone = mix(vec3(0.42, 0.31, 0.22), vec3(0.98, 0.88, 0.68), clamp(fine, 0.0, 1.0));
+        tone = mix(tone, vec3(0.34, 0.28, 0.25), 1.0 - smoothstep(1.48, 1.56, R));
+        tone = mix(tone, vec3(0.78, 0.8, 0.86), smoothstep(2.0, 2.12, R));
+        tone = mix(tone, vec3(1.0, 0.93, 0.8), smoothstep(1.6, 1.75, R) * (1.0 - smoothstep(1.85, 1.95, R)) * 0.6);
+        tone = mix(tone, vec3(0.92, 0.95, 1.0), smoothstep(2.31, 2.322, R));
+        float twinkle = pow(max(0.0, sin(uTime * 2.0 + grain * 60.0)), 30.0) * step(0.8, grain);
+        float sheen = 1.0 + 0.3 * pow(abs(cos(ang * 1.0 + 0.7)), 6.0);
+        gl_FragColor = vec4(tone * (0.85 + 0.35 * grain + twinkle * 1.4) * sheen * (1.0 - 0.88 * shade), clamp(a, 0.0, 0.97));`, { uSun: { value: new THREE.Vector3(0, 1, 0) } }, { side: THREE.DoubleSide, transparent: true, depthWrite: false });
+      rings.material.fragmentShader = rings.material.fragmentShader.replace("void main()", RINGS + " void main()");
+      // the single lumps of ice, each on its own way round (inner ones faster)
+      const ice = points(Math.round(14000 * HALF), 35, (i, r) => {
+        const R = i % 5 < 3 ? 1.54 + r() * 0.4 : i % 5 < 4 ? 2.03 + r() * 0.23 : 2.322 + r() * 0.01;
+        return { p: [0, 0, 0], c: r() < 0.5 ? "#fff4dc" : r() < 0.5 ? "#d8e4ff" : "#e8c890", s: 0.006 + 0.008 * r() * r(), a: [r() * 6.2832, R * 0.62, r(), r()] };
+      }, `float ang = a.x + uTime * 0.16 / pow(a.y, 1.5);
+          p = vec3(cos(ang) * a.y, (a.z - 0.5) * 0.008, sin(ang) * a.y);
+          alpha = 0.25 + 0.55 * pow(max(0.0, sin(uTime * 2.5 + a.w * 90.0)), 8.0);`);
+      const sunAt = new THREE.Vector3(-0.93, 0.2, 0.3).normalize(), turn = new THREE.Quaternion();
       rings.rotation.x = -Math.PI / 2;
-      globe.add(body, rings);
+      globe.add(body, rings, ice);
       root.add(globe);
       return (m, t, now) => {
-        globe.rotation.set(0.72 + 0.85 * m, 0.1 * Math.sin(now * 0.15) * (1 - m), -0.16 * (1 - m));
-        globe.scale.setScalar(1 + 0.95 * m);
-        globe.position.set(0, -0.08 * (1 - m), -0.7 * m);
-        set(rings, "uA", m);
+        // one round of 26 seconds: the whole planet with its rings, then up to the pole, and there it stays for a while
+        const c = t % 26;
+        const up = Math.max(m, smooth(c, 7, 13) * (1 - smooth(c, 23, 26)));
+        globe.rotation.set(0.38 + 1.19 * up, 0, -0.3 * (1 - up));
+        globe.rotation.y = 0.35 * Math.sin(now * 0.12) * (1 - up);
+        globe.scale.setScalar(1 + 0.95 * up);
+        globe.position.set(0, -0.06 * (1 - up), -0.7 * up);
+        set(rings, "uA", up);
+        turn.copy(globe.quaternion).invert();
+        body.material.uniforms.uSun.value.copy(sunAt).applyQuaternion(turn);
+        rings.material.uniforms.uSun.value.copy(body.material.uniforms.uSun.value);
+        return m > 0.5 ? (c % 12 < 6 ? 2 : 3) : stepAt(c, [7, 13, 19, 26]);
       };
     },
   });
@@ -500,8 +818,21 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     make(root) {
       const flat = new THREE.Group();
       flat.rotation.set(0.82, 0, -0.14);
-      const ring = surface(new THREE.TorusGeometry(0.72, 0.035, 20, 200), "float ang = atan(vP.y, vP.x); float n = fbm(vec3(cos(ang) * 6.0, sin(ang) * 6.0, vP.z * 30.0 + uTime * 0.1)); float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); gl_FragColor = vec4(mix(vec3(0.5, 0.12, 0.08), vec3(1.0, 0.55, 0.3), n) * (0.25 + n) * mu * 1.2, 1.0);", {}, ADD);
-      flat.add(ring);
+      const ring = surface(new THREE.TorusGeometry(0.72, 0.035, 20, 200), "float ang = atan(vP.y, vP.x); float n = fbm(vec3(cos(ang) * 9.0, sin(ang) * 9.0, vP.z * 30.0 + uTime * 0.1)); float g = noise(vec3(vP.xy * 70.0, vP.z * 70.0)); float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); gl_FragColor = vec4(mix(vec3(0.5, 0.1, 0.07), vec3(1.0, 0.6, 0.3), smoothstep(0.35, 0.7, n)) * (0.1 + 2.2 * n * n) * (0.4 + g) * mu * 1.2, 1.0);", {}, ADD);
+      flat.add(ring, points(Math.round(3500 * HALF), 52, (i, r) => {
+        const a = r() * 6.2832, d = 0.72 + (r() + r() + r() - 1.5) * 0.07;
+        return { p: [Math.cos(a) * d, Math.sin(a) * d, (r() - 0.5) * 0.05], c: r() < 0.6 ? "#ffb070" : r() < 0.6 ? "#ff6080" : "#fff0c8", s: 0.012 + r() * r() * 0.03 };
+      }, "alpha = 0.25 + 0.4 * a.y;"));
+      // the wreck of the star: two ragged clouds of glowing gas, torn into threads
+      const wreck = [1, -1].map((side) => {
+        const w = surface(ball(0.15), "vec3 d = normalize(vP); vec3 q = d * 4.0 + uB; float n = fbm(q + vec3(fbm(q + 3.0), fbm(q + 7.0), fbm(q + 11.0)) * 2.0 - uTime * 0.05); float thread = pow(clamp(1.0 - abs(n - 0.5) * 5.0, 0.0, 1.0), 2.0); float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); vec3 c = mix(vec3(0.45, 0.2, 1.0), vec3(1.0, 0.3, 0.5), smoothstep(0.4, 0.65, n)); gl_FragColor = vec4((c * (thread * 0.26 + 0.015) + vec3(1.0, 0.85, 0.9) * pow(thread, 4.0) * 0.08) * smoothstep(0.0, 0.5, mu), 1.0);", {}, SHELL, "p *= 1.0 + 0.7 * (fbm(position * 14.0) - 0.5);");
+        set(w, "uB", side * 2.0);
+        w.position.set(side * 0.04, side * 0.11, 0);
+        w.scale.set(1, 1.15, 1);
+        w.userData.side = side;
+        root.add(w);
+        return w;
+      });
       const spots = [];
       const random = mulberry(51);
       for (let i = 0; i < 26; i++) {
@@ -523,9 +854,9 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         const k = Math.cbrt(r());
         const lobe = i % 2 ? 1 : -1;
         return { p: [d.x * 0.13 * k + lobe * 0.035, d.y * 0.11 * k + lobe * 0.12 * k, d.z * 0.1 * k], c: r() < 0.45 ? "#8a5cff" : r() < 0.6 ? "#ff5a8a" : "#6ab0ff", s: 0.02 };
-      }, "p *= uA * (1.0 + 0.08 * sin(uTime * 0.7 + a.x * 20.0)); sz = 0.02 + 0.03 * a.y; alpha = 0.3 + 0.45 * a.z;");
+      }, "p *= uA * (1.0 + 0.08 * sin(uTime * 0.7 + a.x * 20.0)); sz = 0.02 + 0.03 * a.y; alpha = (0.04 + 0.1 * a.z) * smoothstep(1.0, 1.6, uA) + (0.18 + 0.3 * a.z) * (1.0 - smoothstep(1.0, 1.6, uA)) * 0.35;");
       const shock = rim(1, 0x7ab8ff, 1);
-      const heart = glow(0xbfe0ff, 0.45);
+      const heart = glow(0xbfe0ff, 0.22);
       const flash = glow(0xfff4e0, 3.8, { rays: 1 });
       root.add(flat, debris, shock, heart, flash);
       return (m, t, now) => {
@@ -534,6 +865,13 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         const boom = m > 0.5;
         const k = boom ? Math.pow(loop, 0.6) : 1;
         debris.material.uniforms.uA.value = boom ? 0.2 + 2.4 * k : 1.35;
+        for (const w of wreck) {
+          const size = boom ? 0.15 + 2 * k : 1;
+          w.scale.set(size, size * 1.15, size);
+          w.position.set(w.userData.side * 0.04 * size, w.userData.side * 0.11 * size, 0);
+          w.visible = !boom || loop < 0.62;
+          w.rotation.y = now * 0.1;
+        }
         shock.scale.setScalar(boom ? 0.05 + 0.68 * smooth(loop, 0, 0.75) : 0.63 + 0.025 * Math.sin(now * 0.8));
         set(shock, "uStrength", boom ? 1.2 * (1 - smooth(loop, 0.55, 0.8)) : 0.14);
         set(flash, "uPower", boom ? Math.exp(-loop * 11) * 1.6 : 0);
@@ -553,22 +891,42 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     note: ["Artist's picture after Hubble: colours enhanced.", "Künstlerische Darstellung nach Hubble: Farben verstärkt.", "ハッブルの観測にもとづく想像図。色は強調してあります。", "Художествено изображение по Хъбъл: цветовете са усилени."],
     label: { name: ["Eta Carinae", "Eta Carinae", "りゅうこつ座η星", "Ета от Кил"], ly: 7500 },
     place: far(161.26, -59.68, 7500), angle: [15, 20],
+    captions: [
+      ["A giant star, very restless", "Ein riesiger, unruhiger Stern", "不安定な巨大な星", "Огромна, неспокойна звезда"],
+      ["Around 1840 it erupts", "Um 1840 bricht er aus", "1840年ごろ、大噴火", "Около 1840 г. избухва"],
+      ["Gas shoots out to two sides", "Gas schießt nach zwei Seiten", "ガスが2方向に噴き出します", "Газът изригва на две страни"],
+      ["Today: two huge bubbles", "Heute: zwei riesige Blasen", "今は2つの巨大な泡", "Днес: два огромни мехура"],
+    ],
     make(root) {
       const body = new THREE.Group();
       body.rotation.set(0.35, 0, 0.75);
-      const lumps = "float k = 1.0 + 0.22 * (fbm(position * 7.0) - 0.5) + 0.09 * (noise(position * 24.0) - 0.5); p *= k;";
+      const lumps = "float k = 1.0 + 0.2 * (fbm(position * 7.0) - 0.5) + 0.13 * abs(noise(position * 17.0) - 0.5) + 0.05 * noise(position * 41.0); p *= k;";
       const lobes = [1, -1].map((s) => {
         const lobe = surface(ball(0.48), `
           vec3 d = normalize(vP);
-          float n = fbm(d * 5.0 + uB * 3.0), f = fbm(d * 17.0 + uB);
+          vec3 warp = vec3(fbm(d * 3.0 + uB * 3.0), fbm(d * 3.0 + 4.7), fbm(d * 3.0 + 9.3)) - 0.5;
+          float n = fbm(d * 6.0 + warp * 2.4 + uB * 3.0);
+          float fine = noise(d * 34.0 + warp * 6.0);
+          float puff = 1.0 - abs(noise(d * 12.0 + warp * 3.0) - 0.5) * 2.0;
           float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0);
-          vec3 col = mix(vec3(0.2, 0.06, 0.05), vec3(0.85, 0.5, 0.3), smoothstep(0.32, 0.62, n));
-          col = mix(col, vec3(1.0, 0.92, 0.8), smoothstep(0.58, 0.78, f) * 0.8);
-          float vein = 1.0 - abs(noise(d * 13.0 + n * 3.0) - 0.5) * 2.0;
-          col *= 0.55 + 0.45 * smoothstep(0.55, 0.95, 1.0 - pow(vein, 6.0) * 0.6);
-          float cap = smoothstep(0.55, 0.95, d.y * uSide);
-          col = mix(col, vec3(0.55, 0.7, 1.0) * (0.4 + f), cap * 0.45);
-          gl_FragColor = vec4(col * (0.45 + 0.75 * mu) + vec3(1.0, 0.55, 0.3) * pow(1.0 - mu, 3.0) * 0.5, 0.93);`, { uSide: { value: s } }, { transparent: true }, lumps);
+          vec3 col = mix(vec3(0.07, 0.012, 0.015), vec3(0.62, 0.2, 0.09), smoothstep(0.3, 0.52, n));
+          col = mix(col, vec3(1.0, 0.66, 0.36), smoothstep(0.5, 0.68, n));
+          col += vec3(1.0, 0.93, 0.82) * pow(smoothstep(0.55, 0.9, n + puff * 0.18 - 0.05), 2.0) * 0.7;
+          col *= 0.7 + 0.6 * fine;
+          col *= 1.0 - 0.55 * smoothstep(0.82, 1.0, puff) * (1.0 - n);
+          float waist = smoothstep(0.35, -0.95, d.y * uSide);
+          col += vec3(1.0, 0.5, 0.18) * waist * (0.35 + 0.9 * n);
+          float cap = smoothstep(0.45, 0.98, d.y * uSide);
+          col = mix(col, vec3(0.45, 0.62, 1.0) * (0.25 + 1.2 * n * n), cap * 0.55);
+          float limb = pow(1.0 - mu, 2.2);
+          gl_FragColor = vec4(col * (0.4 + 0.7 * mu) + vec3(1.0, 0.45, 0.25) * limb * (0.4 + n), 0.95 - 0.35 * limb);`, { uSide: { value: s } }, { transparent: true }, lumps);
+        const veil = surface(ball(0.535), `
+          vec3 d = normalize(vP);
+          float n = fbm(d * 8.0 + uB * 5.0 + vec3(0.0, uTime * 0.04, 0.0));
+          float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0);
+          float edge = pow(1.0 - mu, 1.4) * smoothstep(0.0, 0.3, mu);
+          gl_FragColor = vec4(mix(vec3(1.0, 0.35, 0.2), vec3(0.4, 0.55, 1.0), smoothstep(0.2, 0.9, d.y * uSide)) * edge * smoothstep(0.42, 0.75, n) * 1.7, 1.0);`, { uSide: { value: s } }, ADD, lumps);
+        lobe.add(veil);
         lobe.scale.set(0.86, 1.18, 0.86);
         lobe.userData.side = s;
         body.add(lobe);
@@ -581,21 +939,34 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       }, "p *= uA; sz = 0.012 + 0.025 * a.y; alpha = uB * (0.2 + 0.5 * a.z) * (0.8 + 0.2 * sin(uTime * 1.5 + a.x * 30.0));");
       const star = glow(0xfff0d0, 1.0, { rays: 0.9 });
       const flash = glow(0xffd8a0, 3.6, { rays: 0.6 });
-      body.add(skirt);
+      // gas streaming out of the star along its axis while it erupts
+      const spray = points(Math.round(7000 * HALF), 63, (i, r) => ({ p: [0, 0, 0], c: r() < 0.55 ? "#ffb060" : r() < 0.7 ? "#ff6a50" : "#ffe8c0", s: 0.02, a: [r(), r() * 6.2832, Math.sqrt(r()), r()] }),
+        `float u = fract(a.x + uTime * (0.1 + 0.07 * a.w)); float side = a.w < 0.5 ? -1.0 : 1.0;
+         float wide = sin(min(u * 1.15, 1.0) * 3.14159) * 0.45 * a.z + u * 0.08;
+         p = vec3(cos(a.y) * wide, side * u * 1.1, sin(a.y) * wide) * max(uA, 0.05);
+         alpha = uB * (1.0 - u) * 0.9; sz = 0.012 + 0.03 * a.w * a.w;`);
+      body.add(skirt, spray);
       root.add(body, star, flash);
       return (m, t, now) => {
-        const loop = (now % 10) / 10;
-        const k = m > 0.5 ? Math.max(0.06, Math.pow(smooth(loop, 0.04, 0.8), 0.6)) : 1;
+        // one slow round: the star, the outburst, the bubbles growing, the sight of today
+        const c = t % 28;
+        const out = smooth(c, 5, 19);
+        const size = 0.07 + 0.93 * Math.pow(out, 0.75);
         for (const lobe of lobes) {
-          lobe.scale.set(0.86 * k, 1.18 * k, 0.86 * k);
-          lobe.position.y = lobe.userData.side * 0.5 * k;
+          lobe.visible = c > 5;
+          lobe.scale.set(0.86 * size, 1.18 * size, 0.86 * size);
+          lobe.position.y = lobe.userData.side * 0.5 * size;
           set(lobe, "uB", lobe.userData.side);
+          set(lobe.children[0], "uB", lobe.userData.side);
         }
-        set(skirt, "uA", k);
-        set(skirt, "uB", 1);
-        set(flash, "uPower", m > 0.5 ? Math.exp(-loop * 9) * 1.5 : 0);
-        set(star, "uPower", 0.8 + 0.15 * Math.sin(now * 3.1));
-        body.rotation.y = now * 0.12;
+        set(skirt, "uA", size);
+        set(skirt, "uB", smooth(c, 7, 12));
+        set(spray, "uA", size);
+        set(spray, "uB", smooth(c, 4.5, 6) * (1 - 0.85 * smooth(c, 16, 21)));
+        set(flash, "uPower", c > 4.8 ? Math.exp(-(c - 4.8) * 1.3) * 1.6 : 0);
+        set(star, "uPower", 0.9 + 0.2 * Math.sin(now * (c < 5 ? 9 : 3.1)) + (c < 5 ? 0.4 * smooth(c, 3, 5) : 0));
+        body.rotation.y = t * 0.16;
+        return stepAt(c, [4.8, 9, 18, 28]);
       };
     },
   });
@@ -608,9 +979,16 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     label: { name: ["Bullet Cluster", "Bullet-Cluster", "弾丸銀河団", "Куп Куршум"], ly: 3800000000 },
     legend: [["#ff5c8a", "hot gas (X-rays)", "heißes Gas (Röntgenlicht)", "高温ガス(X線)", "горещ газ (рентген)"], ["#4a86ff", "most of the mass: dark matter", "die meiste Masse: Dunkle Materie", "質量の大部分:暗黒物質", "повечето маса: тъмна материя"], ["#ffe2a8", "galaxies", "Galaxien", "銀河", "галактики"]],
     place: far(104.62, -55.95, 3.8e9), angle: [15, 21],
+    captions: [
+      ["Two galaxy clusters race towards each other", "Zwei Galaxienhaufen rasen aufeinander zu", "2つの銀河団が突進します", "Два галактични купа летят един към друг"],
+      ["They fly right through each other", "Sie fliegen mitten durcheinander", "互いをすり抜けます", "Преминават един през друг"],
+      ["The hot gas (pink) gets stuck", "Das heiße Gas (rosa) bleibt stecken", "高温ガス(ピンク)は止まります", "Горещият газ (розово) засяда"],
+      ["Most of the mass (blue) flies on: dark matter", "Die meiste Masse (blau) fliegt weiter: Dunkle Materie", "質量の大部分(青)は進み続ける:暗黒物質", "Повечето маса (синьо) продължава: тъмна материя"],
+      ["Blue = invisible mass. Pink = visible gas", "Blau = unsichtbare Masse. Rosa = sichtbares Gas", "青=見えない質量。ピンク=見えるガス", "Синьо = невидима маса. Розово = видим газ"],
+    ],
     make(root) {
       const gauss = (r) => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r());
-      const cloud = (n, seed, colors, spread, sz) => points(Math.round(n * HALF), seed, (i, r) => ({ p: [gauss(r) * spread, gauss(r) * spread, gauss(r) * spread], c: colors[i % colors.length], s: sz }), "sz = scale * (0.6 + a.x); alpha = uA * (0.12 + 0.22 * a.y);");
+      const cloud = (n, seed, colors, spread, sz) => points(Math.round(n * HALF), seed, (i, r) => ({ p: [gauss(r) * spread, gauss(r) * spread, gauss(r) * spread], c: colors[i % colors.length], s: sz }), "sz = scale * (0.6 + a.x); alpha = uA * (0.08 + 0.15 * a.y);");
       const sides = [-1, 1].map((s, i) => {
         const big = s < 0 ? 1.25 : 0.85;
         const dark = cloud(2600, 71 + i, ["#2a5cff", "#3c82ff", "#2040d0"], 0.14 * big, 0.11);
@@ -618,16 +996,28 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         const gas = points(Math.round(6000 * HALF), 75 + i, (k, r) => {
           const x = gauss(r), y = gauss(r), z = gauss(r);
           return { p: [x * 0.09 * big, y * 0.12 * big, z * 0.09 * big], c: k % 3 === 0 ? "#ff9a7a" : k % 3 === 1 ? "#ff3c78" : "#d83cb0", s: 0.05, a: [r(), r(), r(), 0] };
-        }, "float bow = uB * uC; p.x -= uC * bow * p.y * p.y * 14.0; p.x += uC * uB * (a.z - 0.75) * 0.14 * step(0.5, a.z); sz = 0.025 + 0.05 * a.x; alpha = uA * (0.07 + 0.16 * a.y);");
-        const galaxies = points(i ? 45 : 80, 79 + i, (k, r) => ({ p: [gauss(r) * 0.13 * big, gauss(r) * 0.13 * big, gauss(r) * 0.13 * big], c: k % 4 === 0 ? "#cfe0ff" : "#ffe2a8", s: 0.035 + r() * 0.04 }), "sz = scale * 1.3; alpha = 1.0;");
-        root.add(dark, gas, galaxies);
-        return { s, dark, gas, galaxies };
+        }, "float bow = uB * uC; p.x -= uC * bow * p.y * p.y * 14.0; p.x += uC * uB * (a.z - 0.75) * 0.14 * step(0.5, a.z); sz = 0.025 + 0.05 * a.x; alpha = uA * (0.035 + 0.085 * a.y);");
+        const galaxies = new THREE.Group();
+        const rn = mulberry(79 + i);
+        for (let k = 0; k < (i ? 18 : 30); k++) {
+          const g = surface(new THREE.PlaneGeometry(1, 1), "vec2 q = vUv * 2.0 - 1.0; float r = length(q * vec2(1.0, 2.4)); float a = atan(q.y * 2.4, q.x); float arm = 0.6 + 0.4 * sin(a * 2.0 - r * 7.0 + uB); float light = exp(-r * r * 14.0) * 1.3 + exp(-r * 3.2) * arm * 0.55; gl_FragColor = vec4(mix(uTone, vec3(1.0), exp(-r * r * 20.0)) * light * (1.0 - smoothstep(0.7, 1.0, length(q))), 1.0);", { uTone: { value: new THREE.Color(k % 4 === 0 ? "#a8c8ff" : "#ffd090") } }, SHELL);
+          g.position.set(gauss(rn) * 0.13 * big, gauss(rn) * 0.13 * big, gauss(rn) * 0.1 * big);
+          g.rotation.set((rn() - 0.5) * 1.6, (rn() - 0.5) * 1.6, rn() * 6.2832);
+          g.scale.setScalar((k < 2 ? 0.3 : 0.085 + rn() * rn() * 0.13) * big);
+          set(g, "uB", rn() * 6.2832);
+          galaxies.add(g);
+        }
+        const halo = surface(ball(0.3 * big), "float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); gl_FragColor = vec4(vec3(0.12, 0.3, 1.0) * pow(mu, 3.0) * uA * 0.22, 1.0);", {}, ADD);
+        dark.add(halo);
+        const bow = surface(new THREE.SphereGeometry(0.24, 64, 32, 0, 6.2832, 0, 1.15), "float x = 1.0 - vUv.y; float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); float n = fbm(normalize(vP) * 6.0 + uTime * 0.2); gl_FragColor = vec4(mix(vec3(1.0, 0.3, 0.6), vec3(1.0, 0.85, 0.9), pow(1.0 - mu, 2.0)) * (pow(1.0 - mu, 2.5) * 0.8) * (1.0 - smoothstep(0.0, 1.0, x)) * (0.3 + n) * uA, 1.0);", {}, SHELL);
+        bow.rotation.z = s < 0 ? -Math.PI / 2 : Math.PI / 2;
+        root.add(dark, gas, galaxies, bow);
+        return { s, dark, gas, galaxies, bow, halo };
       });
       const shock = glow(0xff7ab0, 1.4);
       root.add(shock);
       return (m, t, now) => {
-        const loop = m > 0.5 ? 1 : (Math.max(0, t) % 14) / 11;
-        const u = Math.min(1, loop);
+        const u = m > 0.5 ? 1 : Math.min(1, (t % 24) / 17);
         const hit = smooth(u, 0.32, 0.55);
         for (const c of sides) {
           // where the galaxies (and the dark matter) are: from their own side straight through to the other
@@ -640,10 +1030,14 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
           set(c.gas, "uA", 1);
           set(c.gas, "uB", hit);
           c.gas.material.uniforms.uC.value = -c.s;
+          set(c.halo, "uA", c.dark.material.uniforms.uA.value);
+          c.bow.position.x = c.gas.position.x - c.s * 0.03;
+          set(c.bow, "uA", hit * (c.s < 0 ? 0.55 : 1));
         }
-        set(shock, "uPower", (1 - m) * Math.exp(-Math.pow((u - 0.45) * 9, 2)) * 0.5);
+        set(shock, "uPower", (1 - m) * Math.exp(-Math.pow((u - 0.45) * 9, 2)) * 0.22);
         root.rotation.y = 0.25 * Math.sin(now * 0.15);
         root.scale.setScalar(1 + 0.12 * m);
+        return m > 0.5 ? 4 : stepAt(u, [0.3, 0.5, 0.75, 2]);
       };
     },
   });
@@ -656,6 +1050,12 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     label: { name: ["Fermi bubbles", "Fermi-Blasen", "フェルミ・バブル", "Мехурите на Ферми"], ly: 26000 },
     legend: [["#d45cff", "gamma-ray bubbles, each 25,000 light years high", "Gammablasen, je 25.000 Lichtjahre hoch", "ガンマ線の泡(高さ各25,000光年)", "гама мехури, всеки висок 25 000 св.г."], ["#5be3a0", "we are about here", "ungefähr hier sind wir", "私たちはこのあたり", "ние сме приблизително тук"]],
     place: far(266.42, -29.01, 26000), angle: [15, 21],
+    captions: [
+      ["Our Milky Way", "Unsere Milchstraße", "私たちの天の川", "Нашият Млечен път"],
+      ["Something violent happens in the centre", "Im Zentrum passiert etwas Gewaltiges", "中心で激しい出来事が起こります", "В центъра става нещо мощно"],
+      ["Two bubbles grow out of it", "Zwei Blasen wachsen heraus", "2つの泡がふくらみます", "От него растат два мехура"],
+      ["Today each is 25,000 light years high", "Heute ist jede 25.000 Lichtjahre hoch", "今の高さはそれぞれ2万5千光年", "Днес всеки е висок 25 000 св.г."],
+    ],
     make(root) {
       const galaxy = points(Math.round(30000 * HALF), 83, (i, r) => {
         const bulge = i % 6 === 0;
@@ -667,31 +1067,59 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       const bubbles = [1, -1].map((s) => {
         const b = surface(ball(0.47), `
           vec3 d = normalize(vP);
-          float n = fbm(d * 3.5 + vec3(0.0, -uTime * 0.18 * uSide, uSide * 4.0));
+          vec3 flow = vec3(0.0, -uTime * 0.12 * uSide, uSide * 4.0);
+          vec3 warp = vec3(fbm(d * 2.5 + flow), fbm(d * 2.5 + 5.1), fbm(d * 2.5 + 8.7)) - 0.5;
+          float n = fbm(d * 4.0 + warp * 2.5 + flow);
+          float thread = pow(clamp(1.0 - abs(fbm(d * 7.0 + warp * 3.0 + flow) - 0.5) * 6.0, 0.0, 1.0), 3.0);
           float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0);
-          float edge = pow(1.0 - mu, 1.3) * smoothstep(0.0, 0.25, mu);
+          float edge = pow(1.0 - mu, 2.0) * smoothstep(0.0, 0.2, mu);
           float ring = pow(max(0.0, sin(length(vP - vec3(0.0, -0.47 * uSide, 0.0)) * 18.0 - uTime * 5.0)), 4.0) * uA;
-          vec3 col = mix(vec3(0.35, 0.08, 0.85), vec3(1.0, 0.3, 0.85), n);
-          gl_FragColor = vec4(col * (edge * 1.5 + 0.16 + pow(n, 3.0) * 0.9 + ring * 0.7) * 0.85, 1.0);`, { uSide: { value: s } }, ADD, "p *= 1.0 + 0.1 * (fbm(position * 5.0) - 0.5);");
+          float tip = smoothstep(0.2, 1.0, d.y * uSide);
+          vec3 col = mix(vec3(0.95, 0.2, 0.75), vec3(0.3, 0.2, 1.0), tip);
+          vec3 light = col * (edge * 2.3 + 0.05 + pow(n, 3.0) * 0.7 + thread * 0.55 + ring * 0.7) + vec3(0.6, 0.8, 1.0) * edge * edge * 1.6;
+          gl_FragColor = vec4(light * 0.85, 1.0);`, { uSide: { value: s } }, ADD, "p *= 1.0 + 0.13 * (fbm(position * 5.0) - 0.5);");
+        const photons = points(Math.round(2600 * HALF), 85 + s, (i, r) => ({ p: [0, 0, 0], c: r() < 0.5 ? "#ff8ae8" : "#b8a0ff", s: 0.018, a: [r(), r() * 6.2832, Math.sqrt(r()), r()] }),
+          `float u = fract(a.x + uTime * (0.05 + 0.06 * a.w)); float y = (u * 2.0 - 1.0) * 0.47;
+           float wide = sqrt(max(0.0, 0.2209 - y * y)) * a.z * 0.92;
+           p = vec3(cos(a.y) * wide, y * uB, sin(a.y) * wide);
+           alpha = sin(u * 3.14159) * 0.55; sz = 0.01 + 0.022 * a.w * a.w;`, { uB: { value: s } });
+        const inner = new THREE.Mesh(b.geometry, b.material); // a second skin inside gives the bubble its depth
+        inner.scale.setScalar(0.66);
+        inner.rotation.y = 2;
+        b.add(photons, inner);
+        b.userData.inner = inner;
         b.userData.side = s;
         root.add(b);
         return b;
       });
+      // the glow of the disc itself, with its spiral arms
+      const haze = surface(new THREE.CircleGeometry(1.15, 96), "float r = length(vP.xy), a = atan(vP.y, vP.x); float arm = 0.5 + 0.5 * sin(a * 4.0 - log(r + 0.12) * 10.4 + uTime * 0.2); float n = fbm(vec3(vP.xy * 7.0, 1.0)); vec3 c = mix(vec3(1.0, 0.82, 0.55), vec3(0.35, 0.5, 1.0), smoothstep(0.1, 0.6, r)); gl_FragColor = vec4(c * exp(-r * 2.6) * (0.15 + 0.85 * arm * arm) * (0.4 + n) * 0.75 * (1.0 - smoothstep(0.9, 1.15, r)), 1.0);", {}, SHELL);
+      haze.rotation.x = -Math.PI / 2;
+      root.add(haze);
       const core = glow(0xfff0d0, 0.8, { rays: 0.5 });
       const sun = glow(0x5be3a0, 0.16);
-      root.add(galaxy, core, sun);
+      // the beams from the centre when it all begins
+      const beams = points(Math.round(3000 * HALF), 87, (i, r) => ({ p: [0, 0, 0], c: r() < 0.5 ? "#d8c0ff" : "#ff9ae0", s: 0.02, a: [r(), r() * 6.2832, r(), r()] }),
+        `float u = fract(a.x + uTime * (0.35 + 0.2 * a.w)); float side = a.w < 0.5 ? -1.0 : 1.0; float wide = a.z * (0.012 + u * 0.09);
+         p = vec3(cos(a.y) * wide, side * u * 1.15, sin(a.y) * wide); alpha = uA * (1.0 - u); sz = 0.014 + 0.02 * a.w;`);
+      root.add(galaxy, core, sun, beams);
       return (m, t, now) => {
-        const loop = (now % 7) / 7;
-        const k = m > 0.5 ? 0.12 + 0.88 * Math.pow(smooth(loop, 0, 0.75), 0.55) : 1;
+        const c = (t + 4.6 * m) % 26;
+        const size = 0.05 + 0.95 * Math.pow(smooth(c, 7, 17), 0.7);
         for (const b of bubbles) {
-          b.scale.set(0.9 * k, 1.28 * k, 0.9 * k);
-          b.position.y = b.userData.side * 0.6 * k;
-          set(b, "uA", m);
+          b.visible = c > 7;
+          b.scale.set(0.9 * size, 1.28 * size, 0.9 * size);
+          b.position.y = b.userData.side * 0.6 * size;
+          b.userData.inner.rotation.y = -now * 0.35;
+          set(b, "uA", smooth(c, 16, 18));
         }
         const ang = now * 0.05 + 1.9;
         sun.position.set(Math.cos(ang) * 0.62, 0, Math.sin(ang) * 0.62);
-        set(core, "uPower", 0.9 + (m > 0.5 ? Math.exp(-loop * 8) : 0));
-        root.rotation.set(0.2, 0, -0.08);
+        set(beams, "uA", smooth(c, 4, 5) * (1 - smooth(c, 10, 14)));
+        set(core, "uPower", 0.9 + (c > 4.5 ? 1.4 * Math.exp(-(c - 4.5) * 0.7) : 0));
+        // turned all the way round and tipped: one sees that the disc is flat and the bubbles are round
+        root.rotation.set(0.3 + 0.22 * Math.sin(t * 0.35), t * 0.22, -0.08);
+        return stepAt(c, [4.5, 7.5, 16, 26]);
       };
     },
   });
@@ -703,6 +1131,12 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
     note: ["Artist's picture: a real neutron star is only about 20 km across.", "Künstlerische Darstellung: Ein echter Neutronenstern ist nur etwa 20 km groß.", "想像図。実際の中性子星の直径は約20 kmしかありません。", "Художествено изображение: истинската неутронна звезда е широка само около 20 км."],
     label: { name: ["Magnetar SGR 1806-20", "Magnetar SGR 1806-20", "マグネター SGR 1806-20", "Магнетар SGR 1806-20"], ly: 45000 },
     place: far(272.16, -20.41, 45000), angle: [15, 20],
+    captions: [
+      ["A dead star, only 20 km wide", "Ein toter Stern, nur 20 km groß", "直径わずか20 kmの星の残骸", "Мъртва звезда, широка само 20 км"],
+      ["The strongest magnets in the universe", "Die stärksten Magnete im Weltall", "宇宙最強の磁石", "Най-силните магнити във Вселената"],
+      ["The twisted field cracks the crust", "Das verdrehte Feld sprengt die Kruste", "ねじれた磁場が地殻を割ります", "Усуканото поле разкъсва кората"],
+      ["27 December 2004: its flash reached Earth", "27.12.2004: Sein Blitz erreicht die Erde", "2004年12月27日、閃光が地球に到達", "27.12.2004 г.: проблясъкът стига Земята"],
+    ],
     make(root) {
       const star = new THREE.Group();
       const body = surface(ball(0.2), `
@@ -717,22 +1151,41 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
       // the field: closed loops from pole to pole, twisted, with light running along them
       const field = new THREE.Group();
       const random = mulberry(91);
-      for (let shell = 0; shell < 3; shell++) {
-        const reach = [0.45, 0.72, 1.05][shell], n = [7, 9, 8][shell];
+      for (let shell = 0; shell < 4; shell++) {
+        const reach = [0.36, 0.55, 0.82, 1.12][shell], n = [14, 18, 18, 14][shell];
         for (let i = 0; i < n; i++) {
-          const phi = (i / n) * Math.PI * 2 + shell * 0.4 + (random() - 0.5) * 0.3;
+          const phi = (i / n) * Math.PI * 2 + shell * 0.4 + (random() - 0.5) * 0.35;
+          const own = reach * (0.9 + 0.22 * random()), turn = 1.3 + random() * 0.5;
           const list = [];
-          const from = Math.asin(Math.sqrt(0.19 / reach));
-          for (let k = 0; k <= 48; k++) {
-            const th = from + (Math.PI - 2 * from) * (k / 48);
-            const r = reach * Math.sin(th) ** 2;
-            const twist = phi + (k / 48 - 0.5) * 1.1;
-            list.push(new THREE.Vector3(r * Math.sin(th) * Math.cos(twist), r * Math.cos(th), r * Math.sin(th) * Math.sin(twist)));
+          const from = Math.asin(Math.sqrt(Math.min(0.95, 0.195 / own)));
+          for (let k = 0; k <= 56; k++) {
+            const th = from + (Math.PI - 2 * from) * (k / 56);
+            const r = own * Math.sin(th) ** 2;
+            const twist = phi + (k / 56 - 0.5) * turn;
+            const wav = 0.012 * Math.sin(k * 0.55 + i) * Math.sin(th);
+            list.push(new THREE.Vector3((r + wav) * Math.sin(th) * Math.cos(twist), r * Math.cos(th), (r + wav) * Math.sin(th) * Math.sin(twist)));
           }
-          const line = surface(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(list), 120, 0.0045 - shell * 0.0007, 6), "float run = pow(0.5 + 0.5 * sin(vUv.x * 30.0 - uTime * 7.0 + uSeed), 6.0); vec3 col = mix(vec3(0.3, 0.35, 1.0), vec3(0.9, 0.45, 1.0), uShell); gl_FragColor = vec4(col * (0.3 + run * 1.3 + uA * 1.5) * (1.0 - uShell * 0.45), 1.0);", { uSeed: { value: random() * 6 }, uShell: { value: shell / 2 } }, ADD);
+          const line = surface(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(list), 140, 0.0016 + 0.0022 * random() * random(), 5), `
+            float run = pow(0.5 + 0.5 * sin(vUv.x * 34.0 - uTime * 6.0 + uSeed), 8.0);
+            float spark = pow(noise(vec3(vUv.x * 60.0 - uTime * 14.0, uSeed * 7.0, 1.0)), 6.0);
+            float torn = smoothstep(0.0, 0.25, abs(vUv.x - 0.5) + (1.0 - uA) * 0.3);
+            vec3 col = mix(vec3(0.35, 0.45, 1.0), vec3(0.95, 0.45, 1.0), uShell);
+            gl_FragColor = vec4((col * (0.22 + run * 1.2) + vec3(1.0, 0.9, 1.0) * (spark * 1.6 + uA * 1.1 * torn)) * (1.0 - uShell * 0.4) * (0.4 + 0.6 * torn), 1.0);`,
+            { uSeed: { value: random() * 6 }, uShell: { value: shell / 3 } }, ADD);
+          line.userData.swing = random() * 6;
           field.add(line);
         }
       }
+      // the arcs that snap off in the blast and fly away
+      const loose = points(Math.round(9000 * HALF), 94, (i, r) => {
+        const k = i % 26, seed = mulberry(700 + k);
+        const axis = new THREE.Vector3(seed() * 2 - 1, (seed() * 2 - 1) * 0.6, seed() * 2 - 1).normalize();
+        const t1 = new THREE.Vector3(seed() - 0.5, seed() - 0.5, seed() - 0.5).cross(axis).normalize();
+        const ang = (r() - 0.5) * 1.5;
+        const p = axis.clone().multiplyScalar(Math.cos(ang)).addScaledVector(t1, Math.sin(ang));
+        return { p: p.toArray(), c: r() < 0.5 ? "#f0c8ff" : "#b8d0ff", s: 0.012, a: [seed(), r(), r(), r()] };
+      }, "float go = uA * (0.6 + 0.8 * a.x); p *= 0.22 + go; p += (vec3(a.y, a.z, a.w) - 0.5) * 0.06 * (0.3 + go); alpha = uB * (0.35 + 0.65 * a.w); sz = 0.007 + 0.022 * a.z * a.z;");
+      root.add(loose);
       star.add(field);
       const beamBody = "float along = vUv.y; float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0); gl_FragColor = vec4(vec3(0.55, 0.65, 1.0) * pow(max(1.0 - along, 0.0), 1.6) * pow(mu, 2.0) * (0.7 + uA), 1.0);";
       for (const s of [1, -1]) {
@@ -748,28 +1201,37 @@ export function makeScenes({ THREE, NOISE_GLSL, renderer, skyPoint, skyEye, satu
         "p *= uA * (0.55 + 0.7 * a.x); sz = 0.015 + 0.035 * a.y; alpha = uB;");
       root.add(halo, star, sparks, wave, flash);
       return (m, t, now) => {
-        const every = m > 0.5 ? 4.5 : 11;
-        const since = Math.max(0, t + every - 3.5) % every;
-        const burst = t > 2 ? Math.exp(-since * 2.4) : 0;
-        set(body, "uA", burst);
+        // one round of 20 seconds: the star, its field, the field winds up until the crust breaks, the blast
+        const c = m > 0.5 ? 11 + (Math.max(0, t) % 7) : Math.max(0, t) % 20;
+        const wind = smooth(c, 8.5, 12.5) * (1 - smooth(c, 12.5, 12.7));
+        const since = c - 12.5;
+        const burst = since > 0 ? Math.exp(-since * 1.1) : 0;
+        set(body, "uA", burst + wind * (0.35 + 0.25 * Math.sin(now * 23)));
         for (const o of star.children) if (o !== body && o !== field) set(o, "uA", burst);
-        for (const line of field.children) set(line, "uA", burst);
-        set(flash, "uPower", Math.exp(-since * 7) * (t > 2 ? 1.5 : 0));
-        wave.scale.setScalar(0.22 + since * 0.9);
-        set(wave, "uStrength", t > 2 ? Math.max(0, 1 - since / 1.4) : 0);
-        set(sparks, "uA", 0.22 + Math.pow(since, 0.6) * 0.75);
-        set(sparks, "uB", t > 2 ? Math.max(0, 1 - since / 2.6) : 0);
+        const grown = smooth(c, 4, 7);
+        for (const line of field.children) {
+          set(line, "uA", burst + wind * 0.25);
+          const s = line.userData.swing;
+          line.scale.setScalar((0.35 + 0.65 * grown) * (1 + wind * 0.05 * Math.sin(now * 19 + s) + burst * 0.3 * (0.6 + 0.4 * Math.sin(s * 9))));
+        }
+        set(flash, "uPower", since > 0 ? Math.exp(-since * 3.2) * 1.2 : 0);
+        wave.scale.setScalar(0.22 + Math.max(0, since) * 0.55);
+        set(wave, "uStrength", since > 0 ? Math.max(0, 1 - since / 2.6) : 0);
+        set(sparks, "uA", 0.22 + Math.pow(Math.max(0, since), 0.6) * 0.6);
+        set(sparks, "uB", since > 0 ? Math.max(0, 1 - since / 4.5) : 0);
+        set(loose, "uA", Math.max(0, since) * 0.35);
+        set(loose, "uB", since > 0 ? Math.max(0, 1 - since / 5) : 0);
         star.rotation.set(0.25, 0, 0.35);
         body.rotation.y = now * 2.2;
-        field.rotation.y = now * 0.45;
-        field.scale.setScalar(1 + burst * 0.18);
+        field.rotation.y = now * 0.45 + wind * 0.9;
+        return m > 0.5 ? 3 : stepAt(c, [4, 9, 13, 20]);
       };
     },
   });
 
   const all = { kilonova, tde, wasp12, hd189, hexagon, sn1987a, etacar, bullet, fermi, magnetar };
   // the parts of the pictures, for the ten more in scenes20.js (not a picture itself: kept out of the list)
-  Object.defineProperty(all, "kit", { value: { pick, points, surface, ball, glow, rim, disc, set, scene, far, SHELL, ADD, HALF, DEG, smooth, clamp } });
+  Object.defineProperty(all, "kit", { value: { stepAt, sunBall, pick, points, surface, ball, glow, rim, disc, set, scene, far, SHELL, ADD, HALF, DEG, smooth, clamp } });
   return all;
 }
 
