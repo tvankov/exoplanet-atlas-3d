@@ -1,0 +1,232 @@
+{
+  "id": "ceres-bright-spots",
+  "rank": 0.17,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "discovery",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2015",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Occator",
+    "bright spots",
+    "helle Flecken"
+  ],
+  "picture": {
+    "image": "images/discoveries/ceres-bright-spots.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Ceres"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Occator Crater and Carbonates",
+      "url": "https://www.jpl.nasa.gov/images/pia20694-occator-crater-and-carbonates",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Mystery solved: bright areas on Ceres come from salty water below",
+      "url": "https://www.nasa.gov/feature/jpl/mystery-solved-bright-areas-on-ceres-come-from-salty-water-below",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Width of Occator",
+        "de": "Breite von Occator",
+        "ja": "オッカトルの幅",
+        "bg": "Ширина на Окатор"
+      },
+      "value": {
+        "en": "92 km",
+        "de": "92 km",
+        "ja": "92 km",
+        "bg": "92 км"
+      }
+    },
+    {
+      "key": "salt",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "The bright material",
+        "de": "Das helle Material",
+        "ja": "明るい物質",
+        "bg": "Светлият материал"
+      },
+      "value": {
+        "en": "mainly sodium carbonate",
+        "de": "vor allem Natriumcarbonat",
+        "ja": "主に炭酸ナトリウム",
+        "bg": "главно натриев карбонат"
+      }
+    },
+    {
+      "key": "brine",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Origin",
+        "de": "Herkunft",
+        "ja": "起源",
+        "bg": "Произход"
+      },
+      "value": {
+        "en": "brine from below",
+        "de": "Salzwasser von unten",
+        "ja": "地下の塩水",
+        "bg": "саламура отдолу"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "occator",
+        "shot": 1
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "Lamps in the dark",
+        "text": "From far away the probe Dawn saw bright spots on Ceres that looked like lamps. Up close it is salt, mainly sodium carbonate."
+      },
+      "de": {
+        "title": "Lampen im Dunkeln",
+        "text": "Aus der Ferne sah die Sonde Dawn auf Ceres helle Flecken wie Lampen. Aus der Nähe ist es Salz, vor allem Natriumcarbonat."
+      },
+      "ja": {
+        "title": "闇のランプ",
+        "text": "探査機ドーンは遠くから、ケレスにランプのような明るい点を見ました。近くで見ると塩で、主に炭酸ナトリウムです。"
+      },
+      "bg": {
+        "title": "Лампи в тъмното",
+        "text": "Отдалеч сондата „Доун“ видя на Церера светли петна като лампи. Отблизо това е сол, главно натриев карбонат."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "occator",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Salt water from below",
+        "text": "Salty water rose from the depths through cracks. The water escaped into space, and the salt stayed behind."
+      },
+      "de": {
+        "title": "Salzwasser von unten",
+        "text": "Salziges Wasser stieg durch Risse aus der Tiefe auf. Das Wasser verschwand ins All, das Salz blieb liegen."
+      },
+      "ja": {
+        "title": "地下からの塩水",
+        "text": "塩を含んだ水が割れ目を通って深くから上がりました。水は宇宙へ消え、塩が残りました。"
+      },
+      "bg": {
+        "title": "Солена вода отдолу",
+        "text": "Солена вода се е издигнала от дълбините през пукнатини. Водата изчезна в космоса, а солта остана."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "occator",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A small world with water",
+        "text": "Ceres is a dwarf planet about 940 kilometres across. That brine came up not so long ago makes it exciting in the search for liquid water."
+      },
+      "de": {
+        "title": "Eine kleine Welt mit Wasser",
+        "text": "Ceres ist ein Zwergplanet von rund 940 Kilometern. Dass vor nicht allzu langer Zeit Sole aufstieg, macht sie spannend für die Suche nach flüssigem Wasser."
+      },
+      "ja": {
+        "title": "水のある小さな世界",
+        "text": "ケレスは直径約940キロの準惑星です。それほど昔でない時期に塩水が上がったことで、液体の水をさがす注目の天体になりました。"
+      },
+      "bg": {
+        "title": "Малък свят с вода",
+        "text": "Церера е планета джудже с диаметър около 940 км. Това, че неотдавна се е издигала саламура, я прави интересна при търсенето на течна вода."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The bright spots",
+      "title": "Ceres: salt in Occator",
+      "summary": "Walk to the spots that puzzled researchers for months.",
+      "openQuestions": [
+        "Is there still liquid water deep inside Ceres?"
+      ],
+      "takeaways": [
+        "The bright spots are salt.",
+        "It came with water from below.",
+        "The probe Dawn solved the riddle."
+      ]
+    },
+    "de": {
+      "hook": "Die hellen Flecken",
+      "title": "Ceres: Salz in Occator",
+      "summary": "Geh zu den Flecken, die monatelang ein Rätsel waren.",
+      "openQuestions": [
+        "Gibt es tief in Ceres noch flüssiges Wasser?"
+      ],
+      "takeaways": [
+        "Die hellen Flecken sind Salz.",
+        "Es kam mit Wasser von unten.",
+        "Die Sonde Dawn löste das Rätsel."
+      ]
+    },
+    "ja": {
+      "hook": "明るい斑点",
+      "title": "ケレス：オッカトルの塩",
+      "summary": "何か月も謎だった斑点まで歩いてみましょう。",
+      "openQuestions": [
+        "ケレスの奥深くには、今も液体の水があるのでしょうか。"
+      ],
+      "takeaways": [
+        "明るい斑点の正体は塩です。",
+        "地下の水といっしょに上がってきました。",
+        "探査機ドーンが謎を解きました。"
+      ]
+    },
+    "bg": {
+      "hook": "Светлите петна",
+      "title": "Церера: солта в Окатор",
+      "summary": "Стигни до петната, които месеци наред бяха загадка.",
+      "openQuestions": [
+        "Има ли още течна вода дълбоко в Церера?"
+      ],
+      "takeaways": [
+        "Светлите петна са сол.",
+        "Дошла е с вода отдолу.",
+        "Сондата „Доун“ разгада загадката."
+      ]
+    }
+  }
+}

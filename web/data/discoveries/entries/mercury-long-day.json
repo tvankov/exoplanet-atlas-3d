@@ -1,0 +1,224 @@
+{
+  "id": "mercury-long-day",
+  "rank": 0.09,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Merkur",
+    "Mercury surface",
+    "MESSENGER"
+  ],
+  "picture": {
+    "image": "images/discoveries/mercury-long-day.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mercury"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Mercury: Facts",
+      "url": "https://science.nasa.gov/mercury/facts",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "day",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "From noon to noon",
+        "de": "Von Mittag zu Mittag",
+        "ja": "正午から正午まで",
+        "bg": "От обяд до обяд"
+      },
+      "value": {
+        "en": "176 Earth days",
+        "de": "176 Erdentage",
+        "ja": "地球の176日",
+        "bg": "176 земни дни"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "One year",
+        "de": "Ein Jahr",
+        "ja": "一年",
+        "bg": "Една година"
+      },
+      "value": {
+        "en": "88 Earth days",
+        "de": "88 Erdentage",
+        "ja": "地球の88日",
+        "bg": "88 земни дни"
+      }
+    },
+    {
+      "key": "temp",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Temperature",
+        "de": "Temperatur",
+        "ja": "気温",
+        "bg": "Температура"
+      },
+      "value": {
+        "en": "430 °C by day, −180 °C by night",
+        "de": "430 °C am Tag, −180 °C in der Nacht",
+        "ja": "昼430 °C、夜−180 °C",
+        "bg": "430 °C денем, −180 °C нощем"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "mercury",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A huge sun",
+        "text": "Mercury is the closest planet to the Sun. The Sun looks about three times as wide as from the Earth, and the ground gets hotter than 400 degrees."
+      },
+      "de": {
+        "title": "Eine riesige Sonne",
+        "text": "Der Merkur ist der sonnennächste Planet. Die Sonne wirkt etwa dreimal so breit wie bei uns, und der Boden wird über 400 Grad heiß."
+      },
+      "ja": {
+        "title": "巨大な太陽",
+        "text": "水星は太陽にいちばん近い惑星です。太陽は地球から見るより約3倍大きく見え、地面は400度を超えます。"
+      },
+      "bg": {
+        "title": "Огромно Слънце",
+        "text": "Меркурий е най-близо до Слънцето. То изглежда около три пъти по-широко, а почвата се нагрява над 400 градуса."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "mercury",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A day longer than a year",
+        "text": "From one noon to the next, 176 Earth days go by. In that time Mercury circles the Sun twice."
+      },
+      "de": {
+        "title": "Ein Tag, länger als ein Jahr",
+        "text": "Von einem Mittag zum nächsten vergehen 176 Erdentage. In dieser Zeit umrundet der Merkur die Sonne zweimal."
+      },
+      "ja": {
+        "title": "一年より長い一日",
+        "text": "正午から次の正午まで、地球の176日がたちます。そのあいだに水星は太陽を2周します。"
+      },
+      "bg": {
+        "title": "Ден, по-дълъг от година",
+        "text": "От един обяд до следващия минават 176 земни дни. За това време Меркурий обикаля Слънцето два пъти."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "mercury",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Ice next to the Sun",
+        "text": "In deep craters near the poles the Sun never shines. There, of all places, lies water ice."
+      },
+      "de": {
+        "title": "Eis neben der Sonne",
+        "text": "In tiefen Kratern an den Polen scheint nie die Sonne. Ausgerechnet dort liegt Wassereis."
+      },
+      "ja": {
+        "title": "太陽のそばの氷",
+        "text": "極の深いクレーターには太陽の光が届きません。よりによってそこに水の氷があります。"
+      },
+      "bg": {
+        "title": "Лед до Слънцето",
+        "text": "В дълбоки кратери край полюсите Слънцето не грее никога. Точно там има воден лед."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A day longer than a year",
+      "title": "Mercury: heat and ice",
+      "summary": "Walk on the planet where it is glowing hot by day and icy by night.",
+      "openQuestions": [
+        "Where did the water in the polar craters come from?"
+      ],
+      "takeaways": [
+        "A day on Mercury lasts 176 Earth days.",
+        "A year lasts only 88.",
+        "There is ice in shaded polar craters."
+      ]
+    },
+    "de": {
+      "hook": "Ein Tag, länger als ein Jahr",
+      "title": "Merkur: Glut und Eis",
+      "summary": "Geh auf dem Planeten, der am Tag glüht und nachts eiskalt ist.",
+      "openQuestions": [
+        "Woher kam das Wasser in den Polkratern?"
+      ],
+      "takeaways": [
+        "Ein Merkurtag dauert 176 Erdentage.",
+        "Ein Jahr dauert nur 88.",
+        "In schattigen Polkratern liegt Eis."
+      ]
+    },
+    "ja": {
+      "hook": "一年より長い一日",
+      "title": "水星：灼熱と氷",
+      "summary": "昼は灼熱、夜は凍える惑星を歩いてみましょう。",
+      "openQuestions": [
+        "極のクレーターの水はどこから来たのでしょう。"
+      ],
+      "takeaways": [
+        "水星の一日は地球の176日です。",
+        "一年は88日しかありません。",
+        "極の影のクレーターには氷があります。"
+      ]
+    },
+    "bg": {
+      "hook": "Ден, по-дълъг от година",
+      "title": "Меркурий: жар и лед",
+      "summary": "Върви по планетата, която денем гори, а нощем замръзва.",
+      "openQuestions": [
+        "Откъде е дошла водата в полярните кратери?"
+      ],
+      "takeaways": [
+        "Един ден на Меркурий трае 176 земни дни.",
+        "Една година трае само 88.",
+        "В сенчестите полярни кратери има лед."
+      ]
+    }
+  }
+}

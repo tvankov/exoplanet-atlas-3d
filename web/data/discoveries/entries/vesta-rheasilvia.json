@@ -1,0 +1,224 @@
+{
+  "id": "vesta-rheasilvia",
+  "rank": 0.16,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2011",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Vesta",
+    "Rheasilvia"
+  ],
+  "picture": {
+    "image": "images/discoveries/vesta-rheasilvia.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Ceres"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Dawn science: Vesta",
+      "url": "https://science.nasa.gov/mission/dawn/science/vesta/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "basin",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Width of the basin",
+        "de": "Breite des Beckens",
+        "ja": "盆地の幅",
+        "bg": "Ширина на басейна"
+      },
+      "value": {
+        "en": "about 500 km",
+        "de": "rund 500 km",
+        "ja": "約500 km",
+        "bg": "около 500 км"
+      }
+    },
+    {
+      "key": "peak",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Height of the central peak",
+        "de": "Höhe des Zentralbergs",
+        "ja": "中央丘の高さ",
+        "bg": "Височина на върха"
+      },
+      "value": {
+        "en": "about 20 km",
+        "de": "rund 20 km",
+        "ja": "約20 km",
+        "bg": "около 20 км"
+      }
+    },
+    {
+      "key": "probe",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Explored by",
+        "de": "Erforscht von",
+        "ja": "調査した機体",
+        "bg": "Изследвана от"
+      },
+      "value": {
+        "en": "the probe Dawn",
+        "de": "der Sonde Dawn",
+        "ja": "探査機ドーン",
+        "bg": "сондата „Доун“"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "vesta",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A mountain from an impact",
+        "text": "When something huge struck Vesta, the ground sprang back and rose in the middle, like the drop after a splash. The mountain is about 20 kilometres high."
+      },
+      "de": {
+        "title": "Ein Berg aus einem Einschlag",
+        "text": "Als etwas Riesiges Vesta traf, federte der Boden zurück und stieg in der Mitte auf, wie der Tropfen nach einem Platschen. Der Berg ist rund 20 Kilometer hoch."
+      },
+      "ja": {
+        "title": "衝突が生んだ山",
+        "text": "巨大なものがベスタにぶつかると、地面は跳ね返り、水しぶきのあとのように中央が盛り上がりました。山の高さは約20キロです。"
+      },
+      "bg": {
+        "title": "Планина от сблъсък",
+        "text": "Когато нещо огромно удари Веста, почвата отскочи и се надигна в средата като капка след плясък. Планината е висока около 20 км."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "vesta",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A crater as wide as the asteroid",
+        "text": "The basin Rheasilvia is about 500 kilometres across, almost as wide as Vesta itself."
+      },
+      "de": {
+        "title": "Ein Krater so breit wie der Asteroid",
+        "text": "Das Becken Rheasilvia misst rund 500 Kilometer, fast so breit wie Vesta selbst."
+      },
+      "ja": {
+        "title": "小惑星ほど広いクレーター",
+        "text": "レアシルヴィア盆地は直径約500キロで、ベスタ自体の幅に近い大きさです。"
+      },
+      "bg": {
+        "title": "Кратер колкото астероида",
+        "text": "Басейнът Реясилвия е широк около 500 км, почти колкото самата Веста."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "vesta",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Pieces on the Earth",
+        "text": "Debris flung out by such impacts has landed on the Earth as meteorites. The probe Dawn studied Vesta from orbit."
+      },
+      "de": {
+        "title": "Stücke auf der Erde",
+        "text": "Trümmer solcher Einschläge sind als Meteoriten auf der Erde gelandet. Die Sonde Dawn hat Vesta aus der Umlaufbahn untersucht."
+      },
+      "ja": {
+        "title": "地球にあるかけら",
+        "text": "こうした衝突で飛ばされた破片が、隕石として地球に落ちています。探査機ドーンは軌道からベスタを調べました。"
+      },
+      "bg": {
+        "title": "Парчета на Земята",
+        "text": "Отломки от такива сблъсъци са паднали на Земята като метеорити. Сондата „Доун“ изследва Веста от орбита."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Higher than any mountain at home",
+      "title": "Vesta: the great peak",
+      "summary": "Stand before a mountain that a gigantic impact threw up.",
+      "openQuestions": [
+        "How did Vesta survive an impact of this size?"
+      ],
+      "takeaways": [
+        "The peak is about 20 km high.",
+        "The basin is almost as wide as Vesta.",
+        "Pieces of Vesta lie on the Earth."
+      ]
+    },
+    "de": {
+      "hook": "Höher als jeder Berg bei uns",
+      "title": "Vesta: der große Berg",
+      "summary": "Stell dich vor einen Berg, den ein gewaltiger Einschlag aufgeworfen hat.",
+      "openQuestions": [
+        "Wie hat Vesta einen so großen Einschlag überstanden?"
+      ],
+      "takeaways": [
+        "Der Berg ist rund 20 km hoch.",
+        "Das Becken ist fast so breit wie Vesta.",
+        "Stücke von Vesta liegen auf der Erde."
+      ]
+    },
+    "ja": {
+      "hook": "地球のどの山より高い",
+      "title": "ベスタ：巨大な中央丘",
+      "summary": "巨大な衝突が盛り上げた山の前に立ってみましょう。",
+      "openQuestions": [
+        "これほどの衝突を、ベスタはどうやって耐えたのでしょう。"
+      ],
+      "takeaways": [
+        "中央の山は約20キロの高さです。",
+        "盆地はベスタとほぼ同じ幅です。",
+        "ベスタのかけらが地球にあります。"
+      ]
+    },
+    "bg": {
+      "hook": "По-висока от всяка наша планина",
+      "title": "Веста: големият връх",
+      "summary": "Застани пред планина, изхвърлена нагоре от огромен сблъсък.",
+      "openQuestions": [
+        "Как Веста е оцеляла след такъв сблъсък?"
+      ],
+      "takeaways": [
+        "Върхът е висок около 20 км.",
+        "Басейнът е почти широк колкото Веста.",
+        "Парчета от Веста лежат на Земята."
+      ]
+    }
+  }
+}

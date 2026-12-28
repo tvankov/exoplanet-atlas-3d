@@ -1,0 +1,261 @@
+{
+  "id": "uranus-tilted",
+  "rank": 0.0016,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1781-03-13",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Uranus",
+    "Uranusringe"
+  ],
+  "picture": {
+    "image": "images/discoveries/uranus-tilted.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Uranus"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "facts",
+      "publisher": "NASA",
+      "title": "Uranus: Facts",
+      "url": "https://science.nasa.gov/uranus/facts/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "webb",
+      "publisher": "NASA",
+      "title": "Webb rings in the holidays with ringed planet Uranus",
+      "url": "https://science.nasa.gov/missions/webb/nasas-webb-rings-in-holidays-with-ringed-planet-uranus",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "tilt",
+      "evidence": "measured",
+      "source": "facts",
+      "label": {
+        "en": "Tilt of the axis",
+        "de": "Neigung der Achse",
+        "ja": "自転軸の傾き",
+        "bg": "Наклон на оста"
+      },
+      "value": {
+        "en": "about 98°",
+        "de": "etwa 98°",
+        "ja": "約98度",
+        "bg": "около 98°"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "facts",
+      "label": {
+        "en": "One year",
+        "de": "Ein Jahr",
+        "ja": "1年の長さ",
+        "bg": "Една година"
+      },
+      "value": {
+        "en": "84 Earth years",
+        "de": "84 Erdenjahre",
+        "ja": "地球の84年",
+        "bg": "84 земни години"
+      }
+    },
+    {
+      "key": "rings",
+      "evidence": "observed",
+      "source": "facts",
+      "label": {
+        "en": "Known rings",
+        "de": "Bekannte Ringe",
+        "ja": "確認された環",
+        "bg": "Известни пръстени"
+      },
+      "value": {
+        "en": "13",
+        "de": "13",
+        "ja": "13本",
+        "bg": "13"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "uranus",
+        "shot": 0
+      },
+      "sources": [
+        "facts",
+        "webb"
+      ],
+      "en": {
+        "title": "It lies on its side",
+        "text": "The axis of Uranus is tilted by 98 degrees. It rolls round the Sun like a ball."
+      },
+      "de": {
+        "title": "Er liegt auf der Seite",
+        "text": "Die Achse des Uranus ist um 98 Grad geneigt. Er rollt wie eine Kugel um die Sonne."
+      },
+      "ja": {
+        "title": "横倒し",
+        "text": "天王星の自転軸は98度傾いています。太陽のまわりをボールのように転がります。"
+      },
+      "bg": {
+        "title": "Лежи на една страна",
+        "text": "Оста на Уран е наклонена на 98 градуса. Той се търкаля около Слънцето като топка."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "uranus",
+        "shot": 1
+      },
+      "sources": [
+        "facts",
+        "webb"
+      ],
+      "en": {
+        "title": "Upright rings",
+        "text": "So its narrow dark rings stand almost upright. 13 are known."
+      },
+      "de": {
+        "title": "Stehende Ringe",
+        "text": "Darum stehen seine schmalen, dunklen Ringe fast aufrecht. 13 sind bekannt."
+      },
+      "ja": {
+        "title": "立った環",
+        "text": "そのため細く暗い環はほぼ垂直に立っています。13本が知られています。"
+      },
+      "bg": {
+        "title": "Изправени пръстени",
+        "text": "Затова тесните му тъмни пръстени стоят почти изправени. Известни са 13."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "uranus",
+        "shot": 2
+      },
+      "sources": [
+        "facts",
+        "webb"
+      ],
+      "en": {
+        "title": "A day of 42 years",
+        "text": "One orbit takes 84 years. At a pole it is light for about 42 years and then dark for 42."
+      },
+      "de": {
+        "title": "42 Jahre Tag",
+        "text": "Ein Umlauf dauert 84 Jahre. Am Pol ist es etwa 42 Jahre hell und dann 42 Jahre dunkel."
+      },
+      "ja": {
+        "title": "42年の昼",
+        "text": "公転は84年。極では約42年間の昼と42年間の夜が続きます。"
+      },
+      "bg": {
+        "title": "Ден от 42 години",
+        "text": "Една обиколка трае 84 години. На полюса около 42 години е светло, после 42 години тъмно."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "uranus",
+        "shot": 3
+      },
+      "sources": [
+        "facts",
+        "webb"
+      ],
+      "en": {
+        "title": "What tipped it",
+        "text": "Probably a huge collision in its youth. No one knows for sure."
+      },
+      "de": {
+        "title": "Was ihn kippte",
+        "text": "Wohl ein gewaltiger Zusammenstoß in der Jugend. Sicher weiß man es nicht."
+      },
+      "ja": {
+        "title": "なぜ倒れたか",
+        "text": "若いころの巨大な衝突が原因と考えられますが、確かではありません。"
+      },
+      "bg": {
+        "title": "Какво го е наклонило",
+        "text": "Вероятно огромен сблъсък в младостта му. Не се знае със сигурност."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The planet that rolls",
+      "title": "Uranus: the tipped planet",
+      "summary": "A world that lies on its side, with upright rings and a day of 42 years.",
+      "openQuestions": [
+        "What knocked Uranus over?"
+      ],
+      "takeaways": [
+        "The axis of Uranus is tilted by about 98°.",
+        "Its rings stand almost upright.",
+        "Each pole has about 42 years of light."
+      ]
+    },
+    "de": {
+      "hook": "Der rollende Planet",
+      "title": "Uranus: der umgekippte Planet",
+      "summary": "Eine Welt, die auf der Seite liegt, mit stehenden Ringen und 42 Jahren Tag.",
+      "openQuestions": [
+        "Was hat den Uranus umgeworfen?"
+      ],
+      "takeaways": [
+        "Die Achse des Uranus ist um etwa 98° geneigt.",
+        "Seine Ringe stehen fast aufrecht.",
+        "Jeder Pol hat etwa 42 Jahre Licht."
+      ]
+    },
+    "ja": {
+      "hook": "転がる惑星",
+      "title": "天王星：横倒しの惑星",
+      "summary": "横倒しで、環が立ち、昼が42年も続く世界です。",
+      "openQuestions": [
+        "何が天王星を倒したのでしょう。"
+      ],
+      "takeaways": [
+        "自転軸は約98度傾いています。",
+        "環はほぼ垂直に立っています。",
+        "各極では約42年の昼があります。"
+      ]
+    },
+    "bg": {
+      "hook": "Планетата, която се търкаля",
+      "title": "Уран: прекатурената планета",
+      "summary": "Свят, легнал на една страна, с изправени пръстени и ден от 42 години.",
+      "openQuestions": [
+        "Какво е прекатурило Уран?"
+      ],
+      "takeaways": [
+        "Оста на Уран е наклонена на около 98°.",
+        "Пръстените му стоят почти изправени.",
+        "Всеки полюс има около 42 години светлина."
+      ]
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "id": "solar-eclipse-from-moon",
+  "rank": 0.04,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2025-03-14",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "eclipse from the Moon",
+    "Finsternis vom Mond",
+    "Blue Ghost"
+  ],
+  "picture": {
+    "image": "images/discoveries/solar-eclipse-from-moon.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "sn",
+      "publisher": "Science News",
+      "title": "The Blue Ghost lander just witnessed a lunar eclipse from the moon",
+      "url": "https://www.sciencenews.org/?p=3151638",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "eng",
+      "publisher": "Engadget",
+      "title": "Firefly's Blue Ghost lander snapped a solar eclipse from the Moon",
+      "url": "https://www.engadget.com/science/space/fireflys-blue-ghost-lander-snapped-an-incredible-pic-of-a-solar-eclipse-from-the-moon-180231560.html",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "photo",
+      "evidence": "observed",
+      "source": "sn",
+      "label": {
+        "en": "Photographed from the Moon",
+        "de": "Vom Mond fotografiert",
+        "ja": "月から撮影",
+        "bg": "Заснето от Луната"
+      },
+      "value": {
+        "en": "14 March 2025",
+        "de": "14. März 2025",
+        "ja": "2025年3月14日",
+        "bg": "14 март 2025 г."
+      }
+    },
+    {
+      "key": "lander",
+      "evidence": "observed",
+      "source": "eng",
+      "label": {
+        "en": "Lander",
+        "de": "Lander",
+        "ja": "着陸機",
+        "bg": "Апарат"
+      },
+      "value": {
+        "en": "Blue Ghost of Firefly",
+        "de": "Blue Ghost von Firefly",
+        "ja": "ファイアフライ社のブルーゴースト",
+        "bg": "„Блу Гоуст“ на Firefly"
+      }
+    },
+    {
+      "key": "red",
+      "evidence": "interpreted",
+      "source": "sn",
+      "label": {
+        "en": "Why it glows red",
+        "de": "Warum es rot glüht",
+        "ja": "赤く光る理由",
+        "bg": "Защо свети червено"
+      },
+      "value": {
+        "en": "sunlight bent by Earth's air",
+        "de": "Sonnenlicht, gebogen von der Erdluft",
+        "ja": "地球の大気が曲げた太陽光",
+        "bg": "светлина, огъната от земния въздух"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "eclipse",
+        "shot": 0
+      },
+      "sources": [
+        "sn"
+      ],
+      "en": {
+        "title": "The Earth in front of the Sun",
+        "text": "When we on Earth see a total lunar eclipse, someone on the Moon sees the opposite: a solar eclipse, with the Earth moving in front of the Sun."
+      },
+      "de": {
+        "title": "Die Erde vor der Sonne",
+        "text": "Wenn wir auf der Erde eine totale Mondfinsternis sehen, erlebt man auf dem Mond das Gegenteil: eine Sonnenfinsternis, bei der sich die Erde vor die Sonne schiebt."
+      },
+      "ja": {
+        "title": "太陽の前の地球",
+        "text": "地球で皆既月食が起こるとき、月では反対のことが起こります。地球が太陽の前に入る日食です。"
+      },
+      "bg": {
+        "title": "Земята пред Слънцето",
+        "text": "Когато на Земята има пълно лунно затъмнение, на Луната се случва обратното: слънчево затъмнение, при което Земята застава пред Слънцето."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "eclipse",
+        "shot": 2
+      },
+      "sources": [
+        "sn",
+        "eng"
+      ],
+      "en": {
+        "title": "A red ring",
+        "text": "The air around the Earth bends red sunlight round the edge. It is as if you saw all the sunrises and sunsets of the Earth at once."
+      },
+      "de": {
+        "title": "Ein roter Ring",
+        "text": "Die Lufthülle der Erde biegt rotes Sonnenlicht um den Rand. Es ist, als sähst du alle Sonnenauf- und -untergänge der Erde gleichzeitig."
+      },
+      "ja": {
+        "title": "赤い輪",
+        "text": "地球の大気は赤い光をふちの向こうへ曲げます。地球じゅうの日の出と日の入りを一度に見ているようなものです。"
+      },
+      "bg": {
+        "title": "Червен пръстен",
+        "text": "Въздухът около Земята огъва червената светлина покрай ръба. Сякаш виждаш всички изгреви и залези на Земята наведнъж."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "eclipse",
+        "shot": 3
+      },
+      "sources": [
+        "sn"
+      ],
+      "en": {
+        "title": "Seen for real",
+        "text": "In March 2025 the lander Blue Ghost photographed this from the Moon. The same red light is what colours the Moon during an eclipse."
+      },
+      "de": {
+        "title": "Wirklich fotografiert",
+        "text": "Im März 2025 hat der Lander Blue Ghost genau das vom Mond aus fotografiert. Dasselbe rote Licht färbt bei einer Finsternis den Mond."
+      },
+      "ja": {
+        "title": "本当に撮影された",
+        "text": "2025年3月、着陸機ブルーゴーストが月からこれを撮影しました。同じ赤い光が、月食の月を赤く染めます。"
+      },
+      "bg": {
+        "title": "Наистина заснето",
+        "text": "През март 2025 г. апаратът „Блу Гоуст“ засне това от Луната. Същата червена светлина оцветява Луната при затъмнение."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The Earth covers the Sun",
+      "title": "A solar eclipse seen from the Moon",
+      "summary": "Watch from the Moon how the Earth hides the Sun and gets a red ring.",
+      "openQuestions": [
+        "How does the colour of the ring change with clouds and dust in our air?"
+      ],
+      "takeaways": [
+        "Our lunar eclipse is a solar eclipse on the Moon.",
+        "The Earth's air makes a red ring.",
+        "A lander photographed it in 2025."
+      ]
+    },
+    "de": {
+      "hook": "Die Erde verdeckt die Sonne",
+      "title": "Sonnenfinsternis, vom Mond gesehen",
+      "summary": "Sieh vom Mond aus zu, wie die Erde die Sonne verdeckt und einen roten Ring bekommt.",
+      "openQuestions": [
+        "Wie ändert sich die Farbe des Rings mit Wolken und Staub in unserer Luft?"
+      ],
+      "takeaways": [
+        "Unsere Mondfinsternis ist auf dem Mond eine Sonnenfinsternis.",
+        "Die Erdluft macht einen roten Ring.",
+        "2025 hat ein Lander das fotografiert."
+      ]
+    },
+    "ja": {
+      "hook": "地球が太陽を隠す",
+      "title": "月から見る日食",
+      "summary": "月から、地球が太陽を隠して赤い輪をまとう様子を見てみましょう。",
+      "openQuestions": [
+        "地球の雲やちりで、輪の色はどう変わるのでしょう。"
+      ],
+      "takeaways": [
+        "地球の月食は、月では日食です。",
+        "地球の大気が赤い輪をつくります。",
+        "2025年に着陸機が撮影しました。"
+      ]
+    },
+    "bg": {
+      "hook": "Земята закрива Слънцето",
+      "title": "Слънчево затъмнение, гледано от Луната",
+      "summary": "Гледай от Луната как Земята скрива Слънцето и получава червен пръстен.",
+      "openQuestions": [
+        "Как се променя цветът на пръстена според облаците и праха в нашия въздух?"
+      ],
+      "takeaways": [
+        "Нашето лунно затъмнение е слънчево на Луната.",
+        "Земната атмосфера прави червен пръстен.",
+        "Апарат го засне през 2025 г."
+      ]
+    }
+  }
+}

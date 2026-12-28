@@ -1,0 +1,262 @@
+{
+  "id": "v838-light-echo",
+  "rank": 0.000012,
+  "categories": [
+    "stellar",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "open",
+  "dates": {
+    "discovered": "2002-01-06",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "V838 Mon",
+    "light echo",
+    "Lichtecho"
+  ],
+  "picture": {
+    "image": "images/discoveries/v838-light-echo.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Mon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "echo",
+      "publisher": "NASA Hubble",
+      "title": "Latest views of the light echo from V838 Monocerotis",
+      "url": "https://science.nasa.gov/asset/hubble/hubbles-latest-views-of-light-echo-from-star-v838-monocerotis/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "star",
+      "publisher": "NASA Hubble",
+      "title": "V838 Monocerotis",
+      "url": "https://science.nasa.gov/asset/hubble/v838-monocerotis/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "bright",
+      "evidence": "measured",
+      "source": "echo",
+      "label": {
+        "en": "At its peak",
+        "de": "Am hellsten",
+        "ja": "最大の明るさ",
+        "bg": "В пика"
+      },
+      "value": {
+        "en": "600,000 times the Sun",
+        "de": "600.000 Mal die Sonne",
+        "ja": "太陽の60万倍",
+        "bg": "600 000 пъти Слънцето"
+      }
+    },
+    {
+      "key": "far",
+      "evidence": "measured",
+      "source": "echo",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung",
+        "ja": "距離",
+        "bg": "Разстояние"
+      },
+      "value": {
+        "en": "about 20,000 light-years",
+        "de": "rund 20.000 Lichtjahre",
+        "ja": "約20,000光年",
+        "bg": "около 20 000 светлинни години"
+      }
+    },
+    {
+      "key": "cause",
+      "evidence": "unknown",
+      "source": "echo",
+      "label": {
+        "en": "Cause",
+        "de": "Ursache",
+        "ja": "原因",
+        "bg": "Причина"
+      },
+      "value": {
+        "en": "not settled",
+        "de": "nicht geklärt",
+        "ja": "未解明",
+        "bg": "неизяснена"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "lightecho",
+        "shot": 0
+      },
+      "sources": [
+        "echo",
+        "star"
+      ],
+      "en": {
+        "title": "January 2002",
+        "text": "A star nobody takes notice of. Then it flares up, for a short time as bright as 600,000 suns."
+      },
+      "de": {
+        "title": "Januar 2002",
+        "text": "Ein Stern, den niemand beachtet. Dann blitzt er auf, für kurze Zeit hell wie 600.000 Sonnen."
+      },
+      "ja": {
+        "title": "2002年1月",
+        "text": "約2万光年先の目立たない星。突然、太陽60万個分の明るさで輝きます。"
+      },
+      "bg": {
+        "title": "Януари 2002 г.",
+        "text": "Незабележима звезда на около 20 000 светлинни години. После пламва, за кратко ярка като 600 000 слънца."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "lightecho",
+        "shot": 1
+      },
+      "sources": [
+        "echo",
+        "star"
+      ],
+      "en": {
+        "title": "Dark",
+        "text": "The flash is over. But its light races on, in all directions."
+      },
+      "de": {
+        "title": "Dunkel",
+        "text": "Der Blitz ist vorbei. Aber sein Licht rast weiter, in alle Richtungen."
+      },
+      "ja": {
+        "title": "闇",
+        "text": "閃光は終わりました。でも光はまだ、あらゆる方向へ旅を続けています。"
+      },
+      "bg": {
+        "title": "Мрак",
+        "text": "Проблясъкът свърши. Но светлината му още пътува във всички посоки."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "lightecho",
+        "shot": 2
+      },
+      "sources": [
+        "echo",
+        "star"
+      ],
+      "en": {
+        "title": "The echo",
+        "text": "It meets old dust, shell after shell, and each lights up for a moment. Nothing is exploding here. Only the light is travelling."
+      },
+      "de": {
+        "title": "Das Echo",
+        "text": "Es trifft auf alten Staub, Hülle um Hülle, und jede leuchtet kurz auf. Nichts explodiert hier. Nur das Licht wandert."
+      },
+      "ja": {
+        "title": "こだま",
+        "text": "光が古いちりに届き、殻が次々と輝きます。爆発ではなく、光が進んでいるだけです。"
+      },
+      "bg": {
+        "title": "Ехото",
+        "text": "Тя среща стар прах, слой след слой, и всеки светва за миг. Нищо не избухва. Само светлината пътува."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "lightecho",
+        "shot": 3
+      },
+      "sources": [
+        "echo",
+        "star"
+      ],
+      "en": {
+        "title": "A rose of light",
+        "text": "For years the Hubble telescope watched it bloom. Here you can turn it round, its depth is a reconstruction."
+      },
+      "de": {
+        "title": "Eine Rose aus Licht",
+        "text": "Jahrelang sah das Hubble-Teleskop ihr beim Aufblühen zu. Hier kannst du sie drehen, ihre Tiefe ist nachgebildet."
+      },
+      "ja": {
+        "title": "光のバラ",
+        "text": "ハッブルは何年もその開花を見守りました。山のこだまを、光で見ているようです。"
+      },
+      "bg": {
+        "title": "Роза от светлина",
+        "text": "Години наред телескопът Хъбъл гледа как тя разцъфва. Като вик в планината, само че със светлина."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A rose of light",
+      "title": "The light echo of V838 Monocerotis",
+      "summary": "A flash, darkness, then shell after shell of dust lights up like a giant rose.",
+      "openQuestions": [
+        "What made the star flare up? Perhaps two stars merged."
+      ],
+      "takeaways": [
+        "The dust does not fly out, only the light travels.",
+        "Hubble watched it for years.",
+        "The view from close by is a depiction based on measured data."
+      ]
+    },
+    "de": {
+      "hook": "Eine Rose aus Licht",
+      "title": "Das Lichtecho von V838 Monocerotis",
+      "summary": "Ein Blitz, Dunkelheit, dann leuchtet Staubhülle um Staubhülle auf wie eine riesige Rose.",
+      "openQuestions": [
+        "Was ließ den Stern aufblitzen? Vielleicht sind zwei Sterne verschmolzen."
+      ],
+      "takeaways": [
+        "Der Staub fliegt nicht weg, nur das Licht wandert.",
+        "Hubble sah jahrelang zu.",
+        "Der Blick aus der Nähe ist eine Darstellung nach Messdaten."
+      ]
+    },
+    "ja": {
+      "hook": "光のバラ",
+      "title": "いっかくじゅう座V838の光のこだま",
+      "summary": "閃光、闇、そしてちりの殻が巨大なバラのように次々と輝きます。",
+      "openQuestions": [
+        "なぜ星は輝いたのでしょうか。2つの星の合体かもしれません。"
+      ],
+      "takeaways": [
+        "ちりは動かず、光だけが進みます。",
+        "ハッブルが何年も観測しました。",
+        "近くからの眺めは観測データに基づく想像図です。"
+      ]
+    },
+    "bg": {
+      "hook": "Роза от светлина",
+      "title": "Светлинното ехо на V838 от Еднорог",
+      "summary": "Блясък, мрак, после слой след слой прах светва като огромна роза.",
+      "openQuestions": [
+        "Какво накара звездата да пламне? Може би две звезди са се слели."
+      ],
+      "takeaways": [
+        "Прахът не отлита, пътува само светлината.",
+        "Хъбъл я наблюдава години наред.",
+        "Гледката отблизо е изображение по измерени данни."
+      ]
+    }
+  }
+}

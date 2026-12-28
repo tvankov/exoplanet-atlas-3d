@@ -1,0 +1,251 @@
+{
+  "id": "jupiter-polar-cyclones",
+  "rank": 0.0015,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2016-08-27",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Juno",
+    "polar cyclones",
+    "Polwirbel"
+  ],
+  "picture": {
+    "image": "images/discoveries/jupiter-polar-cyclones.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "All eight northern circumpolar cyclones in 2020",
+      "url": "https://science.nasa.gov/photojournal/all-eight-northern-circumpolar-cyclones-in-2020",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "north",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "At the north pole",
+        "de": "Am Nordpol",
+        "ja": "北極",
+        "bg": "На северния полюс"
+      },
+      "value": {
+        "en": "eight cyclones round one",
+        "de": "acht Wirbel um einen",
+        "ja": "中心の渦を8個が囲む",
+        "bg": "осем циклона около един"
+      }
+    },
+    {
+      "key": "south",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "At the south pole",
+        "de": "Am Südpol",
+        "ja": "南極",
+        "bg": "На южния полюс"
+      },
+      "value": {
+        "en": "five round one",
+        "de": "fünf um einen",
+        "ja": "中心の渦を5個が囲む",
+        "bg": "пет около един"
+      }
+    },
+    {
+      "key": "why",
+      "evidence": "unknown",
+      "source": "nasa",
+      "label": {
+        "en": "Why they stay like this",
+        "de": "Warum sie so bleiben",
+        "ja": "配置が保たれる理由",
+        "bg": "Защо остават така"
+      },
+      "value": {
+        "en": "not known",
+        "de": "unbekannt",
+        "ja": "不明",
+        "bg": "неизвестно"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "juno",
+        "shot": 0
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A new view",
+        "text": "Jupiter's poles cannot be seen from the Earth. The probe Juno first flew over them in 2016."
+      },
+      "de": {
+        "title": "Ein neuer Blick",
+        "text": "Von der Erde aus sieht man Jupiters Pole nicht. Erst die Sonde Juno flog 2016 darüber."
+      },
+      "ja": {
+        "title": "新しい眺め",
+        "text": "地球から木星の極は見えません。2016年に探査機ジュノーが初めて上空を飛びました。"
+      },
+      "bg": {
+        "title": "Нов поглед",
+        "text": "Полюсите на Юпитер не се виждат от Земята. Сондата „Юнона“ прелетя над тях за пръв път през 2016 г."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "juno",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Nine whirls",
+        "text": "Round one storm in the middle sit eight more, each about 4,000 km across."
+      },
+      "de": {
+        "title": "Neun Wirbel",
+        "text": "Um einen Sturm in der Mitte sitzen acht weitere, jeder etwa 4.000 km groß."
+      },
+      "ja": {
+        "title": "9つの渦",
+        "text": "中央の嵐を8つの嵐が囲みます。それぞれ直径約4000kmです。"
+      },
+      "bg": {
+        "title": "Девет вихъра",
+        "text": "Около буря в средата стоят още осем, всяка широка около 4000 км."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "juno",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "They stay",
+        "text": "Since Juno has been watching, none has vanished or joined. Why is still open."
+      },
+      "de": {
+        "title": "Sie bleiben",
+        "text": "Seit Juno hinsieht, ist keiner verschwunden oder dazugekommen. Warum, ist noch offen."
+      },
+      "ja": {
+        "title": "消えない",
+        "text": "ジュノーが見て以来、一つも消えも増えもしていません。理由はまだ不明です。"
+      },
+      "bg": {
+        "title": "Те остават",
+        "text": "Откакто „Юнона“ наблюдава, нито една не е изчезнала или добавена. Защо, още не е ясно."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "juno",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The south pole",
+        "text": "There it is five round one. Juno swings far out and comes back close again and again."
+      },
+      "de": {
+        "title": "Am Südpol",
+        "text": "Dort sind es fünf um einen. Juno fliegt in weitem Bogen und kommt immer wieder ganz nah."
+      },
+      "ja": {
+        "title": "南極",
+        "text": "南極では5つが1つを囲みます。ジュノーは大きく回っては何度も近づきます。"
+      },
+      "bg": {
+        "title": "Южният полюс",
+        "text": "Там са пет около един. „Юнона“ се отдалечава в широка дъга и пак се връща съвсем близо."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Storms in a perfect pattern",
+      "title": "Jupiter: the storms at the pole",
+      "summary": "Fly over a pole nobody had seen: nine giant cyclones in one pattern.",
+      "openQuestions": [
+        "Why do the storms not merge into one?"
+      ],
+      "takeaways": [
+        "Juno saw Jupiter's poles for the first time.",
+        "Eight cyclones circle one in the north.",
+        "Why the pattern lasts is still open."
+      ]
+    },
+    "de": {
+      "hook": "Stürme in perfekter Ordnung",
+      "title": "Jupiter: die Stürme am Pol",
+      "summary": "Flieg über einen Pol, den niemand kannte: neun riesige Wirbel in einem Muster.",
+      "openQuestions": [
+        "Warum verschmelzen die Stürme nicht zu einem?"
+      ],
+      "takeaways": [
+        "Juno sah Jupiters Pole zum ersten Mal.",
+        "Im Norden kreisen acht Wirbel um einen.",
+        "Warum das Muster hält, ist offen."
+      ]
+    },
+    "ja": {
+      "hook": "整然と並ぶ嵐",
+      "title": "木星：極の嵐",
+      "summary": "誰も見たことのなかった極を飛びます。9つの巨大な渦が模様を描いています。",
+      "openQuestions": [
+        "なぜ嵐は一つに合体しないのでしょう。"
+      ],
+      "takeaways": [
+        "ジュノーが木星の極を初めて見ました。",
+        "北極では8つの渦が1つを囲みます。",
+        "模様が保たれる理由は未解明です。"
+      ]
+    },
+    "bg": {
+      "hook": "Бури в съвършен ред",
+      "title": "Юпитер: бурите на полюса",
+      "summary": "Прелети над полюс, който никой не беше виждал: девет огромни вихъра в една фигура.",
+      "openQuestions": [
+        "Защо бурите не се сливат в една?"
+      ],
+      "takeaways": [
+        "„Юнона“ видя полюсите на Юпитер за пръв път.",
+        "На север осем вихъра обикалят един.",
+        "Защо фигурата се запазва, е открит въпрос."
+      ]
+    }
+  }
+}

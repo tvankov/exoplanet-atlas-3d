@@ -1,0 +1,262 @@
+{
+  "id": "spacewalk-night",
+  "rank": 0.000004,
+  "categories": [
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "spacewalk",
+    "Außeneinsatz",
+    "EVA",
+    "ISS"
+  ],
+  "picture": {
+    "image": "images/discoveries/spacewalk-night.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "iss",
+      "publisher": "NASA",
+      "title": "Sunrise over the Pacific",
+      "url": "https://www.nasa.gov/image-article/sunrise-over-pacific-2/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "sprite",
+      "publisher": "NASA Earth Observatory",
+      "title": "Elusive sprite captured from the space station",
+      "url": "https://science.nasa.gov/earth/earth-observatory/elusive-sprite-captured-from-the-international-space-station-78487/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "iss",
+      "label": {
+        "en": "Speed",
+        "de": "Tempo",
+        "ja": "速さ",
+        "bg": "Скорост"
+      },
+      "value": {
+        "en": "about 28,000 km/h",
+        "de": "rund 28.000 km/h",
+        "ja": "時速約28,000 km",
+        "bg": "около 28 000 км/ч"
+      }
+    },
+    {
+      "key": "rise",
+      "evidence": "observed",
+      "source": "iss",
+      "label": {
+        "en": "Sunrises a day",
+        "de": "Sonnenaufgänge am Tag",
+        "ja": "1日の日の出",
+        "bg": "Изгреви на ден"
+      },
+      "value": {
+        "en": "16",
+        "de": "16",
+        "ja": "16回",
+        "bg": "16"
+      }
+    },
+    {
+      "key": "sprite",
+      "evidence": "observed",
+      "source": "sprite",
+      "label": {
+        "en": "Red sprites last",
+        "de": "Rote Kobolde dauern",
+        "ja": "スプライトの長さ",
+        "bg": "Червените спрайтове траят"
+      },
+      "value": {
+        "en": "a few thousandths of a second",
+        "de": "einige Tausendstel Sekunden",
+        "ja": "数ミリ秒",
+        "bg": "няколко хилядни от секундата"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "spacewalk",
+        "shot": 0
+      },
+      "sources": [
+        "iss",
+        "sprite"
+      ],
+      "en": {
+        "title": "A step into nothing",
+        "text": "The hatch is open. A suit, a tether, nothing else. Far below the boots the Earth is asleep."
+      },
+      "de": {
+        "title": "Schritt ins Nichts",
+        "text": "Die Luke ist offen. Ein Anzug, eine Leine, sonst nichts. Tief unter den Stiefeln schläft die Erde."
+      },
+      "ja": {
+        "title": "地上400キロ",
+        "text": "命綱とヘルメットだけ。足の下を街の明かりが時速2万8千キロで流れます。"
+      },
+      "bg": {
+        "title": "400 километра над Земята",
+        "text": "Въже, шлем и нищо друго. Под ботушите минават градовете с 28 000 километра в час."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "spacewalk",
+        "shot": 1
+      },
+      "sources": [
+        "iss",
+        "sprite"
+      ],
+      "en": {
+        "title": "Thunderstorms from above",
+        "text": "Lightning flickers in the clouds. Above it, for thousandths of a second, giant red sprites flash, up to 90 kilometres high."
+      },
+      "de": {
+        "title": "Gewitter von oben",
+        "text": "Blitze flackern in den Wolken. Darüber zucken für Tausendstel Sekunden rote Riesenblitze, bis 90 Kilometer hoch."
+      },
+      "ja": {
+        "title": "上から見る雷雨",
+        "text": "雲の中で稲妻が光ります。その上に、ほんの一瞬、赤いスプライトが現れます。"
+      },
+      "bg": {
+        "title": "Бури, гледани отгоре",
+        "text": "В облаците проблясват мълнии. Над тях за хилядни от секундата пламват огромни червени спрайтове."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "spacewalk",
+        "shot": 2
+      },
+      "sources": [
+        "iss",
+        "sprite"
+      ],
+      "en": {
+        "title": "The aurora",
+        "text": "Particles from the Sun make the thin air glow. The station flies almost at the same height."
+      },
+      "de": {
+        "title": "Das Polarlicht",
+        "text": "Teilchen von der Sonne bringen die dünne Luft zum Leuchten. Die Station fliegt fast auf gleicher Höhe."
+      },
+      "ja": {
+        "title": "オーロラ",
+        "text": "太陽からの粒子が薄い大気を光らせます。ステーションはほぼ同じ高さを飛びます。"
+      },
+      "bg": {
+        "title": "Полярното сияние",
+        "text": "Частици от Слънцето карат тънкия въздух да свети. Станцията лети почти на същата височина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "spacewalk",
+        "shot": 3
+      },
+      "sources": [
+        "iss",
+        "sprite"
+      ],
+      "en": {
+        "title": "Sunrise",
+        "text": "Within seconds night turns to day. Up here that happens sixteen times a day."
+      },
+      "de": {
+        "title": "Sonnenaufgang",
+        "text": "In Sekunden wird aus Nacht Tag. Das passiert hier oben sechzehnmal am Tag."
+      },
+      "ja": {
+        "title": "日の出",
+        "text": "ここではほんの数秒。1日に16回やって来ます。"
+      },
+      "bg": {
+        "title": "Изгрев",
+        "text": "Тук трае само секунди. И идва шестнайсет пъти на ден."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Only a tether",
+      "title": "A spacewalk above the night side",
+      "summary": "Hang above cities, lightning and aurora until the Sun rises within seconds.",
+      "openQuestions": [
+        "How exactly do red sprites form?"
+      ],
+      "takeaways": [
+        "The station circles the Earth about 16 times a day.",
+        "Red sprites flash high above thunderstorms.",
+        "Auroras glow at almost the height of the station."
+      ]
+    },
+    "de": {
+      "hook": "Nur eine Leine",
+      "title": "Außeneinsatz über der Nachtseite",
+      "summary": "Schwebe über Städten, Blitzen und Polarlicht, bis in Sekunden die Sonne aufgeht.",
+      "openQuestions": [
+        "Wie genau entstehen die roten Kobolde?"
+      ],
+      "takeaways": [
+        "Die Station umrundet die Erde etwa 16 Mal am Tag.",
+        "Rote Kobolde blitzen hoch über Gewittern auf.",
+        "Polarlichter leuchten fast auf der Höhe der Station."
+      ]
+    },
+    "ja": {
+      "hook": "命綱一本",
+      "title": "夜の地球の上で船外活動",
+      "summary": "街と稲妻とオーロラの上に浮かび、数秒で昇る太陽を待ちます。",
+      "openQuestions": [
+        "赤いスプライトはどのように生まれるのでしょうか。"
+      ],
+      "takeaways": [
+        "ステーションは1日に約16回地球を回ります。",
+        "スプライトは雷雨のはるか上で光ります。",
+        "オーロラはステーションとほぼ同じ高さで輝きます。"
+      ]
+    },
+    "bg": {
+      "hook": "Само едно въже",
+      "title": "Космическа разходка над нощната страна",
+      "summary": "Виси над градове, мълнии и сияния, докато Слънцето изгрее за секунди.",
+      "openQuestions": [
+        "Как точно възникват червените спрайтове?"
+      ],
+      "takeaways": [
+        "Станцията обикаля Земята около 16 пъти на ден.",
+        "Червените спрайтове проблясват високо над бурите.",
+        "Сиянията светят почти на височината на станцията."
+      ]
+    }
+  }
+}

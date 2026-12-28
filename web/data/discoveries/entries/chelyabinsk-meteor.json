@@ -1,0 +1,251 @@
+{
+  "id": "chelyabinsk-meteor",
+  "rank": 0.0012,
+  "categories": [
+    "solar-system",
+    "humanity"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2013-02-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Chelyabinsk",
+    "Tscheljabinsk",
+    "Челябинск"
+  ],
+  "picture": {
+    "image": "images/discoveries/chelyabinsk-meteor.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Additional details on the large February 15 fireball over Russia",
+      "url": "https://www.jpl.nasa.gov/news/additional-details-on-the-large-feb-15-fireball-over-russia/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Size of the rock",
+        "de": "Größe des Steins",
+        "ja": "天体の大きさ",
+        "bg": "Размер на камъка"
+      },
+      "value": {
+        "en": "about 17 to 20 m",
+        "de": "etwa 17 bis 20 m",
+        "ja": "約17〜20 m",
+        "bg": "около 17 до 20 м"
+      }
+    },
+    {
+      "key": "energy",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Energy",
+        "de": "Energie",
+        "ja": "放出エネルギー",
+        "bg": "Енергия"
+      },
+      "value": {
+        "en": "about 500 kilotons",
+        "de": "rund 500 Kilotonnen",
+        "ja": "約500キロトン",
+        "bg": "около 500 килотона"
+      }
+    },
+    {
+      "key": "hurt",
+      "evidence": "observed",
+      "source": "jpl",
+      "label": {
+        "en": "Injured",
+        "de": "Verletzte",
+        "ja": "負傷者",
+        "bg": "Ранени"
+      },
+      "value": {
+        "en": "about 1,500, mostly by glass",
+        "de": "rund 1.500, meist durch Glas",
+        "ja": "約1500人（主にガラス）",
+        "bg": "около 1500, най-вече от стъкло"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "chelyabinsk",
+        "shot": 0
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "15 February 2013",
+        "text": "A cold clear morning in a city by the Urals. No one saw it coming."
+      },
+      "de": {
+        "title": "15. Februar 2013",
+        "text": "Ein kalter, klarer Morgen in einer Stadt am Ural. Niemand hat etwas kommen sehen."
+      },
+      "ja": {
+        "title": "2013年2月15日",
+        "text": "ウラル山脈の街の、晴れた寒い朝。誰も予測していませんでした。"
+      },
+      "bg": {
+        "title": "15 февруари 2013 г.",
+        "text": "Студено ясно утро в град край Урал. Никой не го е очаквал."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "chelyabinsk",
+        "shot": 1
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "Brighter than the Sun",
+        "text": "A rock about 19 m across tears into the air and bursts some 25 km up."
+      },
+      "de": {
+        "title": "Heller als die Sonne",
+        "text": "Ein Stein von etwa 19 m rast in die Lufthülle und zerplatzt rund 25 km hoch."
+      },
+      "ja": {
+        "title": "太陽より明るく",
+        "text": "約19mの石が大気に突っ込み、上空約25kmで砕け散ります。"
+      },
+      "bg": {
+        "title": "По-ярко от Слънцето",
+        "text": "Камък с размер около 19 м се врязва в атмосферата и се пръска на около 25 км височина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "chelyabinsk",
+        "shot": 2
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "Then silence",
+        "text": "A white trail stands in the sky. Many go to the window to look."
+      },
+      "de": {
+        "title": "Dann die Stille",
+        "text": "Eine weiße Spur steht am Himmel. Viele gehen ans Fenster, um zu schauen."
+      },
+      "ja": {
+        "title": "静けさ",
+        "text": "空に白い筋が残ります。多くの人が窓辺に寄って眺めます。"
+      },
+      "bg": {
+        "title": "После тишина",
+        "text": "Бяла следа стои в небето. Мнозина отиват до прозореца да гледат."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "chelyabinsk",
+        "shot": 3
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "Then the bang",
+        "text": "Only minutes later comes the blast. Windows burst, about 1,500 people are hurt."
+      },
+      "de": {
+        "title": "Dann der Knall",
+        "text": "Erst nach Minuten kommt die Druckwelle. Scheiben bersten, rund 1.500 Menschen werden verletzt."
+      },
+      "ja": {
+        "title": "衝撃波",
+        "text": "数分後に衝撃波が届きます。窓が割れ、約1500人がけがをしました。"
+      },
+      "bg": {
+        "title": "После гръмът",
+        "text": "Чак след минути идва ударната вълна. Прозорците се пръскат, около 1500 души са ранени."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The flash nobody expected",
+      "title": "Chelyabinsk: the flash in the morning",
+      "summary": "A rock from space explodes over a city, and minutes later the windows burst.",
+      "openQuestions": [
+        "How many such small rocks are still undiscovered?"
+      ],
+      "takeaways": [
+        "The rock was only about 19 m across.",
+        "It exploded high in the air.",
+        "Most injuries came from broken glass."
+      ]
+    },
+    "de": {
+      "hook": "Der Blitz, den niemand erwartete",
+      "title": "Tscheljabinsk: der Blitz am Morgen",
+      "summary": "Ein Stein aus dem All explodiert über einer Stadt, und Minuten später bersten die Scheiben.",
+      "openQuestions": [
+        "Wie viele solcher kleinen Brocken sind noch unentdeckt?"
+      ],
+      "takeaways": [
+        "Der Stein war nur etwa 19 m groß.",
+        "Er explodierte hoch in der Luft.",
+        "Die meisten Verletzungen kamen von zerbrochenem Glas."
+      ]
+    },
+    "ja": {
+      "hook": "予期せぬ閃光",
+      "title": "チェリャビンスク：朝の閃光",
+      "summary": "宇宙の石が街の上空で爆発し、数分後に窓が割れました。",
+      "openQuestions": [
+        "こうした小さな天体は、あとどれほど未発見なのでしょう。"
+      ],
+      "takeaways": [
+        "天体の大きさはわずか約19mでした。",
+        "上空高くで爆発しました。",
+        "けがの多くは割れたガラスによるものです。"
+      ]
+    },
+    "bg": {
+      "hook": "Блясъкът, който никой не чакаше",
+      "title": "Челябинск: блясъкът сутринта",
+      "summary": "Камък от космоса избухва над град, а минути по-късно прозорците се пръскат.",
+      "openQuestions": [
+        "Колко такива малки тела още не са открити?"
+      ],
+      "takeaways": [
+        "Камъкът е бил едва около 19 м.",
+        "Избухнал е високо във въздуха.",
+        "Повечето рани са от счупени стъкла."
+      ]
+    }
+  }
+}

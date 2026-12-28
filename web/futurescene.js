@@ -695,7 +695,7 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-function noiseTexture() {
+export function noiseTexture() {
   let seed = 11;
   const data = new Uint8Array(256 * 256 * 4);
   for (let i = 0; i < data.length; i++) data[i] = (seed = (seed * 16807) % 2147483647) % 256;

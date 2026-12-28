@@ -1,0 +1,234 @@
+{
+  "id": "apollo-11",
+  "rank": 0.01,
+  "categories": [
+    "humanity",
+    "solar-system"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1969-07-20",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Apollo 11",
+    "Moon landing",
+    "Mondlandung",
+    "Eagle",
+    "Tranquility Base"
+  ],
+  "picture": {
+    "image": "images/discoveries/apollo-11.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Apollo 11 Mission Overview",
+      "url": "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "skyn",
+      "publisher": "BBC Sky at Night Magazine",
+      "title": "Apollo 11: the story of the Moon landing",
+      "url": "https://www.skyatnightmagazine.com/apollo-11/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Landing",
+        "de": "Landung",
+        "ja": "着陸",
+        "bg": "Кацане"
+      },
+      "value": {
+        "en": "20 July 1969",
+        "de": "20. Juli 1969",
+        "ja": "1969年7月20日",
+        "bg": "20 юли 1969 г."
+      }
+    },
+    {
+      "key": "walk",
+      "evidence": "measured",
+      "source": "skyn",
+      "label": {
+        "en": "Moonwalk",
+        "de": "Spaziergang auf dem Mond",
+        "ja": "月面活動",
+        "bg": "Разходка по Луната"
+      },
+      "value": {
+        "en": "about two and a half hours",
+        "de": "etwa zweieinhalb Stunden",
+        "ja": "約2時間半",
+        "bg": "около два часа и половина"
+      }
+    },
+    {
+      "key": "rocks",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Rock and soil brought back",
+        "de": "Mitgebrachtes Gestein",
+        "ja": "持ち帰った石と土",
+        "bg": "Донесени камъни и прах"
+      },
+      "value": {
+        "en": "about 21 kg",
+        "de": "etwa 21 kg",
+        "ja": "約21 kg",
+        "bg": "около 21 кг"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "apollo11",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The lander stays",
+        "text": "On 20 July 1969 the lunar module Eagle set down in the Sea of Tranquility. Its lower part is still there. The upper part took Armstrong and Aldrin back into orbit."
+      },
+      "de": {
+        "title": "Die Fähre bleibt",
+        "text": "Am 20. Juli 1969 setzte die Mondfähre Eagle im Meer der Ruhe auf. Ihr unterer Teil steht noch dort. Der obere brachte Armstrong und Aldrin zurück in die Umlaufbahn."
+      },
+      "ja": {
+        "title": "残った着陸船",
+        "text": "1969年7月20日、月着陸船イーグルは静かの海に降りました。下の部分は今もそこにあります。上の部分がアームストロングとオルドリンを月の軌道へ戻しました。"
+      },
+      "bg": {
+        "title": "Апаратът остава",
+        "text": "На 20 юли 1969 г. лунният модул „Орел“ кацна в Морето на спокойствието. Долната му част още е там. Горната върна Армстронг и Олдрин на орбита."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "apollo11",
+        "shot": 2
+      },
+      "sources": [
+        "skyn"
+      ],
+      "en": {
+        "title": "Two and a half hours",
+        "text": "The two astronauts worked outside for about two and a half hours. They planted a flag, set up instruments and a mirror that still reflects laser light from the Earth."
+      },
+      "de": {
+        "title": "Zweieinhalb Stunden",
+        "text": "Die beiden arbeiteten etwa zweieinhalb Stunden draußen. Sie stellten eine Flagge auf, Messgeräte und einen Spiegel, der bis heute Laserlicht von der Erde zurückwirft."
+      },
+      "ja": {
+        "title": "2時間半",
+        "text": "2人は約2時間半、外で活動しました。旗を立て、観測装置と、今も地球からのレーザー光を返す鏡を置きました。"
+      },
+      "bg": {
+        "title": "Два часа и половина",
+        "text": "Двамата работиха навън около два часа и половина. Поставиха флаг, уреди и огледало, което и днес връща лазерна светлина от Земята."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "apollo11",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Rocks for the Earth",
+        "text": "They collected about 21 kilograms of rock and soil. From samples like these we know much of what we know about how the Moon began."
+      },
+      "de": {
+        "title": "Steine für die Erde",
+        "text": "Sie sammelten etwa 21 Kilogramm Gestein und Staub. Aus solchen Proben stammt viel von unserem Wissen darüber, wie der Mond entstand."
+      },
+      "ja": {
+        "title": "地球への石",
+        "text": "2人は約21キログラムの石と土を集めました。月の生まれ方についての知識の多くは、こうした試料から来ています。"
+      },
+      "bg": {
+        "title": "Камъни за Земята",
+        "text": "Събраха около 21 килограма камъни и прах. Голяма част от знанията ни за раждането на Луната идва от такива проби."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The first steps",
+      "title": "Apollo 11: on the Moon",
+      "summary": "Stand where people first walked on another world.",
+      "openQuestions": [
+        "How long will the footprints last under the steady rain of tiny meteorites?"
+      ],
+      "takeaways": [
+        "People landed on the Moon on 20 July 1969.",
+        "The lower part of the lander is still there.",
+        "The rocks they brought back are still studied."
+      ]
+    },
+    "de": {
+      "hook": "Die ersten Schritte",
+      "title": "Apollo 11: auf dem Mond",
+      "summary": "Stell dich dorthin, wo Menschen zum ersten Mal auf einer anderen Welt gingen.",
+      "openQuestions": [
+        "Wie lange halten die Fußspuren unter dem ständigen Regen winziger Meteoriten?"
+      ],
+      "takeaways": [
+        "Am 20. Juli 1969 landeten Menschen auf dem Mond.",
+        "Der untere Teil der Fähre steht noch dort.",
+        "Die mitgebrachten Steine werden bis heute untersucht."
+      ]
+    },
+    "ja": {
+      "hook": "最初の一歩",
+      "title": "アポロ11号：月の上で",
+      "summary": "人類がはじめて別の天体を歩いた場所に立ってみましょう。",
+      "openQuestions": [
+        "小さな隕石が降りつづけるなか、足あとはいつまで残るのでしょう。"
+      ],
+      "takeaways": [
+        "1969年7月20日、人類が月に着陸しました。",
+        "着陸船の下の部分は今も残っています。",
+        "持ち帰った石は今も研究されています。"
+      ]
+    },
+    "bg": {
+      "hook": "Първите стъпки",
+      "title": "Аполо 11: на Луната",
+      "summary": "Застани там, където хора за пръв път вървяха по друг свят.",
+      "openQuestions": [
+        "Колко ще издържат следите под постоянния дъжд от миниатюрни метеорити?"
+      ],
+      "takeaways": [
+        "На 20 юли 1969 г. хора кацнаха на Луната.",
+        "Долната част на апарата още е там.",
+        "Донесените камъни се изучават и днес."
+      ]
+    }
+  }
+}

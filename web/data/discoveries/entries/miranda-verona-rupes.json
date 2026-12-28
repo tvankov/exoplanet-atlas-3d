@@ -1,0 +1,217 @@
+{
+  "id": "miranda-verona-rupes",
+  "rank": 0.0001,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Miranda",
+    "Verona Rupes"
+  ],
+  "picture": {
+    "image": "images/discoveries/miranda-verona-rupes.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Uranus"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "apod",
+      "publisher": "NASA",
+      "title": "Verona Rupes: tallest known cliff in the Solar System",
+      "url": "https://science.nasa.gov/image-article/apod-2020-november-29-verona-rupes-tallest-known-cliff-in-the-solar-system/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "facts",
+      "publisher": "NASA",
+      "title": "Uranus: Facts",
+      "url": "https://science.nasa.gov/uranus/facts/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "cliff",
+      "evidence": "interpreted",
+      "source": "apod",
+      "label": {
+        "en": "Height of the cliff",
+        "de": "Höhe der Klippe",
+        "ja": "崖の高さ",
+        "bg": "Височина на скалата"
+      },
+      "value": {
+        "en": "up to about 20 km",
+        "de": "bis etwa 20 km",
+        "ja": "最大約20 km",
+        "bg": "до около 20 км"
+      }
+    },
+    {
+      "key": "visit",
+      "evidence": "observed",
+      "source": "apod",
+      "label": {
+        "en": "Seen close up only once",
+        "de": "Nur einmal aus der Nähe gesehen",
+        "ja": "接近観測は一度だけ",
+        "bg": "Видяна отблизо само веднъж"
+      },
+      "value": {
+        "en": "Voyager 2, January 1986",
+        "de": "Voyager 2, Januar 1986",
+        "ja": "ボイジャー2号、1986年1月",
+        "bg": "„Вояджър 2“, януари 1986 г."
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "miranda",
+        "shot": 1
+      },
+      "sources": [
+        "apod",
+        "facts"
+      ],
+      "en": {
+        "title": "The edge",
+        "text": "Perhaps 20 km straight down: the tallest cliff known in the Solar System. It is not precisely measured."
+      },
+      "de": {
+        "title": "Die Kante",
+        "text": "Vielleicht 20 km geht es hier hinab: die höchste bekannte Klippe im Sonnensystem. Genau vermessen ist sie nicht."
+      },
+      "ja": {
+        "title": "崖っぷち",
+        "text": "ここから下へおよそ20km。太陽系で知られる中で最も高い崖です。正確な測量はされていません。"
+      },
+      "bg": {
+        "title": "Ръбът",
+        "text": "Може би 20 км право надолу: най-високата известна скала в Слънчевата система. Не е измерена точно."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "miranda",
+        "shot": 2
+      },
+      "sources": [
+        "apod",
+        "facts"
+      ],
+      "en": {
+        "title": "Uranus",
+        "text": "From here it is 22° wide, as large as an outstretched hand."
+      },
+      "de": {
+        "title": "Uranus",
+        "text": "Er ist von hier 22° breit, so groß wie eine ausgestreckte Hand."
+      },
+      "ja": {
+        "title": "天王星",
+        "text": "ここからは幅22度に見えます。伸ばした手のひらほどの大きさです。"
+      },
+      "bg": {
+        "title": "Уран",
+        "text": "Оттук той е широк 22°, колкото протегната длан."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "miranda",
+        "shot": 3
+      },
+      "sources": [
+        "apod",
+        "facts"
+      ],
+      "en": {
+        "title": "Patched together",
+        "text": "Miranda looks as if made of pieces. Why is still open."
+      },
+      "de": {
+        "title": "Zusammengewürfelt",
+        "text": "Mirandas Oberfläche wirkt wie aus Stücken zusammengesetzt. Warum, ist noch offen."
+      },
+      "ja": {
+        "title": "つぎはぎの衛星",
+        "text": "ミランダの表面は、かけらを寄せ集めたように見えます。理由はまだわかっていません。"
+      },
+      "bg": {
+        "title": "Сглобена от парчета",
+        "text": "Миранда изглежда като сглобена от късове. Защо, още не е ясно."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "20 kilometres straight down",
+      "title": "Miranda: the tallest cliff",
+      "summary": "Stand at the edge of Verona Rupes on a small moon of Uranus, the tallest cliff we know.",
+      "openQuestions": [
+        "Was Miranda once broken apart and put together again?"
+      ],
+      "takeaways": [
+        "Verona Rupes may be up to 20 km high.",
+        "Only Voyager 2 has seen it close up.",
+        "A jump here would last half a minute."
+      ]
+    },
+    "de": {
+      "hook": "20 Kilometer in die Tiefe",
+      "title": "Miranda: die höchste Klippe",
+      "summary": "Stell dich an die Kante von Verona Rupes auf einem kleinen Uranusmond, die höchste Klippe, die wir kennen.",
+      "openQuestions": [
+        "War Miranda einmal zerbrochen und hat sich neu zusammengesetzt?"
+      ],
+      "takeaways": [
+        "Verona Rupes ist vielleicht bis zu 20 km hoch.",
+        "Nur Voyager 2 hat sie aus der Nähe gesehen.",
+        "Ein Sprung würde hier eine halbe Minute dauern."
+      ]
+    },
+    "ja": {
+      "hook": "20kmの断崖",
+      "title": "ミランダ：最も高い崖",
+      "summary": "天王星の小さな衛星で、知られる限り最も高い崖ヴェローナ断崖の縁に立ちます。",
+      "openQuestions": [
+        "ミランダは一度ばらばらになって、また集まったのでしょうか。"
+      ],
+      "takeaways": [
+        "ヴェローナ断崖は高さ最大約20kmとされます。",
+        "近くから見たのはボイジャー2号だけです。",
+        "ここでジャンプすると30秒以上浮きます。"
+      ]
+    },
+    "bg": {
+      "hook": "20 километра надолу",
+      "title": "Миранда: най-високата скала",
+      "summary": "Застани на ръба на Верона Рупес на малка луна на Уран, най-високата позната скала.",
+      "openQuestions": [
+        "Дали Миранда някога се е разбила и сглобила наново?"
+      ],
+      "takeaways": [
+        "Верона Рупес може да е висока до 20 км.",
+        "Само „Вояджър 2“ я е виждал отблизо.",
+        "Един скок тук би траял половин минута."
+      ]
+    }
+  }
+}

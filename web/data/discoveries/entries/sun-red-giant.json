@@ -1,0 +1,263 @@
+{
+  "id": "sun-red-giant",
+  "rank": 0.002,
+  "categories": [
+    "deep-time",
+    "stellar",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "red giant Sun",
+    "Roter Riese",
+    "white dwarf Sun"
+  ],
+  "picture": {
+    "image": "images/discoveries/sun-red-giant.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sun"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "life",
+      "publisher": "NASA",
+      "title": "Life and death of a planetary system",
+      "url": "https://science.nasa.gov/exoplanets/resources/life-and-death/chapter-6/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "sky",
+      "publisher": "EarthSky",
+      "title": "Will Earth survive the Sun's death as a red giant?",
+      "url": "https://earthsky.org/space/will-earth-survive-suns-death-red-giant-star/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "when",
+      "evidence": "interpreted",
+      "source": "life",
+      "label": {
+        "en": "When",
+        "de": "Wann",
+        "ja": "時期",
+        "bg": "Кога"
+      },
+      "value": {
+        "en": "in about 5 billion years",
+        "de": "in etwa 5 Milliarden Jahren",
+        "ja": "約50億年後",
+        "bg": "след около 5 милиарда години"
+      }
+    },
+    {
+      "key": "earth",
+      "evidence": "unknown",
+      "source": "sky",
+      "label": {
+        "en": "Fate of the Earth",
+        "de": "Schicksal der Erde",
+        "ja": "地球の運命",
+        "bg": "Съдбата на Земята"
+      },
+      "value": {
+        "en": "open",
+        "de": "offen",
+        "ja": "未解決",
+        "bg": "неизвестна"
+      }
+    },
+    {
+      "key": "dwarf",
+      "evidence": "interpreted",
+      "source": "life",
+      "label": {
+        "en": "What remains",
+        "de": "Was bleibt",
+        "ja": "残るもの",
+        "bg": "Какво остава"
+      },
+      "value": {
+        "en": "a white dwarf",
+        "de": "ein weißer Zwerg",
+        "ja": "白色矮星",
+        "bg": "бяло джудже"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "redgiant",
+        "shot": 0
+      },
+      "sources": [
+        "life",
+        "sky"
+      ],
+      "en": {
+        "title": "Today",
+        "text": "The Sun is a calm yellow star, about half way through its life."
+      },
+      "de": {
+        "title": "Heute",
+        "text": "Die Sonne ist ein ruhiger gelber Stern, etwa in der Mitte ihres Lebens."
+      },
+      "ja": {
+        "title": "今",
+        "text": "太陽は穏やかな黄色い星で、一生のほぼ中ほどです。"
+      },
+      "bg": {
+        "title": "Днес",
+        "text": "Слънцето е спокойна жълта звезда, някъде по средата на живота си."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "redgiant",
+        "shot": 1
+      },
+      "sources": [
+        "life",
+        "sky"
+      ],
+      "en": {
+        "title": "In 5 billion years",
+        "text": "The hydrogen in its core runs out. It swells into a red giant."
+      },
+      "de": {
+        "title": "In 5 Milliarden Jahren",
+        "text": "Ihr Wasserstoff im Kern geht aus. Sie bläht sich zu einem roten Riesen auf."
+      },
+      "ja": {
+        "title": "50億年後",
+        "text": "中心の水素が尽き、太陽は赤色巨星にふくらみます。"
+      },
+      "bg": {
+        "title": "След 5 милиарда години",
+        "text": "Водородът в ядрото свършва. То се раздува в червен гигант."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "redgiant",
+        "shot": 2
+      },
+      "sources": [
+        "life",
+        "sky"
+      ],
+      "en": {
+        "title": "The inner planets",
+        "text": "Mercury and Venus are swallowed. Whether the Earth escapes is open."
+      },
+      "de": {
+        "title": "Die inneren Planeten",
+        "text": "Merkur und Venus werden verschluckt. Ob die Erde entkommt, ist offen."
+      },
+      "ja": {
+        "title": "内側の惑星",
+        "text": "水星と金星はのみ込まれます。地球が逃れるかは分かっていません。"
+      },
+      "bg": {
+        "title": "Вътрешните планети",
+        "text": "Меркурий и Венера са погълнати. Дали Земята ще се спаси, е открит въпрос."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "redgiant",
+        "shot": 3
+      },
+      "sources": [
+        "life",
+        "sky"
+      ],
+      "en": {
+        "title": "What remains",
+        "text": "The outer layers drift off as a coloured nebula. A white dwarf stays, as big as the Earth."
+      },
+      "de": {
+        "title": "Was bleibt",
+        "text": "Die Hülle weht als bunter Nebel fort. Übrig bleibt ein weißer Zwerg, so groß wie die Erde."
+      },
+      "ja": {
+        "title": "残るもの",
+        "text": "外層は色とりどりの星雲となって散り、地球ほどの白色矮星が残ります。"
+      },
+      "bg": {
+        "title": "Какво остава",
+        "text": "Обвивката се разнася като пъстра мъглявина. Остава бяло джудже колкото Земята."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The last sunset",
+      "title": "The end of the Sun",
+      "summary": "Watch the Sun swell, swallow its inner planets and leave a glowing cloud.",
+      "openQuestions": [
+        "Will the Earth be swallowed or escape?"
+      ],
+      "takeaways": [
+        "In about 5 billion years the Sun becomes a red giant.",
+        "Mercury and Venus will be engulfed.",
+        "A white dwarf will remain."
+      ]
+    },
+    "de": {
+      "hook": "Der letzte Sonnenuntergang",
+      "title": "Das Ende der Sonne",
+      "summary": "Sieh, wie die Sonne sich aufbläht, ihre inneren Planeten verschluckt und eine leuchtende Wolke hinterlässt.",
+      "openQuestions": [
+        "Wird die Erde verschluckt oder entkommt sie?"
+      ],
+      "takeaways": [
+        "In etwa 5 Milliarden Jahren wird die Sonne ein roter Riese.",
+        "Merkur und Venus werden verschluckt.",
+        "Zurück bleibt ein weißer Zwerg."
+      ]
+    },
+    "ja": {
+      "hook": "最後の日没",
+      "title": "太陽の終わり",
+      "summary": "太陽がふくらみ、内側の惑星をのみ込み、輝く雲を残すのを見ます。",
+      "openQuestions": [
+        "地球はのみ込まれるのでしょうか、逃れるのでしょうか。"
+      ],
+      "takeaways": [
+        "約50億年後、太陽は赤色巨星になります。",
+        "水星と金星はのみ込まれます。",
+        "後には白色矮星が残ります。"
+      ]
+    },
+    "bg": {
+      "hook": "Последният залез",
+      "title": "Краят на Слънцето",
+      "summary": "Гледай как Слънцето се раздува, поглъща вътрешните си планети и оставя светещ облак.",
+      "openQuestions": [
+        "Ще бъде ли погълната Земята, или ще се измъкне?"
+      ],
+      "takeaways": [
+        "След около 5 милиарда години Слънцето става червен гигант.",
+        "Меркурий и Венера ще бъдат погълнати.",
+        "Ще остане бяло джудже."
+      ]
+    }
+  }
+}

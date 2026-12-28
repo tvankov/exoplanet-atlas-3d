@@ -1,0 +1,263 @@
+{
+  "id": "first-stars",
+  "rank": 0.000018,
+  "categories": [
+    "deep-time",
+    "stellar",
+    "mysteries"
+  ],
+  "type": "mystery",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Population III",
+    "cosmic dawn",
+    "erste Sterne"
+  ],
+  "picture": {
+    "image": "images/discoveries/first-stars.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "cosmicweb"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "webb",
+      "publisher": "NASA Webb",
+      "title": "Evidence stacks up: details of some of the first stars",
+      "url": "https://science.nasa.gov/missions/webb/evidence-stacks-up-nasas-webb-details-some-of-first-stars-to-form/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "sciam",
+      "publisher": "Scientific American",
+      "title": "Astronomers may have seen the universe's first stars",
+      "url": "https://www.scientificamerican.com/article/at-last-astronomers-may-have-seen-the-universes-first-stars/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "life",
+      "evidence": "interpreted",
+      "source": "webb",
+      "label": {
+        "en": "Lifetime",
+        "de": "Lebensdauer",
+        "ja": "寿命",
+        "bg": "Живот"
+      },
+      "value": {
+        "en": "only a few million years",
+        "de": "nur wenige Millionen Jahre",
+        "ja": "わずか数百万年",
+        "bg": "само няколко милиона години"
+      }
+    },
+    {
+      "key": "made",
+      "evidence": "interpreted",
+      "source": "webb",
+      "label": {
+        "en": "Made of",
+        "de": "Bestehen aus",
+        "ja": "成分",
+        "bg": "Състав"
+      },
+      "value": {
+        "en": "hydrogen and helium",
+        "de": "Wasserstoff und Helium",
+        "ja": "水素とヘリウム",
+        "bg": "водород и хелий"
+      }
+    },
+    {
+      "key": "seen",
+      "evidence": "interpreted",
+      "source": "webb",
+      "label": {
+        "en": "Seen by Webb",
+        "de": "Von Webb gesehen",
+        "ja": "ウェッブの観測",
+        "bg": "Видени от Уеб"
+      },
+      "value": {
+        "en": "strong signs, not settled",
+        "de": "starke Hinweise, nicht endgültig",
+        "ja": "有力な兆候、未確定",
+        "bg": "силни признаци, неокончателно"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "firststars",
+        "shot": 0
+      },
+      "sources": [
+        "webb",
+        "sciam"
+      ],
+      "en": {
+        "title": "The dark ages",
+        "text": "A hundred to two hundred million years after the Big Bang. Not a single star is shining yet."
+      },
+      "de": {
+        "title": "Das dunkle Zeitalter",
+        "text": "Hundert bis zweihundert Millionen Jahre nach dem Urknall. Noch leuchtet kein einziger Stern."
+      },
+      "ja": {
+        "title": "暗黒時代",
+        "text": "ビッグバンから1億〜2億年。星はひとつもなく、冷たく暗い気体だけです。"
+      },
+      "bg": {
+        "title": "Тъмната епоха",
+        "text": "Сто до двеста милиона години след Големия взрив. Няма нито една звезда. Само студен, тъмен газ."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "firststars",
+        "shot": 1
+      },
+      "sources": [
+        "webb",
+        "sciam"
+      ],
+      "en": {
+        "title": "The first light",
+        "text": "Somewhere a cloud falls in on itself and ignites. A blue giant, perhaps a hundred times as heavy as the Sun."
+      },
+      "de": {
+        "title": "Das erste Licht",
+        "text": "Irgendwo stürzt eine Wolke in sich zusammen und zündet. Ein blauer Riese, vielleicht hundertmal so schwer wie die Sonne."
+      },
+      "ja": {
+        "title": "最初の光",
+        "text": "どこかで雲がつぶれ、火がつきます。太陽の百倍ほども重い青い巨星です。"
+      },
+      "bg": {
+        "title": "Първата светлина",
+        "text": "Някъде облак рухва в себе си и се запалва. Син гигант, може би сто пъти по-тежък от Слънцето."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "firststars",
+        "shot": 2
+      },
+      "sources": [
+        "webb",
+        "sciam"
+      ],
+      "en": {
+        "title": "One after another",
+        "text": "Their light burns caves into the fog. The bubbles grow, run into each other, and space becomes clear."
+      },
+      "de": {
+        "title": "Einer nach dem anderen",
+        "text": "Ihr Licht brennt Höhlen in den Nebel. Die Blasen wachsen, stoßen zusammen, und das All wird durchsichtig."
+      },
+      "ja": {
+        "title": "次々と",
+        "text": "光が霧に穴をあけ、泡が広がってつながり、宇宙は透き通ります。"
+      },
+      "bg": {
+        "title": "Една след друга",
+        "text": "Светлината им прогаря пещери в мъглата. Мехурите растат, сливат се и Космосът става прозрачен."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "firststars",
+        "shot": 3
+      },
+      "sources": [
+        "webb",
+        "sciam"
+      ],
+      "en": {
+        "title": "Our ancestors",
+        "text": "They lived only a few million years. In them the first heavy elements arose, of which we too are made."
+      },
+      "de": {
+        "title": "Unsere Vorfahren",
+        "text": "Sie lebten nur wenige Millionen Jahre. In ihnen entstanden die ersten schweren Elemente, aus denen auch wir bestehen."
+      },
+      "ja": {
+        "title": "私たちの祖先",
+        "text": "命は数百万年。その中で私たちのもとになる元素が生まれました。ウェッブが有力な兆候を見つけています。"
+      },
+      "bg": {
+        "title": "Нашите предци",
+        "text": "Живели са само няколко милиона години. В тях се раждат елементите, от които сме и ние. Уеб откри силни признаци за тях."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "And there was light",
+      "title": "The first stars",
+      "summary": "Long only black, then a blue giant ignites, and the light eats through the fog.",
+      "openQuestions": [
+        "Has the Webb telescope really seen the first stars?"
+      ],
+      "takeaways": [
+        "At first the universe was dark.",
+        "The first stars were probably huge and short-lived.",
+        "They made elements of which we too consist."
+      ]
+    },
+    "de": {
+      "hook": "Und es wurde Licht",
+      "title": "Die ersten Sterne",
+      "summary": "Lange nur Schwarz, dann zündet ein blauer Riese, und das Licht frisst sich durch den Nebel.",
+      "openQuestions": [
+        "Hat das Webb-Teleskop wirklich die ersten Sterne gesehen?"
+      ],
+      "takeaways": [
+        "Am Anfang war das All dunkel.",
+        "Die ersten Sterne waren wohl riesig und lebten kurz.",
+        "Sie bildeten Elemente, aus denen auch wir bestehen."
+      ]
+    },
+    "ja": {
+      "hook": "そして光があった",
+      "title": "最初の星たち",
+      "summary": "長い闇のあと青い巨星が灯り、光が霧を溶かしていきます。",
+      "openQuestions": [
+        "ウェッブは本当に最初の星を見たのでしょうか。"
+      ],
+      "takeaways": [
+        "はじめ、宇宙は暗闇でした。",
+        "最初の星は巨大で短命だったようです。",
+        "私たちのもとになる元素を作りました。"
+      ]
+    },
+    "bg": {
+      "hook": "И стана светлина",
+      "title": "Първите звезди",
+      "summary": "Дълго само мрак, после пламва син гигант и светлината прояжда мъглата.",
+      "openQuestions": [
+        "Наистина ли Уеб е видял първите звезди?"
+      ],
+      "takeaways": [
+        "Отначало Вселената е била тъмна.",
+        "Първите звезди вероятно са били огромни и краткотрайни.",
+        "Те създават елементи, от които сме и ние."
+      ]
+    }
+  }
+}

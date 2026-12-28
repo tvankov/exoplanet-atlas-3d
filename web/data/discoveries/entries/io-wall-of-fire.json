@@ -1,0 +1,247 @@
+{
+  "id": "io-wall-of-fire",
+  "rank": 0.000019,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2001",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Surt",
+    "Io volcano",
+    "lava fountain",
+    "Lavafontäne"
+  ],
+  "picture": {
+    "image": "images/discoveries/io-wall-of-fire.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Io"
+  },
+  "learn": [],
+  "related": [
+    "io-volcanoes"
+  ],
+  "sources": [
+    {
+      "id": "surt",
+      "publisher": "Science News",
+      "title": "Leapin' lava: volcanic eruption on Io breaks record",
+      "url": "https://www.sciencenews.org/article/leapin-lava-volcanic-eruption-io-breaks-record",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "jpl",
+      "publisher": "NASA JPL",
+      "title": "Galileo sees dazzling lava fountain on Io",
+      "url": "https://www.jpl.nasa.gov/news/galileo-sees-dazzling-lava-fountain-on-io/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "area",
+      "evidence": "measured",
+      "source": "surt",
+      "label": {
+        "en": "Glowing area",
+        "de": "Glühende Fläche",
+        "ja": "光っていた面積",
+        "bg": "Светеща площ"
+      },
+      "value": {
+        "en": "about 1,900 square km",
+        "de": "etwa 1.900 Quadratkilometer",
+        "ja": "約1,900平方km",
+        "bg": "около 1900 кв. км"
+      }
+    },
+    {
+      "key": "high",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Fountains on another volcano",
+        "de": "Fontänen an einem anderen Vulkan",
+        "ja": "別の火山の溶岩噴泉",
+        "bg": "Фонтани на друг вулкан"
+      },
+      "value": {
+        "en": "more than 1.5 km high",
+        "de": "mehr als 1,5 km hoch",
+        "ja": "高さ1.5 km以上",
+        "bg": "над 1,5 км високи"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "iofire",
+        "shot": 0
+      },
+      "sources": [
+        "surt",
+        "jpl"
+      ],
+      "en": {
+        "title": "A wall of fire",
+        "text": "The ground tears open, and lava shoots up in a long row of fountains. This is how it may have looked at the volcano Surt."
+      },
+      "de": {
+        "title": "Eine Wand aus Feuer",
+        "text": "Der Boden reißt auf, und Lava schießt in einer langen Reihe von Fontänen hoch. So könnte es am Vulkan Surt ausgesehen haben."
+      },
+      "ja": {
+        "title": "炎の壁",
+        "text": "大地が裂け、溶岩が長い列になって噴き上がります。火山スルトはこのように見えたかもしれません。"
+      },
+      "bg": {
+        "title": "Стена от огън",
+        "text": "Земята се разкъсва и лавата изригва в дълга редица от фонтани. Така може да е изглеждало при вулкана Сурт."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "iofire",
+        "shot": 1
+      },
+      "sources": [
+        "surt",
+        "jpl"
+      ],
+      "en": {
+        "title": "February 2001",
+        "text": "The Keck telescope in Hawaii saw this eruption of Surt from the Earth. The glowing area was more than twice as large as Berlin."
+      },
+      "de": {
+        "title": "Februar 2001",
+        "text": "Das Keck-Teleskop auf Hawaii sah diesen Ausbruch von Surt von der Erde aus. Die glühende Fläche war mehr als doppelt so groß wie Berlin."
+      },
+      "ja": {
+        "title": "2001年2月",
+        "text": "ハワイのケック望遠鏡が、スルトのこの噴火を地球からとらえました。光っていた範囲はベルリンの2倍以上です。"
+      },
+      "bg": {
+        "title": "Февруари 2001 г.",
+        "text": "Телескопът „Кек“ на Хаваите видя това изригване на Сурт от Земята. Светещата площ беше над два пъти по-голяма от Берлин."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "iofire",
+        "shot": 2
+      },
+      "sources": [
+        "surt",
+        "jpl"
+      ],
+      "en": {
+        "title": "The giant next door",
+        "text": "Jupiter always hangs in the same place in the sky. Its pull kneads Io and keeps the volcanoes going."
+      },
+      "de": {
+        "title": "Der Riese nebenan",
+        "text": "Jupiter hängt immer an derselben Stelle am Himmel. Seine Schwerkraft knetet Io durch und hält die Vulkane in Gang."
+      },
+      "ja": {
+        "title": "となりの巨人",
+        "text": "木星はいつも空の同じ場所にあります。その重力がイオをこね、火山を動かし続けます。"
+      },
+      "bg": {
+        "title": "Гигантът до нас",
+        "text": "Юпитер виси винаги на едно и също място в небето. Гравитацията му мачка Йо и поддържа вулканите живи."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "iofire",
+        "shot": 3
+      },
+      "sources": [
+        "surt",
+        "jpl"
+      ],
+      "en": {
+        "title": "Sulphur underfoot",
+        "text": "Sulphur colours the ground yellow, orange and red. The white patches are frozen sulphur dioxide."
+      },
+      "de": {
+        "title": "Schwefel unter den Füßen",
+        "text": "Schwefel färbt den Boden gelb, orange und rot. Die weißen Flecken sind gefrorenes Schwefeldioxid."
+      },
+      "ja": {
+        "title": "足元の硫黄",
+        "text": "地面は硫黄で黄色、だいだい色、赤に染まっています。白いところは凍った二酸化硫黄です。"
+      },
+      "bg": {
+        "title": "Сяра под краката",
+        "text": "Сярата оцветява почвата в жълто, оранжево и червено. Белите петна са замръзнал серен диоксид."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The wall of fire",
+      "title": "Io: before the wall of fire",
+      "summary": "Stand at the edge of a lava lake while the ground tears open and Jupiter looks on.",
+      "openQuestions": [
+        "When will Surt erupt so violently again?"
+      ],
+      "takeaways": [
+        "Io has more active volcanoes than any other world we know.",
+        "The Surt eruption of 2001 was one of the strongest ever observed.",
+        "Jupiter's gravity heats Io from the inside."
+      ]
+    },
+    "de": {
+      "hook": "Der Feuervorhang",
+      "title": "Io: Vor der Wand aus Feuer",
+      "summary": "Steh am Rand eines Lavasees, während der Boden aufreißt und Jupiter zusieht.",
+      "openQuestions": [
+        "Wann bricht Surt wieder so heftig aus?"
+      ],
+      "takeaways": [
+        "Io hat mehr aktive Vulkane als jede andere Welt, die wir kennen.",
+        "Der Ausbruch von Surt 2001 war einer der stärksten, die je beobachtet wurden.",
+        "Jupiters Schwerkraft heizt Io von innen auf."
+      ]
+    },
+    "ja": {
+      "hook": "炎のカーテン",
+      "title": "イオ：炎の壁の前で",
+      "summary": "溶岩湖のふちに立ち、木星の下で大地が裂けるのを見つめます。",
+      "openQuestions": [
+        "スルトは次にいつ、これほど激しく噴火するのでしょうか。"
+      ],
+      "takeaways": [
+        "イオは知られている中で最も活火山の多い天体です。",
+        "2001年のスルトの噴火は、観測史上最大級でした。",
+        "木星の重力がイオを内側から温めます。"
+      ]
+    },
+    "bg": {
+      "hook": "Огнената завеса",
+      "title": "Йо: пред стената от огън",
+      "summary": "Застани на брега на лавово езеро, докато земята се разкъсва, а Юпитер гледа отгоре.",
+      "openQuestions": [
+        "Кога Сурт ще изригне пак толкова силно?"
+      ],
+      "takeaways": [
+        "Йо има повече действащи вулкани от всеки друг познат ни свят.",
+        "Изригването на Сурт през 2001 г. е сред най-силните, наблюдавани някога.",
+        "Гравитацията на Юпитер нагрява Йо отвътре."
+      ]
+    }
+  }
+}

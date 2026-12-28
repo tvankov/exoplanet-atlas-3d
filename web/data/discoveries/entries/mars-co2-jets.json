@@ -1,0 +1,209 @@
+{
+  "id": "mars-co2-jets",
+  "rank": 0.0008,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "candidate",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Mars spiders",
+    "CO2 geysers",
+    "Spinnen auf dem Mars",
+    "araneiforms"
+  ],
+  "picture": {
+    "image": "images/discoveries/mars-co2-jets.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Jamming with the spiders from Mars",
+      "url": "https://science.nasa.gov/resource/jamming-with-the-spiders-from-mars/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "ice",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "The ice",
+        "de": "Das Eis",
+        "ja": "氷の正体",
+        "bg": "Ледът"
+      },
+      "value": {
+        "en": "frozen carbon dioxide",
+        "de": "gefrorenes Kohlendioxid",
+        "ja": "二酸化炭素（ドライアイス）",
+        "bg": "замръзнал въглероден диоксид"
+      }
+    },
+    {
+      "key": "seen",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "The fountains",
+        "de": "Die Fontänen",
+        "ja": "噴出そのもの",
+        "bg": "Самите струи"
+      },
+      "value": {
+        "en": "not yet seen directly",
+        "de": "noch nie direkt gesehen",
+        "ja": "直接は未観測",
+        "bg": "още не са видени пряко"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "co2jets",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Fountains",
+        "text": "The Sun shines through the clear ice. Below it turns to gas, pressure builds until it bursts."
+      },
+      "de": {
+        "title": "Fontänen",
+        "text": "Die Sonne scheint durch das klare Eis. Darunter wird es zu Gas, der Druck steigt, bis es aufbricht."
+      },
+      "ja": {
+        "title": "噴出",
+        "text": "澄んだ氷を通して太陽が下を温めます。氷がガスになり、圧力が高まって噴き出します。"
+      },
+      "bg": {
+        "title": "Фонтани",
+        "text": "Слънцето грее през прозрачния лед. Отдолу той става на газ, налягането расте, докато го пробие."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "co2jets",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Dark fans",
+        "text": "The dragged sand falls and paints dark flags on the ice. They are seen from orbit."
+      },
+      "de": {
+        "title": "Dunkle Fächer",
+        "text": "Der mitgerissene Sand fällt herab und malt dunkle Fahnen aufs Eis. Die sieht man aus der Umlaufbahn."
+      },
+      "ja": {
+        "title": "黒い扇",
+        "text": "巻き上げられた砂が落ちて、氷の上に黒い筋を描きます。軌道から見えます。"
+      },
+      "bg": {
+        "title": "Тъмни ветрила",
+        "text": "Повлеченият пясък пада и рисува тъмни ивици по леда. Виждат се от орбита."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "co2jets",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The “spiders”",
+        "text": "The gas carves branching gullies into the ground. From above they look like spiders."
+      },
+      "de": {
+        "title": "Die „Spinnen“",
+        "text": "Das Gas fräst verzweigte Rinnen in den Boden. Von oben sehen sie aus wie Spinnen."
+      },
+      "ja": {
+        "title": "「クモ」",
+        "text": "ガスは地面に枝分かれした溝を刻みます。上から見るとクモのようです。"
+      },
+      "bg": {
+        "title": "„Паяците“",
+        "text": "Газът издълбава разклонени бразди. Отгоре приличат на паяци."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The ice that explodes",
+      "title": "Mars: dust fountains of spring",
+      "summary": "When the Sun returns to the south pole of Mars, gas bursts through the ice and throws dark sand high.",
+      "openQuestions": [
+        "Will a probe one day catch a fountain in the act?"
+      ],
+      "takeaways": [
+        "The ice is frozen carbon dioxide.",
+        "Dark fans show where gas broke out.",
+        "The fountains themselves have not been seen."
+      ]
+    },
+    "de": {
+      "hook": "Das Eis, das aufbricht",
+      "title": "Mars: Staubfontänen im Frühling",
+      "summary": "Wenn die Sonne an den Südpol des Mars zurückkehrt, bricht Gas durch das Eis und schleudert dunklen Sand hoch.",
+      "openQuestions": [
+        "Wird eine Sonde einmal eine Fontäne auf frischer Tat ertappen?"
+      ],
+      "takeaways": [
+        "Das Eis ist gefrorenes Kohlendioxid.",
+        "Dunkle Fächer zeigen, wo Gas ausbrach.",
+        "Die Fontänen selbst hat noch niemand gesehen."
+      ]
+    },
+    "ja": {
+      "hook": "はじける氷",
+      "title": "火星：春の砂の噴水",
+      "summary": "火星の南極に太陽が戻ると、ガスが氷を破り、黒い砂を高く吹き上げます。",
+      "openQuestions": [
+        "いつか噴出の瞬間をとらえられるでしょうか。"
+      ],
+      "takeaways": [
+        "氷は固まった二酸化炭素です。",
+        "黒い扇はガスが噴き出した跡です。",
+        "噴出そのものはまだ見られていません。"
+      ]
+    },
+    "bg": {
+      "hook": "Ледът, който се пръска",
+      "title": "Марс: прашните фонтани напролет",
+      "summary": "Когато Слънцето се върне на южния полюс на Марс, газ пробива леда и изхвърля тъмен пясък.",
+      "openQuestions": [
+        "Ще хване ли някога сонда фонтан в действие?"
+      ],
+      "takeaways": [
+        "Ледът е замръзнал въглероден диоксид.",
+        "Тъмните ветрила показват къде е изригнал газ.",
+        "Самите фонтани още не са видени."
+      ]
+    }
+  }
+}

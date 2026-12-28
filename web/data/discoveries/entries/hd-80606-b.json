@@ -1,0 +1,260 @@
+{
+  "id": "hd-80606-b",
+  "rank": 0.000013,
+  "categories": [
+    "exoplanets"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2001-04-04",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "HD 80606b",
+    "Struve 1341 b"
+  ],
+  "picture": {
+    "image": "images/discoveries/hd-80606-b.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "UMa"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "NASA/JPL",
+      "title": "Planet with wild temperature swings",
+      "url": "https://www.jpl.nasa.gov/news/astronomers-observe-planet-with-wild-temperature-swings",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "space",
+      "publisher": "Space.com",
+      "title": "Exoplanet sees extreme heat waves",
+      "url": "https://www.space.com/6364-exoplanet-sees-extreme-heat-waves.html",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "heat",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Within six hours",
+        "de": "In sechs Stunden",
+        "ja": "6時間で",
+        "bg": "За шест часа"
+      },
+      "value": {
+        "en": "from about 530 to 1,230 °C",
+        "de": "von rund 530 auf 1.230 °C",
+        "ja": "約530℃から1,230℃へ",
+        "bg": "от около 530 до 1230 °C"
+      }
+    },
+    {
+      "key": "year",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Its year",
+        "de": "Sein Jahr",
+        "ja": "1年の長さ",
+        "bg": "Годината му"
+      },
+      "value": {
+        "en": "111 days",
+        "de": "111 Tage",
+        "ja": "111日",
+        "bg": "111 дни"
+      }
+    },
+    {
+      "key": "storm",
+      "evidence": "interpreted",
+      "source": "space",
+      "label": {
+        "en": "Storms (computed)",
+        "de": "Stürme (berechnet)",
+        "ja": "嵐（計算）",
+        "bg": "Бури (изчислени)"
+      },
+      "value": {
+        "en": "faster than sound",
+        "de": "schneller als der Schall",
+        "ja": "音より速い",
+        "bg": "по-бързи от звука"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "heatwave",
+        "shot": 0
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "Far out",
+        "text": "A giant of gas, four times as heavy as Jupiter. Its star is still small and mild. It will not stay that way."
+      },
+      "de": {
+        "title": "Weit draußen",
+        "text": "Ein Riese aus Gas, viermal so schwer wie der Jupiter. Noch ist sein Stern klein und mild. Das bleibt nicht so."
+      },
+      "ja": {
+        "title": "遠く離れて",
+        "text": "木星の約4倍の重さの巨大ガス惑星。217光年先で、恒星はまだ小さく穏やかです。"
+      },
+      "bg": {
+        "title": "Далеч навън",
+        "text": "Газов гигант, четири пъти по-тежък от Юпитер, на 217 светлинни години. Звездата му още е малка и кротка."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "heatwave",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "The plunge",
+        "text": "Its orbit is drawn out as long as a comet’s. Every 111 days it plunges towards the star."
+      },
+      "de": {
+        "title": "Der Sturz",
+        "text": "Seine Bahn ist lang gezogen wie die eines Kometen. Alle 111 Tage stürzt er auf den Stern zu."
+      },
+      "ja": {
+        "title": "落下",
+        "text": "軌道は彗星のように細長く、111日ごとに恒星へ飛び込みます。"
+      },
+      "bg": {
+        "title": "Падането",
+        "text": "Орбитата му е издължена като на комета. На всеки 111 дни се спуска към звездата."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "heatwave",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "Embers",
+        "text": "The star stands thirty times as wide in the sky as our Sun. Within a few hours the air gets hundreds of degrees hotter."
+      },
+      "de": {
+        "title": "Glut",
+        "text": "Der Stern steht dreißigmal so breit am Himmel wie unsere Sonne. In wenigen Stunden wird die Luft hunderte Grad heißer."
+      },
+      "ja": {
+        "title": "灼熱",
+        "text": "恒星は私たちの太陽の30倍の幅に見えます。数時間で大気は数百度も熱くなります。"
+      },
+      "bg": {
+        "title": "Жар",
+        "text": "Звездата е трийсет пъти по-широка от нашето Слънце на небето. За часове въздухът се нагрява със стотици градуси."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "heatwave",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "The storm",
+        "text": "The hot air all but explodes and races round the planet faster than sound."
+      },
+      "de": {
+        "title": "Der Sturm",
+        "text": "Die heiße Luft explodiert förmlich und jagt schneller als der Schall um den Planeten."
+      },
+      "ja": {
+        "title": "嵐",
+        "text": "熱い大気が爆発するように広がり、音より速く惑星を駆けます。そしてまた寒さの中へ。"
+      },
+      "bg": {
+        "title": "Бурята",
+        "text": "Горещият въздух сякаш избухва и обикаля планетата по-бързо от звука. После тя пак отлита в студа."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The planet that dives at its star",
+      "title": "HD 80606 b: the plunge",
+      "summary": "The star grows and grows, the planet begins to glow, and a storm races round it.",
+      "openQuestions": [
+        "How did the planet get such an extreme orbit?"
+      ],
+      "takeaways": [
+        "Its orbit is as stretched as that of a comet.",
+        "Within hours it heats up by hundreds of degrees.",
+        "The storms are calculated, the heat was measured."
+      ]
+    },
+    "de": {
+      "hook": "Der Planet, der zum Stern stürzt",
+      "title": "HD 80606 b: Der Sturz",
+      "summary": "Der Stern wächst und wächst, der Planet beginnt zu glühen, und ein Sturm jagt um ihn herum.",
+      "openQuestions": [
+        "Wie kam der Planet auf eine so extreme Bahn?"
+      ],
+      "takeaways": [
+        "Seine Bahn ist so gestreckt wie die eines Kometen.",
+        "In Stunden heizt er sich um hunderte Grad auf.",
+        "Die Stürme sind berechnet, die Hitze ist gemessen."
+      ]
+    },
+    "ja": {
+      "hook": "恒星へ飛び込む惑星",
+      "title": "HD 80606 b：急降下",
+      "summary": "恒星がどんどん大きくなり、惑星は赤く輝き、嵐が駆けめぐります。",
+      "openQuestions": [
+        "なぜこれほど極端な軌道になったのでしょうか。"
+      ],
+      "takeaways": [
+        "軌道は彗星のように細長いのです。",
+        "数時間で数百度も熱くなります。",
+        "嵐は計算、熱は実測です。"
+      ]
+    },
+    "bg": {
+      "hook": "Планетата, която пада към звездата си",
+      "title": "HD 80606 b: падането",
+      "summary": "Звездата расте и расте, планетата започва да свети и буря препуска около нея.",
+      "openQuestions": [
+        "Как планетата е попаднала на такава крайна орбита?"
+      ],
+      "takeaways": [
+        "Орбитата ѝ е издължена като на комета.",
+        "За часове се нагрява със стотици градуси.",
+        "Бурите са изчислени, а топлината е измерена."
+      ]
+    }
+  }
+}

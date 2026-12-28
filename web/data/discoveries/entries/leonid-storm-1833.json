@@ -1,0 +1,261 @@
+{
+  "id": "leonid-storm-1833",
+  "rank": 0.000002,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1833-11-13",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Leonids",
+    "Leoniden",
+    "Sternschnuppen"
+  ],
+  "picture": {
+    "image": "images/discoveries/leonid-storm-1833.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Leo"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA Ames",
+      "title": "Leonid history",
+      "url": "https://leonid.arc.nasa.gov/history.html",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "leo",
+      "publisher": "NASA",
+      "title": "Leonids",
+      "url": "https://science.nasa.gov/solar-system/meteors-meteorites/leonids/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "rate",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Meteors",
+        "de": "Sternschnuppen",
+        "ja": "流星の数",
+        "bg": "Метеори"
+      },
+      "value": {
+        "en": "tens of thousands an hour (estimate)",
+        "de": "Zehntausende pro Stunde (Schätzung)",
+        "ja": "1時間に数万個（推定）",
+        "bg": "десетки хиляди на час (оценка)"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "leo",
+      "label": {
+        "en": "Speed",
+        "de": "Tempo",
+        "ja": "速さ",
+        "bg": "Скорост"
+      },
+      "value": {
+        "en": "71 km a second",
+        "de": "71 km pro Sekunde",
+        "ja": "秒速71 km",
+        "bg": "71 км в секунда"
+      }
+    },
+    {
+      "key": "comet",
+      "evidence": "observed",
+      "source": "leo",
+      "label": {
+        "en": "Source",
+        "de": "Ursprung",
+        "ja": "もと",
+        "bg": "Източник"
+      },
+      "value": {
+        "en": "comet Tempel-Tuttle, 33-year orbit",
+        "de": "Komet Tempel-Tuttle, 33 Jahre Umlauf",
+        "ja": "テンペル・タットル彗星（周期33年）",
+        "bg": "кометата Темпел-Тутъл, 33 години"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "leonids",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "leo"
+      ],
+      "en": {
+        "title": "North America, 1833",
+        "text": "Shortly before dawn a family wakes up. Outside there are flashes of light. What is going on?"
+      },
+      "de": {
+        "title": "Nordamerika, 1833",
+        "text": "Kurz vor dem Morgen wird eine Familie wach. Draußen flackert es hell. Was ist da los?"
+      },
+      "ja": {
+        "title": "1833年11月13日、夜明け前",
+        "text": "北アメリカの農場。湖の上で流れ星がひとつ。そしてもうひとつ。"
+      },
+      "bg": {
+        "title": "13 ноември 1833 г., преди изгрев",
+        "text": "Ферма в Северна Америка. Над езерото пада звезда. После още една."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "leonids",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "leo"
+      ],
+      "en": {
+        "title": "The sky tears open",
+        "text": "Tens of thousands of shooting stars every hour, and not a sound. Some believe the world is ending."
+      },
+      "de": {
+        "title": "Der Himmel reißt auf",
+        "text": "Zehntausende Sternschnuppen in jeder Stunde, und kein Laut dabei. Manche glauben, die Welt geht unter."
+      },
+      "ja": {
+        "title": "空が裂ける",
+        "text": "1時間に何万もの流れ星。人々は家から飛び出し、世界の終わりだと思う人もいました。"
+      },
+      "bg": {
+        "title": "Небето се разкъсва",
+        "text": "Стават десетки хиляди на час. Хората изтичват навън, някои мислят, че идва краят на света."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "leonids",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "leo"
+      ],
+      "en": {
+        "title": "All from one point",
+        "text": "Look closely and you notice: they all come from the constellation Leo, like snowflakes in front of a moving car."
+      },
+      "de": {
+        "title": "Alle aus einem Punkt",
+        "text": "Wer genau hinsieht, merkt es: Alle kommen aus dem Sternbild Löwe, wie Schneeflocken vor einem fahrenden Auto."
+      },
+      "ja": {
+        "title": "すべて一点から",
+        "text": "どの光もしし座の一点から広がります。走る車に向かってくる雪のようです。"
+      },
+      "bg": {
+        "title": "Всички от една точка",
+        "text": "Всички следи тръгват от едно място в съзвездието Лъв, като снежинки пред движеща се кола."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "leonids",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "leo"
+      ],
+      "en": {
+        "title": "The answer to the riddle",
+        "text": "The Earth flew through the dust trail of a comet. Each grain was hardly bigger than a pea."
+      },
+      "de": {
+        "title": "Des Rätsels Lösung",
+        "text": "Die Erde flog durch die Staubspur eines Kometen. Jedes Korn war kaum größer als eine Erbse."
+      },
+      "ja": {
+        "title": "彗星のちり",
+        "text": "地球はテンペル・タットル彗星の通り道を横切りました。粒は豆ほどの大きさもありません。"
+      },
+      "bg": {
+        "title": "Прах от комета",
+        "text": "Земята премина през следата на кометата Темпел-Тутъл. Зрънцата едва ли бяха по-големи от грахово зърно."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The night the stars fell",
+      "title": "The Leonid storm of 1833",
+      "summary": "One shooting star, then ten, then the whole sky: the storm that began the study of meteors.",
+      "openQuestions": [
+        "When will the next great storm of Leonids come?"
+      ],
+      "takeaways": [
+        "Shooting stars are grains of dust that burn up in the air.",
+        "All Leonids seem to come from one point in Leo.",
+        "The dust comes from the comet Tempel-Tuttle."
+      ]
+    },
+    "de": {
+      "hook": "Die Nacht, in der die Sterne fielen",
+      "title": "Der Sternschnuppen-Sturm von 1833",
+      "summary": "Eine Sternschnuppe, dann zehn, dann der ganze Himmel: Mit diesem Sturm begann die Meteorforschung.",
+      "openQuestions": [
+        "Wann kommt der nächste große Sturm der Leoniden?"
+      ],
+      "takeaways": [
+        "Sternschnuppen sind Staubkörner, die in der Luft verglühen.",
+        "Alle Leoniden scheinen aus einem Punkt im Löwen zu kommen.",
+        "Der Staub stammt vom Kometen Tempel-Tuttle."
+      ]
+    },
+    "ja": {
+      "hook": "星が降った夜",
+      "title": "1833年のしし座流星嵐",
+      "summary": "ひとつ、十、そして空いっぱいに。流星の研究が始まった夜です。",
+      "openQuestions": [
+        "次の大きなしし座流星嵐はいつでしょうか。"
+      ],
+      "takeaways": [
+        "流れ星は大気で燃えるちりの粒です。",
+        "しし座流星群は一点から出るように見えます。",
+        "ちりはテンペル・タットル彗星のものです。"
+      ]
+    },
+    "bg": {
+      "hook": "Нощта, в която падаха звездите",
+      "title": "Метеорната буря от 1833 г.",
+      "summary": "Една падаща звезда, после десет, после цялото небе: с тази буря започва изучаването на метеорите.",
+      "openQuestions": [
+        "Кога ще дойде следващата голяма буря на Леонидите?"
+      ],
+      "takeaways": [
+        "Падащите звезди са прашинки, които изгарят във въздуха.",
+        "Леонидите сякаш идват от една точка в Лъв.",
+        "Прахът е от кометата Темпел-Тутъл."
+      ]
+    }
+  }
+}

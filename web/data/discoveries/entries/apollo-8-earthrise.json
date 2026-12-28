@@ -1,0 +1,261 @@
+{
+  "id": "apollo-8-earthrise",
+  "rank": 0.000006,
+  "categories": [
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1968-12-24",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Earthrise",
+    "Erdaufgang",
+    "Apollo 8"
+  ],
+  "picture": {
+    "image": "images/discoveries/apollo-8-earthrise.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "story",
+      "publisher": "NASA",
+      "title": "The story behind Apollo 8's Earthrise photo",
+      "url": "https://science.nasa.gov/resource/the-story-behind-apollo-8s-famous-earthrise-photo/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "obs",
+      "publisher": "NASA Earth Observatory",
+      "title": "Earthrise revisited",
+      "url": "https://science.nasa.gov/earth/earth-observatory/earthrise-revisited-82693/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "who",
+      "evidence": "observed",
+      "source": "story",
+      "label": {
+        "en": "Photograph",
+        "de": "Foto",
+        "ja": "撮影",
+        "bg": "Снимка"
+      },
+      "value": {
+        "en": "William Anders",
+        "de": "William Anders",
+        "ja": "ウィリアム・アンダース",
+        "bg": "Уилям Андерс"
+      }
+    },
+    {
+      "key": "when",
+      "evidence": "observed",
+      "source": "story",
+      "label": {
+        "en": "Date",
+        "de": "Datum",
+        "ja": "日付",
+        "bg": "Дата"
+      },
+      "value": {
+        "en": "24 December 1968",
+        "de": "24. Dezember 1968",
+        "ja": "1968年12月24日",
+        "bg": "24 декември 1968 г."
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "observed",
+      "source": "obs",
+      "label": {
+        "en": "Orbit",
+        "de": "Umlauf",
+        "ja": "周回",
+        "bg": "Обиколка"
+      },
+      "value": {
+        "en": "the fourth",
+        "de": "der vierte",
+        "ja": "4周目",
+        "bg": "четвъртата"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "earthrise",
+        "shot": 0
+      },
+      "sources": [
+        "story",
+        "obs"
+      ],
+      "en": {
+        "title": "Christmas Eve 1968",
+        "text": "Three people circle the Moon, the first ever. Below them nothing but craters and dust."
+      },
+      "de": {
+        "title": "Heiligabend 1968",
+        "text": "Drei Menschen umkreisen den Mond, als Erste überhaupt. Unter ihnen nur Krater und Staub."
+      },
+      "ja": {
+        "title": "1968年12月24日",
+        "text": "人類で初めて、3人が月を回っています。下にはクレーターとちり、音はありません。"
+      },
+      "bg": {
+        "title": "24 декември 1968 г.",
+        "text": "Трима души обикалят Луната, първи в историята. Под тях са кратери, прах и тишина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "earthrise",
+        "shot": 1
+      },
+      "sources": [
+        "story",
+        "obs"
+      ],
+      "en": {
+        "title": "The fourth time round",
+        "text": "They are meant to photograph craters, nothing else. Then the spacecraft turns a little."
+      },
+      "de": {
+        "title": "Die vierte Runde",
+        "text": "Sie sollen Krater fotografieren, sonst nichts. Dann dreht sich das Raumschiff ein wenig."
+      },
+      "ja": {
+        "title": "4周目",
+        "text": "予定はクレーターの撮影だけ。そのとき宇宙船が少し向きを変えます。"
+      },
+      "bg": {
+        "title": "Четвъртата обиколка",
+        "text": "Трябва само да снимат кратери. Тогава корабът леко се завърта."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "earthrise",
+        "shot": 2
+      },
+      "sources": [
+        "story",
+        "obs"
+      ],
+      "en": {
+        "title": "Oh my God, look at that!",
+        "text": "Over the grey edge the Earth is rising. William Anders reaches for the colour film."
+      },
+      "de": {
+        "title": "Oh mein Gott, seht doch!",
+        "text": "Über dem grauen Rand geht die Erde auf. William Anders greift nach dem Farbfilm."
+      },
+      "ja": {
+        "title": "「なんてことだ、あれを見て！」",
+        "text": "灰色のふちから地球が昇ります。アンダースはカラーフィルムに手を伸ばします。"
+      },
+      "bg": {
+        "title": "Боже мой, вижте това!",
+        "text": "Над сивия ръб изгрява Земята. Уилям Андерс посяга към цветния филм."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "earthrise",
+        "shot": 3
+      },
+      "sources": [
+        "story",
+        "obs"
+      ],
+      "en": {
+        "title": "So small and so blue",
+        "text": "At this moment all human beings live on this ball. All but three."
+      },
+      "de": {
+        "title": "So klein und so blau",
+        "text": "Auf dieser Kugel leben in diesem Moment alle Menschen. Alle bis auf drei."
+      },
+      "ja": {
+        "title": "みんなの写真",
+        "text": "月を調べに行き、地球を見つけました。3人をのぞく全人類がこの1枚の中にいます。"
+      },
+      "bg": {
+        "title": "Снимка за всички",
+        "text": "Тръгнаха да изследват Луната, а откриха Земята. Всички хора освен трима са на тази снимка."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The picture that changed us",
+      "title": "Apollo 8: Earthrise",
+      "summary": "Only grey craters, then the blue Earth rises over the edge of the Moon.",
+      "openQuestions": [
+        "How will the first people on Mars see the Earth?"
+      ],
+      "takeaways": [
+        "Apollo 8 carried the first people round the Moon.",
+        "The photograph was not planned.",
+        "It showed how small and precious the Earth is."
+      ]
+    },
+    "de": {
+      "hook": "Das Bild, das uns veränderte",
+      "title": "Apollo 8: Der Erdaufgang",
+      "summary": "Nur graue Krater, dann steigt die blaue Erde über den Rand des Mondes.",
+      "openQuestions": [
+        "Wie werden die ersten Menschen auf dem Mars die Erde sehen?"
+      ],
+      "takeaways": [
+        "Apollo 8 brachte die ersten Menschen um den Mond.",
+        "Das Foto war nicht geplant.",
+        "Es zeigte, wie klein und kostbar die Erde ist."
+      ]
+    },
+    "ja": {
+      "hook": "私たちを変えた一枚",
+      "title": "アポロ8号：地球の出",
+      "summary": "灰色のクレーターの向こうから、青い地球が昇ります。",
+      "openQuestions": [
+        "火星に立つ最初の人は、地球をどう見るでしょうか。"
+      ],
+      "takeaways": [
+        "アポロ8号は人を初めて月の周りへ運びました。",
+        "この写真は予定されていませんでした。",
+        "地球の小ささと尊さを示しました。"
+      ]
+    },
+    "bg": {
+      "hook": "Снимката, която ни промени",
+      "title": "Аполо 8: изгревът на Земята",
+      "summary": "Само сиви кратери, после синята Земя изгрява над ръба на Луната.",
+      "openQuestions": [
+        "Как ще виждат Земята първите хора на Марс?"
+      ],
+      "takeaways": [
+        "Аполо 8 откара първите хора около Луната.",
+        "Снимката не беше планирана.",
+        "Тя показа колко малка и ценна е Земята."
+      ]
+    }
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "id": "triton-geysers",
+  "rank": 0.0002,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1989-08-25",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Triton",
+    "cantaloupe terrain",
+    "Stickstoffgeysire"
+  ],
+  "picture": {
+    "image": "images/discoveries/triton-geysers.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Neptune"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Voyager 2 discovers eruption on Triton",
+      "url": "https://www.jpl.nasa.gov/news/voyager-2-discovers-eruption-on-triton/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Triton",
+      "url": "https://science.nasa.gov/neptune/moons/triton/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "plume",
+      "evidence": "observed",
+      "source": "jpl",
+      "label": {
+        "en": "Height of the plumes",
+        "de": "Höhe der Fontänen",
+        "ja": "噴煙の高さ",
+        "bg": "Височина на струите"
+      },
+      "value": {
+        "en": "about 8 km",
+        "de": "etwa 8 km",
+        "ja": "約8 km",
+        "bg": "около 8 км"
+      }
+    },
+    {
+      "key": "temp",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Surface temperature",
+        "de": "Temperatur am Boden",
+        "ja": "表面温度",
+        "bg": "Температура на повърхността"
+      },
+      "value": {
+        "en": "about −235 °C",
+        "de": "etwa −235 °C",
+        "ja": "約−235 ℃",
+        "bg": "около −235 °C"
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Orbit",
+        "de": "Umlaufbahn",
+        "ja": "公転",
+        "bg": "Орбита"
+      },
+      "value": {
+        "en": "backwards",
+        "de": "verkehrt herum",
+        "ja": "逆向き",
+        "bg": "обратна"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "triton",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "Geysers",
+        "text": "In 1989 Voyager 2 saw dark columns about 8 km high that a thin wind carried over 100 km."
+      },
+      "de": {
+        "title": "Geysire",
+        "text": "Voyager 2 sah 1989 dunkle Säulen, etwa 8 km hoch, die der dünne Wind über 100 km weit trug."
+      },
+      "ja": {
+        "title": "間欠泉",
+        "text": "1989年、ボイジャー2号は高さ約8kmの黒い柱を見ました。薄い風がそれを100km以上運んでいました。"
+      },
+      "bg": {
+        "title": "Гейзери",
+        "text": "През 1989 г. „Вояджър 2“ видя тъмни стълбове, високи около 8 км, които слаб вятър отнасяше на над 100 км."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "triton",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "Cantaloupe skin",
+        "text": "The ground is full of shallow dimples, called cantaloupe terrain."
+      },
+      "de": {
+        "title": "Melonenschale",
+        "text": "Der Boden ist voller flacher Dellen. Man nennt das „Cantaloupe-Gelände“."
+      },
+      "ja": {
+        "title": "メロンの皮",
+        "text": "地面は浅いくぼみだらけです。「カンタロープ地形」と呼ばれます。"
+      },
+      "bg": {
+        "title": "Кора на пъпеш",
+        "text": "Почвата е осеяна с плитки вдлъбнатини, наречени релеф „пъпеш“."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "triton",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "A stranger",
+        "text": "Triton circles Neptune backwards. It was probably captured from the Kuiper belt."
+      },
+      "de": {
+        "title": "Ein Fremder",
+        "text": "Triton umkreist Neptun verkehrt herum. Er wurde wohl eingefangen und stammt aus dem Kuipergürtel."
+      },
+      "ja": {
+        "title": "よそ者",
+        "text": "トリトンは海王星を逆向きに回ります。カイパーベルトから捕らえられたと考えられています。"
+      },
+      "bg": {
+        "title": "Чужденец",
+        "text": "Тритон обикаля Нептун наобратно. Вероятно е бил уловен от пояса на Кайпер."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Fountains in the deepest cold",
+      "title": "Triton: geysers of nitrogen",
+      "summary": "Dark fountains rise 8 km high on a moon colder than minus 230 degrees.",
+      "openQuestions": [
+        "Does sunlight alone drive the geysers, or is there heat from inside?"
+      ],
+      "takeaways": [
+        "Voyager 2 saw active plumes on Triton in 1989.",
+        "Triton is one of the coldest places known.",
+        "It was probably captured by Neptune."
+      ]
+    },
+    "de": {
+      "hook": "Fontänen in der tiefsten Kälte",
+      "title": "Triton: Geysire aus Stickstoff",
+      "summary": "Auf einem Mond mit weniger als minus 230 Grad steigen dunkle Fontänen 8 km hoch.",
+      "openQuestions": [
+        "Treibt nur das Sonnenlicht die Geysire an, oder kommt Wärme von innen?"
+      ],
+      "takeaways": [
+        "Voyager 2 sah 1989 aktive Fontänen auf Triton.",
+        "Triton ist einer der kältesten bekannten Orte.",
+        "Neptun hat ihn wohl eingefangen."
+      ]
+    },
+    "ja": {
+      "hook": "極寒の噴水",
+      "title": "トリトン：窒素の間欠泉",
+      "summary": "氷点下230度より寒い衛星で、黒い噴煙が8kmの高さまで上がります。",
+      "openQuestions": [
+        "間欠泉は太陽の光だけで動くのでしょうか、それとも内部の熱があるのでしょうか。"
+      ],
+      "takeaways": [
+        "1989年、ボイジャー2号が活動中の噴煙を見ました。",
+        "トリトンは知られる中で最も寒い場所の一つです。",
+        "海王星に捕らえられたと考えられています。"
+      ]
+    },
+    "bg": {
+      "hook": "Фонтани в най-лютия студ",
+      "title": "Тритон: азотни гейзери",
+      "summary": "На луна, по-студена от минус 230 градуса, тъмни струи се издигат на 8 км.",
+      "openQuestions": [
+        "Само слънчевата светлина ли движи гейзерите, или има и топлина отвътре?"
+      ],
+      "takeaways": [
+        "През 1989 г. „Вояджър 2“ видя активни струи на Тритон.",
+        "Тритон е едно от най-студените познати места.",
+        "Вероятно е уловен от Нептун."
+      ]
+    }
+  }
+}

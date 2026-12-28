@@ -1,0 +1,269 @@
+{
+  "id": "grb-221009a",
+  "rank": 0.000014,
+  "categories": [
+    "stellar",
+    "deep-time"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2022-10-09",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "BOAT",
+    "gamma-ray burst",
+    "Gammablitz"
+  ],
+  "picture": {
+    "image": "images/discoveries/grb-221009a.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Sge"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "A 1-in-10,000-year gamma-ray burst",
+      "url": "https://www.nasa.gov/universe/nasa-missions-study-what-may-be-a-1-in-10000-year-gamma-ray-burst/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "esa",
+      "publisher": "ESA",
+      "title": "Gamma-ray burst strikes Earth from distant exploding star",
+      "url": "https://www.esa.int/Science_Exploration/Space_Science/Integral/Blast_from_the_past_gamma-ray_burst_strikes_Earth_from_distant_exploding_star",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "rings",
+      "publisher": "arXiv",
+      "title": "The power of the rings (XMM-Newton)",
+      "url": "https://arxiv.org/abs/2302.11518",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "rare",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "How often",
+        "de": "Wie oft",
+        "ja": "頻度",
+        "bg": "Колко често"
+      },
+      "value": {
+        "en": "about once in 10,000 years",
+        "de": "etwa alle 10.000 Jahre",
+        "ja": "約1万年に一度",
+        "bg": "около веднъж на 10 000 години"
+      }
+    },
+    {
+      "key": "far",
+      "evidence": "measured",
+      "source": "esa",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung",
+        "ja": "距離",
+        "bg": "Разстояние"
+      },
+      "value": {
+        "en": "almost 2 billion light-years",
+        "de": "fast 2 Milliarden Lichtjahre",
+        "ja": "約20億光年",
+        "bg": "почти 2 милиарда светлинни години"
+      }
+    },
+    {
+      "key": "air",
+      "evidence": "measured",
+      "source": "esa",
+      "label": {
+        "en": "On the Earth",
+        "de": "Auf der Erde",
+        "ja": "地球では",
+        "bg": "На Земята"
+      },
+      "value": {
+        "en": "lightning detectors in India went off",
+        "de": "Blitz-Messgeräte in Indien schlugen an",
+        "ja": "インドの雷検知器が反応",
+        "bg": "детектори за мълнии в Индия се задействаха"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "gammaburst",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "esa"
+      ],
+      "en": {
+        "title": "A giant at its end",
+        "text": "This star is much heavier than the Sun. It has shone for millions of years. Now its fuel is used up."
+      },
+      "de": {
+        "title": "Ein Riese am Ende",
+        "text": "Dieser Stern ist viel schwerer als die Sonne. Millionen Jahre hat er geleuchtet. Jetzt ist sein Brennstoff verbraucht."
+      },
+      "ja": {
+        "title": "最期を迎えた巨星",
+        "text": "太陽よりはるかに重い星。約20億光年先で燃料が尽きました。"
+      },
+      "bg": {
+        "title": "Гигант накрая на пътя",
+        "text": "Звезда, много по-тежка от Слънцето, на два милиарда светлинни години. Горивото ѝ е свършило."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "gammaburst",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "esa"
+      ],
+      "en": {
+        "title": "The collapse",
+        "text": "In less than a second the core falls in on itself. In the middle of the star a black hole forms."
+      },
+      "de": {
+        "title": "Der Zusammenbruch",
+        "text": "In weniger als einer Sekunde stürzt der Kern in sich zusammen. Mitten im Stern entsteht ein Schwarzes Loch."
+      },
+      "ja": {
+        "title": "崩壊",
+        "text": "1秒もたたずに中心がつぶれ、星の真ん中にブラックホールが生まれます。"
+      },
+      "bg": {
+        "title": "Сривът",
+        "text": "За по-малко от секунда ядрото рухва в себе си. В средата на звездата се ражда черна дупка."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "gammaburst",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "esa"
+      ],
+      "en": {
+        "title": "The breakthrough",
+        "text": "Two jets drill their way out, almost as fast as light. Then the whole star is torn apart."
+      },
+      "de": {
+        "title": "Der Durchbruch",
+        "text": "Zwei Strahlen bohren sich nach außen, fast so schnell wie das Licht. Dann reißt es den ganzen Stern auseinander."
+      },
+      "ja": {
+        "title": "突破",
+        "text": "2本のジェットが光に近い速さで突き抜け、やがて星全体が引き裂かれます。"
+      },
+      "bg": {
+        "title": "Пробивът",
+        "text": "Две струи пробиват навън, почти толкова бързи, колкото светлината. После цялата звезда се разкъсва."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "gammaburst",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "esa"
+      ],
+      "en": {
+        "title": "9 October 2022",
+        "text": "One of the jets hits the Earth. Instruments are swamped, even the upper air trembles."
+      },
+      "de": {
+        "title": "9. Oktober 2022",
+        "text": "Einer der Strahlen trifft die Erde. Messgeräte sind überlastet, sogar die hohe Luft zittert."
+      },
+      "ja": {
+        "title": "2022年10月9日",
+        "text": "ジェットの1本が地球に届き、観測機器は振り切れました。これほど明るいのは約1万年に一度。近くからの写真はなく、想像図です。"
+      },
+      "bg": {
+        "title": "9 октомври 2022 г.",
+        "text": "Една от струите улучва Земята. Уредите са претоварени. Толкова ярък идва веднъж на около 10 000 години. Това е изображение, снимки отблизо няма."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The brightest flash of all time",
+      "title": "GRB 221009A: a star collapses",
+      "summary": "A giant star falls in on itself, and a beam of light shoots out, straight at us.",
+      "openQuestions": [
+        "Why was this burst so much brighter than all others?"
+      ],
+      "takeaways": [
+        "When giant stars die, gamma-ray bursts can form.",
+        "The jet happened to point at the Earth.",
+        "The scene is a depiction, there are no close photographs."
+      ]
+    },
+    "de": {
+      "hook": "Der hellste Blitz aller Zeiten",
+      "title": "GRB 221009A: Ein Stern bricht zusammen",
+      "summary": "Ein Riesenstern stürzt in sich zusammen, und ein Strahl schießt heraus, genau auf uns zu.",
+      "openQuestions": [
+        "Warum war dieser Blitz so viel heller als alle anderen?"
+      ],
+      "takeaways": [
+        "Wenn Riesensterne sterben, können Gammablitze entstehen.",
+        "Der Strahl zeigte zufällig auf die Erde.",
+        "Die Szene ist eine Darstellung, Fotos aus der Nähe gibt es nicht."
+      ]
+    },
+    "ja": {
+      "hook": "史上最も明るい閃光",
+      "title": "GRB 221009A：星の崩壊",
+      "summary": "巨大な星がつぶれ、光のジェットがまっすぐ私たちへ放たれます。",
+      "openQuestions": [
+        "なぜこの閃光は他よりずっと明るかったのでしょうか。"
+      ],
+      "takeaways": [
+        "巨星の死からガンマ線バーストが生まれることがあります。",
+        "ジェットは偶然地球を向いていました。",
+        "近くからの写真はなく、場面は想像図です。"
+      ]
+    },
+    "bg": {
+      "hook": "Най-яркият проблясък",
+      "title": "GRB 221009A: звезда рухва",
+      "summary": "Огромна звезда рухва в себе си и лъч изстрелва навън, точно към нас.",
+      "openQuestions": [
+        "Защо този проблясък беше толкова по-ярък от всички други?"
+      ],
+      "takeaways": [
+        "Когато умират звезди гиганти, може да възникне гама-избухване.",
+        "Струята случайно сочеше към Земята.",
+        "Сцената е изображение, снимки отблизо няма."
+      ]
+    }
+  }
+}

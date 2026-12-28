@@ -8,6 +8,9 @@ import { memWatch } from "./memlog.js";
 import { openHub, missionButton } from "./hub.js";
 import { readAloud, readToggle, stopReading } from "./speak.js";
 import { islandSound } from "./islandsound.js";
+import { launchFx } from "./launchfx.js";
+import { SOUND_SPEED, ignitionAt, shotView, roarAt } from "./launch-model.js";
+import { tremble } from "./worlds/film.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { chapters, startLevel } from "./workshop-kit.js";
@@ -15,7 +18,7 @@ import { peeks } from "./peeks.js";
 import { peekText } from "./peektext.js";
 import { onPress } from "./presspick.js";
 import { rocketWidget, ENGINES, ORBIT_MS, analyse } from "./rocketsim.js";
-import { islandWorld, releaseIslandPictures, lazySlots, ISLAND_LEAN, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H } from "./islandworld.js";
+import { islandWorld, releaseIslandPictures, lazySlots, ISLAND_LEAN, buildTower, fillBuildings, changedParts, shownHeight, stageSize, ENGINE_SIZE, PAD_H, SUN_DIR } from "./islandworld.js";
 
 const TEXT = {
   en: {
@@ -511,64 +514,6 @@ export function rocketModel(design) {
   return group;
 }
 
-// smoke: a fixed pool of puffs, reused
-function smokePool(scene) {
-  const puffs = [];
-  // a soft round cloud, lighter on the side of the Sun, drawn once
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d");
-  for (let k = 0; k < 7; k++) {
-    const x = 64 + Math.cos(k * 2.4) * 18 * (k ? 1 : 0);
-    const y = 64 + Math.sin(k * 2.4) * 18 * (k ? 1 : 0);
-    const grad = g.createRadialGradient(x - 6, y - 8, 2, x, y, 44);
-    grad.addColorStop(0, "rgba(255,255,255,0.9)");
-    grad.addColorStop(0.5, "rgba(225,222,215,0.55)");
-    grad.addColorStop(1, "rgba(200,198,192,0)");
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(x, y, 44, 0, Math.PI * 2);
-    g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  for (let i = 0; i < 360; i++) {
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: "#f1eee8", transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * 6.28 }));
-    m.visible = false;
-    scene.add(m);
-    puffs.push({ m, age: 99, v: new THREE.Vector3() });
-  }
-  let next = 0;
-  return {
-    emit(pos, size, spread) {
-      const p = puffs[next];
-      next = (next + 1) % puffs.length;
-      p.age = 0;
-      p.size = size;
-      p.m.position.copy(pos);
-      p.v.set((Math.random() - 0.5) * spread, Math.random() * 2, (Math.random() - 0.5) * spread);
-      p.m.visible = true;
-    },
-    step(dt) {
-      for (const p of puffs) {
-        if (p.age > 6) {
-          p.m.visible = false;
-          continue;
-        }
-        p.age += dt;
-        p.m.position.addScaledVector(p.v, dt);
-        p.m.scale.setScalar(p.size * 2.2 * (1 + p.age * 1.5));
-        p.m.material.opacity = Math.max(0, 0.75 * (1 - p.age / 6));
-        // warm near the flame when young, then grey white
-        p.m.material.color.setRGB(1, 0.9 + Math.min(1, p.age) * 0.1, 0.75 + Math.min(1, p.age) * 0.2);
-      }
-    },
-    clear() {
-      for (const p of puffs) p.age = 99;
-    },
-  };
-}
-
 // ---------------------------------------------------------------- open the island
 export function openIsland(lang, store, onClose = null, opts = {}) {
   const tx = textOf(lang);
@@ -784,12 +729,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
   // the island world
   const isle = islandWorld(tx);
   const { world, town } = isle;
-  const { tower, steel, clamps, nozzles, trenchMouth } = isle.pad;
+  const { tower, steel, clamps, nozzles } = isle.pad;
   // the Earth from space has a light of its own
   const spaceSun = new THREE.DirectionalLight("#ffffff", 2.4);
   spaceSun.position.copy(sunDirSpace).multiplyScalar(4000);
   space.add(spaceSun, new THREE.AmbientLight("#ffffff", 0.25));
-  const smoke = smokePool(world);
+  // fire, smoke, water, ice and the big hold-down arms of a start (they take the place of the little clamps of the pad)
+  const fx = launchFx(world, { phone, sun: SUN_DIR, top: PAD_H + 3, nozzles });
+  for (const c of clamps) c.visible = false;
 
   let rocket = null;
   const placeRocket = (design) => {
@@ -803,10 +750,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     world.add(rocket);
     const radius = Math.max(...rocket.userData.stages.map((st) => st.userData.radius || 0));
     buildTower(tower, steel, rocket.userData.height * 0.85, Math.max(4, 17 - 2.2 - radius)); // the arms reach from the tower to the side of the rocket
+    fx.setRocket(rocket.userData.stages[0].userData.radius);
   };
 
   // the flight
-  let flight = null; // { t, analysis, lifts, dropped: [], fallers: [] }
+  let flight = null; // { t, analysis, lifts, design, ignition, own (the visitor has the camera), fallers: [] }
+  const nozzleAt = new THREE.Vector3();
   // opts.mission = { design, caption, onDone(why) }: the film of a mission start; onDone is called once, "orbit" at the end, "closed" when it is shut early
   const film = opts.mission ? (() => { let done = false; return { finish(why) { if (done) return; done = true; opts.mission.onDone?.(why); } }; })() : null;
   let glide = null; // the camera on its way to a pressed thing
@@ -818,10 +767,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     if (orbit) leaveOrbit();
     for (const f of flight?.fallers ?? []) world.remove(f.s); // the dropped stages are cleared away
     flight = null;
+    direct(false);
     isle.hurry(false);
     count.hidden = true;
-    for (const c of clamps) c.rotation.z = 0;
-    smoke.clear();
     isle.setDark(0);
     if (lastDesign) placeRocket(lastDesign);
     // back to the pad: the camera too, not only the point it looks at (it followed the rocket up)
@@ -830,10 +778,20 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     controls.update();
   };
   let lastDesign = null;
+  // while a start is shown the camera is led (close to the pad, from the beach, up with the rocket); the labels of the buildings step aside
+  let directing = false;
+  const calm = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  function direct(on) {
+    if (directing === on) return;
+    directing = on;
+    count.classList.toggle("high", on);
+    for (const b of Object.values(town.byId)) b.label.visible = !on;
+    if (!on && camera.fov !== 50) ((camera.fov = 50), camera.updateProjectionMatrix());
+  }
 
   // the camera: first the way down from space, then turning around the pad
   const controls = new OrbitControls(camera, renderer.domElement);
-  if (/[?&]dev(&|$)/.test(location.search)) window.__island = { camera, controls, scene, renderer, space, enterOrbit: () => enterOrbit() }; // only for checking the view while developing
+  if (/[?&]dev(&|$)/.test(location.search)) window.__island = { camera, controls, scene, renderer, space, enterOrbit: () => enterOrbit(), get flight() { return flight; } }; // only for checking the view while developing
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 30;
@@ -886,6 +844,7 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     });
   }
   function enterOrbit() {
+    direct(false);
     loadSpacePictures();
     orbit = { theta: Math.PI / 2, fade: 1 };
     scene.remove(world);
@@ -1081,14 +1040,12 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     {
       let roar = 0;
       if (flight && !orbit) {
-        const t = flight.t;
-        if (t < -1) roar = 0;
-        else if (t < 0) roar = t + 1;
-        else if (!flight.lifts) roar = t < 5 ? 0.9 : Math.max(0, 0.9 - (t - 5));
-        else {
-          const share = Math.min(1, t / 14);
-          roar = share < 0.9 ? 1 - 0.5 * share : (Math.max(0, 1 - share) / 0.1) * 0.55;
-        }
+        const far = camera.position.distanceTo(rocket.position);
+        const rate = film ? 1.7 : 1;
+        roar = roarAt(flight.t, far, { ignition: flight.ignition, lifts: flight.lifts, rate });
+        const heard = flight.t - (far / SOUND_SPEED) * rate >= flight.ignition;
+        if (heard && flight.heard === false && far > 400) sound.boom(); // on the beach the thunder arrives with a blow
+        flight.heard = heard;
       }
       sound.engine(roar);
     }
@@ -1158,47 +1115,28 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
     } else if (flight && rocket) {
       flight.t += film ? dt * 1.7 : dt; // the film of a mission runs faster: the way up is shortened
       const a = flight.analysis;
+      const T = flight.t;
       const stagesData = rocket.userData.stages;
+      const tall = rocket.userData.height;
+      const FLY = 14; // seconds of the shortened flight
+      const climbed = (s) => PAD_H + 3 + (flight.lifts && s > 0 ? shownHeight(Math.min(1, s / FLY), a.dv) : 0); // the foot of the rocket at the time s
       // the countdown: the numbers, then "liftoff" for a moment
-      const shown = flight.t < 0 ? String(Math.ceil(-flight.t)) : flight.t < 1.2 && flight.lifts ? tx.liftoff : "";
+      const shown = T < 0 ? String(Math.ceil(-T)) : T < 1.2 && flight.lifts ? tx.liftoff : "";
       if (count.textContent !== shown) count.textContent = shown;
       count.hidden = !shown;
       // the swing arms turn away from the rocket, in the last seconds before the launch
-      const swing = Math.min(1, Math.max(0, (flight.t + 4) / 2));
+      const swing = Math.min(1, Math.max(0, (T + 4) / 2));
       const arms = tower.userData.arms ?? [];
       arms.forEach((arm, i) => (arm.rotation.y = (Math.PI / 2) * 0.5 * (1 - Math.cos(Math.min(1, swing * (1 + i * 0.15)) * Math.PI)))); // eased
-      // the deluge: water pours onto the pad from a second before the engines start, and turns to steam in their heat
-      if (flight.t > -1.5 && flight.t < 8) {
-        const hot = flight.t > -1;
-        for (let k = 0; k < (hot ? 2 : 1); k++) {
-          const n = nozzles[(Math.random() * nozzles.length) | 0];
-          smoke.emit(n.clone().add(new THREE.Vector3(0, 0.5, 0)), hot ? 9 : 1.8, hot ? 34 : 4);
-        }
-        // the big cloud of steam that rolls out of the trench and over the pad
-        if (hot && Math.random() < 0.8) smoke.emit(trenchMouth.clone().add(new THREE.Vector3((Math.random() - 0.5) * 10, 3, Math.random() * 8)), 14, 30);
-        if (hot && flight.t > 0 && Math.random() < 0.6) smoke.emit(new THREE.Vector3((Math.random() - 0.5) * 40, PAD_H + 6, (Math.random() - 0.5) * 40), 12, 26);
-      }
-      if (flight.t < 0) {
-        // the engines start one second before the release (a real launch waits for full thrust before the clamps let go)
-        const lit = flight.t > -1;
-        stagesData[0].userData.flame.visible = lit;
-        if (lit) stagesData[0].userData.flame.scale.set(1, (flight.t + 1) * (0.8 + Math.random() * 0.3), 1);
-        rocket.position.x = lit ? (Math.random() - 0.5) * 0.15 : 0;
-      } else if (!flight.lifts) {
-        // the engines burn, the rocket shakes on the pad
-        rocket.position.x = (Math.random() - 0.5) * 0.4;
-        stagesData[0].userData.flame.visible = flight.t < 5;
-        stagesData[0].userData.flame.scale.setScalar(0.7 + Math.random() * 0.3);
-        if (flight.t < 5 && Math.random() < 0.8) smoke.emit(new THREE.Vector3((Math.random() - 0.5) * 20, PAD_H + 2, (Math.random() - 0.5) * 20), 3, 14);
-      } else {
-        rocket.position.x = 0;
-        for (const c of clamps) c.rotation.z = -Math.min(1, flight.t * 3) * 1.1; // the clamps fold outwards
-        const FLY = 14; // seconds of the shortened flight
-        const share = Math.min(1, flight.t / FLY);
-        if (share >= 1 && message.textContent) message.hidden = false;
-        // the stage that burns: by the share of the speed each one adds
+      // on the pad the thrust shakes the rocket; in the air it flies still
+      const shaking = T >= flight.ignition && (flight.lifts ? T < 0 : T < 5);
+      rocket.position.x = shaking ? (Math.random() - 0.5) * (flight.lifts ? 0.08 : 0.25) : 0;
+      const share = flight.lifts ? Math.min(1, Math.max(0, T / FLY)) : 0;
+      // the stage that burns: by the share of the speed each one adds
+      let burning = 0;
+      if (flight.lifts && T >= 0) {
         let acc = 0;
-        let burning = stagesData.length - 1;
+        burning = stagesData.length - 1;
         for (let i = 0; i < a.stages.length; i++) {
           acc += Math.max(0, a.stages[i].dv);
           if (share <= acc / Math.max(1, a.dv)) {
@@ -1206,8 +1144,8 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
             break;
           }
         }
-        const y = PAD_H + 3 + shownHeight(share, a.dv);
-        rocket.position.y = y;
+        if (share >= 1 && message.textContent) message.hidden = false;
+        rocket.position.y = climbed(T);
         // stages below the burning one are dropped and fall away
         for (let i = 0; i < burning; i++) {
           const s = stagesData[i];
@@ -1216,19 +1154,9 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
             s.getWorldPosition(wp);
             rocket.remove(s);
             s.position.copy(wp);
-            s.userData.flame.visible = false;
             world.add(s);
             flight.fallers.push({ s, v: new THREE.Vector3(3 + i * 2, 15, 2), spin: (Math.random() - 0.5) * 0.6 });
           }
-        }
-        stagesData.forEach((s, i) => {
-          s.userData.flame.visible = i === burning && share < 1;
-          if (i === burning) s.userData.flame.scale.set(1, 0.8 + Math.random() * 0.4, 1);
-        });
-        if (share < 1 && rocket.position.y < 900) {
-          const base = new THREE.Vector3();
-          stagesData[burning].getWorldPosition(base);
-          smoke.emit(base.add(new THREE.Vector3(0, -6, 0)), stagesData[burning].userData.radius * 1.2, flight.t < 2 ? 18 : 3);
         }
         for (const f of flight.fallers) {
           f.v.y -= 9.8 * dt * 3;
@@ -1238,36 +1166,53 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
         }
         // the sky darkens with the speed reached (a picture, not a height)
         isle.setDark(Math.min(1, share * share * Math.min(1, a.dv / ORBIT_MS)));
-        // the camera follows the rocket
-        const target = new THREE.Vector3(0, y + rocket.userData.height * 0.5, 0);
-        const shift = target.clone().sub(controls.target);
+      }
+      // the camera: led through the start until the visitor takes it; without that it goes along with the rocket as it is
+      if (!flight.own && !calm) {
+        const v = shotView(T, { height: tall, base: climbed(T), top: PAD_H + 3, lifts: flight.lifts, film: !!film });
+        direct(true);
+        flight.view = v.name;
+        camera.position.set(v.eye[0] + tremble(now) * v.shake * 0.5, v.eye[1] + tremble(now + 9) * v.shake * 0.5, v.eye[2]);
+        controls.target.set(...v.aim);
+        camera.lookAt(v.aim[0] + tremble(now + 3) * v.shake, v.aim[1] + tremble(now + 5) * v.shake, v.aim[2]);
+        const fov = camera.aspect < 1 ? Math.min(70, v.fov * 1.2) : v.fov;
+        if (Math.abs(camera.fov - fov) > 0.01) ((camera.fov = fov), camera.updateProjectionMatrix());
+        // a rocket that stays, or one that is too slow for an orbit: the show is over, the camera is free again
+        if (T > (flight.lifts ? 17 : 7) && !(a.dv >= ORBIT_MS && flight.lifts)) {
+          flight.own = true;
+          direct(false);
+          if (!flight.lifts) (camera.position.copy(HOME), controls.target.set(0, 25, 0));
+        }
+      } else if (flight.lifts && T >= 0) {
+        const target = new THREE.Vector3(0, climbed(T) + tall * 0.5, 0);
+        const shift = target.sub(controls.target);
         controls.target.add(shift);
         camera.position.add(shift);
-        // fast enough for an orbit: a moment after the flight, on into space
-        if (share >= 1 && a.dv >= ORBIT_MS) {
-          flight.after = (flight.after ?? 0) + dt;
-          const end = film ? 0.5 : 2.3; // (the film leaves for the Moon sooner)
-          fade.style.opacity = String(Math.min(1, Math.max(0, (flight.after - (end - 0.8)) / 0.8)));
-          if (flight.after >= end) enterOrbit();
-        }
       }
-    }
-    // the flames flicker, and while one burns, its light falls on the pad and the smoke
-    if (rocket) {
-      let lit = null;
-      for (const s of rocket.userData.stages) {
-        s.userData.flameMat.uniforms.uTime.value = now;
-        if (s.userData.flame.visible && s.parent === rocket) lit = s;
-      }
+      // fire, smoke, water, ice and the arms
+      const burns = T >= flight.ignition && (flight.lifts ? share < 1 : T < 5);
+      const power = burns ? Math.min(1, (T - flight.ignition) / 0.9) * (flight.lifts ? 1 : Math.min(1, (5 - T) / 0.6)) : 0;
+      const stage = stagesData[burning];
+      stage.getWorldPosition(nozzleAt); // the foot of the stage: the mouths of its engines
+      const glows = fx.update({ T, now, cam: camera, base: climbed(T), climbed, height: tall, at: nozzleAt, radius: stage.userData.radius, engine: flight.design.stages[burning].engine, power, lifts: flight.lifts, film: !!film });
+      // while the engines burn, their light falls on the pad
       const light = rocket.userData.light;
-      light.visible = !!lit;
-      if (lit) {
-        light.position.set(0, lit.position.y - lit.userData.radius * 2, 0);
-        light.intensity = 5000 * (0.85 + Math.random() * 0.3);
+      light.visible = power > 0;
+      if (power > 0) {
+        light.color.set(glows.light);
+        light.position.set(0, stage.position.y - stage.userData.radius * 2, 0);
+        light.intensity = 1800 * power * glows.strength * (0.85 + Math.random() * 0.3);
+      }
+      // fast enough for an orbit: a moment after the flight, on into space
+      if (flight.lifts && share >= 1 && a.dv >= ORBIT_MS) {
+        flight.after = (flight.after ?? 0) + dt;
+        const end = film ? 0.5 : 2.3; // (the film leaves for the Moon sooner)
+        fade.style.opacity = String(Math.min(1, Math.max(0, (flight.after - (end - 0.8)) / 0.8)));
+        if (flight.after >= end) enterOrbit();
       }
     }
-    smoke.step(dt);
-    if (!dive && intro.done) controls.update();
+    if (!flight && !orbit && rocket) fx.rest(camera);
+    if (!dive && intro.done && !directing) controls.update();
     faceNames(rocket, camera);
     renderer.render(scene, camera);
     nextFrame();
@@ -1308,9 +1253,10 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       message.classList.toggle("bad", verdict !== "ok" && verdict !== "lifted");
       if (!intro.done) finishIntro();
       if (lastDesign) placeRocket(lastDesign);
-      for (const c of clamps) c.rotation.z = 0;
       isle.hurry(true); // the trucks drive quickly into their buildings
-      flight = { t: film ? -3 : -5, analysis, lifts: analysis.lifts, fallers: [] }; // five seconds of countdown before the engines take over
+      sound.start(); // (the press on the button allows it)
+      // five seconds of countdown before the arms let go
+      flight = { t: film ? -3 : -5, analysis, lifts: analysis.lifts, design: structuredClone(lastDesign), ignition: ignitionAt(!!film), fallers: [] };
     },
     reset,
   };
@@ -1417,7 +1363,14 @@ export function openIsland(lang, store, onClose = null, opts = {}) {
       glide = { t: 0, from: camera.position.clone(), fromLook: controls.target.clone(), to: look.clone().addScaledVector(away, dist * 0.9).setY(look.y + dist * 0.45), look };
     },
   });
-  controls.addEventListener("start", () => (glide = null)); // the visitor takes the camera
+  // the visitor takes the camera (from the far view on the beach back to the usual place first)
+  controls.addEventListener("start", () => {
+    glide = null;
+    if (!flight || flight.own) return;
+    flight.own = true;
+    if (flight.view === "beach") (camera.position.copy(HOME), controls.target.set(0, 25, 0));
+    direct(false);
+  });
 
   const stopMem = memWatch(film ? "rocket-film" : "rocket", renderer);
   const shut = () => {

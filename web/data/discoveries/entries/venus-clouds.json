@@ -1,0 +1,234 @@
+{
+  "id": "venus-clouds",
+  "rank": 0.08,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1985-06-11",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Vega balloons",
+    "Vega-Ballons",
+    "Venus clouds",
+    "Venuswolken"
+  ],
+  "picture": {
+    "image": "images/discoveries/venus-clouds.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Venus"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "ntrs",
+      "publisher": "NASA NTRS",
+      "title": "The VEGA Venus balloon experiment",
+      "url": "https://ntrs.nasa.gov/citations/19860018820",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Progress report: tracking the VEGA balloons",
+      "url": "https://ipnpr.jpl.nasa.gov/progress_report/42-85/85Q.html",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "height",
+      "evidence": "measured",
+      "source": "ntrs",
+      "label": {
+        "en": "Height of the balloons",
+        "de": "Höhe der Ballons",
+        "ja": "気球の高さ",
+        "bg": "Височина на балоните"
+      },
+      "value": {
+        "en": "54 km",
+        "de": "54 km",
+        "ja": "54 km",
+        "bg": "54 км"
+      }
+    },
+    {
+      "key": "flight",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Time of flight",
+        "de": "Flugzeit",
+        "ja": "飛行時間",
+        "bg": "Време на полета"
+      },
+      "value": {
+        "en": "about 46 hours",
+        "de": "rund 46 Stunden",
+        "ja": "約46時間",
+        "bg": "около 46 часа"
+      }
+    },
+    {
+      "key": "acid",
+      "evidence": "measured",
+      "source": "ntrs",
+      "label": {
+        "en": "The clouds",
+        "de": "Die Wolken",
+        "ja": "雲",
+        "bg": "Облаци"
+      },
+      "value": {
+        "en": "droplets of sulfuric acid",
+        "de": "Tröpfchen aus Schwefelsäure",
+        "ja": "硫酸の水滴",
+        "bg": "капчици сярна киселина"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "venusclouds",
+        "shot": 0
+      },
+      "sources": [
+        "ntrs"
+      ],
+      "en": {
+        "title": "A mild height",
+        "text": "About 55 kilometres above the glowing ground it is pleasantly warm, and the air is about half as dense as at sea level on the Earth."
+      },
+      "de": {
+        "title": "Eine milde Höhe",
+        "text": "Rund 55 Kilometer über dem glühenden Boden ist es angenehm warm, und der Luftdruck ist etwa halb so groß wie bei uns am Meer."
+      },
+      "ja": {
+        "title": "おだやかな高さ",
+        "text": "灼熱の地面から約55キロ上は心地よい暖かさで、気圧は地球の海面の半分ほどです。"
+      },
+      "bg": {
+        "title": "Мека височина",
+        "text": "На около 55 км над нажежената земя е приятно топло, а налягането е около половината от това край морето."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "venusclouds",
+        "shot": 1
+      },
+      "sources": [
+        "ntrs"
+      ],
+      "en": {
+        "title": "Poisonous clouds",
+        "text": "The beautiful clouds are made of sulfuric acid. You could not stand there without a protective suit and your own air."
+      },
+      "de": {
+        "title": "Giftige Wolken",
+        "text": "Die schönen Wolken bestehen aus Schwefelsäure. Ohne Schutzanzug und eigene Atemluft ginge es hier nicht."
+      },
+      "ja": {
+        "title": "毒の雲",
+        "text": "美しい雲は硫酸でできています。防護服と自分の空気がなければ、ここにはいられません。"
+      },
+      "bg": {
+        "title": "Отровни облаци",
+        "text": "Красивите облаци са от сярна киселина. Без защитен костюм и собствен въздух тук не може."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "venusclouds",
+        "shot": 3
+      },
+      "sources": [
+        "ntrs",
+        "jpl"
+      ],
+      "en": {
+        "title": "Balloons have flown here",
+        "text": "In 1985 two Soviet Vega balloons drifted at this height for about 46 hours, carried by fierce winds a third of the way around the planet."
+      },
+      "de": {
+        "title": "Hier schwebten schon Ballons",
+        "text": "1985 trieben zwei sowjetische Vega-Ballons rund 46 Stunden in dieser Höhe, vom Sturm ein Drittel um den Planeten getragen."
+      },
+      "ja": {
+        "title": "気球がここを飛んだ",
+        "text": "1985年、ソ連のベガ気球2つがこの高さを約46時間漂い、暴風に乗って惑星を3分の1周しました。"
+      },
+      "bg": {
+        "title": "Тук вече са летели балони",
+        "text": "През 1985 г. два съветски балона „Вега“ се носиха на тази височина около 46 часа и бурята ги пренесе на една трета около планетата."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Floating over hell",
+      "title": "A balloon ride in the clouds of Venus",
+      "summary": "Float in the one layer of Venus where the temperature is mild.",
+      "openQuestions": [
+        "Could anything live in droplets of these clouds?"
+      ],
+      "takeaways": [
+        "High up, Venus is mildly warm.",
+        "Its clouds are sulfuric acid.",
+        "Two balloons flew there in 1985."
+      ]
+    },
+    "de": {
+      "hook": "Schweben über der Hölle",
+      "title": "Ballonfahrt in den Venuswolken",
+      "summary": "Schwebe in der einzigen Schicht der Venus, in der es mild ist.",
+      "openQuestions": [
+        "Könnte in Tröpfchen dieser Wolken etwas leben?"
+      ],
+      "takeaways": [
+        "In großer Höhe ist die Venus mild warm.",
+        "Ihre Wolken sind aus Schwefelsäure.",
+        "1985 flogen dort zwei Ballons."
+      ]
+    },
+    "ja": {
+      "hook": "地獄の上を漂う",
+      "title": "金星の雲の中を気球で",
+      "summary": "金星でただ一つ、気温がおだやかな層を漂ってみましょう。",
+      "openQuestions": [
+        "この雲の水滴の中で生きられるものはあるのでしょうか。"
+      ],
+      "takeaways": [
+        "高いところの金星はおだやかな暖かさです。",
+        "雲は硫酸でできています。",
+        "1985年、2つの気球がそこを飛びました。"
+      ]
+    },
+    "bg": {
+      "hook": "Носим над ада",
+      "title": "С балон в облаците на Венера",
+      "summary": "Носи се в единствения слой на Венера, където температурата е мека.",
+      "openQuestions": [
+        "Може ли нещо да живее в капчиците на тези облаци?"
+      ],
+      "takeaways": [
+        "Нависоко Венера е приятно топла.",
+        "Облаците ѝ са от сярна киселина.",
+        "През 1985 г. там летяха два балона."
+      ]
+    }
+  }
+}

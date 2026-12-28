@@ -1,0 +1,225 @@
+{
+  "id": "parker-solar-probe",
+  "rank": 0.1,
+  "categories": [
+    "humanity",
+    "stellar"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2024-12-24",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Parker Solar Probe",
+    "Parker",
+    "Sonnensonde"
+  ],
+  "picture": {
+    "image": "images/discoveries/parker-solar-probe.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sun"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "NASA's Parker Solar Probe Makes History With Closest Pass to Sun",
+      "url": "https://science.nasa.gov/science-research/heliophysics/nasas-parker-solar-probe-makes-history-with-closest-pass-to-sun/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Closest pass",
+        "de": "Größte Nähe",
+        "ja": "最接近",
+        "bg": "Най-близко преминаване"
+      },
+      "value": {
+        "en": "24 December 2024",
+        "de": "24. Dezember 2024",
+        "ja": "2024年12月24日",
+        "bg": "24 декември 2024 г."
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Above the solar surface",
+        "de": "Über der Sonnenoberfläche",
+        "ja": "太陽表面からの距離",
+        "bg": "Над слънчевата повърхност"
+      },
+      "value": {
+        "en": "6.1 million km",
+        "de": "6,1 Millionen km",
+        "ja": "610万 km",
+        "bg": "6,1 милиона км"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Speed",
+        "de": "Tempo",
+        "ja": "速さ",
+        "bg": "Скорост"
+      },
+      "value": {
+        "en": "about 692,000 km/h",
+        "de": "rund 692.000 km/h",
+        "ja": "時速約69万2000 km",
+        "bg": "около 692 000 км/ч"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "parker",
+        "shot": 0
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Nobody has been closer",
+        "text": "On 24 December 2024 the probe Parker flew past the Sun at 6.1 million kilometres above its surface. No object made by people has come so close."
+      },
+      "de": {
+        "title": "Näher war niemand",
+        "text": "Am 24. Dezember 2024 flog die Sonde Parker 6,1 Millionen Kilometer über der Sonnenoberfläche vorbei. So nah kam noch nichts von Menschenhand."
+      },
+      "ja": {
+        "title": "誰よりも近く",
+        "text": "2024年12月24日、探査機パーカーは太陽の表面から610万キロを通過しました。人が作った物でこれほど近づいたものはありません。"
+      },
+      "bg": {
+        "title": "Никой не е бил по-близо",
+        "text": "На 24 декември 2024 г. сондата „Паркър“ прелетя на 6,1 милиона км над повърхността на Слънцето. Нищо, направено от хора, не е било толкова близо."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "parker",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The fastest thing we built",
+        "text": "At that moment it raced at about 692,000 kilometres per hour. That is from Berlin to Tokyo in under a minute."
+      },
+      "de": {
+        "title": "Das Schnellste, was wir bauten",
+        "text": "In diesem Moment raste sie mit rund 692.000 Kilometern pro Stunde. Das ist Berlin nach Tokio in weniger als einer Minute."
+      },
+      "ja": {
+        "title": "いちばん速い人工物",
+        "text": "その瞬間の速さは時速約69万2000キロ。ベルリンから東京まで1分かからない速さです。"
+      },
+      "bg": {
+        "title": "Най-бързото, което сме строили",
+        "text": "Тогава тя летеше с около 692 000 км/ч. Това е от Берлин до Токио за по-малко от минута."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "parker",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Behind the shield",
+        "text": "A thick carbon shield faces the Sun and glows at around a thousand degrees. Right behind it, the instruments stay near room temperature."
+      },
+      "de": {
+        "title": "Hinter dem Schild",
+        "text": "Ein dicker Kohlenstoffschild zeigt zur Sonne und glüht bei rund tausend Grad. Direkt dahinter bleiben die Geräte etwa zimmerwarm."
+      },
+      "ja": {
+        "title": "盾の後ろで",
+        "text": "厚い炭素の盾が太陽を向き、約1000度で光ります。そのすぐ後ろで装置はほぼ室温に保たれます。"
+      },
+      "bg": {
+        "title": "Зад щита",
+        "text": "Дебел въглероден щит гледа към Слънцето и се нажежава до около хиляда градуса. Точно зад него уредите остават почти на стайна температура."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Touching the Sun",
+      "title": "Parker Solar Probe",
+      "summary": "Fly with the probe that came closer to the Sun than anything before.",
+      "openQuestions": [
+        "What heats the Sun's outer atmosphere to millions of degrees?"
+      ],
+      "takeaways": [
+        "Parker passed 6.1 million km above the Sun.",
+        "It reached about 692,000 km/h.",
+        "A carbon shield protects its instruments."
+      ]
+    },
+    "de": {
+      "hook": "Ganz nah an der Sonne",
+      "title": "Parker Solar Probe",
+      "summary": "Flieg mit der Sonde, die der Sonne näher kam als alles zuvor.",
+      "openQuestions": [
+        "Was heizt die äußere Sonnenhülle auf Millionen Grad?"
+      ],
+      "takeaways": [
+        "Parker flog 6,1 Millionen km über der Sonne vorbei.",
+        "Sie erreichte rund 692.000 km/h.",
+        "Ein Kohlenstoffschild schützt ihre Geräte."
+      ]
+    },
+    "ja": {
+      "hook": "太陽のすぐそば",
+      "title": "パーカー・ソーラー・プローブ",
+      "summary": "これまでのどれよりも太陽に近づいた探査機と飛んでみましょう。",
+      "openQuestions": [
+        "太陽の外側の大気を何百万度にも熱しているのは何でしょう。"
+      ],
+      "takeaways": [
+        "パーカーは太陽の表面から610万キロを通過しました。",
+        "時速約69万2000キロに達しました。",
+        "炭素の盾が観測装置を守ります。"
+      ]
+    },
+    "bg": {
+      "hook": "Съвсем до Слънцето",
+      "title": "Сондата „Паркър“",
+      "summary": "Лети със сондата, която стигна по-близо до Слънцето от всичко досега.",
+      "openQuestions": [
+        "Какво нагрява външната атмосфера на Слънцето до милиони градуси?"
+      ],
+      "takeaways": [
+        "„Паркър“ мина на 6,1 милиона км от Слънцето.",
+        "Достигна около 692 000 км/ч.",
+        "Въглероден щит пази уредите."
+      ]
+    }
+  }
+}

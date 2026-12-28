@@ -1,0 +1,225 @@
+{
+  "id": "ceres-ahuna-mons",
+  "rank": 0.18,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2015",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Ahuna Mons",
+    "ice volcano",
+    "Eisvulkan"
+  ],
+  "picture": {
+    "image": "images/discoveries/ceres-ahuna-mons.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Ceres"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Ceres cryovolcano",
+      "url": "https://nasa.gov/feature/goddard/2016/ceres-cryo-volcano",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "height",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Height",
+        "de": "Höhe",
+        "ja": "高さ",
+        "bg": "Височина"
+      },
+      "value": {
+        "en": "about 4 km",
+        "de": "etwa 4 km",
+        "ja": "約4 km",
+        "bg": "около 4 км"
+      }
+    },
+    {
+      "key": "stuff",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Made from",
+        "de": "Entstanden aus",
+        "ja": "材料",
+        "bg": "Направена от"
+      },
+      "value": {
+        "en": "salty water and mud",
+        "de": "Salzwasser und Schlamm",
+        "ja": "塩水と泥",
+        "bg": "солена вода и кал"
+      }
+    },
+    {
+      "key": "age",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Age",
+        "de": "Alter",
+        "ja": "年齢",
+        "bg": "Възраст"
+      },
+      "value": {
+        "en": "a few hundred million years",
+        "de": "einige hundert Millionen Jahre",
+        "ja": "数億年",
+        "bg": "няколкостотин милиона години"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "ahuna",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A volcano without fire",
+        "text": "Ahuna Mons is about 4 kilometres high. No lava built it, but a thick mush of salt water and mud that came up and froze."
+      },
+      "de": {
+        "title": "Ein Vulkan ohne Feuer",
+        "text": "Ahuna Mons ist etwa 4 Kilometer hoch. Nicht Lava hat ihn gebaut, sondern ein zäher Brei aus Salzwasser und Schlamm, der aufquoll und erstarrte."
+      },
+      "ja": {
+        "title": "火のない火山",
+        "text": "アフナ山は高さ約4キロです。溶岩ではなく、塩水と泥のどろりとした混合物が湧き上がり、固まってできました。"
+      },
+      "bg": {
+        "title": "Вулкан без огън",
+        "text": "Ахуна Монс е висока около 4 км. Не лава я е изградила, а гъста каша от солена вода и кал, която се е издигнала и замръзнала."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "ahuna",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Fresh streaks",
+        "text": "The slopes are steep, and on them bright, fresh material has slid down."
+      },
+      "de": {
+        "title": "Frische Streifen",
+        "text": "Die Hänge sind steil, und an ihnen ist helles, frisches Material abgerutscht."
+      },
+      "ja": {
+        "title": "新しい筋",
+        "text": "斜面は急で、明るく新しい物質がすべり落ちています。"
+      },
+      "bg": {
+        "title": "Пресни ивици",
+        "text": "Склоновете са стръмни и по тях се е свлякъл светъл, пресен материал."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "ahuna",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Young for Ceres",
+        "text": "The mountain is probably only a few hundred million years old. So the small world stayed active for a long time."
+      },
+      "de": {
+        "title": "Jung für Ceres",
+        "text": "Der Berg ist wohl erst einige hundert Millionen Jahre alt. Die kleine Welt war also lange aktiv."
+      },
+      "ja": {
+        "title": "ケレスでは若い",
+        "text": "この山はおそらく数億年しかたっていません。小さな世界は長いあいだ活動していたのです。"
+      },
+      "bg": {
+        "title": "Млада за Церера",
+        "text": "Планината вероятно е само на няколкостотин милиона години. Значи малкият свят е бил активен дълго."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A volcano of ice",
+      "title": "Ceres: Ahuna Mons",
+      "summary": "Stand before a lonely mountain that water and mud built.",
+      "openQuestions": [
+        "Is anything still moving under Ceres today?"
+      ],
+      "takeaways": [
+        "Ahuna Mons is about 4 km high.",
+        "Salt water and mud built it.",
+        "It is young by Ceres standards."
+      ]
+    },
+    "de": {
+      "hook": "Ein Vulkan aus Eis",
+      "title": "Ceres: Ahuna Mons",
+      "summary": "Stell dich vor einen einsamen Berg, den Wasser und Schlamm gebaut haben.",
+      "openQuestions": [
+        "Bewegt sich unter Ceres heute noch etwas?"
+      ],
+      "takeaways": [
+        "Ahuna Mons ist etwa 4 km hoch.",
+        "Salzwasser und Schlamm haben ihn gebaut.",
+        "Für Ceres ist er jung."
+      ]
+    },
+    "ja": {
+      "hook": "氷の火山",
+      "title": "ケレス：アフナ山",
+      "summary": "水と泥がつくった、ぽつんと立つ山の前に立ってみましょう。",
+      "openQuestions": [
+        "ケレスの地下では、今も何かが動いているのでしょうか。"
+      ],
+      "takeaways": [
+        "アフナ山の高さは約4キロです。",
+        "塩水と泥がつくりました。",
+        "ケレスの中では若い山です。"
+      ]
+    },
+    "bg": {
+      "hook": "Вулкан от лед",
+      "title": "Церера: Ахуна Монс",
+      "summary": "Застани пред самотна планина, построена от вода и кал.",
+      "openQuestions": [
+        "Движи ли се още нещо под Церера?"
+      ],
+      "takeaways": [
+        "Ахуна Монс е висока около 4 км.",
+        "Построена е от солена вода и кал.",
+        "За Церера тя е млада."
+      ]
+    }
+  }
+}

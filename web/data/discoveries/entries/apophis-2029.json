@@ -1,0 +1,233 @@
+{
+  "id": "apophis-2029",
+  "rank": 0.06,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2004-06-19",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Apophis",
+    "99942",
+    "OSIRIS-APEX"
+  ],
+  "picture": {
+    "image": "images/discoveries/apophis-2029.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "tps",
+      "publisher": "The Planetary Society",
+      "title": "OSIRIS-APEX, NASA's asteroid Apophis chaser",
+      "url": "https://www.planetary.org/space-missions/osiris-apex",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "svs",
+      "publisher": "NASA SVS",
+      "title": "Asteroid Apophis 2029 Earth Flyby",
+      "url": "https://svs.gsfc.nasa.gov/20414",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "date",
+      "evidence": "interpreted",
+      "source": "tps",
+      "label": {
+        "en": "Closest approach",
+        "de": "Größte Nähe",
+        "ja": "最接近",
+        "bg": "Най-близко преминаване"
+      },
+      "value": {
+        "en": "13 April 2029",
+        "de": "13. April 2029",
+        "ja": "2029年4月13日",
+        "bg": "13 април 2029 г."
+      }
+    },
+    {
+      "key": "distance",
+      "evidence": "interpreted",
+      "source": "tps",
+      "label": {
+        "en": "Distance from the Earth",
+        "de": "Abstand zur Erde",
+        "ja": "地球からの距離",
+        "bg": "Разстояние до Земята"
+      },
+      "value": {
+        "en": "about 32,000 km",
+        "de": "rund 32.000 km",
+        "ja": "約3万2000 km",
+        "bg": "около 32 000 км"
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "tps",
+      "label": {
+        "en": "Size",
+        "de": "Größe",
+        "ja": "大きさ",
+        "bg": "Размер"
+      },
+      "value": {
+        "en": "about 340 metres",
+        "de": "rund 340 Meter",
+        "ja": "約340メートル",
+        "bg": "около 340 метра"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "apophis",
+        "shot": 0
+      },
+      "sources": [
+        "tps"
+      ],
+      "en": {
+        "title": "A visitor in 2029",
+        "text": "On 13 April 2029 the asteroid Apophis, about 340 metres across, passes the Earth. It will miss us."
+      },
+      "de": {
+        "title": "Ein Besucher 2029",
+        "text": "Am 13. April 2029 zieht der Asteroid Apophis, rund 340 Meter groß, an der Erde vorbei. Er wird sie verfehlen."
+      },
+      "ja": {
+        "title": "2029年の訪問者",
+        "text": "2029年4月13日、直径約340メートルの小惑星アポフィスが地球のそばを通ります。当たりません。"
+      },
+      "bg": {
+        "title": "Гост през 2029 г.",
+        "text": "На 13 април 2029 г. астероидът Апофис, широк около 340 метра, минава край Земята. Няма да я удари."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "apophis",
+        "shot": 1
+      },
+      "sources": [
+        "tps",
+        "svs"
+      ],
+      "en": {
+        "title": "Closer than some satellites",
+        "text": "It comes within about 32,000 kilometres of the ground. That is less than a tenth of the way to the Moon, and closer than the weather satellites."
+      },
+      "de": {
+        "title": "Näher als manche Satelliten",
+        "text": "Er kommt bis auf rund 32.000 Kilometer heran. Das ist weniger als ein Zehntel des Wegs zum Mond und näher als die Wettersatelliten."
+      },
+      "ja": {
+        "title": "一部の衛星より近い",
+        "text": "地表から約3万2000キロまで近づきます。月までの距離の10分の1以下で、気象衛星より内側です。"
+      },
+      "bg": {
+        "title": "По-близо от някои сателити",
+        "text": "Приближава на около 32 000 км от повърхността. Това е под една десета от пътя до Луната и по-близо от метеорологичните сателити."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "apophis",
+        "shot": 2
+      },
+      "sources": [
+        "tps"
+      ],
+      "en": {
+        "title": "Visible without a telescope",
+        "text": "In Europe, Africa and parts of Asia it can be seen as a moving point of light. A probe, OSIRIS-APEX, will visit it afterwards."
+      },
+      "de": {
+        "title": "Ohne Fernrohr sichtbar",
+        "text": "In Europa, Afrika und Teilen Asiens sieht man ihn als wandernden Lichtpunkt. Danach besucht ihn die Sonde OSIRIS-APEX."
+      },
+      "ja": {
+        "title": "望遠鏡なしで見える",
+        "text": "ヨーロッパ、アフリカ、アジアの一部では、動く光の点として見えます。そのあと探査機オシリス・エイペックスが訪れます。"
+      },
+      "bg": {
+        "title": "Видим без телескоп",
+        "text": "В Европа, Африка и части от Азия ще се вижда като движеща се светла точка. После ще го посети сондата OSIRIS-APEX."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A very close pass",
+      "title": "Apophis, 13 April 2029",
+      "summary": "See in advance how a large asteroid passes close by the Earth.",
+      "openQuestions": [
+        "How will the Earth's gravity change the asteroid's surface and spin?"
+      ],
+      "takeaways": [
+        "Apophis passes the Earth on 13 April 2029.",
+        "It will not hit us.",
+        "Many people will see it with the naked eye."
+      ]
+    },
+    "de": {
+      "hook": "Ganz knapp vorbei",
+      "title": "Apophis, 13. April 2029",
+      "summary": "Sieh schon jetzt, wie ein großer Asteroid dicht an der Erde vorbeizieht.",
+      "openQuestions": [
+        "Wie verändert die Erdschwere seine Oberfläche und Drehung?"
+      ],
+      "takeaways": [
+        "Apophis zieht am 13. April 2029 an der Erde vorbei.",
+        "Er wird uns nicht treffen.",
+        "Viele Menschen werden ihn mit bloßem Auge sehen."
+      ]
+    },
+    "ja": {
+      "hook": "すれすれの通過",
+      "title": "アポフィス、2029年4月13日",
+      "summary": "大きな小惑星が地球のすぐそばを通る様子を、先取りして見てみましょう。",
+      "openQuestions": [
+        "地球の重力は、その表面や自転をどう変えるのでしょう。"
+      ],
+      "takeaways": [
+        "アポフィスは2029年4月13日に地球を通り過ぎます。",
+        "地球には当たりません。",
+        "多くの人が肉眼で見られます。"
+      ]
+    },
+    "bg": {
+      "hook": "Съвсем близо",
+      "title": "Апофис, 13 април 2029 г.",
+      "summary": "Виж отрано как голям астероид минава плътно край Земята.",
+      "openQuestions": [
+        "Как земната гравитация ще промени повърхността и въртенето му?"
+      ],
+      "takeaways": [
+        "Апофис минава край Земята на 13 април 2029 г.",
+        "Няма да ни удари.",
+        "Много хора ще го видят с просто око."
+      ]
+    }
+  }
+}

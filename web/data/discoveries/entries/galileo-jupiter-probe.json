@@ -1,0 +1,250 @@
+{
+  "id": "galileo-jupiter-probe",
+  "rank": 0.0014,
+  "categories": [
+    "humanity",
+    "solar-system"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1995-12-07",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Galileo probe",
+    "Galileo-Sonde"
+  ],
+  "picture": {
+    "image": "images/discoveries/galileo-jupiter-probe.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Galileo Jupiter Atmospheric Probe",
+      "url": "https://science.nasa.gov/mission/galileo-jupiter-atmospheric-probe",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "time",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "It radioed for",
+        "de": "Sie funkte",
+        "ja": "通信時間",
+        "bg": "Излъчва сигнал"
+      },
+      "value": {
+        "en": "about 58 minutes",
+        "de": "etwa 58 Minuten",
+        "ja": "約58分",
+        "bg": "около 58 минути"
+      }
+    },
+    {
+      "key": "depth",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Last readings",
+        "de": "Letzte Messung",
+        "ja": "最後の測定",
+        "bg": "Последно измерване"
+      },
+      "value": {
+        "en": "23 bar, 152 °C",
+        "de": "23 bar, 152 °C",
+        "ja": "23気圧、152 ℃",
+        "bg": "23 бара, 152 °C"
+      }
+    },
+    {
+      "key": "g",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Braking",
+        "de": "Abbremsung",
+        "ja": "減速",
+        "bg": "Спиране"
+      },
+      "value": {
+        "en": "up to 228 g",
+        "de": "bis 228 g",
+        "ja": "最大228 G",
+        "bg": "до 228 g"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "galileo",
+        "shot": 0
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "7 December 1995",
+        "text": "The small capsule of the Galileo probe hits the air at 170,000 km/h."
+      },
+      "de": {
+        "title": "7. Dezember 1995",
+        "text": "Die kleine Kapsel der Sonde Galileo trifft mit 170.000 km/h auf die Lufthülle."
+      },
+      "ja": {
+        "title": "1995年12月7日",
+        "text": "探査機ガリレオの小さなカプセルが、時速17万kmで大気に突入します。"
+      },
+      "bg": {
+        "title": "7 декември 1995 г.",
+        "text": "Малката капсула на сондата „Галилео“ удря атмосферата със 170 000 км/ч."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "galileo",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "On the parachute",
+        "text": "Past clouds of ammonia. There is no solid ground."
+      },
+      "de": {
+        "title": "Am Fallschirm",
+        "text": "Vorbei an Wolken aus Ammoniak. Einen festen Boden gibt es nicht."
+      },
+      "ja": {
+        "title": "パラシュート",
+        "text": "アンモニアの雲を通り過ぎます。固い地面はありません。"
+      },
+      "bg": {
+        "title": "С парашут",
+        "text": "Край амонячни облаци. Твърда почва няма."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "galileo",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "It grows dark",
+        "text": "Winds of over 600 km/h, lightning far below. Pressure and heat rise."
+      },
+      "de": {
+        "title": "Es wird dunkel",
+        "text": "Stürme mit über 600 km/h, Blitze tief unten. Druck und Hitze steigen."
+      },
+      "ja": {
+        "title": "暗くなる空",
+        "text": "時速600kmを超える嵐、はるか下の稲妻。気圧と熱が増していきます。"
+      },
+      "bg": {
+        "title": "Притъмнява",
+        "text": "Бури с над 600 км/ч, мълнии дълбоко долу. Налягането и жегата растат."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "galileo",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The last signal",
+        "text": "After 58 minutes, at 23 times our air pressure and 150 °C, it falls silent."
+      },
+      "de": {
+        "title": "Das letzte Signal",
+        "text": "Nach 58 Minuten, bei 23-fachem Luftdruck und 150 °C, verstummt sie."
+      },
+      "ja": {
+        "title": "最後の信号",
+        "text": "58分後、地球の23倍の気圧と150℃の中で沈黙しました。"
+      },
+      "bg": {
+        "title": "Последният сигнал",
+        "text": "След 58 минути, при 23 пъти нашето налягане и 150 °C, тя замлъква."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "58 minutes inside Jupiter",
+      "title": "Falling into Jupiter",
+      "summary": "Ride the small probe that dropped into the clouds of the largest planet.",
+      "openQuestions": [
+        "Why did the probe find so little water?"
+      ],
+      "takeaways": [
+        "The probe entered Jupiter on 7 December 1995.",
+        "It sent data for about 58 minutes.",
+        "Jupiter has no solid ground."
+      ]
+    },
+    "de": {
+      "hook": "58 Minuten im Jupiter",
+      "title": "Sturz in den Jupiter",
+      "summary": "Flieg mit der kleinen Kapsel, die in die Wolken des größten Planeten fiel.",
+      "openQuestions": [
+        "Warum fand die Sonde so wenig Wasser?"
+      ],
+      "takeaways": [
+        "Die Kapsel trat am 7. Dezember 1995 in den Jupiter ein.",
+        "Sie sendete etwa 58 Minuten lang Daten.",
+        "Jupiter hat keinen festen Boden."
+      ]
+    },
+    "ja": {
+      "hook": "木星の中の58分",
+      "title": "木星への落下",
+      "summary": "最大の惑星の雲へ落ちた小さなカプセルとともに降下します。",
+      "openQuestions": [
+        "なぜ水がこれほど少なかったのでしょう。"
+      ],
+      "takeaways": [
+        "1995年12月7日に木星へ突入しました。",
+        "約58分間データを送りました。",
+        "木星には固い地面がありません。"
+      ]
+    },
+    "bg": {
+      "hook": "58 минути в Юпитер",
+      "title": "Падане в Юпитер",
+      "summary": "Спусни се с малката капсула, паднала в облаците на най-голямата планета.",
+      "openQuestions": [
+        "Защо сондата откри толкова малко вода?"
+      ],
+      "takeaways": [
+        "Капсулата навлезе в Юпитер на 7 декември 1995 г.",
+        "Изпраща данни около 58 минути.",
+        "Юпитер няма твърда повърхност."
+      ]
+    }
+  }
+}

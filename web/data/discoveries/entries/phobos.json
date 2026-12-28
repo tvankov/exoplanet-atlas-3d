@@ -1,0 +1,232 @@
+{
+  "id": "phobos",
+  "rank": 0.14,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1877-08-18",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Phobos",
+    "MMX"
+  ],
+  "picture": {
+    "image": "images/discoveries/phobos.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "dlr",
+      "publisher": "DLR",
+      "title": "MMX: the aim, Phobos and Deimos",
+      "url": "https://www.dlr.de/en/research-and-transfer/projects-and-missions/mmx/the-aim-phobos-and-deimos",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "esa",
+      "publisher": "ESA",
+      "title": "MMX factsheet",
+      "url": "https://www.esa.int/Science_Exploration/Space_Science/MMX_factsheet",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "height",
+      "evidence": "measured",
+      "source": "dlr",
+      "label": {
+        "en": "Height above Mars",
+        "de": "Höhe über dem Mars",
+        "ja": "火星からの高さ",
+        "bg": "Височина над Марс"
+      },
+      "value": {
+        "en": "about 6,000 km",
+        "de": "rund 6.000 km",
+        "ja": "約6000 km",
+        "bg": "около 6000 км"
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "measured",
+      "source": "dlr",
+      "label": {
+        "en": "One orbit",
+        "de": "Eine Umrundung",
+        "ja": "1周の時間",
+        "bg": "Една обиколка"
+      },
+      "value": {
+        "en": "just over 7.5 hours",
+        "de": "gut 7,5 Stunden",
+        "ja": "約7時間半",
+        "bg": "малко над 7,5 часа"
+      }
+    },
+    {
+      "key": "end",
+      "evidence": "interpreted",
+      "source": "dlr",
+      "label": {
+        "en": "Expected to break up",
+        "de": "Wird wohl zerbrechen",
+        "ja": "壊れると予想",
+        "bg": "Очаквано разпадане"
+      },
+      "value": {
+        "en": "in about 40 million years",
+        "de": "in rund 40 Millionen Jahren",
+        "ja": "約4000万年後",
+        "bg": "след около 40 милиона години"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "phobos",
+        "shot": 1
+      },
+      "sources": [
+        "dlr"
+      ],
+      "en": {
+        "title": "A giant in the sky",
+        "text": "Phobos circles only about 6,000 kilometres above Mars. So the planet fills a large part of the sky, many times wider than our Moon appears."
+      },
+      "de": {
+        "title": "Ein Riese am Himmel",
+        "text": "Phobos kreist nur rund 6.000 Kilometer über dem Mars. Deshalb füllt der Planet einen großen Teil des Himmels, vielfach breiter als unser Mond."
+      },
+      "ja": {
+        "title": "空の巨人",
+        "text": "フォボスは火星の上空わずか約6000キロを回ります。そのため火星は空の大きな部分を占め、地球の月よりずっと大きく見えます。"
+      },
+      "bg": {
+        "title": "Великан в небето",
+        "text": "Фобос обикаля само на около 6000 км над Марс. Затова планетата заема голяма част от небето, много по-широка от нашата Луна."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "phobos",
+        "shot": 2
+      },
+      "sources": [
+        "dlr"
+      ],
+      "en": {
+        "title": "A dusty lump",
+        "text": "The little moon is only about 22 kilometres across, dark and covered with fine dust. It goes round Mars in just over seven and a half hours."
+      },
+      "de": {
+        "title": "Ein staubiger Brocken",
+        "text": "Der kleine Mond ist nur rund 22 Kilometer groß, dunkel und voll feinen Staubs. In gut siebeneinhalb Stunden umrundet er den Mars."
+      },
+      "ja": {
+        "title": "ほこりだらけの塊",
+        "text": "この小さな衛星は約22キロしかなく、暗くて細かいちりに覆われています。約7時間半で火星を1周します。"
+      },
+      "bg": {
+        "title": "Прашна буца",
+        "text": "Малката луна е широка около 22 км, тъмна и покрита с фин прах. Обикаля Марс за малко над седем часа и половина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "phobos",
+        "shot": 3
+      },
+      "sources": [
+        "dlr",
+        "esa"
+      ],
+      "en": {
+        "title": "Slowly falling",
+        "text": "Phobos spirals towards Mars and will probably break up in some 40 million years. The Japanese mission MMX is to bring samples of it to the Earth."
+      },
+      "de": {
+        "title": "Er sinkt langsam",
+        "text": "Phobos nähert sich dem Mars in einer Spirale und zerbricht wohl in rund 40 Millionen Jahren. Die japanische Mission MMX soll Proben von ihm zur Erde bringen."
+      },
+      "ja": {
+        "title": "少しずつ落ちる",
+        "text": "フォボスはらせんを描いて火星に近づき、約4000万年後には壊れるとみられます。日本のMMX計画は試料を地球へ持ち帰る予定です。"
+      },
+      "bg": {
+        "title": "Пада бавно",
+        "text": "Фобос се приближава по спирала и вероятно ще се разпадне след около 40 милиона години. Японската мисия MMX трябва да донесе проби на Земята."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Mars fills the sky",
+      "title": "Phobos, the moon of Mars",
+      "summary": "Stand on a tiny moon and look at the huge planet above you.",
+      "openQuestions": [
+        "Is Phobos a captured asteroid or debris of a great impact?"
+      ],
+      "takeaways": [
+        "Phobos is very close to Mars.",
+        "One orbit takes under eight hours.",
+        "It will one day break apart."
+      ]
+    },
+    "de": {
+      "hook": "Der Mars füllt den Himmel",
+      "title": "Phobos, der Marsmond",
+      "summary": "Stell dich auf einen winzigen Mond und sieh den riesigen Planeten über dir.",
+      "openQuestions": [
+        "Ist Phobos ein eingefangener Asteroid oder Trümmer eines großen Einschlags?"
+      ],
+      "takeaways": [
+        "Phobos ist sehr nah am Mars.",
+        "Eine Umrundung dauert unter acht Stunden.",
+        "Er wird eines Tages zerbrechen."
+      ]
+    },
+    "ja": {
+      "hook": "空を埋める火星",
+      "title": "火星の衛星フォボス",
+      "summary": "小さな衛星に立って、頭上の巨大な惑星を見上げてみましょう。",
+      "openQuestions": [
+        "フォボスは捕まった小惑星でしょうか、それとも大衝突の破片でしょうか。"
+      ],
+      "takeaways": [
+        "フォボスは火星のすぐ近くを回ります。",
+        "1周は8時間もかかりません。",
+        "いつか壊れると考えられます。"
+      ]
+    },
+    "bg": {
+      "hook": "Марс изпълва небето",
+      "title": "Фобос, луна на Марс",
+      "summary": "Застани на мъничка луна и виж огромната планета над себе си.",
+      "openQuestions": [
+        "Дали Фобос е уловен астероид, или отломки от голям сблъсък?"
+      ],
+      "takeaways": [
+        "Фобос е много близо до Марс.",
+        "Една обиколка трае под осем часа.",
+        "Един ден ще се разпадне."
+      ]
+    }
+  }
+}

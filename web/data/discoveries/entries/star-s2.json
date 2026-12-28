@@ -1,0 +1,261 @@
+{
+  "id": "star-s2",
+  "rank": 0.000015,
+  "categories": [
+    "stellar"
+  ],
+  "type": "discovery",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2018-07-26",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "S2 star",
+    "S0-2",
+    "Stern S2"
+  ],
+  "picture": {
+    "image": "images/discoveries/star-s2.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sagittarius A*"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "mpe",
+      "publisher": "Max Planck Institute",
+      "title": "First successful test of general relativity near a supermassive black hole",
+      "url": "https://www.mpe.mpg.de/6930756/news20180726",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "paper",
+      "publisher": "arXiv",
+      "title": "Gravitational redshift in the orbit of S2",
+      "url": "https://arxiv.org/abs/1807.09409",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "mpe",
+      "label": {
+        "en": "Speed at the closest point",
+        "de": "Tempo am nächsten Punkt",
+        "ja": "最接近時の速さ",
+        "bg": "Скорост в най-близката точка"
+      },
+      "value": {
+        "en": "over 25 million km/h",
+        "de": "über 25 Millionen km/h",
+        "ja": "時速2,500万km以上",
+        "bg": "над 25 милиона км/ч"
+      }
+    },
+    {
+      "key": "orbit",
+      "evidence": "measured",
+      "source": "mpe",
+      "label": {
+        "en": "One orbit",
+        "de": "Ein Umlauf",
+        "ja": "1周",
+        "bg": "Една обиколка"
+      },
+      "value": {
+        "en": "16 years",
+        "de": "16 Jahre",
+        "ja": "16年",
+        "bg": "16 години"
+      }
+    },
+    {
+      "key": "near",
+      "evidence": "measured",
+      "source": "paper",
+      "label": {
+        "en": "Closest distance",
+        "de": "Kleinster Abstand",
+        "ja": "最接近距離",
+        "bg": "Най-малко разстояние"
+      },
+      "value": {
+        "en": "about 120 times Earth to Sun",
+        "de": "etwa 120 Mal Erde bis Sonne",
+        "ja": "地球と太陽の約120倍",
+        "bg": "около 120 пъти Земя до Слънце"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "stars2",
+        "shot": 0
+      },
+      "sources": [
+        "mpe",
+        "paper"
+      ],
+      "en": {
+        "title": "In the heart of the Milky Way",
+        "text": "The blue star S2 circles something that cannot be seen. Hold tight, it is about to go downhill."
+      },
+      "de": {
+        "title": "Im Herzen der Milchstraße",
+        "text": "Der blaue Stern S2 kreist um etwas, das man nicht sieht. Halt dich fest, gleich geht es abwärts."
+      },
+      "ja": {
+        "title": "天の川の中心",
+        "text": "2万7千光年先。青い星S2が、見えない何かの周りを回っています。"
+      },
+      "bg": {
+        "title": "В сърцето на Млечния път",
+        "text": "На 27 000 светлинни години от нас. Синята звезда S2 обикаля около нещо невидимо."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "stars2",
+        "shot": 1
+      },
+      "sources": [
+        "mpe",
+        "paper"
+      ],
+      "en": {
+        "title": "Downhill",
+        "text": "Every 16 years it plunges towards the black hole, faster and faster."
+      },
+      "de": {
+        "title": "Bergab",
+        "text": "Alle 16 Jahre stürzt er auf das Schwarze Loch zu und wird immer schneller."
+      },
+      "ja": {
+        "title": "下り坂",
+        "text": "16年ごとにそこへ落ちていき、どんどん速くなります。"
+      },
+      "bg": {
+        "title": "Надолу",
+        "text": "На всеки 16 години пада към него, все по-бързо."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "stars2",
+        "shot": 2
+      },
+      "sources": [
+        "mpe",
+        "paper"
+      ],
+      "en": {
+        "title": "The lowest point",
+        "text": "7,700 kilometres a second. In five seconds it would be once round the Earth. The light of the stars behind is bent."
+      },
+      "de": {
+        "title": "Der tiefste Punkt",
+        "text": "7.700 Kilometer in der Sekunde. In fünf Sekunden wäre er einmal um die Erde. Das Licht der Sterne dahinter wird verbogen."
+      },
+      "ja": {
+        "title": "いちばん低い点",
+        "text": "秒速7,700キロ。5秒で地球を1周する速さです。背後の星の光が曲がります。"
+      },
+      "bg": {
+        "title": "Най-ниската точка",
+        "text": "7700 километра в секунда. За пет секунди би обиколила Земята. Светлината на звездите отзад се изкривява."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "stars2",
+        "shot": 3
+      },
+      "sources": [
+        "mpe",
+        "paper"
+      ],
+      "en": {
+        "title": "Einstein was right",
+        "text": "In 2018 researchers watched. The light of the star was stretched, just as reckoned."
+      },
+      "de": {
+        "title": "Einstein hatte recht",
+        "text": "2018 sahen Forscher zu. Das Licht des Sterns wurde gedehnt, genau wie berechnet."
+      },
+      "ja": {
+        "title": "アインシュタインは正しかった",
+        "text": "2018年、すべて計算どおりでした。ここでは穴を大きく描いていますが、軌道の形は本物です。"
+      },
+      "bg": {
+        "title": "Айнщайн беше прав",
+        "text": "През 2018 г. всичко стана както е пресметнато. Дупката тук е силно увеличена, формата на орбитата е вярна."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The fastest roller coaster",
+      "title": "The star S2 and the black hole",
+      "summary": "Ride along as a star dives round the black hole of the Milky Way.",
+      "openQuestions": [
+        "What orbits even closer to the black hole?"
+      ],
+      "takeaways": [
+        "S2 proves that something heavy and dark sits there.",
+        "Its light was stretched just as Einstein said.",
+        "The black hole is shown enlarged."
+      ]
+    },
+    "de": {
+      "hook": "Die schnellste Achterbahn",
+      "title": "Der Stern S2 und das Schwarze Loch",
+      "summary": "Flieg mit, wenn ein Stern um das Schwarze Loch der Milchstraße jagt.",
+      "openQuestions": [
+        "Was kreist noch näher am Schwarzen Loch?"
+      ],
+      "takeaways": [
+        "S2 zeigt, dass dort etwas Schweres und Dunkles sitzt.",
+        "Sein Licht wurde gedehnt, genau wie Einstein sagte.",
+        "Das Schwarze Loch ist vergrößert dargestellt."
+      ]
+    },
+    "ja": {
+      "hook": "最速のジェットコースター",
+      "title": "星S2とブラックホール",
+      "summary": "天の川のブラックホールを回る星と一緒に飛びます。",
+      "openQuestions": [
+        "もっと近くを回っているものは何でしょうか。"
+      ],
+      "takeaways": [
+        "S2は、そこに重く暗い何かがあることを示します。",
+        "光はアインシュタインの言うとおり引き伸ばされました。",
+        "ブラックホールは拡大して描いています。"
+      ]
+    },
+    "bg": {
+      "hook": "Най-бързото влакче",
+      "title": "Звездата S2 и черната дупка",
+      "summary": "Лети заедно със звезда, която се спуска около черната дупка на Млечния път.",
+      "openQuestions": [
+        "Какво обикаля още по-близо до черната дупка?"
+      ],
+      "takeaways": [
+        "S2 показва, че там има нещо тежко и тъмно.",
+        "Светлината ѝ се разтегли точно както каза Айнщайн.",
+        "Черната дупка е показана увеличена."
+      ]
+    }
+  }
+}

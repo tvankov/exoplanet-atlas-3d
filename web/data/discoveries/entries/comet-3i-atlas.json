@@ -1,0 +1,251 @@
+{
+  "id": "comet-3i-atlas",
+  "rank": 0.0018,
+  "categories": [
+    "interstellar",
+    "solar-system"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2025-07-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "3I/ATLAS",
+    "C/2025 N1",
+    "interstellar comet"
+  ],
+  "picture": {
+    "image": "images/discoveries/comet-3i-atlas.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sun"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "3I/ATLAS facts and FAQs",
+      "url": "https://science.nasa.gov/solar-system/comets/3i-atlas/3i-atlas-facts-and-faqs/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "found",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Discovered",
+        "de": "Entdeckt",
+        "ja": "発見",
+        "bg": "Открита"
+      },
+      "value": {
+        "en": "1 July 2025",
+        "de": "1. Juli 2025",
+        "ja": "2025年7月1日",
+        "bg": "1 юли 2025 г."
+      }
+    },
+    {
+      "key": "closest",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Closest to the Sun",
+        "de": "Sonnennähe",
+        "ja": "近日点",
+        "bg": "Най-близо до Слънцето"
+      },
+      "value": {
+        "en": "about 1.4 AU, late October 2025",
+        "de": "etwa 1,4 AE, Ende Oktober 2025",
+        "ja": "約1.4 au、2025年10月末",
+        "bg": "около 1,4 а.е., края на октомври 2025 г."
+      }
+    },
+    {
+      "key": "gas",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Its cloud",
+        "de": "Seine Hülle",
+        "ja": "コマの成分",
+        "bg": "Обвивката ѝ"
+      },
+      "value": {
+        "en": "more carbon dioxide than water",
+        "de": "mehr Kohlendioxid als Wasser",
+        "ja": "水より二酸化炭素が多い",
+        "bg": "повече въглероден диоксид от вода"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "atlas3i",
+        "shot": 0
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A stranger",
+        "text": "On 1 July 2025 a telescope in Chile finds a comet that is far too fast."
+      },
+      "de": {
+        "title": "Ein Fremder",
+        "text": "Am 1. Juli 2025 entdeckt ein Teleskop in Chile einen Kometen, der viel zu schnell ist."
+      },
+      "ja": {
+        "title": "よそ者",
+        "text": "2025年7月1日、チリの望遠鏡が速すぎる彗星を見つけました。"
+      },
+      "bg": {
+        "title": "Чужденец",
+        "text": "На 1 юли 2025 г. телескоп в Чили открива комета, която е прекалено бърза."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "atlas3i",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Just passing",
+        "text": "It is only the third known object from another star system."
+      },
+      "de": {
+        "title": "Nur auf der Durchreise",
+        "text": "Er ist erst das dritte bekannte Objekt aus einem anderen Sternsystem."
+      },
+      "ja": {
+        "title": "通りすがり",
+        "text": "別の恒星系から来た天体として、知られるのはこれで3例目です。"
+      },
+      "bg": {
+        "title": "Само минаваща",
+        "text": "Тя е едва третият познат обект от друга звездна система."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "atlas3i",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Past the Sun",
+        "text": "Late October 2025, between Earth and Mars, at about 246,000 km/h. The Sun cannot hold it."
+      },
+      "de": {
+        "title": "An der Sonne vorbei",
+        "text": "Ende Oktober 2025, zwischen Erde und Mars, mit rund 246.000 km/h. Die Sonne kann ihn nicht halten."
+      },
+      "ja": {
+        "title": "太陽のそば",
+        "text": "2025年10月末、地球と火星の間を時速約24万6000kmで通過。太陽も引き止められません。"
+      },
+      "bg": {
+        "title": "Край Слънцето",
+        "text": "Края на октомври 2025 г., между Земята и Марс, с около 246 000 км/ч. Слънцето не може да я задържи."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "atlas3i",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Foreign ice",
+        "text": "Its cloud holds much more carbon dioxide than water. It carries stuff from far away."
+      },
+      "de": {
+        "title": "Fremdes Eis",
+        "text": "In seiner Hülle ist viel mehr Kohlendioxid als Wasser. Er trägt Stoff von weit her."
+      },
+      "ja": {
+        "title": "異郷の氷",
+        "text": "コマには水よりずっと多くの二酸化炭素があります。遠くから物質を運んできました。"
+      },
+      "bg": {
+        "title": "Чужд лед",
+        "text": "В обвивката ѝ има много повече въглероден диоксид от вода. Носи вещество отдалеч."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A visitor from another star",
+      "title": "3I/ATLAS: the stranger",
+      "summary": "Follow a comet from another star system on its single pass through ours.",
+      "openQuestions": [
+        "Around which star was this comet born?"
+      ],
+      "takeaways": [
+        "3I/ATLAS is the third known interstellar object.",
+        "It passed the Sun in late October 2025.",
+        "It will leave and never return."
+      ]
+    },
+    "de": {
+      "hook": "Besuch von einem anderen Stern",
+      "title": "3I/ATLAS: der Fremde",
+      "summary": "Folge einem Kometen aus einem anderen Sternsystem auf seiner einzigen Durchreise.",
+      "openQuestions": [
+        "Bei welchem Stern ist dieser Komet entstanden?"
+      ],
+      "takeaways": [
+        "3I/ATLAS ist das dritte bekannte interstellare Objekt.",
+        "Ende Oktober 2025 zog es an der Sonne vorbei.",
+        "Es verlässt uns und kommt nie zurück."
+      ]
+    },
+    "ja": {
+      "hook": "別の星からの客",
+      "title": "3I/ATLAS：旅人",
+      "summary": "別の恒星系の彗星が、私たちの太陽系を一度だけ通り抜けるのを追います。",
+      "openQuestions": [
+        "この彗星はどの星のそばで生まれたのでしょう。"
+      ],
+      "takeaways": [
+        "知られる中で3例目の恒星間天体です。",
+        "2025年10月末に太陽のそばを通りました。",
+        "去っていき、二度と戻りません。"
+      ]
+    },
+    "bg": {
+      "hook": "Гост от друга звезда",
+      "title": "3I/ATLAS: чужденецът",
+      "summary": "Проследи комета от друга звездна система при единственото ѝ преминаване.",
+      "openQuestions": [
+        "Край коя звезда се е родила тази комета?"
+      ],
+      "takeaways": [
+        "3I/ATLAS е третият познат междузвезден обект.",
+        "Края на октомври 2025 г. мина край Слънцето.",
+        "Ще си тръгне и няма да се върне."
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "id": "valles-marineris",
+  "rank": 0.12,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1971",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Valles Marineris",
+    "Mars canyon",
+    "Marsschlucht"
+  ],
+  "picture": {
+    "image": "images/discoveries/valles-marineris.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Valles Marineris, the Grand Canyon of Mars",
+      "url": "https://science.nasa.gov/resource/valles-marineris-the-grand-canyon-of-mars",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "length",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Length",
+        "de": "Länge",
+        "ja": "長さ",
+        "bg": "Дължина"
+      },
+      "value": {
+        "en": "about 4,000 km",
+        "de": "rund 4.000 km",
+        "ja": "約4000 km",
+        "bg": "около 4000 км"
+      }
+    },
+    {
+      "key": "width",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Width",
+        "de": "Breite",
+        "ja": "幅",
+        "bg": "Ширина"
+      },
+      "value": {
+        "en": "up to about 600 km",
+        "de": "bis etwa 600 km",
+        "ja": "最大約600 km",
+        "bg": "до около 600 км"
+      }
+    },
+    {
+      "key": "depth",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Depth",
+        "de": "Tiefe",
+        "ja": "深さ",
+        "bg": "Дълбочина"
+      },
+      "value": {
+        "en": "up to about 9 km",
+        "de": "bis etwa 9 km",
+        "ja": "最大約9 km",
+        "bg": "до около 9 км"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "valles",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "As long as a continent",
+        "text": "Valles Marineris runs about 4,000 kilometres along the equator of Mars. The Grand Canyon would disappear inside it."
+      },
+      "de": {
+        "title": "So lang wie ein Kontinent",
+        "text": "Die Valles Marineris ziehen sich rund 4.000 Kilometer am Mars-Äquator entlang. Der Grand Canyon ginge darin unter."
+      },
+      "ja": {
+        "title": "大陸ほどの長さ",
+        "text": "マリネリス峡谷は火星の赤道に沿って約4000キロ続きます。グランドキャニオンはすっぽり入ってしまいます。"
+      },
+      "bg": {
+        "title": "Дълъг колкото континент",
+        "text": "Долините Маринър се простират около 4000 км край екватора на Марс. Големият каньон би се изгубил в тях."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "valles",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Pages of a history book",
+        "text": "In the walls, layer lies upon layer of rock. The deepest places drop about 9 kilometres."
+      },
+      "de": {
+        "title": "Seiten eines Geschichtsbuchs",
+        "text": "In den Wänden liegt Gesteinsschicht auf Gesteinsschicht. An den tiefsten Stellen geht es rund 9 Kilometer hinab."
+      },
+      "ja": {
+        "title": "歴史書のページ",
+        "text": "壁には岩の層が何重にも重なっています。いちばん深い所は約9キロもあります。"
+      },
+      "bg": {
+        "title": "Страници от история",
+        "text": "По стените лежи скален пласт върху пласт. Най-дълбоките места са около 9 км."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "valles",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A crack in the crust",
+        "text": "Above all the crust of Mars tore open here. Unlike the Grand Canyon it was not carved mainly by a river."
+      },
+      "de": {
+        "title": "Ein Riss in der Kruste",
+        "text": "Hier ist vor allem die Marskruste aufgerissen. Anders als der Grand Canyon entstand die Schlucht nicht hauptsächlich durch einen Fluss."
+      },
+      "ja": {
+        "title": "地殻の裂け目",
+        "text": "ここは主に火星の地殻が裂けてできました。グランドキャニオンと違い、おもに川が削ったのではありません。"
+      },
+      "bg": {
+        "title": "Пукнатина в кората",
+        "text": "Тук главно се е разцепила кората на Марс. За разлика от Големия каньон не е издълбан основно от река."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The greatest canyon",
+      "title": "Mars: Valles Marineris",
+      "summary": "Stand at the edge of a canyon that is as long as a continent is wide.",
+      "openQuestions": [
+        "How much water flowed through parts of the canyon?"
+      ],
+      "takeaways": [
+        "It is about 4,000 km long.",
+        "It is up to about 9 km deep.",
+        "It began mainly as a crack in the crust."
+      ]
+    },
+    "de": {
+      "hook": "Die größte Schlucht",
+      "title": "Mars: Valles Marineris",
+      "summary": "Stell dich an den Rand einer Schlucht, die so lang ist wie ein Kontinent breit.",
+      "openQuestions": [
+        "Wie viel Wasser floss durch Teile der Schlucht?"
+      ],
+      "takeaways": [
+        "Sie ist rund 4.000 km lang.",
+        "Sie ist bis etwa 9 km tief.",
+        "Sie entstand vor allem als Riss in der Kruste."
+      ]
+    },
+    "ja": {
+      "hook": "最大の峡谷",
+      "title": "火星：マリネリス峡谷",
+      "summary": "大陸の幅ほど長い峡谷のふちに立ってみましょう。",
+      "openQuestions": [
+        "峡谷の一部にはどれだけの水が流れたのでしょう。"
+      ],
+      "takeaways": [
+        "長さは約4000キロです。",
+        "深さは最大約9キロです。",
+        "主に地殻の裂け目として始まりました。"
+      ]
+    },
+    "bg": {
+      "hook": "Най-големият каньон",
+      "title": "Марс: долините Маринър",
+      "summary": "Застани на ръба на каньон, дълъг колкото цял континент е широк.",
+      "openQuestions": [
+        "Колко вода е текла през части от каньона?"
+      ],
+      "takeaways": [
+        "Дълъг е около 4000 км.",
+        "Дълбок е до около 9 км.",
+        "Започнал е главно като пукнатина в кората."
+      ]
+    }
+  }
+}

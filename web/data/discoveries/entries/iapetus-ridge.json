@@ -1,0 +1,235 @@
+{
+  "id": "iapetus-ridge",
+  "rank": 0.0003,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "open",
+  "dates": {
+    "discovered": "2004-12-31",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Iapetus",
+    "Japetus",
+    "equatorial ridge"
+  ],
+  "picture": {
+    "image": "images/discoveries/iapetus-ridge.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Saturn"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Saturn's moon Iapetus shows a bulging waistline",
+      "url": "https://www.jpl.nasa.gov/news/saturns-moon-iapetus-shows-a-bulging-waistline/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "esa",
+      "publisher": "ESA",
+      "title": "Mountains on Iapetus",
+      "url": "https://www.esa.int/ESA_Multimedia/Images/2007/09/Mountains_on_Iapetus",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "length",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Length of the ridge",
+        "de": "Länge des Grats",
+        "ja": "尾根の長さ",
+        "bg": "Дължина на хребета"
+      },
+      "value": {
+        "en": "about 1,300 km",
+        "de": "rund 1.300 km",
+        "ja": "約1300 km",
+        "bg": "около 1300 км"
+      }
+    },
+    {
+      "key": "height",
+      "evidence": "measured",
+      "source": "esa",
+      "label": {
+        "en": "Height",
+        "de": "Höhe",
+        "ja": "高さ",
+        "bg": "Височина"
+      },
+      "value": {
+        "en": "up to about 20 km",
+        "de": "bis etwa 20 km",
+        "ja": "最大約20 km",
+        "bg": "до около 20 км"
+      }
+    },
+    {
+      "key": "origin",
+      "evidence": "unknown",
+      "source": "jpl",
+      "label": {
+        "en": "How it formed",
+        "de": "Wie er entstand",
+        "ja": "でき方",
+        "bg": "Как е възникнал"
+      },
+      "value": {
+        "en": "not known",
+        "de": "unbekannt",
+        "ja": "不明",
+        "bg": "неизвестно"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "iapetus",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "esa"
+      ],
+      "en": {
+        "title": "The seam",
+        "text": "Mountains exactly on the equator. No one knows for sure how they formed."
+      },
+      "de": {
+        "title": "Die Naht",
+        "text": "Ein Gebirge genau auf dem Äquator. Wie es entstand, weiß niemand sicher."
+      },
+      "ja": {
+        "title": "縫い目",
+        "text": "赤道の真上にそびえる山脈です。どうしてできたのか、確かなことは誰も知りません。"
+      },
+      "bg": {
+        "title": "Шевът",
+        "text": "Планинска верига точно по екватора. Никой не знае със сигурност как се е образувала."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "iapetus",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "esa"
+      ],
+      "en": {
+        "title": "Two faces",
+        "text": "One half is as black as coal, the other as bright as snow."
+      },
+      "de": {
+        "title": "Zwei Gesichter",
+        "text": "Eine Hälfte ist schwarz wie Kohle, die andere hell wie Schnee."
+      },
+      "ja": {
+        "title": "二つの顔",
+        "text": "半分は炭のように黒く、もう半分は雪のように明るい衛星です。"
+      },
+      "bg": {
+        "title": "Две лица",
+        "text": "Едната половина е черна като въглен, другата светла като сняг."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "iapetus",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "esa"
+      ],
+      "en": {
+        "title": "Saturn from above",
+        "text": "Iapetus orbits tilted and far out. Only from here are the rings seen so nicely open."
+      },
+      "de": {
+        "title": "Saturn von oben",
+        "text": "Iapetus kreist schräg und weit draußen. Nur von hier sieht man die Ringe so schön aufgeklappt."
+      },
+      "ja": {
+        "title": "上から見る土星",
+        "text": "イアペトゥスは傾いた遠い軌道を回ります。環がこんなに開いて見えるのはここだけです。"
+      },
+      "bg": {
+        "title": "Сатурн отгоре",
+        "text": "Япет обикаля далеч и под наклон. Само оттук пръстените се виждат толкова разтворени."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A moon with a seam",
+      "title": "Iapetus: the walnut moon",
+      "summary": "A mountain ridge runs along the equator of this moon of Saturn like the seam of a walnut.",
+      "openQuestions": [
+        "Did a ring once rain down onto Iapetus and build the ridge?"
+      ],
+      "takeaways": [
+        "The ridge runs for about 1,300 km.",
+        "It reaches up to about 20 km.",
+        "One half of the moon is dark, the other bright."
+      ]
+    },
+    "de": {
+      "hook": "Ein Mond mit Naht",
+      "title": "Iapetus: der Walnuss-Mond",
+      "summary": "Ein Gebirgsgrat läuft wie die Naht einer Walnuss um den Äquator dieses Saturnmonds.",
+      "openQuestions": [
+        "Ist einst ein Ring auf Iapetus heruntergeregnet und hat den Grat gebaut?"
+      ],
+      "takeaways": [
+        "Der Grat läuft rund 1.300 km weit.",
+        "Er ist bis etwa 20 km hoch.",
+        "Eine Mondhälfte ist dunkel, die andere hell."
+      ]
+    },
+    "ja": {
+      "hook": "縫い目のある衛星",
+      "title": "イアペトゥス：クルミの衛星",
+      "summary": "土星のこの衛星では、クルミの合わせ目のような山脈が赤道を走っています。",
+      "openQuestions": [
+        "かつて環が降り積もって、この尾根を作ったのでしょうか。"
+      ],
+      "takeaways": [
+        "尾根は約1300km続きます。",
+        "高さは最大約20kmです。",
+        "片半分は暗く、もう片半分は明るい衛星です。"
+      ]
+    },
+    "bg": {
+      "hook": "Луна с шев",
+      "title": "Япет: луната орех",
+      "summary": "Планински хребет опасва екватора на тази луна на Сатурн като шев на орех.",
+      "openQuestions": [
+        "Дали някога пръстен се е изсипал върху Япет и е издигнал хребета?"
+      ],
+      "takeaways": [
+        "Хребетът е дълъг около 1300 км.",
+        "Висок е до около 20 км.",
+        "Едната половина на луната е тъмна, другата светла."
+      ]
+    }
+  }
+}

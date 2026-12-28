@@ -9,6 +9,7 @@ import { memWatch } from "./memlog.js";
 import { closableMessage } from "./msgclose.js";
 import { missionButton } from "./hub.js";
 import * as THREE from "three";
+import { withoutRepeat } from "./worlds/kit.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -1740,7 +1741,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       c.needsUpdate = true;
       return c;
     };
-    const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc4c5ca, map: rep(fieldTexture("moon")), bumpMap: rep(fieldTexture("moon")), bumpScale: 1.5, roughness: 1 }));
+    const ground = new THREE.Mesh(geo, withoutRepeat(new THREE.MeshStandardMaterial({ color: 0xc4c5ca, map: rep(fieldTexture("moon")), bumpMap: rep(fieldTexture("moon")), bumpScale: 1.5, roughness: 1 })));
     ground.receiveShadow = true;
     group.add(ground);
     // stones
@@ -1752,7 +1753,7 @@ export function openWorkshop(kind, lang, store, onClose = null, opts = {}) {
       const x = (rnd() - 0.5) * 780;
       const z = (rnd() - 0.5) * 780;
       const r = 0.5 + rnd() * rnd() * 5;
-      dm.position.set(x, moonHeight(x, z) + r * 0.3, z);
+      dm.position.set(x, moonHeight(x, z) - r * 0.1, z); // bedded in: no stone hovers
       dm.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
       dm.scale.set(r * 1.2, r * 0.8, r);
       dm.updateMatrix();

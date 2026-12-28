@@ -1,0 +1,262 @@
+{
+  "id": "mars-dust-devil",
+  "rank": 0.000023,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2012-03-14",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "dust devil",
+    "Staubteufel",
+    "Amazonis Planitia",
+    "whirlwind"
+  ],
+  "picture": {
+    "image": "images/discoveries/mars-dust-devil.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "NASA JPL",
+      "title": "12-mile-high Martian dust devil caught in act",
+      "url": "https://www.jpl.nasa.gov/news/12-mile-high-martian-dust-devil-caught-in-act/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "sparks",
+      "publisher": "NASA JPL",
+      "title": "NASA rover detects electric sparks in Mars dust devils, storms",
+      "url": "https://www.jpl.nasa.gov/news/nasa-rover-detects-electric-sparks-in-mars-dust-devils-storms/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "high",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Height of the 2012 dust devil",
+        "de": "Höhe des Staubteufels von 2012",
+        "ja": "2012年の塵旋風の高さ",
+        "bg": "Височина на вихъра от 2012 г."
+      },
+      "value": {
+        "en": "about 20 km",
+        "de": "rund 20 km",
+        "ja": "約20 km",
+        "bg": "около 20 км"
+      }
+    },
+    {
+      "key": "wide",
+      "evidence": "measured",
+      "source": "jpl",
+      "label": {
+        "en": "Width",
+        "de": "Breite",
+        "ja": "幅",
+        "bg": "Ширина"
+      },
+      "value": {
+        "en": "about 70 m",
+        "de": "etwa 70 m",
+        "ja": "約70 m",
+        "bg": "около 70 м"
+      }
+    },
+    {
+      "key": "spark",
+      "evidence": "measured",
+      "source": "sparks",
+      "label": {
+        "en": "Sparks heard by the rover",
+        "de": "Funken, die der Rover hörte",
+        "ja": "探査車が聞いた火花",
+        "bg": "Искри, чути от марсохода"
+      },
+      "value": {
+        "en": "55 in 28 hours of sound",
+        "de": "55 in 28 Stunden Aufnahmen",
+        "ja": "28時間の録音で55回",
+        "bg": "55 за 28 часа записи"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "dustdevil",
+        "shot": 0
+      },
+      "sources": [
+        "jpl",
+        "sparks"
+      ],
+      "en": {
+        "title": "It is coming closer",
+        "text": "A dust devil wanders across the plain. The Sun heats the ground, warm air rises and begins to turn."
+      },
+      "de": {
+        "title": "Er kommt näher",
+        "text": "Ein Staubteufel zieht über die Ebene. Die Sonne heizt den Boden, warme Luft steigt auf und beginnt sich zu drehen."
+      },
+      "ja": {
+        "title": "近づいてくる",
+        "text": "塵旋風が平原を渡ります。太陽が地面を温め、暖かい空気が昇って回り始めます。"
+      },
+      "bg": {
+        "title": "Той се приближава",
+        "text": "Прашен вихър броди из равнината. Слънцето нагрява почвата, топлият въздух се издига и започва да се върти."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "dustdevil",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "sparks"
+      ],
+      "en": {
+        "title": "Higher than any mountain on Earth",
+        "text": "In March 2012 a probe photographed a dust devil on this plain. It was about 20 kilometres high but only about 70 metres wide."
+      },
+      "de": {
+        "title": "Höher als jeder Berg der Erde",
+        "text": "Im März 2012 fotografierte eine Sonde in dieser Ebene einen Staubteufel. Er war rund 20 Kilometer hoch, aber nur etwa 70 Meter breit."
+      },
+      "ja": {
+        "title": "地球のどの山よりも高く",
+        "text": "2012年3月、探査機がこの平原で塵旋風を撮影しました。高さは約20キロ、幅はわずか約70メートルでした。"
+      },
+      "bg": {
+        "title": "По-висок от всяка планина на Земята",
+        "text": "През март 2012 г. сонда снима прашен вихър в тази равнина. Беше висок около 20 километра, но широк само около 70 метра."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "dustdevil",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "sparks"
+      ],
+      "en": {
+        "title": "It crackles in the dust",
+        "text": "The microphone of the Perseverance rover recorded small electric sparks. They are only a few centimetres long."
+      },
+      "de": {
+        "title": "Es knistert im Staub",
+        "text": "Das Mikrofon des Rovers Perseverance nahm kleine elektrische Funken auf. Sie sind nur wenige Zentimeter lang."
+      },
+      "ja": {
+        "title": "ちりの中の火花",
+        "text": "探査車パーサヴィアランスのマイクが、小さな電気の火花の音をとらえました。長さはほんの数センチです。"
+      },
+      "bg": {
+        "title": "Пращи в праха",
+        "text": "Микрофонът на марсохода „Пърсивиърънс“ записа малки електрически искри. Те са дълги само няколко сантиметра."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "dustdevil",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "sparks"
+      ],
+      "en": {
+        "title": "Tracks in the sand",
+        "text": "Where it passes, darker ground is left behind. From orbit these tracks look like scribbles."
+      },
+      "de": {
+        "title": "Spuren im Sand",
+        "text": "Wo er vorbeizieht, bleibt dunklerer Boden zurück. Aus der Umlaufbahn sehen die Spuren aus wie Kritzeleien."
+      },
+      "ja": {
+        "title": "砂に残る跡",
+        "text": "通ったあとには暗い地面が残ります。軌道から見ると落書きのようです。"
+      },
+      "bg": {
+        "title": "Следи в пясъка",
+        "text": "Където мине, остава по-тъмна почва. От орбита следите приличат на драскулки."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Inside the whirlwind",
+      "title": "Mars: inside the dust devil",
+      "summary": "Stand still while a tower of dust rolls over you.",
+      "openQuestions": [
+        "How much of the dust in the Martian air do dust devils raise?"
+      ],
+      "takeaways": [
+        "Dust devils form where the Sun heats the ground.",
+        "On Mars they can stand many kilometres high.",
+        "The thin air makes even fast wind feel weak."
+      ]
+    },
+    "de": {
+      "hook": "Mitten im Wirbel",
+      "title": "Mars: Im Staubteufel",
+      "summary": "Bleib stehen, während ein Turm aus Staub über dich hinwegzieht.",
+      "openQuestions": [
+        "Wie viel vom Staub in der Marsluft wirbeln Staubteufel auf?"
+      ],
+      "takeaways": [
+        "Staubteufel entstehen, wo die Sonne den Boden heizt.",
+        "Auf dem Mars können sie viele Kilometer hoch werden.",
+        "In der dünnen Luft fühlt sich selbst schneller Wind schwach an."
+      ]
+    },
+    "ja": {
+      "hook": "渦のまん中で",
+      "title": "火星：塵旋風の中へ",
+      "summary": "ちりの塔が頭上を通り過ぎるあいだ、じっと立ってみましょう。",
+      "openQuestions": [
+        "火星の空のちりのうち、塵旋風が巻き上げるのはどれくらいでしょうか。"
+      ],
+      "takeaways": [
+        "塵旋風は太陽が地面を温める所で生まれます。",
+        "火星では高さ何キロにもなります。",
+        "空気が薄いので、速い風でも弱く感じます。"
+      ]
+    },
+    "bg": {
+      "hook": "Насред вихъра",
+      "title": "Марс: в прашния вихър",
+      "summary": "Стой неподвижно, докато кула от прах минава над теб.",
+      "openQuestions": [
+        "Колко от праха във въздуха на Марс вдигат тези вихри?"
+      ],
+      "takeaways": [
+        "Прашните вихри се раждат там, където Слънцето нагрява почвата.",
+        "На Марс могат да са високи много километри.",
+        "В редкия въздух дори бързият вятър се усеща слабо."
+      ]
+    }
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "id": "moon-birth-theia",
+  "rank": 0.001,
+  "categories": [
+    "deep-time",
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Theia",
+    "giant impact",
+    "Entstehung des Mondes"
+  ],
+  "picture": {
+    "image": "images/discoveries/moon-birth-theia.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA Ames",
+      "title": "Collision may have formed the Moon in mere hours",
+      "url": "https://www.nasa.gov/centers-and-facilities/ames/collision-may-have-formed-the-moon-in-mere-hours-simulations-reveal/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "when",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "When",
+        "de": "Wann",
+        "ja": "時期",
+        "bg": "Кога"
+      },
+      "value": {
+        "en": "about 4.5 billion years ago",
+        "de": "vor rund 4,5 Milliarden Jahren",
+        "ja": "約45億年前",
+        "bg": "преди около 4,5 милиарда години"
+      }
+    },
+    {
+      "key": "theia",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "The striking body",
+        "de": "Der Einschlagkörper",
+        "ja": "衝突した天体",
+        "bg": "Ударилото тяло"
+      },
+      "value": {
+        "en": "about the size of Mars",
+        "de": "etwa so groß wie der Mars",
+        "ja": "火星ほどの大きさ",
+        "bg": "колкото Марс"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "unknown",
+      "source": "nasa",
+      "label": {
+        "en": "How fast the Moon formed",
+        "de": "Wie schnell der Mond entstand",
+        "ja": "月ができた速さ",
+        "bg": "Колко бързо се образува Луната"
+      },
+      "value": {
+        "en": "not settled",
+        "de": "nicht geklärt",
+        "ja": "未解決",
+        "bg": "неизяснено"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "moonbirth",
+        "shot": 0
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "4.5 billion years ago",
+        "text": "The young Earth glows. A body about the size of Mars races towards it: Theia."
+      },
+      "de": {
+        "title": "Vor 4,5 Milliarden Jahren",
+        "text": "Die junge Erde glüht. Ein Körper etwa so groß wie der Mars rast auf sie zu: Theia."
+      },
+      "ja": {
+        "title": "45億年前",
+        "text": "生まれたての地球は灼熱です。火星ほどの天体テイアが向かってきます。"
+      },
+      "bg": {
+        "title": "Преди 4,5 милиарда години",
+        "text": "Младата Земя пламти. Тяло, голямо колкото Марс, лети към нея: Тея."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "moonbirth",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The impact",
+        "text": "They meet at a slant. Rock turns to vapour and is flung out."
+      },
+      "de": {
+        "title": "Der Einschlag",
+        "text": "Sie treffen sich schräg. Gestein verdampft und wird hinausgeschleudert."
+      },
+      "ja": {
+        "title": "衝突",
+        "text": "斜めにぶつかります。岩石は蒸発し、外へ飛び散ります。"
+      },
+      "bg": {
+        "title": "Ударът",
+        "text": "Сблъскват се косо. Скалата се изпарява и е изхвърлена навън."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "moonbirth",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A glowing ring",
+        "text": "The rubble circles the Earth. This is the leading theory; it is not proven."
+      },
+      "de": {
+        "title": "Ein glühender Ring",
+        "text": "Die Trümmer kreisen um die Erde. So die führende Theorie; bewiesen ist sie nicht."
+      },
+      "ja": {
+        "title": "燃える環",
+        "text": "破片は地球のまわりを回ります。これが有力な説ですが、証明はされていません。"
+      },
+      "bg": {
+        "title": "Пламтящ пръстен",
+        "text": "Отломките обикалят Земята. Това е водещата теория, но не е доказана."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "moonbirth",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The Moon",
+        "text": "It gathers out of the ring. Perhaps in years, perhaps within mere hours."
+      },
+      "de": {
+        "title": "Der Mond",
+        "text": "Aus dem Ring ballt er sich. Vielleicht in Jahren, vielleicht schon in wenigen Stunden."
+      },
+      "ja": {
+        "title": "月",
+        "text": "環の中から月がまとまります。数年かもしれず、わずか数時間かもしれません。"
+      },
+      "bg": {
+        "title": "Луната",
+        "text": "От пръстена тя се сгъстява. Може за години, а може и само за часове."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A collision that gave us the Moon",
+      "title": "The birth of the Moon",
+      "summary": "Watch a world the size of Mars strike the young Earth and the Moon gather from the rubble.",
+      "openQuestions": [
+        "Did the Moon form in a few hours or over many years?"
+      ],
+      "takeaways": [
+        "The leading idea is a giant collision.",
+        "It happened about 4.5 billion years ago.",
+        "Details are still debated."
+      ]
+    },
+    "de": {
+      "hook": "Der Stoß, der uns den Mond gab",
+      "title": "Die Geburt des Mondes",
+      "summary": "Sieh, wie eine Welt von Marsgröße die junge Erde trifft und sich aus den Trümmern der Mond ballt.",
+      "openQuestions": [
+        "Entstand der Mond in wenigen Stunden oder über viele Jahre?"
+      ],
+      "takeaways": [
+        "Die führende Idee ist ein gewaltiger Zusammenstoß.",
+        "Er geschah vor rund 4,5 Milliarden Jahren.",
+        "Über die Einzelheiten wird noch gestritten."
+      ]
+    },
+    "ja": {
+      "hook": "月を生んだ衝突",
+      "title": "月の誕生",
+      "summary": "火星ほどの天体が若い地球に衝突し、破片から月がまとまる様子を見ます。",
+      "openQuestions": [
+        "月は数時間でできたのでしょうか、長い年月をかけたのでしょうか。"
+      ],
+      "takeaways": [
+        "有力な説は巨大衝突です。",
+        "約45億年前の出来事とされます。",
+        "細部は今も議論されています。"
+      ]
+    },
+    "bg": {
+      "hook": "Сблъсъкът, дал ни Луната",
+      "title": "Раждането на Луната",
+      "summary": "Гледай как тяло с размера на Марс удря младата Земя и от отломките се сбира Луната.",
+      "openQuestions": [
+        "За часове ли се е образувала Луната, или за много години?"
+      ],
+      "takeaways": [
+        "Водещата идея е гигантски сблъсък.",
+        "Станал е преди около 4,5 милиарда години.",
+        "Подробностите още се обсъждат."
+      ]
+    }
+  }
+}

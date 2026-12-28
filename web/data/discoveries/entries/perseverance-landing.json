@@ -1,0 +1,262 @@
+{
+  "id": "perseverance-landing",
+  "rank": 0.000007,
+  "categories": [
+    "humanity",
+    "solar-system"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2021-02-18",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "sky crane",
+    "Himmelskran",
+    "seven minutes of terror"
+  ],
+  "picture": {
+    "image": "images/discoveries/perseverance-landing.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "kit",
+      "publisher": "NASA/JPL",
+      "title": "Mars 2020 landing press kit",
+      "url": "https://www.jpl.nasa.gov/news/press_kits/mars_2020/landing/mission/spacecraft/getting_to_mars/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "how",
+      "publisher": "NASA",
+      "title": "How we land on Mars",
+      "url": "https://science.nasa.gov/planetary-science/programs/mars-exploration/mission-timeline/how-we-land-on-mars/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "kit",
+      "label": {
+        "en": "Speed at entry",
+        "de": "Tempo beim Eintritt",
+        "ja": "突入速度",
+        "bg": "Скорост при навлизане"
+      },
+      "value": {
+        "en": "about 19,500 km/h",
+        "de": "rund 19.500 km/h",
+        "ja": "時速約19,500 km",
+        "bg": "около 19 500 км/ч"
+      }
+    },
+    {
+      "key": "chute",
+      "evidence": "measured",
+      "source": "kit",
+      "label": {
+        "en": "Parachute",
+        "de": "Fallschirm",
+        "ja": "パラシュート",
+        "bg": "Парашут"
+      },
+      "value": {
+        "en": "21.5 m wide",
+        "de": "21,5 m breit",
+        "ja": "直径21.5 m",
+        "bg": "21,5 м"
+      }
+    },
+    {
+      "key": "time",
+      "evidence": "measured",
+      "source": "kit",
+      "label": {
+        "en": "Entry to landing",
+        "de": "Vom Eintritt bis zur Landung",
+        "ja": "突入から着陸まで",
+        "bg": "От навлизане до кацане"
+      },
+      "value": {
+        "en": "about 7 minutes",
+        "de": "rund 7 Minuten",
+        "ja": "約7分",
+        "bg": "около 7 минути"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "skycrane",
+        "shot": 0
+      },
+      "sources": [
+        "kit",
+        "how"
+      ],
+      "en": {
+        "title": "Close to the goal",
+        "text": "February 2021. At 20,000 kilometres an hour Perseverance plunges into the air of Mars. Nobody can help now."
+      },
+      "de": {
+        "title": "Kurz vor dem Ziel",
+        "text": "Februar 2021. Mit 20.000 Kilometern in der Stunde stürzt Perseverance in die Marsluft. Helfen kann jetzt niemand."
+      },
+      "ja": {
+        "title": "時速2万キロ",
+        "text": "2021年2月、パーサヴィアランスが火星の薄い大気へ飛び込みます。電波は片道11分。誰も助けられません。"
+      },
+      "bg": {
+        "title": "20 000 километра в час",
+        "text": "Февруари 2021 г.: Пърсивиърънс навлиза в тънкия въздух на Марс. Никой не може да помогне, сигналът пътува единайсет минути."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "skycrane",
+        "shot": 1
+      },
+      "sources": [
+        "kit",
+        "how"
+      ],
+      "en": {
+        "title": "The jolt",
+        "text": "A parachute as wide as a house is tall snaps open. But the air is too thin, it is not enough on its own."
+      },
+      "de": {
+        "title": "Der Ruck",
+        "text": "Ein Fallschirm, so breit wie ein Haus hoch ist, reißt auf. Doch die Luft ist zu dünn, er allein reicht nicht."
+      },
+      "ja": {
+        "title": "衝撃",
+        "text": "直径21メートルのパラシュートが開きます。でも空気が薄すぎて、それだけでは足りません。"
+      },
+      "bg": {
+        "title": "Рязкото дръпване",
+        "text": "Огромен парашут се отваря с трясък. Но въздухът е твърде рядък и той не стига."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "skycrane",
+        "shot": 2
+      },
+      "sources": [
+        "kit",
+        "how"
+      ],
+      "en": {
+        "title": "Free fall",
+        "text": "The rover lets go of the parachute and drops. Then eight rockets fire."
+      },
+      "de": {
+        "title": "Freier Fall",
+        "text": "Der Rover lässt den Schirm los und fällt. Dann zünden acht Raketen."
+      },
+      "ja": {
+        "title": "自由落下",
+        "text": "ローバーはパラシュートを切り離して落下。そして8基のロケットに点火します。"
+      },
+      "bg": {
+        "title": "Свободно падане",
+        "text": "Роувърът пуска парашута и пада. После се запалват осем ракети."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "skycrane",
+        "shot": 3
+      },
+      "sources": [
+        "kit",
+        "how"
+      ],
+      "en": {
+        "title": "On three ropes",
+        "text": "The sky crane stands still in the air and gently lowers a tonne of rover."
+      },
+      "de": {
+        "title": "An drei Seilen",
+        "text": "Der Himmelskran bleibt in der Luft stehen und lässt eine Tonne Rover sanft herab."
+      },
+      "ja": {
+        "title": "3本のロープ",
+        "text": "スカイクレーンが空中で止まり、1トンのローバーをそっと下ろします。ロープを切って飛び去ります。"
+      },
+      "bg": {
+        "title": "На три въжета",
+        "text": "Небесният кран увисва във въздуха и нежно спуска един тон роувър. После срязва въжетата и отлита."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Seven minutes of terror",
+      "title": "How Perseverance landed",
+      "summary": "Fire, parachute, free fall, rockets, ropes: the wildest landing of all, from close by.",
+      "openQuestions": [
+        "How do you land people, who weigh far more, on Mars?"
+      ],
+      "takeaways": [
+        "The air of Mars is too thin for a parachute alone.",
+        "The rover had to land all by itself.",
+        "A sky crane set it down on ropes."
+      ]
+    },
+    "de": {
+      "hook": "Sieben Minuten Angst",
+      "title": "So landete Perseverance",
+      "summary": "Feuer, Fallschirm, freier Fall, Raketen, Seile: die verrückteste Landung aus nächster Nähe.",
+      "openQuestions": [
+        "Wie landet man Menschen auf dem Mars, mit viel schwererem Gerät?"
+      ],
+      "takeaways": [
+        "Die Luft des Mars ist zu dünn für einen Fallschirm allein.",
+        "Der Rover musste ganz allein landen.",
+        "Ein Himmelskran setzte ihn an Seilen ab."
+      ]
+    },
+    "ja": {
+      "hook": "恐怖の7分間",
+      "title": "パーサヴィアランスの着陸",
+      "summary": "炎、パラシュート、自由落下、ロケット、ロープ。最も大胆な着陸を間近で。",
+      "openQuestions": [
+        "もっと重い有人船は、どう火星に着陸するのでしょうか。"
+      ],
+      "takeaways": [
+        "火星の大気はパラシュートだけでは薄すぎます。",
+        "ローバーは自力で着陸しました。",
+        "スカイクレーンがロープで下ろしました。"
+      ]
+    },
+    "bg": {
+      "hook": "Седем минути ужас",
+      "title": "Как кацна Пърсивиърънс",
+      "summary": "Огън, парашут, свободно падане, ракети, въжета: най-лудото кацане отблизо.",
+      "openQuestions": [
+        "Как се кацат хора на Марс, с много по-тежка техника?"
+      ],
+      "takeaways": [
+        "Въздухът на Марс е твърде рядък само за парашут.",
+        "Роувърът трябваше да кацне съвсем сам.",
+        "Небесен кран го спусна на въжета."
+      ]
+    }
+  }
+}

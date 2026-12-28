@@ -1,0 +1,249 @@
+{
+  "id": "europa-night-glow",
+  "rank": 0.000022,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "candidate",
+  "dates": {
+    "discovered": "2020",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Europa glow",
+    "penitentes",
+    "ice blades",
+    "Büßereis",
+    "Eisklingen"
+  ],
+  "picture": {
+    "image": "images/discoveries/europa-night-glow.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "europa"
+  },
+  "learn": [],
+  "related": [
+    "europa-ocean"
+  ],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "NASA JPL",
+      "title": "Europa glows: radiation does a bright number on Jupiter's moon",
+      "url": "https://www.jpl.nasa.gov/news/europa-glows-radiation-does-a-bright-number-on-jupiters-moon/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "space",
+      "publisher": "Space.com",
+      "title": "Towers of ice on Jupiter's moon Europa",
+      "url": "https://www.space.com/42051-jupiter-moon-europa-ice-towers-lander.html",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "glow",
+      "evidence": "interpreted",
+      "source": "jpl",
+      "label": {
+        "en": "The glow",
+        "de": "Das Leuchten",
+        "ja": "光",
+        "bg": "Сиянието"
+      },
+      "value": {
+        "en": "so far seen only in the laboratory",
+        "de": "bisher nur im Labor gesehen",
+        "ja": "今のところ実験室だけで確認",
+        "bg": "засега видяно само в лаборатория"
+      }
+    },
+    {
+      "key": "blades",
+      "evidence": "interpreted",
+      "source": "space",
+      "label": {
+        "en": "Blades of ice",
+        "de": "Klingen aus Eis",
+        "ja": "氷の刃",
+        "bg": "Остриета от лед"
+      },
+      "value": {
+        "en": "up to about 15 m high, not proven",
+        "de": "bis etwa 15 m hoch, nicht bewiesen",
+        "ja": "高さ約15 mまで、未確認",
+        "bg": "до около 15 м, недоказано"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "europaglow",
+        "shot": 0
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "A night that glows",
+        "text": "Fast particles from Jupiter hit the ice day and night. In the laboratory this makes salty ice glow. Here it is shown much brighter."
+      },
+      "de": {
+        "title": "Eine Nacht, die leuchtet",
+        "text": "Schnelle Teilchen vom Jupiter treffen Tag und Nacht auf das Eis. Im Labor beginnt salziges Eis dabei zu leuchten. Hier ist es viel heller gezeigt."
+      },
+      "ja": {
+        "title": "光る夜",
+        "text": "木星からの速い粒子が昼も夜も氷に当たります。実験室では塩を含む氷が光りました。ここではずっと明るく描いています。"
+      },
+      "bg": {
+        "title": "Нощ, която свети",
+        "text": "Бързи частици от Юпитер удрят леда ден и нощ. В лаборатория соленият лед започва да свети. Тук е показано много по-ярко."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "europaglow",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "Blades of ice",
+        "text": "Some researchers expect sharp blades of ice near the equator, up to 15 metres high. Nobody has photographed them yet."
+      },
+      "de": {
+        "title": "Klingen aus Eis",
+        "text": "Manche Forscher erwarten nahe am Äquator scharfe Klingen aus Eis, bis zu 15 Meter hoch. Fotografiert hat sie noch niemand."
+      },
+      "ja": {
+        "title": "氷の刃",
+        "text": "赤道近くに高さ15メートルほどの鋭い氷の刃があると考える研究者もいます。まだ誰も撮影していません。"
+      },
+      "bg": {
+        "title": "Остриета от лед",
+        "text": "Някои учени очакват близо до екватора остри ледени остриета, високи до 15 метра. Още никой не ги е снимал."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "europaglow",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "Which salt is it?",
+        "text": "In the experiment the colour depended on the salt in the ice. So a probe could read from the glow what the ice is made of."
+      },
+      "de": {
+        "title": "Welches Salz ist es?",
+        "text": "Im Versuch hing die Farbe vom Salz im Eis ab. Eine Sonde könnte also am Leuchten ablesen, woraus das Eis besteht."
+      },
+      "ja": {
+        "title": "どんな塩なのか",
+        "text": "実験では、氷に含まれる塩によって色が変わりました。探査機は光から氷の成分を読み取れるかもしれません。"
+      },
+      "bg": {
+        "title": "Каква сол е това?",
+        "text": "В опита цветът зависеше от солта в леда. Затова една сонда би могла да познае по сиянието от какво е ледът."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "europaglow",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "space"
+      ],
+      "en": {
+        "title": "Jupiter's light",
+        "text": "Jupiter lights the night here. The moon always turns the same side towards it."
+      },
+      "de": {
+        "title": "Jupiters Licht",
+        "text": "Jupiter erhellt hier die Nacht. Der Mond zeigt ihm immer dieselbe Seite."
+      },
+      "ja": {
+        "title": "木星の光",
+        "text": "ここでは木星が夜を照らします。エウロパはいつも同じ面を木星に向けています。"
+      },
+      "bg": {
+        "title": "Светлината на Юпитер",
+        "text": "Тук Юпитер осветява нощта. Луната винаги е обърната към него с една и съща страна."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The glowing forest of ice",
+      "title": "Europa: a night that glows",
+      "summary": "Walk through blades of ice that may shine by themselves in the dark.",
+      "openQuestions": [
+        "Does the ice of Europa really glow, and in which colour?"
+      ],
+      "takeaways": [
+        "Radiation can make salty ice glow.",
+        "So far this has been seen only in the laboratory.",
+        "The blades of ice are a good guess, not a photograph."
+      ]
+    },
+    "de": {
+      "hook": "Der leuchtende Eiswald",
+      "title": "Europa: Eine Nacht, die leuchtet",
+      "summary": "Geh durch Klingen aus Eis, die im Dunkeln vielleicht von selbst leuchten.",
+      "openQuestions": [
+        "Leuchtet das Eis von Europa wirklich, und in welcher Farbe?"
+      ],
+      "takeaways": [
+        "Strahlung kann salziges Eis zum Leuchten bringen.",
+        "Bisher sah man das nur im Labor.",
+        "Die Klingen aus Eis sind eine gute Vermutung, kein Foto."
+      ]
+    },
+    "ja": {
+      "hook": "光る氷の森",
+      "title": "エウロパ：光る夜",
+      "summary": "闇の中でひとりでに光るかもしれない、氷の刃のあいだを歩きます。",
+      "openQuestions": [
+        "エウロパの氷は本当に光るのでしょうか。どんな色でしょうか。"
+      ],
+      "takeaways": [
+        "放射線は塩を含む氷を光らせます。",
+        "今のところ実験室でしか見られていません。",
+        "氷の刃は有力な予想で、写真ではありません。"
+      ]
+    },
+    "bg": {
+      "hook": "Светещата ледена гора",
+      "title": "Европа: нощ, която свети",
+      "summary": "Мини между остриета от лед, които може би сами светят в тъмното.",
+      "openQuestions": [
+        "Наистина ли свети ледът на Европа и в какъв цвят?"
+      ],
+      "takeaways": [
+        "Радиацията може да накара солен лед да свети.",
+        "Засега това е видяно само в лаборатория.",
+        "Ледените остриета са добро предположение, не снимка."
+      ]
+    }
+  }
+}

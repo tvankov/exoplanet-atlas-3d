@@ -1,0 +1,235 @@
+{
+  "id": "moon-far-side",
+  "rank": 0.03,
+  "categories": [
+    "hidden-worlds",
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2019-01-03",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "far side",
+    "Rückseite des Mondes",
+    "Chang'e 4",
+    "Chang'e 6",
+    "Yutu-2"
+  ],
+  "picture": {
+    "image": "images/discoveries/moon-far-side.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "c4",
+      "publisher": "Wikiwand",
+      "title": "Chang'e 4",
+      "url": "https://www.wikiwand.com/en/articles/Change_4",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "c6",
+      "publisher": "The Planetary Society",
+      "title": "Chang'e-6, collecting the first lunar farside samples",
+      "url": "https://www.planetary.org/space-missions/change-6-collecting-the-first-lunar-farside-samples",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "first",
+      "evidence": "observed",
+      "source": "c4",
+      "label": {
+        "en": "First soft landing",
+        "de": "Erste weiche Landung",
+        "ja": "はじめての軟着陸",
+        "bg": "Първо меко кацане"
+      },
+      "value": {
+        "en": "January 2019",
+        "de": "Januar 2019",
+        "ja": "2019年1月",
+        "bg": "януари 2019 г."
+      }
+    },
+    {
+      "key": "relay",
+      "evidence": "observed",
+      "source": "c4",
+      "label": {
+        "en": "Radio link",
+        "de": "Funkverbindung",
+        "ja": "通信",
+        "bg": "Радиовръзка"
+      },
+      "value": {
+        "en": "only by a relay satellite",
+        "de": "nur über einen Relaissatelliten",
+        "ja": "中継衛星を通してのみ",
+        "bg": "само чрез сателит"
+      }
+    },
+    {
+      "key": "samples",
+      "evidence": "observed",
+      "source": "c6",
+      "label": {
+        "en": "First samples from there",
+        "de": "Erste Proben von dort",
+        "ja": "裏側のはじめての試料",
+        "bg": "Първи проби оттам"
+      },
+      "value": {
+        "en": "2024",
+        "de": "2024",
+        "ja": "2024年",
+        "bg": "2024 г."
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "farside",
+        "shot": 1
+      },
+      "sources": [
+        "c4"
+      ],
+      "en": {
+        "title": "The hidden half",
+        "text": "The Moon always turns the same side to us. The first soft landing on the other side came only in January 2019: the Chinese probe Chang'e 4."
+      },
+      "de": {
+        "title": "Die verborgene Hälfte",
+        "text": "Der Mond zeigt uns immer dieselbe Seite. Erst im Januar 2019 landete eine Sonde weich auf der anderen: die chinesische Chang'e 4."
+      },
+      "ja": {
+        "title": "隠れた半分",
+        "text": "月はいつも同じ面を地球に向けています。裏側にはじめて軟着陸したのは2019年1月、中国の嫦娥4号でした。"
+      },
+      "bg": {
+        "title": "Скритата половина",
+        "text": "Луната винаги ни показва същата страна. Едва през януари 2019 г. апарат кацна меко на другата: китайският „Чанъе 4“."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "farside",
+        "shot": 2
+      },
+      "sources": [
+        "c4"
+      ],
+      "en": {
+        "title": "A small rover",
+        "text": "The rover Yutu-2 drove off the lander and measures with radar how the ground is layered below the surface."
+      },
+      "de": {
+        "title": "Ein kleiner Rover",
+        "text": "Der Rover Yutu-2 rollte vom Lander und misst mit Radar, wie der Boden unter der Oberfläche geschichtet ist."
+      },
+      "ja": {
+        "title": "小さな探査車",
+        "text": "探査車「玉兎2号」は着陸機から走り出し、レーダーで地下の層を調べています。"
+      },
+      "bg": {
+        "title": "Малък луноход",
+        "text": "Луноходът „Юйту 2“ слезе от апарата и с радар измерва слоевете под повърхността."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "farside",
+        "shot": 3
+      },
+      "sources": [
+        "c4",
+        "c6"
+      ],
+      "en": {
+        "title": "Radio silence",
+        "text": "From here no signal reaches the Earth directly, so a satellite passes it on. In 2024 Chang'e 6 brought the first rock samples from this side to the Earth."
+      },
+      "de": {
+        "title": "Funkstille",
+        "text": "Von hier erreicht kein Signal die Erde direkt, deshalb reicht es ein Satellit weiter. 2024 brachte Chang'e 6 die ersten Gesteinsproben dieser Seite zur Erde."
+      },
+      "ja": {
+        "title": "電波の沈黙",
+        "text": "ここからの信号は地球に直接届かないので、衛星が中継します。2024年には嫦娥6号が裏側の石をはじめて地球に運びました。"
+      },
+      "bg": {
+        "title": "Радиомълчание",
+        "text": "Оттук сигналът не стига направо до Земята, затова го предава сателит. През 2024 г. „Чанъе 6“ донесе първите камъни от тази страна."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The side we never see",
+      "title": "The far side of the Moon",
+      "summary": "Land on the half of the Moon that no one can see from the Earth.",
+      "openQuestions": [
+        "Why is the far side so different from the near side?"
+      ],
+      "takeaways": [
+        "We never see the far side from the Earth.",
+        "Radio needs a relay satellite there.",
+        "Samples from there reached the Earth in 2024."
+      ]
+    },
+    "de": {
+      "hook": "Die Seite, die wir nie sehen",
+      "title": "Die Rückseite des Mondes",
+      "summary": "Lande auf der Hälfte des Mondes, die man von der Erde aus nie sieht.",
+      "openQuestions": [
+        "Warum ist die Rückseite so anders als die Vorderseite?"
+      ],
+      "takeaways": [
+        "Von der Erde sieht man die Rückseite nie.",
+        "Funk braucht dort einen Relaissatelliten.",
+        "2024 kamen Proben von dort zur Erde."
+      ]
+    },
+    "ja": {
+      "hook": "見ることのない側",
+      "title": "月の裏側",
+      "summary": "地球からは決して見えない月の半分に降りてみましょう。",
+      "openQuestions": [
+        "裏側はなぜ表側とこんなに違うのでしょう。"
+      ],
+      "takeaways": [
+        "地球から月の裏側は見えません。",
+        "そこでの通信には中継衛星が必要です。",
+        "2024年、裏側の試料が地球に届きました。"
+      ]
+    },
+    "bg": {
+      "hook": "Страната, която не виждаме",
+      "title": "Обратната страна на Луната",
+      "summary": "Кацни на половината от Луната, която не се вижда от Земята.",
+      "openQuestions": [
+        "Защо обратната страна е толкова различна от предната?"
+      ],
+      "takeaways": [
+        "От Земята обратната страна не се вижда.",
+        "Радиовръзката там изисква сателит.",
+        "През 2024 г. проби оттам стигнаха Земята."
+      ]
+    }
+  }
+}

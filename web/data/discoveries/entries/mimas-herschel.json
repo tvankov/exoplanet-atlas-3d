@@ -1,0 +1,219 @@
+{
+  "id": "mimas-herschel",
+  "rank": 0.0004,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Mimas",
+    "Herschel crater",
+    "Death Star moon",
+    "Todesstern-Mond"
+  ],
+  "picture": {
+    "image": "images/discoveries/mimas-herschel.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Saturn"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "sn",
+      "publisher": "Science News",
+      "title": "Saturn's moon Mimas may hide an ocean",
+      "url": "https://www.sciencenews.org/article/saturn-moon-mimas-hidden-ocean",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "eos",
+      "publisher": "Eos (AGU)",
+      "title": "That's no moon; it's an ocean world",
+      "url": "https://eos.org/articles/thats-no-moon-its-an-ocean-world",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "crater",
+      "evidence": "measured",
+      "source": "sn",
+      "label": {
+        "en": "Width of the crater Herschel",
+        "de": "Breite des Kraters Herschel",
+        "ja": "ハーシェル・クレーターの直径",
+        "bg": "Ширина на кратера Хершел"
+      },
+      "value": {
+        "en": "about 130 km",
+        "de": "etwa 130 km",
+        "ja": "約130 km",
+        "bg": "около 130 км"
+      }
+    },
+    {
+      "key": "ocean",
+      "evidence": "interpreted",
+      "source": "eos",
+      "label": {
+        "en": "Ocean under the ice",
+        "de": "Ozean unter dem Eis",
+        "ja": "氷の下の海",
+        "bg": "Океан под леда"
+      },
+      "value": {
+        "en": "likely, not proven",
+        "de": "wahrscheinlich, nicht bewiesen",
+        "ja": "有力だが未確定",
+        "bg": "вероятен, недоказан"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "mimas",
+        "shot": 1
+      },
+      "sources": [
+        "sn",
+        "eos"
+      ],
+      "en": {
+        "title": "Saturn",
+        "text": "About 70 times as wide as our Moon at home. The rings are only a line, because Mimas orbits almost in their plane."
+      },
+      "de": {
+        "title": "Saturn",
+        "text": "Er ist rund 70-mal so breit wie bei uns der Mond. Die Ringe sind nur ein Strich, weil Mimas fast in ihrer Ebene kreist."
+      },
+      "ja": {
+        "title": "土星",
+        "text": "地球で見る月の約70倍の幅があります。ミマスは環とほぼ同じ面を回るため、環は一本の線にしか見えません。"
+      },
+      "bg": {
+        "title": "Сатурн",
+        "text": "Широк е около 70 пъти повече от нашата Луна. Пръстените са само черта, защото Мимас обикаля почти в тяхната равнина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "mimas",
+        "shot": 2
+      },
+      "sources": [
+        "sn",
+        "eos"
+      ],
+      "en": {
+        "title": "Herschel",
+        "text": "The crater is 130 km wide, a third of the whole moon. A harder hit would have broken Mimas apart."
+      },
+      "de": {
+        "title": "Herschel",
+        "text": "Der Krater ist 130 km breit, ein Drittel des ganzen Mondes. Ein noch härterer Einschlag hätte Mimas zerlegt."
+      },
+      "ja": {
+        "title": "ハーシェル",
+        "text": "直径130kmのクレーターで、衛星全体の3分の1もあります。もっと強い衝突ならミマスは砕けていました。"
+      },
+      "bg": {
+        "title": "Хершел",
+        "text": "Кратерът е широк 130 км, една трета от цялата луна. По-силен удар би разбил Мимас."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "mimas",
+        "shot": 3
+      },
+      "sources": [
+        "sn",
+        "eos"
+      ],
+      "en": {
+        "title": "A hidden sea?",
+        "text": "Since 2024 Cassini data point to a young ocean under the ice. It is not proven."
+      },
+      "de": {
+        "title": "Verstecktes Meer?",
+        "text": "Messungen von Cassini deuten seit 2024 auf einen jungen Ozean unter dem Eis. Bewiesen ist er nicht."
+      },
+      "ja": {
+        "title": "隠れた海？",
+        "text": "2024年から、カッシーニの測定は氷の下の若い海を示唆しています。証明はされていません。"
+      },
+      "bg": {
+        "title": "Скрито море?",
+        "text": "От 2024 г. данните на „Касини“ сочат към млад океан под леда. Не е доказано."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Saturn fills the sky",
+      "title": "Mimas: under the giant",
+      "summary": "Stand in a huge crater while Saturn hangs before you, 37 degrees wide.",
+      "openQuestions": [
+        "Does this small grey moon really hide a young ocean?"
+      ],
+      "takeaways": [
+        "From Mimas, Saturn is about 37° wide.",
+        "The crater Herschel is a third as wide as the moon.",
+        "A hidden ocean is likely but not proven."
+      ]
+    },
+    "de": {
+      "hook": "Saturn füllt den Himmel",
+      "title": "Mimas: unter dem Riesen",
+      "summary": "Stell dich in einen riesigen Krater, während Saturn 37 Grad breit vor dir hängt.",
+      "openQuestions": [
+        "Verbirgt dieser kleine graue Mond wirklich einen jungen Ozean?"
+      ],
+      "takeaways": [
+        "Von Mimas ist Saturn etwa 37° breit.",
+        "Der Krater Herschel ist ein Drittel so breit wie der Mond.",
+        "Ein verborgener Ozean ist wahrscheinlich, aber nicht bewiesen."
+      ]
+    },
+    "ja": {
+      "hook": "空を埋める土星",
+      "title": "ミマス：巨人の下で",
+      "summary": "幅37度の土星が目の前に浮かぶ、巨大クレーターの中に立ちます。",
+      "openQuestions": [
+        "この小さな灰色の衛星は、本当に若い海を隠しているのでしょうか。"
+      ],
+      "takeaways": [
+        "ミマスから見た土星は幅約37度です。",
+        "ハーシェルは衛星の3分の1の大きさです。",
+        "隠れた海は有力ですが未確定です。"
+      ]
+    },
+    "bg": {
+      "hook": "Сатурн изпълва небето",
+      "title": "Мимас: под великана",
+      "summary": "Застани в огромен кратер, докато Сатурн виси пред теб, широк 37 градуса.",
+      "openQuestions": [
+        "Наистина ли тази малка сива луна крие млад океан?"
+      ],
+      "takeaways": [
+        "От Мимас Сатурн е широк около 37°.",
+        "Кратерът Хершел е една трета от ширината на луната.",
+        "Скритият океан е вероятен, но недоказан."
+      ]
+    }
+  }
+}

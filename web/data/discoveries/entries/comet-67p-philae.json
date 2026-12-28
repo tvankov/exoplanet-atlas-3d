@@ -1,0 +1,226 @@
+{
+  "id": "comet-67p-philae",
+  "rank": 0.0006,
+  "categories": [
+    "solar-system",
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2014-11-12",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "67P",
+    "Churyumov-Gerasimenko",
+    "Rosetta",
+    "Philae"
+  ],
+  "picture": {
+    "image": "images/discoveries/comet-67p-philae.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "esa",
+      "publisher": "ESA",
+      "title": "Three touchdowns for Rosetta's lander",
+      "url": "https://www.esa.int/Science_Exploration/Space_Science/Rosetta/Three_touchdowns_for_Rosetta_s_lander",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "landing",
+      "evidence": "observed",
+      "source": "esa",
+      "label": {
+        "en": "Landing",
+        "de": "Landung",
+        "ja": "着陸",
+        "bg": "Кацане"
+      },
+      "value": {
+        "en": "12 November 2014",
+        "de": "12. November 2014",
+        "ja": "2014年11月12日",
+        "bg": "12 ноември 2014 г."
+      }
+    },
+    {
+      "key": "touch",
+      "evidence": "observed",
+      "source": "esa",
+      "label": {
+        "en": "Touchdowns",
+        "de": "Bodenberührungen",
+        "ja": "接地",
+        "bg": "Докосвания"
+      },
+      "value": {
+        "en": "three",
+        "de": "drei",
+        "ja": "3回",
+        "bg": "три"
+      }
+    },
+    {
+      "key": "work",
+      "evidence": "measured",
+      "source": "esa",
+      "label": {
+        "en": "Working time on battery",
+        "de": "Arbeitszeit auf Batterie",
+        "ja": "電池での活動",
+        "bg": "Работа на батерия"
+      },
+      "value": {
+        "en": "about 64 hours",
+        "de": "etwa 64 Stunden",
+        "ja": "約64時間",
+        "bg": "около 64 часа"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "rosetta",
+        "shot": 1
+      },
+      "sources": [
+        "esa"
+      ],
+      "en": {
+        "title": "Philae",
+        "text": "On 12 November 2014 the lander bounced twice and came to rest askew in the shadow of a wall."
+      },
+      "de": {
+        "title": "Philae",
+        "text": "Der Lander hüpfte am 12. November 2014 zweimal und blieb schief im Schatten einer Wand liegen."
+      },
+      "ja": {
+        "title": "フィラエ",
+        "text": "2014年11月12日、着陸機は二度はずみ、崖の陰に傾いて止まりました。"
+      },
+      "bg": {
+        "title": "Фила",
+        "text": "На 12 ноември 2014 г. спускаемият апарат отскочи два пъти и застана накриво в сянката на скала."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "rosetta",
+        "shot": 2
+      },
+      "sources": [
+        "esa"
+      ],
+      "en": {
+        "title": "The jets",
+        "text": "Where the Sun warms the ice, gas shoots out and drags dust with it."
+      },
+      "de": {
+        "title": "Die Strahlen",
+        "text": "Wo die Sonne das Eis erwärmt, schießt Gas heraus und reißt Staub mit."
+      },
+      "ja": {
+        "title": "噴き出すガス",
+        "text": "太陽が氷を温めると、ガスが噴き出してちりを巻き上げます。"
+      },
+      "bg": {
+        "title": "Струите",
+        "text": "Където Слънцето загрява леда, изригва газ и повлича прах."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "rosetta",
+        "shot": 3
+      },
+      "sources": [
+        "esa"
+      ],
+      "en": {
+        "title": "Rosetta",
+        "text": "The probe circled the comet and ended on its surface in 2016."
+      },
+      "de": {
+        "title": "Rosetta",
+        "text": "Die Sonde kreiste um den Kometen und endete 2016 auf seiner Oberfläche."
+      },
+      "ja": {
+        "title": "ロゼッタ",
+        "text": "探査機は彗星を回り、2016年にその表面で任務を終えました。"
+      },
+      "bg": {
+        "title": "Розета",
+        "text": "Сондата обикаляше кометата и завърши пътя си на нейната повърхност през 2016 г."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The first landing on a comet",
+      "title": "Comet 67P: with Philae",
+      "summary": "A small lander bounced across a comet and came to rest in the shadow of a cliff.",
+      "openQuestions": [
+        "What did the frozen depths of the comet keep from the birth of the Solar System?"
+      ],
+      "takeaways": [
+        "Philae landed on a comet in November 2014.",
+        "It bounced and ended up in shadow.",
+        "Still it sent data for about 64 hours."
+      ]
+    },
+    "de": {
+      "hook": "Die erste Landung auf einem Kometen",
+      "title": "Komet 67P: bei Philae",
+      "summary": "Ein kleiner Lander hüpfte über einen Kometen und blieb im Schatten einer Wand liegen.",
+      "openQuestions": [
+        "Was bewahrt das Eis im Kometen aus der Geburt des Sonnensystems?"
+      ],
+      "takeaways": [
+        "Philae landete im November 2014 auf einem Kometen.",
+        "Er prallte ab und blieb im Schatten liegen.",
+        "Trotzdem sendete er etwa 64 Stunden lang Daten."
+      ]
+    },
+    "ja": {
+      "hook": "彗星への初着陸",
+      "title": "67P彗星：フィラエとともに",
+      "summary": "小さな着陸機は彗星の上ではずみ、崖の陰で止まりました。",
+      "openQuestions": [
+        "彗星の氷は、太陽系誕生の何を保っているのでしょう。"
+      ],
+      "takeaways": [
+        "2014年11月、フィラエは彗星に着陸しました。",
+        "はずんで日陰に止まりました。",
+        "それでも約64時間データを送りました。"
+      ]
+    },
+    "bg": {
+      "hook": "Първото кацане на комета",
+      "title": "Комета 67P: при Фила",
+      "summary": "Малък апарат подскочи по комета и спря в сянката на скала.",
+      "openQuestions": [
+        "Какво пази ледът на кометата от раждането на Слънчевата система?"
+      ],
+      "takeaways": [
+        "„Фила“ кацна на комета през ноември 2014 г.",
+        "Отскочи и остана на сянка.",
+        "Въпреки това изпращаше данни около 64 часа."
+      ]
+    }
+  }
+}

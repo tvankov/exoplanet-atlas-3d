@@ -1,0 +1,261 @@
+{
+  "id": "total-solar-eclipse",
+  "rank": 0.000003,
+  "categories": [
+    "solar-system"
+  ],
+  "type": "event",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "total eclipse",
+    "Sonnenfinsternis",
+    "Sonnenfinsternis 2027"
+  ],
+  "picture": {
+    "image": "images/discoveries/total-solar-eclipse.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sun"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "What to expect during a total eclipse",
+      "url": "https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/what-to-expect/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "sky",
+      "publisher": "Sky & Telescope",
+      "title": "Plan for the 2027 eclipse",
+      "url": "https://skyandtelescope.org/astronomy-news/plan-for-the-2027-eclipse-of-the-century-one-year-from-now/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "next",
+      "evidence": "interpreted",
+      "source": "sky",
+      "label": {
+        "en": "Date",
+        "de": "Datum",
+        "ja": "日付",
+        "bg": "Дата"
+      },
+      "value": {
+        "en": "2 August 2027",
+        "de": "2. August 2027",
+        "ja": "2027年8月2日",
+        "bg": "2 август 2027 г."
+      }
+    },
+    {
+      "key": "long",
+      "evidence": "interpreted",
+      "source": "sky",
+      "label": {
+        "en": "Longest, near Luxor",
+        "de": "Am längsten, bei Luxor",
+        "ja": "最長（ルクソール付近）",
+        "bg": "Най-дълго, край Луксор"
+      },
+      "value": {
+        "en": "6 minutes 22 seconds",
+        "de": "6 Minuten 22 Sekunden",
+        "ja": "6分22秒",
+        "bg": "6 минути и 22 секунди"
+      }
+    },
+    {
+      "key": "corona",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Visible only then",
+        "de": "Nur dann zu sehen",
+        "ja": "その時だけ見えるもの",
+        "bg": "Вижда се само тогава"
+      },
+      "value": {
+        "en": "the Sun's corona",
+        "de": "die Korona der Sonne",
+        "ja": "太陽のコロナ",
+        "bg": "короната на Слънцето"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "totality",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "sky"
+      ],
+      "en": {
+        "title": "Southern Spain, August 2027",
+        "text": "A hot morning, and the Sun is vanishing. Only a thin crescent is left."
+      },
+      "de": {
+        "title": "Südspanien, August 2027",
+        "text": "Ein heißer Morgen, und die Sonne verschwindet. Nur eine schmale Sichel ist noch übrig."
+      },
+      "ja": {
+        "title": "2027年8月2日、スペイン南部",
+        "text": "太陽は細い三日月に。光は青ざめ、涼しくなります。"
+      },
+      "bg": {
+        "title": "2 август 2027 г., Южна Испания",
+        "text": "От Слънцето е останал тънък сърп. Светлината избледнява и захладнява."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "totality",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "sky"
+      ],
+      "en": {
+        "title": "The shadow comes",
+        "text": "It grows cool. From the west the shadow of the Moon races in, faster than sound."
+      },
+      "de": {
+        "title": "Der Schatten kommt",
+        "text": "Es wird kühl. Von Westen rast der Mondschatten heran, schneller als der Schall."
+      },
+      "ja": {
+        "title": "影が来る",
+        "text": "西から月の影が音より速く押し寄せ、大地をのみ込みます。"
+      },
+      "bg": {
+        "title": "Сянката идва",
+        "text": "От запад лунната сянка се носи по-бързо от звука и поглъща земята."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "totality",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "sky"
+      ],
+      "en": {
+        "title": "Night in the middle of the day",
+        "text": "The Moon covers the Sun exactly. Now she shows her crown, hotter than a million degrees."
+      },
+      "de": {
+        "title": "Mitten am Tag wird es Nacht",
+        "text": "Der Mond deckt die Sonne genau zu. Jetzt zeigt sie ihre Krone, heißer als eine Million Grad."
+      },
+      "ja": {
+        "title": "皆既",
+        "text": "月が太陽をぴったり隠し、100万度を超えるコロナが燃え上がります。"
+      },
+      "bg": {
+        "title": "Пълно затъмнение",
+        "text": "Луната закрива Слънцето точно. Короната му пламва, по-гореща от милион градуса."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "totality",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "sky"
+      ],
+      "en": {
+        "title": "The diamond ring",
+        "text": "One last look. Then the first ray breaks through a valley at the edge of the Moon."
+      },
+      "de": {
+        "title": "Der Diamantring",
+        "text": "Ein letzter Blick. Dann bricht der erste Strahl durch ein Tal am Mondrand."
+      },
+      "ja": {
+        "title": "ダイヤモンドリング",
+        "text": "月のふちの谷から最初の光。4分あまりで昼が戻ります。"
+      },
+      "bg": {
+        "title": "Диамантеният пръстен",
+        "text": "Първите лъчи пробиват през долина по ръба на Луната. След малко повече от четири минути денят се връща."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "When day turns to night",
+      "title": "The total solar eclipse",
+      "summary": "The shadow races towards you, the day goes out, and the Sun's crown flares up.",
+      "openQuestions": [
+        "Why is the corona so much hotter than the surface of the Sun?"
+      ],
+      "takeaways": [
+        "The Moon covers the Sun exactly, by chance of size and distance.",
+        "Only in totality can the corona be seen with the naked eye.",
+        "Never look at the uncovered Sun without protection."
+      ]
+    },
+    "de": {
+      "hook": "Wenn der Tag zur Nacht wird",
+      "title": "Die totale Sonnenfinsternis",
+      "summary": "Der Schatten rast auf dich zu, der Tag geht aus, und die Krone der Sonne flammt auf.",
+      "openQuestions": [
+        "Warum ist die Korona so viel heißer als die Oberfläche der Sonne?"
+      ],
+      "takeaways": [
+        "Der Mond deckt die Sonne genau zu, ein Zufall aus Größe und Abstand.",
+        "Nur bei Totalität sieht man die Korona mit bloßem Auge.",
+        "Nie ohne Schutz in die unbedeckte Sonne schauen."
+      ]
+    },
+    "ja": {
+      "hook": "昼が夜になるとき",
+      "title": "皆既日食",
+      "summary": "影が迫り、昼が消え、太陽のコロナが燃え上がります。",
+      "openQuestions": [
+        "なぜコロナは太陽の表面よりずっと熱いのでしょうか。"
+      ],
+      "takeaways": [
+        "大きさと距離の偶然で、月は太陽をぴったり隠します。",
+        "コロナを肉眼で見られるのは皆既の間だけです。",
+        "隠れていない太陽を保護なしで見てはいけません。"
+      ]
+    },
+    "bg": {
+      "hook": "Когато денят става нощ",
+      "title": "Пълното слънчево затъмнение",
+      "summary": "Сянката се носи към теб, денят угасва и короната на Слънцето пламва.",
+      "openQuestions": [
+        "Защо короната е толкова по-гореща от повърхността на Слънцето?"
+      ],
+      "takeaways": [
+        "Луната закрива Слънцето точно, случайност от размер и разстояние.",
+        "Само тогава короната се вижда с просто око.",
+        "Никога не гледай незакритото Слънце без защита."
+      ]
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "id": "jezero-crater",
+  "rank": 0.11,
+  "categories": [
+    "solar-system",
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2021-02-18",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Jezero",
+    "Perseverance",
+    "Ingenuity",
+    "Mars rover",
+    "Marsrover"
+  ],
+  "picture": {
+    "image": "images/discoveries/jezero-crater.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Mars 2020: Perseverance Rover",
+      "url": "https://science.nasa.gov/mission/mars-2020-perseverance/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "land",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Landing",
+        "de": "Landung",
+        "ja": "着陸",
+        "bg": "Кацане"
+      },
+      "value": {
+        "en": "18 February 2021",
+        "de": "18. Februar 2021",
+        "ja": "2021年2月18日",
+        "bg": "18 февруари 2021 г."
+      }
+    },
+    {
+      "key": "samples",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Rock samples",
+        "de": "Gesteinsproben",
+        "ja": "岩石の試料",
+        "bg": "Скални проби"
+      },
+      "value": {
+        "en": "more than two dozen",
+        "de": "mehr als zwei Dutzend",
+        "ja": "20個以上",
+        "bg": "над две дузини"
+      }
+    },
+    {
+      "key": "flights",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Flights of Ingenuity",
+        "de": "Flüge von Ingenuity",
+        "ja": "インジェニュイティの飛行",
+        "bg": "Полети на „Инджинюити“"
+      },
+      "value": {
+        "en": "72",
+        "de": "72",
+        "ja": "72回",
+        "bg": "72"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "jezero",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A rover looks for traces",
+        "text": "On 18 February 2021 Perseverance landed in Jezero Crater. It drills rock and seals samples in tubes, which a later mission is meant to fetch."
+      },
+      "de": {
+        "title": "Ein Rover sucht Spuren",
+        "text": "Am 18. Februar 2021 landete Perseverance im Jezero-Krater. Der Rover bohrt Gestein an und verschließt Proben in Röhrchen, die eine spätere Mission holen soll."
+      },
+      "ja": {
+        "title": "痕跡をさがす探査車",
+        "text": "2021年2月18日、パーサビアランスはジェゼロ・クレーターに着陸しました。岩を掘り、試料を管に密封します。将来の計画で回収する予定です。"
+      },
+      "bg": {
+        "title": "Марсоход търси следи",
+        "text": "На 18 февруари 2021 г. „Пърсивиърънс“ кацна в кратера Йезеро. Пробива скали и затваря проби в тръбички, които по-късна мисия трябва да прибере."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "jezero",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "The first flight on another planet",
+        "text": "It brought a small helicopter. Ingenuity was meant to show that flying works in the thin air, and flew 72 times."
+      },
+      "de": {
+        "title": "Der erste Flug auf einem anderen Planeten",
+        "text": "Mit dabei war ein kleiner Hubschrauber. Ingenuity sollte zeigen, dass Fliegen in der dünnen Luft geht, und flog 72-mal."
+      },
+      "ja": {
+        "title": "別の惑星での初飛行",
+        "text": "小さなヘリコプターも一緒でした。インジェニュイティは薄い大気で飛べることを示すためのもので、72回飛びました。"
+      },
+      "bg": {
+        "title": "Първият полет на друга планета",
+        "text": "С него имаше малък хеликоптер. „Инджинюити“ трябваше да покаже, че в рядкия въздух може да се лети, и летя 72 пъти."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "jezero",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A dried-up river delta",
+        "text": "Billions of years ago a river flowed into a lake here. In such mud traces of life could be preserved. Whether there are any is still open."
+      },
+      "de": {
+        "title": "Ein ausgetrocknetes Flussdelta",
+        "text": "Vor Milliarden Jahren mündete hier ein Fluss in einen See. In solchem Schlamm könnten sich Spuren von Leben erhalten haben. Ob es welche gibt, ist offen."
+      },
+      "ja": {
+        "title": "干上がった三角州",
+        "text": "数十億年前、ここで川が湖に注いでいました。こうした泥には生命の痕跡が残ることがあります。あるかどうかはまだ分かりません。"
+      },
+      "bg": {
+        "title": "Пресъхнала речна делта",
+        "text": "Преди милиарди години тук река се е вливала в езеро. В такава тиня могат да се запазят следи от живот. Дали има, още не знаем."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Searching an old lake",
+      "title": "Mars: Jezero Crater",
+      "summary": "Walk with the rover through a place where water once stood.",
+      "openQuestions": [
+        "Did anything ever live in this lake?"
+      ],
+      "takeaways": [
+        "Perseverance landed in 2021.",
+        "Ingenuity flew 72 times.",
+        "The samples are waiting to be fetched."
+      ]
+    },
+    "de": {
+      "hook": "Suche im alten See",
+      "title": "Mars: Jezero-Krater",
+      "summary": "Geh mit dem Rover durch eine Gegend, in der einst Wasser stand.",
+      "openQuestions": [
+        "Hat in diesem See jemals etwas gelebt?"
+      ],
+      "takeaways": [
+        "2021 landete Perseverance.",
+        "Ingenuity flog 72-mal.",
+        "Die Proben warten darauf, abgeholt zu werden."
+      ]
+    },
+    "ja": {
+      "hook": "古い湖を探る",
+      "title": "火星：ジェゼロ・クレーター",
+      "summary": "かつて水があった場所を、探査車といっしょに歩いてみましょう。",
+      "openQuestions": [
+        "この湖に生き物はいたのでしょうか。"
+      ],
+      "takeaways": [
+        "パーサビアランスは2021年に着陸しました。",
+        "インジェニュイティは72回飛びました。",
+        "試料は回収を待っています。"
+      ]
+    },
+    "bg": {
+      "hook": "Търсене в старо езеро",
+      "title": "Марс: кратерът Йезеро",
+      "summary": "Върви с марсохода там, където някога е имало вода.",
+      "openQuestions": [
+        "Живяло ли е нещо в това езеро?"
+      ],
+      "takeaways": [
+        "„Пърсивиърънс“ кацна през 2021 г.",
+        "„Инджинюити“ летя 72 пъти.",
+        "Пробите чакат да бъдат прибрани."
+      ]
+    }
+  }
+}

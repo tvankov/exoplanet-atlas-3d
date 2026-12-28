@@ -1,0 +1,261 @@
+{
+  "id": "saturn-v-launch",
+  "rank": 0.000001,
+  "categories": [
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1969-07-16",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Saturn V",
+    "Mondrakete",
+    "Apollo 11 launch"
+  ],
+  "picture": {
+    "image": "images/discoveries/saturn-v-launch.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "What was the Saturn V?",
+      "url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-saturn-v-grades-5-8/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "sound",
+      "publisher": "NASA",
+      "title": "50 years ago: the first flight of the Saturn V",
+      "url": "https://www.nasa.gov/history/50-years-ago-the-first-flight-of-the-saturn-v",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "tall",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Height",
+        "de": "Höhe",
+        "ja": "高さ",
+        "bg": "Височина"
+      },
+      "value": {
+        "en": "111 metres",
+        "de": "111 Meter",
+        "ja": "111メートル",
+        "bg": "111 метра"
+      }
+    },
+    {
+      "key": "mass",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Mass when fuelled",
+        "de": "Masse vollgetankt",
+        "ja": "燃料満載時の質量",
+        "bg": "Маса с горивото"
+      },
+      "value": {
+        "en": "about 2,800 tonnes and more",
+        "de": "rund 2.800 Tonnen und mehr",
+        "ja": "約2,800トン以上",
+        "bg": "около 2800 тона и повече"
+      }
+    },
+    {
+      "key": "sound",
+      "evidence": "observed",
+      "source": "sound",
+      "label": {
+        "en": "Windows rattled",
+        "de": "Fenster klirrten",
+        "ja": "窓が鳴った距離",
+        "bg": "Прозорците дрънчаха"
+      },
+      "value": {
+        "en": "about 5 km away",
+        "de": "rund 5 km entfernt",
+        "ja": "約5 km先",
+        "bg": "на около 5 км"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "saturnfive",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "sound"
+      ],
+      "en": {
+        "title": "Florida, July 1969",
+        "text": "A million people are waiting on the beaches. Three sit on top of the rocket. Today it goes to the Moon."
+      },
+      "de": {
+        "title": "Florida, Juli 1969",
+        "text": "Eine Million Menschen wartet am Strand. Drei sitzen oben auf der Rakete. Heute geht es zum Mond."
+      },
+      "ja": {
+        "title": "1969年7月16日、フロリダ",
+        "text": "高さ約110メートル。いちばん上に、月をめざす3人が座っています。"
+      },
+      "bg": {
+        "title": "16 юли 1969 г., Флорида",
+        "text": "Висока 110 метра. Най-горе седят трима души, които искат да стигнат до Луната."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "saturnfive",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "sound"
+      ],
+      "en": {
+        "title": "First comes the fire",
+        "text": "Five engines ignite. We stand more than five kilometres away. We see everything and hear nothing."
+      },
+      "de": {
+        "title": "Zuerst kommt das Feuer",
+        "text": "Fünf Triebwerke zünden. Wir stehen über fünf Kilometer entfernt. Wir sehen alles und hören nichts."
+      },
+      "ja": {
+        "title": "まず炎",
+        "text": "報道陣は約5.5キロ離れています。炎は見えますが、音は聞こえません。"
+      },
+      "bg": {
+        "title": "Първо идва огънят",
+        "text": "Журналистите са на 5,5 километра. Виждат огъня, но не чуват нищо."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "saturnfive",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "sound"
+      ],
+      "en": {
+        "title": "Then the thunder",
+        "text": "Sound takes 16 seconds to get here. Now the ground shakes and the windows rattle."
+      },
+      "de": {
+        "title": "Dann der Donner",
+        "text": "16 Sekunden braucht der Schall bis hierher. Jetzt bebt der Boden, und die Fenster klirren."
+      },
+      "ja": {
+        "title": "そして轟音",
+        "text": "音がここに届くまで16秒。地面がふるえ、窓が鳴ります。"
+      },
+      "bg": {
+        "title": "После гърмът",
+        "text": "Звукът пътува дотук 16 секунди. После земята се тресе и прозорците дрънчат."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "saturnfive",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "sound"
+      ],
+      "en": {
+        "title": "Clear of the tower",
+        "text": "3,000 tonnes lift off. Every second 13 tonnes of fuel burn."
+      },
+      "de": {
+        "title": "Über den Turm hinaus",
+        "text": "3.000 Tonnen heben ab. Jede Sekunde verbrennen 13 Tonnen Treibstoff."
+      },
+      "ja": {
+        "title": "塔を越えて",
+        "text": "5基のエンジンが毎秒13トンの燃料を燃やします。4日後には月です。"
+      },
+      "bg": {
+        "title": "Над кулата",
+        "text": "Пет двигателя изгарят по 13 тона гориво в секунда. Четири дни по-късно са при Луната."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Fire first, then thunder",
+      "title": "The launch of the Saturn V",
+      "summary": "Stand with the press in 1969 and wait 16 seconds for the thunder of the Moon rocket.",
+      "openQuestions": [
+        "Will a rocket ever again carry people to the Moon with such a roar?"
+      ],
+      "takeaways": [
+        "The Saturn V carried people to the Moon.",
+        "Light arrives at once, sound takes its time.",
+        "Its thunder rattled windows kilometres away."
+      ]
+    },
+    "de": {
+      "hook": "Erst das Feuer, dann der Donner",
+      "title": "Der Start der Saturn V",
+      "summary": "Steh 1969 bei der Presse und warte 16 Sekunden auf den Donner der Mondrakete.",
+      "openQuestions": [
+        "Wird je wieder eine Rakete Menschen mit solchem Getöse zum Mond bringen?"
+      ],
+      "takeaways": [
+        "Die Saturn V brachte Menschen zum Mond.",
+        "Licht ist sofort da, Schall braucht Zeit.",
+        "Ihr Donner ließ noch Kilometer weiter die Fenster klirren."
+      ]
+    },
+    "ja": {
+      "hook": "まず炎、そして轟音",
+      "title": "サターンVの打ち上げ",
+      "summary": "1969年の報道席に立ち、月ロケットの轟音を16秒待ちます。",
+      "openQuestions": [
+        "これほどの轟音で人を月へ運ぶロケットは、また現れるでしょうか。"
+      ],
+      "takeaways": [
+        "サターンVは人を月へ運びました。",
+        "光はすぐ届き、音は遅れて届きます。",
+        "その轟音は数キロ先の窓を鳴らしました。"
+      ]
+    },
+    "bg": {
+      "hook": "Първо огънят, после гърмът",
+      "title": "Стартът на Сатурн V",
+      "summary": "Застани при журналистите през 1969 г. и чакай 16 секунди гърма на лунната ракета.",
+      "openQuestions": [
+        "Ще понесе ли пак ракета хора към Луната с такъв тътен?"
+      ],
+      "takeaways": [
+        "Сатурн V откара хора до Луната.",
+        "Светлината идва веднага, звукът се бави.",
+        "Гърмът ѝ разтърси прозорци на километри."
+      ]
+    }
+  }
+}

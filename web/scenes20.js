@@ -1,9 +1,10 @@
+import { CLOUD_GLSL } from "./kepler-clouds.js";
 // The 3D pictures of ten more discoveries (the Einstein Cross, the oldest light, the cosmic web, the Cartwheel galaxy, Kepler-16b,
 // 55 Cancri e, Jupiter's aurora, the solar storm of 1859, the Webb telescope, Voyager's golden record). Built from the same parts as
 // scenes10.js. All are artist's pictures; Jupiter and the Earth wear the real maps of the project.
 
 export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, loadMap, bodyPlace, outPlace }) {
-  const { pick, points, surface, ball, glow, rim, set, scene, far, stepAt, SHELL, ADD, HALF, DEG, smooth, clamp } = kit;
+  const { renderer, tag, fade, pick, points, surface, ball, glow, rim, set, scene, far, stepAt, SHELL, ADD, HALF, DEG, smooth, clamp } = kit;
   const TAU = Math.PI * 2;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const lerp = THREE.MathUtils.lerp;
@@ -45,6 +46,73 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     return mesh;
   }
 
+  let studio = null;
+  const envMap = () => {
+    if (studio) return studio;
+    const room = new THREE.Scene();
+    const panel = (color, power, at, w, h) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+      m.position.set(...at);
+      m.lookAt(0, 0, 0);
+      room.add(m);
+    };
+    room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: 0x272a38, side: THREE.BackSide })));
+    panel(0xfff2dc, 9, [6, 6, 7], 4, 4);
+    panel(0x9ab4ff, 1.6, [-9, 1, 4], 5, 9);
+    panel(0xffc890, 1.1, [2, -9, 3], 12, 6);
+    panel(0xffffff, 0.7, [0, 7, -6], 14, 3);
+    panel(0xd8e0ff, 0.55, [8, -1, -3], 2, 12);
+    panel(0xffe8c8, 1.25, [-2, 1, 11], 13, 11);
+    panel(0xfff0e0, 2.4, [5, 2, 10], 3, 12);
+    panel(0xb8c4f0, 1.1, [0, 11, 2], 14, 14);
+    const maker = new THREE.PMREMGenerator(renderer);
+    studio = maker.fromScene(room, 0.02).texture;
+    maker.dispose();
+    return studio;
+  };
+  // a map of bumps: creases (foil, blankets) or fine grain (paint), drawn once
+  const bumps = (seed, coarse, sharp) => {
+    const N = 256, random = mulberry(seed), heights = new Float32Array(N * N);
+    for (const [cell, weight] of [[coarse, 1], [coarse * 2, 0.5], [coarse * 5, 0.22]]) {
+      const v = Array.from({ length: cell * cell }, () => random());
+      const at = (x, y) => v[((y % cell) * cell + (x % cell)) % (cell * cell)];
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          const fx = (x / N) * cell, fy = (y / N) * cell, ix = Math.floor(fx), iy = Math.floor(fy);
+          const u = fx - ix, w = fy - iy;
+          let h = at(ix, iy) * (1 - u) * (1 - w) + at(ix + 1, iy) * u * (1 - w) + at(ix, iy + 1) * (1 - u) * w + at(ix + 1, iy + 1) * u * w;
+          if (sharp) h = 1 - Math.abs(h - 0.5) * 2;
+          heights[y * N + x] += h * weight;
+        }
+    }
+    const data = new Uint8Array(N * N * 4);
+    const get = (x, y) => heights[((y + N) % N) * N + ((x + N) % N)];
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const n = V((get(x - 1, y) - get(x + 1, y)) * 3, (get(x, y - 1) - get(x, y + 1)) * 3, 1).normalize();
+        data.set([(n.x * 0.5 + 0.5) * 255, (n.y * 0.5 + 0.5) * 255, (n.z * 0.5 + 0.5) * 255, 255], (y * N + x) * 4);
+      }
+    const map = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.generateMipmaps = true;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  };
+  const real = (color, metalness, roughness, { bump, strength = 1, repeat = 1, coat = 0, glowing = 0, side = THREE.DoubleSide, map = null, flat = false } = {}) => {
+    const material = new THREE.MeshPhysicalMaterial({ color, metalness, roughness, envMap: envMap(), envMapIntensity: 1.15, clearcoat: coat, clearcoatRoughness: 0.15, side, map, flatShading: flat });
+    if (bump) {
+      const own = bump.clone();
+      own.repeat.set(repeat, repeat);
+      own.needsUpdate = true;
+      material.normalMap = own;
+      material.normalScale.set(strength, strength);
+    }
+    if (glowing) material.emissive = new THREE.Color(color).multiplyScalar(glowing);
+    return material;
+  };
+
   // ---------------------------------------------------------------- 1. the Einstein Cross: one quasar, seen four times
 
   const einstein = scene({
@@ -54,10 +122,10 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     legend: [["#9fd0ff", "one quasar, far behind", "ein Quasar, weit dahinter", "奥にある1つのクエーサー", "един квазар, далеч отзад"], ["#ffd9a0", "a galaxy in front bends its light", "eine Galaxie davor biegt sein Licht", "手前の銀河が光を曲げる", "галактика отпред огъва светлината"]],
     place: far(340.13, 3.36, 8e9), angle: [17, 21],
     captions: [
-      ["Four points of light in a cross", "Vier Lichtpunkte als Kreuz", "十字に並ぶ4つの光", "Четири светли точки в кръст"],
-      ["But it is one single quasar", "Aber es ist ein einziger Quasar", "実はたった1つのクエーサー", "Но това е един-единствен квазар"],
-      ["The galaxy in front bends its light", "Die Galaxie davor biegt sein Licht", "手前の銀河が光を曲げます", "Галактиката отпред огъва светлината"],
-      ["Four ways lead around it to us", "Vier Wege führen um sie herum zu uns", "4つの道を通って光が届きます", "Четири пътя водят около нея към нас"],
+      ["It looks like four stars", "Sieht aus wie vier Sterne", "4つの星のように見えます", "Прилича на четири звезди"],
+      ["Yet it is only one, seen four times", "Es ist aber nur einer, viermal gesehen", "実は1つが4回見えています", "Но е само една, видяна четири пъти"],
+      ["The galaxy in front works like a magnifying glass", "Die Galaxie davor wirkt wie eine Lupe", "手前の銀河が虫めがねの役目", "Галактиката отпред действа като лупа"],
+      ["Its light takes four detours to us", "Sein Licht nimmt vier Umwege zu uns", "光は4つの回り道で届きます", "Светлината минава по четири обиколни пътя"],
     ],
     make(root) {
       const lens = new THREE.Group();
@@ -122,8 +190,16 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         if (s < 0) jet.rotation.z = Math.PI;
         core.add(jet);
       }
-      root.add(quasar, ways, us, core);
-      return (m, t, now) => {
+      const quasarTag = tag(["quasar: 8 billion light years", "Quasar: 8 Milliarden Lichtjahre", "クエーサー:80億光年", "квазар: 8 млрд. св.г."], "#cfe4ff", 0.15);
+      const lensTag = tag(["galaxy in between", "Galaxie dazwischen", "間にある銀河", "галактика по средата"], "#ffd9a0", 0.15);
+      const usTag = tag(["we", "wir", "私たち", "ние"], "#7dffbd", 0.17);
+      quasarTag.position.set(0, 0.3, -1.45);
+      lensTag.position.set(0, 0.3, 0.7);
+      usTag.position.set(0.55, 0, 2.3);
+      root.add(quasar, ways, us, core, quasarTag, lensTag, usTag);
+      return (mode, t, now) => {
+        const loop = Math.max(0, t) % 26;
+        const m = Math.max(mode, smooth(loop, 10, 13.5) * (1 - smooth(loop, 23, 26)));
         const open = smooth(t, 0.3, 4);
         images.forEach((g, i) => {
           set(g, "uPower", (1 - m * 0.8) * open * (0.85 + 0.3 * Math.sin(now * (0.7 + i * 0.23) + i * 2)));
@@ -137,10 +213,12 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         // from the side on a narrow screen: the quasar at the top, we at the bottom
         root.rotation.set(lerp(0, 1.3, m), lerp(0.12 * Math.sin(now * 0.25), 0, m), 0);
         lens.rotation.x = lerp(0, -1.0, m);
-        root.scale.setScalar(lerp(1, 0.56, m));
+        root.scale.setScalar(lerp(1, 0.47, m));
+        root.position.y = -0.14 * m;
         core.visible = m > 0.5;
         core.children.forEach((o) => set(o, "uA", m));
-        return m > 0.5 ? 3 : stepAt(Math.max(0, t) % 18, [6, 12, 18]);
+        for (const x of [quasarTag, lensTag, usTag]) fade(x, smooth(m, 0.75, 1));
+        return m > 0.5 ? 3 : stepAt(loop, [4, 7.5, 26]);
       };
     },
   });
@@ -154,11 +232,11 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     legend: [["#ff9a3c", "a tiny bit warmer: more matter", "ein wenig wärmer: mehr Materie", "わずかに高温:物質が多い", "съвсем малко по-топло: повече вещество"], ["#3c7cff", "a tiny bit cooler", "ein wenig kühler", "わずかに低温", "съвсем малко по-хладно"]],
     place: far(30, 45, 13.8e9), angle: [16, 22],
     captions: [
-      ["At first the universe was a glowing fog", "Am Anfang war das All ein glühender Nebel", "初めの宇宙は光る霧でした", "В началото Вселената е била светеща мъгла"],
-      ["After 380,000 years the fog clears", "Nach 380.000 Jahren klart er auf", "38万年後、霧が晴れます", "След 380 000 години мъглата се разсейва"],
-      ["This light still reaches us from all sides", "Dieses Licht kommt noch heute von überall", "その光は今も全方向から届きます", "Тази светлина още идва отвсякъде"],
-      ["Spread out flat: the baby picture of the universe", "Flach ausgebreitet: das Babyfoto des Alls", "平らに広げると宇宙の赤ちゃん写真", "Разгъната: бебешката снимка на Вселената"],
-      ["From the warmer spots galaxies grew", "Aus den wärmeren Flecken wurden Galaxien", "温かい斑点から銀河が生まれました", "От топлите петна израснали галактиките"],
+      ["At first the universe was a hot fog", "Am Anfang war das All heißer Nebel", "はじめ宇宙は熱い霧でした", "В началото Вселената била гореща мъгла"],
+      ["It cooled, and one could see through", "Er kühlte ab, und man konnte durchsehen", "冷えると見通せるようになりました", "Изстинала и станала прозрачна"],
+      ["This first light still arrives today", "Dieses erste Licht kommt noch heute an", "最初の光は今も届いています", "Тази първа светлина още пристига"],
+      ["Laid flat like a world map: the whole sky", "Ausgebreitet wie eine Weltkarte: der ganze Himmel", "世界地図のように広げた全天", "Разгънато като карта: цялото небе"],
+      ["Orange spots: galaxies grew there later", "Orange Flecken: Dort wuchsen später Galaxien", "橙の斑点に、のちに銀河が育ちました", "Оранжевите петна: там израснали галактики"],
     ],
     make(root) {
       // the ball is a sheet that can be rolled out flat into the oval map (the Mollweide picture, as the measurements are shown)
@@ -185,7 +263,7 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         vec3 fire = mix(vec3(0.75, 0.2, 0.02), vec3(1.0, 0.82, 0.45), smoothstep(0.3, 0.75, smoke));
         float cleared = smoothstep(smoke - 0.12, smoke + 0.12, uClear * 1.3 - 0.15);
         float shade = mix(0.35 + 0.75 * sqrt(mu), 1.0, uB);
-        gl_FragColor = vec4(mix(fire * (0.7 + 0.5 * mu), c * shade, cleared) * uA, 1.0);`, { uClear: { value: 1 } }, { side: THREE.DoubleSide }, roll);
+        gl_FragColor = vec4(mix(fire * (0.7 + 0.5 * mu), c * shade, cleared) * uA, 1.0 - uSee * 0.72);`, { uClear: { value: 1 }, uSee: { value: 0 } }, { side: THREE.DoubleSide }, roll);
       sky.material.vertexShader = "varying vec3 vQ;\n" + sky.material.vertexShader;
       sky.material.fragmentShader = "varying vec3 vQ;\n" + sky.material.fragmentShader;
       sky.frustumCulled = false;
@@ -199,12 +277,25 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
           p = mix(p, to + (p - knot) * 0.46 * a.x * a.x + (vec3(a.y, a.z, a.w) - 0.5) * 0.08, g);
           alpha = g * (0.35 + 0.65 * a.y) * (0.8 + 0.2 * sin(uTime * 2.0 + a.z * 40.0)); sz = 0.014 + 0.03 * a.w * a.w * a.w;`);
       const us = glow(0x66ffaa, 0.3);
-      root.add(sky, halo, seeds, us);
+      // the light on its way to us, from every side
+      const rays = points(Math.round(2600 * HALF), 49, (i, r) => ({ p: onBall(r), c: r() < 0.5 ? "#ffd9a0" : "#ffffff", s: 0.022, a: [r(), r(), r(), r()] }),
+        "float u = fract(a.x + uTime * 0.22); p *= 1.0 - u * 0.95; alpha = uA * sin(u * 3.14159) * 0.9; sz = 0.012 + 0.02 * a.y;");
+      const usTag = tag(["we are here, in the middle", "wir, in der Mitte", "中心に私たち", "ние сме в средата"], "#7dffbd", 0.1);
+      usTag.position.set(0, -0.22, 0.3);
+      root.add(sky, halo, seeds, us, rays, usTag);
       return (m, t, now) => {
         const on = smooth(t, 0.1, 1.6);
         const c = Math.max(0, t) % 30;
         const clear = smooth(c, 5, 10);
         const flat = (1 - m) * smooth(c, 15.5, 19) * (1 - smooth(c, 27.5, 30));
+        // for a while the ball turns thin like a window, and one sees the light travelling inwards to us
+        const looking = (1 - m) * smooth(c, 10, 11) * (1 - smooth(c, 15, 16));
+        sky.material.depthWrite = looking < 0.01;
+        sky.material.transparent = looking > 0.01;
+        set(sky, "uSee", looking);
+        set(rays, "uA", looking);
+        set(us, "uPower", looking * 1.2 + m);
+        fade(usTag, looking);
         set(sky, "uA", on * lerp(1, 0.28, m));
         set(sky, "uClear", lerp(clear, 1, m));
         set(sky, "uB", flat);
@@ -276,6 +367,17 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         return { p: [n.x + gauss(rn) * wide, n.y + gauss(rn) * wide, n.z + gauss(rn) * wide], c: ["#fff4e0", "#ffd9a0", "#ffb070", "#cfe0ff"][Math.floor(rn() * 4)], s: 0.007 + 0.022 * rn() * rn() * rn() };
       }, "float tw = pow(max(0.0, sin(uTime * 1.9 + a.z * 70.0)), 24.0); alpha = uA * (0.45 + 0.5 * a.y + tw); sz *= 1.0 + tw;");
       root.add(matter, galaxies, fine, swarms);
+      // close to the knot the dots become real galaxies: small spirals, each tipped its own way
+      const spirals = Array.from({ length: 16 }, (_, i) => {
+        const g = surface(new THREE.PlaneGeometry(1, 1), "vec2 q = vUv * 2.0 - 1.0; float rr = length(q), a = atan(q.y, q.x); float arm = pow(0.5 + 0.5 * sin(a * 2.0 - log(rr + 0.05) * 7.0), 2.0); float light = exp(-rr * rr * 22.0) * 1.4 + exp(-rr * 3.0) * (0.15 + 0.85 * arm) * (0.6 + noise(vec3(q * 14.0, 1.0))) * 0.8; vec3 c = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.85, 0.6), exp(-rr * rr * 10.0)); gl_FragColor = vec4(c * light * (1.0 - smoothstep(0.7, 1.0, rr)) * uA, 1.0);", {}, SHELL);
+        g.position.copy(nodes[3]).add(V(gauss(r), gauss(r), gauss(r)).multiplyScalar(0.11));
+        g.rotation.set((r() - 0.5) * 2.4, (r() - 0.5) * 2.4, r() * TAU);
+        g.scale.setScalar(0.03 + 0.06 * r() * r());
+        root.add(g);
+        return g;
+      });
+      const home = tag(["we live in a small thread like this", "wir leben in so einem Faden", "私たちはこんな糸の中", "живеем в такава нишка"], "#7dffbd", 0.1);
+      root.add(home);
       return (m, t, now) => {
         const on = smooth(t, 0, 2.5);
         const c = Math.max(0, t) % 28;
@@ -291,6 +393,10 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         root.rotation.set(0.3 + 0.12 * Math.sin(now * 0.11), now * 0.07, 0);
         root.scale.setScalar(size);
         root.position.copy(nodes[3]).applyEuler(root.rotation).multiplyScalar(-size * close * 0.7);
+        for (const g of spirals) set(g, "uA", smooth(close0, 0.45, 0.95) * on);
+        const spot = threads[5];
+        home.position.copy(nodes[spot[0]]).lerp(nodes[spot[1]], 0.5);
+        fade(home, smooth(c, 20, 21.5) * (1 - smooth(c, 27, 28)));
         return stepAt(c, [6, 11, 18, 28]);
       };
     },
@@ -305,9 +411,9 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     legend: [["#7fb4ff", "outer ring: young stars", "äußerer Ring: junge Sterne", "外側の輪:若い星", "външен пръстен: млади звезди"], ["#ffc070", "centre and inner ring: older stars", "Mitte und innerer Ring: ältere Sterne", "中心と内側の輪:古い星", "център и вътрешен пръстен: стари звезди"]],
     place: far(9.42, -33.72, 5e8), angle: [17, 22],
     captions: [
-      ["A galaxy shaped like a wheel", "Eine Galaxie wie ein Wagenrad", "車輪の形をした銀河", "Галактика като колело"],
+      ["Today it looks like a wagon wheel", "Heute sieht sie aus wie ein Wagenrad", "今は車輪のような姿に", "Днес прилича на колело"],
       ["Pink clouds: here new stars are born", "Rosa Wolken: Hier entstehen neue Sterne", "ピンクの雲で新しい星が誕生", "Розови облаци: тук се раждат звезди"],
-      ["A small galaxy shot through the middle", "Eine kleine Galaxie schoss mitten hindurch", "小さな銀河が中心を突き抜けました", "Малка галактика минава през средата"],
+      ["A small galaxy races towards a big one", "Eine kleine Galaxie rast auf eine große zu", "小さな銀河が大きな銀河に突進します", "Малка галактика лети към голяма"],
       ["The blow sends out a ring, like a wave", "Der Stoß schickt einen Ring aus, wie eine Welle", "衝撃が波のように輪を広げます", "Ударът праща пръстен като вълна"],
     ],
     make(root) {
@@ -327,7 +433,11 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
          else if (a.w < 2.5) { rad = front * 0.27 + (a.x - 0.5) * 0.06; alpha = 0.75; }
          else { rad = front * sqrt(a.x) * 0.95; alpha = 0.22; sz = 0.018; }
          p = vec3(cos(ang) * rad, sin(ang) * rad, z);
-         alpha *= uB;`);
+         float deep = sqrt(a.x) * 1.15;
+         float arm = floor(a.z * 2.0) * 3.14159 + deep * 4.6 + (a.y / 6.28318 - 0.5) * (1.9 - deep) + uTime * 0.03;
+         p = mix(p, vec3(cos(arm) * uA * deep, sin(arm) * uA * deep, z), uS);
+         alpha *= uB;`, { uS: { value: 1 } });
+      stars.material.vertexShader = "uniform float uS;\n" + stars.material.vertexShader;
       // the nebulae: knots of glowing hydrogen (pink) and blue haze on the outer ring, brown dust along the inner one and the spokes
       const gasA = mulberry(75);
       const knotAt = Array.from({ length: 46 }, (_, k) => ({ ang: (k / 46) * TAU + gasA() * 0.18, size: 0.02 + gasA() * gasA() * 0.07, pink: gasA() < 0.62, off: (gasA() - 0.5) * 0.09 }));
@@ -344,12 +454,32 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
          else if (k < 0.75) { ang = (floor(a.x / 6.28318 * 13.0) + 0.5) / 13.0 * 6.28318 + uTime * 0.03 + a.z * 0.45 + (a.w - 0.5) * 0.14; rad = uA * mix(0.3, 0.95, a.z); }
          else rad = uA * (1.06 + (a.z - 0.5) * 0.14);
          p = vec3(cos(ang) * rad, sin(ang) * rad, (a.w - 0.5) * 0.05); alpha = uB * 0.11;`);
+      // the two galaxies as they were before the hit: discs of starlight with spiral arms, dark dust lanes and pink star nurseries
+      const spiral = (radius, turns, warm, cool, seed) => surface(new THREE.CircleGeometry(radius, 128), `
+        vec2 q = vP.xy; float r = length(q) / uR; float ang = atan(q.y, q.x);
+        vec2 w = vec2(fbm(vec3(q * 7.0, uSeed)), fbm(vec3(q * 7.0 + 4.0, uSeed))) - 0.5;
+        float phase = 2.0 * (ang - length(q) * uTurns - uTime * 0.03) + w.x * 2.6;
+        float arm = pow(0.5 + 0.5 * cos(phase), 2.2);
+        float lane = pow(0.5 + 0.5 * cos(phase + 1.25 + w.y * 2.0), 7.0) * smoothstep(0.08, 0.28, r) * (1.0 - smoothstep(0.6, 0.95, r));
+        float cloud = fbm(vec3(q * 19.0 + w * 5.0, uSeed + 2.0));
+        float fall = exp(-r * 2.6) * (1.0 - smoothstep(0.72, 1.0, r));
+        vec3 col = mix(uWarm, uCool, smoothstep(0.12, 0.55, r)) * fall * (0.55 + 2.6 * arm * (0.35 + 1.1 * cloud));
+        col *= 1.0 - 0.85 * lane * (0.4 + cloud);
+        float knot = smoothstep(0.68, 0.82, noise(vec3(q * 34.0 + w * 3.0, uSeed + 5.0))) * arm * smoothstep(0.18, 0.4, r) * (1.0 - smoothstep(0.7, 0.92, r));
+        col += vec3(1.0, 0.32, 0.55) * knot * 0.9;
+        float grain = smoothstep(0.8, 0.95, noise(vec3(q * 150.0, uSeed))) * (1.0 - smoothstep(0.6, 1.0, r));
+        col += vec3(0.85, 0.9, 1.0) * grain * (0.25 + 0.75 * arm);
+        col += vec3(1.0, 0.88, 0.66) * (exp(-r * r * 90.0) * 1.3 + exp(-r * r * 14.0) * 0.45);
+        gl_FragColor = vec4(col * uA, 1.0);`, { uR: { value: radius }, uTurns: { value: turns }, uSeed: { value: seed }, uWarm: { value: new THREE.Color(warm) }, uCool: { value: new THREE.Color(cool) } }, { ...ADD, side: THREE.DoubleSide });
+      const before = spiral(0.82, 8.4, 0xffc890, 0x6f9cff, 1);
       const core = glow(0xffd090, 0.8, { power: 0.8 });
       const bulge = points(Math.round(2500 * HALF), 71, (i, r) => ({ p: [gauss(r) * 0.06, gauss(r) * 0.06, gauss(r) * 0.03], c: "#ffe0b0", s: 0.02 }), "alpha = uA * 0.6;");
       const shot = new THREE.Group();
-      shot.add(glow(0xa8ccff, 0.55, { rays: 0.3 }), points(Math.round(1800 * HALF), 73, (i, r) => ({ p: [gauss(r) * 0.075, gauss(r) * 0.075, gauss(r) * 0.05], c: r() < 0.5 ? "#bcd8ff" : "#ffffff", s: 0.022 }), "alpha = 0.7;"));
+      const small = spiral(0.34, 17, 0xfff0d8, 0x8ab8ff, 7);
+      small.rotation.set(0.5, -0.4, 0);
+      shot.add(glow(0xa8ccff, 0.3, { power: 0.6 }), small, points(Math.round(700 * HALF), 73, (i, r) => ({ p: [gauss(r) * 0.11, gauss(r) * 0.11, gauss(r) * 0.05], c: r() < 0.5 ? "#bcd8ff" : "#ffffff", s: 0.016 }), "alpha = 0.5;"));
       const flash = glow(0xfff0d8, 2.4);
-      plane.add(stars, dust, nebulae, bulge, core, shot, flash);
+      plane.add(before, stars, dust, nebulae, bulge, core, shot, flash);
       // the two small neighbours that stand beside it in the pictures
       const friends = [[1.45, 0.55, 0.11, 0x9ac4ff], [1.55, -0.1, 0.13, 0xffc890]].map(([x, y, s, c]) => {
         const g = glow(c, s * 4);
@@ -359,25 +489,35 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       });
       root.add(plane);
       return (m, t, now) => {
-        const u = cycle(t, 14), hit = 0.22;
-        const run = u < hit ? 0 : Math.min(1, (u - hit) / 0.6);
+        const u = cycle(t, 22), hit = 0.3;
+        const run = u < hit ? 0 : Math.min(1, (u - hit) / 0.45);
         // the story: before the hit a full disc; then the ring runs out
-        const front = lerp(1, u < hit ? 0.5 : lerp(0.14, 1.05, Math.pow(run, 0.7)), m);
+        const front = u < hit ? 0.55 : lerp(0.5, 1.05, Math.pow(run, 0.8));
+        const way = (u - hit) / 0.26;
         set(stars, "uA", front);
-        const bright = lerp(1, u > 0.94 ? (1 - u) / 0.06 : smooth(u, 0, 0.04), m);
-        set(stars, "uB", bright);
+        const bright = u > 0.96 ? (1 - u) / 0.04 : smooth(u, 0, 0.04);
+        set(stars, "uB", bright * lerp(0.4, 1, smooth(run, 0, 0.3)));
+        const whole = 1 - smooth(run, 0, 0.3);
+        set(before, "uA", bright * whole);
+        before.visible = whole > 0.01;
+        before.scale.setScalar(1 + run * 0.6);
+        set(small, "uA", way < 0.3 ? 1 : Math.max(0.35, 1 - (way - 0.3)));
         set(dust, "uA", front);
-        set(dust, "uB", bright);
+        set(dust, "uB", bright * smooth(run, 0.05, 0.4));
+        set(stars, "uS", 1 - smooth(run, 0, 0.35));
         set(nebulae, "uA", front);
-        set(nebulae, "uB", bright * lerp(1, smooth(run, 0.15, 0.6), m));
+        set(nebulae, "uB", bright * smooth(run, 0.15, 0.6));
         set(bulge, "uA", 1);
         // the intruder: falls through the middle, and today has flown off
-        const fall = lerp(1, (u - hit) / 0.4, m);
-        shot.position.set(lerp(1.5, 0.1 + fall * 0.5, m), lerp(-0.55, fall * -0.25, m), lerp(0, fall * -1.3, m));
-        shot.visible = m > 0.5 ? fall < 1.2 : false;
-        set(flash, "uPower", m * Math.exp(-Math.pow((u - hit) * 16, 2)) * 1.3);
+        // it comes from the front above, goes through the middle and leaves behind
+        const k = Math.max(-1.15, way);
+        shot.position.set(way < 0 ? -k * 0.55 : Math.min(1.55, k * 1.1), way < 0 ? -k * 0.85 : -Math.min(0.55, k * 0.5), way < 0 ? -k * 0.5 : -Math.min(0.3, k));
+        shot.scale.setScalar(way < 0 ? 1.6 : 1);
+        shot.visible = way > -1.15;
+        set(flash, "uPower", Math.exp(-Math.pow((u - hit) * 24, 2)) * 1.3);
         plane.rotation.z = 0.3 + now * 0.02;
-        return m > 0.5 ? (u < 0.4 ? 2 : 3) : stepAt(Math.max(0, t) % 14, [7, 14]);
+        // told in order: the small one comes, hits, the ring runs out, and today's wheel with its pink clouds
+        return u < hit - 0.03 ? 2 : u < 0.55 ? 3 : u < 0.78 ? 0 : 1;
       };
     },
   });
@@ -393,6 +533,7 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       ["One planet, two suns", "Ein Planet, zwei Sonnen", "1つの惑星、2つの太陽", "Една планета, две слънца"],
       ["It circles both of them in 229 days", "Er umkreist beide in 229 Tagen", "229日で2つの星を回ります", "Обикаля и двете за 229 дни"],
       ["There, two suns set every evening", "Dort gehen abends zwei Sonnen unter", "そこでは毎夕2つの太陽が沈みます", "Там всяка вечер залязват две слънца"],
+      ["One after the other, then night", "Eine nach der anderen, dann wird es Nacht", "順に沈んで夜になります", "Една след друга, после пада нощ"],
     ],
     make(root) {
       const system = new THREE.Group();
@@ -406,68 +547,119 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       const world = new THREE.Group();
       const body = surface(ball(0.13), `vec3 q = normalize(vP); ${MU}
         vec3 warp = vec3(fbm(q * 5.0), fbm(q * 5.0 + 5.2), fbm(q * 5.0 + 9.1)) - 0.5;
-        float band = fbm(vec3(q.y * 9.0 + warp.y * 2.2, warp.x * 1.5, warp.z * 1.5));
-        float fine = noise(vec3(q.x * 9.0 + warp.x * 8.0, q.y * 46.0 + warp.y * 9.0, q.z * 9.0));
+        vec3 curl = vec3(fbm(q * 13.0 + warp * 5.0), fbm(q * 13.0 + warp * 5.0 + 3.1), fbm(q * 13.0 + warp * 5.0 + 7.7)) - 0.5;
+        warp += curl * 0.45;
+        float band = fbm(vec3(q.y * 8.0 + warp.y * 3.2 + curl.x * 1.2, warp.x * 2.0, warp.z * 2.0));
+        float fine = noise(vec3(q.x * 14.0 + warp.x * 14.0, q.y * 52.0 + warp.y * 16.0, q.z * 14.0 + curl.z * 9.0));
+        float tiny = noise(vec3(q * 90.0 + curl * 30.0)) * 0.6 + noise(vec3(q * 210.0 + warp * 40.0)) * 0.4 - 0.5;
         float spot = 1.0 - smoothstep(0.1, 0.24, length((q - normalize(vec3(0.5, -0.32, 0.8))) * vec3(0.75, 1.6, 0.75)) + warp.x * 0.12);
         vec3 sun = normalize((viewMatrix * vec4(-uFrom, 0.0)).xyz); float day = smoothstep(-0.2, 0.5, dot(normalize(vN), sun));
-        vec3 c = mix(vec3(0.24, 0.12, 0.1), vec3(0.72, 0.46, 0.28), smoothstep(0.32, 0.52, band));
-        c = mix(c, vec3(0.98, 0.87, 0.66), smoothstep(0.52, 0.7, band));
-        c = mix(c, vec3(0.45, 0.5, 0.62), smoothstep(0.55, 0.95, abs(q.y)));
-        c *= 0.82 + 0.36 * fine;
+        vec3 c = mix(vec3(0.2, 0.07, 0.07), vec3(0.66, 0.32, 0.16), smoothstep(0.34, 0.5, band));
+        c = mix(c, vec3(0.92, 0.7, 0.42), smoothstep(0.5, 0.6, band));
+        c = mix(c, vec3(1.0, 0.92, 0.76), smoothstep(0.62, 0.74, band + curl.y * 0.3));
+        c = mix(c, vec3(0.28, 0.36, 0.56), smoothstep(0.5, 0.92, abs(q.y) + curl.x * 0.2));
+        float oval = smoothstep(0.7, 0.8, noise(q * 7.5 + warp * 2.0 + 4.0)) * smoothstep(0.2, 0.45, abs(q.y));
+        c = mix(c, vec3(0.98, 0.94, 0.86), oval * 0.8);
+        c *= 0.7 + 0.6 * fine;
+        c *= 1.0 + tiny * 0.55 * uNear;
         c = mix(c, vec3(0.75, 0.25, 0.12) * (0.8 + 0.4 * fine), spot);
-        gl_FragColor = vec4(c * (0.1 + 1.1 * day) * (0.45 + 0.55 * mu) + vec3(0.9, 0.65, 0.45) * pow(1.0 - mu, 3.0) * day * 0.6, 1.0);`, { uFrom: { value: V(1, 0, 0) } });
+        gl_FragColor = vec4(c * (0.08 + 0.95 * day) * (0.35 + 0.65 * mu) + vec3(0.9, 0.55, 0.35) * pow(1.0 - mu, 3.0) * day * 0.55, 1.0);`, { uFrom: { value: V(1, 0, 0) }, uNear: { value: 0 } });
       world.add(body, rim(0.139, 0xffd0a0, 0.45));
       const track = (rad) => line(Array.from({ length: 129 }, (_, i) => V(Math.cos((i / 128) * TAU) * rad, 0, Math.sin((i / 128) * TAU) * rad)), 0x8a7ac0, 0.55);
-      system.add(orange, red, world, track(0.95));
-      // the second view: above the clouds of the planet, both suns sinking
-      const view = new THREE.Group();
-      const clouds = `
-        float h(vec3 q) {
-          vec3 w = vec3(fbm(q * vec3(5.0, 14.0, 5.0) + uTime * 0.012), fbm(q * vec3(5.0, 14.0, 5.0) + 7.0), 0.0) - 0.5;
-          return fbm(vec3(q.x * 9.0 + w.x * 3.0 + uTime * 0.02, q.y * 40.0 + w.y * 4.0, q.z * 9.0 + w.x * 2.0)) * 0.72 + noise(vec3(q.x * 60.0, q.y * 150.0, q.z * 60.0)) * 0.12 + fbm(q * 28.0 + w * 2.0) * 0.28;
-        }`;
-      const deck = surface(ball(3), `vec3 q = normalize(vP); ${MU}
-        float n = h(q), toSun = h(q + vec3(0.0, 0.006, -0.012)) - n;
-        float gx = q.x * 2.2; float glowing = exp(-gx * gx) * smoothstep(0.75, 1.0, q.y);
-        vec3 c = mix(vec3(0.035, 0.018, 0.05), vec3(0.34, 0.14, 0.12), smoothstep(0.36, 0.55, n));
-        c = mix(c, vec3(0.8, 0.45, 0.24), smoothstep(0.55, 0.72, n));
-        c = mix(c, vec3(1.0, 0.78, 0.5), smoothstep(0.72, 0.85, n));
-        float edge = clamp(-toSun * 11.0, 0.0, 1.0);
-        float shade = clamp(toSun * 9.0, 0.0, 0.7);
-        c = c * (1.0 - shade) * (0.5 + 0.8 * glowing) + vec3(1.0, 0.55, 0.22) * edge * (0.2 + 1.1 * glowing);
-        c = mix(c, vec3(0.85, 0.38, 0.28), pow(1.0 - mu, 3.0) * 0.75);
-        gl_FragColor = vec4(c * uA + vec3(1.0, 0.45, 0.2) * pow(1.0 - mu, 7.0) * uA, 1.0);`, {}, { transparent: false });
-      deck.material.fragmentShader = deck.material.fragmentShader.replace("void main()", clouds + " void main()");
-      // towers of cloud standing out of the deck towards the horizon, lit from behind, and thin haze between them
-      const towers = points(Math.round(2600 * HALF), 85, (i, r) => {
-        const k = Math.floor(i / 130), seed = mulberry(300 + k), cx = (seed() - 0.5) * 2.6, cz = -0.2 - seed() * 1.3, tall = 0.04 + seed() * 0.13;
-        const up = r(), wide = (0.09 + seed() * 0.07) * (1 - up * 0.65);
-        const x = cx + gauss(r) * wide * 0.6, z = cz + gauss(r) * 0.04;
-        return { p: [x, -3.05 + Math.sqrt(Math.max(0, 9 - x * x - (z + 0.3) * (z + 0.3))) + up * tall, z], c: up > 0.65 ? "#ff9a60" : "#6a2c34", s: 0.05 + r() * 0.05, a: [r(), r(), r(), r()] };
-      }, "p.x += sin(uTime * 0.2 + a.x * 6.0) * 0.012; alpha = uA * (0.07 + 0.09 * a.y);");
-      deck.position.set(0, -3.05, -0.3); // high enough to hide the field of the Kepler stars below the suns
-      const air = rim(3.09, 0xff8040, 0.55);
-      air.position.copy(deck.position);
-      const low = glow(0xffa040, 1.5, { rays: 0.45 }), small = glow(0xff4a24, 0.85, { rays: 0.3 });
-            view.add(deck, air, towers, low, small);
-      root.add(system, view);
+      const path = track(0.95);
+      system.add(orange, red, world, path);
+      // the sunset, seen from high in the air of the planet: a sea of cloud to the horizon, the sky turning from blue to fire,
+      // the big orange sun and the small red one going down one after the other
+      const evening = surface(new THREE.PlaneGeometry(16, 16), `
+        vec2 q = vP.xy;
+        float hor = -0.32;
+        vec2 s1 = vec2(-0.3, uOne), s2 = vec2(0.36, uTwo);
+        float low = 1.0 - smoothstep(-0.25, 0.75, uOne);
+        float night = smoothstep(-0.3, -0.75, uTwo);
+        float y = q.y - hor;
+        vec3 top = mix(vec3(0.07, 0.14, 0.36), vec3(0.03, 0.03, 0.13), low);
+        vec3 mid = mix(vec3(0.42, 0.44, 0.62), vec3(0.45, 0.16, 0.3), low);
+        vec3 band = mix(vec3(0.95, 0.72, 0.5), vec3(1.0, 0.36, 0.08), low);
+        vec3 col = mix(band, mid, smoothstep(0.02, 0.5, y));
+        col = mix(col, top, smoothstep(0.35, 1.5, y));
+        float d1 = length(q - s1), d2 = length(q - s2);
+        vec3 c1 = mix(vec3(1.0, 0.82, 0.5), vec3(1.0, 0.45, 0.12), low), c2 = vec3(1.0, 0.3, 0.14);
+        float g1 = smoothstep(-0.55, -0.15, uOne), g2 = smoothstep(-0.55, -0.15, uTwo);
+        col += c1 * (exp(-d1 * 3.6) * 0.4 + exp(-d1 * 13.0) * 0.25) * g1 + c2 * (exp(-d2 * 6.0) * 0.4 + exp(-d2 * 18.0) * 0.4) * g2;
+        // high thin streaks of cloud in front of the suns, lit from below
+        vec2 cp = vec2(q.x * 1.3 + uTime * 0.012, y * 11.0);
+        float streak = fbm(vec3(cp + (fbm(vec3(cp * 1.7, 2.0)) - 0.5) * 1.6, 1.0));
+        float thin = smoothstep(0.52, 0.72, streak) * smoothstep(0.02, 0.16, y) * (1.0 - smoothstep(0.5, 0.95, y));
+        // the discs, a little flattened near the horizon
+        vec2 f1 = (q - s1) * vec2(1.0, 1.0 + 0.22 * low), f2 = (q - s2) * vec2(1.0, 1.0 + 0.2 * low);
+        float disc1 = 1.0 - smoothstep(0.118, 0.126, length(f1)), disc2 = 1.0 - smoothstep(0.058, 0.064, length(f2));
+        col = mix(col, mix(vec3(1.0, 0.86, 0.52), vec3(1.0, 0.62, 0.2), low) * (1.0 - 0.22 * pow(length(f1) / 0.125, 4.0)), disc1);
+        col = mix(col, vec3(1.0, 0.42, 0.22) * (1.0 - 0.22 * pow(length(f2) / 0.063, 4.0)), disc2);
+        vec3 streakTone = mix(vec3(0.22, 0.14, 0.24), c1 * 1.05, exp(-d1 * 2.2) * 0.9);
+        col = mix(col, streakTone, thin * 0.75);
+        float stars = step(0.985, noise(vec3(q * 90.0, 7.0))) * smoothstep(0.35, 1.2, y) * (0.25 + 0.75 * night);
+        col += vec3(stars);
+        if (y < 0.0) {
+          // the sea of cloud below, soft and deep
+          float down = -y, f = 1.25;
+          float night_ = 1.0 - 0.6 * night;
+          vec3 shade = mix(vec3(0.2, 0.14, 0.3), vec3(0.14, 0.055, 0.15), low) * night_;
+          vec3 body = mix(vec3(0.62, 0.42, 0.5), vec3(0.52, 0.19, 0.22), low) * night_;
+          vec3 lit = mix(vec3(1.0, 0.86, 0.68), vec3(1.0, 0.54, 0.2), low) * night_;
+          vec3 haze = band * (0.78 - 0.35 * night);
+          vec3 sun = normalize(vec3(s1.x, max(s1.y - hor, 0.0), f));
+          vec3 ray = normalize(vec3(q.x, y, f));
+          vec3 sea = cloudSea(vec2(0.0, uTime * 0.07), normalize(vec2(q.x, f)), down / length(vec2(q.x, f)), uEye, sun, max(dot(ray, sun), 0.0) * g1,
+            shade, body, lit, haze, hash(vec3(gl_FragCoord.xy, 1.0)));
+          col = mix(haze, sea, smoothstep(0.0, 0.04, down));
+        }
+        col *= 1.0 - 0.4 * night * step(0.0, y);
+        col = mix(col, vec3(0.93, 0.74, 0.55) * (0.85 + 0.3 * fbm(vec3(q * 2.5 + vec2(0.0, uTime * 0.9), 3.0))), uVeil);
+        gl_FragColor = vec4(col, uA);`, { uOne: { value: 0.7 }, uTwo: { value: 0.5 }, uEye: { value: 1 }, uVeil: { value: 0 } }, { transparent: true, depthWrite: false, depthTest: false });
+      // the cloud itself (shared with the station one can land on)
+      evening.material.fragmentShader = evening.material.fragmentShader.replace("void main()", CLOUD_GLSL + " void main()");
+      evening.position.z = 0;
+      evening.renderOrder = 2;
+      root.add(system, evening);
+      // the story may switch to the evening at any moment: the flight down then takes its own unhurried time (7 s), not the quick change of views
+      let own = 0, landed = 0, lastNow = null;
       return (m, t, now) => {
+        // one round of 34 seconds: the two suns and their planet, then an evening on it
+        const c = Math.max(0, t) % 34;
+        const dt = lastNow === null ? 0 : Math.min(0.1, Math.max(0, now - lastNow));
+        lastNow = now;
+        own = Math.min(1, Math.max(0, own + (m > 0.01 ? dt / 7 : -dt / 2.5)));
+        landed = own > 0.6 ? landed + dt : 0;
+        // first the flight down to the planet (it comes to the middle and grows), then through its haze into the evening sky
+        const near = Math.max(smooth(own, 0, 0.62), smooth(c, 8.5, 14) * (1 - smooth(c, 31.2, 34)));
+        const sunset = Math.max(smooth(own, 0.5, 0.78), smooth(c, 12.8, 15) * (1 - smooth(c, 30.4, 32.4)));
+        const sink = Math.max(smooth(own, 0.55, 1), smooth(c, 13.4, 18.5) * (1 - smooth(c, 30.4, 32.4)));
+        set(evening, "uEye", lerp(3.4, 1.0, sink));
+        set(evening, "uVeil", sunset * (1 - smooth(sink, 0.0, 0.45)));
+        set(body, "uNear", near);
         const a = now * 1.1;
         orange.position.set(Math.cos(a) * 0.15, 0, Math.sin(a) * 0.11);
         red.position.set(-Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45);
         const b = now * 0.22 + 1.2;
         world.position.set(Math.cos(b) * 0.95, 0, Math.sin(b) * 0.95);
         body.material.uniforms.uFrom.value.copy(world.position).applyEuler(system.rotation);
-        body.rotation.y = now * 0.6;
-        system.visible = m < 0.5;
-        view.visible = m >= 0.5;
-        system.scale.setScalar(1 - smooth(m, 0, 0.5) * 0.4);
-        const down = cycle(t, 18);
-        low.position.set(-0.32 + down * 0.1, lerp(1.15, -0.3, down), -0.8);
-        small.position.set(0.38 + down * 0.1, lerp(0.82, -0.55, down), -0.8);
-        set(deck, "uA", smooth(m, 0.5, 1));
-        set(towers, "uA", smooth(m, 0.5, 1));
-        return m >= 0.5 ? 2 : stepAt(Math.max(0, t) % 14, [7, 14]);
+        body.rotation.y = now * 0.6 * (1 - near * 0.85);
+        const dive = near * near;
+        world.position.multiplyScalar(1 - near);
+        world.scale.setScalar(1 + dive * 14);
+        const away = Math.max(0, 1 - near * 2.2);
+        orange.scale.setScalar(0.2 * away);
+        red.scale.setScalar(0.12 * away);
+        orange.visible = red.visible = away > 0;
+        path.material.opacity = 0.55 * away;
+        system.visible = sunset < 0.99;
+        system.rotation.x = 0.42 * (1 - near);
+        evening.visible = sunset > 0.01;
+        set(evening, "uA", sunset);
+        const down = m > 0.01 ? Math.min(1, Math.max(0, landed - 2) / 16) : Math.min(1, Math.max(0, c - 15.5) / 15.5);
+        set(evening, "uOne", lerp(0.55, -0.72, down));
+        set(evening, "uTwo", lerp(0.78, -0.62, down));
+        return sunset > 0.5 ? (down < 0.55 ? 2 : 3) : stepAt(c, [6, 12, 34]);
       };
     },
   });
@@ -480,7 +672,7 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     label: { name: ["55 Cancri e", "55 Cancri e", "かに座55番星e", "55 Cancri e"], ly: 41 },
     place: far(133.15, 28.33, 41), angle: [18, 22],
     make(root) {
-      const sun = kit.sunBall({ hot: 0xfff6d8, mid: 0xffc040, cool: 0xd06808, cells: 9, spots: 0 });
+      const sun = kit.sunBall({ hot: 0xfff2d0, mid: 0xffb84a, cool: 0xa83c04, cells: 9, loops: 9, photo: true });
       sun.scale.setScalar(1.5);
       sun.position.set(-2.1, 0.6, -2.2);
       const shine = glow(0xffb040, 6.5, { rays: 0.25, power: 0.8 });
@@ -591,7 +783,7 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
     legend: [["#5fe0ff", "aurora: far bigger than the Earth", "Polarlicht: viel größer als die Erde", "オーロラ:地球よりずっと大きい", "сияние: много по-голямо от Земята"], ["#ffd766", "a moon and its line to the pole", "ein Mond und seine Spur zum Pol", "衛星と極へ続く流れ", "луна и следата ѝ до полюса"]],
     place: bodyPlace("Jupiter"), angle: [12.5, 17],
     captions: [
-      ["Io: its volcanoes feed the aurora", "Io: Ihre Vulkane füttern das Polarlicht", "イオ:火山がオーロラの源", "Йо: вулканите ѝ захранват сиянието"],
+      ["Four moons; Io feeds the aurora with its volcanoes", "Vier Monde: Io füttert mit Vulkanen das Polarlicht", "イオ:火山がオーロラの源", "Йо: вулканите ѝ захранват сиянието"],
       ["Europa leaves a spot of light too", "Europa hinterlässt auch einen Lichtfleck", "エウロパも光の点を残します", "Европа също оставя светло петно"],
       ["Ganymede, the largest moon", "Ganymed, der größte Mond", "最大の衛星ガニメデ", "Ганимед, най-голямата луна"],
       ["Callisto: its spot is very faint", "Kallisto: Ihr Fleck ist ganz schwach", "カリストの点はとてもかすかです", "Калисто: петното ѝ е съвсем слабо"],
@@ -623,33 +815,51 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         stream.material.vertexShader = "uniform vec3 uFrom, uMid, uTo;\n" + stream.material.vertexShader;
         const spot = glow(color, 0.34 * (0.5 + strength), { power: 1.6 * strength, rays: 0.3 });
         spot.position.copy(foot).multiplyScalar(1.04);
+        // the same field line goes on to the south pole: the stream and the spot, mirrored
+        const south = new THREE.Group();
+        south.scale.y = -1;
+        const lower = new THREE.Points(stream.geometry, stream.material);
+        lower.frustumCulled = false;
+        const under = glow(color, 0.34 * (0.5 + strength), { power: 1.6 * strength, rays: 0.3 });
+        under.position.set(spot.position.x, -spot.position.y, spot.position.z);
+        south.add(lower, line(curve.getPoints(60), color, 0.3));
+        g.add(south, under);
         const track = line(Array.from({ length: 129 }, (_, i) => V(Math.cos((i / 128) * TAU) * dist, 0, Math.sin((i / 128) * TAU) * dist)), color, 0.22);
         g.add(ball0, path, stream, spot, track);
-        return { g, ball0, path, stream, spot, track, dist, strength };
+        return { g, ball0, path, stream, spot, under, track, dist, strength, color };
       });
       world.add(body, rim(0.835, 0xffd8b0, 0.35), caps, ...moons.map((x) => x.g));
       root.add(world);
+      const names = [["Io", "Io", "イオ", "Йо"], ["Europa", "Europa", "エウロパ", "Европа"], ["Ganymede", "Ganymed", "ガニメデ", "Ганимед"], ["Callisto", "Kallisto", "カリスト", "Калисто"]].map((words, i) => {
+        const sprite = tag(words, moons[i].color, 0.1);
+        world.add(sprite);
+        return sprite;
+      });
+      const at = V(0, 0, 0);
       return (m, t, now) => {
         const c = Math.max(0, t) % 24;
-        const which = Math.floor(c / 6), part = (c % 6) / 6;
-        const fade = smooth(part, 0, 0.12) * (1 - smooth(part, 0.9, 1));
+        const which = Math.floor(c / 6);
         moons.forEach((x, i) => {
-          x.g.visible = i === which;
-          if (i !== which) return;
-          // the moon comes round the front of the planet while it is shown
-          x.g.rotation.y = -1.35 + part * 0.75 + i * 0.05;
-          x.g.rotation.y *= 1;
+          const bright = i === which ? 1 : 0.45;
+          // the real order of their speeds: Io 1.8 days, Europa 3.6, Ganymede 7.2, Callisto 16.7
+          const turn = -1.3 + i * 1.55 + t * 0.42 * (1.77 / [1.77, 3.55, 7.15, 16.69][i]);
+          x.g.rotation.y = turn;
           x.ball0.position.set(x.dist, 0, 0);
+          x.ball0.scale.setScalar(isMobile ? 0.95 : 0.8);
           x.ball0.rotation.y = now * 0.2;
-          set(x.stream, "uA", fade);
-          set(x.spot, "uPower", 1.6 * x.strength * fade * (0.8 + 0.3 * Math.sin(now * 5)));
-          x.path.material.opacity = 0.55 * fade * x.strength;
-          x.track.material.opacity = 0.25 * fade;
+          set(x.stream, "uA", bright);
+          set(x.spot, "uPower", 1.6 * x.strength * bright * (0.8 + 0.3 * Math.sin(now * 5 + i)));
+          set(x.under, "uPower", 1.3 * x.strength * bright * (0.8 + 0.3 * Math.sin(now * 5 + i + 1)));
+          x.path.material.opacity = 0.65 * bright * x.strength;
+          x.track.material.opacity = 0.14 + 0.2 * (i === which);
+          at.set(x.dist, 0, 0).applyAxisAngle(V(0, 1, 0), turn);
+          names[i].position.copy(at).add(V(0, -0.17, 0.05));
+          names[i].material.opacity = i === which ? 1 : 0.55;
         });
         body.rotation.y = now * 0.09;
         caps.children.forEach((cap) => cap.children.forEach((crown) => lit(crown, smooth(t, 0.2, 3))));
         world.rotation.set(lerp(0.48, 1.0, m), 0, lerp(-0.12, 0, m));
-        world.scale.setScalar(lerp(1, 1.12, m));
+        world.scale.setScalar(lerp(0.96, 1.08, m) * (isMobile ? 0.57 : 1));
         return which;
       };
     },
@@ -687,6 +897,38 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
           float wob = 0.04 * sin(uTime * 3.0 + a.y * 30.0);
           p = sunAt + p * (0.6 + go * ${length.toFixed(3)}) + vec3(wob, -wob, wob);
           alpha = on * (1.0 - smoothstep(0.95, 1.25, go)) * (0.18 + 0.32 * a.z); sz = 0.015 + 0.028 * a.w * clamp(go + 0.3, 0.0, 1.0);`);
+      // its front: a swelling shell of fine threads, brightest where one looks along it
+      const turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir);
+      const front = surface(new THREE.SphereGeometry(1, 96, 64, 0, TAU, 0, 1.0), `
+        vec3 d = normalize(vP);
+        vec3 flow = vec3(0.0, -uTime * 0.35, 0.0);
+        vec3 warp = vec3(fbm(d * 3.0 + flow), fbm(d * 3.0 + 5.2), fbm(d * 3.0 + 9.1)) - 0.5;
+        float n = fbm(d * 7.0 + warp * 3.5 + flow);
+        float thread = pow(clamp(1.0 - abs(fbm(d * 13.0 + warp * 6.0 + flow) - 0.5) * 7.0, 0.0, 1.0), 3.0);
+        float mu = min(abs(dot(normalize(vN), normalize(vV))), 1.0);
+        float edge = pow(1.0 - mu, 1.3);
+        float rimFade = smoothstep(0.54, 0.95, d.y);
+        vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.78, 0.42), n);
+        gl_FragColor = vec4(c * (edge * (0.5 + 1.4 * n) + thread * 0.75 + pow(n, 4.0) * 0.6) * rimFade * uA * 1.1, 1.0);`, {}, SHELL, "p *= 1.0 + 0.28 * (fbm(position * 4.0 + vec3(0.0, uTime * 0.3, 0.0)) - 0.5);");
+      front.quaternion.copy(turn);
+      front.position.copy(sunAt);
+      storm.add(front);
+      const rope = mulberry(99);
+      const ropes = Array.from({ length: 9 }, (_, k) => {
+        const twist = (k / 9) * TAU, path = Array.from({ length: 80 }, (_, j) => {
+          const u = j / 79, up = Math.sin(Math.PI * u), side = (u - 0.5) * 1.15;
+          const wind = u * 17 + twist;
+          return V(side * (0.45 + 0.55 * up) + Math.cos(wind) * 0.075 * up, 0.55 + 0.34 * up + Math.sin(wind) * 0.075 * up, Math.sin(wind * 0.6 + twist) * 0.11 * up + (rope() - 0.5) * 0.02);
+        });
+        const tube = surface(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 160, 0.006 + rope() * 0.012, 6), "float n = fbm(vec3(vUv.x * 14.0 - uTime * 2.2, vUv.y * 3.0, uB)); float ends = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x); gl_FragColor = vec4(mix(vec3(1.0, 0.2, 0.03), vec3(1.0, 0.85, 0.5), n * n) * (0.2 + 2.4 * n * n) * (0.35 + 0.65 * ends) * uA, 1.0);", {}, SHELL);
+        set(tube, "uB", k * 1.7);
+        const g = new THREE.Group();
+        g.quaternion.copy(turn);
+        g.position.copy(sunAt);
+        g.add(tube);
+        storm.add(g);
+        return { g, tube };
+      });
       const home = new THREE.Group();
       home.position.copy(earthAt);
       const tilted = new THREE.Group();
@@ -722,6 +964,15 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         const hit = smooth(go, 0.82, 1.0) * (1 - smooth(u, 0.85, 1));
         set(flash, "uPower", (1 - m) * Math.exp(-Math.pow((u - 0.08) * 18, 2)) * 1.3);
         set(cloud, "uA", lerp(go, ((now * 0.25) % 1) * 1.25, m));
+        const out = Math.max(0, go), gone = smooth(go, 0.02, 0.14) * (1 - smooth(go, 0.9, 1.25)) * (m < 0.5 ? 1 : 0);
+        front.scale.setScalar(0.66 + out * length * 0.86);
+        set(front, "uA", gone);
+        front.visible = gone > 0.01;
+        for (const { g, tube } of ropes) {
+          g.visible = gone > 0.01;
+          g.scale.setScalar(0.62 + out * length * 0.72);
+          set(tube, "uA", gone * (1 - smooth(go, 0.5, 1.1) * 0.6));
+        }
         const shine = lerp(0.12 + hit * 1.2, 1.15, m);
         crowns.forEach((g) => g.children.forEach((crown, i) => lit(crown, i ? shine * lerp(hit * 0.7, 0.9, m) : shine)));
         // the second view: the Earth alone and near, the aurora reaching far south
@@ -750,38 +1001,72 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       ["18 mirrors with a breath of gold, 6.5 m", "18 hauchdünn vergoldete Spiegel, 6,5 m", "金を薄く塗った18枚の鏡、直径6.5 m", "18 огледала с тънък слой злато, 6,5 м"],
       ["Power, radio and engines: on the warm side", "Strom, Funk und Antrieb: auf der warmen Seite", "電力・通信・推進は暖かい側に", "Ток, радио и двигатели: от топлата страна"],
       ["Five layers of foil, as big as a tennis court", "Fünf Folien, so groß wie ein Tennisplatz", "テニスコート大の5層の膜", "Пет слоя фолио, колкото тенис корт"],
+      ["Too wide for the rocket: launched folded", "Zu breit für die Rakete: gefaltet gestartet", "ロケットに入らず、畳んで打ち上げ", "Твърде широк за ракетата: изстрелян сгънат"],
+      ["Unfolded in space: the shield first, then the mirrors", "Im All entfaltet: erst der Schild, dann die Spiegel", "宇宙で展開:先に日よけ、次に鏡", "Разгънат в космоса: първо щитът, после огледалата"],
+      ["It gathers light from the front, away from the Sun", "Es sammelt Licht von vorn, weg von der Sonne", "太陽と反対側の正面から光を集めます", "Събира светлина отпред, далеч от Слънцето"],
+      ["Sun and Earth stay below the shield", "Sonne und Erde bleiben unter dem Schild", "太陽と地球は日よけの下側です", "Слънцето и Земята остават под щита"],
     ],
     make(root) {
       const craft = new THREE.Group();
-      // gold as a metal: it mirrors its surroundings (a dark sky, the bright Sun, soft light from the foil below), tinted yellow
-      const gold = `vec3 n = normalize(vN), v = normalize(vV);
-        n = normalize(n + 0.014 * (vec3(noise(vP * 55.0), noise(vP * 55.0 + 9.0), noise(vP * 55.0 + 17.0)) - 0.5));
-        vec3 r = reflect(-v, n);
-        float mu = clamp(dot(n, v), 0.0, 1.0);
-        vec3 env = mix(vec3(0.12, 0.09, 0.1), vec3(0.45, 0.5, 0.62), smoothstep(-0.5, 0.8, r.y));
-        env += vec3(0.75, 0.55, 0.75) * smoothstep(0.1, -0.7, r.y) * 0.7;
-        env += vec3(1.3, 1.2, 1.0) * smoothstep(0.82, 0.97, dot(r, normalize(vec3(0.45, 0.55, 0.7))));
-        env += vec3(0.7, 0.75, 0.9) * smoothstep(0.75, 0.99, dot(r, normalize(vec3(-0.75, 0.15, 0.65))));
-        env += vec3(0.5) * smoothstep(0.5, 0.75, fbm(r * 4.0 + 2.0)) * smoothstep(-0.2, 0.6, r.y);
-        float sw = (vP.x + vP.y * 0.6 + uB - mod(uTime * 0.45, 5.0) + 2.5) * 6.0; float sweep = exp(-sw * sw);
-        vec3 f0 = vec3(1.0, 0.72, 0.27);
-        vec3 c = f0 * env * 0.95 + f0 * 0.16 + vec3(1.0, 0.92, 0.7) * sweep * 0.22 + vec3(1.0, 0.85, 0.55) * pow(1.0 - mu, 4.0) * 0.5;
-        gl_FragColor = vec4(c, 1.0);`;
-      // the gold blankets that wrap the machines: crumpled foil
-      const foil = `vec3 n = normalize(vN), v = normalize(vV); float mu = clamp(abs(dot(n, v)), 0.0, 1.0);
-        float crease = noise(vP * 38.0) * 0.6 + noise(vP * 90.0) * 0.4;
-        float shine = pow(clamp(noise(vP * 24.0 + reflect(-v, n) * 2.0), 0.0, 1.0), 4.0);
-        gl_FragColor = vec4(vec3(0.75, 0.5, 0.16) * (0.25 + 0.75 * crease) * (0.5 + 0.6 * mu) + vec3(1.0, 0.85, 0.5) * shine * 1.3, 1.0);`;
+      // real materials: polished gold, crinkled gold blankets, silvery-violet foil, black carbon
+      const fineBumps = bumps(5, 40, false), creases = bumps(6, 7, true);
+      const goldMirror = real(0xffc560, 1, 0.3, { bump: fineBumps, strength: 0.05, glowing: 0.26 });
+      const goldFoil = real(0xd9a441, 1, 0.34, { bump: creases, strength: 0.7, repeat: 1.5 });
+      const carbon = real(0x1c1d22, 0.4, 0.5, { bump: fineBumps, strength: 0.4, repeat: 3 });
+      const alu = real(0xb4bac6, 1, 0.3);
+      const white = real(0xdcdad4, 0.15, 0.45, { bump: fineBumps, strength: 0.15, coat: 0.3 });
       // 18 hexagons in two rings round the empty middle
       const size = 0.165, mirrors = new THREE.Group(), wings = [new THREE.Group(), new THREE.Group()];
-      const hex = new THREE.CylinderGeometry(size * 0.965, size * 0.965, 0.03, 6).rotateX(Math.PI / 2);
+      // one segment: a shallow dish with flat top and bottom and a narrow bevelled rim, so that each one catches its own light
+      const corner = (k, radius) => [Math.cos((k / 6) * TAU) * radius, Math.sin((k / 6) * TAU) * radius];
+      const hollow = 0.8, face = size * 0.9, outer = size * 0.975, STEPS = 6;
+      const spots = [], tilts = [];
+      const put = (x, y, z, n) => {
+        spots.push(x, y, z);
+        tilts.push(n.x, n.y, n.z);
+      };
+      for (let k = 0; k < 6; k++) {
+        const a = corner(k, face), b = corner(k + 1, face), c = corner(k, outer), d = corner(k + 1, outer);
+        const at = (i, j) => {
+          const x = (a[0] * i + b[0] * j) / STEPS, y = (a[1] * i + b[1] * j) / STEPS;
+          put(x, y, hollow * (x * x + y * y), V(-2 * hollow * x, -2 * hollow * y, 1).normalize());
+        };
+        for (let i = 0; i < STEPS; i++)
+          for (let j = 0; i + j < STEPS; j++) {
+            at(i, j); at(i + 1, j); at(i, j + 1);
+            if (i + j < STEPS - 1) { at(i + 1, j); at(i + 1, j + 1); at(i, j + 1); }
+          }
+        const out = corner(k + 0.5, 1), slope = V(out[0], out[1], 0.9).normalize(), high = hollow * face * face, low = high - 0.022;
+        for (const [q, z] of [[a, high], [c, low], [b, high], [b, high], [c, low], [d, low]]) put(q[0], q[1], z, slope);
+      }
+      const hex = new THREE.BufferGeometry();
+      hex.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3));
+      hex.setAttribute("normal", new THREE.Float32BufferAttribute(tilts, 3));
+      hex.setAttribute("uv", new THREE.Float32BufferAttribute(spots.flatMap((v, i) => (i % 3 === 0 ? [v / size, spots[i + 1] / size] : [])), 2));
+      const rear = new THREE.CylinderGeometry(outer, outer, 0.02, 6).rotateY(Math.PI / 6).rotateX(Math.PI / 2);
+      const goldSegment = real(0xffffff, 1, 0.24, { bump: fineBumps, strength: 0.05 });
+      goldSegment.vertexColors = true;
+      goldSegment.emissive = new THREE.Color(0x4a2c06);
+      const deep = new THREE.Color(0xb06a14), bright = new THREE.Color(0xfff0a8), mixed = new THREE.Color();
+      // the sheen runs across the whole mirror, from the upper left to the lower right
+      const sheen = (x, y) => {
+        const own = hex.clone(), colors = [];
+        for (let i = 0; i < spots.length; i += 3) {
+          const t = 0.5 + ((y + spots[i + 1]) * 0.8 - (x + spots[i]) * 0.6) * 0.95;
+          mixed.copy(deep).lerp(bright, Math.min(1, Math.max(0, t)));
+          colors.push(mixed.r, mixed.g, mixed.b);
+        }
+        own.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        return own;
+      };
       for (let q = -2; q <= 2; q++) {
         for (let r = -2; r <= 2; r++) {
           if (Math.abs(q + r) > 2 || (!q && !r)) continue;
           const x = size * 1.5 * q, y = size * Math.sqrt(3) * (r + q / 2);
-          const seg = surface(hex, gold, {}, { transparent: false });
-          set(seg, "uB", x * 0.9 + y * 0.5);
-          seg.add(new THREE.LineSegments(new THREE.EdgesGeometry(hex, 30), new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.55 })));
+          const seg = new THREE.Mesh(sheen(x, y), goldSegment);
+          const behind = new THREE.Mesh(rear, carbon);
+          behind.position.z = -0.014;
+          seg.add(behind);
           seg.position.set(x, y, (x * x + y * y) * 0.16);
           seg.rotation.set(-y * 0.55, x * 0.55, 0);
           const wing = Math.abs(q) === 2 ? wings[q > 0 ? 1 : 0] : null;
@@ -799,15 +1084,15 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         wings[i] = hinge;
       });
       mirrors.position.y = 0.3;
-      const dark = new THREE.MeshBasicMaterial({ color: 0x24242c });
+      const dark = carbon;
       const rod = (a, b, radius = 0.009) => {
-        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, a.distanceTo(b), 6), new THREE.MeshBasicMaterial({ color: 0x55555f }));
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, a.distanceTo(b), 10), carbon);
         mesh.position.copy(a).lerp(b, 0.5);
         mesh.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
         return mesh;
       };
       const tip = V(0, 0.3, 0.95);
-      const second = surface(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 24).rotateX(Math.PI / 2), gold, {}, { transparent: false });
+      const second = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 48).rotateX(Math.PI / 2), goldMirror);
       second.position.copy(tip);
       craft.add(mirrors, second, rod(V(0, 1.0, 0.1), tip), rod(V(-0.42, -0.12, 0.05), tip), rod(V(0.42, -0.12, 0.05), tip));
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.2), dark);
@@ -819,16 +1104,8 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         .forEach(([x, y], i) => kite[i ? "lineTo" : "moveTo"](x, y * 0.82));
       const shield = [0, 1, 2, 3, 4].map((i) => {
         const geo = new THREE.ShapeGeometry(kite).rotateX(-Math.PI / 2);
-        const layer = surface(geo, `vec3 n = normalize(vN), v = normalize(vV); float mu = min(abs(dot(n, v)), 1.0);
-          vec2 q = vec2(vP.x, vP.z) * 7.0 + uLayer * 3.0;
-          float crease = 1.0 - abs(noise(vec3(q.x * 1.6 + q.y, q.y * 0.45, uLayer)) - 0.5) * 2.0;
-          float facet = noise(vec3(q * 0.9, uLayer + 4.0));
-          float seam = smoothstep(0.985, 1.0, cos(vP.x * 16.0)) + smoothstep(0.985, 1.0, cos(vP.z * 13.0));
-          vec3 c = mix(vec3(0.16, 0.1, 0.24), vec3(0.72, 0.56, 0.78), smoothstep(0.25, 0.75, facet)) + vec3(1.0, 0.9, 0.95) * pow(crease, 9.0) * 0.5 + vec3(0.9, 0.75, 1.0) * seam * 0.3;
-          float sheen = exp(-pow((vP.x * 0.7 + vP.z - 0.3 + 0.25 * sin(uTime * 0.4)) * 2.2, 2.0));
-          c = (c + vec3(0.85, 0.7, 0.9) * sheen * 0.35) * (0.55 + 0.45 * mu) * (1.0 - uLayer * 0.08);
-          gl_FragColor = vec4(c, 1.0);`, { uLayer: { value: i } }, { side: THREE.DoubleSide });
-        layer.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(kite.getPoints().map((p) => V(p.x, 0, -p.y))), new THREE.LineBasicMaterial({ color: 0xffd8ff })));
+        const layer = new THREE.Mesh(geo, real(i === 4 ? 0xe4d8ee : 0xb9a2d0, 0.92, 0.3, { bump: creases, strength: 0.28, repeat: 0.9 }));
+        layer.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(kite.getPoints().map((p) => V(p.x, 0, -p.y))), new THREE.LineBasicMaterial({ color: 0x8a7aa0 })));
         layer.position.y = -0.52 - i * 0.075;
         craft.add(layer);
         return layer;
@@ -840,12 +1117,12 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       nodes.forEach((p, i) => nodes.forEach((q, j) => j > i && p.distanceTo(q) < size * 1.9 && truss.push(p, q, p, p.clone().add(V(0, 0, -0.1)), p.clone().add(V(0, 0, -0.1)), q.clone().add(V(0, 0, -0.1)))));
       craft.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(truss), new THREE.LineBasicMaterial({ color: 0x6a6a78 })));
       // the black snout in the middle of the mirror: the third and fourth mirrors sit inside
-      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.26, 4).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x17171c }));
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.26, 4).rotateX(Math.PI / 2), carbon);
       snout.position.set(0, 0.3, 0.1);
       snout.add(new THREE.LineSegments(new THREE.EdgesGeometry(snout.geometry), new THREE.LineBasicMaterial({ color: 0x77778a })));
       craft.add(snout);
       // the rim round the small mirror
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, 8, 32), new THREE.MeshBasicMaterial({ color: 0x1b1b22 }));
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.012, 12, 48), carbon);
       collar.position.copy(tip);
       craft.add(collar);
       // the two long beams that carry the folded shield, fore and aft, the two booms that pull it out to the sides, and the flap at the back
@@ -853,49 +1130,95 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         craft.add(rod(V(0, -0.52, 0.02), V(0, -0.56, s * 0.8), 0.022), rod(V(0, -0.66, 0), V(s * 1.23, -0.64, 0), 0.012));
         for (const x of [-0.5, 0.5]) craft.add(rod(V(0, -0.86, s * 0.1), V(x, -0.82, s * 0.5), 0.004));
       }
-      const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22).rotateX(-Math.PI / 2.4), new THREE.MeshBasicMaterial({ color: 0x9a86b0, side: THREE.DoubleSide }));
+      const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22).rotateX(-Math.PI / 2.4), real(0xb9a2d0, 0.9, 0.32));
       flap.position.set(0, -0.8, -0.94);
       craft.add(flap);
       // under the shield, on the side of the Sun: the machine box in gold foil, solar cells, radio dish, small engines and star cameras
-      const bus = surface(new THREE.BoxGeometry(0.4, 0.2, 0.36), foil, {}, { transparent: false });
+      const bus = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.36), goldFoil);
       bus.position.y = -0.96;
       bus.add(new THREE.LineSegments(new THREE.EdgesGeometry(bus.geometry), new THREE.LineBasicMaterial({ color: 0x4a3410 })));
-      const cells = surface(new THREE.BoxGeometry(0.3, 0.012, 0.9), `vec2 g = vec2(vP.x, vP.z) * vec2(30.0, 22.0); float line = max(step(0.92, fract(g.x)), step(0.92, fract(g.y)));
-        float frame = step(0.93, fract(vP.z * 5.6 + 0.5)); float mu = abs(dot(normalize(vN), normalize(vV)));
-        vec3 c = mix(vec3(0.015, 0.03, 0.14), vec3(0.1, 0.22, 0.6), pow(1.0 - mu, 2.0) + noise(vec3(floor(g), 1.0)) * 0.25);
-        gl_FragColor = vec4(mix(c + line * 0.22, vec3(0.62, 0.62, 0.68), frame), 1.0);`, {}, { transparent: false });
+      const grid = document.createElement("canvas");
+      grid.width = 128;
+      grid.height = 384;
+      const pen = grid.getContext("2d");
+      pen.fillStyle = "#c8ccd4";
+      pen.fillRect(0, 0, 128, 384);
+      for (let y = 0; y < 16; y++)
+        for (let x = 0; x < 5; x++) {
+          pen.fillStyle = `rgb(${14 + ((x * 7 + y * 3) % 5) * 3}, ${28 + ((x + y * 5) % 7) * 4}, ${92 + ((x * 3 + y) % 6) * 9})`;
+          pen.fillRect(x * 25 + 3, y * 24 + 2, 23, 22);
+        }
+      const panelMap = new THREE.CanvasTexture(grid);
+      panelMap.colorSpace = THREE.SRGBColorSpace;
+      panelMap.anisotropy = 8;
+      const cells = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.9), real(0xffffff, 0.45, 0.22, { map: panelMap, coat: 1 }));
       cells.position.set(0, -1.14, -0.62);
       cells.rotation.x = -0.45;
-      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 12, 0, TAU, 0, 0.75), new THREE.MeshBasicMaterial({ color: 0xb9bcc6, side: THREE.DoubleSide }));
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.17, 48, 16, 0, TAU, 0, 0.75), white);
       dish.position.set(0, -1.34, 0.18);
       dish.add(new THREE.LineSegments(new THREE.EdgesGeometry(dish.geometry, 8), new THREE.LineBasicMaterial({ color: 0x55586a })));
       craft.add(bus, cells, dish, rod(V(0, -1.06, 0.1), V(0, -1.17, 0.18), 0.012), rod(V(0, -1.17, 0.18), V(0, -1.27, 0.18), 0.006));
       for (const [x, z] of [[0.21, 0.19], [-0.21, 0.19], [0.21, -0.19], [-0.21, -0.19]]) {
-        const jet = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x8a8d99, side: THREE.DoubleSide }));
+        const jet = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 10, 1, true), alu);
         jet.position.set(x, -1.06, z);
-        const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.08, 12), new THREE.MeshBasicMaterial({ color: 0x202028 }));
+        const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.08, 12), carbon);
         eye.position.set(x * 0.55, -1.08, z * 1.05);
         eye.rotation.x = z > 0 ? 0.9 : -0.9;
         craft.add(jet, eye);
       }
       craft.position.y = 0.05;
+      // which way it looks: starlight comes in from the front, the mirror throws it to the small mirror and back into the middle;
+      // sunlight comes from below and ends at the shield
+      const starlight = points(Math.round(2600 * HALF), 117, (i, r) => {
+        const a = r() * TAU, rad = Math.sqrt(r()) * 0.34;
+        return { p: [0, 0, 0], c: r() < 0.6 ? "#bfe0ff" : "#ffffff", s: 0.022, a: [r(), Math.cos(a) * rad, Math.sin(a) * rad, r()] };
+      }, `float u = fract(a.x + uTime * 0.22);
+         vec3 from = vec3(a.y, 0.3 + a.z, 2.3), hit = vec3(a.y, 0.3 + a.z, 0.03), small = vec3(a.y * 0.15, 0.3 + a.z * 0.15, 0.93), in_ = vec3(0.0, 0.3, 0.2);
+         p = u < 0.55 ? mix(from, hit, u / 0.55) : u < 0.83 ? mix(hit, small, (u - 0.55) / 0.28) : mix(small, in_, (u - 0.83) / 0.17);
+         alpha = uA * smoothstep(0.0, 0.08, u); sz = 0.016 + 0.014 * a.w;`);
+      const sunlight = points(Math.round(1600 * HALF), 118, (i, r) => ({ p: [0, 0, 0], c: r() < 0.6 ? "#ffb040" : "#ffe080", s: 0.024, a: [r(), r() - 0.5, r() * 2 - 1, r()] }),
+        `float u = fract(a.x + uTime * 0.3); p = vec3(a.y * 0.6, mix(-2.0, -0.87, u), a.z * 0.75); alpha = uA * sin(u * 3.14159); sz = 0.018 + 0.016 * a.w;`);
+      const starWords = tag(["light of far stars", "Licht ferner Sterne", "遠い星の光", "светлина от далечни звезди"], "#cfe4ff", isMobile ? 0.19 : 0.13);
+      const sunWords = tag(["Sun and Earth", "Sonne und Erde", "太陽と地球", "Слънце и Земя"], "#ffc860", isMobile ? 0.19 : 0.13);
+      const shieldWords = tag(["shield", "Schild", "日よけ", "щит"], "#e4d8ee", isMobile ? 0.17 : 0.11);
+      starWords.position.set(0, 0.95, 1.25);
+      sunWords.position.set(0, -1.75, 0.2);
+      shieldWords.position.set(0, -0.38, -0.95);
+      craft.add(starlight, sunlight, starWords, sunWords, shieldWords);
       const shine = glow(0xffc060, 1.7, { power: 0.08 });
       shine.position.y = 0.3;
       root.add(shine, craft);
       return (m, t, now) => {
-        // one tour of 26 seconds: all of it, close to the mirror, from below to the machines, along the shield. Second view: folding.
-        const open = lerp(1, smooth(0.5 - 0.5 * Math.cos(now * 0.55), 0.15, 0.85), m);
-        wings.forEach((w, i) => (w.rotation.y = (i ? 1 : -1) * (1 - open) * 1.75));
-        shield.forEach((layer, i) => (layer.scale.set(lerp(0.35, 1, open), 1, 1), (layer.position.y = -0.52 - i * lerp(0.016, 0.075, open))));
-        const c = Math.max(0, t) % 26;
+        // one round of 45 seconds: it unfolds, then the tour (all of it, close to the mirror, from below, along the shield), then from the
+        // side which way it looks. Second view: folding.
+        const round = Math.max(0, t) % 45;
+        const cycleOpen = smooth(0.5 - 0.5 * Math.cos(now * 0.55), 0.15, 0.85);
+        const booms = lerp(smooth(round, 1.5, 3.8), cycleOpen, m), sheets = lerp(smooth(round, 3.5, 5.5), cycleOpen, m), wide = lerp(smooth(round, 5.8, 8.4), cycleOpen, m);
+        wings.forEach((w, i) => (w.rotation.y = (i ? 1 : -1) * (1 - wide) * 1.75));
+        shield.forEach((layer, i) => (layer.scale.set(lerp(0.35, 1, booms), 1, 1), (layer.position.y = -0.52 - i * lerp(0.016, 0.075, sheets))));
+        const look = (1 - m) * smooth(round, 34.5, 37) * (1 - smooth(round, 43.5, 45));
+        const c = Math.min(26, Math.max(0, round - 9));
         const to = (from, till) => smooth(c, from, from + 2.5) * (1 - smooth(c, till, till + 2.5));
         const mirror = (1 - m) * to(5, 10.5), under = (1 - m) * to(12, 17), side = (1 - m) * to(18.5, 23);
-        const scale = 1 + 0.85 * mirror + 0.45 * under + 0.2 * side;
+        const scale = lerp(1 + 0.85 * mirror + 0.45 * under + 0.2 * side, isMobile ? 0.72 : 0.85, look);
         craft.scale.setScalar(scale);
         craft.position.set(0, 0.05 - 0.3 * scale * mirror + 0.75 * under + 0.45 * side, 0);
         craft.rotation.set(0.12 - 0.7 * under + 0.2 * side, -0.45 + 0.55 * Math.sin(now * 0.22) * (1 - mirror * 0.7) + 1.1 * under * 0.6 - 0.7 * side, 0);
-        shine.visible = mirror < 0.3 && under < 0.3;
-        return m > 0.5 ? 3 : stepAt(c, [6, 12.5, 19, 26]);
+        // seen exactly from the side: the mirror looks to the right
+        craft.rotation.x = lerp(craft.rotation.x, 0.04, look);
+        craft.rotation.y = lerp(craft.rotation.y, Math.PI / 2, look);
+        craft.position.x = -0.05 * look;
+        craft.position.y = lerp(craft.position.y, 0.3, look);
+        set(starlight, "uA", look);
+        set(sunlight, "uA", look);
+        fade(starWords, look);
+        fade(sunWords, look * smooth(round, 38.5, 40));
+        fade(shieldWords, look);
+        shine.visible = mirror < 0.3 && under < 0.3 && look < 0.3;
+        if (m > 0.5) return 3;
+        if (round < 9) return round < 3.5 ? 4 : 5;
+        if (round >= 35) return round < 39.5 ? 6 : 7;
+        return stepAt(c, [6, 12.5, 19, 27]);
       };
     },
   });
@@ -919,21 +1242,36 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       // ---- the probe itself, after NASA's drawings: the white 3.7 m dish, the ten-sided body in black blankets, the long thin boom of the
       // magnetometer, the boom with the three nuclear batteries, the arm with the cameras, two whip antennas; the record on the body
       const probe = new THREE.Group();
-      const metal = (tone, rough = 0.5) => new THREE.ShaderMaterial({
-        uniforms: { uTone: { value: new THREE.Color(tone) }, uRough: { value: rough } },
-        vertexShader: `varying vec3 vP, vN, vV; void main() { vP = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform vec3 uTone; uniform float uRough; varying vec3 vP, vN, vV;
-          float h(vec3 p) { return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.71))) * 43758.55); }
-          void main() {
-            vec3 n = normalize(vN), v = normalize(vV); if (dot(n, v) < 0.0) n = -n;
-            vec3 sun = normalize(vec3(0.6, 0.5, 0.65));
-            float d = max(dot(n, sun), 0.0), s = pow(max(dot(reflect(-sun, n), v), 0.0), mix(60.0, 8.0, uRough));
-            float grain = 1.0 + (h(vP * 90.0) - 0.5) * 0.18 * uRough;
-            gl_FragColor = vec4(uTone * (0.2 + 0.85 * d) * grain + vec3(0.9, 0.92, 1.0) * s * (1.0 - uRough * 0.6) * 0.8 + vec3(0.25, 0.35, 0.55) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.5, 1.0);
-          }`,
-        side: THREE.DoubleSide,
-      });
-      const white = metal(0xe6e4dc, 0.75), black = metal(0x22232a, 0.8), grey = metal(0x9498a4, 0.35), tan = metal(0xb08a40, 0.45);
+      const grain = bumps(11, 40, false), crumple = bumps(12, 8, true);
+      const white = real(0xd9d6cc, 0.05, 0.55, { bump: grain, strength: 0.25, coat: 0.25 });
+      const black = real(0x17181d, 0.35, 0.48, { bump: crumple, strength: 0.6, repeat: 2 });
+      const grey = real(0xa8aeba, 1, 0.32, { bump: grain, strength: 0.15 });
+      const tan = real(0xd19a3c, 1, 0.36, { bump: crumple, strength: 0.65, repeat: 1.5 });
+      // the painted dish: panels of slightly different white, their seams, rows of rivets and a little age towards the rim
+      const paint = document.createElement("canvas");
+      paint.width = 1024;
+      paint.height = 512;
+      const brush = paint.getContext("2d"), chance = mulberry(127);
+      for (let ring = 0; ring < 4; ring++)
+        for (let k = 0; k < 24; k++) {
+          const tone = 196 + Math.floor(chance() * 34);
+          brush.fillStyle = `rgb(${tone}, ${tone - 3}, ${tone - 11})`;
+          brush.fillRect((k * 1024) / 24, ring * 128, 1024 / 24 + 1, 129);
+          brush.strokeStyle = "rgba(60,58,56,0.75)";
+          brush.lineWidth = 2;
+          brush.strokeRect((k * 1024) / 24, ring * 128, 1024 / 24, 128);
+          brush.fillStyle = "rgba(70,66,60,0.8)";
+          for (let j = 1; j < 8; j++) brush.fillRect((k * 1024) / 24 + 5, ring * 128 + j * 16, 3, 3);
+        }
+      for (let i = 0; i < 2600; i++) {
+        brush.fillStyle = `rgba(${90 + chance() * 60}, ${70 + chance() * 40}, 40, ${0.05 + chance() * 0.12})`;
+        brush.fillRect(chance() * 1024, chance() * 512, 1 + chance() * 6, 1 + chance() * 3);
+      }
+      const panels = new THREE.CanvasTexture(paint);
+      panels.colorSpace = THREE.SRGBColorSpace;
+      panels.anisotropy = 8;
+      const painted = real(0xffffff, 0.15, 0.42, { bump: grain, strength: 0.2, coat: 0.45, map: panels });
+      for (const material of [black, grey, tan]) material.envMapIntensity = 1.75;
       const part = (geometry, material, x = 0, y = 0, z = 0, edge) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
@@ -949,7 +1287,9 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       };
       // the dish, a bowl open to the back (it looks at the Earth), with rings and ribs, and the small mirror on three legs
       const bowl = Array.from({ length: 24 }, (_, i) => new THREE.Vector2((i / 23) * 0.62, Math.pow(i / 23, 2) * 0.17));
-      const dish = part(new THREE.LatheGeometry(bowl, 72), white, 0, 0.12, 0);
+      const dish = part(new THREE.LatheGeometry(bowl, 96), painted, 0, 0.12, 0);
+      const lip = part(new THREE.TorusGeometry(0.62, 0.011, 10, 120).rotateX(Math.PI / 2), grey, 0, 0.29, 0);
+      lip.material.envMapIntensity = 1.75;
       for (const rad of [0.2, 0.41, 0.618]) dish.add(line(Array.from({ length: 97 }, (_, i) => V(Math.cos((i / 96) * TAU) * rad, Math.pow(rad / 0.62, 2) * 0.17 + 0.004, Math.sin((i / 96) * TAU) * rad)), 0x6a6c74, 0.7));
       for (let k = 0; k < 16; k++) dish.add(line(bowl.map((p) => V(Math.cos((k / 16) * TAU) * p.x, p.y + 0.004, Math.sin((k / 16) * TAU) * p.x)), 0x6a6c74, 0.4));
       part(new THREE.CylinderGeometry(0.075, 0.095, 0.03, 32), white, 0, 0.5, 0, 0x555560);
@@ -997,6 +1337,20 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       // the two long whip antennas, at a right angle
       strut(V(-0.12, -0.08, 0.2), V(-1.05, -1.1, 0.7), 0.0045);
       strut(V(0.12, -0.08, 0.2), V(0.95, -1.15, 0.65), 0.0045);
+      // thermal blankets of gold foil between the hatches, louvres that let out heat, and the bundles of cable
+      for (let k = 1; k < 10; k += 2) {
+        const a = ((k + 0.5) / 10) * TAU;
+        const blanket = part(new THREE.BoxGeometry(0.13, 0.14, 0.014, 6, 6), tan, Math.sin(a) * 0.256, 0.02, Math.cos(a) * 0.256);
+        blanket.rotation.y = a;
+        for (let j = -2; j <= 2; j++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.012, 0.01), grey);
+          slat.position.set(0, j * 0.022, 0.012);
+          slat.rotation.x = 0.5;
+          if (k % 4 === 1) blanket.add(slat);
+        }
+      }
+      for (const [a, b, c] of [[[0.2, -0.08, 0.16], [0.5, -0.19, 0.2], [0.8, -0.17, 0.2]], [[-0.2, -0.05, 0.1], [-0.3, -0.12, 0.02], [-0.5, -0.12, -0.08]], [[0.1, -0.1, -0.2], [0.25, -0.2, -0.3], [0.32, -0.4, -0.36]]])
+        probe.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(...a), V(...b), V(...c)), 24, 0.007, 8), black));
       // the record in its gold cover, on the side of the body that looks at us
       const mounted = surface(new THREE.CircleGeometry(0.085, 64), "float r = length(vP.xy), a = atan(vP.y, vP.x); float sheen = pow(abs(cos(a - 0.7 + uTime * 0.6)), 10.0); vec3 c = vec3(1.0, 0.7, 0.22) * (0.6 + 0.25 * step(0.5, fract(r * 90.0)) + 0.7 * sheen); gl_FragColor = vec4(c, 1.0);", {}, { side: THREE.DoubleSide });
       mounted.position.set(0, 0.02, 0.285);
@@ -1009,9 +1363,31 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
       const sol = glow(0xffd070, 0.55, { rays: 0.6 });
       chart.add(sol);
       for (const rad of [0.13, 0.2, 0.3, 0.4]) chart.add(line(Array.from({ length: 97 }, (_, i) => V(Math.cos((i / 96) * TAU) * rad, 0, Math.sin((i / 96) * TAU) * rad)), 0x5a6ab0, 0.45));
-      const routes = [[[0.3, 0, 0.1], [0.45, 0.35, 0.2], [0.75, 1.15, -0.1], 0x7fd0ff, 0x9fd8ff], [[-0.28, 0, 0.14], [-0.5, -0.3, 0.3], [-0.8, -1.05, 0.1], 0xffb060, 0xffa070]].map(([a, mid, end, color, star]) => {
+      // the Earth, where both set off, and the four giant planets they flew past
+      chart.add(line(Array.from({ length: 97 }, (_, i) => V(Math.cos((i / 96) * TAU) * 0.075, 0, Math.sin((i / 96) * TAU) * 0.075)), 0x4a90ff, 0.9));
+      const home3 = V(0.053, 0, 0.053);
+      const earthDot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 24, 16), new THREE.MeshBasicMaterial({ color: 0x4aa0ff }));
+      earthDot.position.copy(home3);
+      chart.add(earthDot, ...[[0.13, 0.9, 0xd8b088, 0.022], [0.2, 0.5, 0xe8d0a0, 0.02], [0.3, 2.6, 0x9ae0e8, 0.015], [0.4, 3.4, 0x6a8cff, 0.015]].map(([rad, a, color, size]) => {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), new THREE.MeshBasicMaterial({ color }));
+        dot.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad);
+        return dot;
+      }));
+      const earthTag = tag(["Start: the Earth, 1977", "Start: Erde, 1977", "出発:地球 1977年", "Старт: Земята, 1977"], "#8fc4ff", 0.11);
+      earthTag.position.set(-0.42, 0.16, 0.2);
+      const pointer = line([V(-0.2, 0.13, 0.15), home3], 0x8fc4ff, 0.9);
+      const sunTag = tag(["Sun", "Sonne", "太陽", "Слънце"], "#ffd070", 0.095);
+      sunTag.position.set(0.3, -0.16, 0.2);
+      const goalTags = [["Voyager 1 → star Gliese 445", "Voyager 1 → Stern Gliese 445", "1号 → グリーゼ445", "Вояджър 1 → Глизе 445"], ["Voyager 2 → star Ross 248", "Voyager 2 → Stern Ross 248", "2号 → ロス248", "Вояджър 2 → Рос 248"]].map((words, i) => {
+        const sprite = tag(words, i ? "#ffc090" : "#9fd8ff", 0.1);
+        sprite.position.set(i ? -0.5 : 0.42, i ? -1.42 : 1.55, 0);
+        chart.add(sprite);
+        return sprite;
+      });
+      chart.add(earthTag, pointer, sunTag);
+      const routes = [[[0.053, 0, 0.053], [0.45, 0.3, 0.25], [0.75, 1.15, -0.1], 0x7fd0ff, 0x9fd8ff], [[0.053, 0, 0.053], [-0.5, -0.15, 0.35], [-0.8, -1.05, 0.1], 0xffb060, 0xffa070]].map(([a, mid, end, color, star]) => {
         const curve = new THREE.QuadraticBezierCurve3(V(...a), V(...mid), V(...end));
-        const way = line([V(0, 0, 0), ...curve.getPoints(80)], color, 0.8);
+        const way = line(curve.getPoints(80), color, 0.8);
         const dots = points(Math.round(700 * HALF), 111, (i, r) => ({ p: [0, 0, 0], c: "#ffffff", s: 0.02, a: [r(), r(), r(), r()] }),
           `float u = fract(a.x + uTime * 0.1); p = mix(mix(uFrom, uMid, u), mix(uMid, uTo, u), u); alpha = uA * (0.15 + 0.85 * pow(u, 3.0)); sz = 0.012 + 0.02 * a.w * u;`, { uFrom: { value: curve.v0 }, uMid: { value: curve.v1 }, uTo: { value: curve.v2 } });
         dots.material.vertexShader = "uniform vec3 uFrom, uMid, uTo;\n" + dots.material.vertexShader;
@@ -1089,15 +1465,18 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
         spark.visible = plate;
         // the probe turns slowly; then it comes close to the record on its side
         const near = smooth(c, 5, 9.6);
-        probe.scale.setScalar(lerp(0.92, 2.7, near));
+        probe.scale.setScalar(lerp(isMobile ? 1.12 : 0.95, 2.7, near));
         probe.position.set(lerp(0.1, 0, near), lerp(0.12, -0.05, near), lerp(0, -0.3, near));
         probe.rotation.set(lerp(0.28, 0.05, near), lerp(-0.7 + c * 0.14, 0, near), lerp(0.06, 0, near));
         set(ringMark, "uPower", 0.6 * smooth(c, 3, 5) * (0.6 + 0.4 * Math.sin(now * 4)) * (1 - near * 0.8));
-        disc.rotation.set(lerp(-0.25, -0.95, m), lerp(0.55 * Math.sin(now * 0.35), 0, m), lerp(0, now * 0.5, m));
+        disc.rotation.set(lerp(-0.15, -0.95, m), lerp(0.3 * Math.sin(now * 0.35), 0, m), lerp(0, now * 0.5, m));
+        // the record above, its cover below, with room between them: they never touch
+        disc.scale.setScalar(lerp(0.74, 0.9, m));
         set(song, "uA", m * 0.9);
-        cover.position.set(lerp(0.5, 1.1, m), lerp(-0.95, -1.5, m), lerp(0.35, -0.6, m));
-        cover.rotation.set(-0.15, -0.35 + 0.25 * Math.sin(now * 0.3), 0.05);
-        disc.position.set(lerp(-0.18, 0, m), lerp(0.32, 0, m), 0);
+        cover.position.set(lerp(0, 0.95, m), lerp(-0.92, -1.45, m), lerp(0, -0.6, m));
+        cover.rotation.set(-0.15, 0.2 * Math.sin(now * 0.3), 0.05);
+        cover.scale.setScalar(0.82);
+        disc.position.set(0, lerp(0.58, 0, m), 0);
         const flash = cycle(now, 5);
         spark.position.set(-0.55 + flash * 0.5, 0.55, 0.4);
         set(spark, "uPower", (1 - m) * Math.exp(-Math.pow((flash - 0.5) * 9, 2)) * 0.9);
@@ -1109,6 +1488,8 @@ export function makeMoreScenes({ THREE, kit, starSurface, mulberry, isMobile, lo
           r.way.material.opacity = 0.8 * out;
           r.ship.position.copy(r.curve.getPoint(Math.max(0.02, out * 0.25 + u * 0.72)));
           set(r.goal, "uPower", 0.35 + 1.0 * u);
+          goalTags[i].material.opacity = smooth(u, 0.2, 0.8);
+          goalTags[i].visible = u > 0.05;
         });
         return m > 0.5 ? 2 : stepAt(c, [5, 10, 18, 24, 29, 34]);
       };

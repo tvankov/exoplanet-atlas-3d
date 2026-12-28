@@ -1,0 +1,231 @@
+{
+  "id": "venera-13",
+  "rank": 0.07,
+  "categories": [
+    "solar-system",
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1982-03-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Venera 13",
+    "Venera"
+  ],
+  "picture": {
+    "image": "images/discoveries/venera-13.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Venus"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "wiki",
+      "publisher": "Wikipedia",
+      "title": "Venera 13",
+      "url": "https://en.wikipedia.org/wiki/Venera_13",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "spc",
+      "publisher": "Space.com",
+      "title": "Venera 13 and the Mission to Reach Venus",
+      "url": "https://www.space.com/18551-venera-13.html",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "time",
+      "evidence": "measured",
+      "source": "wiki",
+      "label": {
+        "en": "Time on the surface",
+        "de": "Zeit auf der Oberfläche",
+        "ja": "地表で動いた時間",
+        "bg": "Време на повърхността"
+      },
+      "value": {
+        "en": "127 minutes",
+        "de": "127 Minuten",
+        "ja": "127分",
+        "bg": "127 минути"
+      }
+    },
+    {
+      "key": "temp",
+      "evidence": "measured",
+      "source": "wiki",
+      "label": {
+        "en": "Temperature",
+        "de": "Temperatur",
+        "ja": "気温",
+        "bg": "Температура"
+      },
+      "value": {
+        "en": "457 °C",
+        "de": "457 °C",
+        "ja": "457 °C",
+        "bg": "457 °C"
+      }
+    },
+    {
+      "key": "press",
+      "evidence": "measured",
+      "source": "wiki",
+      "label": {
+        "en": "Air pressure",
+        "de": "Luftdruck",
+        "ja": "気圧",
+        "bg": "Налягане"
+      },
+      "value": {
+        "en": "89 times that of the Earth",
+        "de": "89-mal wie auf der Erde",
+        "ja": "地球の89倍",
+        "bg": "89 пъти земното"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "venera",
+        "shot": 1
+      },
+      "sources": [
+        "wiki"
+      ],
+      "en": {
+        "title": "127 minutes",
+        "text": "On 1 March 1982 the Soviet probe Venera 13 landed on Venus. It was built for about half an hour and held out for 127 minutes."
+      },
+      "de": {
+        "title": "127 Minuten",
+        "text": "Am 1. März 1982 landete die sowjetische Sonde Venera 13 auf der Venus. Gebaut war sie für rund eine halbe Stunde, sie hielt 127 Minuten durch."
+      },
+      "ja": {
+        "title": "127分間",
+        "text": "1982年3月1日、ソ連の探査機ベネラ13号が金星に着陸しました。約30分の設計でしたが、127分もちこたえました。"
+      },
+      "bg": {
+        "title": "127 минути",
+        "text": "На 1 март 1982 г. съветската сонда „Венера 13“ кацна на Венера. Беше направена за около половин час, а издържа 127 минути."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "venera",
+        "shot": 2
+      },
+      "sources": [
+        "wiki"
+      ],
+      "en": {
+        "title": "An oven with pressure",
+        "text": "Here it is 457 degrees, hot enough to melt lead. The air presses 89 times as hard as on the Earth. A thick blanket of carbon dioxide holds the heat."
+      },
+      "de": {
+        "title": "Ein Ofen unter Druck",
+        "text": "Hier sind es 457 Grad, heiß genug, um Blei zu schmelzen. Die Luft drückt 89-mal so stark wie auf der Erde. Eine dicke Hülle aus Kohlendioxid hält die Wärme fest."
+      },
+      "ja": {
+        "title": "圧力のかかるオーブン",
+        "text": "ここは457度で、鉛が溶ける熱さです。大気は地球の89倍の力で押します。厚い二酸化炭素が熱を閉じ込めています。"
+      },
+      "bg": {
+        "title": "Фурна под налягане",
+        "text": "Тук е 457 градуса, достатъчно да се разтопи олово. Въздухът притиска 89 пъти по-силно, отколкото на Земята. Дебела обвивка от въглероден диоксид задържа топлината."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "venera",
+        "shot": 3
+      },
+      "sources": [
+        "spc"
+      ],
+      "en": {
+        "title": "Colour pictures of Venus",
+        "text": "Venera 13 sent the first colour pictures from the surface: flat slabs of rock under an orange sky."
+      },
+      "de": {
+        "title": "Farbbilder von der Venus",
+        "text": "Venera 13 sandte die ersten Farbbilder von der Oberfläche: flache Gesteinsplatten unter orangefarbenem Himmel."
+      },
+      "ja": {
+        "title": "金星のカラー写真",
+        "text": "ベネラ13号は地表からはじめてカラー写真を送りました。オレンジの空の下の平たい岩の板です。"
+      },
+      "bg": {
+        "title": "Цветни снимки",
+        "text": "„Венера 13“ прати първите цветни снимки от повърхността: плоски скални плочи под оранжево небе."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "127 minutes in hell",
+      "title": "Venera 13 on Venus",
+      "summary": "Stand on the hottest planet, where a probe held out for two hours.",
+      "openQuestions": [
+        "Are volcanoes on Venus active today, and how did it become so hot?"
+      ],
+      "takeaways": [
+        "Venera 13 landed on Venus in 1982.",
+        "457 degrees and 89 times Earth's pressure.",
+        "It sent the first colour pictures from there."
+      ]
+    },
+    "de": {
+      "hook": "127 Minuten in der Hölle",
+      "title": "Venera 13 auf der Venus",
+      "summary": "Stell dich auf den heißesten Planeten, wo eine Sonde zwei Stunden durchhielt.",
+      "openQuestions": [
+        "Sind Vulkane auf der Venus heute aktiv, und wie wurde sie so heiß?"
+      ],
+      "takeaways": [
+        "1982 landete Venera 13 auf der Venus.",
+        "457 Grad und 89-facher Luftdruck.",
+        "Sie sandte die ersten Farbbilder von dort."
+      ]
+    },
+    "ja": {
+      "hook": "地獄の127分",
+      "title": "金星のベネラ13号",
+      "summary": "探査機が2時間もちこたえた、いちばん熱い惑星に立ってみましょう。",
+      "openQuestions": [
+        "金星の火山は今も活動しているのでしょうか。なぜこれほど熱くなったのでしょう。"
+      ],
+      "takeaways": [
+        "1982年、ベネラ13号が金星に着陸しました。",
+        "457度、気圧は地球の89倍です。",
+        "はじめてのカラー写真を送りました。"
+      ]
+    },
+    "bg": {
+      "hook": "127 минути в ада",
+      "title": "„Венера 13“ на Венера",
+      "summary": "Застани на най-горещата планета, където сонда издържа два часа.",
+      "openQuestions": [
+        "Действат ли днес вулкани на Венера и как стана толкова гореща?"
+      ],
+      "takeaways": [
+        "„Венера 13“ кацна на Венера през 1982 г.",
+        "457 градуса и 89 пъти земното налягане.",
+        "Прати първите цветни снимки оттам."
+      ]
+    }
+  }
+}

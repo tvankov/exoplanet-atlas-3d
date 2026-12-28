@@ -2,6 +2,2765 @@
  "note": "Made by src/build_discoveries.py from the files in entries/. Do not change by hand.",
  "entries": [
   {
+   "id": "saturn-v-launch",
+   "categories": [
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1969-07-16",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Saturn V",
+    "Mondrakete",
+    "Apollo 11 launch"
+   ],
+   "picture": {
+    "image": "images/discoveries/saturn-v-launch.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 1e-06,
+   "title": {
+    "en": "The launch of the Saturn V",
+    "de": "Der Start der Saturn V",
+    "ja": "サターンVの打ち上げ",
+    "bg": "Стартът на Сатурн V"
+   },
+   "hook": {
+    "en": "Fire first, then thunder",
+    "de": "Erst das Feuer, dann der Donner",
+    "ja": "まず炎、そして轟音",
+    "bg": "Първо огънят, после гърмът"
+   },
+   "summary": {
+    "en": "Stand with the press in 1969 and wait 16 seconds for the thunder of the Moon rocket.",
+    "de": "Steh 1969 bei der Presse und warte 16 Sekunden auf den Donner der Mondrakete.",
+    "ja": "1969年の報道席に立ち、月ロケットの轟音を16秒待ちます。",
+    "bg": "Застани при журналистите през 1969 г. и чакай 16 секунди гърма на лунната ракета."
+   }
+  },
+  {
+   "id": "leonid-storm-1833",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1833-11-13",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Leonids",
+    "Leoniden",
+    "Sternschnuppen"
+   ],
+   "picture": {
+    "image": "images/discoveries/leonid-storm-1833.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Leo"
+   },
+   "learn": [],
+   "rank": 2e-06,
+   "title": {
+    "en": "The Leonid storm of 1833",
+    "de": "Der Sternschnuppen-Sturm von 1833",
+    "ja": "1833年のしし座流星嵐",
+    "bg": "Метеорната буря от 1833 г."
+   },
+   "hook": {
+    "en": "The night the stars fell",
+    "de": "Die Nacht, in der die Sterne fielen",
+    "ja": "星が降った夜",
+    "bg": "Нощта, в която падаха звездите"
+   },
+   "summary": {
+    "en": "One shooting star, then ten, then the whole sky: the storm that began the study of meteors.",
+    "de": "Eine Sternschnuppe, dann zehn, dann der ganze Himmel: Mit diesem Sturm begann die Meteorforschung.",
+    "ja": "ひとつ、十、そして空いっぱいに。流星の研究が始まった夜です。",
+    "bg": "Една падаща звезда, после десет, после цялото небе: с тази буря започва изучаването на метеорите."
+   }
+  },
+  {
+   "id": "total-solar-eclipse",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "total eclipse",
+    "Sonnenfinsternis",
+    "Sonnenfinsternis 2027"
+   ],
+   "picture": {
+    "image": "images/discoveries/total-solar-eclipse.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sun"
+   },
+   "learn": [],
+   "rank": 3e-06,
+   "title": {
+    "en": "The total solar eclipse",
+    "de": "Die totale Sonnenfinsternis",
+    "ja": "皆既日食",
+    "bg": "Пълното слънчево затъмнение"
+   },
+   "hook": {
+    "en": "When day turns to night",
+    "de": "Wenn der Tag zur Nacht wird",
+    "ja": "昼が夜になるとき",
+    "bg": "Когато денят става нощ"
+   },
+   "summary": {
+    "en": "The shadow races towards you, the day goes out, and the Sun's crown flares up.",
+    "de": "Der Schatten rast auf dich zu, der Tag geht aus, und die Krone der Sonne flammt auf.",
+    "ja": "影が迫り、昼が消え、太陽のコロナが燃え上がります。",
+    "bg": "Сянката се носи към теб, денят угасва и короната на Слънцето пламва."
+   }
+  },
+  {
+   "id": "spacewalk-night",
+   "categories": [
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "spacewalk",
+    "Außeneinsatz",
+    "EVA",
+    "ISS"
+   ],
+   "picture": {
+    "image": "images/discoveries/spacewalk-night.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 4e-06,
+   "title": {
+    "en": "A spacewalk above the night side",
+    "de": "Außeneinsatz über der Nachtseite",
+    "ja": "夜の地球の上で船外活動",
+    "bg": "Космическа разходка над нощната страна"
+   },
+   "hook": {
+    "en": "Only a tether",
+    "de": "Nur eine Leine",
+    "ja": "命綱一本",
+    "bg": "Само едно въже"
+   },
+   "summary": {
+    "en": "Hang above cities, lightning and aurora until the Sun rises within seconds.",
+    "de": "Schwebe über Städten, Blitzen und Polarlicht, bis in Sekunden die Sonne aufgeht.",
+    "ja": "街と稲妻とオーロラの上に浮かび、数秒で昇る太陽を待ちます。",
+    "bg": "Виси над градове, мълнии и сияния, докато Слънцето изгрее за секунди."
+   }
+  },
+  {
+   "id": "capsule-reentry",
+   "categories": [
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "re-entry",
+    "Wiedereintritt",
+    "Orion capsule"
+   ],
+   "picture": {
+    "image": "images/discoveries/capsule-reentry.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 5e-06,
+   "title": {
+    "en": "The fireball home",
+    "de": "Der Feuerball nach Hause",
+    "ja": "火の玉で帰る",
+    "bg": "Огненото кълбо към дома"
+   },
+   "hook": {
+    "en": "Orange, white, silence",
+    "de": "Orange, weiß, Stille",
+    "ja": "橙、白、そして静けさ",
+    "bg": "Оранжево, бяло, тишина"
+   },
+   "summary": {
+    "en": "Sit behind the window while the air outside burns, then hang under three parachutes.",
+    "de": "Sitz am Fenster, während draußen die Luft brennt, und schwebe dann an drei Fallschirmen.",
+    "ja": "窓の外で空気が燃え、やがて3つのパラシュートで海へ。",
+    "bg": "Седи до прозореца, докато въздухът отвън гори, после увисни под три парашута."
+   }
+  },
+  {
+   "id": "apollo-8-earthrise",
+   "categories": [
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1968-12-24",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Earthrise",
+    "Erdaufgang",
+    "Apollo 8"
+   ],
+   "picture": {
+    "image": "images/discoveries/apollo-8-earthrise.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 6e-06,
+   "title": {
+    "en": "Apollo 8: Earthrise",
+    "de": "Apollo 8: Der Erdaufgang",
+    "ja": "アポロ8号：地球の出",
+    "bg": "Аполо 8: изгревът на Земята"
+   },
+   "hook": {
+    "en": "The picture that changed us",
+    "de": "Das Bild, das uns veränderte",
+    "ja": "私たちを変えた一枚",
+    "bg": "Снимката, която ни промени"
+   },
+   "summary": {
+    "en": "Only grey craters, then the blue Earth rises over the edge of the Moon.",
+    "de": "Nur graue Krater, dann steigt die blaue Erde über den Rand des Mondes.",
+    "ja": "灰色のクレーターの向こうから、青い地球が昇ります。",
+    "bg": "Само сиви кратери, после синята Земя изгрява над ръба на Луната."
+   }
+  },
+  {
+   "id": "perseverance-landing",
+   "categories": [
+    "humanity",
+    "solar-system"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2021-02-18",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "sky crane",
+    "Himmelskran",
+    "seven minutes of terror"
+   ],
+   "picture": {
+    "image": "images/discoveries/perseverance-landing.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 7e-06,
+   "title": {
+    "en": "How Perseverance landed",
+    "de": "So landete Perseverance",
+    "ja": "パーサヴィアランスの着陸",
+    "bg": "Как кацна Пърсивиърънс"
+   },
+   "hook": {
+    "en": "Seven minutes of terror",
+    "de": "Sieben Minuten Angst",
+    "ja": "恐怖の7分間",
+    "bg": "Седем минути ужас"
+   },
+   "summary": {
+    "en": "Fire, parachute, free fall, rockets, ropes: the wildest landing of all, from close by.",
+    "de": "Feuer, Fallschirm, freier Fall, Raketen, Seile: die verrückteste Landung aus nächster Nähe.",
+    "ja": "炎、パラシュート、自由落下、ロケット、ロープ。最も大胆な着陸を間近で。",
+    "bg": "Огън, парашут, свободно падане, ракети, въжета: най-лудото кацане отблизо."
+   }
+  },
+  {
+   "id": "mars-megaflood",
+   "categories": [
+    "solar-system",
+    "deep-time",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "outflow channels",
+    "Kasei Valles",
+    "Marsflut"
+   ],
+   "picture": {
+    "image": "images/discoveries/mars-megaflood.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 8e-06,
+   "title": {
+    "en": "The giant flood on Mars",
+    "de": "Die Riesenflut auf dem Mars",
+    "ja": "火星の巨大洪水",
+    "bg": "Гигантският потоп на Марс"
+   },
+   "hook": {
+    "en": "The brown wall",
+    "de": "Die braune Wand",
+    "ja": "茶色い壁",
+    "bg": "Кафявата стена"
+   },
+   "summary": {
+    "en": "Stand at the edge of a canyon as billions of years ago the water comes.",
+    "de": "Steh am Rand eines Canyons, als vor Milliarden Jahren das Wasser kommt.",
+    "ja": "数十億年前、峡谷のふちで水が来るのを見ます。",
+    "bg": "Застани на ръба на каньон, когато преди милиарди години идва водата."
+   }
+  },
+  {
+   "id": "orion-nebula",
+   "categories": [
+    "stellar"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "M42",
+    "Orionnebel",
+    "Trapezium"
+   ],
+   "picture": {
+    "image": "images/discoveries/orion-nebula.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Ori"
+   },
+   "learn": [],
+   "rank": 9e-06,
+   "title": {
+    "en": "Inside the Orion Nebula",
+    "de": "Der Orionnebel von innen",
+    "ja": "オリオン大星雲の中へ",
+    "bg": "В мъглявината Орион"
+   },
+   "hook": {
+    "en": "The glowing hall",
+    "de": "Die leuchtende Halle",
+    "ja": "輝く広間",
+    "bg": "Светещата зала"
+   },
+   "summary": {
+    "en": "Slip through a crack in a wall of dust into the nearest great nursery of stars.",
+    "de": "Gleite durch einen Riss in der Staubwand in die nächste große Sternenwiege.",
+    "ja": "ちりの壁の裂け目を抜け、近くの大きな星のゆりかごへ。",
+    "bg": "Промъкни се през пукнатина в стена от прах към близката голяма люлка на звезди."
+   }
+  },
+  {
+   "id": "omega-centauri-night",
+   "categories": [
+    "stellar"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Omega Centauri",
+    "NGC 5139",
+    "Kugelsternhaufen"
+   ],
+   "picture": {
+    "image": "images/discoveries/omega-centauri-night.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Cen"
+   },
+   "learn": [],
+   "rank": 1e-05,
+   "title": {
+    "en": "Under the sky of Omega Centauri",
+    "de": "Unter dem Himmel von Omega Centauri",
+    "ja": "オメガ星団の空の下",
+    "bg": "Под небето на Омега Кентавър"
+   },
+   "hook": {
+    "en": "The night that never comes",
+    "de": "Die Nacht, die nie kommt",
+    "ja": "来ない夜",
+    "bg": "Нощта, която не идва"
+   },
+   "summary": {
+    "en": "The Sun sets, and instead of darkness thousands of bright stars come on.",
+    "de": "Die Sonne geht unter, und statt Dunkelheit gehen Tausende helle Sterne an.",
+    "ja": "日が沈むと、闇の代わりに何千もの明るい星が灯ります。",
+    "bg": "Слънцето залязва и вместо мрак светват хиляди ярки звезди."
+   }
+  },
+  {
+   "id": "t-coronae-borealis",
+   "categories": [
+    "stellar",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "open",
+   "dates": {
+    "discovered": "1866-05-12",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "T CrB",
+    "Blaze Star",
+    "recurrent nova"
+   ],
+   "picture": {
+    "image": "images/discoveries/t-coronae-borealis.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "CrB"
+   },
+   "learn": [],
+   "rank": 1.1e-05,
+   "title": {
+    "en": "The star that explodes again and again",
+    "de": "Der Stern, der immer wieder explodiert",
+    "ja": "何度も爆発する星",
+    "bg": "Звездата, която избухва отново и отново"
+   },
+   "hook": {
+    "en": "The bomb in the sky",
+    "de": "Die Bombe am Himmel",
+    "ja": "空の爆弾",
+    "bg": "Бомбата в небето"
+   },
+   "summary": {
+    "en": "A white dwarf steals gas until it blows up. The fire shell races past you.",
+    "de": "Ein Weißer Zwerg stiehlt Gas, bis es kracht. Die Feuerhülle rast an dir vorbei.",
+    "ja": "白色矮星が気体を盗み、ついに爆発。火の殻が横を駆け抜けます。",
+    "bg": "Бяло джудже краде газ, докато гръмне. Огнената обвивка прелита край теб."
+   }
+  },
+  {
+   "id": "v838-light-echo",
+   "categories": [
+    "stellar",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "open",
+   "dates": {
+    "discovered": "2002-01-06",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "V838 Mon",
+    "light echo",
+    "Lichtecho"
+   ],
+   "picture": {
+    "image": "images/discoveries/v838-light-echo.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Mon"
+   },
+   "learn": [],
+   "rank": 1.2e-05,
+   "title": {
+    "en": "The light echo of V838 Monocerotis",
+    "de": "Das Lichtecho von V838 Monocerotis",
+    "ja": "いっかくじゅう座V838の光のこだま",
+    "bg": "Светлинното ехо на V838 от Еднорог"
+   },
+   "hook": {
+    "en": "A rose of light",
+    "de": "Eine Rose aus Licht",
+    "ja": "光のバラ",
+    "bg": "Роза от светлина"
+   },
+   "summary": {
+    "en": "A flash, darkness, then shell after shell of dust lights up like a giant rose.",
+    "de": "Ein Blitz, Dunkelheit, dann leuchtet Staubhülle um Staubhülle auf wie eine riesige Rose.",
+    "ja": "閃光、闇、そしてちりの殻が巨大なバラのように次々と輝きます。",
+    "bg": "Блясък, мрак, после слой след слой прах светва като огромна роза."
+   }
+  },
+  {
+   "id": "hd-80606-b",
+   "categories": [
+    "exoplanets"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2001-04-04",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "HD 80606b",
+    "Struve 1341 b"
+   ],
+   "picture": {
+    "image": "images/discoveries/hd-80606-b.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "UMa"
+   },
+   "learn": [],
+   "rank": 1.3e-05,
+   "title": {
+    "en": "HD 80606 b: the plunge",
+    "de": "HD 80606 b: Der Sturz",
+    "ja": "HD 80606 b：急降下",
+    "bg": "HD 80606 b: падането"
+   },
+   "hook": {
+    "en": "The planet that dives at its star",
+    "de": "Der Planet, der zum Stern stürzt",
+    "ja": "恒星へ飛び込む惑星",
+    "bg": "Планетата, която пада към звездата си"
+   },
+   "summary": {
+    "en": "The star grows and grows, the planet begins to glow, and a storm races round it.",
+    "de": "Der Stern wächst und wächst, der Planet beginnt zu glühen, und ein Sturm jagt um ihn herum.",
+    "ja": "恒星がどんどん大きくなり、惑星は赤く輝き、嵐が駆けめぐります。",
+    "bg": "Звездата расте и расте, планетата започва да свети и буря препуска около нея."
+   }
+  },
+  {
+   "id": "grb-221009a",
+   "categories": [
+    "stellar",
+    "deep-time"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2022-10-09",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "BOAT",
+    "gamma-ray burst",
+    "Gammablitz"
+   ],
+   "picture": {
+    "image": "images/discoveries/grb-221009a.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Sge"
+   },
+   "learn": [],
+   "rank": 1.4e-05,
+   "title": {
+    "en": "GRB 221009A: a star collapses",
+    "de": "GRB 221009A: Ein Stern bricht zusammen",
+    "ja": "GRB 221009A：星の崩壊",
+    "bg": "GRB 221009A: звезда рухва"
+   },
+   "hook": {
+    "en": "The brightest flash of all time",
+    "de": "Der hellste Blitz aller Zeiten",
+    "ja": "史上最も明るい閃光",
+    "bg": "Най-яркият проблясък"
+   },
+   "summary": {
+    "en": "A giant star falls in on itself, and a beam of light shoots out, straight at us.",
+    "de": "Ein Riesenstern stürzt in sich zusammen, und ein Strahl schießt heraus, genau auf uns zu.",
+    "ja": "巨大な星がつぶれ、光のジェットがまっすぐ私たちへ放たれます。",
+    "bg": "Огромна звезда рухва в себе си и лъч изстрелва навън, точно към нас."
+   }
+  },
+  {
+   "id": "star-s2",
+   "categories": [
+    "stellar"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2018-07-26",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "S2 star",
+    "S0-2",
+    "Stern S2"
+   ],
+   "picture": {
+    "image": "images/discoveries/star-s2.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sagittarius A*"
+   },
+   "learn": [],
+   "rank": 1.5e-05,
+   "title": {
+    "en": "The star S2 and the black hole",
+    "de": "Der Stern S2 und das Schwarze Loch",
+    "ja": "星S2とブラックホール",
+    "bg": "Звездата S2 и черната дупка"
+   },
+   "hook": {
+    "en": "The fastest roller coaster",
+    "de": "Die schnellste Achterbahn",
+    "ja": "最速のジェットコースター",
+    "bg": "Най-бързото влакче"
+   },
+   "summary": {
+    "en": "Ride along as a star dives round the black hole of the Milky Way.",
+    "de": "Flieg mit, wenn ein Stern um das Schwarze Loch der Milchstraße jagt.",
+    "ja": "天の川のブラックホールを回る星と一緒に飛びます。",
+    "bg": "Лети заедно със звезда, която се спуска около черната дупка на Млечния път."
+   }
+  },
+  {
+   "id": "brightest-quasar",
+   "categories": [
+    "deep-time"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2024-02-19",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "J0529-4351",
+    "quasar",
+    "Quasar"
+   ],
+   "picture": {
+    "image": "images/discoveries/brightest-quasar.jpg"
+   },
+   "fly": {
+    "kind": "sky",
+    "id": "Pic"
+   },
+   "learn": [],
+   "rank": 1.6e-05,
+   "title": {
+    "en": "The brightest quasar",
+    "de": "Der hellste Quasar",
+    "ja": "最も明るいクエーサー",
+    "bg": "Най-яркият квазар"
+   },
+   "hook": {
+    "en": "Brighter than anything",
+    "de": "Heller als alles andere",
+    "ja": "何よりも明るく",
+    "bg": "По-ярък от всичко"
+   },
+   "summary": {
+    "en": "A point of light that never stops growing until a storm of fire fills your view.",
+    "de": "Ein Lichtpunkt, der nicht aufhört zu wachsen, bis ein Feuersturm vor dir steht.",
+    "ja": "光の点がどこまでも大きくなり、炎の嵐が視界を満たします。",
+    "bg": "Точка светлина, която не спира да расте, докато огнена буря изпълни гледката."
+   }
+  },
+  {
+   "id": "black-hole-plunge",
+   "categories": [
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "event horizon",
+    "Ereignishorizont",
+    "fall into a black hole"
+   ],
+   "picture": {
+    "image": "images/discoveries/black-hole-plunge.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sagittarius A*"
+   },
+   "learn": [],
+   "rank": 1.7e-05,
+   "title": {
+    "en": "At the edge of a black hole",
+    "de": "Am Rand eines Schwarzen Lochs",
+    "ja": "ブラックホールのふちで",
+    "bg": "На ръба на черна дупка"
+   },
+   "hook": {
+    "en": "The last look back",
+    "de": "Der letzte Blick zurück",
+    "ja": "最後に振り返る",
+    "bg": "Последният поглед назад"
+   },
+   "summary": {
+    "en": "Stars bend into a ring, then the whole universe shrinks to a bright spot.",
+    "de": "Sterne biegen sich zu einem Ring, dann schrumpft das ganze Universum zu einem hellen Fleck.",
+    "ja": "星が輪に曲がり、やがて全宇宙が明るい一点に縮みます。",
+    "bg": "Звездите се извиват в пръстен, после цялата Вселена се свива до светло петно."
+   }
+  },
+  {
+   "id": "first-stars",
+   "categories": [
+    "deep-time",
+    "stellar",
+    "mysteries"
+   ],
+   "type": "mystery",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Population III",
+    "cosmic dawn",
+    "erste Sterne"
+   ],
+   "picture": {
+    "image": "images/discoveries/first-stars.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "cosmicweb"
+   },
+   "learn": [],
+   "rank": 1.8e-05,
+   "title": {
+    "en": "The first stars",
+    "de": "Die ersten Sterne",
+    "ja": "最初の星たち",
+    "bg": "Първите звезди"
+   },
+   "hook": {
+    "en": "And there was light",
+    "de": "Und es wurde Licht",
+    "ja": "そして光があった",
+    "bg": "И стана светлина"
+   },
+   "summary": {
+    "en": "Long only black, then a blue giant ignites, and the light eats through the fog.",
+    "de": "Lange nur Schwarz, dann zündet ein blauer Riese, und das Licht frisst sich durch den Nebel.",
+    "ja": "長い闇のあと青い巨星が灯り、光が霧を溶かしていきます。",
+    "bg": "Дълго само мрак, после пламва син гигант и светлината прояжда мъглата."
+   }
+  },
+  {
+   "id": "io-wall-of-fire",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2001",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Surt",
+    "Io volcano",
+    "lava fountain",
+    "Lavafontäne"
+   ],
+   "picture": {
+    "image": "images/discoveries/io-wall-of-fire.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Io"
+   },
+   "learn": [],
+   "rank": 1.9e-05,
+   "title": {
+    "en": "Io: before the wall of fire",
+    "de": "Io: Vor der Wand aus Feuer",
+    "ja": "イオ：炎の壁の前で",
+    "bg": "Йо: пред стената от огън"
+   },
+   "hook": {
+    "en": "The wall of fire",
+    "de": "Der Feuervorhang",
+    "ja": "炎のカーテン",
+    "bg": "Огнената завеса"
+   },
+   "summary": {
+    "en": "Stand at the edge of a lava lake while the ground tears open and Jupiter looks on.",
+    "de": "Steh am Rand eines Lavasees, während der Boden aufreißt und Jupiter zusieht.",
+    "ja": "溶岩湖のふちに立ち、木星の下で大地が裂けるのを見つめます。",
+    "bg": "Застани на брега на лавово езеро, докато земята се разкъсва, а Юпитер гледа отгоре."
+   }
+  },
+  {
+   "id": "daphnis-ring-waves",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2005",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Daphnis",
+    "Keeler Gap",
+    "Keeler-Lücke",
+    "ring waves"
+   ],
+   "picture": {
+    "image": "images/discoveries/daphnis-ring-waves.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Saturn"
+   },
+   "learn": [],
+   "rank": 2e-05,
+   "title": {
+    "en": "Daphnis: waves in Saturn's rings",
+    "de": "Daphnis: Wellen in Saturns Ringen",
+    "ja": "ダフニス：土星の環に立つ波",
+    "bg": "Дафнис: вълни в пръстените на Сатурн"
+   },
+   "hook": {
+    "en": "Inside the rings",
+    "de": "Mitten in den Ringen",
+    "ja": "環のまん中で",
+    "bg": "Насред пръстените"
+   },
+   "summary": {
+    "en": "Land on a mini moon and watch mountains of ice roll past.",
+    "de": "Lande auf einem Mini-Mond und sieh Berge aus Eis vorbeirollen.",
+    "ja": "小さな衛星に降り立ち、氷の山々が流れていくのを眺めます。",
+    "bg": "Кацни на мъничка луна и гледай как край теб се търкалят планини от лед."
+   }
+  },
+  {
+   "id": "enceladus-between-geysers",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2005",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Enceladus jets",
+    "south pole of Enceladus",
+    "Südpol von Enceladus",
+    "Geysire"
+   ],
+   "picture": {
+    "image": "images/discoveries/enceladus-between-geysers.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "enceladus"
+   },
+   "learn": [],
+   "rank": 2.1e-05,
+   "title": {
+    "en": "Enceladus: between the geysers",
+    "de": "Enceladus: Zwischen den Geysiren",
+    "ja": "エンケラドス：間欠泉のあいだで",
+    "bg": "Енцелад: между гейзерите"
+   },
+   "hook": {
+    "en": "Where a sea sprays into space",
+    "de": "Wo ein Meer ins All sprüht",
+    "ja": "海が宇宙へ噴き出す場所",
+    "bg": "Където море пръска в Космоса"
+   },
+   "summary": {
+    "en": "Walk among towers of vapour and ice, with Saturn on the horizon.",
+    "de": "Geh zwischen Säulen aus Dampf und Eis umher, mit Saturn am Horizont.",
+    "ja": "蒸気と氷の柱のあいだを歩きます。地平線には土星が見えます。",
+    "bg": "Разходи се сред колони от пара и лед, а Сатурн е на хоризонта."
+   }
+  },
+  {
+   "id": "europa-night-glow",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "candidate",
+   "dates": {
+    "discovered": "2020",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "Europa glow",
+    "penitentes",
+    "ice blades",
+    "Büßereis",
+    "Eisklingen"
+   ],
+   "picture": {
+    "image": "images/discoveries/europa-night-glow.jpg"
+   },
+   "fly": {
+    "kind": "view",
+    "id": "europa"
+   },
+   "learn": [],
+   "rank": 2.2e-05,
+   "title": {
+    "en": "Europa: a night that glows",
+    "de": "Europa: Eine Nacht, die leuchtet",
+    "ja": "エウロパ：光る夜",
+    "bg": "Европа: нощ, която свети"
+   },
+   "hook": {
+    "en": "The glowing forest of ice",
+    "de": "Der leuchtende Eiswald",
+    "ja": "光る氷の森",
+    "bg": "Светещата ледена гора"
+   },
+   "summary": {
+    "en": "Walk through blades of ice that may shine by themselves in the dark.",
+    "de": "Geh durch Klingen aus Eis, die im Dunkeln vielleicht von selbst leuchten.",
+    "ja": "闇の中でひとりでに光るかもしれない、氷の刃のあいだを歩きます。",
+    "bg": "Мини между остриета от лед, които може би сами светят в тъмното."
+   }
+  },
+  {
+   "id": "mars-dust-devil",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2012-03-14",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+   },
+   "aliases": [
+    "dust devil",
+    "Staubteufel",
+    "Amazonis Planitia",
+    "whirlwind"
+   ],
+   "picture": {
+    "image": "images/discoveries/mars-dust-devil.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 2.3e-05,
+   "title": {
+    "en": "Mars: inside the dust devil",
+    "de": "Mars: Im Staubteufel",
+    "ja": "火星：塵旋風の中へ",
+    "bg": "Марс: в прашния вихър"
+   },
+   "hook": {
+    "en": "Inside the whirlwind",
+    "de": "Mitten im Wirbel",
+    "ja": "渦のまん中で",
+    "bg": "Насред вихъра"
+   },
+   "summary": {
+    "en": "Stand still while a tower of dust rolls over you.",
+    "de": "Bleib stehen, während ein Turm aus Staub über dich hinwegzieht.",
+    "ja": "ちりの塔が頭上を通り過ぎるあいだ、じっと立ってみましょう。",
+    "bg": "Стой неподвижно, докато кула от прах минава над теб."
+   }
+  },
+  {
+   "id": "miranda-verona-rupes",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Miranda",
+    "Verona Rupes"
+   ],
+   "picture": {
+    "image": "images/discoveries/miranda-verona-rupes.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Uranus"
+   },
+   "learn": [],
+   "rank": 0.0001,
+   "title": {
+    "en": "Miranda: the tallest cliff",
+    "de": "Miranda: die höchste Klippe",
+    "ja": "ミランダ：最も高い崖",
+    "bg": "Миранда: най-високата скала"
+   },
+   "hook": {
+    "en": "20 kilometres straight down",
+    "de": "20 Kilometer in die Tiefe",
+    "ja": "20kmの断崖",
+    "bg": "20 километра надолу"
+   },
+   "summary": {
+    "en": "Stand at the edge of Verona Rupes on a small moon of Uranus, the tallest cliff we know.",
+    "de": "Stell dich an die Kante von Verona Rupes auf einem kleinen Uranusmond, die höchste Klippe, die wir kennen.",
+    "ja": "天王星の小さな衛星で、知られる限り最も高い崖ヴェローナ断崖の縁に立ちます。",
+    "bg": "Застани на ръба на Верона Рупес на малка луна на Уран, най-високата позната скала."
+   }
+  },
+  {
+   "id": "triton-geysers",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1989-08-25",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Triton",
+    "cantaloupe terrain",
+    "Stickstoffgeysire"
+   ],
+   "picture": {
+    "image": "images/discoveries/triton-geysers.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Neptune"
+   },
+   "learn": [],
+   "rank": 0.0002,
+   "title": {
+    "en": "Triton: geysers of nitrogen",
+    "de": "Triton: Geysire aus Stickstoff",
+    "ja": "トリトン：窒素の間欠泉",
+    "bg": "Тритон: азотни гейзери"
+   },
+   "hook": {
+    "en": "Fountains in the deepest cold",
+    "de": "Fontänen in der tiefsten Kälte",
+    "ja": "極寒の噴水",
+    "bg": "Фонтани в най-лютия студ"
+   },
+   "summary": {
+    "en": "Dark fountains rise 8 km high on a moon colder than minus 230 degrees.",
+    "de": "Auf einem Mond mit weniger als minus 230 Grad steigen dunkle Fontänen 8 km hoch.",
+    "ja": "氷点下230度より寒い衛星で、黒い噴煙が8kmの高さまで上がります。",
+    "bg": "На луна, по-студена от минус 230 градуса, тъмни струи се издигат на 8 км."
+   }
+  },
+  {
+   "id": "iapetus-ridge",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "open",
+   "dates": {
+    "discovered": "2004-12-31",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Iapetus",
+    "Japetus",
+    "equatorial ridge"
+   ],
+   "picture": {
+    "image": "images/discoveries/iapetus-ridge.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Saturn"
+   },
+   "learn": [],
+   "rank": 0.0003,
+   "title": {
+    "en": "Iapetus: the walnut moon",
+    "de": "Iapetus: der Walnuss-Mond",
+    "ja": "イアペトゥス：クルミの衛星",
+    "bg": "Япет: луната орех"
+   },
+   "hook": {
+    "en": "A moon with a seam",
+    "de": "Ein Mond mit Naht",
+    "ja": "縫い目のある衛星",
+    "bg": "Луна с шев"
+   },
+   "summary": {
+    "en": "A mountain ridge runs along the equator of this moon of Saturn like the seam of a walnut.",
+    "de": "Ein Gebirgsgrat läuft wie die Naht einer Walnuss um den Äquator dieses Saturnmonds.",
+    "ja": "土星のこの衛星では、クルミの合わせ目のような山脈が赤道を走っています。",
+    "bg": "Планински хребет опасва екватора на тази луна на Сатурн като шев на орех."
+   }
+  },
+  {
+   "id": "mimas-herschel",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Mimas",
+    "Herschel crater",
+    "Death Star moon",
+    "Todesstern-Mond"
+   ],
+   "picture": {
+    "image": "images/discoveries/mimas-herschel.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Saturn"
+   },
+   "learn": [],
+   "rank": 0.0004,
+   "title": {
+    "en": "Mimas: under the giant",
+    "de": "Mimas: unter dem Riesen",
+    "ja": "ミマス：巨人の下で",
+    "bg": "Мимас: под великана"
+   },
+   "hook": {
+    "en": "Saturn fills the sky",
+    "de": "Saturn füllt den Himmel",
+    "ja": "空を埋める土星",
+    "bg": "Сатурн изпълва небето"
+   },
+   "summary": {
+    "en": "Stand in a huge crater while Saturn hangs before you, 37 degrees wide.",
+    "de": "Stell dich in einen riesigen Krater, während Saturn 37 Grad breit vor dir hängt.",
+    "ja": "幅37度の土星が目の前に浮かぶ、巨大クレーターの中に立ちます。",
+    "bg": "Застани в огромен кратер, докато Сатурн виси пред теб, широк 37 градуса."
+   }
+  },
+  {
+   "id": "arrokoth",
+   "categories": [
+    "solar-system",
+    "hidden-worlds",
+    "humanity"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2014-06-26",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Arrokoth",
+    "Ultima Thule",
+    "2014 MU69"
+   ],
+   "picture": {
+    "image": "images/discoveries/arrokoth.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Neptune"
+   },
+   "learn": [],
+   "rank": 0.0005,
+   "title": {
+    "en": "Arrokoth: the red snowman",
+    "de": "Arrokoth: der rote Schneemann",
+    "ja": "アロコス：赤い雪だるま",
+    "bg": "Арокот: червеният снежен човек"
+   },
+   "hook": {
+    "en": "The farthest place ever visited",
+    "de": "Der fernste besuchte Ort",
+    "ja": "訪れた中で最も遠い場所",
+    "bg": "Най-далечното посетено място"
+   },
+   "summary": {
+    "en": "Two red balls of ice joined into one, 6.6 billion kilometres from the Sun.",
+    "de": "Zwei rote Eiskugeln, zu einer vereint, 6,6 Milliarden Kilometer von der Sonne.",
+    "ja": "太陽から66億km、二つの赤い氷の球が一つになった天体です。",
+    "bg": "Две червени ледени топки, слети в едно, на 6,6 милиарда километра от Слънцето."
+   }
+  },
+  {
+   "id": "comet-67p-philae",
+   "categories": [
+    "solar-system",
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2014-11-12",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "67P",
+    "Churyumov-Gerasimenko",
+    "Rosetta",
+    "Philae"
+   ],
+   "picture": {
+    "image": "images/discoveries/comet-67p-philae.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+   },
+   "learn": [],
+   "rank": 0.0006,
+   "title": {
+    "en": "Comet 67P: with Philae",
+    "de": "Komet 67P: bei Philae",
+    "ja": "67P彗星：フィラエとともに",
+    "bg": "Комета 67P: при Фила"
+   },
+   "hook": {
+    "en": "The first landing on a comet",
+    "de": "Die erste Landung auf einem Kometen",
+    "ja": "彗星への初着陸",
+    "bg": "Първото кацане на комета"
+   },
+   "summary": {
+    "en": "A small lander bounced across a comet and came to rest in the shadow of a cliff.",
+    "de": "Ein kleiner Lander hüpfte über einen Kometen und blieb im Schatten einer Wand liegen.",
+    "ja": "小さな着陸機は彗星の上ではずみ、崖の陰で止まりました。",
+    "bg": "Малък апарат подскочи по комета и спря в сянката на скала."
+   }
+  },
+  {
+   "id": "moon-lava-tube",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "structure",
+   "status": "candidate",
+   "dates": {
+    "discovered": "2024-07-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "lava tube",
+    "lunar cave",
+    "Mondhöhle",
+    "Lavaröhre"
+   ],
+   "picture": {
+    "image": "images/discoveries/moon-lava-tube.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.0007,
+   "title": {
+    "en": "The cave under the Moon",
+    "de": "Die Höhle unter dem Mond",
+    "ja": "月の地下の洞窟",
+    "bg": "Пещерата под Луната"
+   },
+   "hook": {
+    "en": "A cave on the Moon",
+    "de": "Eine Höhle auf dem Mond",
+    "ja": "月の洞窟",
+    "bg": "Пещера на Луната"
+   },
+   "summary": {
+    "en": "A hole in the Moon's ground opens into a passage where people might one day live.",
+    "de": "Ein Loch im Mondboden führt in einen Gang, in dem vielleicht einmal Menschen wohnen.",
+    "ja": "月の地面の穴は、いつか人が住むかもしれない通路へ続いています。",
+    "bg": "Отвор в лунната почва води към проход, в който някой ден може да живеят хора."
+   }
+  },
+  {
+   "id": "mars-co2-jets",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "candidate",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Mars spiders",
+    "CO2 geysers",
+    "Spinnen auf dem Mars",
+    "araneiforms"
+   ],
+   "picture": {
+    "image": "images/discoveries/mars-co2-jets.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 0.0008,
+   "title": {
+    "en": "Mars: dust fountains of spring",
+    "de": "Mars: Staubfontänen im Frühling",
+    "ja": "火星：春の砂の噴水",
+    "bg": "Марс: прашните фонтани напролет"
+   },
+   "hook": {
+    "en": "The ice that explodes",
+    "de": "Das Eis, das aufbricht",
+    "ja": "はじける氷",
+    "bg": "Ледът, който се пръска"
+   },
+   "summary": {
+    "en": "When the Sun returns to the south pole of Mars, gas bursts through the ice and throws dark sand high.",
+    "de": "Wenn die Sonne an den Südpol des Mars zurückkehrt, bricht Gas durch das Eis und schleudert dunklen Sand hoch.",
+    "ja": "火星の南極に太陽が戻ると、ガスが氷を破り、黒い砂を高く吹き上げます。",
+    "bg": "Когато Слънцето се върне на южния полюс на Марс, газ пробива леда и изхвърля тъмен пясък."
+   }
+  },
+  {
+   "id": "polar-lights",
+   "categories": [
+    "solar-system",
+    "stellar"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Nordlicht",
+    "aurora borealis",
+    "Aurora polaris"
+   ],
+   "picture": {
+    "image": "images/discoveries/polar-lights.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 0.0009,
+   "title": {
+    "en": "Northern lights in the snow",
+    "de": "Polarlicht im Schnee",
+    "ja": "雪原のオーロラ",
+    "bg": "Северно сияние в снега"
+   },
+   "hook": {
+    "en": "Curtains of light",
+    "de": "Vorhänge aus Licht",
+    "ja": "光のカーテン",
+    "bg": "Завеси от светлина"
+   },
+   "summary": {
+    "en": "Stand in a winter night while green and red curtains wave across the sky.",
+    "de": "Stell dich in eine Winternacht, während grüne und rote Vorhänge über den Himmel wehen.",
+    "ja": "緑と赤のカーテンが空を揺れる冬の夜に立ちます。",
+    "bg": "Застани в зимна нощ, докато зелени и червени завеси се веят по небето."
+   }
+  },
+  {
+   "id": "moon-birth-theia",
+   "categories": [
+    "deep-time",
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Theia",
+    "giant impact",
+    "Entstehung des Mondes"
+   ],
+   "picture": {
+    "image": "images/discoveries/moon-birth-theia.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.001,
+   "title": {
+    "en": "The birth of the Moon",
+    "de": "Die Geburt des Mondes",
+    "ja": "月の誕生",
+    "bg": "Раждането на Луната"
+   },
+   "hook": {
+    "en": "A collision that gave us the Moon",
+    "de": "Der Stoß, der uns den Mond gab",
+    "ja": "月を生んだ衝突",
+    "bg": "Сблъсъкът, дал ни Луната"
+   },
+   "summary": {
+    "en": "Watch a world the size of Mars strike the young Earth and the Moon gather from the rubble.",
+    "de": "Sieh, wie eine Welt von Marsgröße die junge Erde trifft und sich aus den Trümmern der Mond ballt.",
+    "ja": "火星ほどの天体が若い地球に衝突し、破片から月がまとまる様子を見ます。",
+    "bg": "Гледай как тяло с размера на Марс удря младата Земя и от отломките се сбира Луната."
+   }
+  },
+  {
+   "id": "chelyabinsk-meteor",
+   "categories": [
+    "solar-system",
+    "humanity"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2013-02-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Chelyabinsk",
+    "Tscheljabinsk",
+    "Челябинск"
+   ],
+   "picture": {
+    "image": "images/discoveries/chelyabinsk-meteor.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 0.0012,
+   "title": {
+    "en": "Chelyabinsk: the flash in the morning",
+    "de": "Tscheljabinsk: der Blitz am Morgen",
+    "ja": "チェリャビンスク：朝の閃光",
+    "bg": "Челябинск: блясъкът сутринта"
+   },
+   "hook": {
+    "en": "The flash nobody expected",
+    "de": "Der Blitz, den niemand erwartete",
+    "ja": "予期せぬ閃光",
+    "bg": "Блясъкът, който никой не чакаше"
+   },
+   "summary": {
+    "en": "A rock from space explodes over a city, and minutes later the windows burst.",
+    "de": "Ein Stein aus dem All explodiert über einer Stadt, und Minuten später bersten die Scheiben.",
+    "ja": "宇宙の石が街の上空で爆発し、数分後に窓が割れました。",
+    "bg": "Камък от космоса избухва над град, а минути по-късно прозорците се пръскат."
+   }
+  },
+  {
+   "id": "cassini-grand-finale",
+   "categories": [
+    "humanity",
+    "solar-system"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2017-09-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Grand Finale",
+    "Cassini Grand Finale"
+   ],
+   "picture": {
+    "image": "images/discoveries/cassini-grand-finale.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Saturn"
+   },
+   "learn": [],
+   "rank": 0.0013,
+   "title": {
+    "en": "Cassini: the last plunge",
+    "de": "Cassini: der letzte Sturz",
+    "ja": "カッシーニ：最後のダイブ",
+    "bg": "„Касини“: последното гмуркане"
+   },
+   "hook": {
+    "en": "The last dive",
+    "de": "Der letzte Sturz",
+    "ja": "最後の突入",
+    "bg": "Последното гмуркане"
+   },
+   "summary": {
+    "en": "Fly with Cassini between Saturn and its rings and into the clouds.",
+    "de": "Flieg mit Cassini zwischen Saturn und seinen Ringen hindurch bis in die Wolken.",
+    "ja": "カッシーニとともに土星と環の間を抜け、雲の中へ向かいます。",
+    "bg": "Лети с „Касини“ между Сатурн и пръстените му чак в облаците."
+   }
+  },
+  {
+   "id": "galileo-jupiter-probe",
+   "categories": [
+    "humanity",
+    "solar-system"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1995-12-07",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Galileo probe",
+    "Galileo-Sonde"
+   ],
+   "picture": {
+    "image": "images/discoveries/galileo-jupiter-probe.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+   },
+   "learn": [],
+   "rank": 0.0014,
+   "title": {
+    "en": "Falling into Jupiter",
+    "de": "Sturz in den Jupiter",
+    "ja": "木星への落下",
+    "bg": "Падане в Юпитер"
+   },
+   "hook": {
+    "en": "58 minutes inside Jupiter",
+    "de": "58 Minuten im Jupiter",
+    "ja": "木星の中の58分",
+    "bg": "58 минути в Юпитер"
+   },
+   "summary": {
+    "en": "Ride the small probe that dropped into the clouds of the largest planet.",
+    "de": "Flieg mit der kleinen Kapsel, die in die Wolken des größten Planeten fiel.",
+    "ja": "最大の惑星の雲へ落ちた小さなカプセルとともに降下します。",
+    "bg": "Спусни се с малката капсула, паднала в облаците на най-голямата планета."
+   }
+  },
+  {
+   "id": "jupiter-polar-cyclones",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2016-08-27",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Juno",
+    "polar cyclones",
+    "Polwirbel"
+   ],
+   "picture": {
+    "image": "images/discoveries/jupiter-polar-cyclones.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Jupiter"
+   },
+   "learn": [],
+   "rank": 0.0015,
+   "title": {
+    "en": "Jupiter: the storms at the pole",
+    "de": "Jupiter: die Stürme am Pol",
+    "ja": "木星：極の嵐",
+    "bg": "Юпитер: бурите на полюса"
+   },
+   "hook": {
+    "en": "Storms in a perfect pattern",
+    "de": "Stürme in perfekter Ordnung",
+    "ja": "整然と並ぶ嵐",
+    "bg": "Бури в съвършен ред"
+   },
+   "summary": {
+    "en": "Fly over a pole nobody had seen: nine giant cyclones in one pattern.",
+    "de": "Flieg über einen Pol, den niemand kannte: neun riesige Wirbel in einem Muster.",
+    "ja": "誰も見たことのなかった極を飛びます。9つの巨大な渦が模様を描いています。",
+    "bg": "Прелети над полюс, който никой не беше виждал: девет огромни вихъра в една фигура."
+   }
+  },
+  {
+   "id": "uranus-tilted",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1781-03-13",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Uranus",
+    "Uranusringe"
+   ],
+   "picture": {
+    "image": "images/discoveries/uranus-tilted.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Uranus"
+   },
+   "learn": [],
+   "rank": 0.0016,
+   "title": {
+    "en": "Uranus: the tipped planet",
+    "de": "Uranus: der umgekippte Planet",
+    "ja": "天王星：横倒しの惑星",
+    "bg": "Уран: прекатурената планета"
+   },
+   "hook": {
+    "en": "The planet that rolls",
+    "de": "Der rollende Planet",
+    "ja": "転がる惑星",
+    "bg": "Планетата, която се търкаля"
+   },
+   "summary": {
+    "en": "A world that lies on its side, with upright rings and a day of 42 years.",
+    "de": "Eine Welt, die auf der Seite liegt, mit stehenden Ringen und 42 Jahren Tag.",
+    "ja": "横倒しで、環が立ち、昼が42年も続く世界です。",
+    "bg": "Свят, легнал на една страна, с изправени пръстени и ден от 42 години."
+   }
+  },
+  {
+   "id": "neptune-diamond-rain",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "candidate",
+   "dates": {
+    "discovered": "1846-09-23",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Neptune",
+    "Neptun",
+    "diamond rain",
+    "Diamantregen"
+   ],
+   "picture": {
+    "image": "images/discoveries/neptune-diamond-rain.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Neptune"
+   },
+   "learn": [],
+   "rank": 0.0017,
+   "title": {
+    "en": "Neptune: blue storm and diamonds",
+    "de": "Neptun: blauer Sturm und Diamanten",
+    "ja": "海王星：青い嵐とダイヤモンド",
+    "bg": "Нептун: синя буря и диаманти"
+   },
+   "hook": {
+    "en": "Where it may rain diamonds",
+    "de": "Wo es Diamanten regnen könnte",
+    "ja": "ダイヤが降るかもしれない星",
+    "bg": "Където може да вали диаманти"
+   },
+   "summary": {
+    "en": "Fly to the farthest planet and dive into its blue depths where diamonds may fall.",
+    "de": "Flieg zum fernsten Planeten und tauche in seine blaue Tiefe, in der Diamanten fallen könnten.",
+    "ja": "最も遠い惑星へ飛び、ダイヤが降るかもしれない青い深部へ潜ります。",
+    "bg": "Лети до най-далечната планета и се гмурни в синевата, където може да падат диаманти."
+   }
+  },
+  {
+   "id": "comet-3i-atlas",
+   "categories": [
+    "interstellar",
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2025-07-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "3I/ATLAS",
+    "C/2025 N1",
+    "interstellar comet"
+   ],
+   "picture": {
+    "image": "images/discoveries/comet-3i-atlas.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sun"
+   },
+   "learn": [],
+   "rank": 0.0018,
+   "title": {
+    "en": "3I/ATLAS: the stranger",
+    "de": "3I/ATLAS: der Fremde",
+    "ja": "3I/ATLAS：旅人",
+    "bg": "3I/ATLAS: чужденецът"
+   },
+   "hook": {
+    "en": "A visitor from another star",
+    "de": "Besuch von einem anderen Stern",
+    "ja": "別の星からの客",
+    "bg": "Гост от друга звезда"
+   },
+   "summary": {
+    "en": "Follow a comet from another star system on its single pass through ours.",
+    "de": "Folge einem Kometen aus einem anderen Sternsystem auf seiner einzigen Durchreise.",
+    "ja": "別の恒星系の彗星が、私たちの太陽系を一度だけ通り抜けるのを追います。",
+    "bg": "Проследи комета от друга звездна система при единственото ѝ преминаване."
+   }
+  },
+  {
+   "id": "voyager-1-light-day",
+   "categories": [
+    "humanity",
+    "interstellar"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1977-09-05",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Voyager light-day",
+    "Lichttag",
+    "heliopause"
+   ],
+   "picture": {
+    "image": "images/discoveries/voyager-1-light-day.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sun"
+   },
+   "learn": [],
+   "rank": 0.0019,
+   "title": {
+    "en": "Voyager 1: one light-day",
+    "de": "Voyager 1: ein Lichttag",
+    "ja": "ボイジャー1号：1光日",
+    "bg": "„Вояджър 1“: светлинен ден"
+   },
+   "hook": {
+    "en": "One whole day away",
+    "de": "Einen ganzen Tag entfernt",
+    "ja": "まる1日の距離",
+    "bg": "Цял ден разстояние"
+   },
+   "summary": {
+    "en": "Fly beside the farthest thing people have made and look back at home.",
+    "de": "Flieg neben dem fernsten Ding, das Menschen gebaut haben, und blick zurück nach Hause.",
+    "ja": "人類が作った最も遠いものと並んで飛び、故郷を振り返ります。",
+    "bg": "Лети до най-далечната човешка вещ и погледни назад към дома."
+   }
+  },
+  {
+   "id": "sun-red-giant",
+   "categories": [
+    "deep-time",
+    "stellar",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "open",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "red giant Sun",
+    "Roter Riese",
+    "white dwarf Sun"
+   ],
+   "picture": {
+    "image": "images/discoveries/sun-red-giant.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sun"
+   },
+   "learn": [],
+   "rank": 0.002,
+   "title": {
+    "en": "The end of the Sun",
+    "de": "Das Ende der Sonne",
+    "ja": "太陽の終わり",
+    "bg": "Краят на Слънцето"
+   },
+   "hook": {
+    "en": "The last sunset",
+    "de": "Der letzte Sonnenuntergang",
+    "ja": "最後の日没",
+    "bg": "Последният залез"
+   },
+   "summary": {
+    "en": "Watch the Sun swell, swallow its inner planets and leave a glowing cloud.",
+    "de": "Sieh, wie die Sonne sich aufbläht, ihre inneren Planeten verschluckt und eine leuchtende Wolke hinterlässt.",
+    "ja": "太陽がふくらみ、内側の惑星をのみ込み、輝く雲を残すのを見ます。",
+    "bg": "Гледай как Слънцето се раздува, поглъща вътрешните си планети и оставя светещ облак."
+   }
+  },
+  {
+   "id": "apollo-11",
+   "categories": [
+    "humanity",
+    "solar-system"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1969-07-20",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Apollo 11",
+    "Moon landing",
+    "Mondlandung",
+    "Eagle",
+    "Tranquility Base"
+   ],
+   "picture": {
+    "image": "images/discoveries/apollo-11.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.01,
+   "title": {
+    "en": "Apollo 11: on the Moon",
+    "de": "Apollo 11: auf dem Mond",
+    "ja": "アポロ11号：月の上で",
+    "bg": "Аполо 11: на Луната"
+   },
+   "hook": {
+    "en": "The first steps",
+    "de": "Die ersten Schritte",
+    "ja": "最初の一歩",
+    "bg": "Първите стъпки"
+   },
+   "summary": {
+    "en": "Stand where people first walked on another world.",
+    "de": "Stell dich dorthin, wo Menschen zum ersten Mal auf einer anderen Welt gingen.",
+    "ja": "人類がはじめて別の天体を歩いた場所に立ってみましょう。",
+    "bg": "Застани там, където хора за пръв път вървяха по друг свят."
+   }
+  },
+  {
+   "id": "shackleton-crater",
+   "categories": [
+    "hidden-worlds",
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Shackleton",
+    "lunar south pole",
+    "Mondsüdpol"
+   ],
+   "picture": {
+    "image": "images/discoveries/shackleton-crater.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.02,
+   "title": {
+    "en": "Shackleton Crater",
+    "de": "Krater Shackleton",
+    "ja": "シャクルトン・クレーター",
+    "bg": "Кратерът Шекълтън"
+   },
+   "hook": {
+    "en": "Where the sun never shines",
+    "de": "Wo nie die Sonne scheint",
+    "ja": "太陽が届かない場所",
+    "bg": "Където Слънцето не огрява"
+   },
+   "summary": {
+    "en": "A crater at the Moon's south pole whose floor has been dark for an immense time.",
+    "de": "Ein Krater am Südpol des Mondes, dessen Boden seit unvorstellbar langer Zeit dunkel ist.",
+    "ja": "月の南極にある、底がはてしなく長いあいだ闇のままのクレーターです。",
+    "bg": "Кратер на южния полюс на Луната, чието дъно е тъмно от незапомнени времена."
+   }
+  },
+  {
+   "id": "moon-far-side",
+   "categories": [
+    "hidden-worlds",
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2019-01-03",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "far side",
+    "Rückseite des Mondes",
+    "Chang'e 4",
+    "Chang'e 6",
+    "Yutu-2"
+   ],
+   "picture": {
+    "image": "images/discoveries/moon-far-side.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.03,
+   "title": {
+    "en": "The far side of the Moon",
+    "de": "Die Rückseite des Mondes",
+    "ja": "月の裏側",
+    "bg": "Обратната страна на Луната"
+   },
+   "hook": {
+    "en": "The side we never see",
+    "de": "Die Seite, die wir nie sehen",
+    "ja": "見ることのない側",
+    "bg": "Страната, която не виждаме"
+   },
+   "summary": {
+    "en": "Land on the half of the Moon that no one can see from the Earth.",
+    "de": "Lande auf der Hälfte des Mondes, die man von der Erde aus nie sieht.",
+    "ja": "地球からは決して見えない月の半分に降りてみましょう。",
+    "bg": "Кацни на половината от Луната, която не се вижда от Земята."
+   }
+  },
+  {
+   "id": "solar-eclipse-from-moon",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2025-03-14",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "eclipse from the Moon",
+    "Finsternis vom Mond",
+    "Blue Ghost"
+   ],
+   "picture": {
+    "image": "images/discoveries/solar-eclipse-from-moon.jpg"
+   },
+   "fly": {
+    "kind": "moon",
+    "id": "Moon"
+   },
+   "learn": [],
+   "rank": 0.04,
+   "title": {
+    "en": "A solar eclipse seen from the Moon",
+    "de": "Sonnenfinsternis, vom Mond gesehen",
+    "ja": "月から見る日食",
+    "bg": "Слънчево затъмнение, гледано от Луната"
+   },
+   "hook": {
+    "en": "The Earth covers the Sun",
+    "de": "Die Erde verdeckt die Sonne",
+    "ja": "地球が太陽を隠す",
+    "bg": "Земята закрива Слънцето"
+   },
+   "summary": {
+    "en": "Watch from the Moon how the Earth hides the Sun and gets a red ring.",
+    "de": "Sieh vom Mond aus zu, wie die Erde die Sonne verdeckt und einen roten Ring bekommt.",
+    "ja": "月から、地球が太陽を隠して赤い輪をまとう様子を見てみましょう。",
+    "bg": "Гледай от Луната как Земята скрива Слънцето и получава червен пръстен."
+   }
+  },
+  {
+   "id": "bennu",
+   "categories": [
+    "solar-system",
+    "humanity"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1999-09-11",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Bennu",
+    "OSIRIS-REx",
+    "101955"
+   ],
+   "picture": {
+    "image": "images/discoveries/bennu.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 0.05,
+   "title": {
+    "en": "Asteroid Bennu",
+    "de": "Asteroid Bennu",
+    "ja": "小惑星ベンヌ",
+    "bg": "Астероидът Бену"
+   },
+   "hook": {
+    "en": "Almost weightless",
+    "de": "Fast schwerelos",
+    "ja": "ほとんど無重力",
+    "bg": "Почти в безтегловност"
+   },
+   "summary": {
+    "en": "Walk on a pile of rubble in space from which a probe brought home a piece.",
+    "de": "Geh auf einem Trümmerhaufen im All, von dem eine Sonde ein Stück nach Hause gebracht hat.",
+    "ja": "探査機がかけらを持ち帰った、宇宙に浮かぶ石の山を歩いてみましょう。",
+    "bg": "Върви по купчина отломки в космоса, от която сонда донесе парче у дома."
+   }
+  },
+  {
+   "id": "apophis-2029",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "event",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2004-06-19",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Apophis",
+    "99942",
+    "OSIRIS-APEX"
+   ],
+   "picture": {
+    "image": "images/discoveries/apophis-2029.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Earth"
+   },
+   "learn": [],
+   "rank": 0.06,
+   "title": {
+    "en": "Apophis, 13 April 2029",
+    "de": "Apophis, 13. April 2029",
+    "ja": "アポフィス、2029年4月13日",
+    "bg": "Апофис, 13 април 2029 г."
+   },
+   "hook": {
+    "en": "A very close pass",
+    "de": "Ganz knapp vorbei",
+    "ja": "すれすれの通過",
+    "bg": "Съвсем близо"
+   },
+   "summary": {
+    "en": "See in advance how a large asteroid passes close by the Earth.",
+    "de": "Sieh schon jetzt, wie ein großer Asteroid dicht an der Erde vorbeizieht.",
+    "ja": "大きな小惑星が地球のすぐそばを通る様子を、先取りして見てみましょう。",
+    "bg": "Виж отрано как голям астероид минава плътно край Земята."
+   }
+  },
+  {
+   "id": "venera-13",
+   "categories": [
+    "solar-system",
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1982-03-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Venera 13",
+    "Venera"
+   ],
+   "picture": {
+    "image": "images/discoveries/venera-13.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Venus"
+   },
+   "learn": [],
+   "rank": 0.07,
+   "title": {
+    "en": "Venera 13 on Venus",
+    "de": "Venera 13 auf der Venus",
+    "ja": "金星のベネラ13号",
+    "bg": "„Венера 13“ на Венера"
+   },
+   "hook": {
+    "en": "127 minutes in hell",
+    "de": "127 Minuten in der Hölle",
+    "ja": "地獄の127分",
+    "bg": "127 минути в ада"
+   },
+   "summary": {
+    "en": "Stand on the hottest planet, where a probe held out for two hours.",
+    "de": "Stell dich auf den heißesten Planeten, wo eine Sonde zwei Stunden durchhielt.",
+    "ja": "探査機が2時間もちこたえた、いちばん熱い惑星に立ってみましょう。",
+    "bg": "Застани на най-горещата планета, където сонда издържа два часа."
+   }
+  },
+  {
+   "id": "venus-clouds",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1985-06-11",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Vega balloons",
+    "Vega-Ballons",
+    "Venus clouds",
+    "Venuswolken"
+   ],
+   "picture": {
+    "image": "images/discoveries/venus-clouds.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Venus"
+   },
+   "learn": [],
+   "rank": 0.08,
+   "title": {
+    "en": "A balloon ride in the clouds of Venus",
+    "de": "Ballonfahrt in den Venuswolken",
+    "ja": "金星の雲の中を気球で",
+    "bg": "С балон в облаците на Венера"
+   },
+   "hook": {
+    "en": "Floating over hell",
+    "de": "Schweben über der Hölle",
+    "ja": "地獄の上を漂う",
+    "bg": "Носим над ада"
+   },
+   "summary": {
+    "en": "Float in the one layer of Venus where the temperature is mild.",
+    "de": "Schwebe in der einzigen Schicht der Venus, in der es mild ist.",
+    "ja": "金星でただ一つ、気温がおだやかな層を漂ってみましょう。",
+    "bg": "Носи се в единствения слой на Венера, където температурата е мека."
+   }
+  },
+  {
+   "id": "mercury-long-day",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Merkur",
+    "Mercury surface",
+    "MESSENGER"
+   ],
+   "picture": {
+    "image": "images/discoveries/mercury-long-day.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mercury"
+   },
+   "learn": [],
+   "rank": 0.09,
+   "title": {
+    "en": "Mercury: heat and ice",
+    "de": "Merkur: Glut und Eis",
+    "ja": "水星：灼熱と氷",
+    "bg": "Меркурий: жар и лед"
+   },
+   "hook": {
+    "en": "A day longer than a year",
+    "de": "Ein Tag, länger als ein Jahr",
+    "ja": "一年より長い一日",
+    "bg": "Ден, по-дълъг от година"
+   },
+   "summary": {
+    "en": "Walk on the planet where it is glowing hot by day and icy by night.",
+    "de": "Geh auf dem Planeten, der am Tag glüht und nachts eiskalt ist.",
+    "ja": "昼は灼熱、夜は凍える惑星を歩いてみましょう。",
+    "bg": "Върви по планетата, която денем гори, а нощем замръзва."
+   }
+  },
+  {
+   "id": "parker-solar-probe",
+   "categories": [
+    "humanity",
+    "stellar"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2024-12-24",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Parker Solar Probe",
+    "Parker",
+    "Sonnensonde"
+   ],
+   "picture": {
+    "image": "images/discoveries/parker-solar-probe.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Sun"
+   },
+   "learn": [],
+   "rank": 0.1,
+   "title": {
+    "en": "Parker Solar Probe",
+    "de": "Parker Solar Probe",
+    "ja": "パーカー・ソーラー・プローブ",
+    "bg": "Сондата „Паркър“"
+   },
+   "hook": {
+    "en": "Touching the Sun",
+    "de": "Ganz nah an der Sonne",
+    "ja": "太陽のすぐそば",
+    "bg": "Съвсем до Слънцето"
+   },
+   "summary": {
+    "en": "Fly with the probe that came closer to the Sun than anything before.",
+    "de": "Flieg mit der Sonde, die der Sonne näher kam als alles zuvor.",
+    "ja": "これまでのどれよりも太陽に近づいた探査機と飛んでみましょう。",
+    "bg": "Лети със сондата, която стигна по-близо до Слънцето от всичко досега."
+   }
+  },
+  {
+   "id": "jezero-crater",
+   "categories": [
+    "solar-system",
+    "humanity"
+   ],
+   "type": "mission",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2021-02-18",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Jezero",
+    "Perseverance",
+    "Ingenuity",
+    "Mars rover",
+    "Marsrover"
+   ],
+   "picture": {
+    "image": "images/discoveries/jezero-crater.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 0.11,
+   "title": {
+    "en": "Mars: Jezero Crater",
+    "de": "Mars: Jezero-Krater",
+    "ja": "火星：ジェゼロ・クレーター",
+    "bg": "Марс: кратерът Йезеро"
+   },
+   "hook": {
+    "en": "Searching an old lake",
+    "de": "Suche im alten See",
+    "ja": "古い湖を探る",
+    "bg": "Търсене в старо езеро"
+   },
+   "summary": {
+    "en": "Walk with the rover through a place where water once stood.",
+    "de": "Geh mit dem Rover durch eine Gegend, in der einst Wasser stand.",
+    "ja": "かつて水があった場所を、探査車といっしょに歩いてみましょう。",
+    "bg": "Върви с марсохода там, където някога е имало вода."
+   }
+  },
+  {
+   "id": "valles-marineris",
+   "categories": [
+    "solar-system"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1971",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Valles Marineris",
+    "Mars canyon",
+    "Marsschlucht"
+   ],
+   "picture": {
+    "image": "images/discoveries/valles-marineris.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 0.12,
+   "title": {
+    "en": "Mars: Valles Marineris",
+    "de": "Mars: Valles Marineris",
+    "ja": "火星：マリネリス峡谷",
+    "bg": "Марс: долините Маринър"
+   },
+   "hook": {
+    "en": "The greatest canyon",
+    "de": "Die größte Schlucht",
+    "ja": "最大の峡谷",
+    "bg": "Най-големият каньон"
+   },
+   "summary": {
+    "en": "Stand at the edge of a canyon that is as long as a continent is wide.",
+    "de": "Stell dich an den Rand einer Schlucht, die so lang ist wie ein Kontinent breit.",
+    "ja": "大陸の幅ほど長い峡谷のふちに立ってみましょう。",
+    "bg": "Застани на ръба на каньон, дълъг колкото цял континент е широк."
+   }
+  },
+  {
+   "id": "mars-blue-sunset",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "phenomenon",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015-04-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "blue sunset",
+    "blauer Sonnenuntergang",
+    "Mars sunset"
+   ],
+   "picture": {
+    "image": "images/discoveries/mars-blue-sunset.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 0.13,
+   "title": {
+    "en": "Evening on Mars",
+    "de": "Abend auf dem Mars",
+    "ja": "火星の夕暮れ",
+    "bg": "Вечер на Марс"
+   },
+   "hook": {
+    "en": "A blue sunset",
+    "de": "Ein blauer Sonnenuntergang",
+    "ja": "青い夕焼け",
+    "bg": "Син залез"
+   },
+   "summary": {
+    "en": "Watch the sun go down on Mars and the sky turn blue.",
+    "de": "Sieh zu, wie auf dem Mars die Sonne sinkt und der Himmel blau wird.",
+    "ja": "火星で太陽が沈み、空が青くなる様子を見てみましょう。",
+    "bg": "Гледай как Слънцето залязва на Марс и небето посинява."
+   }
+  },
+  {
+   "id": "phobos",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "object",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1877-08-18",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Phobos",
+    "MMX"
+   ],
+   "picture": {
+    "image": "images/discoveries/phobos.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Mars"
+   },
+   "learn": [],
+   "rank": 0.14,
+   "title": {
+    "en": "Phobos, the moon of Mars",
+    "de": "Phobos, der Marsmond",
+    "ja": "火星の衛星フォボス",
+    "bg": "Фобос, луна на Марс"
+   },
+   "hook": {
+    "en": "Mars fills the sky",
+    "de": "Der Mars füllt den Himmel",
+    "ja": "空を埋める火星",
+    "bg": "Марс изпълва небето"
+   },
+   "summary": {
+    "en": "Stand on a tiny moon and look at the huge planet above you.",
+    "de": "Stell dich auf einen winzigen Mond und sieh den riesigen Planeten über dir.",
+    "ja": "小さな衛星に立って、頭上の巨大な惑星を見上げてみましょう。",
+    "bg": "Застани на мъничка луна и виж огромната планета над себе си."
+   }
+  },
+  {
+   "id": "asteroid-belt",
+   "categories": [
+    "solar-system",
+    "mapping"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "1801-01-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "asteroid belt",
+    "Asteroidengürtel"
+   ],
+   "picture": {
+    "image": "images/discoveries/asteroid-belt.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Ceres"
+   },
+   "learn": [],
+   "rank": 0.15,
+   "title": {
+    "en": "A flight through the asteroid belt",
+    "de": "Flug durch den Asteroidengürtel",
+    "ja": "小惑星帯を飛ぶ",
+    "bg": "Полет през астероидния пояс"
+   },
+   "hook": {
+    "en": "Almost empty",
+    "de": "Fast leer",
+    "ja": "ほとんど空っぽ",
+    "bg": "Почти празен"
+   },
+   "summary": {
+    "en": "Fly between Mars and Jupiter and find out how empty it is there.",
+    "de": "Flieg zwischen Mars und Jupiter und erlebe, wie leer es dort ist.",
+    "ja": "火星と木星のあいだを飛んで、そこがどれほど空いているかを確かめましょう。",
+    "bg": "Лети между Марс и Юпитер и виж колко е празно там."
+   }
+  },
+  {
+   "id": "vesta-rheasilvia",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2011",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Vesta",
+    "Rheasilvia"
+   ],
+   "picture": {
+    "image": "images/discoveries/vesta-rheasilvia.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Ceres"
+   },
+   "learn": [],
+   "rank": 0.16,
+   "title": {
+    "en": "Vesta: the great peak",
+    "de": "Vesta: der große Berg",
+    "ja": "ベスタ：巨大な中央丘",
+    "bg": "Веста: големият връх"
+   },
+   "hook": {
+    "en": "Higher than any mountain at home",
+    "de": "Höher als jeder Berg bei uns",
+    "ja": "地球のどの山より高い",
+    "bg": "По-висока от всяка наша планина"
+   },
+   "summary": {
+    "en": "Stand before a mountain that a gigantic impact threw up.",
+    "de": "Stell dich vor einen Berg, den ein gewaltiger Einschlag aufgeworfen hat.",
+    "ja": "巨大な衝突が盛り上げた山の前に立ってみましょう。",
+    "bg": "Застани пред планина, изхвърлена нагоре от огромен сблъсък."
+   }
+  },
+  {
+   "id": "ceres-bright-spots",
+   "categories": [
+    "solar-system",
+    "mysteries"
+   ],
+   "type": "discovery",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Occator",
+    "bright spots",
+    "helle Flecken"
+   ],
+   "picture": {
+    "image": "images/discoveries/ceres-bright-spots.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Ceres"
+   },
+   "learn": [],
+   "rank": 0.17,
+   "title": {
+    "en": "Ceres: salt in Occator",
+    "de": "Ceres: Salz in Occator",
+    "ja": "ケレス：オッカトルの塩",
+    "bg": "Церера: солта в Окатор"
+   },
+   "hook": {
+    "en": "The bright spots",
+    "de": "Die hellen Flecken",
+    "ja": "明るい斑点",
+    "bg": "Светлите петна"
+   },
+   "summary": {
+    "en": "Walk to the spots that puzzled researchers for months.",
+    "de": "Geh zu den Flecken, die monatelang ein Rätsel waren.",
+    "ja": "何か月も謎だった斑点まで歩いてみましょう。",
+    "bg": "Стигни до петната, които месеци наред бяха загадка."
+   }
+  },
+  {
+   "id": "ceres-ahuna-mons",
+   "categories": [
+    "solar-system",
+    "hidden-worlds"
+   ],
+   "type": "structure",
+   "status": "confirmed",
+   "dates": {
+    "discovered": "2015",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+   },
+   "aliases": [
+    "Ahuna Mons",
+    "ice volcano",
+    "Eisvulkan"
+   ],
+   "picture": {
+    "image": "images/discoveries/ceres-ahuna-mons.jpg"
+   },
+   "fly": {
+    "kind": "place",
+    "id": "Ceres"
+   },
+   "learn": [],
+   "rank": 0.18,
+   "title": {
+    "en": "Ceres: Ahuna Mons",
+    "de": "Ceres: Ahuna Mons",
+    "ja": "ケレス：アフナ山",
+    "bg": "Церера: Ахуна Монс"
+   },
+   "hook": {
+    "en": "A volcano of ice",
+    "de": "Ein Vulkan aus Eis",
+    "ja": "氷の火山",
+    "bg": "Вулкан от лед"
+   },
+   "summary": {
+    "en": "Stand before a lonely mountain that water and mud built.",
+    "de": "Stell dich vor einen einsamen Berg, den Wasser und Schlamm gebaut haben.",
+    "ja": "水と泥がつくった、ぽつんと立つ山の前に立ってみましょう。",
+    "bg": "Застани пред самотна планина, построена от вода и кал."
+   }
+  },
+  {
    "id": "andromeda-collision",
    "categories": [
     "deep-time",

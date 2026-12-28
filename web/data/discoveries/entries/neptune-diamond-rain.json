@@ -1,0 +1,263 @@
+{
+  "id": "neptune-diamond-rain",
+  "rank": 0.0017,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "object",
+  "status": "candidate",
+  "dates": {
+    "discovered": "1846-09-23",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Neptune",
+    "Neptun",
+    "diamond rain",
+    "Diamantregen"
+  ],
+  "picture": {
+    "image": "images/discoveries/neptune-diamond-rain.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Neptune"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "storm",
+      "publisher": "JPL",
+      "title": "Neptune's stormy disposition",
+      "url": "https://www.jpl.nasa.gov/images/pia01542-neptunes-stormy-disposition/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "slac",
+      "publisher": "SLAC",
+      "title": "Scientists create diamond rain that forms in the interior of icy giant planets",
+      "url": "https://www6.slac.stanford.edu/news/2017-08-21-scientists-create-diamond-rain-forms-interior-icy-giant-planets",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "wind",
+      "evidence": "measured",
+      "source": "storm",
+      "label": {
+        "en": "Winds",
+        "de": "Winde",
+        "ja": "風速",
+        "bg": "Ветрове"
+      },
+      "value": {
+        "en": "over 1,000 km/h",
+        "de": "über 1.000 km/h",
+        "ja": "時速1000 km超",
+        "bg": "над 1000 км/ч"
+      }
+    },
+    {
+      "key": "spot",
+      "evidence": "observed",
+      "source": "storm",
+      "label": {
+        "en": "Great Dark Spot",
+        "de": "Großer Dunkler Fleck",
+        "ja": "大暗斑",
+        "bg": "Голямото тъмно петно"
+      },
+      "value": {
+        "en": "seen in 1989, later gone",
+        "de": "1989 gesehen, später verschwunden",
+        "ja": "1989年に観測、のちに消滅",
+        "bg": "видяно през 1989 г., после изчезнало"
+      }
+    },
+    {
+      "key": "diamonds",
+      "evidence": "interpreted",
+      "source": "slac",
+      "label": {
+        "en": "Diamond rain",
+        "de": "Diamantregen",
+        "ja": "ダイヤモンドの雨",
+        "bg": "Диамантен дъжд"
+      },
+      "value": {
+        "en": "supported by experiments, never seen",
+        "de": "durch Versuche gestützt, nie gesehen",
+        "ja": "実験が支持、未観測",
+        "bg": "подкрепен от опити, никога невидян"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "neptune",
+        "shot": 0
+      },
+      "sources": [
+        "storm",
+        "slac"
+      ],
+      "en": {
+        "title": "The farthest planet",
+        "text": "Sunlight takes four hours to get here. One year lasts 165 of ours."
+      },
+      "de": {
+        "title": "Der fernste Planet",
+        "text": "Das Sonnenlicht braucht vier Stunden hierher. Ein Jahr dauert 165 Erdenjahre."
+      },
+      "ja": {
+        "title": "最も遠い惑星",
+        "text": "太陽の光が届くまで4時間。1年は地球の165年です。"
+      },
+      "bg": {
+        "title": "Най-далечната планета",
+        "text": "Слънчевата светлина стига дотук за четири часа. Една година трае 165 наши."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "neptune",
+        "shot": 1
+      },
+      "sources": [
+        "storm",
+        "slac"
+      ],
+      "en": {
+        "title": "The fastest winds",
+        "text": "White clouds race at over 1,000 km/h. In 1989 Voyager 2 saw a dark storm as big as the Earth."
+      },
+      "de": {
+        "title": "Die schnellsten Winde",
+        "text": "Weiße Wolken jagen mit über 1.000 km/h. 1989 sah Voyager 2 einen dunklen Sturm, so groß wie die Erde."
+      },
+      "ja": {
+        "title": "最速の風",
+        "text": "白い雲が時速1000km以上で走ります。1989年には地球ほどの暗い嵐が見えました。"
+      },
+      "bg": {
+        "title": "Най-бързите ветрове",
+        "text": "Бели облаци препускат с над 1000 км/ч. През 1989 г. „Вояджър 2“ видя тъмна буря колкото Земята."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "neptune",
+        "shot": 2
+      },
+      "sources": [
+        "storm",
+        "slac"
+      ],
+      "en": {
+        "title": "Deep inside",
+        "text": "Beneath the blue enormous pressure squeezes carbon out of methane."
+      },
+      "de": {
+        "title": "Tief hinein",
+        "text": "Unter dem Blau presst gewaltiger Druck Kohlenstoff aus Methan zusammen."
+      },
+      "ja": {
+        "title": "深部へ",
+        "text": "青い大気の下では、巨大な圧力がメタンから炭素を絞り出します。"
+      },
+      "bg": {
+        "title": "Навътре",
+        "text": "Под синевата огромно налягане изтласква въглерод от метана."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "neptune",
+        "shot": 3
+      },
+      "sources": [
+        "storm",
+        "slac"
+      ],
+      "en": {
+        "title": "Diamond rain",
+        "text": "Diamonds may be sinking into the depth. Laboratories support it; no one has seen it."
+      },
+      "de": {
+        "title": "Diamantregen",
+        "text": "Es könnten Diamanten in die Tiefe sinken. Labore stützen das, gesehen hat es niemand."
+      },
+      "ja": {
+        "title": "ダイヤの雨",
+        "text": "ダイヤモンドが深部へ沈んでいるかもしれません。実験は支持しますが、見た人はいません。"
+      },
+      "bg": {
+        "title": "Диамантен дъжд",
+        "text": "Възможно е диаманти да потъват в дълбините. Лаборатории го подкрепят, никой не го е видял."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Where it may rain diamonds",
+      "title": "Neptune: blue storm and diamonds",
+      "summary": "Fly to the farthest planet and dive into its blue depths where diamonds may fall.",
+      "openQuestions": [
+        "Do diamonds really sink through Neptune?"
+      ],
+      "takeaways": [
+        "Neptune has some of the fastest winds known.",
+        "A great dark storm was seen in 1989.",
+        "Diamond rain is predicted, not observed."
+      ]
+    },
+    "de": {
+      "hook": "Wo es Diamanten regnen könnte",
+      "title": "Neptun: blauer Sturm und Diamanten",
+      "summary": "Flieg zum fernsten Planeten und tauche in seine blaue Tiefe, in der Diamanten fallen könnten.",
+      "openQuestions": [
+        "Sinken wirklich Diamanten durch den Neptun?"
+      ],
+      "takeaways": [
+        "Neptun hat einige der schnellsten Winde, die wir kennen.",
+        "1989 wurde ein großer dunkler Sturm gesehen.",
+        "Diamantregen ist vorhergesagt, nicht beobachtet."
+      ]
+    },
+    "ja": {
+      "hook": "ダイヤが降るかもしれない星",
+      "title": "海王星：青い嵐とダイヤモンド",
+      "summary": "最も遠い惑星へ飛び、ダイヤが降るかもしれない青い深部へ潜ります。",
+      "openQuestions": [
+        "本当にダイヤモンドが沈んでいるのでしょうか。"
+      ],
+      "takeaways": [
+        "海王星の風は知られる中で最速級です。",
+        "1989年に大きな暗い嵐が観測されました。",
+        "ダイヤの雨は予測で、未観測です。"
+      ]
+    },
+    "bg": {
+      "hook": "Където може да вали диаманти",
+      "title": "Нептун: синя буря и диаманти",
+      "summary": "Лети до най-далечната планета и се гмурни в синевата, където може да падат диаманти.",
+      "openQuestions": [
+        "Наистина ли диаманти потъват в Нептун?"
+      ],
+      "takeaways": [
+        "Нептун има едни от най-бързите познати ветрове.",
+        "През 1989 г. е видяна голяма тъмна буря.",
+        "Диамантеният дъжд е предсказан, не наблюдаван."
+      ]
+    }
+  }
+}

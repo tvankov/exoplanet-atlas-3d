@@ -1,0 +1,226 @@
+{
+  "id": "arrokoth",
+  "rank": 0.0005,
+  "categories": [
+    "solar-system",
+    "hidden-worlds",
+    "humanity"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2014-06-26",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Arrokoth",
+    "Ultima Thule",
+    "2014 MU69"
+  ],
+  "picture": {
+    "image": "images/discoveries/arrokoth.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Neptune"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "New Horizons reveals an entirely new kind of world",
+      "url": "https://science.nasa.gov/missions/new-horizons/nasas-new-horizons-mission-reveals-entirely-new-kind-of-world/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "flyby",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Flyby of New Horizons",
+        "de": "Vorbeiflug von New Horizons",
+        "ja": "ニュー・ホライズンズの通過",
+        "bg": "Прелитане на „Ню Хорайзънс“"
+      },
+      "value": {
+        "en": "1 January 2019",
+        "de": "1. Januar 2019",
+        "ja": "2019年1月1日",
+        "bg": "1 януари 2019 г."
+      }
+    },
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Length",
+        "de": "Länge",
+        "ja": "長さ",
+        "bg": "Дължина"
+      },
+      "value": {
+        "en": "about 31 to 36 km",
+        "de": "etwa 31 bis 36 km",
+        "ja": "約31〜36 km",
+        "bg": "около 31 до 36 км"
+      }
+    },
+    {
+      "key": "merge",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "The joining",
+        "de": "Das Zusammentreffen",
+        "ja": "合体のしかた",
+        "bg": "Сливането"
+      },
+      "value": {
+        "en": "very gentle",
+        "de": "sehr sanft",
+        "ja": "とても穏やか",
+        "bg": "много нежно"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "arrokoth",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Two in one",
+        "text": "Two bodies touched very gently and stayed stuck together."
+      },
+      "de": {
+        "title": "Zwei in einem",
+        "text": "Zwei Körper haben sich ganz sanft berührt und sind aneinander hängen geblieben."
+      },
+      "ja": {
+        "title": "二つで一つ",
+        "text": "二つの天体がそっと触れ合い、くっついたままになりました。"
+      },
+      "bg": {
+        "title": "Две в едно",
+        "text": "Две тела са се докоснали съвсем нежно и са останали залепени."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "arrokoth",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Red",
+        "text": "The colour probably comes from stuff changed by sunlight over billions of years."
+      },
+      "de": {
+        "title": "Rot",
+        "text": "Die Farbe stammt wohl von Stoffen, die das Sonnenlicht in Jahrmilliarden verändert hat."
+      },
+      "ja": {
+        "title": "赤い色",
+        "text": "何十億年もの太陽光で変化した物質の色と考えられています。"
+      },
+      "bg": {
+        "title": "Червен",
+        "text": "Цветът вероятно идва от вещества, променени от светлината за милиарди години."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "arrokoth",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A building block",
+        "text": "The building blocks of planets looked like this. New Horizons flew past on 1 January 2019."
+      },
+      "de": {
+        "title": "Ein Baustein",
+        "text": "So sahen die Bausteine der Planeten aus. New Horizons flog am 1. Januar 2019 vorbei."
+      },
+      "ja": {
+        "title": "惑星の部品",
+        "text": "惑星の材料はこんな姿でした。ニュー・ホライズンズは2019年1月1日に通過しました。"
+      },
+      "bg": {
+        "title": "Градивен къс",
+        "text": "Така са изглеждали градивните късове на планетите. „Ню Хорайзънс“ прелетя на 1 януари 2019 г."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The farthest place ever visited",
+      "title": "Arrokoth: the red snowman",
+      "summary": "Two red balls of ice joined into one, 6.6 billion kilometres from the Sun.",
+      "openQuestions": [
+        "How many such untouched building blocks are still out there?"
+      ],
+      "takeaways": [
+        "New Horizons flew past on 1 January 2019.",
+        "Arrokoth is made of two joined parts.",
+        "It has hardly changed since the planets formed."
+      ]
+    },
+    "de": {
+      "hook": "Der fernste besuchte Ort",
+      "title": "Arrokoth: der rote Schneemann",
+      "summary": "Zwei rote Eiskugeln, zu einer vereint, 6,6 Milliarden Kilometer von der Sonne.",
+      "openQuestions": [
+        "Wie viele solche unberührten Bausteine gibt es dort draußen noch?"
+      ],
+      "takeaways": [
+        "New Horizons flog am 1. Januar 2019 vorbei.",
+        "Arrokoth besteht aus zwei verbundenen Teilen.",
+        "Es hat sich seit der Planetenentstehung kaum verändert."
+      ]
+    },
+    "ja": {
+      "hook": "訪れた中で最も遠い場所",
+      "title": "アロコス：赤い雪だるま",
+      "summary": "太陽から66億km、二つの赤い氷の球が一つになった天体です。",
+      "openQuestions": [
+        "このような手つかずの部品は、あとどれほど残っているのでしょう。"
+      ],
+      "takeaways": [
+        "2019年1月1日に探査機が通過しました。",
+        "アロコスは二つの部分がつながった形です。",
+        "惑星ができた頃からほとんど変わっていません。"
+      ]
+    },
+    "bg": {
+      "hook": "Най-далечното посетено място",
+      "title": "Арокот: червеният снежен човек",
+      "summary": "Две червени ледени топки, слети в едно, на 6,6 милиарда километра от Слънцето.",
+      "openQuestions": [
+        "Колко такива недокоснати градивни късове има още там навън?"
+      ],
+      "takeaways": [
+        "„Ню Хорайзънс“ прелетя на 1 януари 2019 г.",
+        "Арокот се състои от две свързани части.",
+        "Почти не се е променил от раждането на планетите."
+      ]
+    }
+  }
+}

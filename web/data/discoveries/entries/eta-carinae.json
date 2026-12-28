@@ -128,7 +128,7 @@
     {
       "view": {
         "kind": "view",
-        "id": "etacar"
+        "id": "etacarpair"
       },
       "sources": [
         "nasa-eta"

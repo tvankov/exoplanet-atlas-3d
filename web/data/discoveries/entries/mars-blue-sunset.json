@@ -1,0 +1,225 @@
+{
+  "id": "mars-blue-sunset",
+  "rank": 0.13,
+  "categories": [
+    "solar-system",
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2015-04-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "blue sunset",
+    "blauer Sonnenuntergang",
+    "Mars sunset"
+  ],
+  "picture": {
+    "image": "images/discoveries/mars-blue-sunset.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "NASA's Curiosity Rover Views Serene Sundown on Mars",
+      "url": "https://www.jpl.nasa.gov/news/nasas-curiosity-rover-views-serene-sundown-on-mars/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "photo",
+      "evidence": "observed",
+      "source": "jpl",
+      "label": {
+        "en": "First colour sunset of Curiosity",
+        "de": "Erster Farb-Sonnenuntergang von Curiosity",
+        "ja": "キュリオシティ初のカラー夕焼け",
+        "bg": "Първи цветен залез на „Кюриосити“"
+      },
+      "value": {
+        "en": "15 April 2015",
+        "de": "15. April 2015",
+        "ja": "2015年4月15日",
+        "bg": "15 април 2015 г."
+      }
+    },
+    {
+      "key": "dust",
+      "evidence": "interpreted",
+      "source": "jpl",
+      "label": {
+        "en": "Cause of the blue",
+        "de": "Ursache des Blaus",
+        "ja": "青の原因",
+        "bg": "Причина за синьото"
+      },
+      "value": {
+        "en": "very fine dust",
+        "de": "sehr feiner Staub",
+        "ja": "とても細かいちり",
+        "bg": "много фин прах"
+      }
+    },
+    {
+      "key": "place",
+      "evidence": "observed",
+      "source": "jpl",
+      "label": {
+        "en": "Seen from",
+        "de": "Gesehen aus",
+        "ja": "撮影場所",
+        "bg": "Видян от"
+      },
+      "value": {
+        "en": "Gale Crater",
+        "de": "dem Gale-Krater",
+        "ja": "ゲール・クレーター",
+        "bg": "кратера Гейл"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsevening",
+        "shot": 0
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "Blue instead of red",
+        "text": "On Mars the sky by day is yellowish brown, and around the setting sun it turns blue. The rover Curiosity photographed this in colour in 2015."
+      },
+      "de": {
+        "title": "Blau statt rot",
+        "text": "Auf dem Mars ist der Himmel tags gelblich braun, und um die untergehende Sonne wird er blau. 2015 hat der Rover Curiosity das in Farbe fotografiert."
+      },
+      "ja": {
+        "title": "赤ではなく青",
+        "text": "火星の昼の空は黄褐色で、沈む太陽のまわりは青くなります。2015年、探査車キュリオシティがカラーで撮影しました。"
+      },
+      "bg": {
+        "title": "Синьо вместо червено",
+        "text": "Денем небето на Марс е жълтеникавокафяво, а около залязващото Слънце става синьо. През 2015 г. марсоходът „Кюриосити“ го засне в цвят."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsevening",
+        "shot": 1
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "The trick of the dust",
+        "text": "The dust in the air is very fine. It lets blue light go on in almost a straight line, so it stays close to the sun. The other colours are spread wider."
+      },
+      "de": {
+        "title": "Der Trick des Staubs",
+        "text": "Der Staub in der Luft ist sehr fein. Er lenkt blaues Licht nur wenig ab, so bleibt es nahe bei der Sonne. Die anderen Farben werden weiter verteilt."
+      },
+      "ja": {
+        "title": "ちりのしくみ",
+        "text": "大気のちりはとても細かく、青い光をほとんど曲げずに通します。そのため青は太陽の近くに残り、ほかの色は広がります。"
+      },
+      "bg": {
+        "title": "Хитростта на праха",
+        "text": "Прахът е много фин. Той почти не отклонява синята светлина и тя остава край Слънцето. Другите цветове се разпръскват по-широко."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsevening",
+        "shot": 2
+      },
+      "sources": [
+        "jpl"
+      ],
+      "en": {
+        "title": "The other way round",
+        "text": "On the Earth it is the other way round: the molecules of the air scatter blue away, which is why our sunsets are red."
+      },
+      "de": {
+        "title": "Genau umgekehrt",
+        "text": "Auf der Erde ist es umgekehrt: Die Moleküle der Luft streuen Blau weg, deshalb sind unsere Sonnenuntergänge rot."
+      },
+      "ja": {
+        "title": "まったく逆",
+        "text": "地球では逆です。空気の分子が青を散らすので、夕焼けは赤くなります。"
+      },
+      "bg": {
+        "title": "Точно обратното",
+        "text": "На Земята е обратно: молекулите на въздуха разпръскват синьото, затова залезите ни са червени."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A blue sunset",
+      "title": "Evening on Mars",
+      "summary": "Watch the sun go down on Mars and the sky turn blue.",
+      "openQuestions": [
+        "How high does the dust reach at different seasons?"
+      ],
+      "takeaways": [
+        "Mars sunsets are blue.",
+        "Fine dust causes it.",
+        "On Earth it is the other way round."
+      ]
+    },
+    "de": {
+      "hook": "Ein blauer Sonnenuntergang",
+      "title": "Abend auf dem Mars",
+      "summary": "Sieh zu, wie auf dem Mars die Sonne sinkt und der Himmel blau wird.",
+      "openQuestions": [
+        "Wie hoch reicht der Staub zu den verschiedenen Jahreszeiten?"
+      ],
+      "takeaways": [
+        "Auf dem Mars gehen die Sonnen blau unter.",
+        "Feiner Staub ist der Grund.",
+        "Auf der Erde ist es umgekehrt."
+      ]
+    },
+    "ja": {
+      "hook": "青い夕焼け",
+      "title": "火星の夕暮れ",
+      "summary": "火星で太陽が沈み、空が青くなる様子を見てみましょう。",
+      "openQuestions": [
+        "季節によって、ちりはどの高さまで舞い上がるのでしょう。"
+      ],
+      "takeaways": [
+        "火星の夕焼けは青い色です。",
+        "細かいちりが原因です。",
+        "地球ではその逆です。"
+      ]
+    },
+    "bg": {
+      "hook": "Син залез",
+      "title": "Вечер на Марс",
+      "summary": "Гледай как Слънцето залязва на Марс и небето посинява.",
+      "openQuestions": [
+        "Докъде се издига прахът през различните сезони?"
+      ],
+      "takeaways": [
+        "Залезите на Марс са сини.",
+        "Причината е финият прах.",
+        "На Земята е обратно."
+      ]
+    }
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "id": "omega-centauri-night",
+  "rank": 0.00001,
+  "categories": [
+    "stellar"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Omega Centauri",
+    "NGC 5139",
+    "Kugelsternhaufen"
+  ],
+  "picture": {
+    "image": "images/discoveries/omega-centauri-night.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Cen"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "core",
+      "publisher": "NASA Hubble",
+      "title": "Peering into the core of Omega Centauri",
+      "url": "https://science.nasa.gov/asset/hubble/peering-into-the-core-of-globular-cluster-omega-centauri/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "c80",
+      "publisher": "NASA Hubble",
+      "title": "Caldwell 80",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-caldwell-catalog/caldwell-80",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "stars",
+      "evidence": "measured",
+      "source": "c80",
+      "label": {
+        "en": "Stars",
+        "de": "Sterne",
+        "ja": "星の数",
+        "bg": "Звезди"
+      },
+      "value": {
+        "en": "about 10 million",
+        "de": "rund 10 Millionen",
+        "ja": "約1,000万",
+        "bg": "около 10 милиона"
+      }
+    },
+    {
+      "key": "gap",
+      "evidence": "measured",
+      "source": "core",
+      "label": {
+        "en": "Between stars in the core",
+        "de": "Abstand der Sterne im Kern",
+        "ja": "中心の星の間隔",
+        "bg": "Между звездите в ядрото"
+      },
+      "value": {
+        "en": "about a third of a light-year",
+        "de": "etwa ein Drittel Lichtjahr",
+        "ja": "約3分の1光年",
+        "bg": "около една трета светлинна година"
+      }
+    },
+    {
+      "key": "sky",
+      "evidence": "interpreted",
+      "source": "core",
+      "label": {
+        "en": "Night sky there",
+        "de": "Nachthimmel dort",
+        "ja": "そこの夜空",
+        "bg": "Нощното небе там"
+      },
+      "value": {
+        "en": "about 100 times brighter than ours",
+        "de": "etwa 100 Mal heller als unserer",
+        "ja": "地球の約100倍明るい",
+        "bg": "около 100 пъти по-ярко от нашето"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "omegacen",
+        "shot": 0
+      },
+      "sources": [
+        "core",
+        "c80"
+      ],
+      "en": {
+        "title": "An evening on a strange world",
+        "text": "Imagine you live in the middle of a star cluster. The Sun goes down. You wait for the dark."
+      },
+      "de": {
+        "title": "Ein Abend auf einer fremden Welt",
+        "text": "Stell dir vor, du lebst mitten in einem Sternhaufen. Die Sonne geht unter. Du wartest auf die Dunkelheit."
+      },
+      "ja": {
+        "title": "星団の中の想像の惑星",
+        "text": "1万7千光年先で日が沈みます。もうすぐ暗くなるはずです。"
+      },
+      "bg": {
+        "title": "Измислена планета в звездния куп",
+        "text": "На 17 000 светлинни години залязва слънце. Сега би трябвало да се стъмни."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "omegacen",
+        "shot": 1
+      },
+      "sources": [
+        "core",
+        "c80"
+      ],
+      "en": {
+        "title": "But it does not come",
+        "text": "One star flares up. Then a hundred. Then thousands, many of them brighter than Venus is to us."
+      },
+      "de": {
+        "title": "Doch sie kommt nicht",
+        "text": "Ein Stern flammt auf. Dann hundert. Dann Tausende, viele heller als bei uns die Venus."
+      },
+      "ja": {
+        "title": "夜が来ない",
+        "text": "星が次々と灯ります。多くは地球から見る金星より明るいのです。"
+      },
+      "bg": {
+        "title": "Но нощта не идва",
+        "text": "Звезда след звезда пламва, много по-ярки от Венера на нашето небе."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "omegacen",
+        "shot": 2
+      },
+      "sources": [
+        "core",
+        "c80"
+      ],
+      "en": {
+        "title": "Ten million neighbours",
+        "text": "In the core only a third of a light year lies between two stars on average. With us it is four."
+      },
+      "de": {
+        "title": "Zehn Millionen Nachbarn",
+        "text": "Im Kern liegt zwischen zwei Sternen im Schnitt nur ein Drittel Lichtjahr. Bei uns sind es vier."
+      },
+      "ja": {
+        "title": "1,000万の星",
+        "text": "中心では星の間は平均3分の1光年ほど。私たちの近くでは4光年です。"
+      },
+      "bg": {
+        "title": "Десет милиона звезди",
+        "text": "В ядрото между две звезди има средно само една трета светлинна година. При нас са четири."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "omegacen",
+        "shot": 3
+      },
+      "sources": [
+        "core",
+        "c80"
+      ],
+      "en": {
+        "title": "The secret of the cluster",
+        "text": "It was probably once the heart of a small galaxy. Our Milky Way swallowed it, only the core was left."
+      },
+      "de": {
+        "title": "Das Geheimnis des Haufens",
+        "text": "Er war wohl einmal das Herz einer kleinen Galaxie. Unsere Milchstraße hat sie verschluckt, nur der Kern blieb übrig."
+      },
+      "ja": {
+        "title": "のみ込まれた心臓",
+        "text": "天の川にのみ込まれた小さな銀河の中心だと考えられています。観測データからの再現です。"
+      },
+      "bg": {
+        "title": "Погълнато сърце",
+        "text": "Вероятно това е ядрото на малка галактика, която Млечният път някога е погълнал. Картината е по измерени данни."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The night that never comes",
+      "title": "Under the sky of Omega Centauri",
+      "summary": "The Sun sets, and instead of darkness thousands of bright stars come on.",
+      "openQuestions": [
+        "Is there a medium-sized black hole in the middle?"
+      ],
+      "takeaways": [
+        "Omega Centauri holds about ten million stars.",
+        "In its core the night would never be dark.",
+        "The planet is imagined, the crowd of stars is real."
+      ]
+    },
+    "de": {
+      "hook": "Die Nacht, die nie kommt",
+      "title": "Unter dem Himmel von Omega Centauri",
+      "summary": "Die Sonne geht unter, und statt Dunkelheit gehen Tausende helle Sterne an.",
+      "openQuestions": [
+        "Sitzt in der Mitte ein mittelgroßes Schwarzes Loch?"
+      ],
+      "takeaways": [
+        "Omega Centauri hat rund zehn Millionen Sterne.",
+        "In seinem Kern würde es nachts nie dunkel.",
+        "Der Planet ist gedacht, das Sterngedränge ist echt."
+      ]
+    },
+    "ja": {
+      "hook": "来ない夜",
+      "title": "オメガ星団の空の下",
+      "summary": "日が沈むと、闇の代わりに何千もの明るい星が灯ります。",
+      "openQuestions": [
+        "中心に中くらいのブラックホールがあるのでしょうか。"
+      ],
+      "takeaways": [
+        "オメガ星団には約1,000万の星があります。",
+        "中心では夜も暗くなりません。",
+        "惑星は想像ですが、星の密集は本物です。"
+      ]
+    },
+    "bg": {
+      "hook": "Нощта, която не идва",
+      "title": "Под небето на Омега Кентавър",
+      "summary": "Слънцето залязва и вместо мрак светват хиляди ярки звезди.",
+      "openQuestions": [
+        "Има ли в средата средно голяма черна дупка?"
+      ],
+      "takeaways": [
+        "Омега Кентавър има около десет милиона звезди.",
+        "В ядрото му нощта никога не би била тъмна.",
+        "Планетата е измислена, звездната тълпа е истинска."
+      ]
+    }
+  }
+}

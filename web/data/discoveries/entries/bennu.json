@@ -1,0 +1,232 @@
+{
+  "id": "bennu",
+  "rank": 0.05,
+  "categories": [
+    "solar-system",
+    "humanity"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1999-09-11",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Bennu",
+    "OSIRIS-REx",
+    "101955"
+  ],
+  "picture": {
+    "image": "images/discoveries/bennu.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "NASA Announces OSIRIS-REx Bulk Sample Mass",
+      "url": "https://science.nasa.gov/blogs/osiris-rex/2024/02/15/nasa-announces-osiris-rex-bulk-sample-mass/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "ut",
+      "publisher": "Universe Today",
+      "title": "OSIRIS-REx's final haul: 121.6 grams from asteroid Bennu",
+      "url": "https://www.universetoday.com/articles/osiris-rexs-final-haul-121-6-grams-from-asteroid-bennu",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "sample",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Sample brought to Earth",
+        "de": "Zur Erde gebrachte Probe",
+        "ja": "地球に届いた試料",
+        "bg": "Проба на Земята"
+      },
+      "value": {
+        "en": "121.6 grams",
+        "de": "121,6 Gramm",
+        "ja": "121.6グラム",
+        "bg": "121,6 грама"
+      }
+    },
+    {
+      "key": "back",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Landing of the capsule",
+        "de": "Landung der Kapsel",
+        "ja": "カプセルの帰還",
+        "bg": "Кацане на капсулата"
+      },
+      "value": {
+        "en": "24 September 2023",
+        "de": "24. September 2023",
+        "ja": "2023年9月24日",
+        "bg": "24 септември 2023 г."
+      }
+    },
+    {
+      "key": "pile",
+      "evidence": "interpreted",
+      "source": "ut",
+      "label": {
+        "en": "Build",
+        "de": "Aufbau",
+        "ja": "つくり",
+        "bg": "Строеж"
+      },
+      "value": {
+        "en": "a loose pile of rubble",
+        "de": "ein loser Haufen Trümmer",
+        "ja": "ゆるい石の集まり",
+        "bg": "рехава купчина отломки"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "bennu",
+        "shot": 1
+      },
+      "sources": [
+        "ut"
+      ],
+      "en": {
+        "title": "As light as a grape",
+        "text": "Bennu is a small asteroid. Its pull is so weak that you would weigh about as much as a single grape does on Earth. A small hop would carry you far."
+      },
+      "de": {
+        "title": "So leicht wie eine Traube",
+        "text": "Bennu ist ein kleiner Asteroid. Er zieht so schwach, dass du so viel wiegen würdest wie auf der Erde eine Weintraube. Ein kleiner Hüpfer trüge dich weit."
+      },
+      "ja": {
+        "title": "ブドウ一粒の重さ",
+        "text": "ベンヌは小さな小惑星です。引力はとても弱く、体重は地球のブドウ一粒ほどになります。小さく跳ぶだけで遠くまで行きます。"
+      },
+      "bg": {
+        "title": "Лек колкото зърно грозде",
+        "text": "Бену е малък астероид. Притеглянето му е толкова слабо, че би тежал колкото едно зърно грозде на Земята. Малък подскок ще те отнесе далеч."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "bennu",
+        "shot": 2
+      },
+      "sources": [
+        "ut"
+      ],
+      "en": {
+        "title": "A pile of rubble",
+        "text": "Bennu is not one solid rock. It is loose debris, dark as coal, held together only by its own weak gravity."
+      },
+      "de": {
+        "title": "Ein Haufen Geröll",
+        "text": "Bennu ist kein fester Fels. Es sind lose Trümmer, dunkel wie Kohle, nur von der eigenen schwachen Schwerkraft zusammengehalten."
+      },
+      "ja": {
+        "title": "石の山",
+        "text": "ベンヌは一枚岩ではありません。炭のように黒い破片が、自分の弱い重力だけで集まっています。"
+      },
+      "bg": {
+        "title": "Купчина отломки",
+        "text": "Бену не е плътна скала. Това са рехави отломки, тъмни като въглен, държани само от слабата си гравитация."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "bennu",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A piece in the laboratory",
+        "text": "The probe OSIRIS-REx touched the ground and scooped up material. In September 2023 a capsule brought 121.6 grams of it to the Earth."
+      },
+      "de": {
+        "title": "Ein Stück im Labor",
+        "text": "Die Sonde OSIRIS-REx tippte den Boden an und saugte Material ein. Im September 2023 brachte eine Kapsel 121,6 Gramm davon zur Erde."
+      },
+      "ja": {
+        "title": "研究室へ",
+        "text": "探査機オシリス・レックスは地面に触れて物質を吸い込みました。2023年9月、カプセルが121.6グラムを地球に届けました。"
+      },
+      "bg": {
+        "title": "Парче в лабораторията",
+        "text": "Сондата OSIRIS-REx докосна повърхността и засмука материал. През септември 2023 г. капсула донесе 121,6 грама на Земята."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Almost weightless",
+      "title": "Asteroid Bennu",
+      "summary": "Walk on a pile of rubble in space from which a probe brought home a piece.",
+      "openQuestions": [
+        "What does the material tell us about the water and building blocks of the young Earth?"
+      ],
+      "takeaways": [
+        "Bennu is a loose pile of rubble.",
+        "Its gravity is almost nothing.",
+        "121.6 grams of it are now on Earth."
+      ]
+    },
+    "de": {
+      "hook": "Fast schwerelos",
+      "title": "Asteroid Bennu",
+      "summary": "Geh auf einem Trümmerhaufen im All, von dem eine Sonde ein Stück nach Hause gebracht hat.",
+      "openQuestions": [
+        "Was verrät das Material über das Wasser und die Bausteine der jungen Erde?"
+      ],
+      "takeaways": [
+        "Bennu ist ein loser Haufen Trümmer.",
+        "Seine Schwerkraft ist fast null.",
+        "121,6 Gramm davon sind jetzt auf der Erde."
+      ]
+    },
+    "ja": {
+      "hook": "ほとんど無重力",
+      "title": "小惑星ベンヌ",
+      "summary": "探査機がかけらを持ち帰った、宇宙に浮かぶ石の山を歩いてみましょう。",
+      "openQuestions": [
+        "この物質は、若い地球の水や材料について何を教えるのでしょう。"
+      ],
+      "takeaways": [
+        "ベンヌはゆるく集まった石の山です。",
+        "重力はほとんどありません。",
+        "121.6グラムが今は地球にあります。"
+      ]
+    },
+    "bg": {
+      "hook": "Почти в безтегловност",
+      "title": "Астероидът Бену",
+      "summary": "Върви по купчина отломки в космоса, от която сонда донесе парче у дома.",
+      "openQuestions": [
+        "Какво разказва този материал за водата и градивните камъни на младата Земя?"
+      ],
+      "takeaways": [
+        "Бену е рехава купчина отломки.",
+        "Гравитацията му е почти нулева.",
+        "121,6 грама от него вече са на Земята."
+      ]
+    }
+  }
+}

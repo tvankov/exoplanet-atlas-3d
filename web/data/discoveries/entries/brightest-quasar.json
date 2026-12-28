@@ -1,0 +1,261 @@
+{
+  "id": "brightest-quasar",
+  "rank": 0.000016,
+  "categories": [
+    "deep-time"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2024-02-19",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "J0529-4351",
+    "quasar",
+    "Quasar"
+  ],
+  "picture": {
+    "image": "images/discoveries/brightest-quasar.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Pic"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "eso",
+      "publisher": "ESO",
+      "title": "Brightest and fastest-growing: the record-breaking quasar",
+      "url": "https://www.eso.org/public/news/eso2402/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "paper",
+      "publisher": "arXiv",
+      "title": "The accretion of a solar mass per day",
+      "url": "https://arxiv.org/abs/2402.15101",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "light",
+      "evidence": "measured",
+      "source": "eso",
+      "label": {
+        "en": "Shines like",
+        "de": "Leuchtet wie",
+        "ja": "明るさ",
+        "bg": "Свети като"
+      },
+      "value": {
+        "en": "over 500 trillion suns",
+        "de": "über 500 Billionen Sonnen",
+        "ja": "太陽500兆個以上",
+        "bg": "над 500 трилиона слънца"
+      }
+    },
+    {
+      "key": "mass",
+      "evidence": "measured",
+      "source": "paper",
+      "label": {
+        "en": "Black hole",
+        "de": "Schwarzes Loch",
+        "ja": "ブラックホール",
+        "bg": "Черна дупка"
+      },
+      "value": {
+        "en": "17 billion suns",
+        "de": "17 Milliarden Sonnen",
+        "ja": "太陽170億個分",
+        "bg": "17 милиарда слънца"
+      }
+    },
+    {
+      "key": "disc",
+      "evidence": "interpreted",
+      "source": "eso",
+      "label": {
+        "en": "Disc",
+        "de": "Scheibe",
+        "ja": "円盤",
+        "bg": "Диск"
+      },
+      "value": {
+        "en": "seven light-years wide",
+        "de": "sieben Lichtjahre breit",
+        "ja": "幅7光年",
+        "bg": "широк седем светлинни години"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "quasar",
+        "shot": 0
+      },
+      "sources": [
+        "eso",
+        "paper"
+      ],
+      "en": {
+        "title": "A journey to a point",
+        "text": "For decades it was taken for an ordinary star. We fly there, past many galaxies."
+      },
+      "de": {
+        "title": "Eine Reise zu einem Punkt",
+        "text": "Jahrzehntelang hielt man ihn für einen gewöhnlichen Stern. Wir fliegen hin, vorbei an vielen Galaxien."
+      },
+      "ja": {
+        "title": "ただの星？",
+        "text": "何十年も普通の星だと思われていました。でもその光は120億年以上旅してきたのです。"
+      },
+      "bg": {
+        "title": "Само звезда?",
+        "text": "Десетилетия наред тази точка минаваше за обикновена звезда. Но светлината ѝ е пътувала над дванайсет милиарда години."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "quasar",
+        "shot": 1
+      },
+      "sources": [
+        "eso",
+        "paper"
+      ],
+      "en": {
+        "title": "It will not stop growing",
+        "text": "The point sits in the heart of a galaxy. It becomes a disc, and the disc grows larger and larger."
+      },
+      "de": {
+        "title": "Er hört nicht auf zu wachsen",
+        "text": "Der Punkt sitzt im Herzen einer Galaxie. Daraus wird eine Scheibe, und sie wird größer und größer."
+      },
+      "ja": {
+        "title": "大きくなり続ける",
+        "text": "近づくと、点は円盤になり、どんどん大きくなります。"
+      },
+      "bg": {
+        "title": "Не спира да расте",
+        "text": "Летим натам. Точката става диск, а дискът все по-голям."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "quasar",
+        "shot": 2
+      },
+      "sources": [
+        "eso",
+        "paper"
+      ],
+      "en": {
+        "title": "A storm of fire",
+        "text": "Seven light-years wide. From the rim to the middle even light takes years. It shines like 500 trillion suns."
+      },
+      "de": {
+        "title": "Ein Sturm aus Feuer",
+        "text": "Sieben Lichtjahre breit. Vom Rand bis zur Mitte braucht selbst das Licht Jahre. Er leuchtet wie 500 Billionen Sonnen."
+      },
+      "ja": {
+        "title": "炎の嵐",
+        "text": "幅は7光年。光でさえ端から中心まで何年もかかります。太陽500兆個分の輝きです。"
+      },
+      "bg": {
+        "title": "Буря от огън",
+        "text": "Широк седем светлинни години. И светлината би пътувала с години от ръба до средата. Свети като 500 трилиона слънца."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "quasar",
+        "shot": 3
+      },
+      "sources": [
+        "eso",
+        "paper"
+      ],
+      "en": {
+        "title": "The hunger in the middle",
+        "text": "There sits a black hole as heavy as 17 billion suns. It swallows another one every day."
+      },
+      "de": {
+        "title": "Der Hunger in der Mitte",
+        "text": "Dort sitzt ein Schwarzes Loch, schwer wie 17 Milliarden Sonnen. Es verschlingt jeden Tag eine weitere."
+      },
+      "ja": {
+        "title": "中心の飢え",
+        "text": "太陽170億個分のブラックホールが、毎日太陽1つ分をのみ込みます。観測データに基づく想像図です。"
+      },
+      "bg": {
+        "title": "Гладът в средата",
+        "text": "Там е черна дупка, тежка колкото 17 милиарда слънца. Всеки ден поглъща още едно. Показано по измерени данни."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Brighter than anything",
+      "title": "The brightest quasar",
+      "summary": "A point of light that never stops growing until a storm of fire fills your view.",
+      "openQuestions": [
+        "How could a black hole grow so heavy so early?"
+      ],
+      "takeaways": [
+        "It is not the hole that shines, but the gas around it.",
+        "It swallows about one Sun a day.",
+        "For decades it was taken for a star."
+      ]
+    },
+    "de": {
+      "hook": "Heller als alles andere",
+      "title": "Der hellste Quasar",
+      "summary": "Ein Lichtpunkt, der nicht aufhört zu wachsen, bis ein Feuersturm vor dir steht.",
+      "openQuestions": [
+        "Wie konnte ein Schwarzes Loch so früh so schwer werden?"
+      ],
+      "takeaways": [
+        "Nicht das Loch leuchtet, sondern das Gas darum herum.",
+        "Er verschlingt etwa eine Sonne am Tag.",
+        "Jahrzehntelang hielt man ihn für einen Stern."
+      ]
+    },
+    "ja": {
+      "hook": "何よりも明るく",
+      "title": "最も明るいクエーサー",
+      "summary": "光の点がどこまでも大きくなり、炎の嵐が視界を満たします。",
+      "openQuestions": [
+        "なぜブラックホールはこれほど早く重くなれたのでしょうか。"
+      ],
+      "takeaways": [
+        "輝くのは穴ではなく、周りの気体です。",
+        "毎日およそ太陽1つ分をのみ込みます。",
+        "何十年も星だと思われていました。"
+      ]
+    },
+    "bg": {
+      "hook": "По-ярък от всичко",
+      "title": "Най-яркият квазар",
+      "summary": "Точка светлина, която не спира да расте, докато огнена буря изпълни гледката.",
+      "openQuestions": [
+        "Как черна дупка е станала толкова тежка толкова рано?"
+      ],
+      "takeaways": [
+        "Не свети дупката, а газът около нея.",
+        "Поглъща около едно слънце на ден.",
+        "Десетилетия я смятаха за звезда."
+      ]
+    }
+  }
+}

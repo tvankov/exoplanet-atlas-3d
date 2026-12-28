@@ -1,0 +1,208 @@
+{
+  "id": "polar-lights",
+  "rank": 0.0009,
+  "categories": [
+    "solar-system",
+    "stellar"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Nordlicht",
+    "aurora borealis",
+    "Aurora polaris"
+  ],
+  "picture": {
+    "image": "images/discoveries/polar-lights.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Auroras",
+      "url": "https://science.nasa.gov/sun/auroras",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "green",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Green light",
+        "de": "Grünes Licht",
+        "ja": "緑の光",
+        "bg": "Зелена светлина"
+      },
+      "value": {
+        "en": "oxygen, about 100 to 200 km",
+        "de": "Sauerstoff, etwa 100 bis 200 km",
+        "ja": "酸素、約100〜200 km",
+        "bg": "кислород, около 100 до 200 км"
+      }
+    },
+    {
+      "key": "red",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Red light",
+        "de": "Rotes Licht",
+        "ja": "赤い光",
+        "bg": "Червена светлина"
+      },
+      "value": {
+        "en": "oxygen, above about 200 km",
+        "de": "Sauerstoff, über etwa 200 km",
+        "ja": "酸素、約200 kmより上",
+        "bg": "кислород, над около 200 км"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "aurora",
+        "shot": 1
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Green",
+        "text": "Particles from the Sun hit oxygen. It glows green, about 100 to 200 km up."
+      },
+      "de": {
+        "title": "Grün",
+        "text": "Teilchen von der Sonne treffen Sauerstoff. Er leuchtet grün, etwa 100 bis 200 km hoch."
+      },
+      "ja": {
+        "title": "緑",
+        "text": "太陽からの粒子が酸素に当たると、高さ約100〜200kmで緑に光ります。"
+      },
+      "bg": {
+        "title": "Зелено",
+        "text": "Частици от Слънцето удрят кислорода. Той свети в зелено на около 100 до 200 км."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "aurora",
+        "shot": 2
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "Red and violet",
+        "text": "High up oxygen glows red, lower down nitrogen edges the curtains blue and pink."
+      },
+      "de": {
+        "title": "Rot und Violett",
+        "text": "Ganz oben leuchtet Sauerstoff rot, unten färbt Stickstoff die Säume blau und rosa."
+      },
+      "ja": {
+        "title": "赤と紫",
+        "text": "高いところでは酸素が赤く、低いところでは窒素が青やピンクの縁をつけます。"
+      },
+      "bg": {
+        "title": "Червено и виолетово",
+        "text": "Най-горе кислородът свети червено, долу азотът обшива завесите в синьо и розово."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "aurora",
+        "shot": 3
+      },
+      "sources": [
+        "nasa"
+      ],
+      "en": {
+        "title": "A shield",
+        "text": "The Earth's magnetic field steers the particles to the poles. Otherwise they would strike everywhere."
+      },
+      "de": {
+        "title": "Ein Schutzschild",
+        "text": "Das Magnetfeld der Erde lenkt die Teilchen zu den Polen. Sonst träfen sie uns überall."
+      },
+      "ja": {
+        "title": "地球の盾",
+        "text": "地球の磁場が粒子を極へ導きます。なければ、どこにでも降り注ぎます。"
+      },
+      "bg": {
+        "title": "Щит",
+        "text": "Магнитното поле на Земята насочва частиците към полюсите. Иначе щяха да удрят навсякъде."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Curtains of light",
+      "title": "Northern lights in the snow",
+      "summary": "Stand in a winter night while green and red curtains wave across the sky.",
+      "openQuestions": [
+        "Why do some nights explode with light while others stay calm?"
+      ],
+      "takeaways": [
+        "The light comes from gases hit by particles from the Sun.",
+        "Green and red come from oxygen.",
+        "The magnetic field leads the particles to the poles."
+      ]
+    },
+    "de": {
+      "hook": "Vorhänge aus Licht",
+      "title": "Polarlicht im Schnee",
+      "summary": "Stell dich in eine Winternacht, während grüne und rote Vorhänge über den Himmel wehen.",
+      "openQuestions": [
+        "Warum flammt der Himmel in manchen Nächten auf und bleibt in anderen ruhig?"
+      ],
+      "takeaways": [
+        "Das Licht kommt von Gasen, die Sonnenteilchen treffen.",
+        "Grün und Rot stammen vom Sauerstoff.",
+        "Das Magnetfeld lenkt die Teilchen zu den Polen."
+      ]
+    },
+    "ja": {
+      "hook": "光のカーテン",
+      "title": "雪原のオーロラ",
+      "summary": "緑と赤のカーテンが空を揺れる冬の夜に立ちます。",
+      "openQuestions": [
+        "光が爆発する夜と静かな夜があるのはなぜでしょう。"
+      ],
+      "takeaways": [
+        "太陽の粒子が当たった大気が光ります。",
+        "緑と赤は酸素の色です。",
+        "磁場が粒子を極へ導きます。"
+      ]
+    },
+    "bg": {
+      "hook": "Завеси от светлина",
+      "title": "Северно сияние в снега",
+      "summary": "Застани в зимна нощ, докато зелени и червени завеси се веят по небето.",
+      "openQuestions": [
+        "Защо в някои нощи небето избухва, а в други мълчи?"
+      ],
+      "takeaways": [
+        "Светят газове, ударени от частици от Слънцето.",
+        "Зеленото и червеното са от кислорода.",
+        "Магнитното поле води частиците към полюсите."
+      ]
+    }
+  }
+}

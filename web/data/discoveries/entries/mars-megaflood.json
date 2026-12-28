@@ -1,0 +1,263 @@
+{
+  "id": "mars-megaflood",
+  "rank": 0.000008,
+  "categories": [
+    "solar-system",
+    "deep-time",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "outflow channels",
+    "Kasei Valles",
+    "Marsflut"
+  ],
+  "picture": {
+    "image": "images/discoveries/mars-megaflood.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Mars"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "esa",
+      "publisher": "ESA",
+      "title": "Remnants of a mega-flood on Mars",
+      "url": "https://www.esa.int/Science_Exploration/Space_Science/Mars_Express/Remnants_of_a_mega-flood_on_Mars",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "ares",
+      "publisher": "EarthRef (study of Ares Vallis, 1997)",
+      "title": "Paleohydraulics of Ares Vallis",
+      "url": "https://earthref.org/ERR/60855",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "when",
+      "evidence": "interpreted",
+      "source": "esa",
+      "label": {
+        "en": "When",
+        "de": "Wann",
+        "ja": "時期",
+        "bg": "Кога"
+      },
+      "value": {
+        "en": "about 3.6 to 3.4 billion years ago",
+        "de": "vor etwa 3,6 bis 3,4 Milliarden Jahren",
+        "ja": "約36億〜34億年前",
+        "bg": "преди около 3,6 до 3,4 милиарда години"
+      }
+    },
+    {
+      "key": "kasei",
+      "evidence": "measured",
+      "source": "esa",
+      "label": {
+        "en": "Kasei Valles, length",
+        "de": "Kasei Valles, Länge",
+        "ja": "カセイ峡谷の長さ",
+        "bg": "Касей, дължина"
+      },
+      "value": {
+        "en": "some 3,000 km",
+        "de": "rund 3.000 km",
+        "ja": "約3,000 km",
+        "bg": "около 3000 км"
+      }
+    },
+    {
+      "key": "flow",
+      "evidence": "interpreted",
+      "source": "ares",
+      "label": {
+        "en": "Greatest flow (estimate)",
+        "de": "Stärkster Fluss (Schätzung)",
+        "ja": "最大流量（推定）",
+        "bg": "Най-силен поток (оценка)"
+      },
+      "value": {
+        "en": "10 to 100 times any known flood on Earth",
+        "de": "10 bis 100 Mal jede bekannte Flut der Erde",
+        "ja": "地球の既知の洪水の10〜100倍",
+        "bg": "10 до 100 пъти всеки познат потоп на Земята"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsflood",
+        "shot": 0
+      },
+      "sources": [
+        "esa",
+        "ares"
+      ],
+      "en": {
+        "title": "Mars, billions of years ago",
+        "text": "A dry canyon. No wind, not a sound. Then the first stones begin to tremble."
+      },
+      "de": {
+        "title": "Der Mars vor Milliarden Jahren",
+        "text": "Ein trockener Canyon. Kein Wind, kein Laut. Dann fangen die ersten Steine an zu zittern."
+      },
+      "ja": {
+        "title": "数十億年前",
+        "text": "若い火星の乾いた峡谷。静けさの中、小石がふるえ始めます。"
+      },
+      "bg": {
+        "title": "Преди милиарди години",
+        "text": "Сух каньон на младия Марс. Тихо е. После първите камъни затреперват."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsflood",
+        "shot": 1
+      },
+      "sources": [
+        "esa",
+        "ares"
+      ],
+      "en": {
+        "title": "On the horizon",
+        "text": "Deep under the ground, water stood under pressure. Now it bursts out and comes as a brown wall."
+      },
+      "de": {
+        "title": "Am Horizont",
+        "text": "Tief unter dem Boden stand Wasser unter Druck. Jetzt bricht es aus und kommt als braune Wand."
+      },
+      "ja": {
+        "title": "地平線に",
+        "text": "地下で圧力のかかった水が、いま噴き出し、茶色い壁となって迫ります。"
+      },
+      "bg": {
+        "title": "На хоризонта",
+        "text": "Дълбоко под земята водата е била под налягане. Сега избива и идва като кафява стена."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsflood",
+        "shot": 2
+      },
+      "sources": [
+        "esa",
+        "ares"
+      ],
+      "en": {
+        "title": "The wave",
+        "text": "Faster than a car on a country road, full of mud and rocks as big as houses."
+      },
+      "de": {
+        "title": "Die Welle",
+        "text": "Schneller als ein Auto auf der Landstraße, voller Schlamm und Felsen, groß wie Häuser."
+      },
+      "ja": {
+        "title": "波",
+        "text": "車より速く、泥と家ほどの岩を巻き込んで進みます。"
+      },
+      "bg": {
+        "title": "Вълната",
+        "text": "По-бърза от кола на пътя, пълна с кал и скали, големи колкото къщи."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "marsflood",
+        "shot": 3
+      },
+      "sources": [
+        "esa",
+        "ares"
+      ],
+      "en": {
+        "title": "Stronger than anything on the Earth",
+        "text": "Some researchers estimate: up to a hundred times as strong as any flood known here."
+      },
+      "de": {
+        "title": "Stärker als alles auf der Erde",
+        "text": "Manche Forscher schätzen: bis zu hundertmal so stark wie jede bekannte Flut bei uns."
+      },
+      "ja": {
+        "title": "今も残る跡",
+        "text": "地球のどんな洪水の100倍にもなったという推定もあります。空の谷は宇宙から今も見えます。"
+      },
+      "bg": {
+        "title": "Следи и до днес",
+        "text": "Някои учени смятат: до сто пъти по-силна от всеки познат потоп на Земята. Празните долини се виждат и от Космоса."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The brown wall",
+      "title": "The giant flood on Mars",
+      "summary": "Stand at the edge of a canyon as billions of years ago the water comes.",
+      "openQuestions": [
+        "How long did the floods last, and how much water was there?"
+      ],
+      "takeaways": [
+        "Mars once had running water.",
+        "Groundwater burst out in giant floods.",
+        "The dry valleys are still there."
+      ]
+    },
+    "de": {
+      "hook": "Die braune Wand",
+      "title": "Die Riesenflut auf dem Mars",
+      "summary": "Steh am Rand eines Canyons, als vor Milliarden Jahren das Wasser kommt.",
+      "openQuestions": [
+        "Wie lange dauerten die Fluten, und wie viel Wasser gab es?"
+      ],
+      "takeaways": [
+        "Auf dem Mars floss einst Wasser.",
+        "Grundwasser brach in riesigen Fluten aus.",
+        "Die trockenen Täler sind noch da."
+      ]
+    },
+    "ja": {
+      "hook": "茶色い壁",
+      "title": "火星の巨大洪水",
+      "summary": "数十億年前、峡谷のふちで水が来るのを見ます。",
+      "openQuestions": [
+        "洪水はどれほど続き、水はどれだけあったのでしょうか。"
+      ],
+      "takeaways": [
+        "火星にはかつて水が流れていました。",
+        "地下水が巨大な洪水となって噴き出しました。",
+        "乾いた谷は今も残っています。"
+      ]
+    },
+    "bg": {
+      "hook": "Кафявата стена",
+      "title": "Гигантският потоп на Марс",
+      "summary": "Застани на ръба на каньон, когато преди милиарди години идва водата.",
+      "openQuestions": [
+        "Колко са траели потопите и колко вода е имало?"
+      ],
+      "takeaways": [
+        "На Марс някога е текла вода.",
+        "Подземна вода е избила в гигантски потопи.",
+        "Сухите долини още са там."
+      ]
+    }
+  }
+}

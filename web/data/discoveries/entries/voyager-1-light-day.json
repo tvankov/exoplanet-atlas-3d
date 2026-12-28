@@ -1,0 +1,262 @@
+{
+  "id": "voyager-1-light-day",
+  "rank": 0.0019,
+  "categories": [
+    "humanity",
+    "interstellar"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1977-09-05",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Voyager light-day",
+    "Lichttag",
+    "heliopause"
+  ],
+  "picture": {
+    "image": "images/discoveries/voyager-1-light-day.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sun"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "day",
+      "publisher": "NASA",
+      "title": "Voyager 1: what is a light-day?",
+      "url": "https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "dot",
+      "publisher": "NASA",
+      "title": "The Pale Blue Dot",
+      "url": "https://science.nasa.gov/resource/voyager-1s-pale-blue-dot/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "start",
+      "evidence": "observed",
+      "source": "day",
+      "label": {
+        "en": "Launch",
+        "de": "Start",
+        "ja": "打ち上げ",
+        "bg": "Старт"
+      },
+      "value": {
+        "en": "5 September 1977",
+        "de": "5. September 1977",
+        "ja": "1977年9月5日",
+        "bg": "5 септември 1977 г."
+      }
+    },
+    {
+      "key": "edge",
+      "evidence": "observed",
+      "source": "day",
+      "label": {
+        "en": "Left the solar wind",
+        "de": "Sonnenwind verlassen",
+        "ja": "太陽風の外へ",
+        "bg": "Напуска слънчевия вятър"
+      },
+      "value": {
+        "en": "25 August 2012",
+        "de": "25. August 2012",
+        "ja": "2012年8月25日",
+        "bg": "25 август 2012 г."
+      }
+    },
+    {
+      "key": "light",
+      "evidence": "measured",
+      "source": "day",
+      "label": {
+        "en": "Distance of one light-day",
+        "de": "Ein Lichttag Abstand",
+        "ja": "1光日の距離",
+        "bg": "Разстояние от един светлинен ден"
+      },
+      "value": {
+        "en": "about 25.9 billion km, late 2026",
+        "de": "rund 25,9 Milliarden km, Ende 2026",
+        "ja": "約259億km、2026年末",
+        "bg": "около 25,9 млрд. км, края на 2026 г."
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "voyager",
+        "shot": 0
+      },
+      "sources": [
+        "day",
+        "dot"
+      ],
+      "en": {
+        "title": "Travelling since 1977",
+        "text": "No human object is farther away. It carries a golden record as a message to strangers."
+      },
+      "de": {
+        "title": "Seit 1977 unterwegs",
+        "text": "Kein Ding von Menschen ist weiter weg. Ihre Botschaft an Fremde ist eine goldene Schallplatte."
+      },
+      "ja": {
+        "title": "1977年から",
+        "text": "人類が作ったもので、これより遠いものはありません。見知らぬ相手へ金色のレコードを積んでいます。"
+      },
+      "bg": {
+        "title": "На път от 1977 г.",
+        "text": "Никоя човешка вещ не е по-далеч. Носи златна плоча като послание към непознати."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "voyager",
+        "shot": 1
+      },
+      "sources": [
+        "day",
+        "dot"
+      ],
+      "en": {
+        "title": "A pale dot",
+        "text": "In 1990 it looked back. The Earth was smaller than a pixel in a ray of sunlight."
+      },
+      "de": {
+        "title": "Ein blasser Punkt",
+        "text": "1990 blickte sie zurück. Die Erde war kleiner als ein Bildpunkt in einem Sonnenstrahl."
+      },
+      "ja": {
+        "title": "淡い点",
+        "text": "1990年に振り返ると、地球は太陽光の筋の中の1画素にも満たない大きさでした。"
+      },
+      "bg": {
+        "title": "Бледа точка",
+        "text": "През 1990 г. погледна назад. Земята беше по-малка от пиксел в слънчев лъч."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "voyager",
+        "shot": 2
+      },
+      "sources": [
+        "day",
+        "dot"
+      ],
+      "en": {
+        "title": "Out of the bubble",
+        "text": "On 25 August 2012 it left the solar wind and entered the space between the stars."
+      },
+      "de": {
+        "title": "Hinaus aus der Blase",
+        "text": "Am 25. August 2012 verließ sie den Sonnenwind und trat in den Raum zwischen den Sternen."
+      },
+      "ja": {
+        "title": "泡の外へ",
+        "text": "2012年8月25日、太陽風を抜けて星と星の間の空間に出ました。"
+      },
+      "bg": {
+        "title": "Извън мехура",
+        "text": "На 25 август 2012 г. напусна слънчевия вятър и навлезе в пространството между звездите."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "voyager",
+        "shot": 3
+      },
+      "sources": [
+        "day",
+        "dot"
+      ],
+      "en": {
+        "title": "One light-day",
+        "text": "By late 2026 it is so far that a radio call takes a whole day."
+      },
+      "de": {
+        "title": "Ein Lichttag",
+        "text": "Ende 2026 ist sie so weit, dass ein Funkspruch einen ganzen Tag braucht."
+      },
+      "ja": {
+        "title": "1光日",
+        "text": "2026年末には、電波が届くのにまる1日かかる距離になります。"
+      },
+      "bg": {
+        "title": "Един светлинен ден",
+        "text": "В края на 2026 г. е толкова далеч, че радиосигналът пътува цял ден."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "One whole day away",
+      "title": "Voyager 1: one light-day",
+      "summary": "Fly beside the farthest thing people have made and look back at home.",
+      "openQuestions": [
+        "Who, if anyone, will ever find the golden record?"
+      ],
+      "takeaways": [
+        "Voyager 1 was launched in 1977.",
+        "It has left the bubble of the solar wind.",
+        "A signal now takes about a day."
+      ]
+    },
+    "de": {
+      "hook": "Einen ganzen Tag entfernt",
+      "title": "Voyager 1: ein Lichttag",
+      "summary": "Flieg neben dem fernsten Ding, das Menschen gebaut haben, und blick zurück nach Hause.",
+      "openQuestions": [
+        "Wird jemals jemand die goldene Schallplatte finden?"
+      ],
+      "takeaways": [
+        "Voyager 1 startete 1977.",
+        "Sie hat die Blase des Sonnenwinds verlassen.",
+        "Ein Funksignal braucht nun etwa einen Tag."
+      ]
+    },
+    "ja": {
+      "hook": "まる1日の距離",
+      "title": "ボイジャー1号：1光日",
+      "summary": "人類が作った最も遠いものと並んで飛び、故郷を振り返ります。",
+      "openQuestions": [
+        "金色のレコードを見つける誰かは現れるでしょうか。"
+      ],
+      "takeaways": [
+        "1977年に打ち上げられました。",
+        "太陽風の泡の外へ出ました。",
+        "信号が届くのに約1日かかります。"
+      ]
+    },
+    "bg": {
+      "hook": "Цял ден разстояние",
+      "title": "„Вояджър 1“: светлинен ден",
+      "summary": "Лети до най-далечната човешка вещ и погледни назад към дома.",
+      "openQuestions": [
+        "Ще намери ли някой някога златната плоча?"
+      ],
+      "takeaways": [
+        "„Вояджър 1“ стартира през 1977 г.",
+        "Напуснал е мехура на слънчевия вятър.",
+        "Сигналът вече пътува около ден."
+      ]
+    }
+  }
+}

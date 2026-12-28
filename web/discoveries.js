@@ -12,6 +12,7 @@
 import { track } from "./stats.js";
 import { stopReading, readAloud, isReading, hasVoice, readingTime } from "./speak.js";
 import { starCanvas, medalCanvas } from "./sharecard.js";
+import { byPlace } from "./disc-places.js";
 
 export const CATEGORIES = [
   { id: "interstellar", en: "Interstellar", de: "Interstellar", ja: "恒星間天体", bg: "Междузвездни обекти" },
@@ -47,8 +48,10 @@ export const EVIDENCE = [
 ];
 // the kinds of link into the 3D explorer: a place resolvePlace knows (a planet, a star, an exoplanet), a moon of moons.js, a constellation
 // (the view from the Earth into it), or one of the views of the map that main.js draws itself (MAP_VIEWS)
-export const EXPLORER_KINDS = ["place", "moon", "sky", "view"];
-export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "enceladusocean", "iolake", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "ringnebcore", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "gwligo", "saturnringsall", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers", "trappistsizes", "kilonova", "kilonovagold", "tde", "tdedisk", "wasp12", "wasp12close", "hd189", "hd189rain", "hexagon", "hexagontop", "sn1987a", "sn1987aflash", "etacar", "etacarblast", "bullet", "bulletmap", "fermi", "fermiburst", "magnetar", "magnetarflash", "einstein", "einsteinside", "cmb", "cmbseeds", "cosmicweb", "cosmicwebdark", "cartwheel", "cartwheelhit", "kepler16", "kepler16sunset", "cancri", "cancriair", "jupiteraurora", "jupiterpole", "carrington", "carringtonearth", "webb", "webbfold", "record", "recordplay"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
+export const EXPLORER_KINDS = ["place", "moon", "sky", "view", "world"];
+// the walkable places of web/worlds/ (kind "world", with the number of the view as shot), and Titan, which has a page of its own
+export const WORLDS = ["apollo11", "shackleton", "farside", "eclipse", "bennu", "apophis", "venera", "venusclouds", "mercury", "parker", "jezero", "olympus", "valles", "marsevening", "phobos", "beltflight", "vesta", "occator", "ahuna", "miranda", "triton", "iapetus", "mimas", "arrokoth", "rosetta", "lavatube", "co2jets", "aurora", "moonbirth", "chelyabinsk", "cassini", "galileo", "juno", "uranus", "neptune", "atlas3i", "voyager", "redgiant", "saturnfive", "leonids", "totality", "omegacen", "spacewalk", "reentry", "earthrise", "skycrane", "marsflood", "orion", "nova", "lightecho", "heatwave", "gammaburst", "stars2", "quasar", "plunge", "firststars", "iofire", "daphnis", "enceladusjets", "europaglow", "dustdevil"];
+export const MAP_VIEWS = ["sgrA", "crab", "crabheart", "trappist", "peg51", "proxima", "proximawater", "europa", "europaclipper", "betelgeuse", "andromeda", "paleblue", "pds70", "pds70c", "pds70birth", "redspot", "redspotdeep", "saturnrings", "pillars", "olympus", "halley", "enceladus", "enceladusfly", "enceladusocean", "iolake", "olympusfoot", "olympuslava", "betelgeuseboom", "io", "sl9", "ringneb", "ringnebside", "ringnebcore", "pluto", "plutoice", "plutoair", "m87", "m87ring", "m87hole", "gw", "gwligo", "saturnringsall", "dart", "dartwhere", "oumuamua", "oumuamuaclose", "titan", "titanland", "titanrivers", "trappistsizes", "kilonova", "kilonovagold", "tde", "tdedisk", "wasp12", "wasp12close", "hd189", "hd189rain", "hexagon", "hexagontop", "sn1987a", "sn1987aflash", "etacar", "etacarblast", "etacarpair", "bullet", "bulletmap", "fermi", "fermiburst", "magnetar", "magnetarflash", "einstein", "einsteinside", "cmb", "cmbseeds", "cosmicweb", "cosmicwebdark", "cartwheel", "cartwheelhit", "kepler16", "kepler16sunset", "cancri", "cancriair", "jupiteraurora", "jupiterpole", "carrington", "carringtonearth", "webb", "webbfold", "record", "recordplay"]; // Sagittarius A* and the Crab Nebula at their places in the sky (showSgrA, showCrab in main.js), the 3D pictures of the discoveries (EXHIBITS in main.js)
 // the languages a text of a discovery must have; the others show English
 export const ENTRY_LANGS = ["en", "de"];
 
@@ -104,6 +107,7 @@ export function validEntry(e, { knownSteps = null, knownPlace = null, ids = null
   const link = (where, l) => {
     if (!EXPLORER_KINDS.includes(l?.kind)) errors.push(`${where} kind ${l?.kind}`);
     else if (l.kind === "view") !MAP_VIEWS.includes(l.id) && errors.push(`${where} view ${l.id}`);
+    else if (l.kind === "world") !WORLDS.includes(l.id) && errors.push(`${where} world ${l.id}`);
     else if (knownPlace && !knownPlace(l.kind, l.id)) errors.push(`${where} ${l.kind} ${l.id}`);
   };
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id ?? "")) errors.push("id");
@@ -114,6 +118,7 @@ export function validEntry(e, { knownSteps = null, knownPlace = null, ids = null
   if (!e.dates?.published || !e.dates?.updated) errors.push("dates");
   if (!(e.picture?.medal || Number.isFinite(e.picture?.star) || /^images\/discoveries\/[a-z0-9-]+\.jpg$/.test(e.picture?.image ?? ""))) errors.push("picture");
   link("fly", e.fly);
+  if (e.world !== undefined && !WORLDS.includes(e.world)) errors.push(`world ${e.world}`);
   const sources = e.sources ?? [];
   if (!sources.length) errors.push("sources");
   for (const s of sources) if (!s.id || !/^https:\/\//.test(s.url ?? "") || !s.title || !s.publisher) errors.push(`source ${s.id}`);
@@ -156,7 +161,7 @@ export function matches(item, { query = "", category = null } = {}, lang = "en")
 
 // getLang(); fly(link, done): the trip of the planner to the place (or a soft flight where there is no trip), done() after the arrival;
 // show(link): the soft flight of a stage; openStep(step), stepTitle(step): the learning steps; closePanel(), openEntry(id): My Universe.
-export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, closePanel, openEntry, finished }) {
+export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, closePanel, openEntry, finished, walk }) {
   const t = () => DISCOVERY_TEXT[getLang()] ?? DISCOVERY_TEXT.en;
   const el = (tag, cls, content) => {
     const e = document.createElement(tag);
@@ -173,6 +178,11 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   let index = null; // the list, once loaded; "failed" if it could not be
   const entries = {}; // the opened entries, by id
   let view = "list"; // "list" or the id of an entry
+  let listTop = 0; // how far the list was scrolled when an entry was opened from it
+  const panelTo = (top) => {
+    const panel = document.getElementById("profile-panel"); // it scrolls, not the list
+    if (panel) panel.scrollTop = top;
+  };
   const stageOf = {}; // the stage shown, by entry
   const flown = new Set(); // the entries flown to: their big button then says "Fly there again"
   const filter = { query: "", category: null };
@@ -312,21 +322,20 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     const drawResults = () => {
       const found = index.entries.filter((item) => matches(item, filter, lang));
       results.replaceChildren(...(found.length ? [] : [el("p", "hint", tx.none)]));
-      for (const item of found) {
-        const card = el("div", "disc-card");
-        const text = el("div", "disc-card-text");
-        const kinds = el("small", "", item.categories.map((c) => labelOf(CATEGORIES, c, lang)).join(" · "));
-        // explored to the end (the last stage was shown): a mark, so the visitor sees what is still new
-        if (done.has(item.id)) (card.classList.add("done"), kinds.append(" ", el("b", "disc-done", tx.doneMark)));
-        text.append(
-          kinds,
-          el("strong", "", local(item.hook)),
-          el("span", "", local(item.title))
-        );
-        const go = button(`${tx.fly} ›`, "uni-primary disc-fly", (ev) => (ev.stopPropagation(), flyTo(item.id)));
-        card.append(picture(item.picture, "disc-pic", 64), text, go);
-        card.addEventListener("click", () => open(item.id));
-        results.append(card);
+      for (const place of byPlace(found)) {
+        const grid = el("div", "disc-grid");
+        for (const item of place.entries) {
+          const tile = button("", "disc-tile", () => {
+            listTop = document.getElementById("profile-panel")?.scrollTop ?? 0;
+            open(item.id);
+            panelTo(0); // the entry from its beginning
+          });
+          tile.append(picture(item.picture, "disc-pic", 256), el("span", "", local(item.title)));
+          // explored to the end (the last stage was shown): a mark, so the visitor sees what is still new
+          if (done.has(item.id)) (tile.classList.add("done"), tile.append(el("b", "disc-done", tx.doneMark)));
+          grid.append(tile);
+        }
+        results.append(el("h4", "disc-place", place.title[lang] ?? place.title.en), grid);
       }
     };
     search.addEventListener("input", () => ((filter.query = search.value), drawResults()));
@@ -342,7 +351,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
   function entryView(id) {
     const tx = t();
     const lang = getLang();
-    const back = button(`‹ ${tx.back}`, "uni-link learn-back", () => ((view = "list"), clearTimeout(storyTimer), redraw?.()));
+    const back = button(`‹ ${tx.back}`, "uni-link learn-back", () => ((view = "list"), clearTimeout(storyTimer), redraw?.(), panelTo(listTop)));
     const e = entries[id];
     if (!e) {
       loadEntry(id);
@@ -378,6 +387,8 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
     );
     card.append(nav);
     parts.push(card);
+    // a discovery that is told already and has a place to stand in as well
+    if (e.world) parts.push(button(`▶ ${{ de: "In 3D erleben", ja: "3Dで体験", bg: "Преживей в 3D" }[lang] ?? "Experience in 3D"}`, "uni-link", () => walk?.(e.world)));
     if (i === 0) parts.push(button(`${flown.has(id) ? tx.flyAgain : tx.fly} ›`, "uni-primary disc-fly-big", () => flyTo(id)));
     const short = el("ul", "learn-remember-list");
     for (const k of text.takeaways) short.append(el("li", "", k));
@@ -466,7 +477,7 @@ export function initDiscoveries({ getLang, fly, show, openStep, stepTitle, close
       const lang = e.text[getLang()] ? getLang() : "en";
       const stage = (i) => {
         if (run !== trailRun) return;
-        if (i > 0 || again) show?.(e.stages[i].view);
+        if (i > 0 || again || e.stages[i].view.kind === "world") show?.(e.stages[i].view); // (a place to stand in is not what one flew to)
         const words = e.stages[i][lang] ?? e.stages[i].en;
         const next = () => i + 1 < e.stages.length && stage(i + 1);
         if (!readAloud(lang, [words.title, fillNumbers(words.text, lang)], next, again)) setTimeout(next, 12000);

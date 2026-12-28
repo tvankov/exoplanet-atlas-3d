@@ -1,0 +1,232 @@
+{
+  "id": "asteroid-belt",
+  "rank": 0.15,
+  "categories": [
+    "solar-system",
+    "mapping"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "1801-01-01",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "asteroid belt",
+    "Asteroidengürtel"
+  ],
+  "picture": {
+    "image": "images/discoveries/asteroid-belt.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Ceres"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Asteroids: Facts",
+      "url": "https://science.nasa.gov/solar-system/asteroids/facts/",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "spc",
+      "publisher": "Space.com",
+      "title": "Asteroid belt: Facts and formation",
+      "url": "https://www.space.com/16105-asteroid-belt.html",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "mass",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "All asteroids together",
+        "de": "Alle Asteroiden zusammen",
+        "ja": "全小惑星の合計",
+        "bg": "Всички астероиди заедно"
+      },
+      "value": {
+        "en": "less than the Moon",
+        "de": "leichter als der Mond",
+        "ja": "月より軽い",
+        "bg": "по-леки от Луната"
+      }
+    },
+    {
+      "key": "cross",
+      "evidence": "observed",
+      "source": "spc",
+      "label": {
+        "en": "Probes crossing it",
+        "de": "Sonden hindurch",
+        "ja": "通り抜けた探査機",
+        "bg": "Преминали сонди"
+      },
+      "value": {
+        "en": "several, unharmed",
+        "de": "mehrere, unbeschadet",
+        "ja": "複数、無事",
+        "bg": "няколко, невредими"
+      }
+    },
+    {
+      "key": "ceres",
+      "evidence": "measured",
+      "source": "spc",
+      "label": {
+        "en": "Share of Ceres",
+        "de": "Anteil von Ceres",
+        "ja": "ケレスの割合",
+        "bg": "Дял на Церера"
+      },
+      "value": {
+        "en": "about a third of the mass",
+        "de": "etwa ein Drittel der Masse",
+        "ja": "質量の約3分の1",
+        "bg": "около една трета от масата"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "beltflight",
+        "shot": 0
+      },
+      "sources": [
+        "spc"
+      ],
+      "en": {
+        "title": "Not like in the films",
+        "text": "In films you have to dodge rocks all the time. In reality the belt is almost empty, and the next larger lump is usually very far away."
+      },
+      "de": {
+        "title": "Nicht wie im Film",
+        "text": "Im Film muss man ständig ausweichen. In Wirklichkeit ist der Gürtel fast leer, und der nächste größere Brocken ist meist sehr weit weg."
+      },
+      "ja": {
+        "title": "映画とは違う",
+        "text": "映画ではいつも岩をよけています。実際の小惑星帯はほとんど空っぽで、次の大きな岩はたいていとても遠くにあります。"
+      },
+      "bg": {
+        "title": "Не като във филмите",
+        "text": "Във филмите постоянно се избягват камъни. Всъщност поясът е почти празен и следващото по-голямо тяло обикновено е много далеч."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "beltflight",
+        "shot": 2
+      },
+      "sources": [
+        "spc"
+      ],
+      "en": {
+        "title": "Probes fly straight through",
+        "text": "Several probes have crossed the belt without harm. For this flight we pass close to single rocks that are in truth far apart."
+      },
+      "de": {
+        "title": "Sonden fliegen hindurch",
+        "text": "Mehrere Sonden haben den Gürtel unbeschadet durchquert. Für diese Fahrt streifen wir Brocken, die in Wahrheit weit auseinander liegen."
+      },
+      "ja": {
+        "title": "探査機は通り抜ける",
+        "text": "何機もの探査機が無事に通り抜けました。この飛行では、本当は遠く離れた岩のそばをかすめます。"
+      },
+      "bg": {
+        "title": "Сондите минават направо",
+        "text": "Няколко сонди са пресекли пояса невредими. В този полет минаваме близо до камъни, които в действителност са далеч един от друг."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "beltflight",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "spc"
+      ],
+      "en": {
+        "title": "Little mass",
+        "text": "All asteroids together weigh less than our Moon. About a third of that belongs to the dwarf planet Ceres alone."
+      },
+      "de": {
+        "title": "Wenig Masse",
+        "text": "Alle Asteroiden zusammen wiegen weniger als unser Mond. Rund ein Drittel davon steckt allein im Zwergplaneten Ceres."
+      },
+      "ja": {
+        "title": "少ない質量",
+        "text": "小惑星を全部合わせても月より軽いのです。その約3分の1は準惑星ケレスだけのものです。"
+      },
+      "bg": {
+        "title": "Малка маса",
+        "text": "Всички астероиди заедно тежат по-малко от Луната. Около една трета от това е само джуджето планета Церера."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Almost empty",
+      "title": "A flight through the asteroid belt",
+      "summary": "Fly between Mars and Jupiter and find out how empty it is there.",
+      "openQuestions": [
+        "Why did no planet form here?"
+      ],
+      "takeaways": [
+        "The belt lies between Mars and Jupiter.",
+        "It is almost empty.",
+        "Together it weighs less than the Moon."
+      ]
+    },
+    "de": {
+      "hook": "Fast leer",
+      "title": "Flug durch den Asteroidengürtel",
+      "summary": "Flieg zwischen Mars und Jupiter und erlebe, wie leer es dort ist.",
+      "openQuestions": [
+        "Warum ist hier kein Planet entstanden?"
+      ],
+      "takeaways": [
+        "Der Gürtel liegt zwischen Mars und Jupiter.",
+        "Er ist fast leer.",
+        "Zusammen wiegt er weniger als der Mond."
+      ]
+    },
+    "ja": {
+      "hook": "ほとんど空っぽ",
+      "title": "小惑星帯を飛ぶ",
+      "summary": "火星と木星のあいだを飛んで、そこがどれほど空いているかを確かめましょう。",
+      "openQuestions": [
+        "なぜここには惑星ができなかったのでしょう。"
+      ],
+      "takeaways": [
+        "小惑星帯は火星と木星のあいだにあります。",
+        "ほとんど空っぽです。",
+        "全部合わせても月より軽いのです。"
+      ]
+    },
+    "bg": {
+      "hook": "Почти празен",
+      "title": "Полет през астероидния пояс",
+      "summary": "Лети между Марс и Юпитер и виж колко е празно там.",
+      "openQuestions": [
+        "Защо тук не се е образувала планета?"
+      ],
+      "takeaways": [
+        "Поясът е между Марс и Юпитер.",
+        "Почти празен е.",
+        "Общо тежи по-малко от Луната."
+      ]
+    }
+  }
+}

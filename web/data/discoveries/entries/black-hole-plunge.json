@@ -1,0 +1,261 @@
+{
+  "id": "black-hole-plunge",
+  "rank": 0.000017,
+  "categories": [
+    "mysteries"
+  ],
+  "type": "phenomenon",
+  "status": "open",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "event horizon",
+    "Ereignishorizont",
+    "fall into a black hole"
+  ],
+  "picture": {
+    "image": "images/discoveries/black-hole-plunge.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Sagittarius A*"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "A visualization takes viewers beyond the brink",
+      "url": "https://science.nasa.gov/universe/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "svs",
+      "publisher": "NASA Goddard",
+      "title": "Tracking a simulated plunge into a black hole",
+      "url": "https://svs.gsfc.nasa.gov/14585",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "edge",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Event horizon",
+        "de": "Ereignishorizont",
+        "ja": "事象の地平面",
+        "bg": "Хоризонт на събитията"
+      },
+      "value": {
+        "en": "no way back from here",
+        "de": "ab hier kein Zurück",
+        "ja": "ここから先は戻れない",
+        "bg": "оттук няма връщане"
+      }
+    },
+    {
+      "key": "ring",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "Bent light",
+        "de": "Gebogenes Licht",
+        "ja": "曲がる光",
+        "bg": "Изкривена светлина"
+      },
+      "value": {
+        "en": "computed by Einstein's rules",
+        "de": "nach Einstein berechnet",
+        "ja": "アインシュタインの理論で計算",
+        "bg": "изчислена по Айнщайн"
+      }
+    },
+    {
+      "key": "inside",
+      "evidence": "unknown",
+      "source": "nasa",
+      "label": {
+        "en": "In the middle",
+        "de": "In der Mitte",
+        "ja": "中心",
+        "bg": "В средата"
+      },
+      "value": {
+        "en": "unknown",
+        "de": "unbekannt",
+        "ja": "不明",
+        "bg": "неизвестно"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "plunge",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "svs"
+      ],
+      "en": {
+        "title": "A hole in the sky",
+        "text": "Millions of times as heavy as the Sun. No one has ever been this close. We have reckoned the paths of light by Einstein’s rules."
+      },
+      "de": {
+        "title": "Ein Loch im Himmel",
+        "text": "Millionen Mal so schwer wie die Sonne. So nah war noch niemand. Die Wege des Lichts haben wir nach Einstein berechnet."
+      },
+      "ja": {
+        "title": "空の穴",
+        "text": "太陽の数百万倍の重さのブラックホール。光の道はアインシュタインの理論で計算しました。"
+      },
+      "bg": {
+        "title": "Дупка в небето",
+        "text": "Черна дупка, милиони пъти по-тежка от Слънцето. Пътят на светлината е изчислен по Айнщайн."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "plunge",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "svs"
+      ],
+      "en": {
+        "title": "The ring",
+        "text": "Gravity bends the light. We see stars that stand behind it, and the disc from above and below at once."
+      },
+      "de": {
+        "title": "Der Ring",
+        "text": "Die Schwerkraft biegt das Licht. Wir sehen Sterne, die dahinter stehen, und die Scheibe von oben und unten zugleich."
+      },
+      "ja": {
+        "title": "輪",
+        "text": "重力が光を曲げます。後ろにある星や、円盤の上と下が同時に見えます。"
+      },
+      "bg": {
+        "title": "Пръстенът",
+        "text": "Гравитацията огъва светлината. Виждаме звезди, които са зад нея, и диска едновременно отгоре и отдолу."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "plunge",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "svs"
+      ],
+      "en": {
+        "title": "Turning round",
+        "text": "Close above the edge we stop and look back. The blackness rises from all sides."
+      },
+      "de": {
+        "title": "Umdrehen",
+        "text": "Dicht über dem Rand halten wir an und blicken zurück. Die Schwärze steigt von allen Seiten auf."
+      },
+      "ja": {
+        "title": "振り返る",
+        "text": "ふちのすぐ上で止まり、振り返ります。黒さが四方から迫ります。"
+      },
+      "bg": {
+        "title": "Обръщане",
+        "text": "Точно над ръба спираме и поглеждаме назад. Чернотата се надига от всички страни."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "plunge",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "svs"
+      ],
+      "en": {
+        "title": "A bright spot",
+        "text": "The whole universe shrinks to a circle above us, then to a point."
+      },
+      "de": {
+        "title": "Ein heller Fleck",
+        "text": "Das ganze Universum schrumpft zu einem Kreis über uns, dann zu einem Punkt."
+      },
+      "ja": {
+        "title": "明るい一点",
+        "text": "全宇宙が頭上の円に縮み、やがて点になります。あと一歩で、もう出口はありません。"
+      },
+      "bg": {
+        "title": "Светло петно",
+        "text": "Цялата Вселена се свива до кръг над нас, после до точка. Още една крачка и няма изход."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The last look back",
+      "title": "At the edge of a black hole",
+      "summary": "Stars bend into a ring, then the whole universe shrinks to a bright spot.",
+      "openQuestions": [
+        "What lies in the middle of a black hole?"
+      ],
+      "takeaways": [
+        "Black holes bend light round themselves.",
+        "If you hover at the edge, the sky shrinks to a spot.",
+        "Nothing comes back from beyond the horizon."
+      ]
+    },
+    "de": {
+      "hook": "Der letzte Blick zurück",
+      "title": "Am Rand eines Schwarzen Lochs",
+      "summary": "Sterne biegen sich zu einem Ring, dann schrumpft das ganze Universum zu einem hellen Fleck.",
+      "openQuestions": [
+        "Was ist in der Mitte eines Schwarzen Lochs?"
+      ],
+      "takeaways": [
+        "Schwarze Löcher biegen das Licht um sich herum.",
+        "Wer am Rand schwebt, sieht den Himmel zu einem Fleck schrumpfen.",
+        "Hinter dem Horizont kommt nichts zurück."
+      ]
+    },
+    "ja": {
+      "hook": "最後に振り返る",
+      "title": "ブラックホールのふちで",
+      "summary": "星が輪に曲がり、やがて全宇宙が明るい一点に縮みます。",
+      "openQuestions": [
+        "ブラックホールの中心には何があるのでしょうか。"
+      ],
+      "takeaways": [
+        "ブラックホールは光を曲げます。",
+        "ふちに浮かぶと、空が一点に縮んで見えます。",
+        "地平面の向こうからは何も戻りません。"
+      ]
+    },
+    "bg": {
+      "hook": "Последният поглед назад",
+      "title": "На ръба на черна дупка",
+      "summary": "Звездите се извиват в пръстен, после цялата Вселена се свива до светло петно.",
+      "openQuestions": [
+        "Какво има в средата на черна дупка?"
+      ],
+      "takeaways": [
+        "Черните дупки огъват светлината около себе си.",
+        "Ако висиш на ръба, небето се свива до петно.",
+        "Отвъд хоризонта нищо не се връща."
+      ]
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "id": "shackleton-crater",
+  "rank": 0.02,
+  "categories": [
+    "hidden-worlds",
+    "solar-system"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Shackleton",
+    "lunar south pole",
+    "Mondsüdpol"
+  ],
+  "picture": {
+    "image": "images/discoveries/shackleton-crater.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "mit",
+      "publisher": "MIT News",
+      "title": "Researchers estimate ice content of crater at moon's south pole",
+      "url": "https://news.mit.edu/2012/shackletons-crater-0620",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "width",
+      "evidence": "measured",
+      "source": "mit",
+      "label": {
+        "en": "Diameter",
+        "de": "Durchmesser",
+        "ja": "直径",
+        "bg": "Диаметър"
+      },
+      "value": {
+        "en": "21 km",
+        "de": "21 km",
+        "ja": "21 km",
+        "bg": "21 км"
+      }
+    },
+    {
+      "key": "depth",
+      "evidence": "measured",
+      "source": "mit",
+      "label": {
+        "en": "Depth",
+        "de": "Tiefe",
+        "ja": "深さ",
+        "bg": "Дълбочина"
+      },
+      "value": {
+        "en": "about 4 km",
+        "de": "rund 4 km",
+        "ja": "約4 km",
+        "bg": "около 4 км"
+      }
+    },
+    {
+      "key": "ice",
+      "evidence": "interpreted",
+      "source": "mit",
+      "label": {
+        "en": "Ice on the floor",
+        "de": "Eis am Boden",
+        "ja": "底の氷",
+        "bg": "Лед на дъното"
+      },
+      "value": {
+        "en": "possible, not proven",
+        "de": "möglich, nicht bewiesen",
+        "ja": "可能性あり、未証明",
+        "bg": "възможен, не е доказан"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "shackleton",
+        "shot": 1
+      },
+      "sources": [
+        "mit"
+      ],
+      "en": {
+        "title": "A hole in the night",
+        "text": "Shackleton lies almost exactly at the south pole of the Moon. It is 21 kilometres wide and about 4 kilometres deep. Sunlight never reaches its floor."
+      },
+      "de": {
+        "title": "Ein Loch in der Nacht",
+        "text": "Shackleton liegt fast genau am Südpol des Mondes. Der Krater ist 21 Kilometer breit und rund 4 Kilometer tief. Sein Boden sieht nie die Sonne."
+      },
+      "ja": {
+        "title": "夜の穴",
+        "text": "シャクルトンは月の南極のほぼ真上にあります。幅21キロ、深さ約4キロで、底には太陽の光が届きません。"
+      },
+      "bg": {
+        "title": "Дупка в нощта",
+        "text": "Шекълтън е почти точно на южния полюс на Луната. Широк е 21 км и дълбок около 4 км. Слънцето не стига до дъното."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "shackleton",
+        "shot": 2
+      },
+      "sources": [
+        "mit"
+      ],
+      "en": {
+        "title": "Ice in the dark?",
+        "text": "Down there it is about 180 degrees below zero. Ice could survive for billions of years. A probe found a brighter floor, which fits ice, but other explanations are possible."
+      },
+      "de": {
+        "title": "Eis im Dunkeln?",
+        "text": "Dort unten sind es etwa minus 180 Grad. Eis könnte Milliarden Jahre überdauern. Eine Sonde sah einen helleren Boden, das passt zu Eis, lässt sich aber auch anders erklären."
+      },
+      "ja": {
+        "title": "闇の中の氷？",
+        "text": "底はおよそ氷点下180度です。氷は何十億年も残れます。探査機は明るい底を見ました。氷とも合いますが、別の説明もできます。"
+      },
+      "bg": {
+        "title": "Лед в тъмното?",
+        "text": "Долу е около минус 180 градуса. Ледът може да оцелее милиарди години. Сонда видя по-светло дъно, което подхожда на лед, но има и други обяснения."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "shackleton",
+        "shot": 3
+      },
+      "sources": [
+        "mit"
+      ],
+      "en": {
+        "title": "Why people want to go there",
+        "text": "Ice could give water, air and fuel. On the high rims the sun shines for long stretches. That makes the south pole a goal for a future base."
+      },
+      "de": {
+        "title": "Warum man hin will",
+        "text": "Eis könnte Wasser, Atemluft und Treibstoff liefern. Auf den hohen Rändern scheint lange die Sonne. Deshalb ist der Südpol ein Ziel für eine Basis."
+      },
+      "ja": {
+        "title": "人が行きたい理由",
+        "text": "氷は水、空気、燃料になります。高いふちには長く日が当たります。だから南極は将来の基地の候補です。"
+      },
+      "bg": {
+        "title": "Защо хората искат там",
+        "text": "Ледът може да даде вода, въздух и гориво. По високите ръбове Слънцето грее дълго. Затова южният полюс е цел за бъдеща база."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Where the sun never shines",
+      "title": "Shackleton Crater",
+      "summary": "A crater at the Moon's south pole whose floor has been dark for an immense time.",
+      "openQuestions": [
+        "How much water ice is really there?"
+      ],
+      "takeaways": [
+        "The floor of the crater is always in shadow.",
+        "Ice is possible there but not proven.",
+        "The south pole is a goal for future missions."
+      ]
+    },
+    "de": {
+      "hook": "Wo nie die Sonne scheint",
+      "title": "Krater Shackleton",
+      "summary": "Ein Krater am Südpol des Mondes, dessen Boden seit unvorstellbar langer Zeit dunkel ist.",
+      "openQuestions": [
+        "Wie viel Wassereis liegt dort wirklich?"
+      ],
+      "takeaways": [
+        "Der Kraterboden liegt immer im Schatten.",
+        "Eis ist dort möglich, aber nicht bewiesen.",
+        "Der Südpol ist ein Ziel künftiger Missionen."
+      ]
+    },
+    "ja": {
+      "hook": "太陽が届かない場所",
+      "title": "シャクルトン・クレーター",
+      "summary": "月の南極にある、底がはてしなく長いあいだ闇のままのクレーターです。",
+      "openQuestions": [
+        "そこには実際どれだけの水の氷があるのでしょう。"
+      ],
+      "takeaways": [
+        "クレーターの底はいつも影の中です。",
+        "氷はあるかもしれませんが、まだ証明されていません。",
+        "南極はこれからの探査の目標です。"
+      ]
+    },
+    "bg": {
+      "hook": "Където Слънцето не огрява",
+      "title": "Кратерът Шекълтън",
+      "summary": "Кратер на южния полюс на Луната, чието дъно е тъмно от незапомнени времена.",
+      "openQuestions": [
+        "Колко воден лед наистина има там?"
+      ],
+      "takeaways": [
+        "Дъното на кратера е винаги в сянка.",
+        "Ледът там е възможен, но не е доказан.",
+        "Южният полюс е цел на бъдещи мисии."
+      ]
+    }
+  }
+}

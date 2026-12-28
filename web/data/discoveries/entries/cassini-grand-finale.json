@@ -1,0 +1,261 @@
+{
+  "id": "cassini-grand-finale",
+  "rank": 0.0013,
+  "categories": [
+    "humanity",
+    "solar-system"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2017-09-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "Grand Finale",
+    "Cassini Grand Finale"
+  ],
+  "picture": {
+    "image": "images/discoveries/cassini-grand-finale.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Saturn"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "guide",
+      "publisher": "NASA",
+      "title": "Grand Finale orbit guide",
+      "url": "https://science.nasa.gov/mission/cassini/grand-finale/grand-finale-orbit-guide",
+      "accessed": "2026-12-26"
+    },
+    {
+      "id": "jpl",
+      "publisher": "JPL",
+      "title": "Cassini spacecraft ends its historic exploration of Saturn",
+      "url": "https://www.jpl.nasa.gov/news/nasas-cassini-spacecraft-ends-its-historic-exploration-of-saturn/",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "dives",
+      "evidence": "observed",
+      "source": "guide",
+      "label": {
+        "en": "Dives through the gap",
+        "de": "Tauchgänge durch die Lücke",
+        "ja": "すき間の通過",
+        "bg": "Гмуркания през пролуката"
+      },
+      "value": {
+        "en": "22",
+        "de": "22",
+        "ja": "22回",
+        "bg": "22"
+      }
+    },
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "guide",
+      "label": {
+        "en": "Top speed",
+        "de": "Höchsttempo",
+        "ja": "最高速度",
+        "bg": "Най-висока скорост"
+      },
+      "value": {
+        "en": "about 123,000 km/h",
+        "de": "etwa 123.000 km/h",
+        "ja": "約時速12万3000 km",
+        "bg": "около 123 000 км/ч"
+      }
+    },
+    {
+      "key": "end",
+      "evidence": "observed",
+      "source": "jpl",
+      "label": {
+        "en": "Plunge into Saturn",
+        "de": "Sturz in den Saturn",
+        "ja": "土星突入",
+        "bg": "Гмуркане в Сатурн"
+      },
+      "value": {
+        "en": "15 September 2017",
+        "de": "15. September 2017",
+        "ja": "2017年9月15日",
+        "bg": "15 септември 2017 г."
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "cassini",
+        "shot": 0
+      },
+      "sources": [
+        "guide",
+        "jpl"
+      ],
+      "en": {
+        "title": "The grand finale",
+        "text": "In 2017 the probe Cassini had almost no fuel left. Its last path leads close past the rings."
+      },
+      "de": {
+        "title": "Das große Finale",
+        "text": "2017 hatte die Sonde Cassini kaum noch Treibstoff. Ihr letzter Weg führt dicht an den Ringen vorbei."
+      },
+      "ja": {
+        "title": "グランドフィナーレ",
+        "text": "2017年、カッシーニの燃料は残りわずかでした。最後の道は環のすぐそばを通ります。"
+      },
+      "bg": {
+        "title": "Големият финал",
+        "text": "През 2017 г. „Касини“ почти нямаше гориво. Последният ѝ път минава плътно край пръстените."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "cassini",
+        "shot": 1
+      },
+      "sources": [
+        "guide",
+        "jpl"
+      ],
+      "en": {
+        "title": "Through the gap",
+        "text": "22 times it dives between Saturn and its rings, where no one had been."
+      },
+      "de": {
+        "title": "Durch die Lücke",
+        "text": "22-mal taucht sie zwischen Saturn und seine Ringe, wo noch nie jemand war."
+      },
+      "ja": {
+        "title": "すき間をくぐる",
+        "text": "土星と環の間を22回くぐり抜けます。誰も行ったことのない場所です。"
+      },
+      "bg": {
+        "title": "През пролуката",
+        "text": "22 пъти тя се гмурка между Сатурн и пръстените, където никой не е бил."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "cassini",
+        "shot": 2
+      },
+      "sources": [
+        "guide",
+        "jpl"
+      ],
+      "en": {
+        "title": "Into the giant",
+        "text": "On 15 September 2017 it plunges into the clouds on purpose, so as not to foul a moon."
+      },
+      "de": {
+        "title": "Hinein in den Riesen",
+        "text": "Am 15. September 2017 stürzt sie mit Absicht in die Wolken, damit sie keinen Mond verschmutzt."
+      },
+      "ja": {
+        "title": "巨人の中へ",
+        "text": "2017年9月15日、衛星を汚さないように、あえて雲へ突入します。"
+      },
+      "bg": {
+        "title": "Във великана",
+        "text": "На 15 септември 2017 г. се врязва нарочно в облаците, за да не замърси някоя луна."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "cassini",
+        "shot": 3
+      },
+      "sources": [
+        "guide",
+        "jpl"
+      ],
+      "en": {
+        "title": "Silence",
+        "text": "To the end it radios its readings. Then it burns up and becomes part of Saturn."
+      },
+      "de": {
+        "title": "Stille",
+        "text": "Bis zuletzt funkt sie Messwerte. Dann verglüht sie und wird ein Teil des Saturn."
+      },
+      "ja": {
+        "title": "静寂",
+        "text": "最後まで測定値を送り続け、燃え尽きて土星の一部になりました。"
+      },
+      "bg": {
+        "title": "Тишина",
+        "text": "Докрай изпраща измервания. После изгаря и става част от Сатурн."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The last dive",
+      "title": "Cassini: the last plunge",
+      "summary": "Fly with Cassini between Saturn and its rings and into the clouds.",
+      "openQuestions": [
+        "How old are the rings that Cassini flew past?"
+      ],
+      "takeaways": [
+        "Cassini dived 22 times between Saturn and its rings.",
+        "It ended on 15 September 2017 in Saturn's air.",
+        "This protected moons such as Enceladus."
+      ]
+    },
+    "de": {
+      "hook": "Der letzte Sturz",
+      "title": "Cassini: der letzte Sturz",
+      "summary": "Flieg mit Cassini zwischen Saturn und seinen Ringen hindurch bis in die Wolken.",
+      "openQuestions": [
+        "Wie alt sind die Ringe, an denen Cassini vorbeiflog?"
+      ],
+      "takeaways": [
+        "Cassini tauchte 22-mal zwischen Saturn und Ringe.",
+        "Am 15. September 2017 endete sie in Saturns Lufthülle.",
+        "So blieben Monde wie Enceladus unberührt."
+      ]
+    },
+    "ja": {
+      "hook": "最後の突入",
+      "title": "カッシーニ：最後のダイブ",
+      "summary": "カッシーニとともに土星と環の間を抜け、雲の中へ向かいます。",
+      "openQuestions": [
+        "カッシーニが通り過ぎた環は、何歳なのでしょう。"
+      ],
+      "takeaways": [
+        "土星と環の間を22回くぐりました。",
+        "2017年9月15日、土星の大気で任務を終えました。",
+        "エンケラドゥスなどの衛星を守るためでした。"
+      ]
+    },
+    "bg": {
+      "hook": "Последното гмуркане",
+      "title": "„Касини“: последното гмуркане",
+      "summary": "Лети с „Касини“ между Сатурн и пръстените му чак в облаците.",
+      "openQuestions": [
+        "На колко години са пръстените, край които прелетя „Касини“?"
+      ],
+      "takeaways": [
+        "„Касини“ се гмурна 22 пъти между Сатурн и пръстените.",
+        "Завърши на 15 септември 2017 г. в атмосферата на Сатурн.",
+        "Така луни като Енцелад останаха незамърсени."
+      ]
+    }
+  }
+}

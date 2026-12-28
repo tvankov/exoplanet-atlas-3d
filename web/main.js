@@ -19,6 +19,7 @@ import { drawDock, drawLevel } from "./dockart.js";
 import { MOONS, moonScale, moonName, facingRotation } from "./moons.js";
 import { initLearn, LEARN_TEXT } from "./learn.js";
 import { initDiscoveries } from "./discoveries.js";
+import { showStage, hideStage, stageCovers } from "./worlds/stage.js";
 import { autoVoice, setAutoVoice, isReading, say, readAloud, stopReading } from "./speak.js";
 import { habExtras, createHabCards } from "./habextras.js";
 import { initAmbient } from "./atmosphere.js"; // also writes a fact on the loading screen at once
@@ -5430,6 +5431,7 @@ function animate() {
     return;
   }
   if (window.__hero?.open) return; // the first screen (hero.js) covers the map: nothing to draw behind it
+  if (stageCovers()) return void (lastFrame = performance.now() / 1000); // the picture of a stage lies over the map
   if (mapCovered(performance.now() / 1000)) {
     lastFrame = performance.now() / 1000; // (so the first frame after it has a small step)
     return;
@@ -7008,6 +7010,15 @@ function showExhibit(name) {
     button.addEventListener("click", model.userData.button.press);
     document.body.append(button);
   }
+  // a world one can walk on gets a second button of its own, above the other
+  if (name === "titan") {
+    const walk = document.createElement("button");
+    walk.id = "exhibit-walk";
+    walk.type = "button";
+    walk.textContent = `▶ ${{ de: "Zu Fuß erkunden", ja: "歩いて探検", bg: "Разходка пеша" }[lang] ?? "Walk about"}`;
+    walk.addEventListener("click", () => import("./titan-land.js").then((m) => (window.__klView = m.openTitanLand(lang))));
+    document.body.append(walk);
+  }
   if (model.userData.legend) {
     const legend = document.createElement("div");
     legend.id = "exhibit-legend";
@@ -7057,7 +7068,8 @@ function setSharpness(most = 2) {
   renderer.setPixelRatio(ratio);
   resize();
 }
-function hideExhibit(quiet = false) {
+function hideExhibit(quiet = false, keepStage = false) {
+  if (!keepStage) hideStage();
   if (!exhibit) return;
   extras?.hide(exhibit.name);
   setSharpness();
@@ -7067,6 +7079,7 @@ function hideExhibit(quiet = false) {
   document.getElementById("exhibit-legend")?.remove();
   document.getElementById("exhibit-caption")?.remove();
   document.getElementById("exhibit-button")?.remove();
+  document.getElementById("exhibit-walk")?.remove();
   document.getElementById("exhibit-card")?.remove();
   document.getElementById("io-veil")?.remove();
   document.getElementById("titan-peek")?.remove();
@@ -12967,6 +12980,16 @@ const scenes20 = makeMoreScenes({
 });
 for (const [name, picture] of Object.entries({ ...scenes10, ...scenes20 })) {
   EXHIBITS[name] = picture;
+  // Kepler-16 b can be landed on: its picture carries a button for that (the walk itself loads only then)
+  if (name === "kepler16") {
+    const build = picture.build;
+    picture.build = function (...args) {
+      const group = build.apply(this, args);
+      const words = { en: "Land here", de: "Hier landen", ja: "ここに着陸", bg: "Кацни тук" };
+      group.userData.button = { text: `▶ ${words[lang] ?? words.en}`, press: () => import("./kepler-land.js").then((m) => (window.__klView = m.openKeplerLand(lang))) };
+      return group;
+    };
+  }
   ["en", "de", "ja", "bg"].forEach((code, i) => (TRAVEL_UI[code][picture.noteKey] = picture.noteWords[i]));
 }
 const STAGE_VIEWS = { ...SCENE_VIEWS, ...MORE_VIEWS, gwligo: "gw", saturnringsall: "saturnrings", ringnebcore: "ringneb", iolake: "io", enceladusocean: "enceladus", redspotdeep: "redspot", pds70c: "pds70", plutoice: "pluto", plutoair: "pluto", ringnebside: "ringneb", enceladusfly: "enceladus", olympusfoot: "olympus", olympuslava: "olympus", betelgeuseboom: "betelgeuse", m87ring: "m87", m87hole: "m87", oumuamuaclose: "oumuamua", dartwhere: "dart", titanland: "titan", titanrivers: "titan", trappistsizes: "trappist" };
@@ -17479,7 +17502,7 @@ const SCENE_SKY = {
 };
 const PATH_SKY = { ...Object.fromEntries(Object.entries(SCENE_SKY).flatMap(([name, at]) => [name, ...Object.keys({ ...SCENE_VIEWS, ...MORE_VIEWS }).filter((v) => ({ ...SCENE_VIEWS, ...MORE_VIEWS })[v] === name)].map((v) => [v, at]))), pds70c: PDS70, andromeda: ANDROMEDA, pds70: PDS70, proxima: PROXIMA, trappist: TRAPPIST, pillars: PILLARS, crab: CRAB, crabheart: CRAB, betelgeuse: BETELGEUSE, betelgeuseboom: BETELGEUSE, peg51: PEG51, ringneb: RINGNEB, sgrA: SGR_A, m87: M87, m87ring: M87, m87hole: M87, gw: GW_PLACE };
 const PATH_PLACE = { "Sagittarius A*": SGR_A };
-const PATH_BODY = { jupiteraurora: "Jupiter", jupiterpole: "Jupiter", carrington: "Earth", carringtonearth: "Earth", webb: "Earth", webbfold: "Earth", record: "Earth", recordplay: "Earth", hexagon: "Saturn", hexagontop: "Saturn", europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
+const PATH_BODY = { jupiteraurora: "Jupiter", jupiterpole: "Jupiter", carrington: "Earth", carringtonearth: "Earth", webb: "Earth", webbfold: "Earth", record: "Earth", recordplay: "Earth", Earth: "Earth", moon: "Earth", Mercury: "Mercury", Venus: "Venus", Mars: "Mars", phobos: "Mars", Ceres: "Ceres", hexagon: "Saturn", hexagontop: "Saturn", europa: "Jupiter", redspot: "Jupiter", io: "Jupiter", sl9: "Jupiter", saturnrings: "Saturn", enceladus: "Saturn", olympus: "Mars", pluto: "Pluto", dart: "Earth", dartwhere: "Earth", oumuamua: "Earth", titan: "Saturn" };
 function pathWhere(link) {
   const sky = link.kind === "view" ? PATH_SKY[link.id] : PATH_PLACE[link.id];
   if (sky) {
@@ -18005,6 +18028,14 @@ function learnShow(where) {
     panelFlew = true;
     layoutView();
   }
+  if (where.startsWith("world:")) {
+    // a walkable place as the picture of the stage (worlds/stage.js)
+    const [, id, shot] = where.split(":");
+    hideExhibit(false, true);
+    hideSgrA(); hideCrab(); clearLearnFigure();
+    return showStage(id, Number(shot) || 0, lang);
+  }
+  hideStage();
   const viewName = where.startsWith("view:") ? where.slice(5) : null;
   const exhibitName = viewName && EXHIBITS[STAGE_VIEWS[viewName] ?? viewName] ? (STAGE_VIEWS[viewName] ?? viewName) : null;
   if (!exhibitName) hideExhibit();
@@ -18054,7 +18085,7 @@ function learnShow(where) {
 // A link of an entry ({ kind, id }) flown to softly, without motion blur: the blur pointed away from the camera while the camera also
 // turned, and the short flights between the stages need none (removed in November 2026).
 function discoveryShow(link) {
-  learnShow(link.kind === "moon" ? `moon:${link.id}` : link.kind === "sky" ? `sky:${link.id}` : link.kind === "view" ? `view:${link.id}` : link.id);
+  learnShow(link.kind === "moon" ? `moon:${link.id}` : link.kind === "sky" ? `sky:${link.id}` : link.kind === "view" ? `view:${link.id}` : link.kind === "world" ? `world:${link.id}:${link.shot ?? 0}` : link.id);
 }
 // "Fly there": the trip of the planner from the Earth to the star of the place, at the speed of light (hyperspace, the real travel time in
 // its box); done() a moment after the arrival. A place of the Solar System, a moon or a constellation has no such trip: a soft flight.
@@ -18246,6 +18277,7 @@ const library = initDiscoveries({
   openStep: (step) => universe?.openLearnStep(step),
   stepTitle: (step) => (LEARN_TEXT[lang] ?? LEARN_TEXT.en).steps[step]?.title,
   closePanel: () => auth?.close(),
+  walk: (id) => import("./worlds/index.js").then(async (m) => (window.__klView = await m.openPlace(id, lang, { onClose: () => (window.__klView = null) }))),
   openEntry: (id) => universe?.openDiscovery(id),
   // after the birth of a planet, told to the end, back to the view of the Solar System
   finished: (id) => id === "pds-70-b" && setTimeout(goHome, 2500),

@@ -1,0 +1,261 @@
+{
+  "id": "orion-nebula",
+  "rank": 0.000009,
+  "categories": [
+    "stellar"
+  ],
+  "type": "structure",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "M42",
+    "Orionnebel",
+    "Trapezium"
+  ],
+  "picture": {
+    "image": "images/discoveries/orion-nebula.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "Ori"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "hubble",
+      "publisher": "NASA Hubble",
+      "title": "Hubble's sharpest view of the Orion Nebula",
+      "url": "https://science.nasa.gov/asset/hubble/hubbles-sharpest-view-of-the-orion-nebula/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "discs",
+      "publisher": "NASA",
+      "title": "Four proplyds in the Orion Nebula",
+      "url": "https://science.nasa.gov/asset/webb/four-proplyds-in-the-orion-nebula-hubble/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "far",
+      "evidence": "measured",
+      "source": "discs",
+      "label": {
+        "en": "Distance",
+        "de": "Entfernung",
+        "ja": "距離",
+        "bg": "Разстояние"
+      },
+      "value": {
+        "en": "about 1,300 to 1,500 light-years",
+        "de": "rund 1.300 bis 1.500 Lichtjahre",
+        "ja": "約1,300〜1,500光年",
+        "bg": "около 1300 до 1500 светлинни години"
+      }
+    },
+    {
+      "key": "stars",
+      "evidence": "observed",
+      "source": "hubble",
+      "label": {
+        "en": "Stars in the Hubble picture",
+        "de": "Sterne im Hubble-Bild",
+        "ja": "ハッブル画像の星",
+        "bg": "Звезди на снимката на Хъбъл"
+      },
+      "value": {
+        "en": "more than 3,000",
+        "de": "mehr als 3.000",
+        "ja": "3,000個以上",
+        "bg": "над 3000"
+      }
+    },
+    {
+      "key": "discs",
+      "evidence": "observed",
+      "source": "discs",
+      "label": {
+        "en": "Around young stars",
+        "de": "Um junge Sterne",
+        "ja": "若い星の周り",
+        "bg": "Около младите звезди"
+      },
+      "value": {
+        "en": "discs of dust",
+        "de": "Scheiben aus Staub",
+        "ja": "ちりの円盤",
+        "bg": "дискове от прах"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "orion",
+        "shot": 0
+      },
+      "sources": [
+        "hubble",
+        "discs"
+      ],
+      "en": {
+        "title": "A dark wall",
+        "text": "Ahead lies a cloud of dust, many light-years thick. Light glimmers only through a crack. What is behind it?"
+      },
+      "de": {
+        "title": "Eine dunkle Wand",
+        "text": "Vor uns liegt eine Wolke aus Staub, viele Lichtjahre dick. Nur durch einen Riss schimmert Licht. Was ist dahinter?"
+      },
+      "ja": {
+        "title": "ちりの壁",
+        "text": "地球から約1,350光年。目の前に暗い雲。裂け目からだけ光がもれています。"
+      },
+      "bg": {
+        "title": "Стена от прах",
+        "text": "На 1350 светлинни години от дома. Пред нас е тъмен облак. Само през една пукнатина прозира светлина."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "orion",
+        "shot": 1
+      },
+      "sources": [
+        "hubble",
+        "discs"
+      ],
+      "en": {
+        "title": "Through the crack",
+        "text": "We glide inside. To the left and right the dust towers up, and it grows brighter and brighter."
+      },
+      "de": {
+        "title": "Durch den Riss",
+        "text": "Wir gleiten hinein. Links und rechts türmt sich der Staub, und es wird heller und heller."
+      },
+      "ja": {
+        "title": "裂け目を抜けて",
+        "text": "ちりが横を流れ、その向こうがどんどん明るくなります。"
+      },
+      "bg": {
+        "title": "През пукнатината",
+        "text": "Прахът се плъзга край нас. Зад него става все по-светло."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "orion",
+        "shot": 2
+      },
+      "sources": [
+        "hubble",
+        "discs"
+      ],
+      "en": {
+        "title": "The glowing hall",
+        "text": "Four young giant stars have blown this cave clear. In their light hydrogen glows red and oxygen blue-green."
+      },
+      "de": {
+        "title": "Die leuchtende Halle",
+        "text": "Vier junge Riesensterne haben diese Höhle freigeblasen. In ihrem Licht glüht Wasserstoff rot und Sauerstoff blaugrün."
+      },
+      "ja": {
+        "title": "輝く広間",
+        "text": "何光年もの広さの気体の洞窟。4つの若い巨星が吹き払い、輝かせています。"
+      },
+      "bg": {
+        "title": "Светещата зала",
+        "text": "Пещера от газ, широка много светлинни години. Четири млади звезди гиганти са я издухали и я карат да свети."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "orion",
+        "shot": 3
+      },
+      "sources": [
+        "hubble",
+        "discs"
+      ],
+      "en": {
+        "title": "A nest for new worlds",
+        "text": "Many of the young stars are circled by a dark disc of dust. It can turn into planets."
+      },
+      "de": {
+        "title": "Ein Nest für neue Welten",
+        "text": "Um viele der jungen Sterne kreist eine dunkle Scheibe aus Staub. Daraus können Planeten werden."
+      },
+      "ja": {
+        "title": "惑星が生まれる場所",
+        "text": "約3,000の星が育っています。多くの周りに、新しい世界の始まりとなる暗い円盤があります。"
+      },
+      "bg": {
+        "title": "Където се раждат планети",
+        "text": "Около три хиляди звезди растат тук. Около много от тях кръжи тъмен диск от прах, началото на нови светове."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The glowing hall",
+      "title": "Inside the Orion Nebula",
+      "summary": "Slip through a crack in a wall of dust into the nearest great nursery of stars.",
+      "openQuestions": [
+        "How many of the discs will become planets?"
+      ],
+      "takeaways": [
+        "Four hot stars make the nebula glow.",
+        "New stars are being born here now.",
+        "The flight is a depiction based on measured data."
+      ]
+    },
+    "de": {
+      "hook": "Die leuchtende Halle",
+      "title": "Der Orionnebel von innen",
+      "summary": "Gleite durch einen Riss in der Staubwand in die nächste große Sternenwiege.",
+      "openQuestions": [
+        "Aus wie vielen Scheiben werden einmal Planeten?"
+      ],
+      "takeaways": [
+        "Vier heiße Sterne bringen den Nebel zum Leuchten.",
+        "Hier entstehen gerade neue Sterne.",
+        "Der Flug ist eine Darstellung nach Messdaten."
+      ]
+    },
+    "ja": {
+      "hook": "輝く広間",
+      "title": "オリオン大星雲の中へ",
+      "summary": "ちりの壁の裂け目を抜け、近くの大きな星のゆりかごへ。",
+      "openQuestions": [
+        "円盤のうち、いくつが惑星になるのでしょうか。"
+      ],
+      "takeaways": [
+        "4つの熱い星が星雲を輝かせています。",
+        "ここでは今も星が生まれています。",
+        "この飛行は観測データに基づく想像図です。"
+      ]
+    },
+    "bg": {
+      "hook": "Светещата зала",
+      "title": "В мъглявината Орион",
+      "summary": "Промъкни се през пукнатина в стена от прах към близката голяма люлка на звезди.",
+      "openQuestions": [
+        "От колко диска ще станат планети?"
+      ],
+      "takeaways": [
+        "Четири горещи звезди карат мъглявината да свети.",
+        "Тук и сега се раждат звезди.",
+        "Полетът е изображение по измерени данни."
+      ]
+    }
+  }
+}

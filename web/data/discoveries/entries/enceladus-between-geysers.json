@@ -1,0 +1,265 @@
+{
+  "id": "enceladus-between-geysers",
+  "rank": 0.000021,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "phenomenon",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2005",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Enceladus jets",
+    "south pole of Enceladus",
+    "Südpol von Enceladus",
+    "Geysire"
+  ],
+  "picture": {
+    "image": "images/discoveries/enceladus-between-geysers.jpg"
+  },
+  "fly": {
+    "kind": "view",
+    "id": "enceladus"
+  },
+  "learn": [],
+  "related": [
+    "enceladus-plumes"
+  ],
+  "sources": [
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Enceladus",
+      "url": "https://science.nasa.gov/saturn/moons/enceladus/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "cassini",
+      "publisher": "NASA",
+      "title": "Cassini at Enceladus",
+      "url": "https://science.nasa.gov/mission/cassini/science/enceladus/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Speed of the jets",
+        "de": "Tempo der Fontänen",
+        "ja": "噴出の速さ",
+        "bg": "Скорост на струите"
+      },
+      "value": {
+        "en": "about 400 m a second",
+        "de": "rund 400 m pro Sekunde",
+        "ja": "秒速約400 m",
+        "bg": "около 400 м в секунда"
+      }
+    },
+    {
+      "key": "stuff",
+      "evidence": "measured",
+      "source": "cassini",
+      "label": {
+        "en": "Mostly",
+        "de": "Vor allem",
+        "ja": "主な成分",
+        "bg": "Предимно"
+      },
+      "value": {
+        "en": "water vapour and ice",
+        "de": "Wasserdampf und Eis",
+        "ja": "水蒸気と氷",
+        "bg": "водна пара и лед"
+      }
+    },
+    {
+      "key": "ring",
+      "evidence": "interpreted",
+      "source": "nasa",
+      "label": {
+        "en": "What becomes of it",
+        "de": "Was daraus wird",
+        "ja": "その行き先",
+        "bg": "Какво става с тях"
+      },
+      "value": {
+        "en": "Saturn's E ring",
+        "de": "der E-Ring des Saturn",
+        "ja": "土星のE環",
+        "bg": "пръстенът E на Сатурн"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "enceladusjets",
+        "shot": 0
+      },
+      "sources": [
+        "nasa",
+        "cassini"
+      ],
+      "en": {
+        "title": "Among the fountains",
+        "text": "At the south pole of Enceladus four long cracks run through the ice. Out of them a hidden sea sprays into space."
+      },
+      "de": {
+        "title": "Zwischen den Fontänen",
+        "text": "Am Südpol von Enceladus ziehen sich vier lange Risse durch das Eis. Aus ihnen sprüht ein verborgenes Meer ins All."
+      },
+      "ja": {
+        "title": "噴水のあいだで",
+        "text": "エンケラドスの南極には、氷を走る4本の長い割れ目があります。そこから隠れた海が宇宙へ噴き出します。"
+      },
+      "bg": {
+        "title": "Сред фонтаните",
+        "text": "На южния полюс на Енцелад през леда минават четири дълги пукнатини. От тях скрито море пръска в Космоса."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "enceladusjets",
+        "shot": 1
+      },
+      "sources": [
+        "nasa",
+        "cassini"
+      ],
+      "en": {
+        "title": "Faster than sound",
+        "text": "Vapour and grains of ice shoot up at about 400 metres a second. There is no air here to stop them."
+      },
+      "de": {
+        "title": "Schneller als der Schall",
+        "text": "Dampf und Eiskörnchen schießen mit rund 400 Metern pro Sekunde hoch. Hier gibt es keine Luft, die sie bremst."
+      },
+      "ja": {
+        "title": "音よりも速く",
+        "text": "水蒸気と氷の粒が秒速約400メートルで噴き上がります。さえぎる空気はありません。"
+      },
+      "bg": {
+        "title": "По-бързо от звука",
+        "text": "Пара и ледени зрънца изригват с около 400 метра в секунда. Тук няма въздух, който да ги спре."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "enceladusjets",
+        "shot": 2
+      },
+      "sources": [
+        "nasa",
+        "cassini"
+      ],
+      "en": {
+        "title": "Blue cracks",
+        "text": "Fresh, coarse ice shimmers blue. Deep below the cracks lies an ocean of salt water."
+      },
+      "de": {
+        "title": "Blaue Risse",
+        "text": "Frisches, grobes Eis schimmert blau. Tief unter den Rissen liegt ein Ozean aus Salzwasser."
+      },
+      "ja": {
+        "title": "青い割れ目",
+        "text": "新しく粗い氷は青く見えます。割れ目のずっと下には塩水の海があります。"
+      },
+      "bg": {
+        "title": "Сини пукнатини",
+        "text": "Пресният едър лед блести в синьо. Дълбоко под пукнатините лежи океан от солена вода."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "enceladusjets",
+        "shot": 3
+      },
+      "sources": [
+        "nasa",
+        "cassini"
+      ],
+      "en": {
+        "title": "Saturn on the horizon",
+        "text": "Seen from the south pole, Saturn never rises and never sets. Its rings are only a thin line."
+      },
+      "de": {
+        "title": "Saturn am Horizont",
+        "text": "Vom Südpol aus geht Saturn nie auf und nie unter. Seine Ringe sind nur ein dünner Strich."
+      },
+      "ja": {
+        "title": "地平線の土星",
+        "text": "南極から見る土星は、昇ることも沈むこともありません。環は細い線にしか見えません。"
+      },
+      "bg": {
+        "title": "Сатурн на хоризонта",
+        "text": "От южния полюс Сатурн никога не изгрява и не залязва. Пръстените му са само тънка черта."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Where a sea sprays into space",
+      "title": "Enceladus: between the geysers",
+      "summary": "Walk among towers of vapour and ice, with Saturn on the horizon.",
+      "openQuestions": [
+        "Does anything live in the sea under the ice?"
+      ],
+      "takeaways": [
+        "The geysers come from an ocean under the ice.",
+        "Cassini flew through them and measured what is in them.",
+        "The spray forms a ring of its own around Saturn."
+      ]
+    },
+    "de": {
+      "hook": "Wo ein Meer ins All sprüht",
+      "title": "Enceladus: Zwischen den Geysiren",
+      "summary": "Geh zwischen Säulen aus Dampf und Eis umher, mit Saturn am Horizont.",
+      "openQuestions": [
+        "Lebt etwas in dem Meer unter dem Eis?"
+      ],
+      "takeaways": [
+        "Die Geysire kommen aus einem Ozean unter dem Eis.",
+        "Cassini flog hindurch und maß, was darin steckt.",
+        "Aus der Gischt wird ein eigener Ring um den Saturn."
+      ]
+    },
+    "ja": {
+      "hook": "海が宇宙へ噴き出す場所",
+      "title": "エンケラドス：間欠泉のあいだで",
+      "summary": "蒸気と氷の柱のあいだを歩きます。地平線には土星が見えます。",
+      "openQuestions": [
+        "氷の下の海には、何かが生きているのでしょうか。"
+      ],
+      "takeaways": [
+        "間欠泉は氷の下の海から来ています。",
+        "カッシーニが中を飛び、成分を測りました。",
+        "噴き出した粒は土星の環のひとつになります。"
+      ]
+    },
+    "bg": {
+      "hook": "Където море пръска в Космоса",
+      "title": "Енцелад: между гейзерите",
+      "summary": "Разходи се сред колони от пара и лед, а Сатурн е на хоризонта.",
+      "openQuestions": [
+        "Живее ли нещо в морето под леда?"
+      ],
+      "takeaways": [
+        "Гейзерите идват от океан под леда.",
+        "„Касини“ прелетя през тях и измери какво съдържат.",
+        "От пръските се образува отделен пръстен около Сатурн."
+      ]
+    }
+  }
+}

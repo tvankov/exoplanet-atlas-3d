@@ -1,0 +1,209 @@
+{
+  "id": "moon-lava-tube",
+  "rank": 0.0007,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "structure",
+  "status": "candidate",
+  "dates": {
+    "discovered": "2024-07-15",
+    "published": "2026-12-26",
+    "updated": "2026-12-26"
+  },
+  "aliases": [
+    "lava tube",
+    "lunar cave",
+    "Mondhöhle",
+    "Lavaröhre"
+  ],
+  "picture": {
+    "image": "images/discoveries/moon-lava-tube.jpg"
+  },
+  "fly": {
+    "kind": "moon",
+    "id": "Moon"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "eos",
+      "publisher": "Eos (AGU)",
+      "title": "Lunar lava tube revealed beneath collapsed pit",
+      "url": "https://eos.org/articles/lunar-lava-tube-revealed-beneath-collapsed-pit",
+      "accessed": "2026-12-26"
+    }
+  ],
+  "facts": [
+    {
+      "key": "pit",
+      "evidence": "observed",
+      "source": "eos",
+      "label": {
+        "en": "Width of the hole",
+        "de": "Breite des Lochs",
+        "ja": "穴の直径",
+        "bg": "Ширина на отвора"
+      },
+      "value": {
+        "en": "about 100 m",
+        "de": "etwa 100 m",
+        "ja": "約100 m",
+        "bg": "около 100 м"
+      }
+    },
+    {
+      "key": "cave",
+      "evidence": "interpreted",
+      "source": "eos",
+      "label": {
+        "en": "Cave passage",
+        "de": "Höhlengang",
+        "ja": "横穴",
+        "bg": "Пещерен проход"
+      },
+      "value": {
+        "en": "seen in radar data",
+        "de": "in Radardaten erkannt",
+        "ja": "レーダーデータで推定",
+        "bg": "разчетен от радарни данни"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "lavatube",
+        "shot": 1
+      },
+      "sources": [
+        "eos"
+      ],
+      "en": {
+        "title": "The hole above",
+        "text": "A collapsed piece of the roof. In the Sea of Tranquillity such a shaft is about 100 m deep."
+      },
+      "de": {
+        "title": "Das Loch oben",
+        "text": "Ein eingestürztes Stück Decke. Im Meer der Ruhe ist so ein Schacht rund 100 m tief."
+      },
+      "ja": {
+        "title": "頭上の穴",
+        "text": "天井の一部が崩れ落ちた跡です。静かの海には深さ約100mの縦穴があります。"
+      },
+      "bg": {
+        "title": "Отворът горе",
+        "text": "Срутена част от свода. В Морето на спокойствието такава шахта е дълбока около 100 м."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "lavatube",
+        "shot": 2
+      },
+      "sources": [
+        "eos"
+      ],
+      "en": {
+        "title": "A passage of lava",
+        "text": "Billions of years ago rock flowed here like a river. The outside set hard, the inside drained away."
+      },
+      "de": {
+        "title": "Ein Gang aus Lava",
+        "text": "Vor Milliarden Jahren floss hier Gestein wie ein Fluss. Außen wurde es fest, innen lief es aus."
+      },
+      "ja": {
+        "title": "溶岩の通り道",
+        "text": "何十億年も前、ここを岩が川のように流れました。外側が固まり、中身が流れ出ました。"
+      },
+      "bg": {
+        "title": "Проход от лава",
+        "text": "Преди милиарди години тук скала е текла като река. Отвън се е втвърдила, отвътре се е изтекла."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "lavatube",
+        "shot": 3
+      },
+      "sources": [
+        "eos"
+      ],
+      "en": {
+        "title": "A home for people",
+        "text": "Here the rock shields from radiation, meteorites and the great swings of temperature."
+      },
+      "de": {
+        "title": "Ein Haus für Menschen",
+        "text": "Hier schützt der Fels vor Strahlung, Meteoriten und den großen Temperatursprüngen."
+      },
+      "ja": {
+        "title": "人の住まい",
+        "text": "岩の下なら、放射線や隕石、激しい温度差から守られます。"
+      },
+      "bg": {
+        "title": "Дом за хора",
+        "text": "Тук скалата пази от радиация, метеорити и големите температурни разлики."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "A cave on the Moon",
+      "title": "The cave under the Moon",
+      "summary": "A hole in the Moon's ground opens into a passage where people might one day live.",
+      "openQuestions": [
+        "How long are the passages, and how many are there?"
+      ],
+      "takeaways": [
+        "Deep pits have been photographed on the Moon.",
+        "Radar data point to a cave under one of them.",
+        "Such caves could shelter astronauts."
+      ]
+    },
+    "de": {
+      "hook": "Eine Höhle auf dem Mond",
+      "title": "Die Höhle unter dem Mond",
+      "summary": "Ein Loch im Mondboden führt in einen Gang, in dem vielleicht einmal Menschen wohnen.",
+      "openQuestions": [
+        "Wie lang sind die Gänge, und wie viele gibt es?"
+      ],
+      "takeaways": [
+        "Auf dem Mond sind tiefe Schächte fotografiert.",
+        "Radardaten deuten auf eine Höhle unter einem davon.",
+        "Solche Höhlen könnten Astronauten schützen."
+      ]
+    },
+    "ja": {
+      "hook": "月の洞窟",
+      "title": "月の地下の洞窟",
+      "summary": "月の地面の穴は、いつか人が住むかもしれない通路へ続いています。",
+      "openQuestions": [
+        "通路はどれほど長く、いくつあるのでしょう。"
+      ],
+      "takeaways": [
+        "月には深い縦穴が撮影されています。",
+        "レーダーは穴の下の横穴を示しています。",
+        "洞窟は宇宙飛行士の避難所になりえます。"
+      ]
+    },
+    "bg": {
+      "hook": "Пещера на Луната",
+      "title": "Пещерата под Луната",
+      "summary": "Отвор в лунната почва води към проход, в който някой ден може да живеят хора.",
+      "openQuestions": [
+        "Колко дълги са проходите и колко са на брой?"
+      ],
+      "takeaways": [
+        "На Луната са заснети дълбоки шахти.",
+        "Радарни данни сочат пещера под една от тях.",
+        "Такива пещери могат да пазят астронавтите."
+      ]
+    }
+  }
+}

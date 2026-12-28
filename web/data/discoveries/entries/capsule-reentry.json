@@ -1,0 +1,261 @@
+{
+  "id": "capsule-reentry",
+  "rank": 0.000005,
+  "categories": [
+    "humanity"
+  ],
+  "type": "mission",
+  "status": "confirmed",
+  "dates": {
+    "discovered": null,
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "re-entry",
+    "Wiedereintritt",
+    "Orion capsule"
+  ],
+  "picture": {
+    "image": "images/discoveries/capsule-reentry.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Earth"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "heat",
+      "publisher": "NASA",
+      "title": "Orion heat shield findings",
+      "url": "https://www.nasa.gov/news-release/nasa-shares-orion-heat-shield-findings-updates-artemis-moon-missions/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "kit",
+      "publisher": "NASA",
+      "title": "Artemis II press kit",
+      "url": "https://www.nasa.gov/artemis-ii-press-kit/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "speed",
+      "evidence": "measured",
+      "source": "heat",
+      "label": {
+        "en": "Speed at entry",
+        "de": "Tempo beim Eintritt",
+        "ja": "突入速度",
+        "bg": "Скорост при навлизане"
+      },
+      "value": {
+        "en": "about 40,000 km/h",
+        "de": "rund 40.000 km/h",
+        "ja": "時速約40,000 km",
+        "bg": "около 40 000 км/ч"
+      }
+    },
+    {
+      "key": "temp",
+      "evidence": "measured",
+      "source": "kit",
+      "label": {
+        "en": "Heat at the shield",
+        "de": "Hitze am Schild",
+        "ja": "熱シールドの温度",
+        "bg": "Температура на щита"
+      },
+      "value": {
+        "en": "about 2,800 °C",
+        "de": "rund 2.800 °C",
+        "ja": "約2,800℃",
+        "bg": "около 2800 °C"
+      }
+    },
+    {
+      "key": "sea",
+      "evidence": "measured",
+      "source": "kit",
+      "label": {
+        "en": "Speed at the sea",
+        "de": "Tempo am Meer",
+        "ja": "着水速度",
+        "bg": "Скорост при водата"
+      },
+      "value": {
+        "en": "about 30 km/h",
+        "de": "rund 30 km/h",
+        "ja": "時速約30 km",
+        "bg": "около 30 км/ч"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "reentry",
+        "shot": 0
+      },
+      "sources": [
+        "heat",
+        "kit"
+      ],
+      "en": {
+        "title": "Only a quarter of an hour left",
+        "text": "The capsule is coming back from the Moon, eleven kilometres every second. To brake it has nothing but the air."
+      },
+      "de": {
+        "title": "Nur noch eine Viertelstunde",
+        "text": "Die Kapsel kommt vom Mond zurück, elf Kilometer in jeder Sekunde. Zum Bremsen hat sie nur die Luft."
+      },
+      "ja": {
+        "title": "秒速11キロ",
+        "text": "月から帰るカプセルの速さです。ブレーキは空気だけ。"
+      },
+      "bg": {
+        "title": "Единайсет километра в секунда",
+        "text": "Толкова бързо се връща капсула от Луната. За спирачка има само въздуха."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "reentry",
+        "shot": 1
+      },
+      "sources": [
+        "heat",
+        "kit"
+      ],
+      "en": {
+        "title": "Inside the fire",
+        "text": "In front of the heat shield the gas gets almost half as hot as the outside of the Sun. The radio falls silent. Now they are alone."
+      },
+      "de": {
+        "title": "Im Feuer",
+        "text": "Vor dem Hitzeschild wird das Gas fast halb so heiß wie die Sonne außen. Der Funk reißt ab. Jetzt sind sie allein."
+      },
+      "ja": {
+        "title": "炎の中",
+        "text": "熱シールドの前の気体は、太陽の表面の半分ほどの熱さになります。通信は途切れます。"
+      },
+      "bg": {
+        "title": "В огъня",
+        "text": "Пред топлинния щит газът става почти наполовина толкова горещ, колкото повърхността на Слънцето. Връзката прекъсва."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "reentry",
+        "shot": 2
+      },
+      "sources": [
+        "heat",
+        "kit"
+      ],
+      "en": {
+        "title": "Silence",
+        "text": "The glow dies away. Black turns to blue."
+      },
+      "de": {
+        "title": "Stille",
+        "text": "Das Glühen verlischt. Aus Schwarz wird Blau."
+      },
+      "ja": {
+        "title": "静けさ",
+        "text": "輝きが消え、黒が青に変わります。"
+      },
+      "bg": {
+        "title": "Тишина",
+        "text": "Блясъкът угасва. Черното става синьо."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "reentry",
+        "shot": 3
+      },
+      "sources": [
+        "heat",
+        "kit"
+      ],
+      "en": {
+        "title": "Three parachutes",
+        "text": "From 40,000 to 30 kilometres an hour. Below waits the sea."
+      },
+      "de": {
+        "title": "Drei Fallschirme",
+        "text": "Von 40.000 auf 30 Kilometer in der Stunde. Unten wartet das Meer."
+      },
+      "ja": {
+        "title": "3つのパラシュート",
+        "text": "時速4万キロから30キロへ、わずか15分ほど。下には海が待っています。"
+      },
+      "bg": {
+        "title": "Три парашута",
+        "text": "От 40 000 до 30 километра в час само за четвърт час. Долу чака морето."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Orange, white, silence",
+      "title": "The fireball home",
+      "summary": "Sit behind the window while the air outside burns, then hang under three parachutes.",
+      "openQuestions": [
+        "How long can a heat shield last on the way back from Mars?"
+      ],
+      "takeaways": [
+        "A capsule from the Moon brakes with nothing but air.",
+        "The gas in front of the shield glows and cuts the radio.",
+        "Parachutes only open at the very end."
+      ]
+    },
+    "de": {
+      "hook": "Orange, weiß, Stille",
+      "title": "Der Feuerball nach Hause",
+      "summary": "Sitz am Fenster, während draußen die Luft brennt, und schwebe dann an drei Fallschirmen.",
+      "openQuestions": [
+        "Wie lange hält ein Hitzeschild auf dem Rückweg vom Mars?"
+      ],
+      "takeaways": [
+        "Eine Kapsel vom Mond bremst nur mit der Luft.",
+        "Das Gas vor dem Schild glüht und stört den Funk.",
+        "Die Fallschirme öffnen sich erst ganz am Ende."
+      ]
+    },
+    "ja": {
+      "hook": "橙、白、そして静けさ",
+      "title": "火の玉で帰る",
+      "summary": "窓の外で空気が燃え、やがて3つのパラシュートで海へ。",
+      "openQuestions": [
+        "火星からの帰り道、熱シールドはどこまで耐えられるでしょうか。"
+      ],
+      "takeaways": [
+        "月から帰るカプセルは空気だけで減速します。",
+        "前面の気体が輝き、通信を妨げます。",
+        "パラシュートが開くのは最後です。"
+      ]
+    },
+    "bg": {
+      "hook": "Оранжево, бяло, тишина",
+      "title": "Огненото кълбо към дома",
+      "summary": "Седи до прозореца, докато въздухът отвън гори, после увисни под три парашута.",
+      "openQuestions": [
+        "Колко ще издържи топлинен щит на връщане от Марс?"
+      ],
+      "takeaways": [
+        "Капсула от Луната спира само с въздуха.",
+        "Газът пред щита свети и прекъсва връзката.",
+        "Парашутите се отварят чак накрая."
+      ]
+    }
+  }
+}

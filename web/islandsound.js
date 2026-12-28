@@ -109,6 +109,23 @@ export function islandSound() {
       }
     },
     // the roar of the engines, 0 to 1
+    // the first crack of the thunder, when it has come the whole way to where one stands
+    boom() {
+      if (!started || !wanted()) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = brown(3);
+      const low = ctx.createBiquadFilter();
+      low.type = "lowpass";
+      low.frequency.setValueAtTime(900, now);
+      low.frequency.exponentialRampToValueAtTime(90, now + 0.5);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.7, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+      src.connect(low).connect(gain).connect(ctx.destination);
+      src.start(now);
+    },
     engine(v) {
       if (!started) return;
       const want = wanted() ? Math.max(0, Math.min(1, v)) : 0;

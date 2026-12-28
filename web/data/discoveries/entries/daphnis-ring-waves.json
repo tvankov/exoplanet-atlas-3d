@@ -1,0 +1,265 @@
+{
+  "id": "daphnis-ring-waves",
+  "rank": 0.00002,
+  "categories": [
+    "solar-system",
+    "hidden-worlds"
+  ],
+  "type": "object",
+  "status": "confirmed",
+  "dates": {
+    "discovered": "2005",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "Daphnis",
+    "Keeler Gap",
+    "Keeler-Lücke",
+    "ring waves"
+  ],
+  "picture": {
+    "image": "images/discoveries/daphnis-ring-waves.jpg"
+  },
+  "fly": {
+    "kind": "place",
+    "id": "Saturn"
+  },
+  "learn": [],
+  "related": [
+    "saturn-rings"
+  ],
+  "sources": [
+    {
+      "id": "jpl",
+      "publisher": "NASA JPL",
+      "title": "New heights for edge waves",
+      "url": "https://www.jpl.nasa.gov/images/pia11677-new-heights-for-edge-waves/",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Daphnis up close",
+      "url": "https://www.nasa.gov/image-article/daphnis-up-close/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "size",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Size of the moon",
+        "de": "Größe des Mondes",
+        "ja": "衛星の大きさ",
+        "bg": "Размер на луната"
+      },
+      "value": {
+        "en": "about 8 km",
+        "de": "etwa 8 km",
+        "ja": "約8 km",
+        "bg": "около 8 км"
+      }
+    },
+    {
+      "key": "gap",
+      "evidence": "measured",
+      "source": "nasa",
+      "label": {
+        "en": "Width of its gap",
+        "de": "Breite seiner Lücke",
+        "ja": "すきまの幅",
+        "bg": "Ширина на пролуката"
+      },
+      "value": {
+        "en": "42 km",
+        "de": "42 km",
+        "ja": "42 km",
+        "bg": "42 км"
+      }
+    },
+    {
+      "key": "waves",
+      "evidence": "interpreted",
+      "source": "jpl",
+      "label": {
+        "en": "Height of the waves",
+        "de": "Höhe der Wellen",
+        "ja": "波の高さ",
+        "bg": "Височина на вълните"
+      },
+      "value": {
+        "en": "almost 4 km, from their shadows",
+        "de": "fast 4 km, aus den Schatten berechnet",
+        "ja": "影から計算して約4 km",
+        "bg": "почти 4 км, по сенките им"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "daphnis",
+        "shot": 0
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "A moon in the rings",
+        "text": "Daphnis is only about 8 kilometres across and flies in the middle of Saturn's rings. The Cassini probe discovered it in 2005."
+      },
+      "de": {
+        "title": "Ein Mond in den Ringen",
+        "text": "Daphnis ist nur etwa 8 Kilometer groß und fliegt mitten in den Ringen des Saturn. Die Sonde Cassini entdeckte ihn 2005."
+      },
+      "ja": {
+        "title": "環の中の衛星",
+        "text": "ダフニスは直径約8キロ。土星の環のまっただ中を飛んでいます。2005年に探査機カッシーニが見つけました。"
+      },
+      "bg": {
+        "title": "Луна сред пръстените",
+        "text": "Дафнис е широк само около 8 километра и лети насред пръстените на Сатурн. Сондата „Касини“ го откри през 2005 г."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "daphnis",
+        "shot": 1
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "Waves of ice",
+        "text": "Its gravity throws the edge of the ring up into waves. In 2009 their long shadows gave away how high they are: almost 4 kilometres."
+      },
+      "de": {
+        "title": "Wellen aus Eis",
+        "text": "Seine Schwerkraft wirft den Rand des Rings zu Wellen auf. Ihre langen Schatten verrieten 2009, wie hoch sie sind: fast 4 Kilometer."
+      },
+      "ja": {
+        "title": "氷の波",
+        "text": "ダフニスの重力が環のふちを波立たせます。2009年、長い影から高さがわかりました。ほぼ4キロです。"
+      },
+      "bg": {
+        "title": "Вълни от лед",
+        "text": "Гравитацията му надига ръба на пръстена на вълни. През 2009 г. дългите им сенки издадоха колко са високи: почти 4 километра."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "daphnis",
+        "shot": 2
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "A lane of its own",
+        "text": "The gap it keeps clear is 42 kilometres wide. It is called the Keeler Gap."
+      },
+      "de": {
+        "title": "Eine eigene Gasse",
+        "text": "Die Lücke, die er frei hält, ist 42 Kilometer breit. Sie heißt Keeler-Lücke."
+      },
+      "ja": {
+        "title": "自分だけの通り道",
+        "text": "ダフニスが空けているすきまは幅42キロ。キーラーの間隙と呼ばれます。"
+      },
+      "bg": {
+        "title": "Собствена алея",
+        "text": "Пролуката, която той пази чиста, е широка 42 километра. Нарича се пролуката на Кийлър."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "daphnis",
+        "shot": 3
+      },
+      "sources": [
+        "jpl",
+        "nasa"
+      ],
+      "en": {
+        "title": "Saturn fills the sky",
+        "text": "From here the planet is a hundred times as wide as our full Moon. The rings throw dark stripes on it."
+      },
+      "de": {
+        "title": "Saturn füllt den Himmel",
+        "text": "Der Planet ist hier hundertmal so breit wie unser Vollmond. Die Ringe werfen dunkle Streifen auf ihn."
+      },
+      "ja": {
+        "title": "空いっぱいの土星",
+        "text": "ここから見る土星は満月の100倍の幅です。環が暗いしまの影を落とします。"
+      },
+      "bg": {
+        "title": "Сатурн изпълва небето",
+        "text": "Оттук планетата е сто пъти по-широка от пълната ни Луна. Пръстените хвърлят тъмни ивици върху нея."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "Inside the rings",
+      "title": "Daphnis: waves in Saturn's rings",
+      "summary": "Land on a mini moon and watch mountains of ice roll past.",
+      "openQuestions": [
+        "How did the little moon get into the gap?"
+      ],
+      "takeaways": [
+        "Daphnis flies in a gap in Saturn's rings.",
+        "Its gravity makes waves almost 4 km high.",
+        "Its own pull is so weak that you could jump off it."
+      ]
+    },
+    "de": {
+      "hook": "Mitten in den Ringen",
+      "title": "Daphnis: Wellen in Saturns Ringen",
+      "summary": "Lande auf einem Mini-Mond und sieh Berge aus Eis vorbeirollen.",
+      "openQuestions": [
+        "Wie kam der kleine Mond in die Lücke?"
+      ],
+      "takeaways": [
+        "Daphnis fliegt in einer Lücke der Saturnringe.",
+        "Seine Schwerkraft macht Wellen, die fast 4 km hoch sind.",
+        "Er selbst zieht so schwach, dass du von ihm wegspringen könntest."
+      ]
+    },
+    "ja": {
+      "hook": "環のまん中で",
+      "title": "ダフニス：土星の環に立つ波",
+      "summary": "小さな衛星に降り立ち、氷の山々が流れていくのを眺めます。",
+      "openQuestions": [
+        "この小さな衛星は、どうやってすきまに入ったのでしょうか。"
+      ],
+      "takeaways": [
+        "ダフニスは土星の環のすきまを飛んでいます。",
+        "その重力が高さ約4キロの波をつくります。",
+        "重力がとても弱く、跳べば宇宙へ飛び出せます。"
+      ]
+    },
+    "bg": {
+      "hook": "Насред пръстените",
+      "title": "Дафнис: вълни в пръстените на Сатурн",
+      "summary": "Кацни на мъничка луна и гледай как край теб се търкалят планини от лед.",
+      "openQuestions": [
+        "Как малката луна е попаднала в пролуката?"
+      ],
+      "takeaways": [
+        "Дафнис лети в пролука между пръстените на Сатурн.",
+        "Гравитацията му прави вълни, високи почти 4 км.",
+        "Самият той притегля толкова слабо, че можеш да отскочиш от него завинаги."
+      ]
+    }
+  }
+}

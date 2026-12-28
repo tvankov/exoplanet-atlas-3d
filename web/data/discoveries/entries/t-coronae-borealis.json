@@ -1,0 +1,262 @@
+{
+  "id": "t-coronae-borealis",
+  "rank": 0.000011,
+  "categories": [
+    "stellar",
+    "mysteries"
+  ],
+  "type": "event",
+  "status": "open",
+  "dates": {
+    "discovered": "1866-05-12",
+    "published": "2026-12-28",
+    "updated": "2026-12-28"
+  },
+  "aliases": [
+    "T CrB",
+    "Blaze Star",
+    "recurrent nova"
+  ],
+  "picture": {
+    "image": "images/discoveries/t-coronae-borealis.jpg"
+  },
+  "fly": {
+    "kind": "sky",
+    "id": "CrB"
+  },
+  "learn": [],
+  "related": [],
+  "sources": [
+    {
+      "id": "when",
+      "publisher": "arXiv",
+      "title": "When will T Coronae Borealis next erupt as a nova?",
+      "url": "https://arxiv.org/abs/2607.15245",
+      "accessed": "2026-12-28"
+    },
+    {
+      "id": "nasa",
+      "publisher": "NASA",
+      "title": "Astronomers await a rare nova explosion",
+      "url": "https://www.nasa.gov/centers-and-facilities/marshall/nasa-global-astronomers-await-rare-nova-explosion/",
+      "accessed": "2026-12-28"
+    }
+  ],
+  "facts": [
+    {
+      "key": "cycle",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Rhythm",
+        "de": "Rhythmus",
+        "ja": "周期",
+        "bg": "Ритъм"
+      },
+      "value": {
+        "en": "about every 80 years",
+        "de": "etwa alle 80 Jahre",
+        "ja": "約80年ごと",
+        "bg": "около веднъж на 80 години"
+      }
+    },
+    {
+      "key": "last",
+      "evidence": "observed",
+      "source": "nasa",
+      "label": {
+        "en": "Last eruption",
+        "de": "Letzter Ausbruch",
+        "ja": "前回の爆発",
+        "bg": "Последно избухване"
+      },
+      "value": {
+        "en": "1946",
+        "de": "1946",
+        "ja": "1946年",
+        "bg": "1946 г."
+      }
+    },
+    {
+      "key": "next",
+      "evidence": "unknown",
+      "source": "when",
+      "label": {
+        "en": "Next eruption",
+        "de": "Nächster Ausbruch",
+        "ja": "次の爆発",
+        "bg": "Следващо избухване"
+      },
+      "value": {
+        "en": "not known to the year",
+        "de": "nicht aufs Jahr genau bekannt",
+        "ja": "年までは分からない",
+        "bg": "годината не е известна"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "view": {
+        "kind": "world",
+        "id": "nova",
+        "shot": 0
+      },
+      "sources": [
+        "when",
+        "nasa"
+      ],
+      "en": {
+        "title": "An unequal pair",
+        "text": "A red giant and a white dwarf, as small as the Earth and as heavy as the Sun. This will not go well for long."
+      },
+      "de": {
+        "title": "Ein ungleiches Paar",
+        "text": "Ein roter Riese und ein Weißer Zwerg, klein wie die Erde und schwer wie die Sonne. Das geht nicht lange gut."
+      },
+      "ja": {
+        "title": "不釣り合いなふたり",
+        "text": "赤色巨星と白色矮星。矮星は地球ほど小さく、太陽ほど重い。約3,000光年先です。"
+      },
+      "bg": {
+        "title": "Неравна двойка",
+        "text": "Червен гигант и бяло джудже, малко колкото Земята и тежко колкото Слънцето. На 3000 светлинни години."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "nova",
+        "shot": 1
+      },
+      "sources": [
+        "when",
+        "nasa"
+      ],
+      "en": {
+        "title": "The thief",
+        "text": "The dwarf sucks gas from the giant. Year after year the layer on it grows thicker and hotter."
+      },
+      "de": {
+        "title": "Der Dieb",
+        "text": "Der Zwerg saugt dem Riesen Gas ab. Jahr für Jahr wird die Schicht auf ihm dicker und heißer."
+      },
+      "ja": {
+        "title": "盗人",
+        "text": "矮星は巨星から気体を吸い取ります。年ごとに層は厚く熱くなります。"
+      },
+      "bg": {
+        "title": "Крадецът",
+        "text": "Джуджето изсмуква газ от гиганта. Година след година слоят става по-дебел и по-горещ."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "nova",
+        "shot": 2
+      },
+      "sources": [
+        "when",
+        "nasa"
+      ],
+      "en": {
+        "title": "Ignition",
+        "text": "The whole shell explodes at once, like a hydrogen bomb the size of the Earth."
+      },
+      "de": {
+        "title": "Zündung",
+        "text": "Die ganze Hülle explodiert auf einmal, wie eine Wasserstoffbombe von der Größe der Erde."
+      },
+      "ja": {
+        "title": "点火",
+        "text": "表面の層が一度に爆発します。地球の大きさの水素爆弾のようです。"
+      },
+      "bg": {
+        "title": "Запалване",
+        "text": "Цялата обвивка избухва наведнъж, като водородна бомба с размера на Земята."
+      }
+    },
+    {
+      "view": {
+        "kind": "world",
+        "id": "nova",
+        "shot": 3
+      },
+      "sources": [
+        "when",
+        "nasa"
+      ],
+      "en": {
+        "title": "And all over again",
+        "text": "The dwarf survives and starts anew. About every 80 years it goes off, last in 1946."
+      },
+      "de": {
+        "title": "Und wieder von vorn",
+        "text": "Der Zwerg überlebt und fängt neu an. Etwa alle 80 Jahre knallt es, zuletzt 1946."
+      },
+      "ja": {
+        "title": "そしてまた最初から",
+        "text": "矮星は生き残ります。約80年ごと、前回は1946年。そのときは肉眼で見えます。"
+      },
+      "bg": {
+        "title": "И пак отначало",
+        "text": "Джуджето оцелява и започва отново. Става около веднъж на 80 години, последно през 1946 г. Тогава се вижда с просто око."
+      }
+    }
+  ],
+  "text": {
+    "en": {
+      "hook": "The bomb in the sky",
+      "title": "The star that explodes again and again",
+      "summary": "A white dwarf steals gas until it blows up. The fire shell races past you.",
+      "openQuestions": [
+        "In which year will it explode next?"
+      ],
+      "takeaways": [
+        "A nova is an explosion on the surface of a white dwarf.",
+        "The star survives and starts again.",
+        "The next one can be seen without a telescope."
+      ]
+    },
+    "de": {
+      "hook": "Die Bombe am Himmel",
+      "title": "Der Stern, der immer wieder explodiert",
+      "summary": "Ein Weißer Zwerg stiehlt Gas, bis es kracht. Die Feuerhülle rast an dir vorbei.",
+      "openQuestions": [
+        "In welchem Jahr explodiert er das nächste Mal?"
+      ],
+      "takeaways": [
+        "Eine Nova ist eine Explosion auf einem Weißen Zwerg.",
+        "Der Stern überlebt und fängt neu an.",
+        "Die nächste sieht man ohne Fernrohr."
+      ]
+    },
+    "ja": {
+      "hook": "空の爆弾",
+      "title": "何度も爆発する星",
+      "summary": "白色矮星が気体を盗み、ついに爆発。火の殻が横を駆け抜けます。",
+      "openQuestions": [
+        "次に爆発するのは何年でしょうか。"
+      ],
+      "takeaways": [
+        "新星は白色矮星の表面で起こる爆発です。",
+        "星は生き残り、また始めます。",
+        "次の爆発は望遠鏡なしで見えます。"
+      ]
+    },
+    "bg": {
+      "hook": "Бомбата в небето",
+      "title": "Звездата, която избухва отново и отново",
+      "summary": "Бяло джудже краде газ, докато гръмне. Огнената обвивка прелита край теб.",
+      "openQuestions": [
+        "През коя година ще избухне пак?"
+      ],
+      "takeaways": [
+        "Новата е експлозия върху бяло джудже.",
+        "Звездата оцелява и започва отначало.",
+        "Следващата ще се вижда без телескоп."
+      ]
+    }
+  }
+}
