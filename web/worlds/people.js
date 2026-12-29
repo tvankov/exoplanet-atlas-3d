@@ -113,7 +113,7 @@ const clothed = (shape, material) => {
 
 let cloth_ = null; // (one material for all of them)
 // ---- a person seen from behind. pose: stand | shade (a hand over the eyes) | camera | point (at the sky) | hold (hands folded) | up (head laid back)
-export function person({ coat = 0x3a4458, legs = 0x2a2420, skin = 0xa87858, hair = 0x2a1c14, hat = null, skirt = false, shirt = false, tall = 1, pose = "stand", back = 0, step = 0.016, seed = 1, long = false, child = false } = {}) {
+export function person({ coat = 0x3a4458, legs = 0x2a2420, skin = 0xa87858, hair = 0x2a1c14, hat = null, skirt = false, shirt = false, tall = 1, pose = "stand", back = 0, step = 0.016, seed = 1, long = false, child = false, winter = null, cloth = null } = {}) {
   const r = (k) => { const x = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) - 0.5; };
   const shift = r(1) * 0.05, w = child ? 0.86 : 1, H = child ? 1.12 : 1; // the weight rests on one leg; a child has a big head and narrow shoulders
   const foot = [-0.105 - Math.abs(r(2)) * 0.05, 0.115 + Math.abs(r(3)) * 0.05], hip = [-0.085 + shift, 0.085 + shift], kneeZ = [r(4) * 0.05 - 0.015, r(5) * 0.05 - 0.015];
@@ -137,6 +137,8 @@ export function person({ coat = 0x3a4458, legs = 0x2a2420, skin = 0xa87858, hair
     if (pose === "camera" || (pose === "shade" && s === 1)) (elbow = [s * 0.27, 1.24, -0.16]), (hand = pose === "camera" ? [s * 0.075, 1.56, -0.19] : [0.1, 1.7, -0.13]);
     if (pose === "point" && s === 1) (elbow = [0.33, 1.56, -0.12]), (hand = [0.42, 1.8, -0.25]);
     if (pose === "hold") (elbow = [s * 0.25, 1.14, -0.05]), (hand = [s * 0.05, 1.06, -0.2]);
+    if (pose === "cheer") (elbow = [s * 0.31, 1.6, -0.05]), (hand = [s * 0.37, 1.87, -0.1]); // (both arms up)
+    if (pose === "duck") (elbow = [s * 0.29, 1.46, -0.2]), (hand = [s * 0.09, 1.73, -0.07]); // (the arms over the head)
     const wrist = V(...elbow).lerp(V(...hand), 0.93).toArray(), tip = V(...hand).sub(V(...elbow)).normalize().multiplyScalar(0.09).add(V(...hand)).toArray();
     arms.push([...top, ...elbow, 0.056, 0.045]);
     (shirt ? bare : arms).push([...elbow, ...wrist, shirt ? 0.036 : 0.045, shirt ? 0.026 : 0.037]);
@@ -148,11 +150,49 @@ export function person({ coat = 0x3a4458, legs = 0x2a2420, skin = 0xa87858, hair
   const groups = [lower, ...calves, { colour: coat, fold: 1, k: 0.055, hem: shirt || skirt ? 0.93 : 0.76, parts: upper }, { colour: coat, fold: 1, k: 0.03, parts: arms }, { colour: skin, k: 0.025, parts: [...head, ...bare, ...palms] }, { colour: hair, fold: 0.5, k: 0.03, parts: mane }, { colour: 0x1c1612, k: 0.02, parts: shoes }];
   if (hat !== null) groups.push({ colour: hat, fold: 0.15, k: 0.012, parts: [[lean, hy + 0.075, 0.005 + tilt, lean, hy + 0.15, 0.01 + tilt, 0.098, 0.082]] });
   if (pose === "camera") groups.push({ colour: 0x15161a, k: 0.006, parts: [[-0.055, 1.6, -0.17, 0.055, 1.6, -0.17, 0.034, 0.034], [0, 1.6, -0.19, 0, 1.6, -0.29, 0.03, 0.034]] });
+  // winter things: everything is padded, a long coat, a cap of fur with ear flaps or a knitted one, a scarf, thick mittens and boots
+  if (winter) {
+    const padded = (list, by) => { for (const p of list) (p[6] *= by), (p[7] *= by); };
+    padded(upper, 1.16), padded(arms, 1.3), padded(palms, 1.25), padded(thigh, 1.12);
+    for (const s2 of [-1, 1]) upper.push([lean + s2 * 0.06, 0.98, 0, shift + s2 * 0.085, winter.hem ?? 0.6, 0.005, 0.135 * w, 0.15 * w, 0.9]);
+    groups.find((q) => q.parts === upper).hem = (winter.hem ?? 0.6) - 0.02;
+    const top = winter.fur
+      ? [[lean, hy + 0.065, 0.008, lean, hy + 0.14, 0.005, 0.108 * H, 0.09 * H], [lean - 0.092, hy + 0.05, 0.02, lean - 0.098, hy - 0.05, 0.008, 0.042, 0.032], [lean + 0.092, hy + 0.05, 0.02, lean + 0.098, hy - 0.05, 0.008, 0.042, 0.032]]
+      : [[lean, hy + 0.055, 0.012, lean, hy + 0.11, 0.012, 0.092 * H, 0.072 * H], [lean, hy + 0.2, 0.015, lean, hy + 0.205, 0.015, 0.034, 0.034]];
+    groups.push({ colour: winter.cap, fold: winter.fur ? 0.5 : 0.25, k: 0.012, parts: top });
+    groups.push({ colour: winter.scarf, fold: 0.6, k: 0.015, parts: [[lean - 0.028, 1.485, -0.008, lean + 0.028, 1.485, -0.008, 0.083, 0.083], [lean - 0.04, 1.45, -0.11, lean - 0.055, 1.22, -0.165, 0.033, 0.027, 0.5]] });
+    groups.push({ colour: 0x17120f, fold: 0.2, k: 0.012, parts: [0, 1].flatMap((i) => [[foot[i], 0.3, 0.015, foot[i], 0.08, 0.02, 0.07, 0.066], [foot[i], 0.06, 0.04, foot[i] * 1.18, 0.045, -0.115, 0.06, 0.05]]) });
+    groups.push({ colour: winter.mitten, fold: 0.3, k: 0.02, parts: palms.map((p) => p.map((v, i) => (i > 5 ? v * 1.12 : v))) });
+  }
+  // ducking: the knees give, the back goes down and forward
+  if (pose === "duck") {
+    const bend = (y, z) => (y >= 0.86 ? [y - 0.3, z + 0.11 - (y - 0.86) * 0.52] : y > 0.14 ? [y - 0.3 * ((y - 0.14) / 0.72) ** 2, z - 0.24 * Math.sin((Math.PI * (y - 0.14)) / 0.9)] : [y, z]);
+    for (const q of groups) {
+      q.parts = q.parts.map((p) => {
+        const n = p.slice();
+        [n[1], n[2]] = bend(p[1], p[2]), ([n[4], n[5]] = bend(p[4], p[5]));
+        return n;
+      });
+      if (q.hem > 0.3) q.hem -= 0.12;
+    }
+  }
+  // sitting: the hips come down to the seat, the thighs lie forward, the shins stand before it
+  if (pose === "sit") {
+    const bend = (y, z) => (y >= 0.86 ? [y - 0.42, z] : [Math.min(y, 0.5), z - 0.44]);
+    for (const q of groups) {
+      q.parts = q.parts.map((p) => {
+        const n = p.slice();
+        [n[1], n[2]] = bend(p[1], p[2]), ([n[4], n[5]] = bend(p[4], p[5]));
+        return n;
+      });
+      if (q.hem > 0.3) q.hem = Math.min(q.hem - 0.42, 0.44);
+    }
+  }
   const g = new THREE.Group();
-  g.add(clothed(skinOf(groups, step), (cloth_ ??= clothSkin())));
+  g.add(clothed(skinOf(groups, step), cloth ?? (cloth_ ??= clothSkin())));
   if (hat !== null) {
     const brim = new THREE.Mesh(new THREE.LatheGeometry([[0.085, 0.012], [0.12, 0.004], [0.165, -0.002], [0.19, 0.008], [0.192, 0.014], [0.165, 0.005], [0.12, 0.012], [0.085, 0.022]].map(([x, y]) => new THREE.Vector2(x, y)), 48), new THREE.MeshStandardMaterial({ color: hat, roughness: 0.9, side: THREE.DoubleSide }));
-    brim.position.set(lean, hy + 0.066, tilt), brim.scale.set(0.92, 1, 1.05), brim.castShadow = true, g.add(brim);
+    brim.position.set(lean, hy + 0.066 - (pose === "sit" ? 0.42 : 0), tilt), brim.scale.set(0.92, 1, 1.05), brim.castShadow = true, g.add(brim);
   }
   g.scale.setScalar(tall);
   return g;

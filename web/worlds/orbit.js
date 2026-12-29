@@ -6,26 +6,44 @@ import { light } from "./space.js";
 import { billows, rays, water, sounds, chute, flare, ease, track, lens, tremble } from "./film.js";
 import { FILM, filmNoise } from "./sunfire.js";
 import { astronaut } from "./people.js";
+import { nightEarth } from "./nightearth.js";
+import { iss, yard, surface, orbitRoom } from "./iss.js";
+import { dress, braid } from "./suit.js";
+import { capsuleShell, cockpit, ocean, parachute, splash, fireball, dayEarth, wisps } from "./orion.js";
+import { apolloCabin } from "./apollo.js";
 
 // ---- outside the station
-// a red sprite: a jellyfish of light high above a thunderstorm, some 50 to 90 km up; there for a few thousandths of a second
+// a red sprite: a flash high above a thunderstorm, some 50 to 90 km up; there for a few thousandths of a second. A red head of
+// fine threads that fork upwards, and long tendrils that hang from it and turn violet at their ends
 function spriteMap(seed) {
   const c = document.createElement("canvas");
-  c.width = 256, c.height = 512;
+  c.width = c.height = 512;
   const g = c.getContext("2d"), random = rand(seed);
-  g.globalCompositeOperation = "lighter";
-  const soft = (x, y, r, a, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`), q.addColorStop(1, `rgba(${col},0)`), (g.fillStyle = q), g.fillRect(x - r, y - r, r * 2, r * 2); };
-  for (let i = 0; i < 26; i++) {
-    const x0 = 128 + (random() - 0.5) * 120, top = 60 + Math.abs(x0 - 128) * 0.5 + random() * 40;
-    let x = x0, y = top + 60;
-    for (let k = 0; k < 90; k++) (y += 4), (x += (random() - 0.5) * 3 + (x0 - 128) * 0.004), soft(x, y, 7 * (1 - k / 90) + 1.5, 0.2 * (1 - k / 90) ** 1.5, "255,60,90");
-    x = x0;
-    for (let k = 0; k < 24; k++) soft(x + (random() - 0.5) * 4, top + 60 - k * 4, 13 - k * 0.3, 0.14 * (1 - k / 24), "255,40,60");
+  g.globalCompositeOperation = "lighter", g.lineCap = "round";
+  const soft = (x, y, rx, ry, a, col) => { g.save(), g.translate(x, y), g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, `rgba(${col},${a})`), q.addColorStop(0.45, `rgba(${col},${a * 0.35})`), q.addColorStop(1, `rgba(${col},0)`), (g.fillStyle = q), g.fillRect(-rx, -rx, rx * 2, rx * 2), g.restore(); };
+  // a thread that wanders and forks: from (x, y) towards (dx, dy)
+  const thread = (x, y, dx, dy, steps, width, alpha, col, forks) => {
+    for (let k = 0; k < steps; k++) {
+      const f = 1 - k / steps, nx = x + dx + (random() - 0.5) * 5, ny = y + dy + (random() - 0.5) * 2;
+      g.strokeStyle = `rgba(${typeof col === "function" ? col(ny) : col},${alpha * f ** 0.8})`, (g.lineWidth = width * (0.35 + 0.65 * f));
+      g.beginPath(), g.moveTo(x, y), g.lineTo(nx, ny), g.stroke(), (x = nx), (y = ny);
+      if (forks > 0 && random() < 0.07) thread(x, y, dx + (random() - 0.5) * 4, dy, Math.floor((steps - k) * 0.7), width * 0.7, alpha * f, col, forks - 1);
+      if (random() < 0.03) soft(x, y, 4 + width, 4 + width, 0.6 * alpha * f, "255,190,200");
+    }
+  };
+  const groups = 1 + Math.floor(random() * 2.4);
+  for (let n = 0; n < groups; n++) {
+    const cx = groups === 1 ? 256 : 150 + (212 * n) / (groups - 1) + (random() - 0.5) * 40, cy = 190 + random() * 50, big = 0.75 + random() * 0.35;
+    soft(cx, cy - 10, 92 * big, 62 * big, 0.3, "255,30,50"), soft(cx, cy, 34 * big, 40 * big, 0.55, "255,90,100");
+    for (let i = 0; i < 16; i++) { const a = (random() - 0.5) * 2.2; thread(cx + (random() - 0.5) * 56 * big, cy - 8, Math.sin(a) * 4, -Math.cos(a) * 4.2, Math.floor((14 + random() * 20) * big), 1.6 + random() * 1.4, 0.55, "255,48,66", 2); }
+    for (let i = 0; i < 13; i++) {
+      const x = cx + (random() - 0.5) * 80 * big;
+      thread(x, cy + 6 + random() * 20, (x - cx) * 0.012, 4.6, Math.floor((24 + random() * 34) * big), 1.4 + random() * 1.8, 0.62, (y) => (y < cy + 90 ? "255,55,85" : y < cy + 160 ? "200,70,170" : "110,90,255"), 1);
+    }
+    for (let i = 0; i < 40; i++) soft(cx + (random() - 0.5) * 90 * big, cy + (random() - 0.6) * 50 * big, 3 + random() * 4, 4 + random() * 7, 0.35, "255,120,130");
   }
-  soft(128, 130, 110, 0.32, "255,40,50"), soft(128, 190, 60, 0.25, "255,150,170");
   const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return map;
+  return (map.colorSpace = THREE.SRGBColorSpace), (map.anisotropy = 4), map;
 }
 
 // white cloth of the station: quilted squares, straps, labels and small burns of eight kinds of dirt
@@ -48,110 +66,35 @@ function quilt(across = 8, up = 6, base = "#d9d8d2", seed = 3) {
   return (map.colorSpace = THREE.SRGBColorSpace), (map.anisotropy = 8), (map.wrapS = map.wrapT = THREE.RepeatWrapping), map;
 }
 
-function station(scene) {
-  const g = new THREE.Group(), m = materials(), p = parts(g);
-  const white = new THREE.MeshStandardMaterial({ map: quilt(3, 3), roughness: 0.75 }), grey = new THREE.MeshStandardMaterial({ color: 0x8a8e94, roughness: 0.4, metalness: 0.75 }), yellow = new THREE.MeshStandardMaterial({ color: 0xc89a20, roughness: 0.55 });
-  // the truss: six-sided cage with boxes, cables and handrails, running from the left into the depth
-  const T = new THREE.Group(), q = parts(T);
-  for (let k = 0; k < 16; k++) {
-    const x = -10 + k * 2.4;
-    for (const [y, z] of [[1.1, -0.8], [1.1, 0.8], [-1.1, -0.8], [-1.1, 0.8]]) {
-      q.box(2.4, 0.13, 0.13, grey, [x + 1.2, y, z]);
-      q.rod([x, y, z], [x + 2.4, -y, z], 0.045, grey);
-    }
-    for (const z of [-0.8, 0.8]) q.box(0.15, 2.3, 0.15, grey, [x, 0, z]);
-    for (const y of [-1.1, 1.1]) q.box(0.15, 0.15, 1.7, grey, [x, y, 0]);
-    if (k % 3 === 0) q.box(1.5, 1.4, 1.1, k % 2 ? m.gold : white, [x + 1.2, 0.1, 0]);
-    if (k % 3 === 1) q.box(0.8, 0.9, 1.5, white, [x + 1.2, -0.3, 0]), q.cyl(0.3, 0.3, 1, grey, [x + 1.2, 0.6, 0], [0, 0, 1.57]);
-    q.rod([x + 0.5, 1.32, 0.86], [x + 1.9, 1.32, 0.86], 0.02, yellow), q.rod([x + 0.5, 1.32, 0.86], [x + 0.5, 1.12, 0.84], 0.016, yellow), q.rod([x + 1.9, 1.32, 0.86], [x + 1.9, 1.12, 0.84], 0.016, yellow);
-    for (const s of [0.35, -0.2, -0.5]) q.rod([x, s, 0.92 + Math.sin(k) * 0.03], [x + 2.4, s + Math.sin(k * 3) * 0.05, 0.92], 0.028, s > 0 ? white : m.dark);
-  }
-  T.position.set(-0.6, -3.5, -6.0), T.rotation.set(0.12, 0.2, 0.03);
-  g.add(T);
-  // a module with its shields and rails; at its end the cupola, where a warm light burns
-  const M = new THREE.Group(), n = parts(M), hull = new THREE.MeshStandardMaterial({ map: quilt(14, 6, "#d6d5cf", 9), roughness: 0.7 }), lit = new THREE.MeshStandardMaterial({ color: 0x20160c, emissive: 0xffc070, emissiveIntensity: 1.5, roughness: 0.15 });
-  n.cyl(2.1, 2.1, 9, hull, [0, 0, 0], undefined, 56), n.cyl(1.5, 2.1, 0.8, white, [0, -4.9, 0], undefined, 56), n.cyl(2.16, 2.16, 0.22, grey, [0, 4.4, 0], undefined, 56), n.cyl(2.16, 2.16, 0.22, grey, [0, -4.3, 0], undefined, 56), n.cyl(1.5, 1.5, 0.5, grey, [0, -5.5, 0], undefined, 40);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * 6.2832 + 0.3;
-    n.rod([Math.cos(a) * 2.24, -3.6, Math.sin(a) * 2.24], [Math.cos(a) * 2.24, 3.6, Math.sin(a) * 2.24], 0.022, yellow);
-    for (let k = 0; k <= 6; k++) n.rod([Math.cos(a) * 2.08, -3.6 + k * 1.2, Math.sin(a) * 2.08], [Math.cos(a) * 2.24, -3.6 + k * 1.2, Math.sin(a) * 2.24], 0.018, yellow);
-    // the six side windows of the cupola, with their open shutters
-    const b = (i / 6) * 6.2832, x = Math.cos(b), z = Math.sin(b), g2 = new THREE.Group(), u = parts(g2);
-    u.add(new THREE.PlaneGeometry(0.9, 0.62), lit, [0, 0, 0.01]);
-    for (const [bw, bh, bx, by] of [[1.12, 0.1, 0, 0.36], [1.12, 0.1, 0, -0.36], [0.1, 0.8, 0.52, 0], [0.1, 0.8, -0.52, 0]]) u.box(bw, bh, 0.1, grey, [bx, by, 0.02]);
-    u.box(1.05, 0.72, 0.05, white, [0, 0.72, 0.42], [-0.9, 0, 0]);
-    g2.position.set(x * 1.12, -6.1, z * 1.12), g2.rotation.order = "YXZ", g2.rotation.set(0.62, Math.PI / 2 - b, 0), M.add(g2);
-  }
-  n.add(new THREE.CircleGeometry(0.62, 40), lit, [0, -6.52, 0], [Math.PI / 2, 0, 0]), n.add(new THREE.TorusGeometry(0.68, 0.08, 12, 48), grey, [0, -6.5, 0], [Math.PI / 2, 0, 0]);
-  const warm = new THREE.PointLight(0xffb868, 5, 9, 1.6);
-  warm.position.set(0, -7.2, 0), M.add(warm);
-  M.position.set(4.2, 3.9, -13.5), M.rotation.set(0.5, 0, 0.42), g.add(M);
-  // the great wings: thin gold sheets of cells
-  const c = document.createElement("canvas");
-  c.width = 512, c.height = 128;
-  const d = c.getContext("2d");
-  d.fillStyle = "#3a2a14", d.fillRect(0, 0, 512, 128);
-  for (let i = 0; i < 32; i++) for (let j = 0; j < 8; j++) (d.fillStyle = `rgb(${88 + ((i * 7 + j * 13) % 5) * 9},${58 + ((i + j) % 4) * 6},${26 + ((i * 3 + j) % 3) * 5})`), d.fillRect(i * 16 + 1, j * 16 + 1, 14, 14);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace, map.wrapS = map.wrapT = THREE.RepeatWrapping, map.repeat.set(4, 1), map.anisotropy = 8;
-  const wing = new THREE.MeshStandardMaterial({ map, roughness: 0.32, metalness: 0.65, side: THREE.DoubleSide });
-  for (const [x, z, turn] of [[19, -26, 0.35], [19, -33, 0.35]]) for (const s of [-1, 1]) {
-    const sheet = p.add(new THREE.PlaneGeometry(4.4, 33), wing, [x + s * 2.7, 9, z], [turn, 0.5, 0]);
-    sheet.geometry.attributes.uv.array.set([0, 0, 0, 1, 1, 0, 1, 1]);
-    p.cyl(0.14, 0.14, 33, white, [x, 9, z], [turn, 0.5, 0]);
-  }
-  scene.add(g);
-  return g;
-}
+// a way through knots [[time, [x, y, z]], ...] without halting at them: the speed carries over, only start and end are still
+const glide = (t, knots) => {
+  const last = knots.length - 1;
+  if (t <= knots[0][0]) return knots[0][1];
+  if (t >= knots[last][0]) return knots[last][1];
+  let i = 1;
+  while (t >= knots[i][0]) i++;
+  const [t0, a] = knots[i - 1], [t1, b] = knots[i], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
+  const speed = (j, k) => (j <= 0 || j >= last ? 0 : (knots[j + 1][1][k] - knots[j - 1][1][k]) / (knots[j + 1][0] - knots[j - 1][0]));
+  return a.map((v, k) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * speed(i - 1, k) + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * h * speed(i, k));
+};
 
 export const spacewalk = {
   id: "spacewalk", watch: true, brisk: 2.2, runsOn: true, period: 58, exposure: 1.05,
   shots: [{ t: 2, len: 9 }, { t: 13, len: 9 }, { t: 25, len: 9 }, { t: 40, len: 11 }],
   text: {
-    de: { title: "Außeneinsatz über der Nachtseite", story: [[0, "Schritt ins Nichts", "Die Luke ist offen. Ein Anzug, eine Leine, sonst nichts. Tief unter den Stiefeln schläft die Erde."], [12, "Gewitter von oben", "Blitze flackern in den Wolken. Darüber zucken für Tausendstel Sekunden rote Riesenblitze, bis 90 Kilometer hoch."], [24, "Das Polarlicht", "Teilchen von der Sonne bringen die dünne Luft zum Leuchten. Die Station fliegt fast auf gleicher Höhe."], [36, "Sonnenaufgang", "In Sekunden wird aus Nacht Tag. Das passiert hier oben sechzehnmal am Tag."], [46, "Zurück zur Luke", "Bis zu acht Stunden dauert so ein Einsatz. Viele erzählen danach: Von hier oben sieht man keine Grenzen."]] },
-    en: { title: "A spacewalk above the night side", story: [[0, "A step into nothing", "The hatch is open. A suit, a tether, nothing else. Far below the boots the Earth is asleep."], [12, "Thunderstorms from above", "Lightning flickers in the clouds. Above it, for thousandths of a second, giant red sprites flash, up to 90 kilometres high."], [24, "The aurora", "Particles from the Sun make the thin air glow. The station flies almost at the same height."], [36, "Sunrise", "Within seconds night turns to day. Up here that happens sixteen times a day."], [46, "Back to the hatch", "Such a spacewalk lasts up to eight hours. Many say afterwards: from up here you see no borders."]] },
+    de: { title: "Außeneinsatz über der Nachtseite", story: [[0, "Schritt ins Nichts", "Die Luke ist offen. Ein Anzug, eine Leine, sonst nichts. Tief unter den Stiefeln schläft die Erde."], [12, "Gewitter von oben", "Blitze flackern in den Wolken. Darüber zucken für Tausendstel Sekunden rote Riesenblitze, bis 90 Kilometer hoch."], [24, "Das Polarlicht", "Teilchen von der Sonne bringen die dünne Luft zum Leuchten. Die Station fliegt fast auf gleicher Höhe."], [36, "Sonnenaufgang", "In Sekunden wird aus Nacht Tag, und die großen Segel drehen sich zur Sonne. Das passiert hier oben sechzehnmal am Tag."], [46, "Zurück zur Luke", "Bis zu acht Stunden dauert so ein Einsatz. Viele erzählen danach: Von hier oben sieht man keine Grenzen."]] },
+    en: { title: "A spacewalk above the night side", story: [[0, "A step into nothing", "The hatch is open. A suit, a tether, nothing else. Far below the boots the Earth is asleep."], [12, "Thunderstorms from above", "Lightning flickers in the clouds. Above it, for thousandths of a second, giant red sprites flash, up to 90 kilometres high."], [24, "The aurora", "Particles from the Sun make the thin air glow. The station flies almost at the same height."], [36, "Sunrise", "Within seconds night turns to day, and the great wings turn to face the Sun. Up here that happens sixteen times a day."], [46, "Back to the hatch", "Such a spacewalk lasts up to eight hours. Many say afterwards: from up here you see no borders."]] },
   },
   build(ctx) {
     const { renderer, scene, phone } = ctx, random = rand(400), R = 1000, H = 63;
     scene.add(stars(phone ? 3000 : 5000, 3600));
-    const uniforms = { uLights: { value: load(phone ? "earth_lights_4k.jpg" : "earth_lights_8k.jpg") }, uDay: { value: load("earth_day_4k.jpg") }, uCloud: { value: load("earth_clouds.webp", false) }, uSun: { value: V(0, -1, 0) }, uTime: { value: 0 }, uStorm: { value: 1 }, uNoise: { value: filmNoise() } };
-    const earth = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(R, 256, 160), new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: "varying vec2 vUv; varying vec3 vP, vN, vW; void main() { vUv = uv; vP = normalize(position); vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-      fragmentShader: `uniform sampler2D uLights, uDay, uCloud; uniform vec3 uSun; uniform float uTime, uStorm; varying vec2 vUv; varying vec3 vP, vN, vW; ${FILM}
-        float h1(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-        void main() {
-          vec3 n = normalize(vN), eye = normalize(cameraPosition - vW);
-          float sun = dot(n, uSun), day = smoothstep(-0.06, 0.12, sun), far = length(cameraPosition - vW);
-          vec3 w = vec3(noise(vP * 60.0), noise(vP * 60.0 + 9.0), noise(vP * 60.0 + 17.0)) - 0.5;
-          float cloud = smoothstep(0.22, 0.75, texture2D(uCloud, vUv).r * 0.8 + (film5(vP * 90.0 + w * 2.0) - 0.45) * 0.9);
-          // the towns: the map gives the place, the grain makes streets and quarters of it
-          vec3 town = texture2D(uLights, vUv).rgb; float lum = max(town.r, town.g), grain = noise(vP * 900.0) * noise(vP * 2300.0 + 3.0) * 4.0, web = pow(ridge(vP * 420.0 + w), 9.0);
-          vec3 lamps = vec3(1.0, 0.62, 0.26) * smoothstep(0.07, 0.75, lum) * (0.25 + 1.9 * grain + web * 1.1) + vec3(0.75, 0.85, 1.0) * smoothstep(0.55, 1.0, lum) * grain * 0.9;
-          vec3 col = vec3(0.004, 0.007, 0.014) + texture2D(uDay, vUv).rgb * 0.05;
-          col += lamps * 0.8 * (1.0 - cloud * 0.82);
-          col += vec3(0.03, 0.04, 0.058) * cloud * (0.3 + 1.1 * film4(vP * 240.0));
-          // lightning: cells of cloud that light up from within, one after the other
-          vec3 cell = floor(vP * 26.0), in_ = fract(vP * 26.0) - 0.5; float own = h1(cell);
-          if (own > 0.62) {
-            float beat = floor(uTime * 3.1 + own * 31.0), lucky = step(0.8, h1(cell + beat)), k = fract(uTime * 3.1 + own * 31.0);
-            float flick = lucky * exp(-k * 5.0) * (0.6 + 0.4 * sin(k * 60.0));
-            vec3 off = vec3(h1(cell + beat + 3.0), h1(cell + beat + 5.0), h1(cell + beat + 7.0)) * 0.5 - 0.25;
-            float glow = exp(-dot(in_ - off, in_ - off) * 60.0) + 0.35 * exp(-dot(in_ - off, in_ - off) * 16.0);
-            col += vec3(0.62, 0.7, 1.0) * glow * flick * 11.0 * smoothstep(0.15, 0.7, cloud + 0.2) * (0.35 + 1.3 * film4(vP * 260.0)) * uStorm;
-          }
-          vec3 lit = mix(texture2D(uDay, vUv).rgb, vec3(1.0), cloud * 0.9) * mix(vec3(1.5, 0.6, 0.25), vec3(1.25), smoothstep(0.0, 0.25, sun)) * max(sun + 0.03, 0.0) * 1.6;
-          col = mix(col, lit + vec3(0.02, 0.05, 0.12) * day, day);
-          // haze towards the rim
-          float rim = pow(1.0 - max(dot(n, eye), 0.0), 5.0);
-          col += (vec3(0.03, 0.075, 0.06) * (1.0 - day) + vec3(0.2, 0.42, 0.85) * day) * rim * 0.7;
-          gl_FragColor = vec4(col, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    }));
+    // the Milky Way, as the crew see it when the lamps are off
+    const band = new THREE.Mesh(new THREE.SphereGeometry(3700, 64, 40), new THREE.MeshBasicMaterial({ map: load(phone ? "milkyway_2k.jpg" : "milkyway.webp"), side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    band.rotation.set(1.05, 2.0, 0.55), (band.renderOrder = -3);
+    scene.add(band);
+    const { ball, uniforms, settle } = nightEarth(R, phone), earth = new THREE.Group();
     earth.add(ball);
     earth.position.y = -R - H;
-    earth.rotation.set(0, 0, 0);
     scene.add(earth);
     // the air over the edge: for every line of sight, how high above the ground it passes
     const air = new THREE.Mesh(new THREE.SphereGeometry(R + 45, 192, 128), new THREE.ShaderMaterial({
@@ -213,38 +156,108 @@ export const spacewalk = {
     // sprites over the storms ahead
     const reds = Array.from({ length: 9 }, (_, i) => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteMap(90 + i), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-      const a = (random() - 0.5) * 0.24, b = 0.25 + random() * 0.07, dir = V(Math.sin(a), Math.cos(b) * Math.cos(a), -Math.sin(b) * Math.cos(a)).normalize();
+      const a = 0.035 + (random() - 0.5) * 0.05, b = 0.155 + random() * 0.03, dir = V(Math.sin(a), Math.cos(b) * Math.cos(a), -Math.sin(b) * Math.cos(a)).normalize();
       s.position.copy(dir).multiplyScalar(R + 11).setY(dir.y * (R + 11) - R - H);
-      s.scale.set(17, 34, 1).multiplyScalar(0.8 + random() * 0.7);
-      const under = light(26, "rgba(220,230,255,1)", "rgba(90,120,255,0)", "rgba(150,170,255,0.3)");
+      // 60 to 75 km high and wide (one unit here is 6.4 km), over storms some 1000 km ahead
+      s.scale.setScalar(9.5 + random() * 2.5);
+      const under = light(15, "rgba(220,230,255,1)", "rgba(90,120,255,0)", "rgba(150,170,255,0.3)");
       under.position.copy(dir).multiplyScalar(R + 1.5).setY(dir.y * (R + 1.5) - R - H);
-      under.scale.y = 7;
+      under.scale.y = 3;
       scene.add(s, under);
       return { s, under, at: 13 + i * 1.25 + random() * 0.5 };
     });
-    station(scene);
-    const man = astronaut({ hands: [[-0.42, 1.18, 0.62], [0.4, 0.92, 0.66]], elbows: [[-0.46, 1.32, 0.26], [0.46, 1.12, 0.3]], knees: [[-0.17, 0.56, 0.2], [0.2, 0.62, 0.3]], feet: [[-0.2, 0.14, -0.12], [0.24, 0.24, -0.06]] });
+    // the middle of the flashes, for the long look at them
+    const storm = reds.reduce((sum, r) => sum.add(r.s.position), V(0, 0, 0)).divideScalar(reds.length);
+    const base = iss(phone, -9);
+    base.group.position.set(9, -4.5, -5.4);
+    scene.add(base.group);
+    const pose = { hands: [[-0.42, 1.18, 0.62], [0.4, 0.92, 0.66]], elbows: [[-0.46, 1.32, 0.26], [0.46, 1.12, 0.3]], knees: [[-0.17, 0.56, 0.2], [0.2, 0.62, 0.3]], feet: [[-0.2, 0.14, -0.12], [0.24, 0.24, -0.06]] };
+    const man = astronaut({ ...pose, step: phone ? 0.015 : 0.012 });
     man.scale.setScalar(0.92);
     // his boots are held by a plate on a boom that is clamped to the truss; in his hand a drill
-    const qm = parts(man), steel = new THREE.MeshStandardMaterial({ color: 0x9096a0, roughness: 0.45, metalness: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xc89a20, roughness: 0.55 });
-    qm.box(0.62, 0.05, 0.4, steel, [0.02, 0.05, -0.05], [0, 0, 0.14]), qm.box(0.5, 0.09, 0.05, gold, [0.02, 0.17, 0.12], [0, 0, 0.14]);
-    qm.rod([0.02, 0.03, -0.05], [0.1, -1.15, -0.15], 0.045, steel), qm.cyl(0.1, 0.1, 0.16, steel, [0.02, -0.02, -0.05], undefined, 20), qm.box(0.34, 0.3, 0.34, steel, [0.1, -1.2, -0.15]);
-    qm.box(0.05, 0.19, 0.07, steel, [-0.412, 1.12, 0.73]), qm.cyl(0.045, 0.045, 0.27, gold, [-0.412, 1.225, 0.79], [1.57, 0, 0], 20), qm.cyl(0.013, 0.013, 0.2, steel, [-0.412, 1.225, 1.0], [1.57, 0, 0], 10);
+    const kitOf = yard(), Q = kitOf.frame;
+    // the plate: open ribs, two loops for the toes, two clamps for the heels, a joint below
+    Q([0.02, 0.05, -0.05], [0, 0, 0.14], () => {
+      kitOf.box("strut", 0.62, 0.035, 0.42, [0, 0, 0], null, 0.01);
+      for (const x of [-0.27, -0.09, 0.09, 0.27]) kitOf.box("strut", 0.02, 0.05, 0.4, [x, -0.03, 0], null, 0);
+      for (const x of [-0.17, 0.17]) kitOf.hose("rail", [[x - 0.1, 0.02, 0.1], [x - 0.09, 0.13, 0.11], [x, 0.17, 0.115], [x + 0.09, 0.13, 0.11], [x + 0.1, 0.02, 0.1]], 0.014, 24, 10), kitOf.box("dark", 0.13, 0.07, 0.03, [x, 0.05, -0.15], null, 0.006), kitOf.cyl("strut", 0.012, 0.012, 0.03, [x + 0.12, 0.025, -0.16], null, 12);
+    });
+    kitOf.rod("strut", [0.02, 0.03, -0.05], [0.1, -1.15, -0.15], 0.042, 20), kitOf.cyl("strut", 0.1, 0.1, 0.15, [0.02, -0.03, -0.05], null, 28), kitOf.cyl("rail", 0.108, 0.108, 0.025, [0.02, -0.05, -0.05], null, 28), kitOf.box("strut", 0.34, 0.3, 0.34, [0.1, -1.2, -0.15]);
+    for (const y of [-0.35, -0.75]) kitOf.cyl("dark", 0.055, 0.055, 0.05, [0.045 - y * 0.02, y, -0.09], null, 20);
+    // the drill with its battery, collar, dial and a cord to the wrist
+    const drill = [Math.PI / 2, 0, 0];
+    kitOf.box("dark", 0.045, 0.17, 0.06, [-0.412, 1.12, 0.73], [0.12, 0, 0], 0.012), kitOf.box("rail", 0.085, 0.1, 0.2, [-0.412, 1.225, 0.76], null, 0.016), kitOf.cyl("rail", 0.04, 0.046, 0.1, [-0.412, 1.225, 0.9], drill, 28), kitOf.cyl("dark", 0.049, 0.049, 0.02, [-0.412, 1.225, 0.862], drill, 28);
+    kitOf.cyl("strut", 0.026, 0.034, 0.06, [-0.412, 1.225, 0.975], drill, 24), kitOf.cyl("strut", 0.011, 0.011, 0.15, [-0.412, 1.225, 1.06], drill, 14), kitOf.cyl("strut", 0.016, 0.016, 0.03, [-0.412, 1.225, 1.125], drill, 6);
+    kitOf.box("dark", 0.06, 0.012, 0.07, [-0.412, 1.279, 0.77], null, 0), kitOf.cyl("lamp", 0.006, 0.006, 0.004, [-0.395, 1.287, 0.8], null, 10), kitOf.box("strut", 0.1, 0.07, 0.1, [-0.412, 1.03, 0.72], null, 0.01);
+    kitOf.hose("cloth", [[-0.412, 1.0, 0.7], [-0.45, 0.86, 0.6], [-0.36, 0.9, 0.35], [-0.22, 1.02, 0.12]], 0.006, 40, 6);
+    // on the back: the frame of the little rescue jets, screws, straps, plugs; at the hip a bag for bolts
+    for (const x of [-0.29, 0.29]) kitOf.box("suit", 0.05, 0.62, 0.13, [x, 1.22, -0.33], null, 0.014), kitOf.box("strut", 0.055, 0.05, 0.05, [x, 1.5, -0.4], null, 0.008), kitOf.cyl("dark", 0.009, 0.014, 0.025, [x * 1.09, 1.5, -0.4], [0, 0, Math.PI / 2], 12);
+    kitOf.box("suit", 0.6, 0.15, 0.17, [0, 0.93, -0.33], null, 0.02), kitOf.box("dark", 0.09, 0.05, 0.01, [0.16, 0.95, -0.42], null, 0), kitOf.box("strut", 0.2, 0.012, 0.012, [-0.1, 0.93, -0.425], null, 0);
+    for (const x of [-0.2, 0.2]) for (const y of [1.02, 1.34, 1.64]) kitOf.cyl("strut", 0.01, 0.01, 0.008, [x, y, -0.422], drill, 6);
+    for (const x of [-0.13, 0.13]) kitOf.hose("strut", [[x, 1.65, -0.2], [x * 1.25, 1.66, 0.02], [x * 1.1, 1.5, 0.17], [x * 0.95, 1.38, 0.22]], 0.011, 30, 8);
+    kitOf.box("suit", 0.13, 0.2, 0.1, [0.3, 0.88, 0.02], [0, 0.2, 0.08], 0.018), kitOf.ring("strut", 0.03, 0.005, [0.3, 1.0, 0.04], null, 24), kitOf.ring("strut", 0.026, 0.005, [-0.28, 0.98, 0.05], [0, 0.6, 0], 24);
+    kitOf.done(man);
+    dress(man, pose);
     scene.add(man);
-    const cord = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.8 }));
+    const cord = new THREE.Mesh(new THREE.BufferGeometry(), braid());
     scene.add(cord);
+    // a companion far along the truss: small, but his lamps show how large all this is
+    const mate = astronaut({ stripe: 0xdcdad4, step: 0.028, hands: [[-0.34, 1.42, 0.52], [0.36, 1.3, 0.5]], elbows: [[-0.44, 1.3, 0.18], [0.45, 1.2, 0.2]], knees: [[-0.17, 0.6, 0.26], [0.17, 0.56, 0.2]], feet: [[-0.2, 0.2, -0.16], [0.2, 0.14, -0.2]] });
+    scene.add(mate);
     const lamps = [-1, 1].map((s) => { const l = light(0.16, "rgba(255,255,255,1)", "rgba(180,210,255,0)", "rgba(220,235,255,0.35)"); l.position.set(s * 0.185, 1.82, 0.1); man.add(l); return l; });
-    const work = new THREE.SpotLight(0xe8f0ff, 24, 14, 0.7, 0.6, 1.4);
+    const work = new THREE.SpotLight(0xe8f0ff, 5, 14, 0.7, 0.8, 1.3);
     man.add(work, work.target);
     work.position.set(0, 1.85, 0.15), work.target.position.set(0, 0.6, 3);
-    const fill = new THREE.HemisphereLight(0x5a6c90, 0x6a7080, 1.3), sunny = sunLight(scene, V(0, 0, -1), 0xffffff, 0, phone, 9), polar = new THREE.DirectionalLight(0x50ff90, 0);
+    const fill = new THREE.HemisphereLight(0x34446a, 0x4a4238, 1.0), sunny = sunLight(scene, V(0, 0, -1), 0xffffff, 0, phone, 17), polar = new THREE.DirectionalLight(0x50ff90, 0);
     polar.position.set(0, 0.2, -1);
     scene.add(fill, polar);
-    mirror(renderer, scene, 0x0a0e18, 0x1a2434, V(0, 0, -1), 0.5);
+    // at sunrise the morning glows back from the air below: without it the whole station would be a black shape before the Sun
+    const gold = new THREE.DirectionalLight(0xffb873, 0), beacon = flare(1, 0xdfeaff, 3);
+    gold.position.set(0.75, 0.25, 0.6), beacon.material.opacity = 0;
+    scene.add(gold, beacon);
+    // the box he works on: a pump in its cloth, bolts on the lid
+    const job = yard();
+    job.box("cloth", 0.95, 1.15, 0.8, [0, 0, 0]), job.box("strut", 1.05, 0.1, 0.9, [0, -0.62, 0]), job.box("hull", 0.8, 0.95, 0.03, [0, 0.02, 0.41], null, 0.008);
+    for (const x of [-0.3, 0, 0.3]) for (const y of [-0.34, 0.1, 0.4]) job.cyl("strut", 0.028, 0.028, 0.03, [x, y, 0.435], [Math.PI / 2, 0, 0], 6), job.cyl("strut", 0.045, 0.045, 0.01, [x, y, 0.427], [Math.PI / 2, 0, 0], 20);
+    job.grip([-0.52, -0.3, 0.2], [-0.52, 0.3, 0.2], [-1, 0, 0]), job.grip([0.52, -0.3, 0.2], [0.52, 0.3, 0.2], [1, 0, 0]);
+    for (const x of [-0.3, 0.3]) for (const z of [-0.25, 0.25]) job.rod("strut", [x, -0.65, z], [x * 1.3, -1.3, z], 0.035, 10);
+    job.hose("dark", [[0.2, 0.3, -0.4], [0.35, 0.5, -0.8], [0.6, -0.4, -0.9], [0.7, -1.2, -0.6]], 0.035), job.hose("foil", [[0.05, 0.3, -0.4], [0.1, 0.6, -0.8], [0.4, -0.3, -1.0], [0.5, -1.2, -0.7]], 0.03);
+    const pump = job.done(new THREE.Group());
+    pump.position.set(1.14, -1.08, -5.22), pump.rotation.y = -0.55;
+    scene.add(pump);
+    const room = orbitRoom(renderer, V(-0.42, 0.62, 0.66)), dawnRoom = orbitRoom(renderer, V(-0.17, 0.1, -0.98));
+    scene.environment = room;
     // the floodlights of the station
-    const flood = new THREE.SpotLight(0xfff0d8, 17, 40, 0.75, 0.8, 1.6);
-    flood.position.set(4.5, 4.5, 2.5), flood.target.position.set(-0.2, -1.4, -4.6);
-    scene.add(flood, flood.target);
+    const flood = new THREE.SpotLight(0xffecd2, 26, 40, 0.42, 0.9, 1.5), wide = new THREE.SpotLight(0xffecd2, 46, 60, 0.62, 0.9, 1.4);
+    flood.position.set(5.4, 3.4, 1.8), flood.target.position.set(-0.6, -1.4, -5.0);
+    wide.position.set(9, 1.6, -8), wide.target.position.set(1.5, -9.4, -15.5);
+    scene.add(flood, flood.target, wide, wide.target);
+    // his golden visor mirrors what is really there: the station, the towns, the aurora, the Sun
+    const seen = new THREE.WebGLCubeRenderTarget(phone ? 128 : 384, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eyes = new THREE.CubeCamera(0.05, 6000, seen), visor = man.children.find((c) => c.material?.metalness === 1 && c.geometry.type === "SphereGeometry");
+    visor.material = new THREE.ShaderMaterial({
+      uniforms: { uSeen: { value: seen.texture }, uSun: uniforms.uSun, uShown: base.sunny },
+      vertexShader: "varying vec3 vN, vW; void main() { vN = mat3(modelMatrix) * (normal / vec3(1.0, 1.04, 1.06)); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+      fragmentShader: `uniform samplerCube uSeen; uniform vec3 uSun; uniform float uShown; varying vec3 vN, vW;
+        void main() {
+          vec3 n = normalize(vN), d = normalize(vW - cameraPosition), r = reflect(d, n); float edge = pow(1.0 - max(dot(-d, n), 0.0), 4.0);
+          vec3 col = textureCube(uSeen, r).rgb * 2.2 * mix(vec3(1.0, 0.66, 0.26), vec3(1.0), edge) + vec3(0.012, 0.007, 0.002) + vec3(1.0, 0.78, 0.45) * uShown * (14.0 * smoothstep(0.9988, 0.9996, dot(r, uSun)) + 0.5 * pow(max(dot(r, uSun), 0.0), 60.0));
+          gl_FragColor = vec4(min(col, vec3(12.0)), 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    scene.add(eyes);
+    let face = 0, frames = 0;
+    const glance = () => {
+      // one side of the cube at a time, so that no picture has to wait for it
+      if (!eyes.children[0].userData.set) eyes.coordinateSystem = renderer.coordinateSystem, eyes.updateCoordinateSystem(), eyes.children.forEach((c) => (c.userData.set = true));
+      if (frames++ > 6 && frames % (phone ? 6 : 3)) return;
+      const before = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
+      man.localToWorld(eyes.position.set(0, 1.76, 0.12)), eyes.updateMatrixWorld(true);
+      man.visible = cord.visible = false, (renderer.shadowMap.autoUpdate = false);
+      seen.texture.generateMipmaps = face === 5;
+      renderer.setRenderTarget(seen, face), renderer.render(scene, eyes.children[face]), renderer.setRenderTarget(before);
+      man.visible = cord.visible = true, (renderer.shadowMap.autoUpdate = auto), (face = (face + 1) % 6);
+    };
     const sunBall = flare(300, 0xffeed8, 5);
     scene.add(sunBall);
     const noiseOf = sounds(ctx.quiet);
@@ -253,78 +266,82 @@ export const spacewalk = {
       watch(now, cam) {
         const t = now;
         uniforms.uTime.value = now;
-        // over Europe towards the north-east; about eight times as fast as in truth
+        // over Europe towards the east-north-east, on the station's own circle: tilted 51.6 degrees against the equator, so it never
+        // comes farther north than that. About eight times as fast as in truth.
         earth.children[0].rotation.set(0, 0, 0);
-        const q = earth.children[0].quaternion, lon = THREE.MathUtils.degToRad(-8 + t * 0.55), lat = THREE.MathUtils.degToRad(37 + t * 0.32);
-        const here = V(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)), north = V(0, 1, 0).addScaledVector(here, -here.y).normalize(), east = V(0, 0, 0).crossVectors(north, here).normalize();
-        const ahead = north.clone().multiplyScalar(0.62).addScaledVector(east, 0.78).normalize(), right = V(0, 0, 0).crossVectors(ahead, here).normalize();
+        const tiltd = THREE.MathUtils.degToRad(51.6), path = (u) => [-0.7803 + Math.atan2(Math.cos(tiltd) * Math.sin(u), Math.cos(u)), Math.asin(Math.sin(tiltd) * Math.sin(u))];
+        const u = THREE.MathUtils.degToRad(50.2 + t * 0.5), [lon, lat] = path(u), [lon2, lat2] = path(u + 0.001), q = earth.children[0].quaternion;
+        const spot = (lo, la) => V(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)), here = spot(lon, lat);
+        const ahead = spot(lon2, lat2).sub(here).normalize(), right = V(0, 0, 0).crossVectors(ahead, here).normalize();
         q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, here, ahead.clone().negate()).transpose());
         // the Sun comes up over the edge ahead (the edge lies 20 degrees below the level)
         const rise = -0.72 + 0.62 * ease(t, 27, 47) + Math.max(0, t - 47) * 0.004;
         uniforms.uSun.value.set(-0.17 * Math.cos(rise), Math.sin(rise), -0.98 * Math.cos(rise)).normalize();
         const shown = ease(rise, -0.35, -0.3);
         sunBall.position.copy(uniforms.uSun.value).multiplyScalar(3300);
-        sunBall.scale.setScalar(600 + shown * 2600), sunBall.material.opacity = shown;
-        sunny.position.copy(uniforms.uSun.value).multiplyScalar(60);
-        sunny.intensity = shown * 4.2;
-        sunny.color.setRGB(1, 0.62 + 0.36 * ease(rise, -0.33, -0.2), 0.3 + 0.62 * ease(rise, -0.33, -0.18));
+        sunBall.scale.setScalar(600 + shown * 1500), sunBall.material.opacity = shown;
+        // by night the full Moon behind us gives the light and the shadows, then the Sun takes over
+        uniforms.uMoon.value.set(-0.42, 0.62, 0.66).normalize();
+        const moonlit = 1 - ease(rise, -0.44, -0.36);
+        sunny.position.copy(shown > 0 ? uniforms.uSun.value : uniforms.uMoon.value).multiplyScalar(90);
+        sunny.intensity = shown > 0 ? shown * 3.0 : moonlit * 0.95;
+        band.material.color.setScalar(0.36 * (1 - shown * 0.93));
+        shown > 0 ? sunny.color.setRGB(1, 0.62 + 0.36 * ease(rise, -0.33, -0.2), 0.3 + 0.62 * ease(rise, -0.33, -0.18)) : sunny.color.setRGB(0.66, 0.78, 1);
+        base.sunny.value = shown;
+        // by day he dims his helmet lamps
+        lamps.forEach((l) => (l.material.opacity = 1 - 0.75 * shown)), (work.intensity = 5 * (1 - 0.7 * shown));
+        // the wings: flat along the flight through the night, so that the last wisps of air brake them less; before sunrise they
+        // turn until their cells look at the Sun
+        const sun_ = uniforms.uSun.value, follow = ease(t, 27, 41);
+        base.aim(-Math.PI / 2 + (Math.atan2(sun_.y, -sun_.z) - Math.PI / 2) * follow, Math.asin(sun_.x) * follow);
+        // the mirror changes when the Sun is up, in the first moment of its rise, while it is still dim
+        scene.environment = shown > 0.04 ? dawnRoom : room;
+        gold.intensity = shown * 1.5, (fill.intensity = 1 + shown * 0.6);
         renderer.toneMappingExposure = 1.05 - 0.3 * shown;
         uniforms.uStorm.value = 1 - shown;
         const polarOn = ease(t, 20, 26) * (1 - ease(t, 36, 41));
         uCurtain.uOn.value = polarOn;
         veils.forEach((v) => (v.visible = polarOn > 0.01));
-        polar.intensity = polarOn * 0.9;
+        polar.intensity = polarOn * 0.42, (uniforms.uPolar.value = polarOn);
         for (const { s, under, at } of reds) {
-          const age = (t - at) % 11.2, k = t > at && t < 33 ? Math.exp(-age * 2.4) * (age < 0.05 ? age * 20 : 1) : 0;
-          s.material.opacity = Math.min(1, k * 1.3), under.material.opacity = Math.min(1, k * 2);
+          // it strikes, flickers once more and is gone (drawn out so that the eye can catch it)
+          const age = (t - at) % 11.2, k = t > at && t < 33 ? (age < 0.04 ? age * 25 : Math.exp(-age * 3.6) + 0.6 * Math.exp(-(((age - 0.3) / 0.05) ** 2))) : 0;
+          s.material.opacity = Math.min(1, k * 1.5), s.material.color.setScalar(1 + 1.6 * k), under.material.opacity = Math.min(1, k * 0.35);
           s.visible = under.visible = k > 0.01;
         }
         // he works, then lets go with one hand and turns towards the light
         const turn = ease(t, 34, 41);
         man.position.set(-0.05 + Math.sin(now * 0.33) * 0.05, -1.5 + Math.sin(now * 0.41) * 0.045, -4.05 + turn * 0.25);
         man.rotation.set(0.24 - turn * 0.1 + Math.sin(now * 0.27) * 0.03, Math.PI - 0.55 + turn * 0.42, 0.12 + Math.sin(now * 0.37) * 0.03);
+        mate.position.set(6.9 + Math.sin(now * 0.29) * 0.04, -1.75 + Math.sin(now * 0.36 + 1) * 0.04, -6.6), mate.rotation.set(0.3 + Math.sin(now * 0.31) * 0.05, -2.2 + Math.sin(now * 0.19) * 0.12, 0.1);
         const belt = V(0.2, 1, 0).applyEuler(man.rotation).add(man.position);
         cord.geometry.dispose();
         cord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([belt, belt.clone().add(V(0.5, -0.25 + Math.sin(now * 0.5) * 0.05, 0.35)), V(1.5, -1.0 + Math.sin(now * 0.4) * 0.08, -3.7), V(2.1, -0.55, -4.1)]), 40, 0.013, 6);
-        const tall = cam.aspect < 1, drift = ease(t, 0, 50);
-        // first right at his shoulder, then back to take in the station and the aurora; at the end he stands before the rising Sun
-        const at = track(t, [[0, [0.95, -0.2, -2.35]], [11, [0.9, 0.75, 0.5]], [25, [0.1, 1.0, 0.9]], [38, [1.35, -0.1, -0.7]], [52, [1.2, -0.3, -1.5]]]), to = track(t, [[0, [-0.2, -0.32, -4.4]], [11, [0.0, -1.1, -4.6]], [25, [0.15, -0.9, -5]], [38, [0.12, -0.72, -4.3]], [52, [0.2, -0.62, -4.3]]]);
-        cam.position.set(at[0] + Math.sin(now * 0.17) * 0.05, at[1] + Math.sin(now * 0.23) * 0.03, at[2]);
-        lens(cam, tall ? 72 : 56);
+        const tall = cam.aspect < 1;
+        // one flight without a stop: behind his shoulder, up over the station, low before the aurora, and with the sunrise far out until all of it hangs above the Earth
+        const at = glide(t, [[0, [2.7, 1.0, 0.9]], [9, [5.2, 3.0, 4.6]], [18, [-3.5, 7.5, 12.5]], [27, [-5, 7.5, 18]], [36, [3, 11, 30]], [46, [24, 21, 58]], [57, [66, 40, 112]]]),
+          to = [...glide(t, [[0, [-0.3, -0.8, -4.6]], [9, [0.0, -1.7, -6.5]], [18, [3.0, -5.0, -11]], [27, [3.5, -0.5, -16]], [36, [2.0, -4.5, -13]], [46, [2.0, -7.0, -12]], [57, [6.0, -10, -10]]])];
+        // for the storms the eye draws them near, as through a long lens: red flashes of 70 km are small from 1000 km away
+        const far = ease(t, 13, 16.5) * (1 - ease(t, 21, 24.5));
+        lens(cam, ((tall ? 72 : 56) - ease(t, 40, 57) * (tall ? 6 : 8)) * (1 - far * 0.56));
+        // (and rise a little, to look over the station at them)
+        cam.position.set(at[0] + Math.sin(now * 0.17) * 0.05, at[1] + Math.sin(now * 0.23) * 0.03 + 3 * far, at[2]);
+        // (the storms lie ahead, 1000 km off and a little to the right)
+        for (let k = 0; k < 3; k++) to[k] += (storm.getComponent(k) - to[k]) * far;
         cam.lookAt(to[0], to[1], to[2]);
-        cam.rotation.z += Math.sin(now * 0.11) * 0.03 + drift * 0;
+        cam.rotation.z += Math.sin(now * 0.11) * 0.03;
+        // far out he is only the small light of his lamps
+        beacon.position.set(man.position.x, man.position.y + 1.6, man.position.z), (beacon.material.opacity = ease(t, 42, 55)), beacon.scale.setScalar(0.8 + 2.2 * ease(t, 42, 57));
+        settle(cam), glance();
         noiseOf.hiss(0.16 + 0.12 * Math.sin(now * 1.7) ** 2, 700); // his own breath, all there is to hear
       },
-      dispose: () => noiseOf.stop(),
+      dispose: () => (noiseOf.stop(), seen.dispose(), room.dispose(), dawnRoom.dispose()),
     };
   },
 };
 
 // ---- the way home
 // the capsule: a blunt cone 5 m wide; the heat shield lies at y = 0 and points down
-function capsule() {
-  const g = new THREE.Group(), m = materials(), p = parts(g), c = document.createElement("canvas");
-  c.width = c.height = 1024;
-  const d = c.getContext("2d"), random = rand(12);
-  d.fillStyle = "#4a4a4c", d.fillRect(0, 0, 1024, 1024);
-  for (let j = 0; j < 26; j++) for (let i = 0; i < 64; i++) (d.fillStyle = `rgba(${random() < 0.5 ? "20,20,22" : "150,146,140"},${random() * 0.22})`), d.fillRect(i * 16 + 1, j * 40 + 1, 14, 38);
-  // scorched from below
-  const soot = d.createLinearGradient(0, 1024, 0, 200);
-  soot.addColorStop(0, "rgba(20,12,6,0.85)"), soot.addColorStop(1, "rgba(60,40,24,0)");
-  d.fillStyle = soot, d.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 160; i++) (d.fillStyle = `rgba(20,14,8,${random() * 0.4})`), d.fillRect(random() * 1024, 1024 - random() * 700, 2 + random() * 9, 700);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace, map.wrapS = THREE.RepeatWrapping;
-  const tile = new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0.35 });
-  p.add(new THREE.LatheGeometry([[0, 0], [0.9, 0.06], [1.7, 0.24], [2.3, 0.48], [2.5, 0.68]].map(([x, y]) => new THREE.Vector2(x, y)), 72), new THREE.MeshStandardMaterial({ color: 0x3c2c20, roughness: 0.95, side: THREE.DoubleSide }));
-  p.add(new THREE.LatheGeometry([[2.5, 0.68], [2.48, 0.82], [0.95, 3.2], [0.86, 3.35], [0.8, 3.7], [0, 3.72]].map(([x, y]) => new THREE.Vector2(x, y)), 72), tile);
-  for (const a of [0.5, 1.4, 3.7, 4.6]) {
-    const w = p.box(0.42, 0.36, 0.05, m.dark, [Math.sin(a) * 1.9, 1.85, Math.cos(a) * 1.9], [-0.57, a, 0]);
-    w.rotation.order = "YXZ";
-  }
-  return g;
-}
-
 // the fire round a body that tears into the air: a bow of glowing gas in front of the shield and a long flaring wake; for a shield 5 m wide
 export function plasma(uFire) {
   // the wake: a long sheath that flares past the shoulders of the shield
@@ -366,11 +383,11 @@ export function plasma(uFire) {
 
 const DARK = 26.5;
 export const reentry = {
-  id: "reentry", watch: true, brisk: 2.2, runsOn: true, period: 61, exposure: 1,
-  shots: [{ t: 1.5, len: 8 }, { t: 14, len: 10 }, { t: 27, len: 8 }, { t: 37, len: 12 }],
+  id: "reentry", watch: true, brisk: 2.2, runsOn: true, period: 71.4, exposure: 1,
+  shots: [{ t: 1.5, len: 8 }, { t: 13, len: 8 }, { t: 24.4, len: 10 }, { t: 37.4, len: 8 }, { t: 47.4, len: 12 }],
   text: {
-    de: { title: "Der Feuerball nach Hause", story: [[0, "Nur noch eine Viertelstunde", "Die Kapsel kommt vom Mond zurück, elf Kilometer in jeder Sekunde. Zum Bremsen hat sie nur die Luft."], [11, "Im Feuer", "Vor dem Hitzeschild wird das Gas fast halb so heiß wie die Sonne außen. Der Funk reißt ab. Jetzt sind sie allein."], [25, "Stille", "Das Glühen verlischt. Aus Schwarz wird Blau."], [34, "Drei Fallschirme", "Von 40.000 auf 30 Kilometer in der Stunde. Unten wartet das Meer."], [49, "Zu Hause", "Der Hitzeschild ist verkohlt, doch drinnen blieb es kühl. Alle sind heil zurück."]] },
-    en: { title: "The fireball home", story: [[0, "Only a quarter of an hour left", "The capsule is coming back from the Moon, eleven kilometres every second. To brake it has nothing but the air."], [11, "Inside the fire", "In front of the heat shield the gas gets almost half as hot as the outside of the Sun. The radio falls silent. Now they are alone."], [25, "Silence", "The glow dies away. Black turns to blue."], [34, "Three parachutes", "From 40,000 to 30 kilometres an hour. Below waits the sea."], [49, "Home", "The heat shield is charred, yet inside it stayed cool. Everyone is back safe and sound."]] },
+    de: { title: "Der Feuerball nach Hause", story: [[0, "Nur noch eine Viertelstunde", "Die Kapsel kommt vom Mond zurück, elf Kilometer in jeder Sekunde. Zum Bremsen hat sie nur die Luft."], [11.5, "Die erste Luft", "Hoch über 100 Kilometern trifft sie auf die ersten Teilchen. Ein blasser violetter Schimmer legt sich um den Schild."], [21.4, "Im Feuer", "Vor dem Hitzeschild wird das Gas fast halb so heiß wie die Sonne außen. Der Funk reißt ab. Jetzt sind sie allein."], [35.4, "Stille", "Das Glühen verlischt. Aus Schwarz wird Blau."], [44.4, "Fallschirme", "Erst zwei kleine Bremsschirme, dann drei große, die sich in Stufen öffnen. Jedes Mal ein Ruck, und sie wird langsamer."], [59.4, "Zu Hause", "Der Hitzeschild ist verkohlt, doch drinnen blieb es kühl. Alle sind heil zurück."]] },
+    en: { title: "The fireball home", story: [[0, "Only a quarter of an hour left", "The capsule is coming back from the Moon, eleven kilometres every second. To brake it has nothing but the air."], [11.5, "The first air", "More than 100 kilometres up she meets the first particles. A pale violet shimmer wraps the shield."], [21.4, "Inside the fire", "In front of the heat shield the gas gets almost half as hot as the outside of the Sun. The radio falls silent. Now they are alone."], [35.4, "Silence", "The glow dies away. Black turns to blue."], [44.4, "Parachutes", "First two small braking chutes, then three great ones that open in steps. A jolt each time, and she slows."], [59.4, "Home", "The heat shield is charred, yet inside it stayed cool. Everyone is back safe and sound."]] },
   },
   build(ctx) {
     const { renderer, scene, phone, quiet } = ctx, random = rand(11), noiseOf = sounds(quiet), m = materials();
@@ -382,23 +399,21 @@ export const reentry = {
     const high = new THREE.Group();
     scene.add(high);
     high.add(stars(phone ? 2500 : 4000, 3000));
-    const earth = livingEarth(900, sun.clone(), phone);
+    const earth = dayEarth(900, sun.clone(), phone);
     earth.position.set(-60, -985, -260), earth.rotation.set(0.5, 2.2, 0.2);
     high.add(earth);
-    const pod = capsule();
+    const pod = capsuleShell();
     scene.add(pod);
-    const uFire = { uTime: { value: 0 }, uHot: { value: 0 }, uNoise: { value: filmNoise() } };
-    const [wake, bow] = plasma(uFire);
-    pod.add(wake, bow);
+    const uFire = { uTime: { value: 0 }, uHot: { value: 0 }, uStage: { value: 0 }, uNoise: { value: filmNoise() } };
+    const fire = fireball(uFire, phone);
+    pod.add(fire);
     const blaze = new THREE.PointLight(0xff8a40, 0, 40, 1.4);
     blaze.position.y = -2.5;
     pod.add(blaze);
     const sparks = billows(scene, 60, { glowing: true, sun, sunColour: 0, sky: 0, below: 0 });
     sparks.all.forEach((o) => Object.assign(o, { a: random(), q: random(), c: random() }));
-    // --- inside: the wall with its window, straps, lamps, and what burns outside, reckoned ray by ray
-    const wallMap = quilt(6, 6, "#b9b7ae", 21);
-    wallMap.repeat.set(0.45, 0.45);
-    const cabin = new THREE.Group(), p = parts(cabin), shell = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.85 });
+    // --- inside: the cockpit with its window, and what burns outside, reckoned ray by ray
+    const cabin = new THREE.Group();
     // panels full of switches, and screens that show how fast and how heavy it is
     const board = (seed) => {
       const c = document.createElement("canvas"), random = rand(seed);
@@ -418,7 +433,7 @@ export const reentry = {
       return (map.colorSpace = THREE.SRGBColorSpace), (map.anisotropy = 8), map;
     };
     const boards = [5, 6, 7].map((k) => new THREE.MeshStandardMaterial({ map: board(k), roughness: 0.6, metalness: 0.2 })), glass = document.createElement("canvas"), pen = glass.getContext("2d");
-    glass.width = 512, glass.height = 400;
+    glass.width = 1536, glass.height = 400;
     const glassMap = new THREE.CanvasTexture(glass), screen = new THREE.MeshBasicMaterial({ map: glassMap, color: new THREE.Color(1.15, 1.15, 1.15) });
     glassMap.colorSpace = THREE.SRGBColorSpace;
     let told = -1;
@@ -426,41 +441,48 @@ export const reentry = {
       const step = Math.floor(t * 4);
       if (step === told) return;
       told = step;
-      const v = track(t, [[9, 11], [15, 10.4], [20, 6.6], [25, 1.4], [33, 0.16]]), load_ = track(t, [[10, 0.3], [14, 2.2], [18.5, 6.6], [22, 4.2], [26.5, 1.1], [33, 1]]), quiet_ = t > 13.5 && t < DARK;
-      (pen.fillStyle = "#04100c"), pen.fillRect(0, 0, 512, 400), (pen.strokeStyle = "rgba(80,255,170,0.16)"), (pen.lineWidth = 1);
-      for (let x = 0; x < 512; x += 32) pen.beginPath(), pen.moveTo(x, 0), pen.lineTo(x, 400), pen.stroke();
-      for (let y = 0; y < 400; y += 32) pen.beginPath(), pen.moveTo(0, y), pen.lineTo(512, y), pen.stroke();
-      (pen.strokeStyle = "#58ffb0"), (pen.lineWidth = 4), pen.beginPath();
-      for (let x = 0; x < 512; x += 6) { const at = t - 6 + x / 85, g = track(at, [[10, 0.3], [14, 2.2], [18.5, 6.6], [22, 4.2], [26.5, 1.1], [33, 1]]); if (at <= t) pen.lineTo(x, 380 - g * 24); }
-      pen.stroke(), (pen.fillStyle = "#c8ffe4"), (pen.font = "700 92px Consolas, monospace"), pen.fillText(v.toFixed(1), 26, 96), pen.fillText(load_.toFixed(1), 296, 96), (pen.font = "700 34px Consolas, monospace"), (pen.fillStyle = "#7ce0b0"), pen.fillText("km/s", 30, 138), pen.fillText("G", 300, 138);
-      (pen.fillStyle = quiet_ ? "#ff7050" : "#58ffb0"), pen.fillText(quiet_ ? "COM  - - -" : "COM  OK", 26, 188), (glassMap.needsUpdate = true);
+      // three screens side by side on one sheet: how she flies above, what the sensors feel below. Nothing is measured live:
+      // peaks and heights as NASA gives them for a return from the Moon, the air outside after the US Standard Atmosphere of 1976
+      const SPEED = [[9, 11], [15, 10.4], [20, 6.6], [25, 1.4], [33, 0.16]], LOAD = [[10, 0.3], [14, 2.2], [18.5, 6.6], [22, 4.2], [26.5, 1.1], [33, 1]], HIGH = [[9, 122], [15, 76], [20, 61], [25, 46], [33, 7]], quiet_ = t > 13.5 && t < DARK;
+      const high = track(t, HIGH), shieldC = track(t, [[9, 20], [11.6, 500], [15, 2300], [18.5, 2760], [22, 2400], [26.5, 900], [33, 120]]);
+      const airC = track(high, [[0, 15], [11, -56.5], [20, -56.5], [32, -44.5], [47, -2.5], [51, -2.5], [61, -24], [71, -56.5], [86, -86], [100, -78], [110, -33], [122, 87]]);
+      const hPa = Math.exp(track(high, [[0, 1013], [7, 411], [11, 226], [20, 55], [32, 8.7], [47, 1.1], [61, 0.18], [71, 0.04], [86, 0.0037], [100, 0.0003], [122, 0.00003]].map(([h, p]) => [h, Math.log(p)])));
+      const german = ctx.lang !== "en", num = (v, digits = 0) => v.toLocaleString(german ? "de-DE" : "en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      (pen.fillStyle = "#03090c"), pen.fillRect(0, 0, 1536, 400);
+      [[german ? "TEMPO km/s" : "SPEED km/s", num(track(t, SPEED), 1), german ? "HITZESCHILD" : "HEAT SHIELD", num(Math.round(shieldC / 10) * 10) + "°C", shieldC > 1500 ? "#ff6a3c" : "#ffc24a"],
+        [german ? "ANDRUCK g" : "LOAD g", num(track(t, LOAD), 1), german ? "KABINE" : "CABIN", "21°C", "#58ffb0"],
+        [german ? "HÖHE km" : "ALTITUDE km", num(Math.round(high)), german ? "LUFT AUSSEN" : "AIR OUTSIDE", num(Math.round(airC)) + "°C", "#8fd8ff"]].forEach(([top, a, low, b, colour], i) => {
+        const x = i * 512;
+        (pen.fillStyle = "#12303c"), pen.fillRect(x + 10, 8, 492, 60), pen.fillRect(x + 10, 196, 492, 60);
+        (pen.fillStyle = "#b8e4f6"), (pen.font = "700 46px Consolas, monospace"), pen.fillText(top, x + 26, 54), pen.fillText(low, x + 26, 242);
+        (pen.fillStyle = "#eef8ff"), (pen.font = "700 108px Consolas, monospace"), pen.fillText(a, x + 26, 168);
+        (pen.fillStyle = colour), pen.fillText(b, x + 26, 352);
+      });
+      (pen.font = "700 30px Consolas, monospace"), (pen.fillStyle = quiet_ ? "#ff5a3c" : "#58ffb0"), pen.fillText(quiet_ ? (german ? "FUNK ---" : "RADIO ---") : german ? "FUNK OK" : "RADIO OK", 26, 390);
+      (pen.fillStyle = "#7f9cac"), pen.fillText(german ? "Werte: NASA, Normatmosphäre" : "NASA, Standard Atmosphere", 538, 390), pen.fillText((german ? "Druck " : "Pressure ") + num(hPa, hPa < 1 ? 3 : hPa < 10 ? 1 : 0) + " hPa", 1050, 390);
+      glassMap.needsUpdate = true;
     };
-    const pane = new THREE.Shape(), hole = new THREE.Path(), round = (path, w, h, r) => { path.moveTo(-w + r, -h), path.lineTo(w - r, -h), path.quadraticCurveTo(w, -h, w, -h + r), path.lineTo(w, h - r), path.quadraticCurveTo(w, h, w - r, h), path.lineTo(-w + r, h), path.quadraticCurveTo(-w, h, -w, h - r), path.lineTo(-w, -h + r), path.quadraticCurveTo(-w, -h, -w + r, -h); };
-    round(pane, 3, 3.4, 0.1), round(hole, 0.36, 0.52, 0.15), pane.holes.push(hole);
-    p.add(new THREE.ExtrudeGeometry(pane, { depth: 0.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4, curveSegments: 24 }), shell, [0, 0, -1.3]);
-    const ringShape = new THREE.Shape(), ringHole = new THREE.Path();
-    round(ringShape, 0.45, 0.61, 0.2), round(ringHole, 0.36, 0.52, 0.15), ringShape.holes.push(ringHole);
-    p.add(new THREE.ExtrudeGeometry(ringShape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, curveSegments: 24 }), new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.5, metalness: 0.6 }), [0, 0, -1.08]);
-    for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.2832, x = Math.cos(a) * 0.405, y = Math.sin(a) * 0.565; p.cyl(0.011, 0.011, 0.02, m.metal, [Math.sign(x) * Math.min(Math.abs(x) * 1.18, 0.405), Math.sign(y) * Math.min(Math.abs(y) * 1.12, 0.565), -1.01], [1.57, 0, 0], 8); }
-    for (const [x, y, w, h] of [[-0.78, 0.55, 0.5, 0.4], [0.8, 0.5, 0.5, 0.55], [-0.8, -0.2, 0.46, 0.75], [0.82, -0.35, 0.46, 0.75], [0, 0.98, 0.8, 0.34], [0, -1.02, 0.9, 0.36]]) { const k = Math.abs(x) > 0.5 ? (y > 0.3 ? 0 : 1) : 2; p.box(w + 0.05, h + 0.05, 0.1, m.dark, [x, y, -1.07]), p.add(new THREE.PlaneGeometry(w, h), y > 0.3 && x > 0.5 ? screen : boards[k], [x, y, -1.012]); }
-    for (const s of [-1, 1]) p.add(new THREE.PlaneGeometry(0.46, 0.36), screen, [s * 0.8, 0.1, -1.0]), p.box(0.52, 0.42, 0.07, m.dark, [s * 0.8, 0.1, -1.04]);
-    // handles, hoses and nets on the wall
-    for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.09, 0.014, 10, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc8b040, roughness: 0.6 }), [s * 0.53, 0.0, -1.03], [0, 0, s > 0 ? -1.57 : 1.57]), p.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 0.62, 1.5, -1), V(s * 0.55, 1.05, -0.94), V(s * 0.66, 0.8, -0.95), V(s * 1.05, 0.78, -0.9)]), 30, 0.022, 10), m.metal, [0, 0, 0])
+    const { crew, doll } = cockpit(cabin, { screen, boards, renderer });
     const dots = [];
     for (let i = 0; i < 46; i++) {
-      const left = i % 2 ? 1 : -1, x = left * (0.62 + random() * 0.34), y = -0.55 + random() * 0.4, c = [0x60ff90, 0xffb040, 0xff5040, 0x70c0ff][Math.floor(random() * 4)];
-      dots.push(p.box(0.024, 0.016, 0.02, new THREE.MeshBasicMaterial({ color: c }), [x, y, -0.985]));
+      const left = i % 2 ? 1 : -1, x = left * (0.55 + random() * 0.26), y = -0.66 + random() * 0.24, c = [0x60ff90, 0xffb040, 0xff5040, 0x70c0ff][Math.floor(random() * 4)];
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.012), new THREE.MeshBasicMaterial({ color: c }));
+      dot.position.set(x, y, -1.14), cabin.add(dot), dots.push(dot);
     }
-    // two in their seats, seen from behind against the light
-    const crew = [-1, 1].map((s) => { const g = new THREE.Group(), who = astronaut({ colour: 0xd0602a, stripe: 0x23406c, pack: false, elbows: [[-0.4, 1.2, 0.2], [0.4, 1.2, 0.2]], hands: [[-0.24, 1.06, 0.5], [0.24, 1.06, 0.5]], knees: [[-0.15, 0.86, 0.46], [0.15, 0.86, 0.46]], feet: [[-0.16, 0.45, 0.5], [0.16, 0.45, 0.5]] }), q = parts(g), seat = new THREE.MeshStandardMaterial({ color: 0x3c4046, roughness: 0.9 });
-      who.rotation.y = Math.PI, g.add(who);
-      q.box(0.5, 0.86, 0.1, seat, [0, 1.16, 0.26]), q.box(0.3, 0.22, 0.09, seat, [0, 1.76, 0.27]);
-      for (const x of [-0.14, 0.14]) q.box(0.05, 0.5, 0.02, new THREE.MeshStandardMaterial({ color: 0xc8b888, roughness: 0.9 }), [x, 1.42, 0.2]);
-      g.position.set(s * 0.36, -2.1, -0.38), cabin.add(g); return g; });
-    const straps = [-1, 1].map((s) => p.box(0.045, 0.5, 0.01, new THREE.MeshStandardMaterial({ color: 0xb8a878, roughness: 0.9 }), [s * 0.52, 0.95, -0.9]));
+    const straps = [-1, 1].map((s) => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.006).translate(0, -0.1, 0), new THREE.MeshStandardMaterial({ color: 0x8c7f5c, roughness: 0.9 }));
+      strap.position.set(s * 0.54, 0.64, -0.98), cabin.add(strap);
+      return strap;
+    });
+    // the light of the fire that falls in through the window
+    const spill = new THREE.PointLight(0xff8a40, 0, 3.2, 1.6);
+    spill.position.set(0, 0.1, -0.82);
+    cabin.add(spill);
     const glowIn = new THREE.PointLight(0xff9040, 0, 8, 1.2), lamp = new THREE.PointLight(0x9ac0ff, 0.5, 5, 1.4);
     glowIn.position.set(0, 0, -1.7), lamp.position.set(0.3, 1.1, 0.2);
-    cabin.add(glowIn, lamp);
+    const work = new THREE.PointLight(0xfff2dc, 0.7, 4.5, 1.5);
+    work.position.set(-0.5, 0.75, 0.35);
+    cabin.add(glowIn, lamp, work);
     scene.add(cabin);
     const view = rays(renderer, scene, `uniform float uHot, uWhite, uBlue;
       vec4 look(vec3 eye, vec3 way, float dither) {
@@ -484,55 +506,62 @@ export const reentry = {
     const low = new THREE.Group();
     scene.add(low);
     low.add(airSky({ low: 0xb8d0e4, mid: 0x6ea2d6, top: 0x1c4c98, halo: 0xfff0d0, sun, tight: 22, disc: 0.006, clouds: 0.3 }));
-    const sea = water(renderer, low, new THREE.CircleGeometry(1390, 64).rotateX(-Math.PI / 2), 0, { deep: 0x06283c, wave: 0.045, size: 512, scale: 0.35, haze: 0xa8c4de, thick: 0.0011 });
+    const sea = ocean(low, sun, phone);
     const puffs = billows(low, phone ? 110 : 190, { sun, sunColour: 0xfff4e4, sky: 0xa8c0e0, below: 0x8898b0, fog: 0.0007, fogColour: 0xa8c4de, soft: 1.5 });
     puffs.all.forEach((o, i) => { const bank = i % 14, a = bank * 2.4, d = 190 + bank * 55; Object.assign(o, { x: Math.cos(a) * d + (random() - 0.5) * 120, z: Math.sin(a) * d - 60 + (random() - 0.5) * 120, y: 205 + (bank % 3) * 28 + random() ** 2 * 38, size: 22 + random() * 34, alpha: 0.8, r: 1, g: 1, b: 1 }); });
     const chutes = [0, 1, 2].map((i) => {
-      const c = chute(33, 38, (v, k) => (v < 0.2 ? 0xe8602a : k % 2 ? 0xf0f0ec : v > 0.62 ? 0xe8602a : 0xf0f0ec), { gores: 40, gap: 0.62, flat: 0.62 });
+      const c = parachute(33, 38, uFire.uTime, i);
       c.scale.setScalar(0.01);
       scene.add(c);
       return c;
     });
-    const spray = billows(scene, 90, { sun, sunColour: 0xffffff, sky: 0xb0c8e0, below: 0x90a8bc });
-    spray.all.forEach((o) => Object.assign(o, { a: random() * 6.28, q: random(), c: random() }));
+    const laid = chutes.map((c) => { const l = c.userData.lay(); l.visible = false; scene.add(l); return l; });
+    const drogues = [0, 1].map((i) => {
+      const c = parachute(8, 27, uFire.uTime, i + 3);
+      scene.add(c);
+      return c;
+    });
+    const mist = wisps(phone ? 300 : 600);
+    low.add(mist.points);
+    // how fast she falls (metres a second), and from that how high she is at every moment before she strikes the water
+    const FALL = [[0, 42], [3, 34], [3.8, 31], [4.5, 20], [5.6, 18], [6.3, 13], [7.4, 12.5], [8.8, 8], [15.5, 8]], HEIGHTS = [];
+    for (let i = 155, h = 1.2; i >= 0; i--) (HEIGHTS[i] = h), (h += track(i / 10, FALL) * 0.1);
+    const heightAt = (u) => { const x = Math.min(155, Math.max(0, u * 10)), i = Math.floor(x); return HEIGHTS[i] + ((HEIGHTS[Math.min(155, i + 1)] - HEIGHTS[i]) * (x - i)) - Math.min(0, u) * 42; };
+    const spray = splash(phone ? 3000 : 6000);
+    scene.add(spray.points);
     const SPLASH = 48.5;
-    // where she floats: a collar of foam and rings that run outwards, so that she lies in the sea and not above it
-    const collar = new THREE.Mesh(new THREE.CircleGeometry(16, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      uniforms: { uTime: uFire.uTime, uAge: { value: 0 }, uNoise: uFire.uNoise }, transparent: true, depthWrite: false,
-      vertexShader: "varying vec2 vC; void main() { vC = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform float uTime, uAge; varying vec2 vC; ${FILM}
-        void main() {
-          float r = length(vC), n = film5(vec3(vC * 0.9, uTime * 0.35)), wob = (n - 0.5) * 1.3;
-          float foam = smoothstep(1.5 + 1.6 * exp(-uAge * 0.12), 0.0, abs(r - 2.6 + wob * 0.6)) * smoothstep(0.3, 0.62, n);
-          float ring = pow(0.5 + 0.5 * sin(r * 2.6 - uTime * 2.4 + wob), 5.0) * smoothstep(16.0, 5.0, r) * 0.16, shade = smoothstep(4.6, 2.2, r) * 0.55;
-          float a = clamp(foam * 0.95 + ring + shade, 0.0, 1.0);
-          gl_FragColor = vec4(mix(vec3(0.004, 0.02, 0.035), vec3(0.72, 0.82, 0.9), clamp((foam + ring) / max(a, 0.001), 0.0, 1.0)), a * smoothstep(0.0, 0.4, uAge));
-          #include <colorspace_fragment>
-        }`,
-    }));
-    collar.position.y = 0.12, collar.renderOrder = 2, collar.visible = false;
-    scene.add(collar);
+    let stage = 0, clock = 0;
     return {
       bloom: [0.55, 0.55, 0.85],
+      // for the eye that the visitor turns: over the sea it never goes under the waves, and from a seat one only looks round
+      floor: (x, z) => (stage === 2 ? sea.height(x, z, clock) + 2.5 : null),
+      seated: () => stage === 1,
       watch(now, cam) {
-        const t = now, tall = cam.aspect < 1;
+        // the first stretch runs at half speed, so that one can watch her come into the air
+        const t = now < 22 ? now * (11.6 / 22) : now - 10.4, tall = cam.aspect < 1;
         const part = t < 11.6 ? 0 : t < 33 ? 1 : 2;
+        (stage = part), (clock = now);
         high.visible = part === 0, cabin.visible = view.mesh.visible = part === 1, low.visible = part === 2, pod.visible = part !== 1;
-        chutes.forEach((c) => (c.visible = part === 2));
-        spray.mesh.visible = part === 2, sparks.mesh.visible = part === 0;
+        chutes.forEach((c) => (c.visible = part === 2)), laid.forEach((l) => (l.visible = false)), drogues.forEach((c) => (c.visible = false));
+        spray.points.visible = part === 2, sparks.mesh.visible = part === 0;
         scene.fog = null;
         uFire.uTime.value = now;
-        collar.visible = t > SPLASH, collar.material.uniforms.uAge.value = t - SPLASH;
+        pod.bags.visible = t > SPLASH + 1.6, pod.bags.scale.setScalar(1), pod.bags.children.forEach((b, i) => b.scale.setScalar(Math.max(0.01, ease(t, SPLASH + 1.6 + i * 0.25, SPLASH + 3.4 + i * 0.25))));
+        sea.uniforms.uAge.value = t - SPLASH, (sea.uniforms.uTime.value = now);
+        pod.char.value = part === 2 ? 1 : 0;
         let shake = 0;
+        renderer.toneMappingExposure = part === 1 ? 0.68 - 0.14 * ease(t, 17.5, 21.5) * (1 - ease(t, DARK - 3, DARK - 1)) : 1;
         if (part === 0) {
           const hot = ease(t, 3.4, 9.5);
           uFire.uHot.value = hot * (0.94 + 0.06 * Math.sin(now * 43));
           pod.position.set(0, 0, 0);
           pod.rotation.set(-0.5 + Math.sin(now * 0.7) * 0.02, 0.2, -1.0);
-          wake.visible = bow.visible = hot > 0.01;
-          blaze.intensity = hot * 240;
+          fire.visible = hot > 0.01, pod.hot.value = hot;
+          blaze.intensity = hot * 70;
           key.intensity = 2.6, key.position.copy(sun).multiplyScalar(90), fill.intensity = 0.35;
           earth.rotation.y = 2.2 + t * 0.012;
+          earth.position.y = -985 + ease(t, 0, 11.6) * 24;
+          uFire.uStage.value = ease(t, 5.2, 9);
           const back = V(0, 1, 0).applyEuler(pod.rotation);
           for (const o of sparks.all) {
             const k = (o.q + now * (0.7 + o.c * 0.5)) % 1, d = k * 52;
@@ -540,7 +569,7 @@ export const reentry = {
             o.size = 0.03 + o.c * o.c * 0.09, o.alpha = hot * (1 - k), o.heat = 0.95 - k * 0.7;
           }
           sparks.done(cam);
-          const u = ease(t, -2, 13), a = 0.5 + u * 1.15, d = (tall ? 21 : 15) - u * 5;
+          const u = ease(t, -2, 13), a = 0.5 + u * 1.15, d = (tall ? 21 : 15) - u * 5 + (1 - ease(t, -1, 6.5)) * 34;
           cam.position.set(Math.sin(a) * d, 1.5 + u * 1.2, Math.cos(a) * d);
           lens(cam, tall ? 58 : 46);
           shake = hot * 0.13;
@@ -548,64 +577,84 @@ export const reentry = {
         } else if (part === 1) {
           // orange, then white, then all at once nothing
           const hot = ease(t, 11, 14) * (1 - ease(t, DARK - 1.6, DARK)), white = ease(t, 17.5, 21.5) * (1 - ease(t, DARK - 3, DARK - 1));
-          Object.assign(view.uniforms.uHot, { value: hot * (0.8 + 0.5 * white) }), (view.uniforms.uWhite.value = white * 0.85), (view.uniforms.uBlue.value = ease(t, DARK, 33));
+          Object.assign(view.uniforms.uHot, { value: hot * (0.62 + 0.16 * white) }), (view.uniforms.uWhite.value = white * 0.42), (view.uniforms.uBlue.value = ease(t, DARK, 33));
           const flick = 0.82 + 0.18 * Math.sin(now * 37) * Math.sin(now * 23);
-          glowIn.intensity = (hot * 6 + white * 7) * flick + ease(t, DARK, 33) * 3;
+          glowIn.intensity = (hot * 2.6 + white * 1.6) * flick + ease(t, DARK, 33) * 3;
           glowIn.color.setRGB(1, 0.42 + white * 0.5, 0.14 + white * 0.72);
           if (t > DARK - 0.6) glowIn.color.setRGB(0.55, 0.75, 1);
+          spill.color.copy(glowIn.color), (spill.intensity = glowIn.intensity * 0.1), (work.intensity = 0.7 - 0.45 * Math.max(hot, white));
           key.intensity = 0, fill.intensity = 0.1 + 0.18 * ease(t, DARK, 33), lamp.intensity = 0.5;
           shake = (hot * 0.6 + white * 1.1) * 0.02;
-          cam.position.set(tremble(now) * shake, 0.05 + tremble(now + 7) * shake, 0.75 - ease(t, 11.6, 33) * 0.35);
+          cam.position.set(tremble(now) * shake, 0.05 + tremble(now + 7) * shake, 0.75 + (tall ? 0.3 : 0) - ease(t, 11.6, 33) * 0.35);
           cam.rotation.set(tremble(now + 2) * shake * 0.5, tremble(now + 4) * shake * 0.5, tremble(now + 5) * shake * 0.8);
           lens(cam, tall ? 76 : 60);
-          crew.forEach((g, i) => (g.position.y = -2.1 + tremble(now + i * 3) * shake * 0.6, g.rotation.z = tremble(now * 0.6 + i) * shake));
+          crew.forEach((g, i) => (g.position.y = -2.3 + tremble(now + i * 3) * shake * 0.6, g.rotation.z = tremble(now * 0.6 + i) * shake, g.userData.live(t, now)));
+          // weightless at first it drifts, then the air takes hold and it hangs and shakes
+          const weigh = ease(t, 12, 15);
+          doll.rotation.set(Math.sin(now * 0.9) * 0.5 * (1 - weigh) + tremble(now + 11) * shake * 6, 0, (2.2 + Math.sin(now * 0.6) * 0.6) * (1 - weigh) + Math.sin(now * 2.6) * 0.06 * weigh + tremble(now + 13) * shake * 6);
           straps.forEach((s, i) => (s.rotation.z = Math.sin(now * (t > DARK ? 1.4 : 31) + i) * (t > DARK ? 0.05 : 0.14)));
           show(t);
           dots.forEach((d, i) => (d.visible = (now * (1 + (i % 5) * 0.3) + i * 0.37) % 1 > 0.3 || i % 3 === 0));
           cam.updateMatrixWorld();
           view.draw(now, cam);
         } else {
-          // the parachutes open in two steps, then she glides down on the sea
-          const u = t - 33, open = ease(u, 0.6, 1.8) * 0.42 + ease(u, 3, 4.6) * 0.58, y = Math.max(0, 210 - Math.min(u, 3) * 26 - Math.max(0, u - 3) * 10.6), wet = t > SPLASH;
-          const own = t < SPLASH ? 1.2 + 210 * (1 - ease(u, -3, 19)) * 1.0 + 0 * y : -1.3 + Math.sin((t - SPLASH) * 1.6) * 0.35 * Math.exp(-(t - SPLASH) * 0.15);
-          uFire.uHot.value = 0, wake.visible = bow.visible = false, blaze.intensity = 0;
+          // two small chutes brake her first; then the three great ones are pulled out and open in three steps
+          const u = t - 33, wet = t > SPLASH;
+          const stage = (at, long) => { const x = ease(u, at, at + long); return x + Math.sin(x * Math.PI) * 0.22 * (1 - x * 0.5); };
+          const open = 0.05 + stage(3.8, 0.55) * 0.23 + stage(5.6, 0.6) * 0.3 + stage(7.4, 1.1) * 0.42 + (u > 8.5 ? Math.sin((u - 8.5) * 5.5) * 0.07 * Math.exp(-(u - 8.5) * 1.1) : 0);
+          const own = t < SPLASH ? heightAt(u) : -1.0 + sea.height(0, 0, now) * ease(t, SPLASH, SPLASH + 1.5) - Math.exp(-(t - SPLASH) * 1.4) * 0.6;
+          uFire.uHot.value = 0, fire.visible = false, pod.hot.value = 0, blaze.intensity = 0;
           pod.position.set(0, own, 0);
+          // every step is a blow that sets her swinging
+          let jolt = 0, swing = 0;
+          for (const at of [1, 3.8, 5.6, 7.4]) if (u > at) (jolt += Math.exp(-(u - at) * 3.5)), (swing += Math.sin((u - at) * 4.6) * Math.exp(-(u - at) * 1.3));
           const sway = Math.sin(now * 0.8) * 0.06;
-          pod.rotation.set(sway, 0.3 + t * 0.03, 0.16 + Math.sin(now * 0.63) * 0.05);
+          pod.rotation.set(sway + swing * 0.2, 0.3 + t * 0.03, 0.16 + Math.sin(now * 0.63) * 0.05 + (wet ? 0 : swing * 0.12));
           key.intensity = 3, fill.intensity = 1.1, key.position.copy(sun).multiplyScalar(120).add(pod.position), key.target.position.copy(pod.position), key.target.updateMatrixWorld();
           const leave = -0.5 + 17 * 0.035; // (away from the lens)
           chutes.forEach((c, i) => {
-            const a = (i / 3) * 6.2832 + 0.4 + now * 0.03, fall = wet ? ease(t, SPLASH + 0.3, SPLASH + 6) : 0;
-            // on the water the lines are cut: the wind carries the cloth away, and it goes down into the sea
-            const gone = wet ? ease(t, SPLASH + 0.6, SPLASH + 7.5) : 0;
-            c.visible = gone < 1;
-            c.position.set(-Math.sin(leave) * 70 * gone, own + 3.6 - gone * gone * 52, -Math.cos(leave) * 70 * gone);
-            c.rotation.set(Math.sin(a) * (0.36 + fall * 0.95) + sway * 0.6, 0, -Math.cos(a) * (0.36 + fall * 0.95) + Math.sin(now * 0.7 + i) * 0.025);
-            const wide = Math.max(0.02, open * (1 + Math.sin(now * 2.1 + i * 2) * 0.02));
-            c.scale.set(wide, Math.max(0.05, ease(u, 0, 0.9)) * (1.12 - 0.12 * open), wide);
+            const a = (i / 3) * 6.2832 + 0.4 + now * 0.03;
+            c.visible = !wet && u > 3;
+            c.userData.open.value = Math.max(0, open);
+            c.position.set(0, own + 3.6, 0);
+            const spread = 0.1 + 0.26 * Math.min(1, open);
+            c.rotation.set(Math.sin(a) * spread + sway * 0.6, 0, -Math.cos(a) * spread + Math.sin(now * 0.7 + i) * 0.025);
+            const wide = (0.3 + 0.7 * Math.min(1.05, open)) * (1 + Math.sin(now * 2.1 + i * 2) * 0.02);
+            c.scale.set(wide, Math.max(0.04, ease(u, 3, 3.8)) * (1.12 - 0.12 * Math.min(1, open)), wide);
+            // on the water the lines are let go: the cloth falls and comes to lie on the waves, one after the other
+            const down = laid[i], v = down.userData.uniforms;
+            down.visible = wet;
+            if (!wet) return;
+            const then = now - (t - SPLASH), was = (i / 3) * 6.2832 + 0.4 + then * 0.03, [toX, toZ] = [[-23, -24], [25, -33], [-1, -60]][i];
+            c.position.set(0, -1.0 + 3.6, 0);
+            c.rotation.set(Math.sin(was) * 0.36 + Math.sin(then * 0.8) * 0.036, 0, -Math.cos(was) * 0.36 + Math.sin(then * 0.7 + i) * 0.025);
+            c.scale.set(1, 1, 1), c.updateMatrix();
+            v.uStart.value.copy(c.matrix), v.uTo.value.set(toX, toZ), (v.uAge.value = Math.max(0, t - SPLASH - 0.25 - i * 0.55)), (v.uLow.value = 26);
           });
-          for (const o of spray.all) {
-            const age = t - SPLASH - o.c * 0.12, v = 5 + o.q * 9;
-            o.alpha = age > 0 && age < 3 ? 0.75 * (1 - ease(age, 0.6, 3)) : 0;
-            if (!o.alpha) continue;
-            const r = 2.2 + age * (2 + o.c * 5);
-            o.x = Math.cos(o.a) * r, o.z = Math.sin(o.a) * r, o.y = Math.max(0.1, v * age - 4.9 * age * age), o.size = 0.5 + age * 1.5;
-          }
-          spray.done(cam);
+          drogues.forEach((c, i) => {
+            const cut = Math.max(0, u - 3.1), side = i ? 1 : -1;
+            c.visible = u > 0.2 && u < 4.6;
+            c.position.set(side * cut * 9, own + 3.6 + cut * cut * 22, 0);
+            c.rotation.set(Math.sin(now * 3 + i) * 0.05 + swing * 0.1, 0, -side * (0.16 + cut * 0.2));
+            c.userData.open.value = ease(u, 0.7, 1.3);
+            c.scale.set(1, Math.max(0.05, ease(u, 0.2, 0.9)), 1);
+          });
+          mist.uniforms.uFast.value = wet ? 0 : Math.max(0, (track(u, FALL) - 8) / 34), (mist.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)));
+          spray.uniforms.uAge.value = t - SPLASH, (spray.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)));
           puffs.done(cam);
-          const a = -0.5 + Math.min(u, 24) * 0.035 + Math.max(0, u - 24) * 0.008, rest = ease(t, SPLASH + 0.5, SPLASH + 8), d = (tall ? 118 - ease(u, 9, 18) * 50 : 92 - ease(u, 9, 18) * 38) - rest * 24, h = Math.max(5, own * 0.93 - 12 + ease(u, 0, 5) * 12) + rest * 3;
-          cam.position.set(Math.sin(a) * d, h, Math.cos(a) * d);
+          const a = -0.5 + Math.min(u, 24) * 0.035 + Math.max(0, u - 24) * 0.008, rest = ease(t, SPLASH + 0.5, SPLASH + 8), d = (tall ? 118 - ease(u, 9, 18) * 50 : 92 - ease(u, 9, 18) * 38) - rest * 24, h = Math.max(5, own * 0.93 - 12 + ease(u, 0, 5) * 12) + rest * 11;
+          const near_ = 0.6 + 0.4 * ease(u, 2.4, 8); // (close by while she still falls fast)
+          cam.position.set(Math.sin(a) * d * near_, h, Math.cos(a) * d * near_);
           lens(cam, tall ? 62 : 52);
-          shake = Math.exp(-Math.abs(u - 3.4) * 1.5) * 0.7;
-          cam.lookAt(tremble(now) * shake, own + 24 - ease(u, 10, 19) * 6 - rest * 15, 0);
-          sea.draw(now, cam);
+          shake = jolt * 0.55;
+          cam.lookAt(tremble(now) * shake, own + 24 - ease(u, 10, 19) * 6 - rest * 15 - (1 - ease(u, 2.6, 5)) * 9, 0);
         }
         const roar = part === 0 ? ease(t, 4, 11) * 0.35 : part === 1 ? ease(t, 11, 18) * (1 - ease(t, DARK - 1.4, DARK)) : 0;
         noiseOf.rumble(roar, 130), noiseOf.hiss(part === 1 ? roar * 0.8 : part === 2 ? 0.25 : 0, part === 2 ? 500 : 1500);
-        noiseOf.hit("open", t, 34.2, { volume: 0.7, pitch: 160, long: 1.4, sharp: 1400 });
+        for (const [i, at] of [34, 36.8, 38.6, 40.4].entries()) noiseOf.hit("open" + i, t, at, { volume: 0.7, pitch: 160, long: 1.4, sharp: 1400 });
         noiseOf.hit("splash", t, SPLASH, { volume: 0.8, pitch: 500, long: 2.2, sharp: 3000 });
       },
-      dispose: () => (noiseOf.stop(), view.dispose(), sea.dispose()),
+      dispose: () => (noiseOf.stop(), view.dispose()),
     };
   },
 };
@@ -677,11 +726,11 @@ function moonStrip(phone, sun) {
 }
 
 export const earthrise = {
-  id: "earthrise", watch: true, brisk: 2.2, runsOn: true, period: 57, exposure: 1.05,
+  id: "earthrise", watch: true, brisk: 2.2, runsOn: true, again: 6, period: 68, exposure: 1.05,
   shots: [{ t: 2, len: 9 }, { t: 14, len: 7 }, { t: 25, len: 10 }, { t: 38, len: 11 }],
   text: {
-    de: { title: "Apollo 8: Der Erdaufgang", story: [[0, "Heiligabend 1968", "Drei Menschen umkreisen den Mond, als Erste überhaupt. Unter ihnen nur Krater und Staub."], [12, "Die vierte Runde", "Sie sollen Krater fotografieren, sonst nichts. Dann dreht sich das Raumschiff ein wenig."], [21, "Oh mein Gott, seht doch!", "Über dem grauen Rand geht die Erde auf. William Anders greift nach dem Farbfilm."], [35, "So klein und so blau", "Auf dieser Kugel leben in diesem Moment alle Menschen. Alle bis auf drei."], [46, "Was sie mitbrachten", "Sie flogen los, um den Mond zu erkunden. Entdeckt haben sie die Erde."]] },
-    en: { title: "Apollo 8: Earthrise", story: [[0, "Christmas Eve 1968", "Three people circle the Moon, the first ever. Below them nothing but craters and dust."], [12, "The fourth time round", "They are meant to photograph craters, nothing else. Then the spacecraft turns a little."], [21, "Oh my God, look at that!", "Over the grey edge the Earth is rising. William Anders reaches for the colour film."], [35, "So small and so blue", "At this moment all human beings live on this ball. All but three."], [46, "What they brought back", "They set out to explore the Moon. What they discovered was the Earth."]] },
+    de: { title: "Apollo 8: Der Erdaufgang", story: [[0, "Heiligabend 1968", "Drei Menschen umkreisen den Mond, als Erste überhaupt. Unter ihnen nur Krater und Staub."], [12, "Die vierte Runde", "Sie sollen Krater fotografieren, sonst nichts. Dann dreht sich das Raumschiff ein wenig."], [21, "Oh mein Gott, seht doch!", "Über dem grauen Rand geht die Erde auf. William Anders greift nach dem Farbfilm."], [35, "So klein und so blau", "Auf dieser Kugel leben in diesem Moment alle Menschen. Alle bis auf drei."], [46, "Das Foto", "Anders drückt ab, und „Earthrise“ geht um die Welt. Zum ersten Mal sehen Millionen, wie klein und verletzlich ihre Heimat ist."], [57, "Was sie mitbrachten", "Sie flogen los, um den Mond zu erkunden. Entdeckt haben sie die Erde."]] },
+    en: { title: "Apollo 8: Earthrise", story: [[0, "Christmas Eve 1968", "Three people circle the Moon, the first ever. Below them nothing but craters and dust."], [12, "The fourth time round", "They are meant to photograph craters, nothing else. Then the spacecraft turns a little."], [21, "Oh my God, look at that!", "Over the grey edge the Earth is rising. William Anders reaches for the colour film."], [35, "So small and so blue", "At this moment all human beings live on this ball. All but three."], [46, "The photograph", "Anders presses the shutter, and “Earthrise” goes around the world. For the first time millions see how small and fragile their home is."], [57, "What they brought back", "They set out to explore the Moon. What they discovered was the Earth."]] },
   },
   build(ctx) {
     const { scene, phone, quiet } = ctx, sun = V(0.86, 0.23, 0.36).normalize(), noiseOf = sounds(quiet);
@@ -699,8 +748,7 @@ export const earthrise = {
     // the window of the spacecraft round the picture
     const frame = new THREE.Group(), p = parts(frame), shape = new THREE.Shape(), hole = new THREE.Path();
     shape.moveTo(-4, -5), shape.lineTo(4, -5), shape.lineTo(4, 5), shape.lineTo(-4, 5);
-    const w = 0.52, h = 0.86, r = 0.24, frameMap = quilt(5, 5, "#6c6f70", 31), frameSkin = new THREE.MeshStandardMaterial({ map: frameMap, roughness: 0.6, metalness: 0.35 });
-    frameMap.repeat.set(0.8, 0.8);
+    const w = 0.52, h = 0.86, r = 0.24, frameSkin = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.66, metalness: 0.35 });
     hole.moveTo(-w + r, -h), hole.lineTo(w - r, -h), hole.quadraticCurveTo(w, -h, w, -h + r), hole.lineTo(w * 0.86, h - r), hole.quadraticCurveTo(w * 0.84, h, w * 0.84 - r, h), hole.lineTo(-w * 0.84 + r, h), hole.quadraticCurveTo(-w * 0.84, h, -w * 0.86, h - r), hole.lineTo(-w, -h + r), hole.quadraticCurveTo(-w, -h, -w + r, -h);
     shape.holes.push(hole);
     p.add(new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 4, curveSegments: 20 }), frameSkin, [0, 0, -1.25]);
@@ -717,7 +765,14 @@ export const earthrise = {
     paneMap.colorSpace = THREE.SRGBColorSpace;
     const film = p.add(new THREE.PlaneGeometry(1.06, 1.76), new THREE.MeshBasicMaterial({ map: paneMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0, -1.22]);
     film.castShadow = film.receiveShadow = false;
-    for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.2832; p.cyl(0.014, 0.014, 0.02, materials().metal, [Math.cos(a) * 0.62, Math.sin(a) * 0.98, -1.09], [1.57, 0, 0], 10); }
+    // the rivets: flat heads, evenly spaced all along the edge of the window and sitting on the sheet
+    const rim_ = hole.getSpacedPoints(34), head_ = new THREE.SphereGeometry(0.012, 16, 10), steel = materials().metal;
+    for (let i = 0; i < 34; i++) {
+      const at = rim_[i], along = rim_[(i + 1) % 34].clone().sub(rim_[(i + 33) % 34]), out = new THREE.Vector2(along.y, -along.x).normalize();
+      if (out.dot(at) < 0) out.negate();
+      const rivet = p.add(head_, steel, [at.x + out.x * 0.062, at.y + out.y * 0.062, -1.104]);
+      rivet.scale.z = 0.45, (rivet.castShadow = false);
+    }
     const cabin = new THREE.PointLight(0xffe0b0, 0.7, 6), rim = new THREE.PointLight(0xffffff, 1.4, 4);
     cabin.position.set(-0.7, 0.8, 0.3), rim.position.set(0.3, -0.5, -1.7);
     frame.add(cabin, rim);
@@ -726,11 +781,28 @@ export const earthrise = {
     blink.renderOrder = 99, blink.position.z = -0.3;
     scene.add(blink);
     const eye = V(0, 0, 0), aim = V(0, 0, 0), up = V(0, 1, 0), clicks = [28.4, 31.2, 40];
+    // the whole inside of the capsule, for whoever turns round: it stays with the ship, lit by two small lamps of its own
+    const inside = apolloCabin(ctx.renderer);
+    scene.add(inside.group, inside.lamps);
+    let clock = 0, narrow = 52, away = 0;
     return {
       bloom: [0.3, 0.4, 0.92],
+      // (one sits in the ship: dragging looks round, and then the lens is that of the bare eye again)
+      seated: () => true,
+      turned(cam, yaw, pitch) {
+        // (the first pull takes the long lens away: one is back in the cabin, looking with the bare eye)
+        away = ease(Math.abs(yaw) + Math.abs(pitch), 0.02, 0.22);
+        const tall = cam.aspect < 1, open = 1 + ease(clock, 17, 23.5) * 1.6 * (1 - away);
+        if (away > 0) lens(cam, narrow + ((tall ? 76 : 62) - narrow) * away);
+        frame.visible = clock < 24 || away > 0.02;
+        frame.scale.set((tall ? 0.94 : 1.25 - 0.31 * away) * open, (tall ? 0.94 : 0.86 + 0.08 * away) * open, 1);
+        inside.group.visible = away > 0.02; // (seen only by one who turns: else it costs nothing)
+        inside.shine(inside.group.visible); (cabin.intensity = 0.7 * (1 - away)), (rim.intensity = 1.4 - 1.22 * away); // (the old lamp by the window would now sit a hand's breadth off the hull)
+      },
       watch(now, cam) {
         // 110 km up; the ground runs past about four times as fast as in truth
-        const t = now, z = 40 - t * 6.2, tall = cam.aspect < 1;
+        // (the ship slows before the built ground could come to an end under the horizon)
+        const t = now, z = t < 40 ? 40 - t * 6.2 : -208 - 90 * (1 - Math.exp((40 - t) * (6.2 / 90))), tall = cam.aspect < 1;
         eye.set(0, 0, z);
         const drop = (z * z) / (2 * RM);
         eye.y = 112 - drop;
@@ -744,15 +816,21 @@ export const earthrise = {
         cam.lookAt(aim);
         cam.rotation.z += roll;
         // she rises: from behind the edge to a hand's breadth above it
-        const edge = -Math.acos(RM / (RM + 112)) , e = edge - 0.022 + 0.082 * ease(t, 18.5, 41) + Math.max(0, t - 41) * 0.0006;
+        // (the first blue shows just as the voice calls out, at 21; clear of the ground a few seconds later)
+        const edge = -Math.acos(RM / (RM + 112)) , e = edge + track(t, [[0, -0.012], [18.5, -0.006], [21, 0.011], [23, 0.022], [26, 0.038], [33, 0.058], [41, 0.076]]) + Math.max(0, t - 41) * 0.0006;
         const dir = V(0.012, Math.sin(e), -Math.cos(e)).applyAxisAngle(V(1, 0, 0), -tilt);
         earth.position.copy(dir).multiplyScalar(FAR).add(eye);
         earth.children.forEach((c) => (c.frustumCulled = false));
         earth.rotation.z = 1.3 + now * 0.002;
-        const zoom = track(t, [[0, tall ? 70 : 52], [18, tall ? 58 : 44], [27, tall ? 22 : 16], [38, tall ? 13.5 : 10], [50, tall ? 8.4 : 6.2]]);
+        const zoom = track(t, [[0, tall ? 70 : 52], [17, tall ? 58 : 44], [21.5, tall ? 28 : 21], [27, tall ? 22 : 16], [38, tall ? 13.5 : 10], [50, tall ? 8.4 : 6.2]]);
         lens(cam, zoom);
+        (clock = t), (narrow = zoom);
         frame.position.copy(cam.position), frame.quaternion.copy(cam.quaternion);
+        for (const o of [inside.group, inside.lamps]) o.position.copy(cam.position), o.quaternion.copy(cam.quaternion);
+        inside.live(t, now);
         frame.visible = t < 24;
+        // the dust and scratches on the pane are only seen from close: drawn large by the long lens they looked like snow
+        film.material.opacity = 1 - ease(t, 14.5, 18);
         const open = 1 + ease(t, 17, 23.5) * 1.6;
         frame.scale.set((tall ? 0.94 : 1.25) * open, (tall ? 0.94 : 0.86) * open, 1);
         // the shutter

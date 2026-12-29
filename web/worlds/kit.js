@@ -704,8 +704,10 @@ export function openWorld(world, lang, opts = {}) {
   return walkWorld(
     {
       id: `world-${world.id}`, tx, gravity: world.gravity ?? 9.81, push: world.push, simGravity: world.simGravity, speed: world.speed,
-      watch: world.watch, period: world.period, brisk: world.brisk, runsOn: world.runsOn, story: t.story, shots: world.shots, tourShots: world.tourShots, linger: world.linger, pitch: world.pitch, voice: world.text[lang] ? lang : "en",
-      path: [V(30, 130, 95), V(0, 24, 28), V(0, 0, 4)],
+      watch: world.watch, period: world.period, brisk: world.brisk, runsOn: world.runsOn, again: world.again, story: t.story, shots: world.shots, tourShots: world.tourShots, linger: world.linger, pitch: world.pitch, voice: world.text[lang] ? lang : "en",
+      path: world.arrive?.path ?? [V(30, 130, 95), V(0, 24, 28), V(0, 0, 4)],
+      aim: world.arrive?.aim,
+      land: world.arrive?.seconds,
       look: [V(0, height(0, -8), -10), world.look ?? V(0, 1, -8)],
       build({ renderer, scene, camera, phone, slider }) {
         const speech = world.text[lang] ? lang : "en";
@@ -723,7 +725,12 @@ export function openWorld(world, lang, opts = {}) {
           board.position.set(x, y + 1.68, z);
           board.lookAt(0, y + 1.6, 6);
           // (where the tour comes from any side, the board turns to the eye)
-          if (world.turning) board.onBeforeRender = (r, sc, cam) => (cam.getWorldPosition(reader), board.rotation.set(0, Math.atan2(reader.x - x, reader.z - z), 0));
+          // a board one walks right up to (or is led through) goes out of the way
+          board.onBeforeRender = (r, sc, cam) => {
+            cam.getWorldPosition(reader);
+            if (world.turning) board.rotation.set(0, Math.atan2(reader.x - x, reader.z - z), 0), board.updateMatrixWorld();
+            board.material.opacity = THREE.MathUtils.smoothstep(reader.distanceTo(board.position), 1.8, 3.2);
+          };
           const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7dd8ff, transparent: true, opacity: 0.7, depthWrite: false }));
           ring.position.set(x, height(x, z + 0.7) + 0.08, z + 0.7);
           scene.add(post, board, ring);
@@ -738,7 +745,8 @@ export function openWorld(world, lang, opts = {}) {
           name.position.set(-1.5, Math.max(0, height(-1.5, -26)) + 6.5, -26);
           // seen from near it would fill the top of the picture and be cut off at its edge: it fades as one comes up to it
           const eye = new THREE.Vector3();
-          name.onBeforeRender = (r, sc, cam) => (name.material.opacity = THREE.MathUtils.smoothstep(cam.getWorldPosition(eye).distanceTo(name.position), 21, 28));
+          // (on a way down of its own it stays away until one is nearly there: one would fly through it)
+          name.onBeforeRender = (r, sc, cam) => (name.material.opacity = THREE.MathUtils.smoothstep(cam.getWorldPosition(eye).distanceTo(name.position), 21, 28) * (world.arrive ? 1 - THREE.MathUtils.smoothstep(eye.y, 4, 9) : 1));
           scene.add(name);
         }
         return {

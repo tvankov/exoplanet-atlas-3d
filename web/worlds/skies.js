@@ -6,6 +6,11 @@ import { water, sounds, billows, firs, ease, track, lens, tremble, flare } from 
 import { FILM, filmNoise } from "./sunfire.js";
 import { person } from "./people.js";
 import { grass } from "./green.js";
+import { farm } from "./cabin.js";
+import { family } from "./family.js";
+import { badlands } from "./mesas.js";
+import { bolide } from "./bolide.js";
+import { wildlife } from "./nightlife.js";
 
 const dome = (material, r = 1500) => {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), material);
@@ -27,8 +32,9 @@ function meteors(scene, n, radiant, phone) {
   for (let i = 0; i < n; i++) {
     // [round the radiant, how far from it, when, how eager to come], [life, brightness, width, colour]
     a.set([random() * 6.2832, 0.12 + random() ** 0.7 * 1.5, random(), i / n], i * 4);
-    const big = random() ** 7;
-    b.set([0.45 + random() * 0.6 + big * 0.9, 0.5 + random() * 0.6 + big * 2.4, 0.95 + big * 2.6, random()], i * 4);
+    // most are faint threads, a few are bright: as in a real shower
+    const big = random() ** 9;
+    b.set([0.3 + random() * 0.45 + big * 0.8, 0.1 + random() ** 3 * 0.85 + big * 2.4, 0.34 + random() ** 2 * 0.3 + big * 1.5, random()], i * 4);
   }
   quad.setAttribute("aA", new THREE.InstancedBufferAttribute(a, 4));
   quad.setAttribute("aB", new THREE.InstancedBufferAttribute(b, 4));
@@ -36,14 +42,17 @@ function meteors(scene, n, radiant, phone) {
   const uniforms = { uTime: { value: 0 }, uMany: { value: 0 }, uR: { value: radiant }, uS: { value: side }, uU: { value: up }, uPixel: { value: 0.0016 } };
   const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 aA, aB; uniform float uTime, uMany, uPixel; uniform vec3 uR, uS, uU; varying vec2 vC; varying vec4 vLook;
+    vertexShader: `attribute vec4 aA, aB; uniform float uTime, uMany, uPixel; uniform vec3 uR, uS, uU; varying vec2 vC; varying vec4 vLook; varying vec2 vSort;
       vec3 on(float far) { vec3 s = uS * cos(aA.x) + uU * sin(aA.x); return uR * cos(far) + s * sin(far); }
       void main() {
-        float round_ = 6.0, k = uTime / round_ + aA.z, turn = floor(k), age = fract(k) * round_ / aB.x;
+        float round_ = 3.4, k = uTime / round_ + aA.z, turn = floor(k), age = fract(k) * round_ / aB.x;
         // another place every time it comes round
         float jump = fract(sin(turn * 12.9898 + aA.w * 78.233) * 43758.5453), far0 = aA.y;
-        float shown = step(aA.w, uMany) * step(age, 1.6);
-        float speed = 0.55 * sin(min(far0 + 0.15, 1.57)), head = far0 + speed * min(age, 1.0), tail = far0 + speed * max(0.0, age - 0.75) ;
+        float shown = step(aA.w, uMany);
+        // a bright one leaves its trail glowing in the thin air a while
+        float lasting = step(0.75, aB.z), after = max(age - 1.0, 0.0);
+        shown *= step(age, mix(1.25, 3.4, lasting));
+        float speed = 0.55 * sin(min(far0 + 0.15, 1.57)), head = far0 + speed * min(age, 1.0), tail = far0 + speed * max(0.0, min(age, 1.25) - 0.8 * (1.0 - step(1.0, age) * lasting));
         tail = min(tail, head - 0.002);
         vec3 h = on(head) * 900.0, t = on(tail) * 900.0;
         vec4 ch = projectionMatrix * viewMatrix * vec4(h + cameraPosition, 1.0), ct = projectionMatrix * viewMatrix * vec4(t + cameraPosition, 1.0);
@@ -52,15 +61,30 @@ function meteors(scene, n, radiant, phone) {
         vec2 along = (ch.xy / ch.w - ct.xy / ct.w) * vec2(ratio, 1.0); along /= max(length(along), 1e-5);
         vec4 p = mix(ct, ch, position.x);
         p.xy += vec2(-along.y / ratio, along.x) * position.y * uPixel * aB.z * (0.35 + 0.65 * position.x) * p.w * 2.4;
-        vC = position.xy; vLook = vec4(aB.y * (1.0 - smoothstep(0.75, 1.6, age)) * smoothstep(0.0, 0.12, age), aB.w, 0.0, 0.0);
+        // (low over the land the thick air swallows most of the light and reddens the rest)
+        float high = smoothstep(0.015, 0.3, normalize(h).y);
+        float bright = aB.y * (1.0 - smoothstep(0.85, 1.25, age)) * smoothstep(0.0, 0.18, age);
+        // many end in a little burst, as the last of the grain goes up
+        float burst = step(0.62, fract(aB.w * 7.31)) * exp(-pow((age - 0.82) / 0.07, 2.0));
+        bright *= 1.0 + burst * 1.7;
+        vSort = vec2(lasting, fract(aB.w * 13.7) * 40.0);
+        float trail = lasting * step(1.0, age) * 0.16 * exp(-after * 1.3) * (1.0 - smoothstep(2.6, 3.4, age));
+        vC = position.xy; vLook = vec4(bright * (0.25 + 0.75 * high), aB.w, trail * high, high);
         gl_Position = shown > 0.5 ? p : vec4(2.0, 2.0, 2.0, 1.0);
       }`,
-    fragmentShader: `varying vec2 vC; varying vec4 vLook;
+    fragmentShader: `varying vec2 vC; varying vec4 vLook; varying vec2 vSort;
       void main() {
-        float a = pow(max(vC.x, 0.0), 1.5) * exp(-vC.y * vC.y * 5.0) * vLook.x, tip = exp(-pow((1.0 - vC.x) * 15.0, 2.0)) * exp(-vC.y * vC.y * 7.0) * vLook.x;
-        // green where it burns, gold and red where it cools
-        vec3 col = mix(vec3(1.0, 0.42, 0.16), mix(vec3(0.42, 1.0, 0.72), vec3(1.0, 0.86, 0.6), step(0.55, vLook.y)), smoothstep(0.25, 0.95, vC.x));
-        gl_FragColor = vec4(col * a * 2.1 + vec3(1.0, 1.0, 0.96) * tip * 2.2, 1.0);
+        float x = clamp(vC.x, 0.0, 1.0), y2 = vC.y * vC.y;
+        // a fine thread that swells towards its front and dies away softly, no round head
+        float a = pow(x, 2.6) * (1.0 - smoothstep(0.9, 1.0, x)) * (exp(-y2 * 9.0) + 0.16 * exp(-y2 * 2.2)) * vLook.x;
+        vec3 tint = vLook.y > 0.72 ? vec3(0.62, 1.0, 0.8) : vLook.y < 0.2 ? vec3(1.0, 0.8, 0.55) : vec3(0.82, 0.9, 1.0);
+        vec3 col = mix(vec3(1.0, 0.62, 0.36), mix(tint, vec3(1.0), smoothstep(0.75, 0.95, x)), smoothstep(0.05, 0.6, x));
+        col = mix(vec3(1.0, 0.55, 0.3) * 0.7, col, 0.35 + 0.65 * vLook.w);
+        // the grain tumbles and burns unevenly
+        a *= 0.78 + 0.22 * sin(x * 31.0 + vSort.y) * sin(x * 13.0 + vSort.y * 2.0);
+        a += vSort.x * exp(-pow((x - 0.91) * 24.0, 2.0) - y2 * 3.0) * vLook.x * 0.75;
+        float wake = vLook.z * exp(-y2 * 2.5) * smoothstep(0.0, 0.3, x) * (1.0 - smoothstep(0.75, 1.0, x)) * (0.7 + 0.3 * sin(x * 37.0 + vLook.y * 40.0));
+        gl_FragColor = vec4(col * a * 2.6 + vec3(0.5, 0.78, 0.68) * wake, 1.0);
         #include <colorspace_fragment>
       }`,
   }));
@@ -69,44 +93,59 @@ function meteors(scene, n, radiant, phone) {
   return uniforms;
 }
 
-// a farm of the time: log house with lit windows, a barn, a rail fence
-function farm(scene, height, x, z) {
-  const m = materials(), g = new THREE.Group(), p = parts(g), wood = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.95 }), roof = new THREE.MeshStandardMaterial({ color: 0x35302e, roughness: 0.95 });
-  const house = (dx, dz, w, d, h, lit) => {
-    const y = Math.min(height(x + dx - w / 2, z + dz), height(x + dx + w / 2, z + dz), height(x + dx, z + dz - d / 2), height(x + dx, z + dz + d / 2)) - 0.2;
-    for (let k = 0; k * 0.28 < h; k++) for (const s of [-1, 1]) p.box(w + 0.3, 0.25, 0.22, wood, [dx, y + 0.14 + k * 0.28, dz + (s * d) / 2]), p.box(0.22, 0.25, d + 0.3, wood, [dx + (s * w) / 2, y + 0.26 + k * 0.28, dz]);
-    p.box(w - 0.1, h, d - 0.1, m.dark, [dx, y + h / 2, dz]);
-    const gable = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, w * 0.42)]);
-    p.add(new THREE.ExtrudeGeometry(gable, { depth: d, bevelEnabled: false }), wood, [dx, y + h, dz - d / 2]);
-    for (const s of [-1, 1]) p.box(w * 0.68, 0.14, d + 0.9, roof, [dx + s * w * 0.27, y + h + w * 0.2, dz], [0, 0, -s * 0.7]);
-    if (!lit) return;
-    p.box(0.8, w * 0.55 + 1.6, 0.8, new THREE.MeshStandardMaterial({ color: 0x4a4642, roughness: 1 }), [dx + w * 0.2, y + h + w * 0.2, dz - d * 0.3]);
-    const pane = new THREE.MeshBasicMaterial({ color: 0xffb050 });
-    for (const s of [-0.27, 0.27]) {
-      p.add(new THREE.PlaneGeometry(0.75, 0.95), pane, [dx + s * w, y + 1.55, dz + d / 2 + 0.13]);
-      for (const [a, b] of [[0.06, 1], [0.8, 0.06]]) p.box(a, b, 0.03, wood, [dx + s * w, y + 1.55, dz + d / 2 + 0.15]);
+// November: the oaks and maples stand bare against the sky
+function bare(scene, height, places) {
+  const random = rand(1113), limbs = [], up = V(0, 1, 0);
+  const grow = (from, way, long, thick, depth) => {
+    const to = from.clone().addScaledVector(way, long);
+    limbs.push([from, to, thick]);
+    if (depth <= 0) return;
+    for (let k = 0, n = depth > 3 ? 3 : 2 + (random() < 0.6 ? 1 : 0); k < n; k++) {
+      const out = V(random() - 0.5, random() - 0.35, random() - 0.5).normalize();
+      grow(k ? from.clone().addScaledVector(way, long * (0.55 + random() * 0.45)) : to, way.clone().multiplyScalar(k ? 0.55 : 1).addScaledVector(out, k ? 1 : 0.45).normalize(), long * (0.66 + random() * 0.16), thick * (k ? 0.48 : 0.68), depth - 1);
     }
-    p.box(0.95, 2, 0.08, roof, [dx, y + 1.05, dz + d / 2 + 0.13]);
-    const warm = new THREE.PointLight(0xffa850, 26, 26, 1.8);
-    warm.position.set(dx, y + 1.7, dz + d / 2 + 1.5);
-    g.add(warm);
   };
-  house(0, 0, 7, 6, 2.7, true), house(-13, -4, 8.5, 9, 3.6, false);
-  g.position.set(x, 0, z);
-  scene.add(g);
-  for (let i = 0; i < 26; i++) {
-    const fx = x - 22 + i * 2.1, fz = z + 7 + Math.sin(i * 0.4) * 0.6, a = height(fx, fz), b = height(fx + 2.1, z + 7 + Math.sin((i + 1) * 0.4) * 0.6), q = parts(scene);
-    q.cyl(0.07, 0.08, 1.5, wood, [fx, a + 0.45, fz], undefined, 8);
-    for (const h of [0.45, 0.85]) q.rod([fx, a + h, fz], [fx + 2.1, b + h, z + 7 + Math.sin((i + 1) * 0.4) * 0.6], 0.05, wood);
+  const shape = new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true), skin = new THREE.MeshStandardMaterial({ color: 0x241c17, roughness: 1 });
+  return places.map(([x, z, tall], n) => {
+  const foot = V(x, height(x, z) - 0.2, z);
+  limbs.length = 0;
+  grow(V(0, 0, 0), V((random() - 0.5) * 0.16, 1, (random() - 0.5) * 0.16).normalize(), tall * 0.32, tall * 0.028, 6);
+  const mesh = new THREE.InstancedMesh(shape, skin, limbs.length);
+  const seat = new THREE.Object3D(), way = V(0, 0, 0);
+  limbs.forEach(([a, b, r], i) => {
+    way.copy(b).sub(a);
+    seat.scale.set(r, way.length() * 1.04, r), seat.position.copy(a).add(b).multiplyScalar(0.5), seat.quaternion.setFromUnitVectors(up, way.normalize()), seat.updateMatrix();
+    mesh.setMatrixAt(i, seat.matrix);
+  });
+  mesh.frustumCulled = false, mesh.castShadow = true;
+  mesh.position.copy(foot);
+  scene.add(mesh);
+  return { mesh, foot, limbs: limbs.slice(), phase: n * 1.9 };
+  });
+}
+
+// hills far off, paler the farther they are, with mist lying at their feet
+function ridge(scene, far, tall, seed, crest, foot) {
+  const n = 360, at = [], tint = [], index = [], a = new THREE.Color(crest), b = new THREE.Color(foot);
+  for (let i = 0; i <= n; i++) {
+    const turn = (i / n) * Math.PI * 2, c = Math.cos(turn), d = Math.sin(turn);
+    const y = tall * (0.3 + noise(c * 4 + seed, d * 4) * 0.9 + noise(c * 17, d * 17 + seed) * 0.22) + noise(c * 140 + seed, d * 140) * tall * 0.07;
+    at.push(c * far, -6, d * far, c * far, y, d * far), tint.push(b.r, b.g, b.b, a.r, a.g, a.b);
+    if (i < n) index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
   }
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)), shape.setAttribute("color", new THREE.Float32BufferAttribute(tint, 3)), shape.setIndex(index);
+  const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  scene.add(mesh);
 }
 
 export const leonids = {
-  id: "leonids", watch: true, brisk: 2.2, runsOn: true, period: 57, exposure: 1.05,
-  shots: [{ t: 2, len: 7 }, { t: 13, len: 9 }, { t: 25, len: 12 }, { t: 38, len: 12 }],
+  id: "leonids", watch: true, brisk: 2.2, runsOn: true, period: 60, exposure: 1.05,
+  shots: [{ t: 2, len: 7 }, { t: 13, len: 9 }, { t: 27, len: 7 }, { t: 36, len: 9 }],
   text: {
-    de: { title: "Der Sternschnuppen-Sturm von 1833", story: [[0, "Nordamerika, 1833", "Kurz vor dem Morgen wird eine Familie wach. Draußen flackert es hell. Was ist da los?"], [12, "Der Himmel reißt auf", "Zehntausende Sternschnuppen in jeder Stunde, und kein Laut dabei. Manche glauben, die Welt geht unter."], [25, "Alle aus einem Punkt", "Wer genau hinsieht, merkt es: Alle kommen aus dem Sternbild Löwe, wie Schneeflocken vor einem fahrenden Auto."], [38, "Des Rätsels Lösung", "Die Erde flog durch die Staubspur eines Kometen. Jedes Korn war kaum größer als eine Erbse."], [47, "Was von der Nacht blieb", "Aus der Angst wurde Neugier. Seit damals untersuchen Forscher Sternschnuppen ganz genau."]] },
-    en: { title: "The storm of shooting stars of 1833", story: [[0, "North America, 1833", "Shortly before dawn a family wakes up. Outside there are flashes of light. What is going on?"], [12, "The sky tears open", "Tens of thousands of shooting stars every hour, and not a sound. Some believe the world is ending."], [25, "All from one point", "Look closely and you notice: they all come from the constellation Leo, like snowflakes in front of a moving car."], [38, "The answer to the riddle", "The Earth flew through the dust trail of a comet. Each grain was hardly bigger than a pea."], [47, "What remained of that night", "Fear turned into curiosity. Ever since, researchers have studied shooting stars closely."]] },
+    de: { title: "Der Sternschnuppen-Sturm von 1833", story: [[0, "Nordamerika, 13. November 1833", "Vor dem Morgen wird Clara wach. Draußen flackert Licht. Brennt die Scheune?"], [8, "Nicht die Scheune", "Es ist der Himmel. Ein Funke, zehn, hundert. Und kein einziger Laut."], [17, "Der Himmel stürzt ein", "Zehntausende in jeder Stunde. Die Mutter kauert sich hin: Ist das das Ende der Welt?"], [27, "Die Nacht wird zum Tag", "Eine Feuerkugel, heller als der Mond, taucht das ganze Land in grünes Licht."], [34, "Clara sieht es", "Schaut! Alle kommen aus demselben Punkt, aus dem Sternbild Löwe. Die Erde rast in eine Staubwolke."], [44, "Kein Stern fehlt", "Als der Morgen graut, steht jeder Stern noch an seinem Platz. Was fiel, war Staub, meist kleiner als Erbsen."], [52, "Die Spur eines Kometen", "Er heißt Tempel-Tuttle und kommt alle 33 Jahre wieder."]] },
+    en: { title: "The storm of shooting stars of 1833", story: [[0, "North America, 13 November 1833", "Before dawn Clara wakes. Light flickers outside. Is the barn on fire?"], [8, "Not the barn", "It is the sky. One spark, ten, a hundred. And not a single sound."], [17, "The sky is falling", "Tens of thousands every hour. Her mother crouches down: is this the end of the world?"], [27, "Night turns into day", "A fireball brighter than the Moon bathes the whole land in green light."], [34, "Clara sees it", "Look! They all come from the same point, in the constellation Leo. The Earth is racing into a cloud of dust."], [44, "Not one star is missing", "When dawn breaks, every star is still in its place. What fell was dust, mostly smaller than peas."], [52, "The trail of a comet", "Its name is Tempel-Tuttle, and it returns every 33 years."]] },
   },
   build(ctx) {
     const { renderer, scene, phone } = ctx, random = rand(33), noiseOf = sounds(ctx.quiet);
@@ -124,6 +163,8 @@ export const leonids = {
           // the first breath of the morning: green blue, then amber at the edge of the land
           float east = smoothstep(-0.35, 0.95, dot(normalize(d.xz + 1e-4), vec2(0.42, -0.91)));
           col += (vec3(0.030, 0.075, 0.11) * exp(-y * 4.2) + vec3(0.34, 0.13, 0.04) * exp(-y * 17.0)) * east * uDawn;
+          // a pale band of haze and airglow over the land
+          col += vec3(0.014, 0.022, 0.030) * exp(-pow((y - 0.07) / 0.055, 2.0)) + vec3(0.012, 0.016, 0.026) * exp(-y * 11.0);
           // the Milky Way as a broken band
           float band = dot(d, normalize(vec3(0.72, -0.1, 0.55)));
           float w = film5(d * 4.0) - 0.45; float milk = exp(-pow((band + w * 0.22) * 4.6, 2.0)) * (0.35 + film5(d * 9.0)) - smoothstep(0.5, 0.75, film5(d * 6.0 + 5.0)) * exp(-band * band * 70.0) * 0.7;
@@ -148,49 +189,40 @@ export const leonids = {
     }
     for (let i = 0; i < 26; i++) wood.push([(random() < 0.5 ? -1 : 1) * (20 + random() * 60), -14 + random() * 30, 6 + random() * 9]);
     firs(scene, height, wood, { colour: 0x223020 });
-    farm(scene, height, -8.5, -23);
-    // the family at the shore
-    const folk = [{ coat: 0x38302a, legs: 0x241e1a, hat: 0x1a1612, tall: 1.03, pose: "point", back: 1, seed: 21, at: [1.6, -7.6] }, { coat: 0x5a2c2c, legs: 0x4a3a34, skirt: true, long: true, tall: 0.95, pose: "hold", back: 1, seed: 22, at: [2.5, -7.2] }, { coat: 0x40506a, legs: 0x2a2624, child: true, tall: 0.62, back: 1, seed: 23, at: [2.02, -6.8] }, { coat: 0x7a6a48, legs: 0x5a4c44, hair: 0x6a4424, skirt: true, long: true, child: true, tall: 0.72, pose: "shade", seed: 24, at: [0.8, -7.0] }]
-      .map(({ at, ...o }, i) => { const g = person({ step: 0.02, ...o }); g.position.set(at[0], height(...at) - 0.02, at[1]); g.rotation.y = [0.1, -0.12, 0.05, -0.2][i]; scene.add(g); return g; });
+    const chimney = farm(scene, height, -8.5, -23);
+    const trees = bare(scene, height, [[-6.8, -12.5, 10], [8.6, -17, 11.5], [12.5, -11, 8], [-17, -19, 9], [17, -26, 10], [22, -14, 12]]);
+    ridge(scene, 520, 34, 3, 0x0d1522, 0x1b2638), ridge(scene, 780, 74, 11, 0x1a2539, 0x2c3a50);
+    const smoke = billows(scene, 18, { sun: V(0.4, 0.5, -0.8), sunColour: 0x2a3440, sky: 0x2a3444, below: 0x241c18, soft: 2.2, grain: 0.9 });
+    const kin = family(scene, height);
+    const lamp = new THREE.Group(), flame = new THREE.PointLight(0xffb060, 3.4, 7, 1.6), cage = materials().dark;
+    { const p = parts(lamp); p.add(new THREE.CylinderGeometry(0.038, 0.045, 0.11, 6), new THREE.MeshBasicMaterial({ color: 0xffc676 })); for (const e of [-0.07, 0.07]) p.add(new THREE.ConeGeometry(0.065, 0.035, 6), cage, [0, e, 0], e < 0 ? [Math.PI, 0, 0] : undefined); p.add(new THREE.TorusGeometry(0.035, 0.006, 6, 16), cage, [0, 0.12, 0]); }
+    lamp.add(flare(0.32, 0xffa850, 1), flame), scene.add(lamp);
     // frosty grass up to the shore, reeds in the shallow water
-    const meadow = grass(scene, Array.from({ length: phone ? 2600 : 4600 }, () => { const z = 1 - random() ** 0.75 * 30, x = (random() - 0.5) * (10 + (4 - z) * 1.5); return [x, height(x, z) - 0.03, z, 0.12 + random() ** 2 * 0.3]; }), { colour: 0x6a7a58, blades: 11, wide: 0.05, lean: 0.75, spread: 0.6, wind: 0.05, seed: 15 });
-    const reed = grass(scene, Array.from({ length: phone ? 260 : 460 }, () => { let x, z; do (x = -16 + random() * 70), (z = -20 - random() * 22); while (height(x, z) < -1 || height(x, z) > 0.4); return [x, height(x, z) - 0.05, z, 1 + random() * 0.8]; }), { colour: 0x55583a, blades: 10, wide: 0.03, lean: 0.4, spread: 0.2, wind: 0.08, seeds: 0.2, seed: 16 });
+    const meadow = grass(scene, Array.from({ length: phone ? 2600 : 4600 }, () => { const z = 1 - random() ** 0.75 * 30, x = (random() - 0.5) * (10 + (4 - z) * 1.5); return [x, height(x, z) - 0.03, z, 0.12 + random() ** 2 * 0.3]; }), { colour: 0x6a7a58, blades: 11, wide: 0.05, lean: 0.75, spread: 0.6, wind: 0.13, seed: 15 });
+    const reed = grass(scene, Array.from({ length: phone ? 260 : 460 }, () => { let x, z; do (x = -16 + random() * 70), (z = -20 - random() * 22); while (height(x, z) < -1 || height(x, z) > 0.4); return [x, height(x, z) - 0.05, z, 1 + random() * 0.8]; }), { colour: 0x55583a, blades: 10, wide: 0.03, lean: 0.4, spread: 0.2, wind: 0.19, seeds: 0.2, seed: 16 });
+    const wild = wildlife(scene, height, trees, phone);
     // mist that creeps over the cold lake
     const mist = billows(scene, phone ? 26 : 44, { sun: V(0.4, 0.5, -0.8), sunColour: 0x24303c, sky: 0x1c2634, below: 0x10161e, soft: 2.6, grain: 0.7 });
     mist.all.forEach((o) => Object.assign(o, { px: -46 + random() * 150, pz: -46 - random() * 66, q: random() }));
-    const radiant = V(0.1, 0.66, -0.75).normalize(), rain = meteors(scene, phone ? 1700 : 2400, radiant, phone);
-    // a few great fireballs that light up the land, with a smoking train that hangs on
-    const great = [[3.4, 4.4, 0.28], [15.2, 4.9, 0.25], [22.4, 4.2, 0.3], [30.5, 0.4, 0.2], [41, 5.1, 0.25]].map(([at, a, far]) => {
-      const ball = flare(1, 0xd8ffec, 5);
-      const train = Array.from({ length: 52 }, () => light(1, "rgba(200,255,230,0.5)", "rgba(80,220,190,0)"));
-      scene.add(ball, ...train);
-      ball.renderOrder = 4;
-      return { at, a, far, ball, train };
-    });
+    const radiant = V(0.1, 0.66, -0.75).normalize(), rain = meteors(scene, phone ? 2600 : 4000, radiant, phone);
     const side = V(0, 1, 0).cross(radiant).normalize(), up = radiant.clone().cross(side), out = V(0, 0, 0);
     const on = (a, far) => out.copy(radiant).multiplyScalar(Math.cos(far)).addScaledVector(side, Math.cos(a) * Math.sin(far)).addScaledVector(up, Math.sin(a) * Math.sin(far)).multiplyScalar(820);
+    // a few great fireballs that light up the land
+    const great = [[5.6, 4.4, 0.28], [15.2, 4.9, 0.25], [22.4, 4.2, 0.3], [27.4, 0.4, 0.16], [46, 5.1, 0.25]].map(([at, a, far], i) => {
+      const spots = Array.from({ length: 103 }, (_, k) => on(a, far + (k / 100) * 0.6).clone());
+      return { at, ball: bolide(scene, (k) => spots[Math.min(102, Math.round(k * 100))], 31 + i * 7) };
+    });
     return {
       bloom: [0.42, 0.4, 0.8],
       watch(now, cam) {
         const t = now;
         rain.uTime.value = now;
         // one, then ten, then the whole sky
-        rain.uMany.value = track(t, [[0, 0.006], [9, 0.02], [12, 0.05], [15, 0.4], [19, 1]]);
+        rain.uMany.value = track(t, [[0, 0.003], [7, 0.006], [12, 0.06], [17, 0.45], [21, 1], [42, 1], [50, 0.22], [58, 0.05]]);
         let flash = 0;
         for (const f of great) {
-          const age = t - f.at, u = age / 1.5;
-          f.ball.visible = u > 0 && u < 1;
-          const burst = Math.exp(-(((u - 0.86) / 0.07) ** 2)), power = f.ball.visible ? Math.max(0, Math.sin(Math.min(1, u) * Math.PI)) ** 0.7 * (0.72 + 0.2 * Math.sin(now * 60)) + burst * 1.3 : 0; // (it bursts at its end)
-          f.ball.position.copy(on(f.a, f.far + Math.max(0, Math.min(1, u)) * 0.6));
-          f.ball.scale.setScalar(60 + power * 190);
-          if (power > flash) (flash = power), shine.position.copy(f.ball.position).setY(Math.max(170, f.ball.position.y)).normalize().multiplyScalar(90).add(shine.target.position);
-          f.train.forEach((s, i) => {
-            const k = i / 51, own = age - k * 1.5;
-            s.visible = own > 0 && own < 9;
-            s.position.copy(on(f.a + Math.sin(k * 9 + own * 0.3) * 0.012 * own, f.far + k * 0.6));
-            s.scale.setScalar(17 + own * 7);
-            s.material.opacity = 0.24 * Math.exp(-own * 0.55) * Math.sin(Math.PI * Math.min(1, k + 0.12));
-          });
+          const power = f.ball.move(t - f.at, now);
+          if (power > flash) (flash = power), shine.position.copy(f.ball.head.position).setY(Math.max(170, f.ball.head.position.y)).normalize().multiplyScalar(90).add(shine.target.position);
         }
         shine.intensity = flash * 3.4;
         const many = rain.uMany.value;
@@ -198,16 +230,22 @@ export const leonids = {
         uSky.uGlow.value = many * 0.12 + flash * 0.35;
         const tall = cam.aspect < 1;
         // close behind the family first; then the eye rises over their heads, looks up into the storm and comes down again to the lake
-        const z = track(t, [[0, -2.4], [12, -1.2], [30, 2.4], [50, 3.6]]);
-        cam.position.set(track(t, [[0, 0.9], [30, 0.2], [50, 1.4]]) + Math.sin(now * 0.05) * 0.4, height(0.5, z) + track(t, [[0, 1.45], [14, 1.7], [30, 2.9], [50, 3.3]]), z);
-        lens(cam, tall ? 78 : 62);
-        const pitch = track(t, [[0, 0.16], [11, 0.24], [18, 0.38], [29, 0.6], [40, 0.24], [50, 0.16]]);
-        cam.rotation.set(pitch, Math.sin(now * 0.045) * 0.1 - 0.04, 0);
-        folk.forEach((g, i) => (g.rotation.z = Math.sin(now * 0.7 + i * 2) * 0.01));
+        // close on the girl; back as the others come; up into the storm; in again when she finds the point; then out over the morning
+        const z = track(t, [[0, -4.5], [8, -4.2], [15, -2.2], [25, -0.2], [31, 0.2], [37, -2.6], [43, -2.8], [52, 2.6], [60, 3.6]]);
+        cam.position.set(track(t, [[0, 0.25], [8, 0.45], [16, 1.35], [30, 1.3], [37, 0.9], [44, 1.1], [56, 1.6]]) + Math.sin(now * 0.05) * 0.15, height(0.5, z) + track(t, [[0, 1.05], [8, 1.15], [15, 1.3], [28, 1.35], [37, 0.95], [43, 1.1], [52, 2.6], [60, 3.2]]), z);
+        lens(cam, tall ? track(t, [[0, 62], [8, 64], [18, 78], [31, 84], [37, 74], [52, 78]]) : track(t, [[0, 48], [8, 50], [18, 62], [31, 68], [37, 58], [52, 62]]));
+        const pitch = track(t, [[0, 0.08], [6, 0.1], [11, 0.24], [17, 0.3], [24, 0.46], [31, 0.42], [34, 0.24], [39, 0.48], [44, 0.42], [50, 0.24], [58, 0.14]]);
+        cam.rotation.set(pitch, track(t, [[0, -0.02], [16, -0.05], [28, 0.02], [37, -0.06], [52, -0.1]]) + Math.sin(now * 0.045) * 0.03, 0);
+        for (const f of great) f.ball.place(cam); // (they hang in the sky, however one walks)
+        lamp.position.copy(kin.move(t, now)), (flame.intensity = 3.4 * (0.92 + 0.05 * Math.sin(now * 17) + 0.04 * Math.sin(now * 41)));
         meadow.uniforms.uTime.value = reed.uniforms.uTime.value = now;
-        uSky.uDawn.value = 0.7 + 0.8 * ease(t, 20, 50);
+        uSky.uDawn.value = 0.5 + 1.9 * ease(t, 36, 58);
         for (const o of mist.all) o.x = o.px + Math.sin(now * 0.05 + o.q * 9) * 7 + now * 0.12, o.z = o.pz, o.y = 0.7 + o.q * 1.2, o.size = 7 + o.q * 9, o.turn = o.q * 9 + now * 0.01, o.r = o.g = o.b = 1 + flash * 1.6, o.alpha = 0.17;
         mist.done(cam);
+        // the fire is still in: a thread of smoke leans away with the night wind
+        smoke.all.forEach((o, i) => { const u = (now * 0.07 + i / smoke.all.length) % 1; o.x = chimney.x + u * u * 4.5 + Math.sin(u * 9 + i) * 0.2 * u, o.y = chimney.y + u * 5, o.z = chimney.z, o.size = 0.22 + u * 1.3, o.turn = i + u * 2, o.r = o.g = o.b = 1 + flash, o.alpha = 0.34 * (1 - u) * Math.min(1, u * 9); });
+        smoke.done(cam);
+        wild.move(now, flash);
         noiseOf.hiss(0.05 + 0.03 * Math.sin(now * 0.6), 300);
         lake.draw(now, cam);
       },
@@ -421,8 +459,8 @@ export const omegacen = {
   id: "omegacen", watch: true, brisk: 2.2, runsOn: true, period: 59, exposure: 1,
   shots: [{ t: 2, len: 7 }, { t: 14, len: 8 }, { t: 25, len: 11 }, { t: 38, len: 12 }],
   text: {
-    de: { title: "Omega Centauri: die Nacht der tausend Sonnen", story: [[0, "Ein Abend auf einer fremden Welt", "Stell dir vor, du lebst mitten in einem Sternhaufen. Die Sonne geht unter. Du wartest auf die Dunkelheit."], [12, "Doch sie kommt nicht", "Ein Stern flammt auf. Dann hundert. Dann Tausende, viele heller als bei uns die Venus."], [24, "Zehn Millionen Nachbarn", "Im Kern liegt zwischen zwei Sternen im Schnitt nur ein Drittel Lichtjahr. Bei uns sind es vier."], [37, "Das Geheimnis des Haufens", "Er war wohl einmal das Herz einer kleinen Galaxie. Unsere Milchstraße hat sie verschluckt, nur der Kern blieb übrig."], [48, "Nie wieder dunkel", "Wer hier aufwächst, kennt keine schwarze Nacht. Den Planeten haben wir erfunden, die Sterne folgen Messdaten."]] },
-    en: { title: "Omega Centauri: the night of a thousand suns", story: [[0, "An evening on a strange world", "Imagine you live in the middle of a star cluster. The Sun goes down. You wait for the dark."], [12, "But it does not come", "One star flares up. Then a hundred. Then thousands, many of them brighter than Venus is to us."], [24, "Ten million neighbours", "In the core only a third of a light year lies between two stars on average. With us it is four."], [37, "The secret of the cluster", "It was probably once the heart of a small galaxy. Our Milky Way swallowed it, only the core was left."], [48, "Never dark again", "Whoever grows up here knows no black night. We invented the planet, the stars follow measured data."]] },
+    de: { title: "Omega Centauri: die Nacht der tausend Sonnen", story: [[0, "Diese Welt ist erfunden", "Hier wurde noch kein Planet gefunden. Gäbe es einen, könnte er dem frühen Mars ähneln: roter Fels und Seen. Die Sonne geht unter, du wartest auf die Dunkelheit."], [12, "Eine Nacht muss nicht schwarz sein", "Unsere ist es nur, weil die Sterne so weit auseinander stehen. Hier flammen Tausende auf, viele heller als bei uns die Venus."], [24, "Zehn Millionen Nachbarn", "Im Kern liegt zwischen zwei Sternen im Schnitt nur ein Drittel Lichtjahr. Bei uns sind es vier."], [37, "Das Geheimnis des Haufens", "Er war wohl einmal das Herz einer kleinen Galaxie. Unsere Milchstraße hat sie verschluckt, nur der Kern blieb übrig."], [48, "Nie wieder dunkel", "Wer hier aufwächst, würde unsere dunkle Nacht für ein Märchen halten. Die Sterne folgen Messdaten."]] },
+    en: { title: "Omega Centauri: the night of a thousand suns", story: [[0, "This world is invented", "No planet has been found here yet. If there were one, it might resemble early Mars: red rock and lakes. The Sun goes down, you wait for the dark."], [12, "A night need not be black", "Ours is only because the stars are so far apart. Here thousands flare up, many of them brighter than Venus is to us."], [24, "Ten million neighbours", "In the core only a third of a light year lies between two stars on average. With us it is four."], [37, "The secret of the cluster", "It was probably once the heart of a small galaxy. Our Milky Way swallowed it, only the core was left."], [48, "Never dark again", "Whoever grows up here would take our dark night for a fairy tale. The stars follow measured data."]] },
   },
   build(ctx) {
     const { renderer, scene, phone } = ctx, random = rand(5139);
@@ -430,7 +468,7 @@ export const omegacen = {
       const lake = ease(1 - Math.hypot((x + 4) / 70, (z + 56) / 40), 0, 0.3), d = Math.hypot(x, z), a = Math.atan2(x, -z);
       // table mountains and needles of rock on the far shore
       const mesa = ease(noise(x / 60 + 11, z / 60 + 2), 0.5, 0.6) * ease(d, 95, 170) * (26 + 30 * noise(x / 140, z / 140)) * (0.4 + 0.6 * ease(Math.abs(a), 0.12, 0.4));
-      return mesa * (1 + (noise(x / 9, z / 9) - 0.5) * 0.25) + (noise(x / 14, z / 14) - 0.5) * 1.8 * (1 - lake) + (noise(x / 3, z / 3) - 0.5) * 0.2 - lake * 3 + 0.6;
+      return mesa * 0.16 * (1 + (noise(x / 9, z / 9) - 0.5) * 0.25) + (noise(x / 14, z / 14) - 0.5) * 1.8 * (1 - lake) + (noise(x / 3, z / 3) - 0.5) * 0.2 - lake * 3 + 0.6;
     };
     const down = V(-0.25, 0, -1).normalize(), uSky = { uTime: { value: 0 }, uLow: { value: 0 }, uSun: { value: down.clone() }, uNoise: { value: filmNoise() } };
     scene.add(dome(new THREE.ShaderMaterial({
@@ -489,12 +527,16 @@ export const omegacen = {
     sky.renderOrder = -4;
     scene.add(sky);
     scene.fog = new THREE.FogExp2(0x6a3a30, 0.0022);
-    const fill = new THREE.HemisphereLight(0xffb080, 0x3a2820, 0.9), key = new THREE.DirectionalLight(0xff9448, 2.4), many = sunLight(scene, core, 0xffe2b8, 0, phone, 40) ?? scene.children.at(-1);
+    const fill = new THREE.HemisphereLight(0xffb080, 0x3a2820, 0.9), key = new THREE.DirectionalLight(0xff9448, 2.4), many = sunLight(scene, core, 0xffe2b8, 0, phone, 27);
+    (many.shadow.bias = -0.00006), (many.shadow.normalBias = 0.035); // (shadows that begin right at the foot of every stone)
     scene.add(fill, key);
-    const maps = surfaceMaps({ base: [128, 96, 78], spread: 46, stones: 900, pits: 80, cracks: 20, seed: 51 }, 110, phone ? 512 : 1024), rock = surfaceMaps({ base: [122, 92, 76], spread: 40, stones: 240, pits: 40, seed: 52 }, 1, 512);
-    scene.add(ground(height, maps, null, phone, 460));
-    scene.add(stones(height, { count: phone ? 420 : 900, near: 2, far: 40, small: 0.05, big: 0.6, color: 0x9a7460, seed: 53, sharp: true, maps: rock }));
-    scene.add(stones(height, { count: phone ? 40 : 80, near: 9, far: 60, small: 0.5, big: 2.2, color: 0x9a7460, seed: 54, sharp: true, jagged: true, maps: rock }));
+    const maps = surfaceMaps({ base: [128, 96, 78], spread: 46, stones: 900, pits: 14, seed: 51 }, 110, phone ? 512 : 1024), rock = surfaceMaps({ base: [122, 92, 76], spread: 40, stones: 240, pits: 40, seed: 52 }, 1, 512);
+    // where the lake has fallen it leaves a pale crust of salt, and the ground is dark where it is still wet
+    const crust = (x, z, y) => { const salt = ease(y, -0.22, -0.02) * (1 - ease(y, 0.06, 0.42 + 0.3 * noise(x / 3, z / 3))) * ease(noise(x / 2.2 + 7, z / 2.2), 0.25, 0.6), damp = 1 - 0.45 * (1 - ease(y, -0.25, 0.05)); return [damp + salt * 1.1, damp + salt * 1.45, damp + salt * 1.75]; };
+    scene.add(ground(height, maps, crust, phone, 460));
+    scene.add(stones(height, { count: phone ? 360 : 660, near: 2, far: 40, small: 0.05, big: 0.5, color: 0x9a7460, seed: 53, sharp: true, fine: true, maps: rock }));
+    scene.add(stones(height, { count: phone ? 40 : 80, near: 9, far: 60, small: 0.3, big: 1.1, color: 0x9a7460, seed: 54, sharp: true, maps: rock }));
+    const land = badlands(scene, height, phone, core);
     const lake = water(renderer, scene, new THREE.PlaneGeometry(220, 130).rotateX(-Math.PI / 2).translate(0, 0, -56), -0.25, { deep: 0x0a0a10, wave: 0.018, size: phone ? 512 : 1024, scale: 1.1 });
     const disc = light(120, "rgba(255,244,220,1)", "rgba(255,120,30,0)", "rgba(255,170,80,0.35)"), ball = new THREE.Mesh(new THREE.SphereGeometry(17, 40, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5, 2), fog: false }));
     disc.material.depthTest = true;
@@ -521,6 +563,10 @@ export const omegacen = {
         cam.position.set(Math.sin(now * 0.04) * 1.2, height(0, 2) + 1.8, 2 - ease(t, 0, 50) * 3);
         lens(cam, cam.aspect < 1 ? 78 : 62);
         cam.rotation.set(track(t, [[0, 0.1], [12, 0.13], [26, 0.52], [38, 0.6], [50, 0.34]]), track(t, [[0, 0.2], [14, 0.12], [28, -0.16], [50, -0.1]]), 0);
+        land.move(now);
+        const glass = land.glass;
+        (glass.uLow.value = uSky.uLow.value), (glass.uOn.value = on), glass.uSun.value.copy(uSky.uSun.value);
+        glass.uAmbient.value.copy(fill.color).multiplyScalar(fill.intensity * 0.22), glass.uKey.value.copy(key.color).multiplyScalar(key.intensity), glass.uMany.value.copy(many.color).multiplyScalar(many.intensity);
         lake.draw(now, cam);
       },
       dispose: () => lake.dispose(),

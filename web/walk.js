@@ -194,6 +194,9 @@ export function walkWorld(spec, opts = {}) {
     arm.copy(camera.position).sub(target3).applyQuaternion(swing).multiplyScalar(hand.zoom);
     camera.position.copy(target3).add(arm);
     camera.quaternion.premultiply(swing);
+    // where there is water or ground (world.floor), the eye stays above it, however far one drags
+    const low = world.floor?.(camera.position.x, camera.position.z);
+    if (low != null && camera.position.y < low) (camera.position.y = low), lookAt(target3);
   };
   // bright things shine over their edge (Sun, lights, hot ground), as through a film camera
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: phone ? 0 : 4 });
@@ -401,10 +404,10 @@ export function walkWorld(spec, opts = {}) {
   };
 
   // ---- looking (drag), walking, jumping
-  const LAND = spec.watch || calm || back3d ? 0.01 : 6.5;
+  const LAND = spec.watch || calm || back3d ? 0.01 : spec.land ?? 6.5;
   let yaw = 0, pitch = 0, drag = null, stickId = null, sx = 0, sy = 0, vy = 0, hop = 0, jumpedUntil = 0, landing = 0, arrived = false;
   let running = true, last = performance.now() / 1000, now = 0, said = "", sayEnd = 0;
-  let turned = shot?.yaw ?? 0, tilted = shot?.pitch ?? 0, lookX = 0, lookY = 0, since = 0;
+  let turned = shot?.yaw ?? 0, tilted = shot?.pitch ?? 0, lookX = 0, lookY = 0, since = 0, circling = false; // circling: a watched story whose eye flies round the thing it looks at
   // a watched world one can fly round (world.orbit): the drag goes to the world, two fingers or the wheel go nearer and farther
   // (the world may set the zoom back, and reads where on the picture one zoomed or tapped)
   const hand = { yaw: 0, pitch: 0, zoom: 1, point: null, tap: false, w: 1, h: 1 };
@@ -449,10 +452,12 @@ export function walkWorld(spec, opts = {}) {
       return;
     }
     if (drag?.id !== e.pointerId || landing < 1) return;
-    yaw += (e.clientX - drag.x) * 0.005;
-    pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag.y) * 0.005, -1.35, 1.35);
-    lookX += (e.clientX - drag.x) * 0.005;
-    lookY += (e.clientY - drag.y) * 0.005;
+    // a finger takes hold of the picture and pulls it; with the mouse one looks to where it moves (what one flies or turns round is taken hold of by both)
+    const way = e.pointerType === "mouse" && !world.orbit && !circling && !back3d ? -0.005 : 0.005;
+    yaw += (e.clientX - drag.x) * way;
+    pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag.y) * way, -1.35, 1.35);
+    lookX += (e.clientX - drag.x) * way;
+    lookY += (e.clientY - drag.y) * way;
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
@@ -512,6 +517,7 @@ export function walkWorld(spec, opts = {}) {
   // stands for a few seconds in the line at the top instead, so that it is not lost
   const tale = back3d ? null : story(String(spec.id).replace(/^world-/, ""), spec.voice ?? "en");
   let waiting = false, told = false, closing = 0, pace = 1, held = 0, on = 0; // on: how long the picture of a story has run on past its clock
+  let again = 0; // when a story that begins anew (spec.again, seconds after its last word) does so
   const introduce = () => {
     waiting = true;
     stopReading();
@@ -534,9 +540,11 @@ export function walkWorld(spec, opts = {}) {
     closing = 0;
     card.hidden = true;
     if (spec.watch) waiting = false;
+    if (spec.again) again = performance.now() / 1000 + spec.again;
   };
 
-  const [P0, P1, P2] = spec.path;
+  const own = typeof spec.path === "function";
+  const [P0, P1, P2] = own ? [null, null, spec.path(1)] : spec.path;
   const look = new THREE.Vector3(), at = P2.clone();
   const say = (title, text) => {
     // (a story one only watches is told once: afterwards the picture goes on without words)
@@ -571,6 +579,7 @@ export function walkWorld(spec, opts = {}) {
       landing = Math.min(1, landing + dt / LAND);
     }
     if (closing) closed();
+    if (again && t > again) (again = now = on = held = since = lookX = lookY = yaw = pitch = 0), (told = false), (said = ""), (words = null), (pace = 1);
     // while the closing words are read, a picture that can run on does not stand still
     if (closing && spec.runsOn) on += dt;
     if (tale && !told && spec.watch && !waiting && now > spec.period - 0.4) close_();
@@ -605,11 +614,15 @@ export function walkWorld(spec, opts = {}) {
       else {
         aimed = false;
         world.watch(time, camera, rig);
-        if (aimed && !back3d) flyRound();
+        circling = aimed && !back3d && !world.seated?.();
+        if (circling) flyRound();
         else {
           if (foot && !world.hint && !foot.dataset.look) (foot.textContent = LOOK[spec.voice ?? "en"] ?? LOOK.en), (foot.dataset.look = "1");
+          // (from a seat: all the way round, but not down through one's own knees)
+          if (world.seated?.()) pitch = THREE.MathUtils.clamp(pitch, -0.6, 0.85);
           camera.rotation.y += yaw;
           camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x + pitch, -1.5, 1.5);
+          world.turned?.(camera, yaw, pitch);
         }
       }
       // pictures that are reckoned from the place of the eye itself: only now does it stand where the hand has turned it
@@ -619,9 +632,14 @@ export function walkWorld(spec, opts = {}) {
       if (!waiting) say(line[1], line[2]);
     } else if (landing < 1) {
       const u = 1 - Math.pow(1 - landing, 2.2), v = 1 - u;
-      rig.position.set(0, 0, 0).addScaledVector(P0, v * v).addScaledVector(P1, 2 * v * u).addScaledVector(P2, u * u);
-      camera.position.set(0, EYE + (world.ground?.(rig.position.x, rig.position.z) ?? 0) * u, 0);
-      look.copy(spec.look[0]).lerp(spec.look[1], THREE.MathUtils.smoothstep(u, 0.55, 1));
+      const g = landing * landing * (3 - 2 * landing); // (an own way starts and ends softly)
+      if (own) rig.position.copy(spec.path(g));
+      else rig.position.set(0, 0, 0).addScaledVector(P0, v * v).addScaledVector(P1, 2 * v * u).addScaledVector(P2, u * u);
+      camera.position.set(0, EYE + (world.ground?.(rig.position.x, rig.position.z) ?? 0) * (own ? g ** 3 : u), 0);
+      if (own) look.copy(spec.aim(g));
+      else look.copy(spec.look[0]).lerp(spec.look[1], THREE.MathUtils.smoothstep(u, 0.55, 1));
+      // the name boards stay away until one has arrived: one would fly through them
+      for (const mark of world.marks ?? []) for (const part of mark.parts ?? []) part.visible = false;
       camera.lookAt(look);
       yaw = camera.rotation.y;
       pitch = camera.rotation.x;

@@ -2,86 +2,159 @@
 // snow heaps along the kerb and the striped chimneys of the works at the far end. Everything stands on the ground it is given.
 import * as THREE from "three";
 import { V, rand, noise, crease } from "./kit.js";
+import { person } from "./people.js";
 
 const std = (color, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-// one wall, drawn for its own size, so that nothing is repeated: panel seams, windows, soot below the sills
-function wall(colour, cols, floors, seed) {
-  const c = document.createElement("canvas"), cw = 72, fh = 80;
-  c.width = cols * cw * 2, c.height = floors * fh * 2;
-  const g = c.getContext("2d"), random = rand(seed), width = cols * cw, height = floors * fh;
-  g.scale(2, 2);
-  g.fillStyle = colour;
-  g.fillRect(0, 0, width, height);
-  // fine grain of the plaster, frost low down, rain streaks from the roof
-  for (let i = 0; i < cols * floors * 420; i++) {
-    g.fillStyle = `rgba(${random() < 0.5 ? "0,0,0" : "255,255,255"},${random() * 0.12})`;
-    g.fillRect(random() * width, random() * height, 0.5 + random(), 0.5 + random());
-  }
-  for (let i = 0; i < cols * 7; i++) {
-    const x = random() * width, long = 20 + random() * height * 0.4, streak = g.createLinearGradient(0, 0, 0, long);
-    streak.addColorStop(0, "rgba(50,40,36,0.2)");
-    streak.addColorStop(1, "rgba(50,40,36,0)");
-    g.fillStyle = streak;
-    g.fillRect(x, 0, 1 + random() * 2.5, long);
-  }
-  for (let i = 0; i < cols * floors * 60; i++) {
-    g.fillStyle = `rgba(${random() < 0.5 ? "0,0,0" : "255,255,255"},${random() * 0.07})`;
-    g.fillRect(random() * width, random() * height, 2 + random() * 9, 2 + random() * 6);
-  }
+// one wall of a panel block, drawn for its own size so that nothing is repeated: a colour picture, a relief (joints and window
+// niches lie deep, sills stand out) and a gloss picture (glass mirrors the sky, concrete does not). Far off, the colour picture is
+// enough and half as fine.
+function wall(colour, cols, floors, seed, far = false) {
+  const random = rand(seed), cw = 72, fh = 80, width = cols * cw, height = floors * fh;
+  const sheet = (scale) => {
+    const c = document.createElement("canvas");
+    c.width = width * scale, c.height = height * scale;
+    const g = c.getContext("2d", { willReadFrequently: scale === 1 });
+    g.scale(scale, scale);
+    return [c, g];
+  };
+  const [c, g] = sheet(far ? 1 : 1.75), [deep, h] = sheet(far ? 0.25 : 0.75), [gloss, r] = sheet(far ? 0.25 : 0.75);
+  const both = (x, y, w, t, tone, surface) => {
+    h.fillStyle = `rgb(${tone},${tone},${tone})`, h.fillRect(x, y, w, t);
+    if (surface) r.fillStyle = surface, r.fillRect(x, y, w, t);
+  };
+  const fill = (style, x, y, w, t) => ((g.fillStyle = style), g.fillRect(x, y, w, t));
+  const blot = (x, y, wide, tone, alpha) => {
+    const soft = g.createRadialGradient(x, y, 0, x, y, wide);
+    soft.addColorStop(0, `rgba(${tone},${alpha})`);
+    soft.addColorStop(1, `rgba(${tone},0)`);
+    fill(soft, x - wide, y - wide, wide * 2, wide * 2);
+  };
+  const rough = "rgb(0,225,0)", pane = "rgb(0,96,90)", icy = "rgb(0,200,20)";
+  fill(colour, 0, 0, width, height);
+  both(0, 0, width, height, 128, rough);
+  // each slab left the works with its own shade
   for (let y = 0; y < floors; y++)
     for (let x = 0; x < cols; x++) {
-      const px = x * cw + 15, py = y * fh + 18, lit = random() < 0.14;
-      g.fillStyle = `rgba(${random() < 0.5 ? "30,20,20" : "255,250,240"},${random() * 0.16})`;
-      g.fillRect(x * cw, y * fh, cw, fh);
-      g.strokeStyle = "rgba(34,26,26,0.62)";
-      g.lineWidth = 2.4;
-      g.strokeRect(x * cw, y * fh, cw, fh);
-      g.strokeStyle = "rgba(255,246,232,0.35)";
-      g.lineWidth = 1;
-      g.strokeRect(x * cw + 2, y * fh + 2, cw - 4, fh - 4);
-      // here and there a patched panel, or an air conditioner under the window
-      if (random() < 0.09) {
-        g.fillStyle = "rgba(235,228,214,0.45)";
-        g.fillRect(x * cw + 3, y * fh + 3, cw - 6, 14 + random() * 40);
-      }
-      g.fillStyle = "#e4e2e0";
-      g.fillRect(px - 4, py - 4, 50, 52);
-      const glass = g.createLinearGradient(px, py, px + 42, py + 44);
-      glass.addColorStop(0, lit ? "#ffe2a0" : "#6c86ac");
-      glass.addColorStop(1, lit ? "#d89040" : "#1c2438");
-      g.fillStyle = glass;
-      g.fillRect(px, py, 42, 44);
-      if (random() < 0.5) {
-        g.fillStyle = ["#c8b090", "#a05850", "#d8d4c8", "#708870"][Math.floor(random() * 4)] + "b0";
-        g.fillRect(px + (random() < 0.5 ? 0 : 28), py, 14, 44);
-      }
-      g.fillStyle = "rgba(255,226,205,0.16)";
-      g.beginPath(), g.moveTo(px + random() * 20, py), g.lineTo(px + 26 + random() * 16, py), g.lineTo(px + 8, py + 44), g.lineTo(px, py + 44), g.fill();
-      g.fillStyle = "rgba(8,10,20,0.55)";
-      g.fillRect(px, py, 42, 4);
-      g.fillRect(px, py, 3, 44);
-      g.fillStyle = "#e4e2e0";
-      g.fillRect(px + 20, py, 3, 44);
-      g.fillRect(px, py + 14, 42, 3);
-      if (cols > 1 && random() < 0.12) {
-        g.fillStyle = "#b8b8bc";
-        g.fillRect(px + 8, py + 56, 22, 12);
-        g.fillStyle = "#4a4c54";
-        g.beginPath(), g.arc(px + 19, py + 62, 4.5, 0, 6.3), g.fill();
-      }
-      g.fillStyle = "#f4f6fc";
-      g.fillRect(px - 6, py + 48, 54, 5);
-      const soot = g.createLinearGradient(0, py + 53, 0, py + 72);
-      soot.addColorStop(0, "rgba(40,30,30,0.3)");
-      soot.addColorStop(1, "rgba(40,30,30,0)");
-      g.fillStyle = soot;
-      g.fillRect(px - 2, py + 53, 46, 19);
+      const odd = random();
+      fill(odd < 0.12 ? "rgba(232,226,214,0.34)" : `rgba(${random() < 0.55 ? "48,38,34" : "255,248,236"},${random() * 0.17})`, x * cw, y * fh, cw, fh);
     }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.86 });
+  // pebbles set in the face of the concrete
+  for (let i = 0; i < cols * floors * (far ? 60 : 420); i++) {
+    const x = random() * width, y = random() * height, s = 0.4 + random() * 0.9, dark = random() < 0.55;
+    fill(dark ? `rgba(40,32,30,${0.08 + random() * 0.22})` : `rgba(255,250,240,${0.06 + random() * 0.2})`, x, y, s, s);
+    if (i % 4 === 0 && !far) both(x, y, s, s, dark ? 112 : 146);
+  }
+  // years of weather: wide soft patches, dirt washed down from the roof, rust from old fittings
+  for (let i = 0; i < cols * floors * 2; i++) blot(random() * width, random() * height, 14 + random() * 46, random() < 0.6 ? "56,44,36" : "240,236,228", 0.05 + random() * 0.13);
+  for (let i = 0; i < cols * 11; i++) {
+    const x = random() * width, long = 16 + random() ** 2 * height * 0.55, y = random() < 0.6 ? 0 : random() * height, streak = g.createLinearGradient(0, y, 0, y + long);
+    streak.addColorStop(0, `rgba(${random() < 0.12 ? "140,72,30" : "46,38,34"},${0.14 + random() * 0.2})`);
+    streak.addColorStop(1, "rgba(46,38,34,0)");
+    fill(streak, x, y, 0.7 + random() * 2.6, long);
+  }
+  // the joints between the slabs: deep, filled with sealing, here and there smeared over with black pitch
+  const joint = (x, y, w, t) => {
+    const flat = w > t, patched = random() < 0.2;
+    fill("rgba(30,24,24,0.7)", x - (flat ? 0 : 1.2), y - (flat ? 1.2 : 0), flat ? w : 2.4, flat ? 2.4 : t);
+    fill("rgba(255,248,236,0.3)", x + (flat ? 0 : 1.4), y + (flat ? 1.4 : 0), flat ? w : 1, flat ? 1 : t);
+    both(x - (flat ? 0 : 1.5), y - (flat ? 1.5 : 0), flat ? w : 3, flat ? 3 : t, 58);
+    if (patched) {
+      const from = random() * 0.5, long = 0.2 + random() * 0.5;
+      fill("rgba(22,18,20,0.6)", flat ? x + w * from : x - 2.4, flat ? y - 2.4 : y + t * from, flat ? w * long : 4.8, flat ? 4.8 : t * long);
+    }
+  };
+  for (let y = 0; y < floors; y++)
+    for (let x = 0; x < cols; x++) joint(x * cw, y * fh, cw, 0), joint(x * cw, y * fh, 0, fh);
+  for (let y = 0; y < floors; y++)
+    for (let x = 0; x < cols; x++) {
+      const px = x * cw + 15, py = y * fh + 18, lit = random() < 0.16, old = random() < 0.4;
+      // the niche: the window sits deep in the slab, its upper and left side in shade
+      fill("rgba(36,28,28,0.62)", px - 6, py - 7, 54, 55);
+      fill("rgba(255,246,232,0.5)", px + 46, py - 4, 3, 52);
+      both(px - 6, py - 7, 54, 55, 62, rough);
+      const frame = old ? ["#8c6a4c", "#a8947c", "#6c7c78"][Math.floor(random() * 3)] : "#e8e6e2";
+      fill(frame, px - 3, py - 3, 48, 50);
+      both(px - 3, py - 3, 48, 50, 92, rough);
+      // the glass: the sky above, the dark of the room below
+      const glass = g.createLinearGradient(px, py, px + 10, py + 44);
+      glass.addColorStop(0, lit ? "#ffdc98" : "#8aa4c4");
+      glass.addColorStop(0.55, lit ? "#f0ac58" : "#3a4660");
+      glass.addColorStop(1, lit ? "#a86430" : "#141a28");
+      fill(glass, px, py, 42, 44);
+      both(px, py, 42, 44, 74, pane);
+      // what hangs behind it: heavy curtains in folds, or a thin white one, a plant on the sill
+      const hung = random();
+      if (hung < 0.45) {
+        const cloth = ["200,176,144", "150,74,64", "214,208,196", "96,122,100", "112,96,140"][Math.floor(random() * 5)];
+        for (const side of random() < 0.5 ? [0, 1] : [random() < 0.5 ? 0 : 1]) {
+          const wide = 9 + random() * 9;
+          for (let k = 0; k < wide; k += 3) fill(`rgba(${cloth},${0.55 + (k % 6 ? 0.25 : 0)})`, side ? px + 42 - k - 3 : px + k, py, 3, 44 - random() * 3);
+        }
+      } else if (hung < 0.72) {
+        for (let k = 0; k < 42; k += 3) fill(`rgba(236,234,228,${0.2 + random() * 0.26})`, px + k, py, 3, 28 + random() * 14);
+      }
+      if (random() < 0.2) {
+        fill("rgba(110,64,44,0.9)", px + 6 + random() * 24, py + 36, 8, 8);
+        for (let k = 0; k < 14; k++) blot(px + 8 + random() * 26, py + 30 + random() * 8, 3.5, "40,70,40", 0.8);
+      }
+      // the mirrored sky lies as a slant band on the pane
+      g.fillStyle = `rgba(226,236,255,${0.08 + random() * 0.14})`;
+      const lean = random() * 18;
+      g.beginPath(), g.moveTo(px + lean, py), g.lineTo(px + lean + 14 + random() * 10, py), g.lineTo(px + lean * 0.3 + 8, py + 44), g.lineTo(px + lean * 0.3, py + 44), g.fill();
+      fill("rgba(8,10,20,0.6)", px, py, 42, 4.5);
+      fill("rgba(8,10,20,0.45)", px, py, 3, 44);
+      // the bars: three ways of dividing a window
+      const bars = Math.floor(random() * 3);
+      const bar = (bx, by, w, t) => (fill(frame, bx, by, w, t), fill("rgba(20,16,20,0.35)", bx + (w < t ? w : 0), by + (w < t ? 0 : t), w < t ? 0.8 : w, w < t ? t : 0.8), both(bx, by, w, t, 104, rough));
+      if (bars === 0) bar(px + 20, py, 3, 44), bar(px, py + 14, 42, 2.6);
+      else if (bars === 1) bar(px + 13, py, 2.6, 44), bar(px + 27, py, 2.6, 44);
+      else bar(px + 26, py, 3, 44), bar(px + 26, py + 16, 16, 2.4);
+      // frost in the lower corners
+      for (const corner of [px + 2, px + 40]) if (random() < 0.6) blot(corner, py + 43, 6 + random() * 8, "236,244,255", 0.55);
+      // the sill of metal with snow on it, its shadow and the soot the melt water leaves
+      fill("#a8a49e", px - 6, py + 47, 54, 4);
+      fill("#f2f5fc", px - 5, py + 45 - random(), 52, 3.4);
+      fill("rgba(30,22,24,0.55)", px - 5, py + 51, 52, 3);
+      both(px - 6, py + 45, 54, 6, 222, icy);
+      for (let k = 0; k < 5; k++) {
+        const sx = px - 4 + random() * 46, long = 8 + random() * 22, soot = g.createLinearGradient(0, py + 53, 0, py + 53 + long);
+        soot.addColorStop(0, `rgba(40,30,28,${0.2 + random() * 0.24})`);
+        soot.addColorStop(1, "rgba(40,30,28,0)");
+        fill(soot, sx, py + 53, 1.5 + random() * 4, long);
+      }
+      // an air conditioner under the window, or a panel patched with fresh mortar
+      if (cols > 1 && random() < 0.11) {
+        fill("rgba(24,18,20,0.45)", px + 10, py + 66, 24, 4);
+        fill("#c4c4c8", px + 8, py + 55, 24, 13);
+        fill("#585a62", px + 11, py + 57, 10, 9);
+        both(px + 8, py + 55, 24, 13, 214, "rgb(0,120,60)");
+      } else if (cols > 1 && random() < 0.08) fill("rgba(206,196,180,0.55)", px - 8 + random() * 8, py + 55, 18 + random() * 30, 8 + random() * 14);
+    }
+  // frost and road dirt low down, the shade of the roof edge on top
+  const low = g.createLinearGradient(0, height - fh, 0, height);
+  low.addColorStop(0, "rgba(96,84,72,0)");
+  low.addColorStop(1, "rgba(96,84,72,0.4)");
+  fill(low, 0, height - fh, width, fh);
+  fill("rgba(24,18,22,0.4)", 0, 0, width, 5);
+  const picture = (canvas, srgb) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  if (far) return new THREE.MeshStandardMaterial({ map: picture(c, true), roughness: 0.86 });
+  // the relief as a normal picture, reckoned from the heights
+  const from = h.getImageData(0, 0, deep.width, deep.height), to = h.createImageData(deep.width, deep.height), W = deep.width, H = deep.height;
+  const at = (x, y) => from.data[(Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))) * 4];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) / 70, dy = (at(x, y + 1) - at(x, y - 1)) / 70, long = Math.hypot(dx, dy, 1), i = (y * W + x) * 4;
+      to.data[i] = 128 - (dx / long) * 127, to.data[i + 1] = 128 + (dy / long) * 127, to.data[i + 2] = 128 + 127 / long, to.data[i + 3] = 255;
+    }
+  h.putImageData(to, 0, 0);
+  const surface = picture(gloss);
+  return new THREE.MeshStandardMaterial({ map: picture(c, true), normalMap: picture(deep), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: 0.55 }); // (the sky in the glass, without the Sun shining out of a wall that faces away)
 }
 
 function add(group, geometry, material, x, y, z) {
@@ -93,6 +166,37 @@ function add(group, geometry, material, x, y, z) {
 }
 const box = (group, w, h, d, material, x, y, z) => add(group, new THREE.BoxGeometry(w, h, d), material, x, y, z);
 
+// all the parts of one thing that share a paint become one piece: a street of thousands of parts is then drawn in one go each
+export function fuse(group) {
+  group.updateMatrixWorld(true);
+  const back = group.matrixWorld.clone().invert(), lots = new Map(), old = [];
+  group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    old.push(o);
+    const whole = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    whole.applyMatrix4(back.clone().multiply(o.matrixWorld));
+    const many = Array.isArray(o.material), count = whole.attributes.position.count;
+    for (const { start, count: long, materialIndex } of many ? o.geometry.groups : [{ start: 0, count, materialIndex: 0 }]) {
+      const material = many ? o.material[materialIndex] : o.material;
+      if (!lots.has(material)) lots.set(material, { position: [], normal: [], uv: [] });
+      const lot = lots.get(material);
+      for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2]]) {
+        const from = whole.attributes[name];
+        for (let i = start * size; i < (start + long) * size; i++) lot[name].push(from ? from.array[i] : 0);
+      }
+    }
+  });
+  for (const o of old) o.removeFromParent();
+  for (const [material, lot] of lots) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(lot.position, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(lot.normal, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(lot.uv, 2));
+    add(group, geometry, material, 0, 0, 0);
+  }
+  return group;
+}
+
 // blocks of flats on both sides; gives back where the windows of the near ones are
 export function blocks(scene, height, random) {
   const colours = ["#c4a894", "#aaa6ac", "#c8b488", "#9cacb0", "#b89088"], cache = new Map();
@@ -102,14 +206,14 @@ export function blocks(scene, height, random) {
     return cache.get(key);
   };
   const snow = std(0xeef2fa, 0.95), trim = std(0x6c6660, 0.9), rail = std(0x8890a0, 0.6, 0.4), dark = std(0x30261e, 0.8), metal = std(0x404450, 0.5, 0.7);
-  const near = [], trimmings = { stone: [], snow: [], ice: [] }, seat = new THREE.Object3D();
+  const near = [], trimmings = { stone: [], snow: [], ice: [] }, seat = new THREE.Object3D(), houses = new THREE.Group();
   const put = (list, x, y, z, sx, sy, sz) => {
     seat.position.set(x, y, z);
     seat.scale.set(sx, sy, sz);
     seat.updateMatrix();
     list.push(seat.matrix.clone());
   };
-  for (let i = 0; i < 10; i++)
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, -1, -2, -3, -4, -5]) // (the last five stand behind one's back)
     for (const side of [-1, 1]) {
       const floors = [5, 5, 7, 9][Math.floor(random() * 4)], tall = floors * 2.2 + 0.8, z = -12 - i * 15, x = side * (15.5 + random() * 4);
       const colour = colours[Math.floor(random() * colours.length)], foot = height(x, z) - 0.4, variant = i % 2;
@@ -158,9 +262,10 @@ export function blocks(scene, height, random) {
         const long = 0.08 + random() ** 3 * 0.55;
         put(trimmings.ice, x - side * 4.72, foot + tall - long / 2, z - 6.4 + random() * 12.8, 0.035, long, 0.035);
       }
-      scene.add(g);
-      if (i < 4) near.push({ x: x - side * 4.6, z, tall, foot, floors, side });
+      houses.add(g);
+      if (i >= -2 && i < 4) near.push({ x: x - side * 4.6, z, tall, foot, floors, side });
     }
+  scene.add(fuse(houses));
   const cube = new THREE.BoxGeometry(1, 1, 1), spike = new THREE.ConeGeometry(1, 1, 7).rotateX(Math.PI);
   for (const [list, shape, material] of [[trimmings.stone, cube, std(0xc9c4bc, 0.85)], [trimmings.snow, cube, snow], [trimmings.ice, spike, std(0xd8ecff, 0.12, 0.25)]]) {
     const mesh = new THREE.InstancedMesh(shape, material, list.length);
@@ -234,16 +339,17 @@ export function cars(scene, height, random, phone) {
   lamp.emissive.set(0xdce8ff), tail.emissive.set(0x901004);
   lamp.emissiveIntensity = 1.6;
   const paints = [0x7c0d14, 0x122c5e, 0xc4cad2, 0x101318, 0x8a8f96, 0x0e4a48].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.26, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8 }));
-  // two stand in front, far enough to be seen whole on a narrow phone: [side, how far out, how far off, paint]
-  const places = [[-1, 3.15, -11, 0], [1, 3.4, -14, 1]];
+  // parked along both kerbs, one waiting in its lane; the first ones far enough to be seen whole on a narrow phone:
+  // [side, how far out, how far off, paint]
+  const places = [[-1, 5.4, -16, 0], [1, 5.4, -20.5, 1], [1, 2.5, -36, 2], [-1, 5.4, 9, 3], [1, 5.4, 15, 4], [1, 2.5, 24, 5], [-1, 5.5, 27, 2], [1, 5.6, 36, 0]];
   for (let i = 0; i < 9; i++)
-    for (const side of [-1, 1]) if (!(random() < 0.3 && i > 0)) places.push([side, 5.6, -5 - i * 10 - random() * 4 - (i === 0 ? 8 : 0)]);
+    for (const side of [-1, 1]) if (random() >= 0.3 && i > 1) places.push([side, 5.6, -5 - i * 10 - random() * 4]);
   for (const [side, out_, z, own] of places) {
       const x = side * out_, g = new THREE.Group();
       g.position.set(x, height(x, z) - 0.04, z);
       g.userData.car = true;
-      // parked along the kerb, the two in front at a slight angle so that one sees their flank and their lamps
-      g.rotation.y = -Math.PI / 2 + (own !== undefined ? side * 0.42 : (random() < 0.3 ? Math.PI : 0) + (random() - 0.5) * 0.1);
+      // straight along the road, each the way the traffic of its side runs (on the right in Russia)
+      g.rotation.y = side * (Math.PI / 2) + (random() - 0.5) * 0.05;
       const paint = paints[own ?? Math.floor(random() * paints.length)];
       add(g, body, paint, 0, 0, 0);
       add(g, cabin, glass, 0, 0, 0);
@@ -274,7 +380,7 @@ export function cars(scene, height, random, phone) {
       box(g, 0.1, 0.08, 1.5, tail, -2.2, 0.9, 0);
       for (const wx of [-2.24, 2.28]) box(g, 0.02, 0.11, 0.46, silver, wx, wx < 0 ? 0.68 : 0.46, 0);
       for (const wz of [-0.55, 0.55]) add(g, cap, dark, -2.19, 0.46, wz);
-      scene.add(g);
+      scene.add(fuse(g));
     }
   road(scene, height);
 }
@@ -296,7 +402,7 @@ function road(scene, height) {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const plane = new THREE.PlaneGeometry(11, 170, 20, 340).rotateX(-Math.PI / 2).translate(0, 0, -70);
+  const plane = new THREE.PlaneGeometry(11, 240, 20, 480).rotateX(-Math.PI / 2).translate(0, 0, -35);
   const p = plane.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)) + 0.025);
   plane.computeVertexNormals();
@@ -331,8 +437,8 @@ export function birches(scene, height, random, phone) {
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  const trees = [];
-  for (let i = 0; i < (phone ? 8 : 10); i++)
+  const trees = [], rows = Array.from({ length: phone ? 8 : 10 }, (_, i) => i).concat([-1, -2, -3, -4]);
+  for (const i of rows)
     for (const side of [-1, 1]) {
       const x = side * (8.8 + random() * 0.8), z = -11 - i * 13 - random() * 4;
       const tree = add(scene, geometry, material, x, height(x, z) - 0.1, z);
@@ -354,9 +460,9 @@ export function heaps(scene, height, random, phone) {
   }
   crease(lump);
   for (const side of [-1, 1]) {
-    const bank = new THREE.PlaneGeometry(1, 1, 24, phone ? 500 : 900), at = bank.attributes.position;
+    const bank = new THREE.PlaneGeometry(1, 1, 24, phone ? 710 : 1290), at = bank.attributes.position;
     for (let i = 0; i < at.count; i++) {
-      const u = at.getX(i) + 0.5, z = 8 - (at.getY(i) + 0.5) * 150, x = side * (6.5 + u * 2.3);
+      const u = at.getX(i) + 0.5, z = 73 - (at.getY(i) + 0.5) * 215, x = side * (6.5 + u * 2.3);
       const swell = Math.sin(u * Math.PI) ** 0.8 * (0.3 + noise(z / 2.6, side * 5) * 0.55 + noise(z / 0.7, u * 4) * 0.14);
       at.setXYZ(i, x, height(x, z) - 0.03 + swell * (1 + (noise(u * 9 + side, z / 0.35) - 0.5) * 0.3), z);
     }
@@ -365,9 +471,9 @@ export function heaps(scene, height, random, phone) {
     snowBank.receiveShadow = snowBank.castShadow = true;
     scene.add(snowBank);
   }
-  const count = phone ? 130 : 220, mesh = new THREE.InstancedMesh(lump, std(0xdfe4f0, 0.95), count), o = new THREE.Object3D();
+  const count = phone ? 180 : 310, mesh = new THREE.InstancedMesh(lump, std(0xdfe4f0, 0.95), count), o = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
-    const side = i % 2 ? 1 : -1, x = side * (7.1 + random() * 0.9), z = 2 - random() * 130, size = 0.3 + random() * 0.55;
+    const side = i % 2 ? 1 : -1, x = side * (7.1 + random() * 0.9), z = 55 - random() * 183, size = 0.3 + random() * 0.55;
     o.position.set(x, height(x, z) - size * 0.12, z);
     o.scale.set(size, size * 0.55, size * (1 + random()));
     o.rotation.y = random() * 6.3;
@@ -378,28 +484,24 @@ export function heaps(scene, height, random, phone) {
   scene.add(mesh);
 }
 
-export function people(scene, height, random) {
-  const coats = [0x7c2c28, 0x28385c, 0x3c3c34, 0x6c4c28, 0x1c1c22].map((c) => std(c, 0.92));
-  const face = std(0xc89878, 0.8), fur = std(0x3a2c22, 1), boot = std(0x161418, 0.85);
-  const coat = new THREE.LatheGeometry([[0.02, 0.62], [0.3, 0.64], [0.23, 1.05], [0.27, 1.4], [0.2, 1.52], [0.07, 1.57]].map(([r, y]) => new THREE.Vector2(r, y)), 16);
-  const leg = new THREE.CapsuleGeometry(0.09, 0.55, 3, 8), arm = new THREE.CapsuleGeometry(0.065, 0.55, 3, 8), head = new THREE.SphereGeometry(0.14, 14, 12);
-  const hat = new THREE.SphereGeometry(0.165, 14, 8, 0, 6.2832, 0, 1.75);
-  const foot = new THREE.SphereGeometry(0.11, 12, 8), shoulder = new THREE.SphereGeometry(0.11, 12, 10), hand = new THREE.SphereGeometry(0.07, 10, 8), scarf = new THREE.TorusGeometry(0.1, 0.055, 8, 18);
-  const scarves = [0xb83830, 0xd8b048, 0x3c7890, 0xd8d4cc].map((c) => std(c, 0.95));
-  return [[-1.2, -16.5], [-0.5, -16.9], [1.4, -19], [-7.9, -19], [2.4, -27], [8, -33]].map(([x, z]) => {
-    const g = new THREE.Group(), cloth = coats[Math.floor(random() * coats.length)];
-    for (const sx of [-0.12, 0.12]) add(g, leg, boot, sx, 0.37, 0);
-    for (const sx of [-0.12, 0.12]) add(g, foot, boot, sx, 0.07, 0.05).scale.set(1, 0.7, 1.7);
-    for (const sx of [-0.22, 0.22]) add(g, shoulder, cloth, sx, 1.4, 0).scale.set(1.15, 0.8, 1);
-    for (const sx of [-0.37, 0.37]) add(g, hand, boot, sx, 0.72, 0);
-    add(g, scarf, scarves[Math.floor(random() * scarves.length)], 0, 1.54, 0).rotation.x = Math.PI / 2;
-    add(g, coat, cloth, 0, 0, 0);
-    for (const sx of [-0.31, 0.31]) add(g, arm, cloth, sx, 1.1, 0).rotation.z = sx * 0.35;
-    add(g, head, face, 0, 1.69, 0);
-    add(g, hat, fur, 0, 1.74, 0);
+// people in the winter morning; each in three postures (going about, looking up at the trail, ducking when the blast comes)
+export function people(scene, height, random, phone) {
+  const coats = [0x8c2e28, 0x2c4068, 0x3e4434, 0x6e4a2a, 0x202228, 0x585c66], scarves = [0xb83830, 0xd8b048, 0x3c7890, 0xd8d4cc], caps = [0x4a3626, 0x2a211c, 0x7a6248, 0x9c3c34, 0x35506c];
+  // [x, z, which way the face is turned, size, going about, looking up]: two talking beside the first car, one by the second, a child at a grown-up's hand, others further off
+  return [
+    [-3.5, -8.6, Math.PI / 2 + 0.25, 1, "stand", "point"], [-2.65, -8.9, -Math.PI / 2 - 0.2, 0.95, "hold", "camera"], [3.3, -11.5, Math.PI - 0.5, 1.02, "stand", "shade"], [-4.2, -18, Math.PI + 0.2, 0.98, "stand", "stand"],
+    [-3.65, -18.1, Math.PI - 0.1, 0.68, "stand", "point"], [3.7, -29, Math.PI + 0.4, 1.02, "hold", "camera"], [-7.9, -31, Math.PI - 0.6, 1, "stand", "shade"], [8.1, -26, Math.PI + 0.5, 0.96, "stand", "stand"],
+  ].map(([x, z, face, size, calm, up], i) => {
+    const g = new THREE.Group(), child = size < 0.8, fur = !child && i % 2 === 0, woman = i % 3 === 1;
+    const clothes = { coat: coats[(i * 5 + 1) % coats.length], legs: 0x26242a, skin: 0xc08a6c, tall: size, child, seed: i + 3, step: phone ? 0.033 : 0.027, winter: { fur, cap: caps[(i * 2 + 3) % caps.length], scarf: scarves[i % scarves.length], mitten: 0x1c1814, hem: woman ? 0.42 : 0.62 } };
+    g.userData.postures = [calm, up, "duck"].map((pose, k) => {
+      const body = person({ ...clothes, pose, back: k === 1 ? 1 : 0, step: clothes.step * (k ? 1.35 : 1) }); // (the other postures are seen only for a while)
+      body.visible = k === 0;
+      g.add(body);
+      return body;
+    });
     g.position.set(x, height(x, z) - 0.02, z);
-    g.rotation.y = Math.PI + (random() - 0.5) * 1.4;
-    g.scale.setScalar(0.92 + random() * 0.14);
+    g.rotation.y = face + Math.PI; // (the figure looks along its own -z)
     scene.add(g);
     return g;
   });
@@ -412,12 +514,60 @@ export function skyline(scene, height, random) {
     const foot = height(x, z) - 0.5;
     for (let k = 0; k < 8; k++) add(scene, new THREE.CylinderGeometry(1.6 - (k + 1) * 0.08, 1.6 - k * 0.08, tall / 8, 14), k > 3 && k % 2 ? red : pale, x, foot + (k + 0.5) * tall / 8, z);
   }
-  const far = ["#a89c98", "#969cac", "#b0a488", "#9c9498"].map((colour, i) => wall(colour, 8, 6, 700 + i * 11));
+  const far = ["#a89c98", "#969cac", "#b0a488", "#9c9498"].map((colour, i) => wall(colour, 8, 6, 700 + i * 11, true));
   for (let i = 0; i < 22; i++) {
     const x = (random() - 0.5) * 160, z = -170 - random() * 60, tall = 7 + random() * 16;
     const wide = 6 + random() * 9;
     box(scene, wide, tall, 6, far[i % far.length], x, height(x, z) + tall / 2 - 0.5, z);
   }
+  // behind one's back the street ends at a few blocks that stand across it, and the town goes on beyond them
+  const tints = ["#c4a894", "#aaa6ac", "#c8b488", "#9cacb0", "#b89088"], roof = std(0xeef2fa, 0.95), across = new THREE.Group();
+  [[-21, 86, 6, 7], [-4, 94, 7, 9], [13, 88, 6, 5], [29, 80, 5, 7], [-38, 74, 5, 5], [-2, 128, 9, 9], [34, 122, 7, 7], [-36, 126, 7, 5]].forEach(([x, z, cols, floors], i) => {
+    const wide = cols * 2.1, tall = floors * 2.2 + 0.8, face = wall(tints[i % tints.length], cols, floors, 800 + i * 13, i > 4), foot = height(x, z) - 0.4;
+    box(across, wide, tall, 9, [face, face, roof, roof, face, face], x, foot + tall / 2, z);
+    box(across, wide + 0.5, 0.35, 9.5, roof, x, foot + tall + 0.17, z);
+  });
+  for (let i = 0; i < 20; i++) {
+    const x = (random() - 0.5) * 190, z = 160 + random() * 60, tall = 8 + random() * 17, wide = 7 + random() * 9;
+    box(across, wide, tall, 6, far[i % far.length], x, height(x, z) + tall / 2 - 0.5, z);
+  }
+  // and where the street ahead runs into the depth stands a long block of many stairways: a taller part in the middle, wings set
+  // forward and back, balconies one above the other, doors, stair heads and aerials on the roof; lower houses beside it
+  const clear = (m) => { // (the haze takes less of it: it is the end one looks at)
+    m.onBeforeCompile = (shader) => (shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>", `#ifdef USE_FOG
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * 0.28));
+    #endif`));
+    m.customProgramCacheKey = () => "clear-haze";
+    return m;
+  };
+  const stone = clear(std(0x6c6660, 0.9)), white = clear(std(0xeef2fa, 0.95)), sheet = clear(std(0x8890a0, 0.6, 0.4)), door = clear(std(0x30261e, 0.8));
+  [ // [x, z, window columns, floors, colour]
+    [0, -160, 6, 12, "#c8b488"], [-18.5, -156, 9, 9, "#b89088"], [18.5, -163, 9, 9, "#9cacb0"], [-39, -150, 7, 5, "#aaa6ac"], [38, -152, 7, 7, "#c4a894"],
+  ].forEach(([x, z, cols, floors, colour], i) => {
+    const wide = cols * 2.1, tall = floors * 2.2 + 0.8, foot = height(x, z) - 0.5, front = z + 4.5;
+    const face = clear(wall(colour, cols, floors, 910 + i * 17));
+    box(across, wide, tall, 9, [stone, stone, white, stone, face, face], x, foot + tall / 2, z);
+    box(across, wide + 0.5, 0.35, 9.5, white, x, foot + tall + 0.17, z);
+    box(across, wide + 0.2, 1.1, 9.2, stone, x, foot + 0.55, z);
+    for (let col = 1; col < cols; col += 3) {
+      const bx = x - wide / 2 + (col + 0.5) * 2.1;
+      for (let f = 1; f < floors; f++) {
+        const by = foot + tall - 0.4 - (floors - f) * (tall / floors), closed = random() < 0.4;
+        box(across, 1.9, 0.12, 0.8, stone, bx, by + 0.3, front + 0.4);
+        box(across, 1.9, closed ? 1.6 : 0.75, 0.08, closed ? sheet : stone, bx, by + (closed ? 1.15 : 0.72), front + 0.77);
+        box(across, 1.96, 0.09, 0.86, white, bx, by + (closed ? 2.0 : 1.14), front + 0.4);
+      }
+      // the door of the stairway, its little roof, and on top the stair head with an aerial
+      box(across, 1.3, 2.1, 0.12, door, bx + 2.1, foot + 1.5, front + 0.06);
+      box(across, 2, 0.14, 1.3, white, bx + 2.1, foot + 2.8, front + 0.65);
+      box(across, 2.6, 1.7, 3, stone, bx, foot + tall + 1.1, z);
+      box(across, 2.8, 0.2, 3.2, white, bx, foot + tall + 2.05, z);
+      const high = 1.2 + random() * 1.8;
+      box(across, 0.07, high, 0.07, door, bx + 0.8, foot + tall + 2.1 + high / 2, z);
+      box(across, 0.9, 0.06, 0.06, door, bx + 0.8, foot + tall + 2.1 + high, z);
+    }
+  });
+  scene.add(fuse(across));
   const steam = [];
   const c = document.createElement("canvas");
   c.width = c.height = 128;

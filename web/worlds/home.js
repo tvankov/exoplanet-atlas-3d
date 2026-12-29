@@ -6,7 +6,12 @@ import { tag, livingEarth } from "./extras.js";
 import { blocks, broken, cars, birches, heaps, people, skyline } from "./city.js";
 import { sauropod, fernGeometry, conifers, flora } from "./saurian.js";
 import { swarm, light, lump } from "./space.js";
-import { spaceman, billows, ease } from "./film.js";
+import { billows, ease } from "./film.js";
+import { openRoof } from "./cavehole.js";
+import { rockDetail } from "./detail.js";
+import { climber, boom } from "./climber.js";
+import { smokeTrail } from "./trail.js";
+import { rimLoop, rimColumns, shaftRock, groundAbove } from "./moonpit.js";
 
 // ---- the cave under the Moon
 // how far the wall of the cave stands out or in: rough rock, benches left by the lava as it sank, and ribs where the roof arches
@@ -17,32 +22,85 @@ const caveWall = (a, z) => {
 };
 
 // one of the crew comes down through the hole on a rope: the lamp of the helmet wanders over the rock
-function descent(scene, height, hole) {
-  const x = hole.x + 1.6, z = hole.z + 2.2, foot = height(x, z);
-  const man = spaceman({ hands: [[-0.1, 1.95, 0.2], [0.12, 1.2, 0.34]], elbows: [[-0.36, 1.68, 0.16], [0.4, 1.2, 0.12]], knees: [[-0.2, 0.62, 0.3], [0.18, 0.56, 0.22]], feet: [[-0.2, 0.2, 0.05], [0.2, 0.12, -0.05]] });
-  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xe07828, roughness: 0.8 }));
-  rope.position.set(x, foot, z);
-  rope.scale.y = 30 - foot;
-  const lamp = new THREE.SpotLight(0xdfe9ff, 240, 60, 0.5, 0.6, 1.5), lit = light(1.1, "rgba(255,255,255,1)", "rgba(150,190,255,0)", "rgba(210,225,255,0.4)");
-  scene.add(man, rope, lamp, lamp.target, lit);
-  man.scale.setScalar(1.15);
+function descent(scene, height, hole, phone) {
+  const x = hole.x + 1.6, z = hole.z + 2.2, foot = height(x, z), top = 33;
+  const man = climber(phone);
+  const lamp = new THREE.SpotLight(0xdfe9ff, 240, 60, 0.5, 0.6, 1.5), lit = light(0.3, "rgba(255,255,255,1)", "rgba(150,190,255,0)", "rgba(210,225,255,0.3)");
+  man.group.position.set(x, foot, z);
+  // the rope is fastened to an arm that reaches from the edge of the pit out over the drop
+  const out = V(x - hole.x, 0, z - hole.z).normalize();
+  scene.add(man.group, lamp, lamp.target, lit, boom([hole.x + out.x * 24, 33.2, hole.z + out.z * 24], [x, top, z]));
   return (now) => {
     // down in slow stretches, a rest on each; at the bottom he stands and looks round
-    const u = Math.min(1, ((now + 4) % 90) / 46), step = Math.min(1, u * 1.02), y = foot + (1 - (step - Math.sin(step * 37.7) / 37.7)) * 17.5;
+    const u = Math.min(1, ((now + 4) % 90) / 46), step = Math.min(1, u * 1.02), y = foot - 0.1 + (1 - (step - Math.sin(step * 37.7) / 37.7)) * 17.5;
     const turn = 0.4 + Math.sin(now * 0.23) * 0.7;
-    man.position.set(x + Math.sin(now * 0.6) * 0.1 * (1 - u), y, z - 0.2);
-    man.rotation.set(0, turn, Math.sin(now * 0.6) * 0.03);
+    man.group.rotation.set(0, turn, 0);
+    man.hang(y, top, foot);
     const dx = Math.sin(turn), dz = Math.cos(turn);
-    lamp.position.set(man.position.x + dx * 0.3, y + 2.05, man.position.z + dz * 0.3);
-    lit.position.copy(lamp.position);
+    // (the body hangs behind the rope: the lamp sits on the helmet)
+    lamp.position.set(x - dx * 0.16, y + 1.86, z - dz * 0.16);
+    lit.position.set(lamp.position.x + dz * 0.19, lamp.position.y, lamp.position.z - dx * 0.19);
     lamp.target.position.set(lamp.position.x + dx * 10, y + 2 + Math.sin(now * 0.31) * 3.4, lamp.position.z + dz * 10);
   };
 }
 
+// the way down into the cave: over the ground of the Moon to the hole, down the shaft, out to where one stands
+const curve = (points) => new THREE.CatmullRomCurve3(points.map((p) => V(...p)), false, "centripetal");
+const caveWay = curve([[14, 92, 52], [1, 60, 4], [-3, 43, -17], [-3.5, 29, -22], [-3, 17, -20], [-1, 9, -9], [0, 0, 4]]);
+const caveLook = curve([[0, 32, -22], [-1, 26, -22], [-1, 12, -23], [0, 4, -24], [0, 4, -27], [0, 9, -30]]);
+
+// up the rope to the edge of the pit: the eye is pulled up through the middle of the shaft and set down on the rim,
+// with the sky, the Earth and the hole below to look into
+function ascent(stand, word) {
+  let way = null, t = 0, seen = -9, clock = 0;
+  const from = new THREE.Vector3();
+  const ride = {
+    name: word ? "Hinauf zum Rand" : "Up to the rim",
+    hint: word ? "Zieh am Bild, um dich umzusehen. Zurück: noch einmal tippen. Im echten Sonnenlicht sähe man nur wenige Sterne." : "Drag to look round. Back down: tap again. In real sunlight one would see only a few stars.",
+    drive() {},
+    eye(rig, cam, yaw, pitch, dt) {
+      if (clock - seen > 0.5) {
+        cam.getWorldPosition(from);
+        way = curve([from.toArray(), [-1, 12, -19], [-2.6, 27, -22], [-2.4, 38.5, -19], stand]);
+        t = 0;
+      }
+      seen = clock;
+      t = Math.min(1, t + dt / 12);
+      const u = t * t * (3 - 2 * t);
+      rig.position.copy(way.getPoint(u));
+      cam.position.set(0, 0, 0);
+      // looking up the shaft on the way, out to the sky once at the top
+      const up = 0.1 + 1.05 * smooth(u, 0, 0.25) * (1 - smooth(u, 0.72, 1)) + 0.43 * smooth(u, 0.72, 1);
+      cam.rotation.set(THREE.MathUtils.clamp(up + pitch + 0.12, -1.45, 1.45), yaw, 0);
+    },
+  };
+  return { ride, tick: (now) => (clock = now) };
+}
+
+// a block broken out of the roof: flat faces that meet in sharp edges
+function shard(seed) {
+  const pick = rand(seed), g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new THREE.Vector3();
+  const cuts = Array.from({ length: 11 }, () => [new THREE.Vector3(pick() * 2 - 1, pick() * 2 - 1, pick() * 2 - 1).normalize(), 0.46 + pick() * 0.34]);
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    for (const [n, d] of cuts) {
+      const over = v.dot(n) - d;
+      if (over > 0) v.addScaledVector(n, -over);
+    }
+    v.multiplyScalar(0.9 + noise(v.x * 6 + v.z * 3, v.y * 6 + seed) * 0.2);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return crease(g, 0.9);
+}
+
 export const lavatube = {
+  arrive: { path: (u) => caveWay.getPoint(u), aim: (u) => caveLook.getPoint(u), seconds: 11 },
   place: { de: "Meer der Ruhe", en: "Sea of Tranquillity" },
   id: "lavatube", gravity: 1.62, speed: 2.4, reach: 22, pitch: 0.16, look: V(0, 9, -30),
   spots: [[0, -6, 3], [-8, -16, 3.5], [8, -20, 4]],
+  // where the tour stops: always beside the boards, and the straight ways between lead round them
+  tourShots: [{ x: 0, z: 0, yaw: 0, pitch: 0.62 }, { x: -5, z: -10, yaw: 0.22, pitch: 0.08 }, { x: 4.5, z: -13, yaw: -0.3, pitch: 0.12 }],
   exposure: 1.1,
   // old ropy lava on the floor, and under the hole the cone of what fell from the roof
   height: heightOf({ seed: 271, rough: 1, bumps: 260, radius: 1737400, shape: (x, z, h) => {
@@ -63,10 +121,17 @@ export const lavatube = {
     scene.fog = new THREE.FogExp2(0x07060a, 0.006);
     scene.add(new THREE.HemisphereLight(0x868a94, 0x4a443c, 0.55));
     const maps = surfaceMaps({ base: [92, 84, 80], spread: 34, stones: 1500, pits: 200, regolith: 800, seed: 273 }, 130, phone ? 512 : 1024);
-    scene.add(ground(height, maps, null, phone, 200));
+    const grain = rockDetail(phone);
+    const floor = ground(height, maps, null, phone, 200);
+    grain(floor.material, "floor", { size: 1.9, bump: 0.018, tone: 0.45 });
+    scene.add(floor);
     const rock = surfaceMaps({ base: [92, 84, 80], spread: 34, stones: 250, pits: 40, seed: 274 }, 1, 512);
-    scene.add(stones(height, { count: phone ? 700 : 1500, near: 1.3, far: 24, small: 0.03, big: 0.22, color: 0x6c625c, sharp: true, maps: rock, seed: 4 }));
-    scene.add(stones(height, { count: phone ? 100 : 220, near: 7, far: 28, small: 0.2, big: 1.5, color: 0x6c625c, sharp: true, jagged: true, maps: rock, seed: 9 }));
+    const grit = stones(height, { count: phone ? 700 : 1500, near: 1.3, far: 24, small: 0.03, big: 0.22, color: 0x6c625c, sharp: true, maps: rock, seed: 4 });
+    grain(grit.children[0].material, "grit", { size: 0.7, bump: 0.02, tone: 0.55 }); // (the three shapes share one material)
+    scene.add(grit);
+    const boulders = stones(height, { count: phone ? 100 : 220, near: 7, far: 28, small: 0.2, big: 1.5, color: 0x6c625c, sharp: true, jagged: true, maps: rock, seed: 9 });
+    grain(boulders.children[0].material, "boulders", { size: 0.7, bump: 0.02, tone: 0.55 }); // (the three shapes share one material)
+    scene.add(boulders);
     // the vault: a long rough tube with a round hole broken through its roof
     const R = 28, hole = V(0, 0, -22);
     const shape = new THREE.CylinderGeometry(R, R, 240, phone ? 120 : 200, phone ? 120 : 200, true).rotateX(Math.PI / 2);
@@ -86,15 +151,119 @@ export const lavatube = {
       colours.set([tone * (1 + glaze * 0.16), tone * (0.9 - glaze * 0.04), tone * (0.82 - glaze * 0.14)], i * 3);
     }
     shape.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    // the hole broken through the roof, and the shaft from its rim up to the surface: one piece with the vault
+    const rim = (a) => 9 + (noise(Math.cos(a) * 2.6 + 4, Math.sin(a) * 2.6 + 4) - 0.5) * 4.2 + (noise(Math.cos(a) * 9, Math.sin(a) * 9) - 0.5) * 1.6;
+    const top = 32, depth = 4.6, wide = 10.5; // the ground up there, and how deep and wide the funnel at the mouth is
+    const cut = openRoof(at.array, [...shape.index.array], { cx: hole.x, cz: hole.z, rim, minY: 6 });
+    shape.setIndex(cut.index);
     shape.computeVertexNormals();
+    shape.setAttribute("aSun", new THREE.BufferAttribute(new Float32Array(at.count), 1));
+    const columns = rimColumns(at.array, rimLoop(cut.edges), phone ? 4 : 6);
+    const fine = shaftRock(columns, { cx: hole.x, cz: hole.z, top: top - depth, rows: phone ? 46 : 80, noise });
+    const shaftUv = new Float32Array((fine.positions.length / 3) * 2);
+    for (let n = 0; n < shaftUv.length / 2; n += 3) {
+      // the picture runs round the shaft; a corner on the seam of the angle is brought to the side of the first one
+      let first = 0;
+      for (let k = 0; k < 3; k++) {
+        const i = (n + k) * 3;
+        let a = Math.atan2(fine.positions[i + 2] - hole.z, fine.positions[i] - hole.x);
+        if (k === 0) first = a;
+        else if (Math.abs(a - first) > Math.PI) a += a < first ? Math.PI * 2 : -Math.PI * 2;
+        shaftUv.set([(a * 11) / 13, fine.positions[i + 1] / 13], (n + k) * 2);
+      }
+    }
+    for (let i = 0; i < shaftUv.length; i += 2) (shaftUv[i] /= 14), (shaftUv[i + 1] /= 18); // (the wall's picture is repeated 14 by 18)
+    const shaft = new THREE.BufferGeometry();
+    for (const [name, data, size] of [["position", fine.positions, 3], ["uv", shaftUv, 2], ["color", fine.colours, 3], ["aSun", fine.sun, 1], ["normal", fine.normals, 3]]) shaft.setAttribute(name, new THREE.BufferAttribute(data, size));
+    // the ground of the Moon up there, the stars over it, and the spot on the rim where one stands
+    scene.add(stars(phone ? 2500 : 4500));
+    const stand = [hole.x, top + 1.7, hole.z + 19];
+    {
+      const pick = rand(291), towards = V(-0.75, 0.42, 0.35).normalize();
+      const craters = Array.from({ length: 140 }, () => {
+        const a = pick() * 6.2832, r = 2.4 + pick() ** 3.5 * 24, d = 24 + r + pick() ** 1.7 * 240;
+        return { x: hole.x + Math.cos(a) * d, z: hole.z + Math.sin(a) * d, r };
+      });
+      const ground_ = groundAbove(fine.mouth, { cx: hole.x, cz: hole.z, top, depth, wide, reach: 500, rows: phone ? 90 : 130, noise, craters });
+      const land = new THREE.BufferGeometry();
+      land.setAttribute("position", new THREE.BufferAttribute(ground_.positions, 3));
+      land.setAttribute("normal", new THREE.BufferAttribute(ground_.normals, 3));
+      let nearest = Infinity;
+      for (let i = 0; i < ground_.positions.length; i += 3) {
+        const d = Math.hypot(ground_.positions[i] - stand[0], ground_.positions[i + 2] - stand[2]);
+        if (d < nearest) (nearest = d), (stand[1] = ground_.positions[i + 1] + 1.7);
+      }
+      // the blocks thrown about, on the slope of the funnel and round it: where each lies and how big
+      const pos = ground_.positions, spot = new Map();
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = pos[i], z = pos[i + 2];
+        if (Math.hypot(x - hole.x, z - hole.z) < 75) spot.set(`${Math.round(x)},${Math.round(z)}`, pos[i + 1]);
+      }
+      const lie = [];
+      while (lie.length < (phone ? 300 : 700)) {
+        const a = pick() * 6.2832, d = 12.5 + pick() ** 2.2 * 55, x = hole.x + Math.cos(a) * d, z = hole.z + Math.sin(a) * d, y = spot.get(`${Math.round(x)},${Math.round(z)}`);
+        if (y !== undefined) lie.push({ x, y, z, size: 0.12 + pick() ** 5 * 2, turn: pick() });
+      }
+      // lit by a low Sun, reckoned once into the colours: ground, shade of the slopes and the shadow each block throws
+      const nrm = land.attributes.normal, lit = new Float32Array(pos.length), uv = new Float32Array((pos.length / 3) * 2);
+      const big = lie.filter((b) => b.size > 0.45), shadowAt = new Map(), away = V(-towards.x, 0, -towards.z).normalize();
+      for (let i = 0; i < pos.length / 3; i++) {
+        const x = pos[i * 3], z = pos[i * 3 + 2], up = -1; // (the faces of the pit look into the rock)
+        let v = (0.09 + Math.max(0, up * (nrm.getX(i) * towards.x + nrm.getY(i) * towards.y + nrm.getZ(i) * towards.z)) * 1.6) * (0.82 + noise(x / 31, z / 31) * 0.36);
+        const key = `${x.toFixed(2)},${z.toFixed(2)}`;
+        let shade = shadowAt.get(key);
+        if (shade === undefined) {
+          shade = 1;
+          if (Math.hypot(x - hole.x, z - hole.z) < 75) {
+            for (const b of big) {
+              // the shadow lies on the far side from the Sun, longer than the block
+              const dx = x - b.x, dz = z - b.z;
+              if (Math.abs(dx) > b.size * 3.4 || Math.abs(dz) > b.size * 3.4) continue;
+              const along = dx * away.x + dz * away.z, across = Math.abs(dx * away.z - dz * away.x);
+              shade = Math.min(shade, 1 - 0.75 * (1 - smooth(across, b.size * 0.45, b.size)) * smooth(along, -b.size * 0.9, 0) * (1 - smooth(along, b.size * 1.2, b.size * 2.6)));
+            }
+          }
+          shadowAt.set(key, shade);
+        }
+        v *= shade * ground_.colours[i * 3];
+        lit.set([v, v * 0.97, v * 0.93], i * 3);
+        uv.set([x / 9, z / 9], i * 2);
+      }
+      land.setAttribute("color", new THREE.BufferAttribute(lit, 3));
+      land.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      const dust = surfaceMaps({ base: [128, 122, 116], spread: 30, stones: 900, pits: 420, regolith: 900, seed: 293 }, 1, phone ? 512 : 1024);
+      const above = new THREE.MeshBasicMaterial({ map: dust.map, vertexColors: true, side: THREE.DoubleSide, fog: false });
+      above.onBeforeCompile = (shader) => (shader.fragmentShader = untile(shader.fragmentShader).replace("#include <map_fragment>", "diffuseColor *= untiled(map, vMapUv);"));
+      const moon = new THREE.Mesh(land, above);
+      moon.frustumCulled = false;
+      scene.add(moon);
+      const seat = new THREE.Object3D(), tint = new THREE.Color(), rockMat = new THREE.MeshBasicMaterial({ map: dust.map, vertexColors: true, fog: false });
+      [17, 53, 89].forEach((seed, kind) => {
+        const block = shard(seed), bn = block.attributes.normal, shadeOf = new Float32Array(bn.count * 3);
+        for (let i = 0; i < bn.count; i++) {
+          const v = 0.1 + Math.max(0, bn.getX(i) * towards.x + bn.getY(i) * towards.y + bn.getZ(i) * towards.z) * 1.6;
+          shadeOf.set([v, v * 0.97, v * 0.93], i * 3);
+        }
+        block.setAttribute("color", new THREE.BufferAttribute(shadeOf, 3));
+        const mine = lie.filter((_, i) => i % 3 === kind), stone = new THREE.InstancedMesh(block, rockMat, mine.length);
+        mine.forEach((b, i) => {
+          seat.position.set(b.x, b.y + b.size * 0.08, b.z); // (sunk into the dust)
+          seat.scale.set(b.size, b.size * (0.45 + b.turn * 0.3), b.size * 0.8);
+          seat.rotation.set((b.turn - 0.5) * 0.4, (b.turn - 0.5) * 0.9, (0.5 - b.turn) * 0.3); // (turned only a little: the shade stays on the far side)
+          seat.updateMatrix();
+          stone.setMatrixAt(i, seat.matrix);
+          stone.setColorAt(i, tint.setScalar(0.75 + b.turn * 0.45));
+        });
+        stone.frustumCulled = false;
+        scene.add(stone);
+      });
+    }
     const skin = surfaceMaps({ base: [96, 90, 86], spread: 36, stones: 900, pits: 260, seed: 275 }, 1, 1024);
     skin.map.repeat.set(14, 18), skin.normalMap.repeat.set(14, 18);
     const wall = new THREE.MeshStandardMaterial({ map: skin.map, normalMap: skin.normalMap, normalScale: new THREE.Vector2(2, 2), vertexColors: true, roughness: 0.96, side: THREE.BackSide });
     wall.onBeforeCompile = (shader) => {
-      shader.vertexShader = "varying vec3 vRoof;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRoof = position;");
-      shader.fragmentShader = "varying vec3 vRoof; float lavaH;\n" + shader.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-        float opening = length(vec2(vRoof.x, vRoof.z + 22.0)) + sin(vRoof.x * 0.9) * 1.1 + cos(vRoof.z * 1.3) * 0.9;
-        if (vRoof.y > 6.0 && opening < 9.0) discard;`);
+      shader.vertexShader = "attribute float aSun; varying float vSun; varying vec3 vRoof;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRoof = position; vSun = aSun;");
+      shader.fragmentShader = "varying float vSun; varying vec3 vRoof; float lavaH;\n" + shader.fragmentShader;
       // laid so that no tile is seen to come round again
       shader.fragmentShader = untile(shader.fragmentShader).replace("#include <map_fragment>", "diffuseColor *= untiled(map, vMapUv);")
         .replace("#include <normal_fragment_maps>", "vec3 mapN = untiled(normalMap, vNormalMapUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale; normal = normalize(tbn * mapN);");
@@ -120,23 +289,20 @@ export const lavatube = {
             float det = dot(dx, r1);
             vec3 slope = sign(det) * (dFdx(lavaH) * r1 + dFdy(lavaH) * r2);
             normal = normalize(abs(det) * normal - slope * 0.9);
-          }`);
+          }
+          totalEmissiveRadiance += diffuseColor.rgb * vSun;`);
     };
-    scene.add(new THREE.Mesh(shape, wall));
+    grain(wall, "wall", { size: 2.4, bump: 0.05, tone: 0.55 });
+    scene.add(new THREE.Mesh(shape, wall), new THREE.Mesh(shaft, wall));
     for (const end of [-119, 119]) {
-      const dark = new THREE.Mesh(new THREE.CircleGeometry(R * 1.6, 48), new THREE.MeshBasicMaterial({ color: 0x040305, side: THREE.DoubleSide, fog: false }));
+      const dark = new THREE.Mesh(new THREE.CircleGeometry(R * 1.1, 48), new THREE.MeshBasicMaterial({ color: 0x040305, side: THREE.DoubleSide, fog: false }));
       dark.position.set(0, -3, end);
       scene.add(dark);
     }
-    // broken rock: the rim of the hole, the blocks on the cone below it
+    // broken rock under the hole: slabs of the roof, the blocks they broke into and the grit between them
     {
-      const lump = new THREE.IcosahedronGeometry(1, 6), lp = lump.attributes.position, lv = new THREE.Vector3();
-      for (let i = 0; i < lp.count; i++) {
-        lv.fromBufferAttribute(lp, i);
-        lv.multiplyScalar(0.62 + noise(lv.x * 1.9 + lv.z, lv.y * 1.9) * 0.66 + noise(lv.x * 5 + lv.y * 3, lv.z * 5) * 0.2 + noise(lv.x * 13, lv.z * 13 + lv.y * 11) * 0.07);
-        lp.setXYZ(i, lv.x, lv.y, lv.z);
-      }
       const basalt = new THREE.MeshStandardMaterial({ color: 0x8a7a6e, map: rock.map, normalMap: rock.normalMap, roughness: 0.95 });
+      grain(basalt, "heap", { size: 1.1, bump: 0.035, tone: 0.65 });
       const scatter = rand(279), seat = new THREE.Object3D();
       const strew = (count, material, shapeOf, place) => {
         const mesh = new THREE.InstancedMesh(shapeOf, material, count);
@@ -150,83 +316,30 @@ export const lavatube = {
         mesh.frustumCulled = false;
         scene.add(mesh);
       };
-      crease(lump, 0.75);
-      strew(phone ? 90 : 170, basalt, lump, () => {
-        const a = scatter() * 6.2832, d = scatter() ** 0.7 * 7, x = -1 + Math.cos(a) * d, z = -24 + Math.sin(a) * d, size = 0.2 + scatter() ** 3 * 1.3;
-        seat.position.set(x, height(x, z) + size * 0.2, z);
-        seat.scale.set(size, size * 0.65, size * 0.85);
-        seat.rotation.set(scatter() * 6, scatter() * 6, scatter() * 6);
-      });
-    }
-    // above the hole: the shaft up to the surface, sunlit on one side
-    const well = new THREE.CylinderGeometry(11.5, 10.5, 14, 96, 24, true);
-    const w = well.attributes.position, shade = new Float32Array(w.count * 3);
-    for (let i = 0; i < w.count; i++) {
-      const x = w.getX(i), y = w.getY(i), z = w.getZ(i), a = Math.atan2(z, x);
-      const k = 1 + (noise(a * 5, y / 3) - 0.5) * 0.28 + (noise(a * 17, y / 1.1) - 0.5) * 0.12;
-      w.setXYZ(i, x * k, y, z * k);
-      const lit = Math.max(0, -Math.cos(a - 0.5)) ** 2 * smooth(y, -5, 6);
-      const tone = (0.01 + lit * 0.42) * (0.6 + noise(a * 4, y / 1.6) * 0.8) * (Math.sin(y * 1.7 + noise(a * 3, y) * 3) > 0.5 ? 1.25 : 1);
-      shade.set([tone * 0.62, tone * 0.52, tone * 0.42], i * 3);
-    }
-    well.setAttribute("color", new THREE.BufferAttribute(shade, 3));
-    for (let i = 0; i < shade.length; i++) shade[i] = shade[i] * 8 + 0.09; // the rock of the picture darkens it again
-    const broken = surfaceMaps({ base: [112, 100, 90], spread: 60, stones: 700, pits: 200, cracks: 60, seed: 281 }, 1, 1024);
-    broken.map.repeat.set(5, 1.1);
-    const lining = new THREE.MeshBasicMaterial({ map: broken.map, vertexColors: true, side: THREE.BackSide, fog: false });
-    lining.onBeforeCompile = (shader) => (shader.fragmentShader = untile(shader.fragmentShader).replace("#include <map_fragment>", "diffuseColor *= untiled(map, vMapUv);"));
-    const chimney = new THREE.Mesh(well, lining);
-    chimney.position.set(hole.x, 25, hole.z);
-    // rock closes the gap between the vault and the shaft, so that the only way to the sky is up
-    {
-      const around = 96, up = 8, band = new THREE.CylinderGeometry(1, 1, 1, around, up, true), bp = band.attributes.position, tone = new Float32Array(bp.count * 3);
-      for (let i = 0; i < bp.count; i++) {
-        const a = Math.atan2(bp.getZ(i), bp.getX(i)), t = bp.getY(i) + 0.5, cos = Math.cos(a), sin = Math.sin(a);
-        const rx = hole.x + cos * 14, y0 = Math.sqrt(R * R - rx * rx), k = caveWall(Math.atan2(y0, rx), hole.z + sin * 14);
-        const r = 14 - 3.4 * smooth(t, 0, 0.7) + (noise(a * 7, t * 5) - 0.5) * 0.9 * Math.sin(t * Math.PI);
-        const y = THREE.MathUtils.lerp(y0 * k * 0.8 + 0.6, 24.5, t);
-        bp.setXYZ(i, hole.x + cos * r, y, hole.z + sin * r);
-        const lit = Math.max(0, -Math.cos(a - 0.5)) ** 2 * t, v = (0.1 + lit * 1.3) * (0.6 + noise(a * 9, t * 7) * 0.8);
-        tone.set([v * 0.62, v * 0.52, v * 0.42], i * 3);
+      const tint = new THREE.Color();
+      // [how many, smallest, how much bigger, how far out, how flat]
+      for (const [count, small, more, far, flat, seed] of [[9, 1.5, 1.1, 4.5, 0.42, 31], [46, 0.5, 0.9, 6.5, 0.62, 47], [phone ? 90 : 170, 0.22, 0.4, 8.5, 0.7, 63], [phone ? 420 : 900, 0.06, 0.16, 10.5, 0.7, 79]]) {
+        const mesh = new THREE.InstancedMesh(shard(seed), basalt, count);
+        for (let i = 0; i < count; i++) {
+          const a = scatter() * 6.2832, d = scatter() ** 0.65 * far, x = -1 + Math.cos(a) * d, z = -24 + Math.sin(a) * d, size = small + scatter() ** 2 * more;
+          // (sunk a little into the heap, leaning as they fell)
+          seat.position.set(x, height(x, z) + size * flat * 0.2, z);
+          seat.scale.set(size, size * flat * (0.8 + scatter() * 0.4), size * (0.6 + scatter() * 0.4));
+          seat.rotation.set((scatter() - 0.5) * 0.9, scatter() * 6.28, (scatter() - 0.5) * 0.9);
+          seat.updateMatrix();
+          mesh.setMatrixAt(i, seat.matrix);
+          mesh.setColorAt(i, tint.setScalar(0.62 + scatter() * 0.55));
+        }
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        scene.add(mesh);
       }
-      band.setAttribute("color", new THREE.BufferAttribute(tone, 3));
-      const collar = new THREE.Mesh(band, lining.clone());
-      collar.material.onBeforeCompile = lining.onBeforeCompile;
-      collar.material.side = THREE.DoubleSide;
-      collar.frustumCulled = false;
-      scene.add(collar);
-    }
-    // ledges and loose blocks stand out of the shaft wall, so that its layers have a body
-    {
-      const lump = new THREE.IcosahedronGeometry(1, 4), lp = lump.attributes.position, lv = new THREE.Vector3(), pick = rand(283), seat = new THREE.Object3D(), tint = new THREE.Color();
-      for (let i = 0; i < lp.count; i++) {
-        lv.fromBufferAttribute(lp, i);
-        lv.multiplyScalar(0.6 + noise(lv.x * 2 + lv.z, lv.y * 2) * 0.7 + noise(lv.x * 7 + lv.y * 3, lv.z * 7) * 0.22);
-        lp.setXYZ(i, lv.x, lv.y, lv.z);
-      }
-      crease(lump, 0.75);
-      const blocks = new THREE.InstancedMesh(lump, new THREE.MeshBasicMaterial({ map: rock.map, fog: false }), phone ? 150 : 260);
-      for (let i = 0; i < blocks.count; i++) {
-        const a = pick() * 6.2832, up = pick(), y = 23.2 + up * 8, size = 0.25 + pick() ** 3 * 0.75;
-        // (the very radius of the wall at this place, so that none hangs in the air)
-        const own = y - 25, r = (11 + own / 14) * (1 + (noise(a * 5, own / 3) - 0.5) * 0.28 + (noise(a * 17, own / 1.1) - 0.5) * 0.12) + size * 0.15;
-        seat.position.set(hole.x + Math.cos(a) * r, y, hole.z + Math.sin(a) * r);
-        seat.scale.set(size, size * (0.35 + pick() * 0.4), size);
-        seat.rotation.set(pick() * 0.5, -a, pick() * 0.5);
-        seat.updateMatrix();
-        blocks.setMatrixAt(i, seat.matrix);
-        const lit = Math.max(0, -Math.cos(a - 0.5)) ** 2 * up;
-        blocks.setColorAt(i, tint.setRGB(0.62, 0.52, 0.43).multiplyScalar(0.12 + lit * 2.6 + pick() * 0.14));
-      }
-      blocks.frustumCulled = false;
-      scene.add(blocks);
     }
     // high in the sky of the Sea of Tranquillity stands the Earth: here it shines straight down the shaft
     const down = V(0, 0.8, -0.6).normalize(), sky = livingEarth(9, V(-0.6, -0.3, 0.5).normalize(), phone);
     sky.position.copy(down).multiplyScalar(420);
     scene.add(sky);
-    tag(scene, word ? "Durch das Loch: die Erde" : "Through the hole: the Earth", down.clone().multiplyScalar(36).add(V(0, 3.4, 0)), 2.6).material.depthTest = false;
-    scene.add(chimney);
+    const overhead = tag(scene, word ? "Durch das Loch: die Erde" : "Through the hole: the Earth", down.clone().multiplyScalar(36).add(V(0, 3.4, 0)), 2.6); overhead.material.depthTest = false;
     // the Sun through the hole: a hard, bright patch in the shape of the opening on the heap below. Without air no beam shows.
     const shape_ = document.createElement("canvas");
     shape_.width = shape_.height = 256;
@@ -234,13 +347,14 @@ export const lavatube = {
     g.fillStyle = "#000";
     g.fillRect(0, 0, 256, 256);
     g.fillStyle = "#fff";
+    g.filter = "blur(17px)"; // (the walls of the shaft stand far up: the edge of their shadow is soft)
     g.beginPath();
     for (let k = 0; k < 90; k++) {
       const a = (k / 90) * 6.2832, r = 96 + (noise(Math.cos(a) * 3 + 5, Math.sin(a) * 3 + 5) - 0.5) * 70 + (noise(Math.cos(a) * 11, Math.sin(a) * 11) - 0.5) * 22;
       g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r);
     }
     g.fill();
-    const sun = new THREE.SpotLight(0xfff6ea, 8, 0, 0.34, 0.04, 0);
+    const sun = new THREE.SpotLight(0xffe9cf, 2.3, 0, 0.36, 0.75, 0);
     sun.map = new THREE.CanvasTexture(shape_);
     sun.position.set(hole.x + 5, 34, hole.z + 3);
     sun.target.position.set(hole.x - 1, 0, hole.z - 2);
@@ -249,7 +363,7 @@ export const lavatube = {
     sun.shadow.bias = -0.0005;
     scene.add(sun, sun.target);
     // the light that the sunlit floor throws back up the walls, warm and from below, and a faint trace of it far down the passage
-    for (const [x, y, z, colour, power] of [[-1, 6, -24, 0xecdcc8, 420], [-10, 7, -58, 0xd8ccc0, 110], [7, 6, -95, 0xd0c4b8, 90]]) {
+    for (const [x, y, z, colour, power] of [[-1, 10.5, -24, 0xecdcc8, 380], [-10, 7, -58, 0xd8ccc0, 110], [7, 6, -95, 0xd0c4b8, 90]]) {
       const bounce = new THREE.PointLight(colour, power, 0, 1.7);
       bounce.position.set(x, y, z);
       scene.add(bounce);
@@ -257,12 +371,18 @@ export const lavatube = {
     const lamp = new THREE.PointLight(0xe8ecf8, 16, 30, 1.6);
     lamp.position.set(0, 3.2, 2);
     scene.add(lamp);
-    tag(scene, word ? "Decke: etwa 100 m Fels und Schacht" : "Above: about 100 m of rock and shaft", V(-9, 15.5, -36), 2.2);
-    const roped = descent(scene, height, hole);
+    const roofBoard = tag(scene, word ? "Decke: etwa 100 m Fels und Schacht" : "Above: about 100 m of rock and shaft", V(-4.5, 13.5, -31), 2.2);
+    const roped = descent(scene, height, hole, phone);
+    const climb = ascent(stand, word);
     mirror(renderer, scene, 0x15121a, 0x201810, V(0, 1, 0));
     return {
       bloom: [0.7, 0.6, 0.7],
-      update: (dt, now) => roped(now),
+      vehicles: [climb.ride],
+      update: (dt, now, rig) => {
+        climb.tick(now);
+        roped(now);
+        overhead.visible = roofBoard.visible = !rig || rig.position.y < 0.05;
+      },
     };
   },
 };
@@ -906,7 +1026,7 @@ export const chelyabinsk = {
     const random = rand(337);
     const windows = blocks(scene, height, random), holes = broken(scene, windows, random);
     cars(scene, height, random, phone);
-    const trees = birches(scene, height, random, phone), folk = people(scene, height, random), steam = skyline(scene, height, random);
+    const trees = birches(scene, height, random, phone), folk = people(scene, height, random, phone), steam = skyline(scene, height, random);
     heaps(scene, height, random, phone);
     for (const thing of [...folk, ...trees]) thing.traverse((o) => (o.castShadow = true));
     const vents_ = [[-6.6, -16], [6.8, -30], [-6.4, -52], [3.5, -74]];
@@ -916,10 +1036,15 @@ export const chelyabinsk = {
       scene.add(puff);
       return { puff, x, z, lag: i / (phone ? 7 : 12) };
     }));
+    const breath = folk.flatMap((who, i) => [0, 0.09, 0.18].map((part) => {
+      const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamMap, color: 0xf2f4fa, transparent: true, depthWrite: false }));
+      scene.add(puff);
+      return { puff, who, lag: i * 0.37 + part };
+    }));
     const powder = swarm(scene, phone ? 350 : 800, 0.55, 0xffffff, { opacity: 0.5 });
     const flakes = Array.from({ length: powder.at.length / 3 }, () => ({ w: windows[Math.floor(random() * windows.length)], a: random() - 0.5, b: random(), c: random() }));
     const post = new THREE.MeshStandardMaterial({ color: 0x404858, roughness: 0.6, metalness: 0.6 });
-    for (let i = 0; i < 7; i++)
+    for (let i = -4; i < 7; i++)
       for (const side of [-1, 1]) {
         const x = side * 7.4, z = -6 - i * 14, y = height(x, z) - 0.2;
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 5.2, 8), post);
@@ -932,9 +1057,9 @@ export const chelyabinsk = {
       }
     const HIT = 14;
     const start = V(330, 250, -620), burst = V(10, 225, -640), end = V(-200, 130, -660);
-    const head = light(46, "rgba(255,255,255,1)", "rgba(255,170,90,0)", "rgba(255,230,180,0.75)");
-    // the stone itself: dark, broken, its front glowing white hot; behind it a tongue of burning air and shed sparks
-    const stone = fireStone(7, 5), embers = swarm(scene, phone ? 160 : 320, 4.5, 0xffb050, { glowing: true, opacity: 0.9 });
+    const head = light(26, "rgba(255,255,255,1)", "rgba(255,170,90,0)", "rgba(255,230,180,0.75)");
+    // the stone itself: dark, broken, its front glowing white hot; behind it a tongue of burning air
+    const stone = fireStone(3.2, 5);
     const tongue = Array.from({ length: phone ? 34 : 56 }, (_, i) => {
       const k = i / (phone ? 34 : 56);
       const flame = light(1, `rgba(255,${Math.round(240 - k * 190)},${Math.round(210 - k * 200)},${(0.85 - k * 0.6).toFixed(2)})`, "rgba(120,20,0,0)");
@@ -947,8 +1072,8 @@ export const chelyabinsk = {
     const boomSound = bang_();
     scene.add(stone, ring);
     // the blast itself: snow torn off the street and the roofs, a white wall that comes up the road
-    const wallN = phone ? 90 : 170, storm = billows(scene, wallN, { sun, sunColour: 0xffd8b0, sky: 0xa8b8d8, below: 0x9098a8 });
-    storm.all.forEach((o, i) => ((o.own = [random(), random(), random()]), (o.z0 = -4 - (i / wallN) * 96)));
+    const wallN = phone ? 130 : 250, storm = billows(scene, wallN, { sun, sunColour: 0xffd8b0, sky: 0xa8b8d8, below: 0x9098a8 });
+    storm.all.forEach((o, i) => ((o.own = [random(), random(), random()]), (o.z0 = 45 - (i / wallN) * 141)));
     // afterwards every alarm in the street goes off
     const alarms = scene.children.filter((o) => o.userData.car).flatMap((g) => [-1, 1].map((s) => {
       const lamp = light(1.5, "rgba(255,220,150,1)", "rgba(255,120,0,0)", "rgba(255,160,30,0.6)");
@@ -959,7 +1084,7 @@ export const chelyabinsk = {
     }));
     const pieces = Array.from({ length: 7 }, () => {
       const piece = light(12 + random() * 14, "rgba(255,245,225,1)", "rgba(255,120,40,0)", "rgba(255,180,90,0.7)");
-      const rock = fireStone(1.8 + random() * 1.8, 11 + Math.floor(random() * 50));
+      const rock = fireStone(0.8 + random() * 0.9, 11 + Math.floor(random() * 50));
       scene.add(piece, rock);
       return { piece, rock, lag: random() * 0.08, up: (random() - 0.5) * 60, along: 0.85 + random() * 0.3 };
     });
@@ -971,13 +1096,11 @@ export const chelyabinsk = {
     scene.add(bolide, bolide.target);
     const flash = light(1, "rgba(255,255,255,1)", "rgba(255,230,190,0)", "rgba(255,248,230,0.7)");
     scene.add(head, flash);
-    const n = phone ? 900 : 1800;
-    const smoke = swarm(scene, n, 27, 0xfff2e8, { opacity: 0.34 });
-    smoke.points.material.map = puffMap();
-    const seeds = Array.from({ length: n }, () => [random() - 0.5, random() - 0.5, random()]);
+    const smoke = smokeTrail({ start, burst, end, share: 0.62, sun, phone });
+    scene.add(smoke);
+    for (let i = 0; i < (phone ? 2700 : 5400); i++) random(); // (what comes after keeps its place)
     // the panes burst into real pieces that tumble, fall and stay lying on the snow; the frames keep their jagged remains
     const glass = shatter(scene, windows, random, phone), cracks = fissures(scene, windows, random);
-    const name = tag(scene, lang === "de" ? "Zerplatzt etwa 25 km hoch" : "Bursts about 25 km up", V(10, 195, -640), 24);
     mirror(renderer, scene, 0x7090c0, 0xb0b8c8, sun);
     const at = V(0, 0, 0);
     const path = (u) => (u < 0.62 ? at.lerpVectors(start, burst, u / 0.62) : at.lerpVectors(burst, end, (u - 0.62) / 0.38));
@@ -989,7 +1112,7 @@ export const chelyabinsk = {
         head.position.copy(path(u));
         head.visible = t > 9 && u < 1;
         const grown = smooth(u, 0, 0.62), whole = head.visible && u < 0.62;
-        head.scale.setScalar(32 + 58 * grown);
+        head.scale.setScalar(17 + 31 * grown);
         head.renderOrder = 4;
         head.material.opacity = 0.75 + 0.25 * Math.sin(now * 31) * Math.sin(now * 17);
         stone.visible = whole;
@@ -1000,19 +1123,10 @@ export const chelyabinsk = {
           const { k, flicker, off } = flame.userData, q = u - k * 0.11;
           flame.visible = head.visible && q > 0;
           if (!flame.visible) return;
-          flame.position.copy(path(q)).addScaledVector(off, 6 + k * 34);
+          flame.position.copy(path(q)).addScaledVector(off, 3 + k * 20);
           flame.renderOrder = 3;
-          flame.scale.setScalar((44 + 34 * grown) * (1 - k * 0.75) * (0.85 + 0.3 * Math.sin(now * 23 + flicker)));
+          flame.scale.setScalar((24 + 20 * grown) * (1 - k * 0.75) * (0.85 + 0.3 * Math.sin(now * 23 + flicker)));
         });
-        for (let i = 0; i < embers.at.length / 3; i++) {
-          const [x, y, sv] = seeds[i], life = (sv + now * 1.3) % 1, q = u - life * 0.14;
-          if (!head.visible || q <= 0) embers.set(i, 0, -900, 0);
-          else {
-            path(q);
-            embers.set(i, at.x + x * (10 + life * 70), at.y + y * (10 + life * 70) - life * life * 30, at.z);
-          }
-        }
-        embers.done();
         ring.visible = false;
         const boom = age > -0.4 ? Math.exp(-(((age - 0.3) / 1.1) ** 2)) : 0;
         flash.position.copy(burst);
@@ -1022,24 +1136,14 @@ export const chelyabinsk = {
         const dazzled = ease(age, 0.9, 2.2) * (1 - ease(age, 3.5, 9));
         renderer.toneMappingExposure = (1 + boom ** 3 * 2.6) * (1 - dazzled * 0.62);
         fill.intensity = (0.9 + boom * 1.1) * (1 - 0.3 * dazzled);
-        seeds.forEach(([x, y, s], i) => {
-          const q = i / n;
-          if (q > u || t < 9) return smoke.set(i, 0, -900, 0);
-          path(q);
-          const old = Math.max(0, t - 9 - q * 9), wide = 3 + Math.sqrt(old) * 3.4 + (Math.abs(q - 0.62) < 0.07 ? 24 : 0);
-          // two strands that drift apart, curling, as the hot middle of the trail rises
-          const strand = (i % 2 ? 1 : -1) * (3 + Math.sqrt(old) * 4.2) + Math.sin(q * 90 + i % 2 * 3) * Math.sqrt(old) * 2.2;
-          smoke.set(i, at.x + x * wide + old * 0.8, at.y + y * wide + strand, at.z + (s - 0.5) * wide);
-        });
-        smoke.done();
-        name.visible = t > HIT + 1 && t < 31;
+        smoke.userData.set(u, t - 9);
         pieces.forEach((p) => {
           const own = u - 0.62 - p.lag;
           p.piece.visible = p.rock.visible = own > 0 && u < 1;
           if (!p.piece.visible) return;
           p.piece.position.copy(path(0.62 + own * p.along));
           p.piece.position.y += p.up * own * 3;
-          p.piece.scale.setScalar(26 * (1 - own * 2.2));
+          p.piece.scale.setScalar(15 * (1 - own * 2.2));
           p.rock.position.copy(p.piece.position);
           p.rock.rotation.set(now * 3 + p.lag * 40, now * 2, 0);
           p.rock.scale.setScalar(Math.max(0.01, 1 - own * 2.4));
@@ -1054,16 +1158,16 @@ export const chelyabinsk = {
         });
         const bang = t - 34;
         storm.all.forEach((o) => {
-          // the front runs up the street towards us
+          // the front runs up the street, over us and on
           const own = bang - (100 + o.z0) / 260, [a, b, c] = o.own;
-          o.alpha = own > 0 ? ease(own, 0, 0.15) * Math.exp(-own * 0.95) * 0.66 : 0;
+          o.alpha = own > 0 ? ease(own, 0, 0.12) * Math.exp(-own * 0.85) * 0.7 : 0;
           if (!o.alpha) return;
           const side = o.seed < 0.45 ? (a < 0.5 ? -1 : 1) : 0;
           o.x = side ? side * (8.4 - own * 1.6) : (a - 0.5) * 13;
-          o.y = (side ? 2 + b * 11 : 0.3 + b * 1.2) + own * (0.9 - (side ? 1.2 : 0)) * (1 + c);
-          o.z = o.z0 + Math.min(own, 1.2) * 9 + own * 1.4;
-          o.alpha *= ease(4 - o.z, 3, 13); // (never right before the eye: one still sees the street)
-          o.size = 1.2 + c * 1.6 + Math.sqrt(own) * 3.4;
+          o.y = (side ? 2 + b * 11 : 0.3 + b * 2.6) + own * (0.9 - (side ? 1.2 : 0)) * (1 + c);
+          o.z = o.z0 + Math.min(own, 1.2) * 19 + own * 2;
+          o.alpha *= 0.3 + 0.7 * ease(Math.abs(o.z - 4), 1, 9); // (thinner right at the eye: it goes through us, it does not stick there)
+          o.size = 1.2 + c * 1.6 + Math.sqrt(own) * 3.4; o.y = Math.max(o.y, o.size * 0.82); // (a cloud rests on the street, the street does not cut it off)
           o.turn = a * 6 + own * (b - 0.5);
         });
         storm.done(cam);
@@ -1083,14 +1187,29 @@ export const chelyabinsk = {
         const sway = bang > 0 ? Math.exp(-bang * 0.8) * Math.sin(bang * 9) * 0.12 : 0;
         trees.forEach((tree) => (tree.rotation.z = sway));
         // people stop and look up at the trail
-        const gaze = smooth(t, 10, 12) * (1 - smooth(t, 33.8, 34.4));
-        folk.forEach((g) => (g.rotation.x = -0.12 * gaze));
+        folk.forEach((g, i) => {
+          const late = i * 0.17; // (not all in the same instant)
+          const which = bang > 0.2 + late * 0.25 && bang < 5 + late * 2 ? 2 : t > 10 + late && bang < 0.2 + late * 0.25 ? 1 : 0;
+          g.userData.postures.forEach((body, k) => (body.visible = k === which));
+        });
+        // their breath stands white in the frost
+        breath.forEach(({ puff, who, lag }) => {
+          const k = (now * 0.36 + lag) % 1, duck = who.userData.postures[2].visible, size = who.userData.postures[0].scale.x;
+          const way = V(-Math.sin(who.rotation.y), 0, -Math.cos(who.rotation.y)), far = 0.13 + k * 0.38 + (duck ? 0.2 : 0);
+          puff.position.copy(who.position).addScaledVector(way, far * size);
+          puff.position.y += ((duck ? 1.27 : 1.57) + k * 0.12) * size;
+          puff.scale.setScalar(0.07 + k * 0.3);
+          puff.material.opacity = k < 0.6 ? 0.55 * Math.sin((Math.PI * k) / 0.6) : 0;
+        });
         steam(now);
-        const shake = bang > 0 ? Math.exp(-bang * 1.1) * 0.5 : 0;
+        // the moment the front is here: a blow, and for a breath the street is lost in the flying snow
+        const hit = Math.exp(-(((bang - 0.45) / 0.3) ** 2));
+        scene.fog.density = 0.0046 + (bang > 0 ? hit * 0.055 : 0);
+        const shake = bang > 0 ? Math.exp(-bang * 1.1) * 0.5 + hit * 0.45 : 0;
         // the eye goes nearer as the stone burns, and springs back at the bang
         const near = ease(t, 9, 12.5) * (1 - ease(t, 16, 21)), wide = cam.aspect < 1 ? 76 : 62, fov = wide - near * 26 + (bang > 0 ? Math.exp(-bang * 1.6) * 9 : 0);
         if (Math.abs(cam.fov - fov) > 0.01) (cam.fov = fov), cam.updateProjectionMatrix();
-        cam.position.set(Math.sin(now * 37) * shake, height(0, 4) + 1.7 + Math.sin(now * 29) * shake, 4);
+        cam.position.set(Math.sin(now * 37) * shake, height(0, 4) + 1.7 + Math.sin(now * 29) * shake, 4 + (bang > 0 ? hit * 0.9 : 0)); // (pushed back a step)
         const look = smooth(t, 9, 14) * (1 - smooth(t, 30, 33.5));
         cam.rotation.set(0.13 + look * 0.16, Math.sin(now * 0.07) * 0.03 + (t > 9 && t < 31 ? Math.max(-0.2, Math.min(0.2, -head.position.x / 900)) * look : 0), 0);
       },
