@@ -704,7 +704,7 @@ export function openWorld(world, lang, opts = {}) {
   return walkWorld(
     {
       id: `world-${world.id}`, tx, gravity: world.gravity ?? 9.81, push: world.push, simGravity: world.simGravity, speed: world.speed,
-      watch: world.watch, period: world.period, brisk: world.brisk, runsOn: world.runsOn, again: world.again, story: t.story, shots: world.shots, tourShots: world.tourShots, linger: world.linger, pitch: world.pitch, voice: world.text[lang] ? lang : "en",
+      watch: world.watch, still: world.still, spare: world.spare, period: world.period, brisk: world.brisk, runsOn: world.runsOn, again: world.again, story: t.story, shots: world.shots, tourShots: world.tourShots, linger: world.linger, hush: world.hush, pitch: world.pitch, voice: world.text[lang] ? lang : "en",
       path: world.arrive?.path ?? [V(30, 130, 95), V(0, 24, 28), V(0, 0, 4)],
       aim: world.arrive?.aim,
       land: world.arrive?.seconds,

@@ -47,7 +47,7 @@ const PLACES = {
   spacewalk: ["earth", "Die Station ist oft als heller Punkt zu sehen. Vielleicht zieht sie heute Abend über dich hinweg.", "The station can often be seen as a bright dot. Perhaps it passes over you tonight."],
   reentry: ["earth", "Auch die Menschen, die einmal vom Mars heimkommen, müssen durch dieses Feuer.", "People who one day come home from Mars will have to pass through this fire too."],
   earthrise: ["moon", "Das Bild half, dass Menschen anfingen, ihren Planeten zu schützen.", "The picture helped people begin to protect their planet."],
-  skycrane: ["mars", "Der Rover sammelt seitdem Gestein. Vielleicht steckt darin eine Spur von altem Leben.", "Since then the rover has been collecting rock. Perhaps it holds a trace of ancient life."],
+  skycrane: ["mars", "Du kannst weiterfahren. Irgendwo in diesem Gestein liegt vielleicht die Antwort, ob wir allein sind.", "You can drive on. Somewhere in this rock may lie the answer whether we are alone."],
   marsflood: ["mars", "Ein Teil des Wassers liegt bis heute als Eis im Boden des Mars.", "Part of the water still lies as ice in the ground of Mars."],
   orion: ["beyond", "Mit bloßem Auge siehst du ihn als matten Fleck, im Schwert des Orion.", "You can see it with the naked eye as a faint smudge, in the sword of Orion."],
   omegacen: ["beyond", "Von dort gesehen wäre unsere Sonne nur ein schwacher Punkt unter Millionen.", "Seen from there, our Sun would be a faint dot among millions."],
@@ -93,6 +93,8 @@ const NAMES = {
   bennu: "Bennu", apophis: "Apophis", phobos: "Phobos", vesta: "Vesta", occator: "Ceres", ahuna: "Ceres", miranda: "Miranda", triton: "Triton",
   iapetus: "Iapetus", mimas: "Mimas", arrokoth: "Arrokoth", rosetta: { de: "Komet 67P", en: "Comet 67P" }, atlas3i: "3I/ATLAS", voyager: "Voyager 1",
   iofire: "Io", daphnis: "Daphnis", enceladusjets: "Enceladus", europaglow: "Europa",
+  quasar: { de: "Weit hinter unserer Galaxie", en: "Far beyond our galaxy" },
+  gammaburst: { de: "Weit hinter unserer Galaxie", en: "Far beyond our galaxy" }, firststars: { de: "Im jungen Universum", en: "In the young universe" },
 };
 
 const WORDS = {

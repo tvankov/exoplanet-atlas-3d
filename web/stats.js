@@ -4,7 +4,7 @@
 
 export function track(name) {
   try {
-    window.goatcounter?.count?.({ path: name, title: name, event: true });
+    if (!/[?&](code|token|token_hash|access_token)=/.test(location.search)) window.goatcounter?.count?.({ path: name, title: name, event: true });
   } catch {
     // counting must never break the page
   }

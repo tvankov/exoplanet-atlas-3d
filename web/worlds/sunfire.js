@@ -1,4 +1,5 @@
 // The Sun through its old age: a boiling surface, its crown and loops, rocky planets that start to glow, and the nebula it leaves.
+import { shared } from "../freemodel.js";
 import * as THREE from "three";
 import { V, rand } from "./kit.js";
 import { glow } from "./kit.js";
@@ -15,7 +16,7 @@ export const FILM = `
   float ridge(vec3 p) { return max(0.0, 1.0 - abs(noise(p) * 2.0 - 1.0)); }
 `;
 let grainMap = null;
-export const filmNoise = () => (grainMap ??= noiseTexture());
+export const filmNoise = () => (grainMap ??= shared(noiseTexture()));
 
 export const NOISE = `
   float h13(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }

@@ -199,7 +199,7 @@ export function person({ coat = 0x3a4458, legs = 0x2a2420, skin = 0xa87858, hair
 }
 
 // ---- a person in a space suit, facing +z like the old one: where elbows, hands, knees and feet are (left first)
-export function astronaut({ elbows = [[-0.42, 1.25, 0.1], [0.42, 1.25, 0.1]], hands = [[-0.3, 1.05, 0.36], [0.3, 1.05, 0.36]], knees = [[-0.16, 0.55, 0.14], [0.16, 0.55, 0.14]], feet = [[-0.17, 0.1, 0], [0.17, 0.1, 0]], stripe = 0xa81e16, colour = 0xe2e0da, pack = true, step = 0.017 } = {}) {
+export function astronaut({ elbows = [[-0.42, 1.25, 0.1], [0.42, 1.25, 0.1]], hands = [[-0.3, 1.05, 0.36], [0.3, 1.05, 0.36]], knees = [[-0.16, 0.55, 0.14], [0.16, 0.55, 0.14]], feet = [[-0.17, 0.1, 0], [0.17, 0.1, 0]], stripe = 0xa81e16, colour = 0xe2e0da, pack = true, step = 0.017, boot = 0xc9c8c4, crease: creased = 1 } = {}) {
   const g = new THREE.Group(), m = materials(), p = parts(g), dir = (a, b, l) => V(...b).sub(V(...a)).normalize().multiplyScalar(l).add(V(...b)).toArray();
   const cloth = [[-0.09, 1.36, 0, 0.09, 1.36, 0, 0.175, 0.175, 0.95], [-0.06, 1.1, 0.01, 0.06, 1.1, 0.01, 0.16, 0.16, 0.95], [-0.07, 0.95, 0, 0.07, 0.95, 0, 0.15, 0.15]], gloves = [], boots = [], bands = [], cuffs = [];
   for (const k of [0, 1]) {
@@ -224,8 +224,8 @@ export function astronaut({ elbows = [[-0.42, 1.25, 0.1], [0.42, 1.25, 0.1]], ha
   }
   const dusty = (c) => (x, y, z) => new THREE.Color(c).multiplyScalar(0.93 + 0.07 * Math.sin(x * 31 + y * 17) * Math.sin(z * 23 + y * 11));
   const body = skinOf([
-    { colour: dusty(colour), fold: 1.15, k: 0.05, parts: cloth }, { colour: stripe, fold: 0.8, k: 0.02, parts: bands }, { colour: 0x8e939b, k: 0.01, parts: cuffs },
-    { colour: dusty(0xb9bcc2), fold: 0.45, k: 0.014, parts: gloves }, { colour: dusty(0xc9c8c4), fold: 0.6, k: 0.03, parts: boots },
+    { colour: dusty(colour), fold: 1.15 * creased, k: 0.05, parts: cloth }, { colour: stripe, fold: 0.8, k: 0.02, parts: bands }, { colour: 0x8e939b, k: 0.01, parts: cuffs },
+    { colour: dusty(0xb9bcc2), fold: 0.45, k: 0.014, parts: gloves }, { colour: dusty(boot), fold: 0.6 * creased, k: 0.03, parts: boots },
     // the shell of the helmet round the glass
     { colour: colour, k: 0.03, parts: [[0, 1.75, -0.035, 0, 1.78, -0.03, 0.163, 0.158]] }, { colour: 0x9aa0a8, k: 0.01, parts: Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * 6.2832, b = ((i + 1) / 20) * 6.2832, r = 0.142; return [Math.cos(a) * r, 1.595, Math.sin(a) * r, Math.cos(b) * r, 1.595, Math.sin(b) * r, 0.02, 0.02]; }) },
   ], step);

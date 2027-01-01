@@ -64,12 +64,12 @@ const shield = (HOT) => worked(`
 // ---- the fire of the entry: glowing gas with a real depth to it, looked through ray by ray. Round a shield 5 m wide at y = 0,
 // the capsule above it, the wake trailing up and away
 export function fireball(uFire, phone) {
-  const eye = { value: V(0, 0, 0) }, uniforms = { uStage: uFire.uStage, uTime: uFire.uTime, uHot: uFire.uHot, uNoise: uFire.uNoise, uEye: eye };
+  const eye = { value: V(0, 0, 0) }, uniforms = { uTint: uFire.uTint ?? { value: V(1.15, 0.45, 1.25) }, uStage: uFire.uStage, uTime: uFire.uTime, uHot: uFire.uHot, uNoise: uFire.uNoise, uEye: eye };
   const box = new THREE.BoxGeometry(13, 36, 13).translate(0, 15.5, 0);
   const mesh = new THREE.Mesh(box, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
     vertexShader: "varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform float uTime, uHot, uStage; uniform vec3 uEye; varying vec3 vP; ${FILM}
+    fragmentShader: `uniform float uTime, uHot, uStage; uniform vec3 uEye, uTint; varying vec3 vP; ${FILM}
       // how wide the capsule is at this height (nothing is seen through her)
       float body(float y) { if (y < 0.0 || y > 3.72) return -1.0; if (y < 0.68) return 2.5 * sqrt(y / 0.68); return y < 3.2 ? 2.48 - (y - 0.82) * 0.643 : 0.85; }
       void main() {
@@ -118,7 +118,7 @@ export function fireball(uFire, phone) {
           t += dt;
         }
         float flicker = 0.93 + 0.07 * sin(uTime * 47.0) * sin(uTime * 31.0);
-        sum = mix(vec3(dot(sum, vec3(0.45, 0.4, 0.15))) * vec3(1.15, 0.45, 1.25), sum, uStage);
+        sum = mix(vec3(dot(sum, vec3(0.45, 0.4, 0.15))) * uTint, sum, uStage);
         vec3 col = 1.0 - exp(-sum * uHot * flicker * 0.55);
         gl_FragColor = vec4(col * 1.05, 1.0);
         #include <colorspace_fragment>
@@ -489,7 +489,18 @@ const LAID = `
     return at;
   }`;
 
-export function parachute(wide, high, time, seed = 0) {
+// Perseverance carried words in the pattern of its parachute: DARE MIGHTY THINGS, seven bits a letter, and round the
+// outermost ring where the laboratory that built it stands (34°11'58" N 118°10'31" W)
+const HIDDEN = (() => {
+  const word = (letters) => [...letters.padEnd(8, "~")].map((l) => "000" + (l === "~" ? 127 : l.charCodeAt(0) - 64).toString(2).padStart(7, "0")).join("");
+  const rings = [word("DARE"), word("MIGHTY"), word("THINGS"), [34, 11, 58, 14, 118, 10, 31, 23].map((n) => "000" + n.toString(2).padStart(7, "0")).join("")];
+  const c = typeof document !== "undefined" ? document.createElement("canvas") : null, g = c?.getContext("2d");
+  if (c) (c.width = 80), (c.height = 4);
+  if (g) rings.forEach((ring, j) => [...ring].forEach((bit, i) => ((g.fillStyle = bit === "1" ? "#fff" : "#000"), g.fillRect(i, j, 1, 1))));
+  return () => { const map = new THREE.CanvasTexture(c); map.magFilter = map.minFilter = THREE.NearestFilter, (map.generateMipmaps = false), (map.flipY = false); return map; };
+})();
+
+export function parachute(wide, high, time, seed = 0, mars = false) {
   const g = new THREE.Group(), r = wide / 2, GORES = 48, round = GORES * 8, up = 110, VENT = 0.07, FLAT = 0.6, at = [], uv = [], index = [];
   const point = (u, v) => {
     const a = v * 1.6, gore = (u * GORES) % 1, bulge = Math.sin(gore * Math.PI), ring = (v * 9) % 1;
@@ -509,7 +520,7 @@ export function parachute(wide, high, time, seed = 0) {
   const open = { value: 1 };
   const sew = (material, laid) => {
   material.onBeforeCompile = (s) => {
-    s.uniforms.uOpen = open, s.uniforms.uTime = time, s.uniforms.uSeed = { value: seed * 2.1 }, s.uniforms.uNoise = { value: filmNoise() };
+    s.uniforms.uOpen = open, s.uniforms.uTime = time, mars && (s.uniforms.uCode = { value: HIDDEN() }), s.uniforms.uSeed = { value: seed * 2.1 }, s.uniforms.uNoise = { value: filmNoise() };
     if (laid) Object.assign(s.uniforms, laid);
     s.vertexShader = `attribute vec2 aCloth; varying vec2 vCloth; uniform float uOpen;\n${laid ? FILM + LAID : "uniform float uTime, uSeed;"}\n` + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
 ${laid ? `      vCloth = aCloth; float p_; vec3 from_ = (uStart * vec4(position, 1.0)).xyz;
@@ -523,14 +534,15 @@ ${laid ? `      vCloth = aCloth; float p_; vec3 from_ = (uStart * vec4(position,
       { float w = aCloth.y * aCloth.y * aCloth.y, a = aCloth.x / 48.0 * 6.28318;
         float f = sin(a * 5.0 + uTime * 5.3 + uSeed) * 0.55 + sin(a * 11.0 - uTime * 8.1 + uSeed * 2.0) * 0.3 + sin(a * 23.0 + uTime * 13.0 + aCloth.y * 30.0) * 0.15;
         transformed += normalize(vec3(position.x, 0.0, position.z)) * f * w * 0.55; transformed.y += sin(a * 3.0 - uTime * 3.7 + uSeed) * w * 0.3; }`}`);
-    s.fragmentShader = `varying vec2 vCloth; uniform float uTime; ${FILM}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec2 vCloth; uniform float uTime; ${mars ? "uniform sampler2D uCode;" : ""} ${FILM}\n` + s.fragmentShader
       .replace("#include <color_fragment>", `#include <color_fragment>
         float u = vCloth.x, v = vCloth.y, gore = floor(u), across = fract(u), ring = fract(v * 9.0), no = floor(v * 9.0);
         float px = fwidth(u) + 1e-4, py = fwidth(v * 9.0) + 1e-4;
         // the slits between the rings of sails, one broad gap in the middle, the hole on top
-        if (no >= 4.0 && no <= 6.0 && ring > 0.92 - 0.03 * sin(across * 3.14159) && abs(across - 0.5) < 0.47) discard;
+        ${mars ? "if (abs(v - 0.62) < 0.05 && abs(across - 0.5) < 0.488) discard;" : "if (no >= 4.0 && no <= 6.0 && ring > 0.92 - 0.03 * sin(across * 3.14159) && abs(across - 0.5) < 0.47) discard;"}
         if (abs(v - 0.62) < 0.022 && abs(across - 0.5) < 0.485) discard;
-        float orange = v < 0.2 ? 1.0 : mod(gore, 8.0) < 2.0 ? 1.0 : v > 0.88 && mod(gore, 8.0) >= 4.0 && mod(gore, 8.0) < 6.0 ? 1.0 : 0.0;
+        ${mars ? `float band = v < 0.24 ? 0.0 : v < 0.4 ? 1.0 : v < 0.57 ? 2.0 : 3.0;
+        float orange = v < 0.1 ? 1.0 : texture2D(uCode, vec2((floor(u * 80.0 / ${GORES}.0) + 0.5) / 80.0, (band + 0.5) / 4.0)).r;` : "float orange = v < 0.2 ? 1.0 : mod(gore, 8.0) < 2.0 ? 1.0 : v > 0.88 && mod(gore, 8.0) >= 4.0 && mod(gore, 8.0) < 6.0 ? 1.0 : 0.0;"}
         vec3 tone = mix(vec3(0.66, 0.65, 0.61), vec3(0.66, 0.13, 0.02), orange);
         float seam = max(1.0 - smoothstep(0.03, 0.03 + px, min(across, 1.0 - across)), (1.0 - smoothstep(0.02, 0.02 + py, min(ring, 1.0 - ring))) * 0.45);
         float crumple = film4(vec3(u * 2.3, v * 26.0 - across * 5.0, uTime * 0.5)), weave = film4(vec3(u * 14.0, v * 140.0, 3.0));
@@ -542,7 +554,7 @@ ${laid ? `      vCloth = aCloth; float p_; vec3 from_ = (uStart * vec4(position,
         { float bump = film4(vec3(vCloth.x * 2.3, vCloth.y * 26.0 - fract(vCloth.x) * 5.0, uTime * 0.5)) * 0.14; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(bump) * a + dFdy(bump) * b)); }`);
   };
-  material.customProgramCacheKey = () => (laid ? "orion-chute-laid" : "orion-chute");
+  material.customProgramCacheKey = () => (mars ? "mars-chute" : laid ? "orion-chute-laid" : "orion-chute");
   };
   sew(material);
   const canopy = new THREE.Mesh(cloth, material);

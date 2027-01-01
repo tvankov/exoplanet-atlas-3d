@@ -9,7 +9,7 @@
   "dates": {
     "discovered": "2024-02-19",
     "published": "2026-12-28",
-    "updated": "2026-12-28"
+    "updated": "2026-12-30"
   },
   "aliases": [
     "J0529-4351",
@@ -39,6 +39,13 @@
       "title": "The accretion of a solar mass per day",
       "url": "https://arxiv.org/abs/2402.15101",
       "accessed": "2026-12-28"
+    },
+    {
+      "id": "gravity",
+      "publisher": "arXiv",
+      "title": "Spatially resolved broad line region in a quasar at z=4: Dynamical black hole mass and prominent outflow",
+      "url": "https://arxiv.org/abs/2509.13911",
+      "accessed": "2026-12-30"
     }
   ],
   "facts": [
@@ -61,8 +68,8 @@
     },
     {
       "key": "mass",
-      "evidence": "measured",
-      "source": "paper",
+      "evidence": "interpreted",
+      "source": "gravity",
       "label": {
         "en": "Black hole",
         "de": "Schwarzes Loch",
@@ -70,10 +77,10 @@
         "bg": "Черна дупка"
       },
       "value": {
-        "en": "17 billion suns",
-        "de": "17 Milliarden Sonnen",
-        "ja": "太陽170億個分",
-        "bg": "17 милиарда слънца"
+        "en": "800 million suns, perhaps 17 billion",
+        "de": "800 Millionen Sonnen, vielleicht 17 Milliarden",
+        "ja": "太陽8億個分、170億個分という推定も",
+        "bg": "800 милиона слънца, може би 17 милиарда"
       }
     },
     {
@@ -184,23 +191,24 @@
       },
       "sources": [
         "eso",
-        "paper"
+        "paper",
+        "gravity"
       ],
       "en": {
         "title": "The hunger in the middle",
-        "text": "There sits a black hole as heavy as 17 billion suns. It swallows another one every day."
+        "text": "There sits a black hole as heavy as 800 million suns, perhaps even 17 billion. It swallows another one every day."
       },
       "de": {
         "title": "Der Hunger in der Mitte",
-        "text": "Dort sitzt ein Schwarzes Loch, schwer wie 17 Milliarden Sonnen. Es verschlingt jeden Tag eine weitere."
+        "text": "Dort sitzt ein Schwarzes Loch, schwer wie 800 Millionen Sonnen, vielleicht sogar 17 Milliarden. Es verschlingt jeden Tag eine weitere."
       },
       "ja": {
         "title": "中心の飢え",
-        "text": "太陽170億個分のブラックホールが、毎日太陽1つ分をのみ込みます。観測データに基づく想像図です。"
+        "text": "太陽8億個分、もしかすると170億個分のブラックホールが、毎日太陽1つ分をのみ込みます。観測データに基づく想像図です。"
       },
       "bg": {
         "title": "Гладът в средата",
-        "text": "Там е черна дупка, тежка колкото 17 милиарда слънца. Всеки ден поглъща още едно. Показано по измерени данни."
+        "text": "Там е черна дупка, тежка колкото 800 милиона слънца, може би дори 17 милиарда. Всеки ден поглъща още едно. Показано по измерени данни."
       }
     }
   ],

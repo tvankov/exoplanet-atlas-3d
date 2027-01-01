@@ -9,6 +9,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { memWatch } from "./memlog.js";
+import { freeModels, freeShared } from "./freemodel.js";
 import { readAloud, stopReading, isReading, autoVoice, hasVoice } from "./speak.js";
 
 const EYE = 1.6;
@@ -249,6 +250,18 @@ export function walkWorld(spec, opts = {}) {
     camera.updateProjectionMatrix();
   };
 
+  // where a place asks for it (spec.spare): on a device that cannot keep up the picture is reckoned a little coarser, in steps, rather than that it jerks
+  let usual = 16, frames = 0, tick = 0, coarse = 1;
+  const spare = () => {
+    const t = performance.now(), took = t - tick;
+    tick = t;
+    if (!spec.spare || back3d || took > 250) return;
+    // (a view that is easy to draw again may ask for the full picture back: world.sharp = { ask: true })
+    if (world.sharp?.ask && coarse < 1) { renderer.setPixelRatio(renderer.getPixelRatio() / coarse), (coarse = 1), (usual = 16), (frames = -90), (world.sharp.ask = false), resize(); return; }
+    usual += (took - usual) * 0.04;
+    if (++frames < 60 || usual < 26 || coarse < 0.72) return;
+    (frames = 0), (coarse *= 0.88), renderer.setPixelRatio(renderer.getPixelRatio() * 0.88), resize();
+  };
   const resize = () => {
     const w = view.clientWidth, h = view.clientHeight;
     renderer.setSize(w, h, false);
@@ -265,7 +278,7 @@ export function walkWorld(spec, opts = {}) {
 
   // ---- the guided tour of a place one walks: the eye glides from mark to mark and each story is read there. Dragging the picture looks
   // round while it goes on; only walking oneself (the circle, the keys, a vehicle or the button) ends it
-  let tour = null, toured = false, muted = false;
+  let tour = null, toured = false, muted = false, gauge = null, glass = null, dial = null, lensKey = null;
   const guided = !spec.watch && !back3d && (world.marks?.length ?? 0) > 0 && !!tx.spots;
   const GUIDE = { en: ["▶ Tour", "✋ Walk myself"], de: ["▶ Führung", "✋ Selbst gehen"], ja: ["▶ ガイド", "✋ 自分で歩く"], bg: ["▶ Обиколка", "✋ Сам"] };
   const guide = el("button", "", "");
@@ -336,6 +349,8 @@ export function walkWorld(spec, opts = {}) {
     // on to the next one once the words were read to their end (or had time to be read)
     // (read aloud, the voice sets the pace and there is hardly a gap after it)
     const long = tx.spots[tour.i][1].length, read = now - tour.since, need = voiced ? Math.max(4, stay, long * 0.045) : Math.max(7, stay, long * 0.065);
+    // (where the picture tells the rest by itself, the words make room once they were read)
+    if (spec.hush?.[tour.i] && read > spec.hush[tour.i] && !(voiced && isReading())) card.hidden = true;
     if (read > need && (read > 45 || !(voiced && isReading()))) next();
   };
 
@@ -567,7 +582,7 @@ export function walkWorld(spec, opts = {}) {
     last = t;
     if (!waiting) {
       // a brisk story runs on faster once a line has been read and the next is still a while away
-      const at_ = now % (spec.period || 1), next = spec.brisk && voiced && at_ > 3 && !isReading() ? (spec.story.find((s) => s[0] > at_)?.[0] ?? spec.period) - at_ : 0;
+      const at_ = now % (spec.period || 1), next = spec.brisk && voiced && !told && at_ > 3 && !isReading() ? (spec.story.find((s) => s[0] > at_)?.[0] ?? spec.period) - at_ : 0;
       // and where the voice needs longer than the picture, the picture goes a little slower, so that both reach the next line together
       const line = typeof spec.brisk === "number" && voiced && isReading() ? spec.story.find((s) => s[0] > at_)?.[0] : 0;
       const slow = line ? THREE.MathUtils.clamp((line - at_) / (Math.max(0.6, sayEnd - t) + 0.8), 0.45, 1) : 1;
@@ -584,6 +599,70 @@ export function walkWorld(spec, opts = {}) {
     if (closing && spec.runsOn) on += dt;
     if (tale && !told && spec.watch && !waiting && now > spec.period - 0.4) close_();
     stick.hidden = jump.hidden = clock.hidden = landing < 1;
+    // a story that at some point lets the visitor drive (world.drivable): the circle appears, the keys work, the picture goes on
+    if (spec.watch) {
+      world.hush?.(muted);
+      const reading = back3d ? "" : world.readout?.(lingo) ?? "", specks = back3d ? 0 : world.specks?.() ?? 0;
+      if (world.readout) {
+        if (!gauge) {
+          gauge = document.createElement("div"), glass = document.createElement("div");
+          gauge.style.cssText = "position:absolute;left:12px;bottom:56px;pointer-events:none;white-space:pre;font:600 13px/1.5 ui-monospace,monospace;color:#f4efe8;background:rgba(8,10,16,.55);border-left:2px solid #ffb070;border-radius:4px;padding:6px 10px";
+          glass.style.cssText = "position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,4,0,.42) 100%)";
+          view.append(glass, gauge);
+        }
+        gauge.hidden = !reading;
+        if (gauge.textContent !== reading) gauge.textContent = reading;
+        const spots = [[18, 22, 9], [78, 14, 5], [66, 71, 12], [31, 83, 6], [88, 52, 8], [9, 61, 4], [47, 9, 6]].map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%,rgba(214,170,130,${(specks * 0.5).toFixed(2)}) 0,rgba(214,170,130,${(specks * 0.22).toFixed(2)}) ${r}px,transparent ${r * 2.2}px)`);
+        glass.style.background = `${specks > 0.01 ? spots.join(",") + "," : ""}radial-gradient(ellipse at center,transparent 55%,rgba(10,4,0,.42) 100%)`;
+      }
+    }
+    // ... and a choice of cameras: one button that goes from one to the next
+    if (spec.watch && world.view) {
+      const eye = back3d ? null : world.view(lingo);
+      if (eye && !lensKey) {
+        lensKey = document.createElement("button");
+        lensKey.type = "button";
+        lensKey.style.cssText = "position:absolute;right:12px;bottom:134px;min-width:150px;min-height:44px;font:600 13px system-ui,sans-serif;color:#f4efe8;background:rgba(8,10,16,.62);border:1px solid rgba(255,176,112,.6);border-radius:10px;padding:8px 12px;cursor:pointer;touch-action:manipulation";
+        // (the focus goes back to the page, so that space and arrows do not press it again)
+        lensKey.addEventListener("click", () => (world.nextView(), lensKey.blur()));
+        view.append(lensKey);
+      }
+      if (lensKey) {
+        lensKey.hidden = !eye;
+        if (eye && lensKey.textContent !== eye) lensKey.textContent = eye;
+      }
+    }
+    // a scene may hand the visitor the time of day: a slider at the lower right
+    if (spec.watch && world.mood) {
+      const mood = back3d ? null : world.mood(lingo);
+      if (mood && !dial) {
+        dial = document.createElement("label");
+        dial.style.cssText = "position:absolute;right:12px;bottom:64px;display:flex;flex-direction:column;gap:2px;align-items:stretch;width:150px;font:600 12px/1.4 system-ui,sans-serif;color:#f4efe8;background:rgba(8,10,16,.55);border-radius:10px;padding:6px 10px;touch-action:none";
+        const name = document.createElement("span"), range = document.createElement("input");
+        Object.assign(range, { type: "range", min: 0, max: 100, step: 1 });
+        range.style.cssText = "width:100%;height:28px;accent-color:#ffb070;cursor:pointer";
+        range.addEventListener("input", () => world.setMood(range.value / 100));
+        // (the arrows belong to driving again as soon as the finger is off)
+        range.addEventListener("change", () => range.blur());
+        dial.append(name, range);
+        view.append(dial);
+      }
+      if (dial) {
+        dial.hidden = !mood;
+        if (mood) {
+          const [name, range] = dial.children;
+          if (name.textContent !== mood.label) (name.textContent = mood.label), range.setAttribute("aria-label", mood.label);
+          if (document.activeElement !== range) range.value = Math.round(mood.value * 100);
+        }
+      }
+    }
+    if (spec.watch && world.drive && !back3d) {
+      const can = !!world.drivable?.();
+      if (can && !stick.isConnected) view.append(stick);
+      stick.hidden = !can;
+      if (foot) foot.hidden = can; // (the line at the foot would lie across the circle)
+      if (can) world.drive(dt, (keys.has("w") || keys.has("arrowup") ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - sy, (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + sx);
+    }
     skip.hidden = landing >= 1;
     let time = now;
     if (back3d && !spec.watch && shot) {
@@ -615,13 +694,17 @@ export function walkWorld(spec, opts = {}) {
         aimed = false;
         world.watch(time, camera, rig);
         circling = aimed && !back3d && !world.seated?.();
+        const hub = circling && world.pivot?.(); // (what one turns about need not stand in the middle of the picture)
+        if (hub) target3.copy(hub);
         if (circling) flyRound();
         else {
           if (foot && !world.hint && !foot.dataset.look) (foot.textContent = LOOK[spec.voice ?? "en"] ?? LOOK.en), (foot.dataset.look = "1");
           // (from a seat: all the way round, but not down through one's own knees)
           if (world.seated?.()) pitch = THREE.MathUtils.clamp(pitch, -0.6, 0.85);
-          camera.rotation.y += yaw;
-          camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x + pitch, -1.5, 1.5);
+          // (inside a room that hangs askew, as a ship does in its orbit, one turns about the room's own edges: those of the
+          // window ahead. About the world's upright the room would roll over while one looks round)
+          if (world.level) camera.rotateY(yaw), camera.rotateX(pitch);
+          else (camera.rotation.y += yaw), (camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x + pitch, -1.5, 1.5));
           world.turned?.(camera, yaw, pitch);
         }
       }
@@ -655,7 +738,7 @@ export function walkWorld(spec, opts = {}) {
       const ahead = (keys.has("w") || keys.has("arrowup") ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - sy;
       const side = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + sx;
       // while the closing words of a tour are read, the eye goes on looking round: the picture must not end before the voice
-      if (closing && !tour && !ride) yaw += dt * 0.09;
+      if (closing && !tour && !ride && !spec.still) yaw += dt * 0.09; // (still: the last picture is the strongest, the eye stays on it)
       // the name boards would stand right in front of the driver or the flyer
       for (const mark of world.marks ?? []) for (const part of mark.parts ?? []) part.visible = !ride;
       if (ride) {
@@ -692,9 +775,10 @@ export function walkWorld(spec, opts = {}) {
       else if (now < LAND + 12) say(tx.move, tx.note);
       else say("", "");
     }
+    spare();
     world.update?.(dt, spec.watch ? time : now, rig);
     // (a place may show a thing only while the tour, or the visitor, is at its mark)
-    world.telling?.(dt, tour ? tour.i : landing < 1 ? -1 : world.marks?.findIndex((m) => Math.hypot(rig.position.x - m.x, rig.position.z - m.z) < (m.reach ?? 3.4)));
+    world.telling?.(dt, tour ? tour.i : landing < 1 ? -1 : world.marks?.findIndex((m) => Math.hypot(rig.position.x - m.x, rig.position.z - m.z) < (m.reach ?? 3.4)), !!tour);
     if (shimmer) shimmer.uniforms.uTime.value = now;
     composer.render();
   };
@@ -715,11 +799,11 @@ export function walkWorld(spec, opts = {}) {
     output.dispose();
     composer.dispose();
     target.dispose();
-    scene.traverse((o) => {
-      o.geometry?.dispose?.();
-      for (const key of ["map", "normalMap", "roughnessMap", "emissiveMap"]) o.material?.[key]?.dispose?.();
-      o.material?.dispose?.();
-    });
+    // (every texture, also the ones in shaders and the ones several places share: one left over keeps the whole closed place in memory)
+    freeModels([scene]);
+    freeShared();
+    scene.background?.dispose?.();
+    scene.environment?.dispose?.();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.width = renderer.domElement.height = 1;

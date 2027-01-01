@@ -24,7 +24,7 @@ export const tremble = (now, k = 1) => Math.sin(now * 47 * k) * 0.5 + Math.sin(n
 let desk = null;
 export function sounds(quiet) {
   const Audio_ = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-  const silent = { rumble() {}, hiss() {}, hit() {}, stop() {} };
+  const silent = { pan() {}, rumble() {}, hiss() {}, boom() {}, hit() {}, music() {}, blip() {}, around() {}, snap() {}, hush() {}, stop() {} };
   if (quiet || !Audio_) return silent;
   desk ??= new Audio_();
   const wake = () => desk.resume?.();
@@ -32,16 +32,24 @@ export function sounds(quiet) {
   document.addEventListener("pointerup", wake, { once: true, capture: true });
   const n = desk.sampleRate * 3, buffer = desk.createBuffer(1, n, desk.sampleRate), data = buffer.getChannelData(0);
   for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+  const master = desk.createGain();
+  master.connect(desk.destination);
+  // the noises of the world pass through here and can be moved to the side they come from
+  const side = desk.createStereoPanner?.() ?? desk.createGain();
+  side.connect(master);
+  let choir = null;
   const loop = (type, frequency) => {
     const source = desk.createBufferSource(), filter = desk.createBiquadFilter(), gain = desk.createGain();
     Object.assign(source, { buffer, loop: true });
     filter.type = type, filter.frequency.value = frequency, gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(desk.destination);
+    source.connect(filter).connect(gain).connect(side);
     source.start();
     return { source, filter, gain };
   };
   const low = loop("lowpass", 90), high = loop("bandpass", 1400), done = new Set();
-  let last = 0;
+  let last = 0, turn_ = 0;
+  const seats = new Map(), snaps = [], seat = () => { const s = desk.createPanner(); (s.panningModel = "HRTF"), (s.rolloffFactor = 0), s.connect(master); return s; };
+  const sit = (s, p, now) => { if (s.positionX) for (const k of ["x", "y", "z"]) { const at = s["position" + k.toUpperCase()]; if (now) at.setValueAtTime(p[k], desk.currentTime); else at.setTargetAtTime(p[k], desk.currentTime, 0.05); } else s.setPosition(p.x, p.y, p.z); };
   // (the voice must stay above it: nothing gets louder than about half)
   const set = (part, volume, frequency) => {
     part.gain.gain.setTargetAtTime(Math.min(1, volume), desk.currentTime, 0.12);
@@ -63,18 +71,94 @@ export function sounds(quiet) {
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + long);
-      source.connect(filter).connect(gain).connect(desk.destination);
+      source.connect(filter).connect(gain).connect(side);
       source.start(now, (last = (last + 0.37) % 1), long);
     },
+    // a mighty blow, once: a whip crack, a drop into the deepest bass, a torn roar, and its thunder rolling back
+    boom(t, at) {
+      if (t < at - 0.5) return void done.delete("boom");
+      if (t < at || t > at + 0.6 || done.has("boom")) return;
+      done.add("boom");
+      const now = desk.currentTime, press = desk.createDynamicsCompressor(), out = desk.createGain();
+      press.threshold.value = -14, press.ratio.value = 6, press.release.value = 0.4, out.gain.value = 0.9;
+      press.connect(out).connect(side);
+      // noise through a filter whose pitch falls, and swelling and dying at once
+      const burst = (when, long, from, to, volume, type = "lowpass", bite = 0.01) => {
+        const source = desk.createBufferSource(), filter = desk.createBiquadFilter(), gain = desk.createGain();
+        (source.buffer = buffer), (source.loop = true), (filter.type = type);
+        filter.frequency.setValueAtTime(from, now + when), filter.frequency.exponentialRampToValueAtTime(to, now + when + long * 0.8);
+        gain.gain.setValueAtTime(0.0001, now + when), gain.gain.exponentialRampToValueAtTime(volume, now + when + bite), gain.gain.exponentialRampToValueAtTime(0.0001, now + when + long);
+        source.connect(filter).connect(gain).connect(press);
+        source.start(now + when, (last = (last + 0.37) % 1)), source.stop(now + when + long + 0.05);
+      };
+      // a tone that drops, felt more than heard
+      const drop = (when, long, from, to, volume) => {
+        if (!desk.createOscillator) return;
+        const o = desk.createOscillator(), gain = desk.createGain();
+        o.frequency.setValueAtTime(from, now + when), o.frequency.exponentialRampToValueAtTime(to, now + when + long * 0.6);
+        gain.gain.setValueAtTime(0.0001, now + when), gain.gain.exponentialRampToValueAtTime(volume, now + when + 0.03), gain.gain.exponentialRampToValueAtTime(0.0001, now + when + long);
+        o.connect(gain).connect(press);
+        o.start(now + when), o.stop(now + when + long + 0.05);
+      };
+      burst(0, 0.18, 5000, 2500, 1.6, "highpass", 0.002);
+      burst(0, 1.6, 7000, 180, 1.4);
+      burst(0.03, 6.5, 900, 45, 1.5);
+      drop(0, 3.5, 130, 26, 1.3), drop(0.02, 1.2, 310, 45, 0.7), drop(0.55, 4.5, 62, 22, 0.9);
+      // the thunder rolling back, again and again, ever duller
+      for (const [when, volume, from] of [[0.45, 0.9, 1200], [1.05, 0.7, 700], [1.9, 0.55, 420], [3.1, 0.4, 260], [4.6, 0.25, 180]]) burst(when, 2.2, from, 50, volume, "lowpass", 0.08);
+    },
+    // held notes under the story: each voice two strings a hair apart, so that it lives
+    music(volume, notes) {
+      if (!desk.createOscillator) return;
+      if (!choir) {
+        const soften = desk.createBiquadFilter(), out = desk.createGain();
+        soften.type = "lowpass", soften.frequency.value = 900, out.gain.value = 0;
+        soften.connect(out).connect(master);
+        const voices = notes.map((f) => [-4, 4].map((cents) => { const o = desk.createOscillator(); o.type = "sawtooth", o.frequency.value = f, o.detune.value = cents; o.connect(soften); o.start(); return o; }));
+        choir = { out, voices };
+      }
+      choir.out.gain.setTargetAtTime(Math.min(1, volume) * 0.035, desk.currentTime, 0.6);
+      choir.voices.forEach((pair, i) => pair.forEach((o) => o.frequency.setTargetAtTime(notes[i] ?? notes[0], desk.currentTime, 0.35)));
+    },
+    // a short grain of noise, as often as asked
+    blip(volume, pitch = 900, long = 0.08) {
+      const now = desk.currentTime, source = desk.createBufferSource(), filter = desk.createBiquadFilter(), gain = desk.createGain();
+      source.buffer = buffer, (filter.type = "bandpass"), (filter.frequency.value = pitch);
+      gain.gain.setValueAtTime(Math.max(0.0002, volume), now), gain.gain.exponentialRampToValueAtTime(0.0001, now + long);
+      source.connect(filter).connect(gain).connect(side);
+      source.start(now, (last = (last + 0.37) % 1), long);
+    },
+    // a wind that has a place: p as the eye sees it (x right, y up, z behind), so that it goes round the head. One voice per name
+    around(name, p, volume, frequency) {
+      if (!desk.createPanner) return;
+      let o = seats.get(name);
+      if (!o) { const part = loop("bandpass", frequency); part.gain.disconnect(), (o = { ...part, seat: seat() }), part.gain.connect(o.seat), seats.set(name, o); }
+      sit(o.seat, p), set(o, volume * 0.16, frequency);
+    },
+    // a crackle at a place: a few clicks within a blink
+    snap(p, volume, pitch = 3200) {
+      if (!desk.createPanner) return;
+      const s = (snaps[(turn_ = (turn_ + 1) % 4)] ??= seat()); sit(s, p, true);
+      for (let i = 0, when = desk.currentTime; i < 3; i++, when += 0.008 + Math.random() * 0.045) {
+        const source = desk.createBufferSource(), filter = desk.createBiquadFilter(), gain = desk.createGain();
+        (source.buffer = buffer), (filter.type = "highpass"), (filter.frequency.value = pitch * (0.7 + Math.random() * 0.6));
+        gain.gain.setValueAtTime(volume * (1 - i * 0.28), when), gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.012), source.connect(filter).connect(gain).connect(s), source.start(when, Math.random() * 2.5, 0.02);
+      }
+    },
+    // -1: from the left, 1: from the right
+    pan(v) { side.pan?.setTargetAtTime(Math.max(-1, Math.min(1, v)), desk.currentTime, 0.1); },
+    hush(on) { master.gain.setTargetAtTime(on ? 0 : 1, desk.currentTime, 0.05); },
     stop() {
-      for (const part of [low, high]) part.gain.gain.setTargetAtTime(0, desk.currentTime, 0.1), part.source.stop(desk.currentTime + 0.5);
+      for (const pair of choir?.voices ?? []) for (const o of pair) o.stop(desk.currentTime + 0.5);
+      choir?.out.gain.setTargetAtTime(0, desk.currentTime, 0.1), (choir = null);
+      for (const part of [low, high, ...seats.values()]) part.gain.gain.setTargetAtTime(0, desk.currentTime, 0.1), part.source.stop(desk.currentTime + 0.5);
     },
   };
 }
 
 // ---- billows: n soft clouds that always face the eye, each with its own place, size, turn, colour, heat (0..1: from smoke to white fire) and density.
 // They are lit from the Sun as if they were balls and drawn from far to near, so that a cloud of them has body.
-export function billows(scene, n, { sun = V(0.4, 0.8, 0.3), sunColour = 0xffffff, sky = 0x8090a8, below = 0x403830, glowing = false, fog = 0, fogColour = 0, soft = 1, grain = 1 } = {}) {
+export function billows(scene, n, { sun = V(0.4, 0.8, 0.3), sunColour = 0xffffff, sky = 0x8090a8, below = 0x403830, glowing = false, fog = 0, fogColour = 0, soft = 1, grain = 1, flat = 1 } = {}) {
   const plane = new THREE.InstancedBufferGeometry();
   plane.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   plane.setIndex([0, 1, 2, 0, 2, 3]);
@@ -82,15 +166,15 @@ export function billows(scene, n, { sun = V(0.4, 0.8, 0.3), sunColour = 0xffffff
   const a = new THREE.InstancedBufferAttribute(at, 4), b = new THREE.InstancedBufferAttribute(look, 4), c = new THREE.InstancedBufferAttribute(more, 3);
   plane.setAttribute("aAt", a), plane.setAttribute("aLook", b), plane.setAttribute("aMore", c);
   const col = (v) => ({ value: new THREE.Color(v) });
-  const uniforms = { uNoise: { value: filmNoise() }, uSun: { value: sun.clone().normalize() }, uSunColour: col(sunColour), uSky: col(sky), uBelow: col(below), uFog: { value: fog }, uFogColour: col(fogColour), uSoft: { value: soft }, uGrain: { value: grain }, uFire: { value: V(0, 0, 0) }, uFirePower: { value: 0 } };
+  const uniforms = { uNoise: { value: filmNoise() }, uSun: { value: sun.clone().normalize() }, uSunColour: col(sunColour), uSky: col(sky), uBelow: col(below), uFog: { value: fog }, uFogColour: col(fogColour), uSoft: { value: soft }, uGrain: { value: grain }, uFire: { value: V(0, 0, 0) }, uFirePower: { value: 0 }, uFlat: { value: flat } };
   const mesh = new THREE.Mesh(plane, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: glowing ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: `attribute vec4 aAt, aLook; attribute vec3 aMore; varying vec2 vC; varying vec4 vLook; varying vec3 vMore, vW, vR, vU; varying float vDeep;
+    vertexShader: `uniform float uFlat; attribute vec4 aAt, aLook; attribute vec3 aMore; varying vec2 vC; varying vec4 vLook; varying vec3 vMore, vW, vR, vU; varying float vDeep;
       void main() {
         vC = position.xy; vLook = aLook; vMore = aMore;
         vR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         vW = (modelMatrix * vec4(aAt.xyz, 1.0)).xyz;
-        vec3 p = vW + (vR * position.x + vU * position.y) * aAt.w;
+        vec3 p = vW + (vR * position.x + vU * position.y * uFlat) * aAt.w;
         vec4 e = viewMatrix * vec4(p, 1.0); vDeep = -e.z;
         gl_Position = projectionMatrix * e;
       }`,
@@ -157,7 +241,7 @@ export function rays(renderer, scene, body, uniforms, { scale = 0.6, stars = nul
       void main() {
         vec4 far = uInv * vec4(vS, 1.0, 1.0);
         vec3 way = normalize(uTurn * (far.xyz / far.w));
-        float dither = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+        float dither = ${soft === "fine" ? "0.03125 + fract(floor(gl_FragCoord.x) / 2.0 + pow(floor(mod(gl_FragCoord.y, 4.0)), 2.0) * 0.75) + 0.25 * fract(floor(gl_FragCoord.x / 2.0) / 2.0 + pow(floor(mod(gl_FragCoord.y, 4.0) / 2.0), 2.0) * 0.75)" : "fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)"};
         gl_FragColor = look(uEye, way, dither);
       }`,
   }));
@@ -169,7 +253,8 @@ export function rays(renderer, scene, body, uniforms, { scale = 0.6, stars = nul
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     // soft: four samples, they take out the grain that few steps along each ray leave in a cloud
-    fragmentShader: !soft ? "uniform sampler2D uMap; varying vec2 vUv; void main() { gl_FragColor = texture2D(uMap, vUv); }" : "uniform sampler2D uMap; varying vec2 vUv; void main() { vec2 e = 0.75 / vec2(textureSize(uMap, 0)); gl_FragColor = 0.25 * (texture2D(uMap, vUv + e) + texture2D(uMap, vUv - e) + texture2D(uMap, vUv + vec2(e.x, -e.y)) + texture2D(uMap, vUv + vec2(-e.x, e.y))); }",
+    // fine: the rays start on a grid of 4 by 4 different places, and the mean over just such a field has no grain left at all
+    fragmentShader: soft === "fine" ? "uniform sampler2D uMap; varying vec2 vUv; void main() { vec2 e = 1.0 / vec2(textureSize(uMap, 0)); vec4 sum = vec4(0.0); for (int i = 0; i < 25; i++) { vec2 k = vec2(float(i % 5), float(i / 5)) - 2.0; sum += texture2D(uMap, vUv + k * e) * (abs(k.x) > 1.5 ? 0.5 : 1.0) * (abs(k.y) > 1.5 ? 0.5 : 1.0); } gl_FragColor = sum / 16.0; }" : !soft ? "uniform sampler2D uMap; varying vec2 vUv; void main() { gl_FragColor = texture2D(uMap, vUv); }" : "uniform sampler2D uMap; varying vec2 vUv; void main() { vec2 e = 0.75 / vec2(textureSize(uMap, 0)); gl_FragColor = 0.25 * (texture2D(uMap, vUv + e) + texture2D(uMap, vUv - e) + texture2D(uMap, vUv + vec2(e.x, -e.y)) + texture2D(uMap, vUv + vec2(-e.x, e.y))); }",
   }));
   show.frustumCulled = false;
   show.renderOrder = stars ?? -5;

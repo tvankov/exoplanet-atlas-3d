@@ -1,5 +1,6 @@
 // The living things of the day the asteroid came: long-necked dinosaurs as one smooth body each, with scaly skin, a dark back and a pale belly,
 // whose necks and tails move; ferns with real leaflets and tiers of old conifers.
+import { shared } from "../freemodel.js";
 import * as THREE from "three";
 import { V, rand, noise, smooth } from "./kit.js";
 
@@ -38,7 +39,7 @@ function skinMap() {
       g.stroke();
     }
   }
-  skin = new THREE.CanvasTexture(c);
+  skin = shared(new THREE.CanvasTexture(c));
   skin.wrapS = skin.wrapT = THREE.RepeatWrapping;
   skin.anisotropy = 8;
   return skin;

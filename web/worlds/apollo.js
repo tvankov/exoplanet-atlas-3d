@@ -517,15 +517,17 @@ export function apolloCabin(renderer) {
     const at = onWall(AZ(90), 0.34, 0.015), oval = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w + r, -h), s.lineTo(w - r, -h), s.quadraticCurveTo(w, -h, w, -h + r), s.lineTo(w * 0.86, h - r), s.quadraticCurveTo(w * 0.86, h, w * 0.86 - r, h), s.lineTo(-w * 0.86 + r, h), s.quadraticCurveTo(-w * 0.86, h, -w * 0.86, h - r), s.lineTo(-w, -h + r), s.quadraticCurveTo(-w, -h, -w + r, -h); return s; };
     // (after the Smithsonian's drawing of the flown hatch: a milled door, the window in its bronze flange, latches all
     // round joined by push rods, two hinge blocks, the ratchet gear box and the long pump handle)
+    // (the flown hatch was 86 cm wide and 74 high; places are reckoned on a square plan and drawn out to that)
+    const KX = 1.075, KY = 0.822, door = (w, h, r) => oval(w * KX, h * KY, r);
     const bronze = std({ color: 0x9a7440, metalness: 1, roughness: 0.45, bumpScale: 0.3, ...turned });
     bronze.userData.metal = true;
-    const ring = oval(0.4, 0.45, 0.14);
-    ring.holes.push(new THREE.Path(oval(0.34, 0.39, 0.11).getPoints(32)));
+    const ring = door(0.4, 0.45, 0.13);
+    ring.holes.push(new THREE.Path(door(0.34, 0.39, 0.1).getPoints(32)));
     const plate = (shape, depth, bevel, material, z) => mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, curveSegments: 24 }), material, [0, 0, z], null, at);
-    plate(ring, 0.06, 0.008, trim, 0), plate(oval(0.34, 0.39, 0.11), 0.014, 0.01, knob, 0);
+    plate(ring, 0.06, 0.008, trim, 0), plate(door(0.34, 0.39, 0.1), 0.014, 0.01, knob, 0);
     // the door: a skin with pockets milled out of it, so that its ribs stand up
-    const skin = oval(0.315, 0.365, 0.1);
-    for (const [x, y, w, h] of [[-0.222, 0.11, 0.055, 0.13], [0.2, 0.19, 0.065, 0.1], [-0.075, -0.135, 0.125, 0.12], [0.08, -0.135, 0.125, 0.12], [0.0, 0.32, 0.22, 0.032], [-0.02, -0.268, 0.21, 0.045]]) {
+    const skin = door(0.315, 0.365, 0.09);
+    for (const [x, y, w, h] of [[-0.222, 0.11, 0.055, 0.13], [0.2, 0.19, 0.065, 0.1], [-0.075, -0.135, 0.125, 0.12], [0.08, -0.135, 0.125, 0.12], [0.0, 0.32, 0.22, 0.032], [-0.02, -0.268, 0.21, 0.045]].map(([x, y, w, h]) => [x * KX, y * KY, w * KX, h * KY])) {
       const r = Math.min(w, h) * 0.3, hole = new THREE.Path();
       hole.moveTo(x - w / 2 + r, y - h / 2), hole.lineTo(x + w / 2 - r, y - h / 2), hole.quadraticCurveTo(x + w / 2, y - h / 2, x + w / 2, y - h / 2 + r), hole.lineTo(x + w / 2, y + h / 2 - r), hole.quadraticCurveTo(x + w / 2, y + h / 2, x + w / 2 - r, y + h / 2), hole.lineTo(x - w / 2 + r, y + h / 2), hole.quadraticCurveTo(x - w / 2, y + h / 2, x - w / 2, y + h / 2 - r), hole.lineTo(x - w / 2, y - h / 2 + r), hole.quadraticCurveTo(x - w / 2, y - h / 2, x - w / 2 + r, y - h / 2);
       skin.holes.push(hole);
@@ -535,7 +537,7 @@ export function apolloCabin(renderer) {
 
     // the window: its flange screwed down, the thick collar, and space behind the glass
     {
-      const wx = -0.025, wy = 0.14, flange = new THREE.Shape([[-0.16, -0.155], [0.155, -0.155], [0.165, 0.09], [0.1, 0.162], [-0.11, 0.162], [-0.16, 0.1]].map(([x, y]) => new THREE.Vector2(wx + x, wy + y)));
+      const wx = -0.025 * KX, wy = 0.14 * KY, flange = new THREE.Shape([[-0.16, -0.155], [0.155, -0.155], [0.165, 0.09], [0.1, 0.162], [-0.11, 0.162], [-0.16, 0.1]].map(([x, y]) => new THREE.Vector2(wx + x, wy + y)));
       flange.holes.push(new THREE.Path().absarc(wx, wy, 0.1, 0, 6.2832, true));
       plate(flange, 0.012, 0.004, bronze, 0.048);
       for (const [r, tube, z] of [[0.128, 0.013, 0.068], [0.104, 0.008, 0.078]]) mesh(new THREE.TorusGeometry(r, tube, 20, 96), bronze, [wx, wy, z], null, at);
@@ -556,7 +558,7 @@ export function apolloCabin(renderer) {
     // latches all round: cheeks on a foot, a pin, the hooked finger over the frame to its keeper
     const inner = [];
     {
-      const edge = oval(0.34, 0.39, 0.11).getSpacedPoints(14);
+      const edge = door(0.34, 0.39, 0.1).getSpacedPoints(14);
       for (let i = 0; i < 14; i++) {
         const q = edge[i], tang = edge[(i + 1) % 14].clone().sub(edge[(i + 13) % 14]).normalize();
         let nx = tang.y, ny = -tang.x;
@@ -579,7 +581,7 @@ export function apolloCabin(renderer) {
       // the push rods that draw them all together
       for (let i = 0; i < 14; i++) {
         const p = inner[i], n = inner[(i + 1) % 14], mid = [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2];
-        if ((mid[0] > 0.17 && Math.abs(mid[1]) > 0.14) || (mid[1] < -0.28 && Math.abs(mid[0] - 0.02) < 0.14)) continue;
+        if ((mid[0] > 0.18 && Math.abs(mid[1]) > 0.115) || (mid[1] < -0.23 && Math.abs(mid[0] - 0.02) < 0.15)) continue;
         rod(p, n, 0.0065, alu, at), rod([p[0] + (n[0] - p[0]) * 0.38, p[1] + (n[1] - p[1]) * 0.38, 0.098], [p[0] + (n[0] - p[0]) * 0.62, p[1] + (n[1] - p[1]) * 0.62, 0.098], 0.0095, chrome, at);
         for (const e of [p, n]) small(at, "ball", steel, e, [0.011, 0.011, 0.011]), bolt(e[0], e[1], 0.108, 0.005);
       }
@@ -587,7 +589,7 @@ export function apolloCabin(renderer) {
 
     // the two hinge blocks on the right
     for (const y of [0.215, -0.215]) {
-      const g = sub([0.205, y, 0.047], at);
+      const g = sub([0.205 * KX, y * KY, 0.047], at);
       block(0.15, 0.095, 0.016, steel, [0, 0, 0.008], null, g), block(0.092, 0.08, 0.075, alu, [0.025, 0, 0.052], null, g);
       for (const s of [-1, 1]) block(0.085, 0.017, 0.05, alu, [-0.058, s * 0.029, 0.052], null, g);
       block(0.02, 0.038, 0.012, knob, [-0.022, 0, 0.03], null, g), small(g, "disc", chrome, [-0.082, 0, 0.056], [0.012, 0.085, 0.012], V(0, 1, 0));
@@ -598,7 +600,7 @@ export function apolloCabin(renderer) {
 
     // the gear box: the toothed ratchet wheel, its hub and the little crank
     {
-      const g = sub([0.19, 0.035, 0.047], at);
+      const g = sub([0.19 * KX, 0.035 * KY, 0.047], at);
       block(0.12, 0.15, 0.022, steel, [0, -0.005, 0.011], [0, 0, 0.25], g), shade(g, 0.14, 0.16, 0.001);
       small(g, "disc", steel, [0, 0, 0.038], [0.064, 0.035, 0.064], Z);
       for (let i = 0; i < 34; i++) { const a = (i / 34) * 6.2832; block(0.012, 0.0065, 0.014, alu, [Math.cos(a) * 0.068, Math.sin(a) * 0.068, 0.058], [0, 0, a], g); }
@@ -610,7 +612,7 @@ export function apolloCabin(renderer) {
 
     // the pump handle and the mechanism it drives, on the left
     {
-      const g = sub([-0.205, -0.075, 0.047], at);
+      const g = sub([-0.205 * KX, -0.075 * KY, 0.047], at);
       block(0.12, 0.15, 0.03, steel, [0, -0.02, 0.015], null, g), shade(g, 0.13, 0.17, 0.001);
       block(0.065, 0.09, 0.055, alu, [-0.018, -0.035, 0.055], null, g), block(0.05, 0.055, 0.042, ivory, [0.038, -0.045, 0.05], [0, 0, -0.15], g);
       block(0.042, 0.075, 0.03, alu, [0.012, 0.045, 0.05], [0, 0, 0.3], g);
@@ -625,11 +627,11 @@ export function apolloCabin(renderer) {
     }
 
     // the tray handle and the guide beam along the bottom
-    for (const [w, h, x, y] of [[0.17, 0.012, -0.09, -0.212], [0.17, 0.012, -0.09, -0.262], [0.012, 0.062, -0.175, -0.237], [0.012, 0.062, -0.005, -0.237]]) block(w, h, 0.042, alu, [x, y, 0.07], null, at);
-    block(0.2, 0.052, 0.02, steel, [0.065, -0.315, 0.057], [0, 0, -0.04], at);
-    for (const s of [-1, 1]) block(0.3, 0.01, 0.032, alu, [0.02 - s * 0.001, -0.315 + s * 0.022, 0.078], [0, 0, -0.04], at);
-    for (const x of [-0.02, 0.04, 0.1, 0.15]) bolt(x, -0.313 - x * 0.04, 0.07, 0.0065);
-    tag(at, ["CAUTION", "VERIFY CABIN PRESSURE BEFORE OPENING"], -0.07, -0.135, 0.034, 0.118, true), tag(at, ["GEAR BOX", "PULL - LATCH  /  PUSH - UNLATCH"], 0.085, -0.135, 0.034, 0.118), shade(at, 0.8, 0.9, -0.006);
+    for (const [w, h, x, y] of [[0.17, 0.012, -0.09, -0.212], [0.17, 0.012, -0.09, -0.262], [0.012, 0.062, -0.175, -0.237], [0.012, 0.062, -0.005, -0.237]]) block(w, h, 0.042, alu, [x, y + 0.044, 0.07], null, at);
+    block(0.2, 0.052, 0.02, steel, [0.065, -0.26, 0.057], [0, 0, -0.04], at);
+    for (const s of [-1, 1]) block(0.3, 0.01, 0.032, alu, [0.02 - s * 0.001, -0.26 + s * 0.022, 0.078], [0, 0, -0.04], at);
+    for (const x of [-0.02, 0.04, 0.1, 0.15]) bolt(x, -0.258 - x * 0.04, 0.07, 0.0065);
+    tag(at, ["CAUTION", "VERIFY CABIN PRESSURE BEFORE OPENING"], -0.07 * KX, -0.135 * KY, 0.034, 0.118, true), tag(at, ["GEAR BOX", "PULL - LATCH  /  PUSH - UNLATCH"], 0.085 * KX, -0.135 * KY, 0.034, 0.118), shade(at, 0.87, 0.75, -0.006);
   }
 
   // ---- the windows: the crew's left one opposite ours, and the two small wedges beside the console that looked ahead
@@ -708,6 +710,11 @@ export function apolloCabin(renderer) {
     block(0.07, 0.035, 0.34, alu, [x, -0.48, -0.14]), mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.03, 24), alu, [x, -0.45, -0.27]);
     const grip = mesh(new THREE.CapsuleGeometry(0.019, 0.07, 6, 16), knob, [x, -0.395, -0.275], [0.25, 0, 0]);
     mesh(new THREE.SphereGeometry(0.008, 12, 8), red, [0, 0.058, 0.01], null, grip), mesh(new THREE.TorusGeometry(0.02, 0.004, 8, 20), steel, [0, -0.02, 0], [Q, 0, 0], grip);
+  }
+  {
+    const x = -0.795;
+    block(0.07, 0.035, 0.34, alu, [x, -0.48, -0.14]), block(0.055, 0.03, 0.06, steel, [x, -0.448, -0.27]);
+    mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 16), chrome, [x, -0.405, -0.27]), mesh(new THREE.CapsuleGeometry(0.016, 0.075, 6, 16), knob, [x, -0.365, -0.27], [0, 0, Q]);
   }
   // hand holds on the hull
   for (const [az, u] of [[38, 0.5], [-38, 0.5], [142, 0.5], [-142, 0.5]]) {

@@ -330,7 +330,7 @@ const CHUNK_FRAG = `
     gl_FragColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
   }`;
 
-function makeDebris(phone, keep) {
+export function makeDebris(phone, keep) {
   const N = phone ? 280 : 420;
   const geo = keep(new THREE.IcosahedronGeometry(1, 2)), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {

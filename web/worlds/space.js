@@ -1,5 +1,6 @@
 // Building blocks of the far places: banded giant planets (with polar cyclones and the shadow of the rings), rings, drifting particles,
 // soft lights, rugged rocks.
+import { shared } from "../freemodel.js";
 import * as THREE from "three";
 import { V, rand, noise, glow, crease } from "./kit.js";
 
@@ -150,7 +151,7 @@ export function rings(inner, outer, stripes, seed = 3) {
 export const SATURN_RINGS = [[0, 0.2, "#6a5c4c", 0.25], [0.2, 0.55, "#d8c4a0", 0.92], [0.55, 0.62, "#8a7860", 0.6], [0.62, 0.66, "#000000", 0.05], [0.66, 0.9, "#c8b494", 0.75], [0.9, 0.93, "#000000", 0.05], [0.93, 1, "#b0a080", 0.5]];
 
 let dot = null;
-const softDot = () => (dot ??= glow(1, [[0, "rgba(255,255,255,1)"], [0.4, "rgba(255,255,255,0.65)"], [1, "rgba(255,255,255,0)"]]).material.map);
+const softDot = () => (dot ??= shared(glow(1, [[0, "rgba(255,255,255,1)"], [0.4, "rgba(255,255,255,0.65)"], [1, "rgba(255,255,255,0)"]]).material.map));
 
 // a swarm of soft grains; set(i, x, y, z) and then done()
 export function swarm(scene, n, size, colour, { glowing = false, opacity = 0.8, fog = false } = {}) {

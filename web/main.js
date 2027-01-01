@@ -1,6 +1,7 @@
 import "./sliderbox.js"; // a box to type the exact value beside every slider
 import { initDaily } from "./daily.js";
 import { initExplorer } from "./explorer.js";
+import { freeModels } from "./freemodel.js";
 import { track, trackOnce, trackLoadTime, startSessionStats, startTechStats, trackShareArrival } from "./stats.js";
 import { initConstellations } from "./constellations.js";
 import { initAtlas, ATLAS_TEXT } from "./atlas.js";
@@ -6937,6 +6938,7 @@ function hideCrab(quiet = false) {
   if (!crab) return;
   extras?.hide("crab");
   for (const o of crab.marks) o.removeFromParent();
+  freeModels(crab.marks);
   crab = null;
   setSharpness();
   if (!quiet) hideCaption();
@@ -7076,6 +7078,7 @@ function hideExhibit(quiet = false, keepStage = false) {
   if (exhibit.model.userData.near) setNear(0.01); // back to the usual near plane
   if (exhibit.minDistance) controls.minDistance = exhibit.minDistance; // and the usual nearest distance of the controls
   for (const o of exhibit.marks) o.removeFromParent();
+  freeModels(exhibit.marks);
   document.getElementById("exhibit-legend")?.remove();
   document.getElementById("exhibit-caption")?.remove();
   document.getElementById("exhibit-button")?.remove();
@@ -15150,6 +15153,7 @@ function hideSgrA(quiet = false) {
   extras?.hide("sgrA");
   if (!sgrA) return;
   for (const o of sgrA.marks) o.removeFromParent();
+  freeModels(sgrA.marks);
   sgrA = null;
   clearLearnFigure(); // the lines of Sagittarius go with it, they stayed on at the next discovery
   if (!quiet) hideCaption();

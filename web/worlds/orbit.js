@@ -789,6 +789,7 @@ export const earthrise = {
       bloom: [0.3, 0.4, 0.92],
       // (one sits in the ship: dragging looks round, and then the lens is that of the bare eye again)
       seated: () => true,
+      level: true,
       turned(cam, yaw, pitch) {
         // (the first pull takes the long lens away: one is back in the cabin, looking with the bare eye)
         away = ease(Math.abs(yaw) + Math.abs(pitch), 0.02, 0.22);

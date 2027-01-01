@@ -15,7 +15,42 @@ const HEAD = `varying vec2 vM; varying vec3 vL; float relief; float metal_; floa
     for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 g = vec3(x, y, z), o = g + h33(i + g) - f; float d = dot(o, o); if (d < a) { b = a; a = d; id = i + g; } else if (d < b) b = d; }
     return vec4(h33(id + 7.0) - 0.5, sqrt(b) - sqrt(a)); }
 `;
+// blankets of many thin foils round a satellite: big buckles, small creases, taped seams, little round fasteners
+const blanket = (one, two, tape, dull = 0) => `vec2 size = vec2(0.71, 0.53), c = floor(vM / size), f = vM / size - c; float own = h21(c), aa = px * 1.2;
+    vec2 e = min(f, 1.0 - f) * size; float edge = min(e.x, e.y), band = 1.0 - smoothstep(0.021, 0.021 + aa, edge), lip = (1.0 - smoothstep(0.001, 0.001 + aa, abs(edge - 0.021))) * mid;
+    vec3 w = vec3(noise(vL * 3.0), noise(vL * 3.0 + 9.0), noise(vL * 3.0 + 17.0)) - 0.5; float a = ridge(vL * 2.7 + w * 2.6), b = ridge(vL * 7.0 + w * 4.0), k = ridge(vL * 19.0 + w * 6.0);
+    vec4 big = facet(vL * 5.5 + w * 2.2), small = facet(vL * 17.0 + w * 4.0);
+    vec2 g = (fract(vM / vec2(0.355, 0.265) + 0.5) - 0.5) * vec2(0.355, 0.265); float gr = length(g), knob = (1.0 - smoothstep(0.011, 0.011 + aa, gr)) * near * (1.0 - band), hole = (1.0 - smoothstep(0.004, 0.004 + aa, gr)) * near;
+    float stain = film4(vL * 1.6 + 4.0), fine = noise(vL * 130.0) - 0.5;
+    col = mix(${one}, ${two}, noise(vL * 1.4 + own * 3.0)) * (0.78 + 0.34 * stain); col = mix(col, ${tape} * (0.9 + 0.2 * noise(vM.xyx * 9.0)), band * 0.75); col *= 1.0 - 0.55 * lip; col = mix(col, vec3(0.62, 0.60, 0.56), knob); col *= 1.0 - 0.8 * hole;
+    bend = (big.xyz * 0.30 + small.xyz * 0.15 * mid) * (1.0 - 0.75 * band) * (1.0 - knob); relief = (a * a * 0.022 + b * b * 0.008 * mid + k * k * 0.0016 * near) * (1.0 - 0.6 * band) + band * 0.0012 + knob * 0.003 + fine * 0.0002 * near;
+    metal_ = mix(1.0, 0.8, band); rough_ = clamp(0.17 + ${dull.toFixed(2)} + 0.16 * noise(vL * 6.0) + 0.14 * (1.0 - smoothstep(0.0, 0.18, big.w)) + 0.10 * band + 0.16 * (1.0 - mid), 0.14, 0.6); glow_ = col * 0.012;`;
 const LOOKS = {
+  goldwrap: blanket("vec3(0.88, 0.47, 0.11)", "vec3(1.0, 0.67, 0.26)", "vec3(0.72, 0.50, 0.25)"),
+  silverwrap: blanket("vec3(0.50, 0.505, 0.52)", "vec3(0.66, 0.65, 0.62)", "vec3(0.46, 0.46, 0.45)", 0.14),
+  blackwrap: blanket("vec3(0.05, 0.05, 0.055)", "vec3(0.085, 0.08, 0.08)", "vec3(0.10, 0.10, 0.10)"),
+  // stiff wings: glass-covered cells of 8 by 4 cm with two cut corners on a dark board, silver strips between them
+  cells: `vec2 pitch = vec2(0.0825, 0.0425), id = floor(vM / pitch), q = (fract(vM / pitch) - 0.5) * pitch, half_ = pitch * 0.5 - 0.0011; float own = h21(id), aa = px * 0.9, sharp = 1.0 - smoothstep(0.006, 0.03, px);
+    vec2 e = abs(q) - half_; float cut = q.y > 0.0 ? (e.x + e.y + 0.010) * 0.707 : -1.0, d = max(max(e.x, e.y), cut), cell = mix(0.90, 1.0 - smoothstep(-aa, aa, d), sharp), string_ = h21(vec2(floor(vM.x / 0.0825), floor(vM.y / 0.51)));
+    float fingers = (1.0 - smoothstep(0.12, 0.42, abs(fract(q.x / 0.0021) - 0.5))) * (1.0 - smoothstep(0.0004, 0.0014, px)), bar = (1.0 - smoothstep(0.0009, 0.0009 + px, abs(q.y + half_.y - 0.0016))) * cell * sharp, tab = (1.0 - smoothstep(0.003, 0.003 + px, abs(abs(q.x) - 0.022))) * (1.0 - cell) * sharp;
+    float slant = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    vec3 blue = mix(vec3(0.006, 0.012, 0.040), vec3(0.018, 0.016, 0.062), own) * (0.8 + 0.5 * string_) + mix(vec3(0.02, 0.05, 0.15), vec3(0.09, 0.03, 0.15), own) * slant * slant;
+    col = mix(vec3(0.045, 0.040, 0.036), blue, cell); col = mix(col, vec3(0.60, 0.61, 0.63), max(bar * 0.9, tab) + fingers * cell * 0.10); float smear = film4(vL * 3.0); col += vec3(0.010) * smear;
+    metal_ = mix(0.1, 0.62, cell); rough_ = mix(0.55, 0.07 + 0.06 * own + 0.10 * smear, cell); bend = ((h33(vec3(id, 5.0)) - 0.5) * 0.035 + (h33(vec3(floor(vM / vec2(0.33, 0.51)), 2.0)) - 0.5) * 0.02) * cell; relief = cell * 0.0009 * sharp + tab * 0.0004;`,
+  // the backs of the wings: black carbon cloth, the honeycomb showing through, taped wires
+  carbon: `vec2 v = vM / 0.012; float chk = mod(floor(v.x) + floor(v.y), 2.0), close = 1.0 - smoothstep(0.003, 0.012, px), sheen = noise(vec3(vM * 3.0, 2.0));
+    vec2 hx = vec2(vM.x / 0.033, vM.y / 0.038); hx.x += 0.5 * mod(floor(hx.y), 2.0); vec2 hq = fract(hx) - 0.5; float comb = smoothstep(0.34, 0.5, max(abs(hq.x), abs(hq.y))) * mid;
+    float strip = (1.0 - smoothstep(0.018, 0.018 + px, abs(fract(vM.y / 0.42) - 0.5) * 0.42)), wire = (0.5 + 0.5 * cos(fract(vM.y / 0.42 - 0.5) * 0.42 / 0.006 * 6.283)) * strip, patch_ = step(0.90, h21(floor(vM / vec2(0.21, 0.14))));
+    col = vec3(0.040, 0.041, 0.045) * (0.75 + 0.5 * sheen) * (1.0 + 0.35 * (chk - 0.5) * close); col = mix(col, vec3(0.52, 0.47, 0.38) * (0.5 + 0.6 * wire), strip * 0.85); col = mix(col, vec3(0.66, 0.40, 0.13), patch_ * 0.7 * (1.0 - strip));
+    bend = vec3((chk - 0.5) * 0.05 * close); relief = comb * 0.0006 + strip * (0.002 + wire * 0.0015) + patch_ * 0.0005; metal_ = 0.25; rough_ = 0.34 + 0.2 * sheen + 0.1 * (chk - 0.5) * close;`,
+  // the coded mask: little tiles of lead strewn by chance on a pale board
+  tiles: `vec2 id = floor(vM / 0.024), q = (fract(vM / 0.024) - 0.5) * 0.024; float own = h21(id + 3.0), on = step(0.5, own), aa = px, sharp = 1.0 - smoothstep(0.008, 0.024, px), t = on * (1.0 - smoothstep(0.0105, 0.0105 + aa, max(abs(q.x), abs(q.y))));
+    t = mix(0.44, t, sharp); vec2 ribs = abs(fract(vM / 0.48) - 0.5) * 0.48; float rib = 1.0 - smoothstep(0.008, 0.008 + aa, 0.24 - max(ribs.x, ribs.y));
+    col = mix(vec3(0.50, 0.485, 0.45), vec3(0.17, 0.175, 0.19) * (0.7 + 0.7 * h21(id + 8.0)), t); col = mix(col, vec3(0.42, 0.42, 0.43), rib); col *= 0.82 + 0.3 * film4(vL * 3.0);
+    bend = (h33(vec3(id, 9.0)) - 0.5) * 0.10 * t * sharp; relief = t * 0.0022 * sharp + rib * 0.006; metal_ = mix(0.05, 0.85, max(t, rib)); rough_ = mix(0.7, 0.34 + 0.2 * h21(id + 5.0), t);`,
+  // cooling faces: hundreds of small quartz mirrors, no two quite level
+  mirrors: `vec2 id = floor(vM / 0.04), q = (fract(vM / 0.04) - 0.5) * 0.04; float aa = px, gap = smoothstep(0.0188 - aa, 0.0188, max(abs(q.x), abs(q.y))) * mid, own = h21(id);
+    col = mix(vec3(0.80, 0.82, 0.86) * (0.94 + 0.08 * own), vec3(0.16, 0.16, 0.17), gap); if (own > 0.985) col *= 0.45; bend = (h33(vec3(id, 1.0)) - 0.5) * 0.045 * mid * (1.0 - gap); relief = -gap * 0.0008; metal_ = 0.95; rough_ = mix(0.08 + 0.05 * own, 0.6, gap);`,
   // shields of aluminium: plates, rivets, streaks of old thruster soot, tiny craters
   hull: `vec2 size = vec2(1.13, 1.48), c = floor(vM / size), f = vM / size - c; float own = h21(c), aa = px * 1.2;
     float s = seam(f, size, 0.008, aa), inner = seam(clamp((f - 0.09) / 0.82, 0.0, 1.0), size * 0.82, 0.003, aa) * near;
@@ -131,7 +166,7 @@ export function surface(name) {
 }
 
 // ---- what the metals mirror out here: black above, the whole Earth below with its bright rim, the Moon or Sun, a few lamps of the station
-export function orbitRoom(renderer, dir) {
+export function orbitRoom(renderer, dir, up = null) {
   const room = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(10, 96, 64), new THREE.ShaderMaterial({
     side: THREE.BackSide, uniforms: { uNoise: { value: filmNoise() }, uSun: { value: dir.clone().normalize() } },
     vertexShader: "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -148,6 +183,7 @@ export function orbitRoom(renderer, dir) {
         gl_FragColor = vec4(col, 1.0);
       }`,
   }));
+  if (up) ball.quaternion.setFromUnitVectors(V(0, 1, 0), up), ball.material.uniforms.uSun.value.applyQuaternion(ball.quaternion.clone().invert()); // the Earth need not lie below
   room.add(ball);
   const maker = new THREE.PMREMGenerator(renderer), map = maker.fromScene(room, 0.004).texture;
   maker.dispose(), ball.geometry.dispose(), ball.material.dispose();
@@ -164,7 +200,7 @@ export function yard() {
     const flat = shape.index ? shape.toNonIndexed() : shape;
     flat.applyMatrix4(t);
     // surfaces are measured in metres; every part starts somewhere else in its pattern
-    const uv = flat.attributes.uv, shift = name === "solar" || name === "radiator" ? [0, 0] : [Math.floor(random() * 40) * 11.3, Math.floor(random() * 40) * 14.8];
+    const uv = flat.attributes.uv, shift = ["solar", "radiator", "cells", "tiles", "mirrors"].includes(name) ? [0, 0] : [Math.floor(random() * 40) * 11.3, Math.floor(random() * 40) * 14.8];
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * metres[0] + shift[0], uv.getY(i) * metres[1] + shift[1]);
     (heaps[name] ??= []).push(flat);
   };
