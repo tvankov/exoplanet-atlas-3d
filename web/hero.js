@@ -105,7 +105,7 @@ function wanted() {
   if (q.get("hero") === "0") return false;
   if (q.get("hero") === "1") return true;
   if (location.hash.length > 1) return false;
-  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film", "neu", "entwurf", "leiste"].includes(k));
+  return [...q.keys()].every((k) => ["v", "dev", "lang", "hero", "film", "neu", "entwurf", "leiste", "alt"].includes(k));
 }
 
 const REDUCED = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -359,7 +359,7 @@ function storyLink() {
   b.addEventListener("click", () => {
     const q = new URLSearchParams(location.search);
     const keep = new URLSearchParams({ entwurf: "b", film: "0" });
-    for (const k of ["lang", "dev", "leiste"]) if (q.has(k)) keep.set(k, q.get(k));
+    for (const k of ["lang", "dev", "alt"]) if (q.has(k)) keep.set(k, q.get(k));
     location.assign(`${location.pathname}?${keep}`);
   });
   return b;

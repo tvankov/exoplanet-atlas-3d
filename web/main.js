@@ -163,10 +163,10 @@ let realHome = null;
 const REAL_K = 0.08 / 0.00465047; // map units per AU: the drawn radius of the Sun over the real one in AU
 const SKY_RADIUS = 5000;
 let zoneOn = true; // the green candidate zone, a switch in the settings
-// The draft of the bar at the bottom (navdraft.js, ?leiste) also calms the first picture: the Solar System without its green zone (unexplained
+// The bar at the bottom (navdraft.js; ?alt in the address brings the old look back) also calms the first picture: the Solar System without its green zone (unexplained
 // there, it was the loudest thing on the screen; the switch in the settings brings it back, the zones of the other systems stay as the switch
 // says), smaller rays of the Sun, a lower look at the orbits, the name of the Sun above its disc, and no name cut at the edge of the screen.
-const DRAFT_BAR = new URLSearchParams(location.search).has("leiste");
+const DRAFT_BAR = !new URLSearchParams(location.search).has("alt");
 let sunZoneQuiet = DRAFT_BAR;
 const zoneFor = (system) => zoneOn && !(sunZoneQuiet && system?.sunZone);
 function toMapPosition(star, out) {
@@ -18346,8 +18346,8 @@ universe = initUniverse({
   openPanel: () => auth?.open(),
   closePanel: () => auth?.close(),
 });
-// DRAFT of a new bar at the bottom (navdraft.js), only with ?leiste in the address
-if (new URLSearchParams(location.search).has("leiste"))
+// The bar at the bottom (navdraft.js), left out only with ?alt in the address
+if (DRAFT_BAR)
   import("./navdraft.js").then(({ initNavDraft }) =>
     initNavDraft({
       getLang: () => lang,
