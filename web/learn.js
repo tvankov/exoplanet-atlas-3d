@@ -8877,5 +8877,15 @@ export function initLearn({ getLang, explorer, personal, act, show, isRealScale,
     show?.(PATH_VIEWS[path]);
     return true;
   };
-  return { area, paths, open, openStep, forPlace, current, neighborhoodText: () => t().neighborhood, stop: stopSpeaking, progress: () => ({ done: doneCount(), all: steps.length, passed: pathPassed() }) };
+  // the steps of a path that are done (the draft of the bar, navdraft.js, draws the path as a line)
+  const stepsDone = (path) => PATHS[path]?.steps.filter((s) => has("learnSteps", `${path}/${s}`)) ?? [];
+  // the final test of a path (open when its steps are done, else the path), the list of all paths, the path open last
+  const openTest = (path) => {
+    if (!PATHS[path]) return false;
+    choose(path);
+    view = doneCount() === steps.length ? "test" : "path";
+    return true;
+  };
+  const home = () => (view = "list");
+  return { area, paths, open, openStep, openTest, home, pathNow: () => PATH, forPlace, current, stepsDone, neighborhoodText: () => t().neighborhood, stop: stopSpeaking, progress: () => ({ done: doneCount(), all: steps.length, passed: pathPassed() }) };
 }

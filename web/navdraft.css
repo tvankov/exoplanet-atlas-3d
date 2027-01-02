@@ -1,0 +1,111 @@
+/* Made by a script for the draft (?leiste, navdraft.js): the colours of the journey on My Universe. Not used without ?leiste. */
+body.nav-draft .mission.done .mission-mark { background: #9cc8ff; border-color: #9cc8ff; }
+body.nav-draft .mission-go { color: #9cc8ff; }
+body.nav-draft .mission-fill { background: #9cc8ff; }
+body.nav-draft #account-box h3 { color: #9cc8ff; }
+body.nav-draft .account-ok { color: #9cc8ff; }
+body.nav-draft .account-consent a { color: #9cc8ff; }
+body.nav-draft #account-box button.account-main { background: rgba(156, 200, 255, 0.16); border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft #onboarding { border: 1px solid rgba(156, 200, 255, 0.45); }
+body.nav-draft #onboarding button.on, body.nav-draft .uni-profile button.on { background: rgba(156, 200, 255, 0.2); border-color: rgba(156, 200, 255, 0.6); }
+body.nav-draft #onboarding button.account-main { background: rgba(156, 200, 255, 0.16); border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft .uni-section h3 { color: #9cc8ff; }
+body.nav-draft .uni-profile summary { color: #9cc8ff; }
+body.nav-draft #universe-body .hint a { color: #9cc8ff; }
+body.nav-draft #day-flight { border: 1px solid rgba(156, 200, 255, 0.45); }
+body.nav-draft #day-flight small { color: #9cc8ff; }
+body.nav-draft #day-flight button.account-main { background: rgba(156, 200, 255, 0.16); border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft .uni-badge { color: #9cc8ff; background: rgba(156, 200, 255, 0.12); }
+body.nav-draft .uni-bar i { background: linear-gradient(90deg, #9cc8ff, #9cc8ff); }
+body.nav-draft #universe-body button.uni-primary { color: #06101f; background: #9cc8ff; }
+body.nav-draft #universe-body button.uni-primary:hover { background: #9cc8ff; }
+body.nav-draft #universe-body :is(button, body.nav-draft summary, body.nav-draft a, body.nav-draft input):focus-visible { outline: 2px solid #9cc8ff; }
+body.nav-draft #universe-body .uni-fold > summary { color: #9cc8ff; }
+body.nav-draft .uni-facts .sky dd { color: #9cc8ff; }
+body.nav-draft .uni-orb.icon.uni-avatar { color: #06101f; background: linear-gradient(135deg, #9cc8ff, #9cc8ff); }
+body.nav-draft #universe-body button.uni-quick:hover { border-color: rgba(156, 200, 255, 0.35); }
+body.nav-draft #universe-body button.uni-quick.fresh { background: linear-gradient(160deg, rgba(156, 200, 255, 0.14), rgba(156, 200, 255, 0.03)); border-color: rgba(156, 200, 255, 0.7); box-shadow: 0 0 18px rgba(156, 200, 255, 0.18); }
+body.nav-draft #universe-body .uni-quick-new { background: #9cc8ff; }
+body.nav-draft .account-avatar { color: #06101f; background: linear-gradient(135deg, #9cc8ff, #9cc8ff); }
+body.nav-draft #universe-body button.uni-tab[aria-selected="true"] { color: #9cc8ff; background: rgba(156, 200, 255, 0.12); border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft #universe-body button.tile-learn, body.nav-draft #universe-body button.tile-collection { background: radial-gradient(circle at 80% 15%, rgba(156, 200, 255, 0.12), transparent 60%), rgba(255, 255, 255, 0.04); }
+body.nav-draft #universe-body button.learn-step.next { background: rgba(156, 200, 255, 0.07); }
+body.nav-draft #universe-body button.learn-step.done .uni-arrow { color: #9cc8ff; }
+body.nav-draft .learn-goal strong { color: #9cc8ff; }
+body.nav-draft .learn-task.done { background: rgba(156, 200, 255, 0.06); border-color: rgba(156, 200, 255, 0.35); }
+body.nav-draft .learn-done { background: rgba(156, 200, 255, 0.08); border: 1px solid rgba(156, 200, 255, 0.4); }
+body.nav-draft .uni-birth-ask { background: rgba(156, 200, 255, 0.06); border: 1px solid rgba(156, 200, 255, 0.35); }
+body.nav-draft .learn-remember { background: rgba(156, 200, 255, 0.06); border-left: 3px solid rgba(156, 200, 255, 0.6); }
+body.nav-draft #universe-body button.learn-speak { border: 1px solid rgba(156, 200, 255, 0.45); }
+body.nav-draft #universe-body button.learn-speak:hover { background: rgba(156, 200, 255, 0.12); }
+body.nav-draft #universe-body button.learn-speak.on { background: rgba(156, 200, 255, 0.2); border-color: rgba(156, 200, 255, 0.8); }
+body.nav-draft #universe-body .uni-share-item:hover { background: rgba(156, 200, 255, 0.14); border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft .uni-xp { color: #9cc8ff; background: rgba(156, 200, 255, 0.1); border: 1px solid rgba(156, 200, 255, 0.3); }
+body.nav-draft #universe-body button.uni-tab[aria-selected="true"] { color: #9cc8ff; background: rgba(156, 200, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(156, 200, 255, 0.25), 0 0 18px -8px rgba(156, 200, 255, 0.7); }
+body.nav-draft #universe-body button.uni-found { background: radial-gradient(circle at 15% 50%, rgba(156, 200, 255, 0.12), transparent 60%), rgba(255, 255, 255, 0.04); }
+body.nav-draft #universe-body button.uni-found:hover { border-color: rgba(156, 200, 255, 0.35); }
+body.nav-draft .uni-ring .fill, body.nav-draft .learn-ring .fill { stroke: #9cc8ff; filter: drop-shadow(0 0 3px rgba(156, 200, 255, 0.55)); }
+body.nav-draft #universe-body .uni-found-text small { color: #9cc8ff; }
+body.nav-draft .uni-found-text .uni-found-go { color: #9cc8ff; }
+body.nav-draft #universe-body button.learn-card:hover { border-color: rgba(156, 200, 255, 0.35); }
+body.nav-draft #universe-body button.learn-card.done { border-color: rgba(156, 200, 255, 0.3); }
+body.nav-draft #universe-body .learn-card.done small:not(.learn-card-meta) { color: #9cc8ff; }
+body.nav-draft .uni-hero { background: radial-gradient(circle at 12% 50%, rgba(156, 200, 255, 0.12), transparent 60%), rgba(255, 255, 255, 0.04); }
+body.nav-draft .uni-stat { background: radial-gradient(circle at 50% 0%, rgba(156, 200, 255, 0.1), transparent 70%), rgba(255, 255, 255, 0.04); }
+body.nav-draft .uni-stat b { color: #9cc8ff; }
+body.nav-draft #universe-body button.learn-place { color: #9cc8ff; border-bottom: 1px dashed rgba(156, 200, 255, 0.6); }
+body.nav-draft #universe-body button.disc-chip.on { background: #9cc8ff; border-color: #9cc8ff; }
+body.nav-draft #universe-body button.disc-tile:hover, body.nav-draft #universe-body button.disc-tile:focus-visible { border-color: #9cc8ff; }
+body.nav-draft #universe-body .disc-tile b { color: #9cc8ff; }
+body.nav-draft #universe-body .disc-stage { background: rgba(156, 200, 255, 0.06); border: 1px solid rgba(156, 200, 255, 0.3); }
+body.nav-draft #universe-body .disc-stage small { color: #9cc8ff; }
+body.nav-draft #universe-body button.disc-dot.on { background: #9cc8ff; border-color: #9cc8ff; }
+body.nav-draft #profile-settings h3 { color: #9cc8ff; }
+body.nav-draft #profile-settings button[aria-pressed="true"] { border-color: rgba(156, 200, 255, 0.5); }
+body.nav-draft #universe-body button.mission-go { color: #9cc8ff; }
+body.nav-draft .learn-map-done { stroke: #9cc8ff; }
+body.nav-draft .learn-map-stop.done .dot { fill: #9cc8ff; stroke: #9cc8ff; }
+body.nav-draft .learn-map-stop.next .dot { stroke: #9cc8ff; }
+body.nav-draft .learn-map-stop .pulse { stroke: #9cc8ff; }
+body.nav-draft #universe-body .learn-widget.learn-test { background: rgba(156, 200, 255, 0.06); border: 2px solid rgba(156, 200, 255, 0.55); }
+body.nav-draft .learn-test-head { background: rgba(156, 200, 255, 0.2); }
+body.nav-draft .learn-test-head strong { color: #9cc8ff; }
+body.nav-draft .learn-remember { background: rgba(156, 200, 255, 0.16); border-left: 3px solid #9cc8ff; }
+body.nav-draft .learn-remember small { color: #9cc8ff; }
+body.nav-draft .learn-test .sun-play > * > h4:first-child::before { background: #9cc8ff; color: #06101f; }
+body.nav-draft .learn-phase.on { background: rgba(156, 200, 255, 0.2); }
+body.nav-draft .learn-phase.on .learn-phase-dot { background: #9cc8ff; border-color: #9cc8ff; color: #06101f; }
+body.nav-draft .learn-phase.done .learn-phase-dot { border-color: #9cc8ff; color: #9cc8ff; }
+body.nav-draft .sims-card-count { color: #9cc8ff; }
+body.nav-draft .island-panel button.uni-primary { color: #06101f; background: #9cc8ff; }
+body.nav-draft .island-panel button.uni-primary.rk-go { background: linear-gradient(180deg, #9cc8ff, #9cc8ff); box-shadow: 0 4px 12px rgba(156, 200, 255, 0.4); }
+body.nav-draft .sims-card.chosen { border-color: #9cc8ff; }
+body.nav-draft .island-panel .island-guide-row button.uni-link, body.nav-draft #universe-body .disc-nav > button.uni-link:first-child { color: #06101f; background: #9cc8ff; }
+body.nav-draft .sims-step.done i { border-color: #9cc8ff; color: #9cc8ff; }
+body.nav-draft .sims-cargo-row.done span { color: #9cc8ff; }
+body.nav-draft .sims-go { background: linear-gradient(160deg, #9cc8ff, #9cc8ff); color: #06101f; }
+body.nav-draft .sims-meter i b { background: #9cc8ff; }
+body.nav-draft .sims-own-row.done { border-left: 3px solid #9cc8ff; }
+body.nav-draft .sims-mini b { background: #9cc8ff; }
+body.nav-draft .sims-away-earth { background: radial-gradient(circle at 35% 35%, #7fc4ff, #1d5fae 60%, #9cc8ff); }
+body.nav-draft .sims-road::before { background: linear-gradient(to bottom, #9cc8ff, rgba(159, 208, 255, 0.5) 60%, rgba(255, 255, 255, 0.12)); }
+body.nav-draft .sims-road .sims-step.done i { background: #06101f; border-color: #9cc8ff; color: #9cc8ff; }
+body.nav-draft .sims-road .sims-step.done .sims-chip { background: rgba(156, 200, 255, 0.14); color: #9cc8ff; }
+body.nav-draft .sims-own-row.done .sims-build { background: rgba(156, 200, 255, 0.16); color: #9cc8ff; box-shadow: inset 0 0 0 1px rgba(156, 200, 255, 0.5); }
+body.nav-draft .sims-fold > summary .sims-fill { border: 1px solid rgba(156, 200, 255, 0.6); background: rgba(156, 200, 255, 0.22); color: #9cc8ff; }
+body.nav-draft .sims-fold > summary .sims-fill:hover { background: rgba(156, 200, 255, 0.4); }
+body.nav-draft .sims-hero .sims-mini b { background: #9cc8ff; }
+body.nav-draft .sims-chap.done .sims-chap-head i { background: #06101f; border-color: #9cc8ff; color: #9cc8ff; }
+
+/* the panel itself, the title and the one main action, as in the journey */
+body.nav-draft #profile-panel { background: rgba(7, 13, 26, 0.96); border: 1px solid rgba(170, 200, 240, 0.2); border-radius: 16px; color: #e6f0ff; }
+body.nav-draft #profile-title { font-size: 1.35rem; font-weight: 650; letter-spacing: -0.015em; }
+body.nav-draft .uni-xp { color: #c9d8ee; background: none; border: 1px solid rgba(220, 232, 250, 0.22); font-weight: 600; }
+body.nav-draft #universe-body h3, body.nav-draft #account-box h3, body.nav-draft #profile-settings h3 { letter-spacing: 0.22em; font-weight: 600; color: #9cc8ff; }
+body.nav-draft #universe-body button.uni-primary, body.nav-draft #account-box button.account-main, body.nav-draft #universe-body .sims-go, body.nav-draft .sims-go, body.nav-draft #onboarding button.account-main {
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #e6f0ff; color: #06101f; font-weight: 700; box-shadow: none; }
+body.nav-draft #universe-body button.uni-primary:hover, body.nav-draft #account-box button.account-main:hover, body.nav-draft #universe-body .sims-go:hover { background: #fff; box-shadow: 0 0 24px rgba(150, 200, 255, 0.4); }
+body.nav-draft #account-box button, body.nav-draft #profile-settings button, body.nav-draft #profile-settings select { border-radius: 999px; border-color: rgba(220, 232, 250, 0.22); }
+body.nav-draft #universe-body .ch-tab { --ch: 156, 200, 255; }
+body.nav-draft #universe-body .sims-step.open .sims-chip { background: rgba(156, 200, 255, 0.16); color: #e6f0ff; box-shadow: inset 0 0 0 1px rgba(156, 200, 255, 0.5); }
+body.nav-draft .account-field input, body.nav-draft #universe-body input { border-radius: 12px; border: 1px solid rgba(220, 232, 250, 0.22); background: rgba(2, 4, 10, 0.5); color: #e6f0ff; }

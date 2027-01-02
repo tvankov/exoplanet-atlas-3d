@@ -462,6 +462,7 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
   // stays for the rest of the visit.
   const AREAS = ["home", "explore", "learn", "sims", "self", "collection"];
   let area = "home";
+  let barMode = false; // the bar of the draft (navdraft.js) switches the areas: no tabs, and "You" holds the collection, the profile and the settings
   function show(next) {
     // "certs": the certificates, in the collection
     const certs = next === "certs";
@@ -987,16 +988,16 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
       area === "explore" ? exploreArea(tx, last)
       : area === "learn" ? learnArea(tx)
       : area === "sims" ? simsArea({ lang: getLang(), explorer, el, button, rerender: () => renderAll(), paths: learn?.paths() ?? [], openPath: (id) => openLearnPath(id), diveTo: diveTo ? (name, rate) => (closePanel?.(), diveTo(name, rate)) : null, diveLeave, reopen: () => ((area = "sims"), openPanel?.()) })
-      : area === "self" ? selfArea(tx)
+      : area === "self" ? (barMode ? [...selfArea(tx), ...collectionArea(tx, p, state), profilePart(tx, p), privacyPart(tx)] : selfArea(tx))
       : area === "collection" ? collectionArea(tx, p, state)
       : homeArea(tx, p, last);
     const panel = el("div", "uni-area");
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", tx.areas[area]);
     panel.append(...content);
-    container.replaceChildren(xpChip(tx), tabs(), panel);
+    container.replaceChildren(xpChip(tx), ...(barMode ? [] : [tabs()]), panel);
     // the account (auth.js) belongs to the collection; the stylesheet shows it there, or while it is in the middle of a sign-in
-    document.getElementById("profile-panel")?.setAttribute("data-area", area);
+    document.getElementById("profile-panel")?.setAttribute("data-area", barMode && area === "self" ? "home" : area);
   }
   const wide = (b) => (b.classList.add("wide"), b);
   let savedMessage = "";
@@ -1016,5 +1017,12 @@ export function initUniverse({ getLang, explorer, daily, journal, myStar, birthS
     else render();
   }
   let onChange = null;
-  return { render, setAccountName, calledAs, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, openCollection, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
+  // the bar of the draft (navdraft.js): My Universe opens in this area
+  function openArea(id) {
+    area = id;
+    openPanel?.();
+    renderAll();
+    document.getElementById("profile-panel")?.scrollTo?.({ top: 0 });
+  }
+  return { openArea, setBarMode: (on) => ((barMode = on), renderAll()), area: () => area, render, setAccountName, calledAs, buttonLabel, maybeOnboard, openLearnPath, openLearnStep, openDiscovery, openCollection, title: () => t().title, setOnChange: (fn) => (onChange = fn) };
 }

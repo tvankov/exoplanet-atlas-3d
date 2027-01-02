@@ -75,7 +75,7 @@ const scene = new THREE.Scene();
 // The near plane is small because the planet close-up puts the camera a few hundredths of a unit away.
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100000);
 // for making the pictures of the discoveries (src/ and a browser): with ?dev in the address the scene can be reached from the console
-if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, show: (view) => learnShow(`view:${view}`), get exhibit() { return exhibit; }, get cards() { return habCards; }, get peek() { return { start: peekStart, end: peekEnd, system: activeExo, current, ring }; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
+if (new URLSearchParams(location.search).has("dev")) window.__se = { scene, renderer, camera, show: (view) => learnShow(`view:${view}`), go: (link) => discoveryShow(link), get exhibit() { return exhibit; }, get cards() { return habCards; }, get peek() { return { start: peekStart, end: peekEnd, system: activeExo, current, ring }; }, get tour() { return tourAnim && { ...tourAnim, flight: !!flight, playing, reading: isReading(), trip: !!trip, hidden: tourBar.hidden }; } };
 camera.position.set(0, 0, 60);
 
 // The picture goes through a small chain: the scene is drawn into a float image (with 4x smoothing of the
@@ -163,6 +163,12 @@ let realHome = null;
 const REAL_K = 0.08 / 0.00465047; // map units per AU: the drawn radius of the Sun over the real one in AU
 const SKY_RADIUS = 5000;
 let zoneOn = true; // the green candidate zone, a switch in the settings
+// The draft of the bar at the bottom (navdraft.js, ?leiste) also calms the first picture: the Solar System without its green zone (unexplained
+// there, it was the loudest thing on the screen; the switch in the settings brings it back, the zones of the other systems stay as the switch
+// says), smaller rays of the Sun, a lower look at the orbits, the name of the Sun above its disc, and no name cut at the edge of the screen.
+const DRAFT_BAR = new URLSearchParams(location.search).has("leiste");
+let sunZoneQuiet = DRAFT_BAR;
+const zoneFor = (system) => zoneOn && !(sunZoneQuiet && system?.sunZone);
 function toMapPosition(star, out) {
   if (realScale) {
     const dx = star.x - (realHome?.x ?? 0);
@@ -1080,9 +1086,9 @@ const rays = new THREE.Mesh(
 rays.scale.setScalar(size);
 return rays;
 }
-const sunRays = makeStarRays(SUN_COLOR, SUN_RADIUS * 16);
+const sunRays = makeStarRays(SUN_COLOR, SUN_RADIUS * (DRAFT_BAR ? 9 : 16)); // in the draft they reach to Venus, not past Mars
 scene.add(sunRays);
-const sunGlow = starGlow(SUN_COLOR, SUN_RADIUS * 7);
+const sunGlow = starGlow(SUN_COLOR, SUN_RADIUS * (DRAFT_BAR ? 5 : 7)); // in the draft no yellow haze over the inner planets
 scene.add(sunGlow);
 
 // Sizes inside a system view: the star has a fixed size, a planet has its real size
@@ -1334,16 +1340,21 @@ function declutterLabels() {
     entries.push({ s, x: (labelPoint.x * 0.5 + 0.5) * W, y: (0.5 - labelPoint.y * 0.5) * H, distance });
   }
   // the nearer name wins, but the name of a moon always gives way to the others (Kallisto hid Jupiter)
-  entries.sort((a, b) => (a.s.userData.minor ? 1 : 0) - (b.s.userData.minor ? 1 : 0) || a.distance - b.distance);
+  const last = (s) => (s.userData.minor || s.userData.lift ? 1 : 0); // the Sun, whose name stands high in the draft, gives way to its planets
+  entries.sort((a, b) => last(a.s) - last(b.s) || a.distance - b.distance);
   const taken = [];
   for (const { s, x, y } of entries) {
-    const w = s.scale.x * H;
+    // in the draft a name takes the room of its letters, not of its whole canvas (at least 128 pixels: "Erde" lost to "Venus" one pixel away)
+    const w = s.scale.x * H * (DRAFT_BAR ? Math.min(1, (s.userData.textShare ?? 1) + 0.15) : 1);
     const h = s.scale.y * H;
-    const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 1.3 * h, y1: y - 0.3 * h }; // the text sits above its point
+    const lift = s.userData.lift ?? 0; // the name of the Sun stands higher, above its disc
+    const box = { x0: x - w / 2, x1: x + w / 2, y0: y - (1.3 + lift) * h, y1: y - (0.3 + lift) * h }; // the text sits above its point
     const covered = !s.userData.always && taken.some((t) => box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0); // always: a table of names that never overlap
-    s.userData.fade += ((covered ? 0 : 1) - s.userData.fade) * 0.2;
+    // in the draft a name half out of the picture, or under the buttons at the top, goes instead of being cut ("…gürtel", "Ura")
+    const cut = DRAFT_BAR && (box.x0 < 4 || box.x1 > W - 4 || box.y0 < 58);
+    s.userData.fade += ((covered || cut ? 0 : 1) - s.userData.fade) * 0.2;
     s.material.opacity = s.userData.fade * nearOnly(s) * introFade * (s.userData.veil ?? 1);
-    if (!covered) taken.push(box);
+    if (!covered && !cut) taken.push(box);
   }
 }
 
@@ -3327,7 +3338,7 @@ function addZone(system, inner, outer) {
   band.rotation.x = -Math.PI / 2; // a ring is born standing up, the orbits lie flat
   system.group.add(band);
   system.zone = true;
-  band.visible = zoneOn;
+  band.visible = zoneFor(system);
   system.zoneMesh = band; // the close-up hides it, see enterCloseup
 }
 
@@ -3413,13 +3424,16 @@ let activeExo = null; // the one exoplanet system that exists at a time
 
 // The camera looks from above, the orbits lie flat and a side view would stack all
 // planets on one line. The ring follows the chosen planet while it moves.
-const VIEW_DIRECTION = new THREE.Vector3(0, 0.8, 0.6);
+// (In the draft lower, about 41 degrees over the plane instead of 53: the orbits get depth, the picture looks less like a chart.)
+const VIEW_UP = DRAFT_BAR ? 0.66 : 0.8;
+const VIEW_SIDE = Math.sqrt(1 - VIEW_UP ** 2);
+const VIEW_DIRECTION = new THREE.Vector3(0, VIEW_UP, VIEW_SIDE);
 
 // The usual view looks from above and from the front. A system with a marked neighbour is looked at from the side of the line to it, so that
 // the mark lies left or right of the star and not under the cards at the bottom of the screen.
 function viewDirectionOf(system) {
   const d = system.neighbour?.dir;
-  return d ? new THREE.Vector3(d.z, 0, -d.x).normalize().multiplyScalar(0.6).setY(0.8) : VIEW_DIRECTION;
+  return d ? new THREE.Vector3(d.z, 0, -d.x).normalize().multiplyScalar(VIEW_SIDE).setY(VIEW_UP) : VIEW_DIRECTION;
 }
 function flyTo({ star, system }) {
   const target = toMapPosition(star, new THREE.Vector3());
@@ -3474,7 +3488,7 @@ function leaveCloseup() {
   closeup = false;
   // The green zone is a flat disc through the orbit plane. Close to a planet it would cut through
   // the planet and tint half of it, so it is only shown in the system view.
-  if (current?.system.zoneMesh) current.system.zoneMesh.visible = zoneOn && !quiet;
+  if (current?.system.zoneMesh) current.system.zoneMesh.visible = zoneFor(current.system) && !quiet;
   if (current?.follow?.userData.label) current.follow.userData.label.visible = true;
 }
 
@@ -3503,6 +3517,7 @@ function showSystem(star, planet, silent = false) {
     follow = system.bodies.find((b) => b.name === planet.pl_name)?.mesh;
   }
   current = { star, system, follow, planet };
+  if (DRAFT_BAR) showZoneState(); // the switch says whether the zone of this system is shown (the Sun's is calmed at first)
   // The first view is always the whole system, the close-up is one button away.
   flyTo(current);
   if (!silent) showStory(star, planet);
@@ -5339,7 +5354,7 @@ function stepHoleZones() {
   const atHole = !!sgrA || !!activeExo?.hole;
   if (!atHole && !holeHidZones) return;
   holeHidZones = atHole;
-  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = !atHole && zoneOn && !quiet && !(closeup && current?.system === s);
+  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = !atHole && zoneFor(s) && !quiet && !(closeup && current?.system === s);
 }
 // Close to a planet the lines of the orbits are gone; on the way back out to the whole system they come back. It goes by the distance, so
 // that zooming out with the wheel or two fingers brings them back too.
@@ -5464,6 +5479,12 @@ function animate() {
   sun.visible = sunReady && !(realScale && realHome) && !(exhibit && EXHIBITS[exhibit.name].hideSun); // some pictures of the Sun stand in its place // in the home system of another star the Sun is just a star of the sky
   sunRays.visible = sun.visible && camera.position.length() > SUN_RADIUS * 2.5;
   sunGlow.visible = sun.visible;
+  if (DRAFT_BAR) {
+    // the name "Sun" above the bright disc, not on it: lifted by the radius of the disc on the screen, counted in heights of the name
+    const label = solar.starLabel;
+    label.userData.lift = (1.15 * SUN_RADIUS) / Math.max(camera.position.distanceTo(solar.group.position), 1e-3) / label.scale.y;
+    label.center.y = -0.3 - label.userData.lift;
+  }
   if (activeExo?.rays) {
     // The streamers of the star of the system that is open, the same sheet as the Sun's
     activeExo.rays.quaternion.copy(camera.quaternion);
@@ -5612,13 +5633,16 @@ const routeLabel = () => (trip?.phase === "route" ? TRAVEL_UI[lang].routeHide : 
 // Candidate zone switch (settings).
 const zoneButton = document.getElementById("zone-toggle");
 function showZoneState() {
-  zoneButton.textContent = zoneOn ? TRAVEL_UI[lang].zoneOn : TRAVEL_UI[lang].zoneOff;
-  zoneButton.setAttribute("aria-pressed", String(zoneOn));
+  const on = zoneFor(current?.system ?? solar); // the page starts at the Sun
+  zoneButton.textContent = on ? TRAVEL_UI[lang].zoneOn : TRAVEL_UI[lang].zoneOff;
+  zoneButton.setAttribute("aria-pressed", String(on));
 }
 zoneButton.addEventListener("click", () => {
-  zoneOn = !zoneOn;
+  // at the Sun of the draft the first press shows its calmed zone; once turned on by hand, the zone of the Sun stays with the switch
+  if (zoneOn && sunZoneQuiet && current?.system?.sunZone) sunZoneQuiet = false;
+  else if ((zoneOn = !zoneOn)) sunZoneQuiet = false;
   showZoneState();
-  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = zoneOn && !quiet && !(closeup && current?.system === s);
+  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = zoneFor(s) && !quiet && !(closeup && current?.system === s);
 });
 const planResult = document.getElementById("plan-result"); // the running line: phase, progress, messages
 const tripTitle = document.getElementById("trip-title");
@@ -5947,7 +5971,7 @@ function setQuiet(on) {
   if (on === quiet) return;
   quiet = on;
   applyStoryVisibility();
-  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = zoneOn && !on && !(closeup && current?.system === s);
+  for (const s of [solar, activeExo]) if (s?.zoneMesh) s.zoneMesh.visible = zoneFor(s) && !on && !(closeup && current?.system === s);
 }
 
 // The trip sets the time speed so that it can be watched; at the end (or on Stop) the speed of the user is back.
@@ -15633,6 +15657,7 @@ stars = [...data.stars, ...ALPHA_CEN];
 rule = data.rule;
 // The Sun is not in the NASA table, its radius and temperature are the textbook values.
 const sunZone = zoneAu({ st_rad: 1, st_teff: 5772 });
+solar.sunZone = true; // the zone of the Sun, calmed at the start of the draft (zoneFor)
 addZone(solar, 0.3 * Math.sqrt(sunZone.inner), 0.3 * Math.sqrt(sunZone.outer));
 // THE DISCOVERY TRAIL: a card in the dock starts it; it shows the discoveries of the library one after the other, in their order (rank 1 to
 // N). Between two of them the ship jumps at the speed of light: the hyperspace streaks, and the bar says how long light itself needs for
@@ -18321,6 +18346,20 @@ universe = initUniverse({
   openPanel: () => auth?.open(),
   closePanel: () => auth?.close(),
 });
+// DRAFT of a new bar at the bottom (navdraft.js), only with ?leiste in the address
+if (new URLSearchParams(location.search).has("leiste"))
+  import("./navdraft.js").then(({ initNavDraft }) =>
+    initNavDraft({
+      getLang: () => lang,
+      list: () => library.list(),
+      open: (id) => universe.openDiscovery(id),
+      area: (id) => universe.openArea(id),
+      closePanel: () => auth?.close(),
+      home: () => goHome(),
+      barMode: () => universe.setBarMode(true),
+      learn,
+    }),
+  );
 auth = initAuth({ getLang: () => lang, explorer, universe });
 learnForPlace = learn.forPlace;
 learnReady = true;
